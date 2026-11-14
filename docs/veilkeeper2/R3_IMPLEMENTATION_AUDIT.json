@@ -7393,10 +7393,18 @@
     {
       "file": "bot/src/v2/rules/action-roll-settlement.js",
       "sha256": "251f184fe0e473afddebe32ee6475bea8ead306dfc2a3c19d8e0d2f533084736"
+    },
+    {
+      "file": "bot/src/v2/native-action-dispatcher.js",
+      "sha256": "7603ed8352d9073631523798f10bbd6cbb501be814ed504799e04a7f146ad53c"
+    },
+    {
+      "file": "bot/src/v2/native-action-roll-authority.js",
+      "sha256": "1326342ae31ab88c55d7c2a476c30bc29bd8acca27bc4b272dd888792da918d9"
     }
   ],
   "knownComposition": "Root native action authority executes Hope costs and temporary-ruling journal only. Ordinary rolls remain disabled. Matching names do not prove parity, composition or migration.",
-  "nativeHashCheckpoint": "2026-11-14T23:22:37.873Z",
+  "nativeHashCheckpoint": "2026-11-14T23:42:51.925Z",
   "definitionSources": [
     {
       "file": "bot/src/frameworks/daggerheart/native-feature-definitions.json",
@@ -7415,5 +7423,6 @@
       "pinSha256": "b3525d2ebde6aa8de5615bcd4a7904c8127d8b7c2fe592f9335dde2552f2780f",
       "checkoutLfMatchesPin": true
     }
-  ]
+  ],
+  "newDispatcherComposition": "Generic registry and roll receipt adapter tested with actual kernel; default root not composed."
 }

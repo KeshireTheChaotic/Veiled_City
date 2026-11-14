@@ -1,0 +1,14 @@
+{
+  "phase": "R3",
+  "phaseClosed": false,
+  "command": "node --test bot/tests/veilkeeper2/r3-action-roll-settlement.test.mjs",
+  "tests": 17,
+  "pass": 17,
+  "fail": 0,
+  "skipped": 0,
+  "exitCode": 0,
+  "durationMs": 7397.9221,
+  "scope": "Actual kernel and two native rule-family authorities, real SQLite/worker concurrency, controlled source/actor/encounter/adjudication inputs; no live SDK/model.",
+  "outcomeEvidence": "Recorded from the completed terminal tool result. Prior14 and16 runs were followed by changes to receipt arithmetic/discovery validation; only the final run qualifies current bridge source.",
+  "nativeRootComposed": false
+}

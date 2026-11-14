@@ -1,0 +1,51 @@
+{
+  "phase": "R3",
+  "phaseClosed": false,
+  "note": "Qualified final native bridge checkpoint; excludes this manifest itself.",
+  "files": {
+    "bot/src/v2/native-action-dispatcher.js": {
+      "sha256": "7603ed8352d9073631523798f10bbd6cbb501be814ed504799e04a7f146ad53c",
+      "lfSha256": "c8f8f4e81f94473cf2471896e0575f19f245f2f7b2e1422cca5e389cd9e2e5f6"
+    },
+    "bot/src/v2/native-action-roll-authority.js": {
+      "sha256": "1326342ae31ab88c55d7c2a476c30bc29bd8acca27bc4b272dd888792da918d9",
+      "lfSha256": "e1014f2288f5a710a95f17b583172d4f3fd223201d87f661631dd788e7865dc6"
+    },
+    "bot/tests/veilkeeper2/r3-action-roll-settlement.test.mjs": {
+      "sha256": "86c632abb89f658a20a74a686ebd576f424d857b87e7f698fa6370ee027a3cc1",
+      "lfSha256": "eeb285c9f641c29c8d99b7512554affe35036cbf3b9caf1da06eb456d5a6034d"
+    },
+    "docs/veilkeeper2/R3_GENERIC_ROLL_BRIDGE_REPORT.md": {
+      "sha256": "d1b84d2f56da6a715fc907da65ed25f70275173a7f932884f303750df51350d7",
+      "lfSha256": "d1b84d2f56da6a715fc907da65ed25f70275173a7f932884f303750df51350d7"
+    },
+    "docs/veilkeeper2/R3_GENERIC_ROLL_BRIDGE_RESULT.json": {
+      "sha256": "0862b5d84c41b968c02d49aeea71e7d5c3f201d12ad1aaf91c5c62d3bcf46b73",
+      "lfSha256": "0862b5d84c41b968c02d49aeea71e7d5c3f201d12ad1aaf91c5c62d3bcf46b73"
+    },
+    "docs/veilkeeper2/R3_GENERIC_ROLL_BRIDGE_INPUTS.json": {
+      "sha256": "49fd06f8460ecd6067bcdab99a3fd3b881c3a279ebfcc50504660f6e718b5fca",
+      "lfSha256": "49fd06f8460ecd6067bcdab99a3fd3b881c3a279ebfcc50504660f6e718b5fca"
+    },
+    "docs/veilkeeper2/R3_IMPLEMENTATION_AUDIT.json": {
+      "sha256": "1c6bd90263686829ab560128fe1a48aa0883101e1964224a91d4c9e1f3f53371",
+      "lfSha256": "1c6bd90263686829ab560128fe1a48aa0883101e1964224a91d4c9e1f3f53371"
+    },
+    "docs/veilkeeper2/R3_GATE_STATUS.json": {
+      "sha256": "e3b59820d96ed7e251dc8ac6cc4cb24d20dbb150c5fdea0870316849f66f3f1f",
+      "lfSha256": "e3b59820d96ed7e251dc8ac6cc4cb24d20dbb150c5fdea0870316849f66f3f1f"
+    },
+    "docs/veilkeeper2/USAGE_HANDOFF_R3_20261114.md": {
+      "sha256": "62407da1e442b78cf4f8dda4409d435ad6dac18a98544d7991425310d7083379",
+      "lfSha256": "62407da1e442b78cf4f8dda4409d435ad6dac18a98544d7991425310d7083379"
+    },
+    "docs/veilkeeper2/RESUME_HANDOFF.md": {
+      "sha256": "956902f9597cde2b003baa23e59a3ca95e53686978e4b69ccbdfc1066d269da4",
+      "lfSha256": "956902f9597cde2b003baa23e59a3ca95e53686978e4b69ccbdfc1066d269da4"
+    },
+    "docs/veilkeeper2/RESUME_HANDOFF_HASHES.json": {
+      "sha256": "fac38719db7d8f33cd1cbf467dc18a2d46c10f6d657648a5c421522c4503696a",
+      "lfSha256": "fac38719db7d8f33cd1cbf467dc18a2d46c10f6d657648a5c421522c4503696a"
+    }
+  }
+}

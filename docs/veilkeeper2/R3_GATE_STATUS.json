@@ -9,7 +9,7 @@
     {
       "id": "dispatcher",
       "status": "partial",
-      "evidence": "Four generic tools and fixed Hope-cost execution exist; full versioned action controller and remaining operation families are not composed."
+      "evidence": "Code-owned versioned registry composes Hope-cost and ordinary-roll settlement behind the four existing tools; actual kernel/SQLite tests pass. Default root, full action controller and remaining families are not composed."
     },
     {
       "id": "action_readiness",

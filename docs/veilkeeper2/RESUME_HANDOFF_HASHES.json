@@ -1,5 +1,5 @@
 {
-  "handoffSha256": "e43a5d124c6f0412cf84b19972905d7861da66fc084464ae511571a8cd662e14",
-  "checkpoint": "R0/R1/R2 complete; R3 in progress; R4-R8 incomplete",
-  "reportSha256": "877c810b07ba7afc6cd6b87610b84d43730135f3d153d13d2025d1f06da35991"
+  "handoffSha256": "956902f9597cde2b003baa23e59a3ca95e53686978e4b69ccbdfc1066d269da4",
+  "checkpoint": "R3 generic roll bridge complete; R3 phase in progress",
+  "reportSha256": "d1b84d2f56da6a715fc907da65ed25f70275173a7f932884f303750df51350d7"
 }

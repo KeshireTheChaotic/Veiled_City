@@ -20,6 +20,10 @@ The70-record NPC overflow is fixed; up to16384 candidates are curated before64 f
 
 Snapshot/restore preserves populated native GM/NPC/listener histories, pending private canon, original run identity, exact legacy fixture bytes and replay without new model/send/effects. No SQL schema change or destructive migration. This is not full populated legacy conversion or cross-store crash qualification. New native perception frames require trusted world/rules input; richer quote forms and actual event/time/pin issuers remain later-phase adoption. Unknown perception grants nothing.
 
+Current detailed operational checkpoint and next work: [USAGE_HANDOFF_R3_20261114.md](USAGE_HANDOFF_R3_20261114.md). The generic bridge is tested; the phase remains open.
+
+Current detailed operational checkpoint and next work: [USAGE_HANDOFF_R3_20261114.md](USAGE_HANDOFF_R3_20261114.md). The generic bridge is tested; the phase remains open.
+
 ## Current R3 checkpoint
 
 R3_ATOMIC_ROLL_REPORT.md / R3_ROLL_SLICE_ACCEPTANCE.json describe current native source/draw protection, opt-in atomic Hope/Stress/Fear/fairness settlement and autonomous native Blaze issuer. R3_GATE_STATUS.json keeps the phase open. Tests are complete for these exact source checkpoints; do not rerun unchanged. All integrated rules-store APIs remain native-only/fresh opt-in, not default root gameplay. Held entropy claims require matching current code and explicit reconciliation; old code must not reopen them for execution. The mandatory native mechanics-plan issuer and generic full action controller are still missing.

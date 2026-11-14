@@ -1,0 +1,116 @@
+{
+  "changed": [
+    "bot/src/v2/native-action-dispatcher.js",
+    "bot/src/v2/native-action-roll-authority.js"
+  ],
+  "selected": [
+    "bot/tests/veilkeeper2/r3-action-roll-settlement.test.mjs"
+  ],
+  "qualification": "Actual terminal run already complete; do not repeat unchanged.",
+  "inputs": {
+    "bot/src/v2/kernel.js": {
+      "sha256": "11f843645eb14ddf27bcf3d7cfd4339332a32e3aea32b9ce6f8441bf3bf9216c",
+      "lfSha256": "c10c757a5a699e983e8141b8dd28c8a1c83cc7c5a3c0c0215d70feb7b8eedd69"
+    },
+    "bot/src/v2/native-action-authority.js": {
+      "sha256": "16d9c8bbcdea8c15d19c4e45813b00273a963f7ccb130b9046eabd7e416c0ef6",
+      "lfSha256": "74a1c5b4f0f4147fc8f9773888ebef7863141a4490d35d10859fa8fcd75c2e7f"
+    },
+    "bot/src/v2/native-action-dispatcher.js": {
+      "sha256": "7603ed8352d9073631523798f10bbd6cbb501be814ed504799e04a7f146ad53c",
+      "lfSha256": "c8f8f4e81f94473cf2471896e0575f19f245f2f7b2e1422cca5e389cd9e2e5f6"
+    },
+    "bot/src/v2/native-action-roll-authority.js": {
+      "sha256": "1326342ae31ab88c55d7c2a476c30bc29bd8acca27bc4b272dd888792da918d9",
+      "lfSha256": "e1014f2288f5a710a95f17b583172d4f3fd223201d87f661631dd788e7865dc6"
+    },
+    "bot/src/v2/native-hope-receipt.js": {
+      "sha256": "1fdfb64ce378bfd7884c9e639164bb87d60449266408ac97d7671bc307bafa72",
+      "lfSha256": "11c8119b52839a0870515c7250e5504f33bd16c3a364abc38eafadece45bdd8d"
+    },
+    "bot/src/v2/rules/action-roll-settlement.js": {
+      "sha256": "251f184fe0e473afddebe32ee6475bea8ead306dfc2a3c19d8e0d2f533084736",
+      "lfSha256": "cdede41f7c8b8cf613cd349634d7cb73877c84f0c79241c27265a1262e7f4915"
+    },
+    "bot/src/v2/rules/action-store.js": {
+      "sha256": "682a3f3873338aa522bf94866aaed9cc3dcb2464906306c2e6e66074f3ceeb21",
+      "lfSha256": "103b3c90384d7b5a34f2b07c418d4fb2294759851851041492fd5ce070acb311"
+    },
+    "bot/src/v2/rules/blaze-costs.js": {
+      "sha256": "64fa0b63ba0bfd67591d236f5ccdac0373afd5109c2508971deb18c8f6beb42f",
+      "lfSha256": "64fa0b63ba0bfd67591d236f5ccdac0373afd5109c2508971deb18c8f6beb42f"
+    },
+    "bot/src/v2/rules/blaze-of-glory.js": {
+      "sha256": "e9c65201ef332958d9d68b576298dbd8c207870244048d12f30d2a6a157f61d0",
+      "lfSha256": "bcc9f4080b772abfda078468c4be43408931171924b2b9c5ad1f1a386b6c32d7"
+    },
+    "bot/src/v2/rules/dice.js": {
+      "sha256": "6534195eb0441d0c9982616a5d79e71f5067ddc863883a4cabda17072b6c865c",
+      "lfSha256": "c53e286c1db2196057ad356fb3d526f76568af51d7e0818456a457b01f39483c"
+    },
+    "bot/src/v2/rules/fear-reservations.js": {
+      "sha256": "3be7f4015f73c5b4a07a2ba6172bf5df01d5aa4621b11f513f7ba561a6235712",
+      "lfSha256": "2bfb54737cdfe020f5f3a0b993c8c711a8b21b59c71903953be61e3ee0dee72f"
+    },
+    "bot/src/v2/rules/hope-cost-authority.js": {
+      "sha256": "6aee7225261f65a94adf2e3dc8a20ccff538a924e16c8b985530dedc4437569f",
+      "lfSha256": "6aee7225261f65a94adf2e3dc8a20ccff538a924e16c8b985530dedc4437569f"
+    },
+    "bot/src/v2/rules/incoming-damage.js": {
+      "sha256": "2a6de00380953b768fc36b257167208c0b86c1a11b077053212045be1ffc0623",
+      "lfSha256": "2a6de00380953b768fc36b257167208c0b86c1a11b077053212045be1ffc0623"
+    },
+    "bot/src/v2/rules/ordinary-roll-preparation.js": {
+      "sha256": "2086a3044f92037aee76a5fb190365f800b3b268bac440009e8d47fd50b4a577",
+      "lfSha256": "dc63337220739126c7d4c6b3e8562179caa0941d8f2608a84dc8f6a7c9831b2d"
+    },
+    "bot/src/v2/rules/owner-receipt-source.js": {
+      "sha256": "340c4fcb525b453a32350d030180c90b5d8aed7f5a6d5505228165406dd9cfe1",
+      "lfSha256": "340c4fcb525b453a32350d030180c90b5d8aed7f5a6d5505228165406dd9cfe1"
+    },
+    "bot/src/v2/rules/owner-roll-evidence.js": {
+      "sha256": "65857218ebb2537e27034afc2b8a5232b2bba44a1aad346f61729e99b613f7b1",
+      "lfSha256": "93485430cd27767d85e2b9ff19b47cd6467717ecb422a52b74c405c367b12833"
+    },
+    "bot/src/v2/rules/pc-bootstrap.js": {
+      "sha256": "538b4cfbb4d4ab900dc13c74b10b82864312b5fcffc47b0d5d08b3a542ea2a9f",
+      "lfSha256": "538b4cfbb4d4ab900dc13c74b10b82864312b5fcffc47b0d5d08b3a542ea2a9f"
+    },
+    "bot/src/v2/rules/pc-death-eligibility.js": {
+      "sha256": "a1ac2ad0d248bb37e13c06ba9669c9268900c3fbe8b999022f5ab58eaa3d8dd8",
+      "lfSha256": "a1ac2ad0d248bb37e13c06ba9669c9268900c3fbe8b999022f5ab58eaa3d8dd8"
+    },
+    "bot/src/v2/rules/pc-death-outcomes.js": {
+      "sha256": "1a991c30a26572c759049b9d18510632eb379d306477cdb0430aba4d80ee486c",
+      "lfSha256": "bd4098c32c7280995aff3be3bd7d4268243ed9bd4a6653815186c4fd4a8814a5"
+    },
+    "bot/src/v2/rules/pc-life-state.js": {
+      "sha256": "412a4eb85b4fe7898477b0b133d8ef40857c3dbaa2759f1b6052e3c9b14975e5",
+      "lfSha256": "a3e69343963e7bc17c078bf4c194fd257b89a8170d238f2e7cabee9a1c260a8e"
+    },
+    "bot/src/v2/rules/pc-resources.js": {
+      "sha256": "5cc0f5300d87726d51cf00bf36a2da33d0aa855b90799a6c0c3c1a65f3df408c",
+      "lfSha256": "5bf621445e72bf09233dba47e5d8bbeb0fa498b234d20487cdd482403e57a7da"
+    },
+    "bot/src/v2/rules/pre-roll-fear.js": {
+      "sha256": "a6849006b3a3eaca1c9460f6e77488352517c5d8d4aa7c101c648ef655bb8a98",
+      "lfSha256": "a6849006b3a3eaca1c9460f6e77488352517c5d8d4aa7c101c648ef655bb8a98"
+    },
+    "bot/src/v2/rules/roll-action-lifecycle.js": {
+      "sha256": "839a7719251d4f66455f37d9591e465e0b8ea024cb873d4900aae74e1ff26b86",
+      "lfSha256": "839a7719251d4f66455f37d9591e465e0b8ea024cb873d4900aae74e1ff26b86"
+    },
+    "bot/src/v2/rules/roll-store.js": {
+      "sha256": "87b25ee8eb8754aa63767875e65fb52f3920405ecb41609981f4439ffd9305df",
+      "lfSha256": "4d4a0c2272ff688063b5ec785c7ebcac1d21081ab383c1716b4f883832c28db5"
+    },
+    "bot/src/v2/rules/roll-terms.js": {
+      "sha256": "2ba7b4791fe1f07c5e7c39463aaea5c8780895e17619face6d22831c6698e0a8",
+      "lfSha256": "8b897bc523b9239cbf35b35b995e4555932616aea019c4348c75e92d11103e56"
+    },
+    "bot/tests/veilkeeper2/r3-action-roll-settlement.test.mjs": {
+      "sha256": "86c632abb89f658a20a74a686ebd576f424d857b87e7f698fa6370ee027a3cc1",
+      "lfSha256": "eeb285c9f641c29c8d99b7512554affe35036cbf3b9caf1da06eb456d5a6034d"
+    }
+  }
+}
