@@ -4,7 +4,7 @@ import {dualityRoll,d} from './dice.js';
 const decode=r=>r?JSON.parse(r.data):null;
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const id=value=>typeof value==='string'&&value.length>0&&value.length<=256;
-/** Native-only ordinary roll evidence. No RNG, AI mutation tool or effects. */
+/** Native-only ordinary roll evidence. Native RNG requires delivered stakes and owner binding; no AI mutation tool or effects. */
 export function openRollStore(filename=':memory:'){
   const db=new DatabaseSync(filename);
   try{
@@ -14,6 +14,7 @@ export function openRollStore(filename=':memory:'){
       CREATE TABLE IF NOT EXISTS vk3_roll_fear_holds(campaign TEXT,request TEXT,data TEXT,PRIMARY KEY(campaign,request));`);
   }catch(e){db.close();throw e;}
   const request=(c,id)=>decode(db.prepare('SELECT data FROM vk3_requests WHERE campaign=? AND id=?').get(c,id));
+  const diceAttempt=(c,q)=>event(c,q,'native_draw');
   const fearHold=(c,q)=>decode(db.prepare('SELECT data FROM vk3_roll_fear_holds WHERE campaign=? AND request=?').get(c,q));
   function event(c,q,kind){const r=db.prepare('SELECT sequence,data FROM vk3_roll_events WHERE campaign=? AND request=? AND kind=?').get(c,q,kind);return r?{...decode(r),sequence:r.sequence}:null;}
   function transact(check,fn){if(typeof check!=='function')throw new Error('Native roll authorization required');db.exec('BEGIN IMMEDIATE');try{check();const result=fn();check();db.exec('COMMIT');return result;}catch(e){db.exec('ROLLBACK');throw e;}}
@@ -60,6 +61,7 @@ export function openRollStore(filename=':memory:'){
     return transact(current,()=>{
     const r=request(c,q);if(!r||!event(c,q,'notice')||input.ownerUserId!==r.ownerUserId||typeof input.id!=='string'||!input.id||![input.hope,input.fear].every(v=>Number.isInteger(v)&&v>=1&&v<=12))throw new Error('Delivered request and authenticated owner dice required');
     if(fearHold(c,q)?.status==='held'&&!event(c,q,'roll'))throw new Error('Native Fear interruption holds this owner roll');
+    if(diceAttempt(c,q)&&!event(c,q,'roll'))throw new Error('Native dice attempt requires reconciliation; no reroll');
     const hold=fearHold(c,q);if(hold?.status==='completed'&&!event(c,q,'roll')){
       if(typeof readContinuation!=='function')throw new Error('Current native original-action continuation required');continuation=hold.continuation;
       if(JSON.stringify(readContinuation(c,q))!==JSON.stringify(continuation))throw new Error('Original action continuation changed');
@@ -71,12 +73,16 @@ export function openRollStore(filename=':memory:'){
    * prove full mechanical readiness; a recorded owner choice or card identity alone cannot do so. */
   function generateOwnerRoll(c,q,input,{check,rng=d,readContinuation}={}){
     if(!input||Object.keys(input).sort().join(',')!=='bindingHash,interactionId,ownerUserId'||!id(input.interactionId)||input.interactionId.length>200||!id(input.ownerUserId)||typeof input.bindingHash!=='string'||!/^[a-f0-9]{64}$/.test(input.bindingHash)||typeof check!=='function'||typeof rng!=='function')throw new Error('Native owner interaction binding required');
+    const binding=structuredClone(input),signature=hash(binding);
     let continuation=null;
-    const current=()=>{check();if(continuation&&JSON.stringify(readContinuation(c,q))!==JSON.stringify(continuation))throw new Error('Original action continuation changed');};
-    return transact(current,()=>{
+    const current=()=>{check();if(hash(input)!==signature)throw new Error('Native owner interaction binding changed');if(continuation&&JSON.stringify(readContinuation(c,q))!==JSON.stringify(continuation))throw new Error('Original action continuation changed');};
+    // Claim entropy BEFORE invoking RNG. Process loss holds the request even
+    // when no faces could be saved; restart must never silently draw again.
+    const plan=transact(current,()=>{
       const r=request(c,q),notice=event(c,q,'notice'),p=publication(c,q),prior=event(c,q,'roll');
-      if(!r||r.ownerUserId!==input.ownerUserId||!r.termProof||!notice||p?.status!=='delivered'||p.id!==notice.publicationRef||p.response?.messageId!==notice.messageId||notice.termHash!==r.termProof.hash||p.requestHash!==hash(r))throw new Error('Exact published qualified owner request required');
-      if(prior){if(!prior.interactionId||!prior.interactionBindingHash||prior.requestHash!==hash(r)||prior.deliveryHash!==hash(notice))throw new Error('Saved owner dice need reconciliation; no reroll');return prior;}
+      if(!r||r.ownerUserId!==binding.ownerUserId||!r.termProof||!notice||p?.status!=='delivered'||p.id!==notice.publicationRef||p.response?.messageId!==notice.messageId||notice.termHash!==r.termProof.hash||p.requestHash!==hash(r))throw new Error('Exact published qualified owner request required');
+      if(prior){if(!prior.interactionId||!prior.interactionBindingHash||prior.requestHash!==hash(r)||prior.deliveryHash!==hash(notice))throw new Error('Saved owner dice need reconciliation; no reroll');return {prior};}
+      if(diceAttempt(c,q))throw new Error('Native dice attempt requires reconciliation; no reroll');
       const hold=fearHold(c,q);
       if(hold&&(hold.campaignId!==c||hold.requestRef!==q||!id(hold.decisionRef)||!['held','cancelled','completed'].includes(hold.status)))throw new Error('Native Fear state requires reconciliation');
       if(hold?.status==='held')throw new Error('Native Fear interruption holds this owner roll');
@@ -84,9 +90,31 @@ export function openRollStore(filename=':memory:'){
         if(typeof readContinuation!=='function')throw new Error('Current native original-action continuation required');continuation=hold.continuation;
         if(!continuation||JSON.stringify(readContinuation(c,q))!==JSON.stringify(continuation))throw new Error('Original action continuation changed');
       }
-      const result=dualityRoll({modifier:r.modifier,experience:r.experience,advantage:r.advantage,disadvantage:r.disadvantage},rng);
-      return insert(c,q,'roll',`owner-roll:${input.interactionId}`,{id:`owner-roll:${input.interactionId}`,campaignId:c,sceneId:r.sceneId,requestRef:q,actorId:r.actorId,ownerUserId:r.ownerUserId,authenticated:true,origin:'owner_roll',hope:result.hope,fear:result.fear,advDice:result.adv_dice,termHash:r.termProof.hash,interactionId:input.interactionId,interactionBindingHash:input.bindingHash,requestHash:hash(r),deliveryHash:hash(notice),sourceRef:r.sourceRef,sourceRevision:r.sourceRevision});
+      const attemptId='native-draw:'+hash([c,q]);
+      const attempt=insert(c,q,'native_draw',attemptId,{id:attemptId,campaignId:c,requestRef:q,ownerUserId:binding.ownerUserId,interactionId:binding.interactionId,interactionBindingHash:binding.bindingHash,requestHash:hash(r),deliveryHash:hash(notice),sourceRef:r.sourceRef,sourceRevision:r.sourceRevision,status:'claimed',faces:[],effectsCommitted:false});
+      return {r,notice,publication:p,hold,attempt};
     });
+    if(plan.prior)return plan.prior;
+    const faces=[];
+    const stable=()=>{current();if(hash(request(c,q))!==hash(plan.r)||hash(event(c,q,'notice'))!==hash(plan.notice)||hash(publication(c,q))!==hash(plan.publication)||hash(fearHold(c,q))!==hash(plan.hold)||diceAttempt(c,q)?.status!=='claimed')throw new Error('Native dice claim or roll evidence changed');};
+    function saveAttempt(status){const {sequence,...row}=plan.attempt;db.prepare("UPDATE vk3_roll_events SET data=? WHERE campaign=? AND request=? AND kind='native_draw'").run(JSON.stringify({...row,status,faces:[...faces]}),c,q);}
+    try{return transact(stable,()=>{
+      const r=plan.r,notice=plan.notice,result=dualityRoll({modifier:r.modifier,experience:r.experience,advantage:r.advantage,disadvantage:r.disadvantage},sides=>{
+        // Failed RNG calls are retained; arbitrary returned objects/errors are
+        // never serialized into this native-only audit.
+        const face={sides,value:null};faces.push(face);const value=rng(sides);face.value=Number.isSafeInteger(value)?value:null;return value;
+      });
+      return insert(c,q,'roll','owner-roll:'+binding.interactionId,{id:'owner-roll:'+binding.interactionId,campaignId:c,sceneId:r.sceneId,requestRef:q,actorId:r.actorId,ownerUserId:r.ownerUserId,authenticated:true,origin:'owner_roll',hope:result.hope,fear:result.fear,advDice:result.adv_dice,termHash:r.termProof.hash,interactionId:binding.interactionId,interactionBindingHash:binding.bindingHash,requestHash:hash(r),deliveryHash:hash(notice),sourceRef:r.sourceRef,sourceRevision:r.sourceRevision});
+    });}catch(error){
+      // Roll transaction failed; the earlier claim survives. If bookkeeping
+      // also fails, that claim still prevents a blind retry.
+      try{transact(()=>{},()=>{if(diceAttempt(c,q)?.status==='claimed')saveAttempt('held');});}catch{}
+      throw error;
+    }finally{
+      // A crash before this bookkeeping leaves the committed immutable roll
+      // available for replay. This status never grants effect authority.
+      if(event(c,q,'roll'))try{transact(()=>{},()=>{if(diceAttempt(c,q)?.status==='claimed')saveAttempt('recorded');});}catch{}
+    }
   }
   function holdForFear(c,q,decisionRef,{check}){return transact(check,()=>{
     if(typeof decisionRef!=='string'||!decisionRef||!request(c,q)||!event(c,q,'notice')||event(c,q,'roll'))throw new Error('Unrolled delivered native request required for Fear hold');
@@ -111,6 +139,7 @@ export function openRollStore(filename=':memory:'){
     const after={...row,status:'completed',completion,continuation};db.prepare('UPDATE vk3_roll_fear_holds SET data=? WHERE campaign=? AND request=?').run(JSON.stringify(after),c,q);return after;
   });}
   return Object.freeze({createRequest,claimNotice,recordNoticeResponse,markNoticeUncertain,readNoticePublication:publication,acknowledgeDelivery,recordOwnerRoll,generateOwnerRoll,holdForFear,releaseCancelledFear,releaseCompletedFear,readFearHold:fearHold,
+    readDiceAttempt:diceAttempt,
     readResultForRequest:(c,q)=>event(c,q,'roll'),
     readRequest(c,q){const r=request(c,q);return r?{...r,status:event(c,q,'notice')?'awaiting_player_roll':'awaiting_notice'}:null;},
     readDelivery(c,id){const r=db.prepare("SELECT request FROM vk3_roll_events WHERE campaign=? AND id=? AND kind='notice'").get(c,id);return r?event(c,r.request,'notice'):null;},

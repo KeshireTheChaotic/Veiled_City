@@ -30,7 +30,8 @@ export function createPcLifeState({db,tx,readPcDefenses,readHope,damageEvent,dea
     return initial&&allocation?{...initial,status:'resolved',after:allocation.after,actorAfter:allocation.actorAfter,allocation}:initial;
   }
   const actorAfter=(actor,state)=>({...actor,status:state.life.status,data:{...actor.data,death_state:state.life.deathState,resources:{...actor.data.resources,hp:state.defenses.hp,armor:state.defenses.armorSlots,stress:state.life.stress,hope:state.hope.hope,hope_max:state.hope.cap}}});
-  function resolve(c,a,{check,sourceAuthority,readActorSnapshot,rng=d}){return tx(check,()=>{
+  const deathDraw=(c,a)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,'incoming-death-draw:'+a));
+  function resolveTransaction(c,a,{check,sourceAuthority,readActorSnapshot,rng=d},{preflight=false,claim=null}={}){return tx(check,()=>{
     const choice=deathEvent(c,a,'choice'),review=deathEvent(c,a,'review'),cause=damageEvent(c,a),e=choice?.evidence;
     if(!choice||!review||choice.status!=='choice_saved'||choice.causeRef!==cause?.id||e.reviewRef!==review.evidence.id||typeof sourceAuthority?.inspectReference!=='function'||typeof readActorSnapshot!=='function'||typeof rng!=='function')throw new Error('Saved privately reviewed native owner death choice required');
     const prior=outcome(c,a);
@@ -47,6 +48,9 @@ export function createPcLifeState({db,tx,readPcDefenses,readHope,damageEvent,dea
     if(!before||before.life.status!=='active'||before.life.ownerUserId!==e.ownerUserId||before.life.controlRevision!==e.controlRevision||before.defenses.ownerUserId!==e.ownerUserId||before.hope.ownerUserId!==e.ownerUserId||before.defenses.controlRevision!==e.controlRevision||JSON.stringify(before.defenses)!==JSON.stringify(cause.after)||cause.outcome?.deathChoiceRequired!==true||actor.status!==before.life.status||actor.data?.level!==before.life.level||hash(actor)!==e.actorSnapshotHash
       ||JSON.stringify(actor.data?.death_state)!==JSON.stringify(before.life.deathState)||JSON.stringify(r?.hp)!==JSON.stringify(before.defenses.hp)||JSON.stringify(r?.armor)!==JSON.stringify(before.defenses.armorSlots)||JSON.stringify(r?.stress)!==JSON.stringify(before.life.stress)||r?.hope!==before.hope.hope||r?.hope_max!==before.hope.cap)throw new Error('Current canonical native death snapshot required');
     assertDeathEligibility(actor,e.move);
+    const binding={kind:'native_death_preflight',move:e.move,actorId:e.actorId,ownerUserId:e.ownerUserId,sourceRef:e.sourceRef,sourceRevision:e.sourceRevision,bindingHash:hash([choice,review,cause,before,actor])};
+    if(preflight)return binding;
+    if(e.move!=='blaze_of_glory'&&(!claim||claim.bindingHash!==binding.bindingHash||deathDraw(c,a)?.id!==claim.id||deathDraw(c,a)?.status!=='claimed'))throw new Error('Native death dice attempt requires reconciliation; no reroll');
     let roll=null,result,status='resolved',scar=false,avoid=null;
     if(e.move==='risk_it_all'){roll=dualityRoll({},rng);result=riskItAllOutcome(roll.duality);if(result==='allocate_recovery')status='awaiting_allocation';}
     else if(e.move==='avoid_death'){const hope=rng(12);if(!Number.isSafeInteger(hope)||hope<1||hope>12)throw new Error('Native death Hope die out of range');roll={hope};avoid=avoidDeathOutcome(actor.data,hope,before.life.level);result=avoid.result;scar=avoid.scar;}
@@ -62,6 +66,24 @@ export function createPcLifeState({db,tx,readPcDefenses,readHope,damageEvent,dea
     if(hope!==before.hope)db.prepare('UPDATE vk3_action_hope SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(hope),c,e.actorId);
     db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,receipt.id,JSON.stringify(receipt));return receipt;
   });}
+  function resolve(c,a,options){
+    const plan=resolveTransaction(c,a,options,{preflight:true});
+    // Existing receipts replay without entropy; Blaze does not roll dice.
+    if(plan.kind!=='native_death_preflight')return plan;
+    if(plan.move==='blaze_of_glory')return resolveTransaction(c,a,options);
+    const claim=tx(options.check,()=>{
+      if(deathDraw(c,a))throw new Error('Native death dice attempt requires reconciliation; no reroll');
+      const choice=deathEvent(c,a,'choice'),review=deathEvent(c,a,'review'),cause=damageEvent(c,a),state=read(c,plan.actorId),actor=options.readActorSnapshot(c,plan.actorId);
+      if(hash([choice,review,cause,state,actor])!==plan.bindingHash)throw new Error('Native death preflight changed before dice claim');
+      const row={...plan,id:'incoming-death-draw:'+a,campaignId:c,attackRef:a,status:'claimed',faces:[],effectsCommitted:false};
+      db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,row.id,JSON.stringify(row));return row;
+    });
+    const faces=[],rng=options.rng??d;
+    function save(status){if(deathDraw(c,a)?.status==='claimed')db.prepare('UPDATE vk3_action_events SET data=? WHERE campaign=? AND source=?').run(JSON.stringify({...claim,status,faces:[...faces]}),c,claim.id);}
+    try{return resolveTransaction(c,a,{...options,rng:sides=>{const face={sides,value:null};faces.push(face);const value=rng(sides);face.value=Number.isSafeInteger(value)?value:null;return value;}},{claim});}
+    catch(error){try{tx(()=>{},()=>save('held'));}catch{}throw error;}
+    finally{if(rawOutcome(c,a))try{tx(()=>{},()=>save('recorded'));}catch{}}
+  }
   function allocate(c,a,{check,sourceAuthority,readActorSnapshot,readEvidence}){return tx(check,()=>{
     const initial=rawOutcome(c,a),choice=deathEvent(c,a,'choice'),review=deathEvent(c,a,'review'),cause=damageEvent(c,a);
     if(initial?.move!=='risk_it_all'||initial.result!=='allocate_recovery'||initial.status!=='awaiting_allocation'||!choice||initial.choiceHash!==hash(choice)||typeof sourceAuthority?.inspectReference!=='function'||typeof readActorSnapshot!=='function'||typeof readEvidence!=='function')throw new Error('Saved native Hope recovery outcome required');
@@ -83,5 +105,5 @@ export function createPcLifeState({db,tx,readPcDefenses,readHope,damageEvent,dea
     db.prepare('UPDATE vk3_pc_life SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(life),c,e.actorId);db.prepare('UPDATE vk3_pc_defenses SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(defenses),c,e.actorId);db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,receipt.id,JSON.stringify(receipt));return outcome(c,a);
   });}
   const blaze=createBlazeOfGlory({db,tx,readPcLife:read,rawOutcome,deathEvent,damageEvent});
-  return Object.freeze({...blaze,initializePcLife:initialize,readPcLife:read,resolveIncomingDeath:resolve,readIncomingDeathOutcome:outcome,allocateIncomingDeathRecovery:allocate});
+  return Object.freeze({...blaze,initializePcLife:initialize,readPcLife:read,readIncomingDeathDraw:deathDraw,resolveIncomingDeath:resolve,readIncomingDeathOutcome:outcome,allocateIncomingDeathRecovery:allocate});
 }

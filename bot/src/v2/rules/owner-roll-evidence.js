@@ -10,14 +10,14 @@ export function createOwnerRollEvidence({sourceAuthority,readRequest,readRoll,re
     const request=readRequest(source.campaign,requestRef),roll=readRoll(source.campaign,rollRef);
     const actor=readActor(source.campaign,request?.actorId),delivery=readDelivery(source.campaign,request?.noticeRef);
     const evidence=JSON.stringify([request,roll,actor,delivery]);
-    if(!request||request.id!==requestRef||request.campaignId!==source.campaign||request.sceneId!==source.scene||request.status!=='awaiting_player_roll'
+    if(!request||typeof source.id!=='string'||!source.id||typeof source.revision!=='string'||!source.revision||request.sourceRef!==source.id||request.sourceRevision!==source.revision||request.id!==requestRef||request.campaignId!==source.campaign||request.sceneId!==source.scene||request.status!=='awaiting_player_roll'
       ||request.ownerUserId!==source.principal||!source.actors.includes(request.actorId)||actor?.id!==request.actorId||actor.kind!=='pc'
       ||actor.ownerUserId!==source.principal||actor.controllerUserId!==source.principal||actor.controlRole!=='owner'||actor.status!=='active'
       ||actor.controlRevision!==request.controlRevision||actor.sceneId!==source.scene||actor.campaignId!==source.campaign
       ||!Number.isSafeInteger(request.difficulty)||request.difficulty<0||typeof request.stakes!=='string'||!request.stakes.trim()
       ||!request.termProof&&(request.modifier!==0||request.experience!==0||request.advantage!==0||request.disadvantage!==0))throw new Error('Current ordinary owner roll request required');
-    if(!delivery||delivery.status!=='delivered'||delivery.requestRef!==requestRef||delivery.difficulty!==request.difficulty||delivery.stakes!==request.stakes
-      ||!Array.isArray(delivery.recipientIds)||!source.recipients.every(id=>delivery.recipientIds.includes(id))||!Number.isSafeInteger(delivery.sequence)
+    if(!delivery||delivery.id!==request.noticeRef||delivery.status!=='delivered'||delivery.requestRef!==requestRef||delivery.difficulty!==request.difficulty||delivery.stakes!==request.stakes
+      ||!Array.isArray(delivery.recipientIds)||delivery.recipientIds.length!==source.recipients.length||new Set(delivery.recipientIds).size!==delivery.recipientIds.length||!source.recipients.every(id=>delivery.recipientIds.includes(id))||!Number.isSafeInteger(delivery.sequence)||delivery.sequence<1
       ||!roll||roll.id!==rollRef||roll.campaignId!==source.campaign||roll.sceneId!==source.scene||roll.requestRef!==requestRef
       ||roll.actorId!==request.actorId||roll.ownerUserId!==source.principal||roll.authenticated!==true||roll.origin!=='owner_roll'
       ||!Number.isSafeInteger(roll.sequence)||roll.sequence<=delivery.sequence)throw new Error('Delivered stakes before authenticated owner dice required');

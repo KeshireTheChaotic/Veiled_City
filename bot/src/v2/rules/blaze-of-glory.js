@@ -1,14 +1,16 @@
 import {createHash} from 'node:crypto';
 import {createBlazeCosts} from './blaze-costs.js';
 import {inspectOwnerReceiptSource} from './owner-receipt-source.js';
+const decode=row=>row?JSON.parse(row.data):null;
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
+const decisionGrants=new WeakMap();
 const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
-/** Native human review and no-dice Critical only. No effect/consent grant and
+/** Native GM adjudication and no-dice Critical only. No effect/consent grant and
  * no final death without a separately verified terminal action.
  */
 export function createBlazeOfGlory({db,tx,readPcLife,rawOutcome,deathEvent,damageEvent}){
-  function binding(c,a,{sourceAuthority,readActorSnapshot,readOwnerAction,inspectGmApproval,actionRef,approvalRef},terminal=false){
-    if(typeof sourceAuthority?.inspectReference!=='function'||[readActorSnapshot,readOwnerAction,inspectGmApproval].some(f=>typeof f!=='function')||!id(actionRef)||!id(approvalRef))throw new Error('Native owner action and authenticated GM review readers required');
+  function ownerBinding(c,a,{sourceAuthority,readActorSnapshot,readOwnerAction,actionRef},terminal=false){
+    if(typeof sourceAuthority?.inspectReference!=='function'||[readActorSnapshot,readOwnerAction].some(f=>typeof f!=='function')||!id(actionRef))throw new Error('Native owner action and current source readers required');
     const initial=rawOutcome(c,a),choice=deathEvent(c,a,'choice'),review=deathEvent(c,a,'review'),cause=damageEvent(c,a),e=choice?.evidence;
     if(initial?.move!=='blaze_of_glory'||initial.result!=='blaze_pending'||initial.status!=='awaiting_final_action'||initial.choiceHash!==hash(choice)||!e||!review)throw new Error('Saved owner Blaze choice awaiting final action required');
     if(!initial.actorAfter)throw new Error('Saved native Blaze frame requires reviewed migration');
@@ -24,9 +26,28 @@ export function createBlazeOfGlory({db,tx,readPcLife,rawOutcome,deathEvent,damag
     if(!raw||Object.keys(raw).sort().join(',')!=='actorId,campaignId,controlRevision,id,kind,ownerUserId,parametersHash,revision,sceneId,sourceRef,sourceRevision,status'||!Object.values(raw).every(id)||raw.id!==actionRef||raw.campaignId!==c||raw.sceneId!==e.sceneId||raw.actorId!==e.actorId||raw.ownerUserId!==e.ownerUserId||raw.controlRevision!==e.controlRevision||raw.status!=='accepted'||!['ordinary_action','pvp_attack'].includes(raw.kind)||!/^[a-f0-9]{64}$/.test(raw.parametersHash))throw new Error('Exact independently owner-authored native final action required');
     if(receiptOnly)inspectOwnerReceiptSource(sourceAuthority,raw,scope);
     else{const p=sourceAuthority.inspectReference(raw.sourceRef,raw.sourceRevision);if(p.campaign!==c||p.scene!==e.sceneId||p.principal!==e.ownerUserId||!p.actors.includes(e.actorId))throw new Error('Final action must retain its actual owner source');}
-    const approval=structuredClone(inspectGmApproval(c,approvalRef));
-    if(approval?.id!==approvalRef||approval.kind!=='human_gm_blaze_approval'||approval.status!=='approved'||approval.campaignId!==c||approval.sceneId!==e.sceneId||approval.requestRef!==initial.requestRef||approval.actionRef!==actionRef||approval.actionRevision!==raw.revision||approval.actionHash!==hash(raw)||approval.outcomeHash!==hash(initial)||!['revision','reviewerUserId','rulingRef','rulingRevision','sourceRef','sourceRevision'].every(k=>id(approval[k])))throw new Error('Authenticated human GM approval of the exact final action required');
-    return {campaignId:c,sceneId:e.sceneId,requestRef:initial.requestRef,actorId:e.actorId,ownerUserId:e.ownerUserId,controlRevision:e.controlRevision,outcomeHash:hash(initial),actorSnapshotHash:hash(initial.actorAfter),stateHash:hash(initial.after),action:raw,gmApproval:approval};
+    return {campaignId:c,sceneId:e.sceneId,requestRef:initial.requestRef,actorId:e.actorId,ownerUserId:e.ownerUserId,controlRevision:e.controlRevision,outcomeHash:hash(initial),actorSnapshotHash:hash(initial.actorAfter),stateHash:hash(initial.after),action:raw};
+  }
+  function binding(c,a,options,terminal=false){
+    if(typeof options.inspectGmApproval!=='function'||!id(options.approvalRef))throw new Error('Native GM decision reader required');
+    const b=ownerBinding(c,a,options,terminal),proof=options.inspectGmApproval(c,options.approvalRef),approval=structuredClone(proof),human=approval?.kind==='human_gm_blaze_approval'&&id(approval.reviewerUserId),autonomous=approval?.kind==='native_ai_gm_blaze_approval'&&approval.adjudicatorId==='veilkeeper'&&decisionGrants.get(proof)?.()===true;
+    if(approval?.id!==options.approvalRef||!human&&!autonomous||approval.status!=='approved'||approval.campaignId!==c||approval.sceneId!==b.sceneId||approval.requestRef!==b.requestRef||approval.actionRef!==b.action.id||approval.actionRevision!==b.action.revision||approval.actionHash!==hash(b.action)||approval.outcomeHash!==b.outcomeHash||!['revision','rulingRef','rulingRevision','sourceRef','sourceRevision'].every(k=>id(approval[k])))throw new Error('Authenticated native GM approval of the exact final action required');
+    return {...b,gmApproval:approval};
+  }
+  const aiDecision=(c,a)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,'incoming-death-blaze-gm-decision:'+a));
+  function adjudicate(c,a,options){return tx(options.check,()=>{
+    if(typeof options.inspectFinalActionPlan!=='function'||deathEvent(c,a,'blaze-final'))throw new Error('Current native final-action mechanics plan required');
+    const b=ownerBinding(c,a,options),plan=structuredClone(options.inspectFinalActionPlan(c,b.action.id));
+    if(!plan||Object.keys(plan).sort().join(',')!=='actionHash,actionRef,actionRevision,actorId,campaignId,controlRevision,id,kind,outcomeHash,ownerUserId,revision,ruleRef,ruleRevision,sceneId,sourceRef,sourceRevision,status'||!Object.values(plan).every(id)||plan.kind!=='native_blaze_final_action_plan'||plan.status!=='ready'||plan.campaignId!==c||plan.sceneId!==b.sceneId||plan.actorId!==b.actorId||plan.ownerUserId!==b.ownerUserId||plan.controlRevision!==b.controlRevision||plan.actionRef!==b.action.id||plan.actionRevision!==b.action.revision||plan.actionHash!==hash(b.action)||plan.outcomeHash!==b.outcomeHash||plan.sourceRef!==b.action.sourceRef||plan.sourceRevision!==b.action.sourceRevision)throw new Error('Exact source-backed native final-action plan required');
+    const body={id:'ai-blaze:'+hash([c,a,b.action.id,b.action.revision]),revision:'1',kind:'native_ai_gm_blaze_approval',status:'approved',campaignId:c,sceneId:b.sceneId,requestRef:b.requestRef,actionRef:b.action.id,actionRevision:b.action.revision,actionHash:hash(b.action),outcomeHash:b.outcomeHash,adjudicatorId:'veilkeeper',rulingRef:plan.ruleRef,rulingRevision:plan.ruleRevision,sourceRef:b.action.sourceRef,sourceRevision:b.action.sourceRevision,planRef:plan.id,planRevision:plan.revision,planHash:hash(plan)};
+    const row={id:'incoming-death-blaze-gm-decision:'+a,kind:'native_blaze_gm_decision',campaignId:c,attackRef:a,body,bodyHash:hash(body),plan};
+    const old=aiDecision(c,a);if(old){if(hash(old)!==hash(row))throw new Error('Immutable AI-GM final-action decision conflict');return structuredClone(body);}
+    if(hash(ownerBinding(c,a,options))!==hash(b)||hash(options.inspectFinalActionPlan(c,b.action.id))!==hash(plan))throw new Error('Native final-action plan changed during adjudication');
+    db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,row.id,JSON.stringify(row));return structuredClone(body);
+  });}
+  function inspectAdjudication(c,a){
+    const row=aiDecision(c,a);if(!row||row.kind!=='native_blaze_gm_decision'||row.campaignId!==c||row.attackRef!==a||row.id!=='incoming-death-blaze-gm-decision:'+a||row.bodyHash!==hash(row.body)||row.body?.kind!=='native_ai_gm_blaze_approval'||row.body.status!=='approved'||row.body.planHash!==hash(row.plan))throw new Error('Stored native AI-GM final-action decision required');
+    const token=Object.freeze(structuredClone(row.body));decisionGrants.set(token,()=>hash(aiDecision(c,a))===hash(row));return token;
   }
   function approve(c,a,options){return tx(options.check,()=>{
     if(deathEvent(c,a,'blaze-final'))throw new Error('Blaze final action already consumed');
@@ -64,5 +85,5 @@ export function createBlazeOfGlory({db,tx,readPcLife,rawOutcome,deathEvent,damag
   });}
   function approvalView(c,a){const approved=deathEvent(c,a,'blaze-approval'),final=deathEvent(c,a,'blaze-final');if(!final)return approved;if(!approved||final.approvalHash!==hash(approved)||final.effectsCommitted!==true)throw new Error('Exact consumed native Blaze approval required');return {...approved,status:'consumed',completionRef:final.id};}
   const costs=createBlazeCosts({db,tx,readPcLife,rawOutcome,deathEvent,binding});
-  return Object.freeze({...costs,approveIncomingBlaze:approve,createIncomingBlazeCritical:critical,completeIncomingBlaze:complete,readIncomingBlazeApproval:approvalView,readIncomingBlazeCritical:(c,a)=>deathEvent(c,a,'blaze-critical')});
+  return Object.freeze({...costs,adjudicateIncomingBlaze:adjudicate,inspectIncomingBlazeAdjudication:inspectAdjudication,approveIncomingBlaze:approve,createIncomingBlazeCritical:critical,completeIncomingBlaze:complete,readIncomingBlazeApproval:approvalView,readIncomingBlazeCritical:(c,a)=>deathEvent(c,a,'blaze-critical')});
 }

@@ -1,0 +1,123 @@
+{
+  "phase": "R3",
+  "closed": false,
+  "note": "Final source/test/docs checkpoint. Historical earlier batch inputs remain frozen; later changed dependents were requalified.",
+  "files": {
+    "bot/src/v2/rules/action-roll-settlement.js": {
+      "sha256": "251f184fe0e473afddebe32ee6475bea8ead306dfc2a3c19d8e0d2f533084736",
+      "lfSha256": "cdede41f7c8b8cf613cd349634d7cb73877c84f0c79241c27265a1262e7f4915"
+    },
+    "bot/src/v2/rules/action-store.js": {
+      "sha256": "682a3f3873338aa522bf94866aaed9cc3dcb2464906306c2e6e66074f3ceeb21",
+      "lfSha256": "103b3c90384d7b5a34f2b07c418d4fb2294759851851041492fd5ce070acb311"
+    },
+    "bot/src/v2/rules/blaze-of-glory.js": {
+      "sha256": "e9c65201ef332958d9d68b576298dbd8c207870244048d12f30d2a6a157f61d0",
+      "lfSha256": "bcc9f4080b772abfda078468c4be43408931171924b2b9c5ad1f1a386b6c32d7"
+    },
+    "bot/src/v2/rules/fear-reservations.js": {
+      "sha256": "3be7f4015f73c5b4a07a2ba6172bf5df01d5aa4621b11f513f7ba561a6235712",
+      "lfSha256": "2bfb54737cdfe020f5f3a0b993c8c711a8b21b59c71903953be61e3ee0dee72f"
+    },
+    "bot/src/v2/rules/owner-roll-evidence.js": {
+      "sha256": "65857218ebb2537e27034afc2b8a5232b2bba44a1aad346f61729e99b613f7b1",
+      "lfSha256": "93485430cd27767d85e2b9ff19b47cd6467717ecb422a52b74c405c367b12833"
+    },
+    "bot/src/v2/rules/pc-life-state.js": {
+      "sha256": "412a4eb85b4fe7898477b0b133d8ef40857c3dbaa2759f1b6052e3c9b14975e5",
+      "lfSha256": "a3e69343963e7bc17c078bf4c194fd257b89a8170d238f2e7cabee9a1c260a8e"
+    },
+    "bot/src/v2/rules/roll-store.js": {
+      "sha256": "87b25ee8eb8754aa63767875e65fb52f3920405ecb41609981f4439ffd9305df",
+      "lfSha256": "4d4a0c2272ff688063b5ec785c7ebcac1d21081ab383c1716b4f883832c28db5"
+    },
+    "bot/tests/veilkeeper2/helpers/native-gm-attack-fixture.mjs": {
+      "sha256": "89f1161eade56fc269213c353c7d7c5e8f1ab8110909a4123cedce876afa9c81",
+      "lfSha256": "ff9ea4ba825a951344093aac47803ac5ec959738fb694bbdef8ae35703c6419a"
+    },
+    "bot/tests/veilkeeper2/r3-action-roll-settlement.test.mjs": {
+      "sha256": "ffded50318c589fa830ef75784eb9e53b4f46ff69f705a8de24697cafd45de67",
+      "lfSha256": "828dbc287397392617595f0f2d7135d1bda745a15762377839e894d7b3191f7d"
+    },
+    "bot/tests/veilkeeper2/r3-death-outcome-store.test.mjs": {
+      "sha256": "b6f7fe738f879a99c43205a10064f92092bf4dbef1db6a9984980bbdd11ec52e",
+      "lfSha256": "ed1d26c96c90f188b4a9b4c260b38946151438ad8f44592f87cd4b4ea2adc031"
+    },
+    "bot/tests/veilkeeper2/r3-fear-coordinator.test.mjs": {
+      "sha256": "18eb7de08ab441b648fbbf556601ffca1c565363e8041637d4685976d8bf169e",
+      "lfSha256": "4673fc6ce82009d013eb1163b34074cfcb08b8c1d1b55ffc6b64a815b7a406d1"
+    },
+    "bot/tests/veilkeeper2/r3-gm-draw-durability.test.mjs": {
+      "sha256": "2d9fa4e518ec6dde143f6565f320f4db6fb5d7051d989937eb987823d2316b1c",
+      "lfSha256": "d042ddfcb507d5f9a10794438bf1bc5d71ec08f67eb5244a34301f8e7c3e2582"
+    },
+    "bot/tests/veilkeeper2/r3-owner-roll-draw-durability.test.mjs": {
+      "sha256": "43bb8041a2279c5283a21e98d81f82d2c1666d8421f863fd01e24159ca36c03d",
+      "lfSha256": "cbd61079ff48049eac4c1df3be165f119c49ba4882be214ec23dfecc157fa2fe"
+    },
+    "bot/tests/veilkeeper2/r3-owner-roll-source-boundary.test.mjs": {
+      "sha256": "4dd2cfbf87f2552ba293368189dfb7d93f82e178b33258760ad531d897412572",
+      "lfSha256": "d19e3698d5096059337001dfd4d7471ba731172cb0df1848e3da838755aad322"
+    },
+    "bot/tests/veilkeeper2/r3-owner-roll.test.mjs": {
+      "sha256": "e46e8cbee30cbdb519616ff40af23548e09c0c015fda12af24eb6ad2cab181ef",
+      "lfSha256": "e46e8cbee30cbdb519616ff40af23548e09c0c015fda12af24eb6ad2cab181ef"
+    },
+    "docs/veilkeeper2/LEDGER.md": {
+      "sha256": "b9c54b6b365f69c70d63d0d7873def8a9be918440943f371fa048d8f20deaba4",
+      "lfSha256": "b9c54b6b365f69c70d63d0d7873def8a9be918440943f371fa048d8f20deaba4"
+    },
+    "docs/veilkeeper2/PHASE_STATUS.md": {
+      "sha256": "104ad20c25bde91eebe431e634384d50448eb6e8960961a58576d96dfa3c1b2c",
+      "lfSha256": "d60aabe9a5f887d5c22bb4f249354dc36ab05e747d597533d04fce05b8ef9226"
+    },
+    "docs/veilkeeper2/R3_ATOMIC_ROLL_INPUTS.json": {
+      "sha256": "9e90a056128eba28b25deed378995126dca9d7a5d2d16fd364d1427f7a758b77",
+      "lfSha256": "9e90a056128eba28b25deed378995126dca9d7a5d2d16fd364d1427f7a758b77"
+    },
+    "docs/veilkeeper2/R3_ATOMIC_ROLL_REPORT.md": {
+      "sha256": "877c810b07ba7afc6cd6b87610b84d43730135f3d153d13d2025d1f06da35991",
+      "lfSha256": "877c810b07ba7afc6cd6b87610b84d43730135f3d153d13d2025d1f06da35991"
+    },
+    "docs/veilkeeper2/R3_ATOMIC_ROLL_TEST_OUTPUT.txt": {
+      "sha256": "5f1507ae65133c86c250816b4086167c43722b706babeff81826523e9b8aa612",
+      "lfSha256": "5f1507ae65133c86c250816b4086167c43722b706babeff81826523e9b8aa612"
+    },
+    "docs/veilkeeper2/R3_ATOMIC_ROLL_TEST_RESULT.json": {
+      "sha256": "31f86d515ce23129452aa068e644b14e03172d6845e6be15dc0d5dee20a3d4ba",
+      "lfSha256": "31f86d515ce23129452aa068e644b14e03172d6845e6be15dc0d5dee20a3d4ba"
+    },
+    "docs/veilkeeper2/R3_DEATH_FINAL_INPUTS.json": {
+      "sha256": "ca1352e15abc1478350efe5d19e007f97f9dbf417487a94833d492bf974edd04",
+      "lfSha256": "ca1352e15abc1478350efe5d19e007f97f9dbf417487a94833d492bf974edd04"
+    },
+    "docs/veilkeeper2/R3_DEATH_FINAL_TEST_OUTPUT.txt": {
+      "sha256": "24fba97a417749ffe1ff53aa09f1afb7d7ee1fd9e667e57ee01107c19e9af40a",
+      "lfSha256": "24fba97a417749ffe1ff53aa09f1afb7d7ee1fd9e667e57ee01107c19e9af40a"
+    },
+    "docs/veilkeeper2/R3_DEATH_FINAL_TEST_RESULT.json": {
+      "sha256": "5e6a29cb89cded0f56388faebdf3654497f91e92c97e48d6199f2c07d1b95ffe",
+      "lfSha256": "5e6a29cb89cded0f56388faebdf3654497f91e92c97e48d6199f2c07d1b95ffe"
+    },
+    "docs/veilkeeper2/R3_GATE_STATUS.json": {
+      "sha256": "3a35943aa0f97776eeb95572fbb0964d741fe2581beb47584cd150efeea8fee7",
+      "lfSha256": "3a35943aa0f97776eeb95572fbb0964d741fe2581beb47584cd150efeea8fee7"
+    },
+    "docs/veilkeeper2/R3_IMPLEMENTATION_AUDIT.json": {
+      "sha256": "727afd03814b4de50c4577e2e0a348ff512c72bca4db57493c4d1c5334c2c2b7",
+      "lfSha256": "727afd03814b4de50c4577e2e0a348ff512c72bca4db57493c4d1c5334c2c2b7"
+    },
+    "docs/veilkeeper2/R3_ROLL_SLICE_ACCEPTANCE.json": {
+      "sha256": "26b702006dbd180478e273a6e5ef86cee073ff7a8b2a2e3d07849b484cc64b1d",
+      "lfSha256": "26b702006dbd180478e273a6e5ef86cee073ff7a8b2a2e3d07849b484cc64b1d"
+    },
+    "docs/veilkeeper2/RESUME_HANDOFF.md": {
+      "sha256": "e43a5d124c6f0412cf84b19972905d7861da66fc084464ae511571a8cd662e14",
+      "lfSha256": "e43a5d124c6f0412cf84b19972905d7861da66fc084464ae511571a8cd662e14"
+    },
+    "docs/veilkeeper2/RESUME_HANDOFF_HASHES.json": {
+      "sha256": "fc327bedae96589beee60854c2069f6e2bfbe1664b6f3977d0f52e4dea6b9832",
+      "lfSha256": "fc327bedae96589beee60854c2069f6e2bfbe1664b6f3977d0f52e4dea6b9832"
+    }
+  }
+}

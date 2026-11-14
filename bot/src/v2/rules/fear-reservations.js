@@ -5,12 +5,18 @@ import {diceSpec,d,gmD20Roll,gmAttackDamage} from './dice.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const decode=r=>r?JSON.parse(r.data):null;
 /** Native reservation/notice state only. Funds remain unspent until an eventual
- * atomic validated attack transaction; no RNG or execution API is present.
+ * atomic validated attack transaction; draws require a durable entropy claim.
  */
 export function openFearReservations(filename=':memory:'){
   const db=new DatabaseSync(filename);try{if(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().some(r=>!['vk3_fear_pool','vk3_fear_reservations'].includes(r.name)))throw new Error('Dedicated Fear reservation database required');db.exec('PRAGMA busy_timeout=5000; CREATE TABLE IF NOT EXISTS vk3_fear_pool(campaign TEXT PRIMARY KEY,amount INTEGER); CREATE TABLE IF NOT EXISTS vk3_fear_reservations(campaign TEXT,request TEXT,data TEXT,PRIMARY KEY(campaign,request));');}catch(e){db.close();throw e;}
+  const tx=(check,fn)=>{if(typeof check!=='function')throw new Error('Native Fear authority required');db.exec('BEGIN IMMEDIATE');try{check();const value=fn();check();db.exec('COMMIT');return value;}catch(error){db.exec('ROLLBACK');throw error;}};
+  return Object.freeze({...createFearReservations({db,tx}),close:()=>db.close()});
+}
+/** Same native Fear rules can share the authoritative action transaction. The
+ * application owns schema/connection; this factory neither opens nor closes it. */
+export function createFearReservations({db,tx}){
+  if(typeof db?.prepare!=='function'||typeof tx!=='function')throw new TypeError('Native Fear connection and transaction required');
   const read=(c,q)=>decode(db.prepare('SELECT data FROM vk3_fear_reservations WHERE campaign=? AND request=?').get(c,q));
-  function tx(check,fn){if(typeof check!=='function')throw new Error('Native Fear authority required');db.exec('BEGIN IMMEDIATE');try{check();const r=fn();check();db.exec('COMMIT');return r;}catch(e){db.exec('ROLLBACK');throw e;}}
   const reserved=c=>db.prepare('SELECT data FROM vk3_fear_reservations WHERE campaign=?').all(c).map(decode).filter(r=>['awaiting_announcement','announced'].includes(r.status)).reduce((n,r)=>n+r.terms.baseCost,0);
   function initialize(campaign,amount,{check}){if(typeof campaign!=='string'||!campaign||!Number.isSafeInteger(amount)||amount<0||amount>12)throw new Error('Native Fear pool required');return tx(check,()=>{const old=db.prepare('SELECT amount FROM vk3_fear_pool WHERE campaign=?').get(campaign);if(old&&old.amount!==amount)throw new Error('Fear already initialized');if(!old)db.prepare('INSERT INTO vk3_fear_pool VALUES(?,?)').run(campaign,amount);return amount;});}
   function reserve(campaign,requestRef,{readOpportunity,check}){return tx(check,()=>{
@@ -108,21 +114,41 @@ export function openFearReservations(filename=':memory:'){
     if(hash(readCandidate(c,q))!==incoming.termsHash||JSON.stringify(readEvidence(c,q))!==JSON.stringify(evidence))throw new Error('Incoming defense authority changed');
     db.prepare('UPDATE vk3_fear_reservations SET data=? WHERE campaign=? AND request=?').run(JSON.stringify({...row,incoming:after}),c,q);return after;
   });}
-  function rollIncoming(c,q,{check,readCandidate,readDefense,rng=d}){return tx(check,()=>{
-    const row=read(c,q),incoming=row?.incoming;
-    if(!incoming||typeof readDefense!=='function'||typeof rng!=='function')throw new Error('Native reviewed incoming attack required');
-    const defense=structuredClone(readDefense(c,q)),choice=incoming.choices?.at(-1);
-    if(!incoming.review||choice?.decision!=='confirm_base_defenses'||JSON.stringify(defense)!==JSON.stringify({review:incoming.review,choice}))throw new Error('Current exact native owner defense proofs required');
-    if(incoming.result)return incoming.result;
-    if(row.status!=='announced'||row.publication?.status!=='delivered'||incoming.status!=='ready'||typeof readCandidate!=='function'||hash(readCandidate(c,q))!==incoming.termsHash)throw new Error('Current ready native incoming attack required');
-    const pool=db.prepare('SELECT amount FROM vk3_fear_pool WHERE campaign=?').get(c);
-    if(!pool||!Number.isSafeInteger(pool.amount)||pool.amount<reserved(c)||pool.amount<1||pool.amount>12||row.terms.baseCost!==1||row.terms.printedFearCost!==0)throw new Error('Exact reserved campaign Fear required');
-    db.prepare('UPDATE vk3_fear_pool SET amount=? WHERE campaign=?').run(pool.amount-1,c);
-    const t=incoming.terms,roll=gmD20Roll({kind:'attack',modifier:t.attackBonus,difficulty:t.evasion,advantage:t.advantage,disadvantage:t.disadvantage},rng),damage=gmAttackDamage(roll,t.damageExpression,rng);
-    const result={id:`${t.id}:roll`,campaignId:c,requestRef:q,attackRef:t.id,decisionRef:t.decisionRef,termsHash:incoming.termsHash,reviewRef:incoming.review.id,choiceRef:choice.id,fear:{before:pool.amount,after:pool.amount-1,amount:1},roll,damage,damageType:t.damageType,fearCommitted:true,hpEffectsCommitted:false};
-    if(hash(readCandidate(c,q))!==incoming.termsHash||JSON.stringify(readDefense(c,q))!==JSON.stringify(defense))throw new Error('Incoming execution authority changed');
-    db.prepare('UPDATE vk3_fear_reservations SET data=? WHERE campaign=? AND request=?').run(JSON.stringify({...row,status:'executing',incoming:{...incoming,status:roll.success?'awaiting_armor':'missed',result},history:[...row.history,{status:'executing',resultRef:result.id}]}),c,q);return result;
-  });}
+  function rollIncoming(c,q,{check,readCandidate,readDefense,rng=d}){
+    if(typeof check!=='function'||typeof readDefense!=='function'||typeof rng!=='function')throw new Error('Native reviewed incoming attack required');
+    // The claim is committed separately from spending and dice. A killed or
+    // revoked execution cannot become a fresh attack roll on the next retry.
+    const plan=tx(check,()=>{
+      const row=read(c,q),incoming=row?.incoming;
+      if(!incoming)throw new Error('Native reviewed incoming attack required');
+      const defense=structuredClone(readDefense(c,q)),choice=incoming.choices?.at(-1);
+      if(!incoming.review||choice?.decision!=='confirm_base_defenses'||JSON.stringify(defense)!==JSON.stringify({review:incoming.review,choice}))throw new Error('Current exact native owner defense proofs required');
+      if(incoming.result)return {prior:incoming.result};
+      if(incoming.drawAttempt)throw new Error('Native GM dice attempt requires reconciliation; no reroll');
+      if(row.status!=='announced'||row.publication?.status!=='delivered'||incoming.status!=='ready'||typeof readCandidate!=='function'||hash(readCandidate(c,q))!==incoming.termsHash)throw new Error('Current ready native incoming attack required');
+      const pool=db.prepare('SELECT amount FROM vk3_fear_pool WHERE campaign=?').get(c);
+      if(!pool||!Number.isSafeInteger(pool.amount)||pool.amount<reserved(c)||pool.amount<1||pool.amount>12||row.terms.baseCost!==1||row.terms.printedFearCost!==0)throw new Error('Exact reserved campaign Fear required');
+      const drawAttempt={id:'gm-draw:'+hash([c,q,incoming.termsHash,incoming.review.id,choice.id]),status:'claimed',termsHash:incoming.termsHash,defenseHash:hash(defense),faces:[],effectsCommitted:false},after={...row,incoming:{...incoming,drawAttempt}};
+      if(hash(readCandidate(c,q))!==incoming.termsHash||hash(readDefense(c,q))!==hash(defense))throw new Error('Incoming execution authority changed');
+      db.prepare('UPDATE vk3_fear_reservations SET data=? WHERE campaign=? AND request=?').run(JSON.stringify(after),c,q);
+      return {row:after,defense};
+    });
+    if(plan.prior)return plan.prior;
+    const faces=[],proof=plan.row.incoming;
+    const current=()=>{check();const r=read(c,q),a=r?.incoming?.drawAttempt;if(r?.incoming?.termsHash!==proof.termsHash||a?.id!==proof.drawAttempt.id||a.status!=='claimed'||hash(readCandidate(c,q))!==proof.termsHash||hash(readDefense(c,q))!==hash(plan.defense))throw new Error('Incoming execution authority changed');};
+    function saveAttempt(status){const row=read(c,q);if(row?.incoming?.drawAttempt?.id===proof.drawAttempt.id&&row.incoming.drawAttempt.status==='claimed')db.prepare('UPDATE vk3_fear_reservations SET data=? WHERE campaign=? AND request=?').run(JSON.stringify({...row,incoming:{...row.incoming,drawAttempt:{...proof.drawAttempt,status,faces:[...faces]}}}),c,q);}
+    try{return tx(current,()=>{
+      const row=read(c,q),incoming=row.incoming,pool=db.prepare('SELECT amount FROM vk3_fear_pool WHERE campaign=?').get(c);
+      if(row.status!=='announced'||incoming.status!=='ready'||!pool||!Number.isSafeInteger(pool.amount)||pool.amount<reserved(c)||pool.amount<1||pool.amount>12)throw new Error('Exact reserved campaign Fear required');
+      db.prepare('UPDATE vk3_fear_pool SET amount=? WHERE campaign=?').run(pool.amount-1,c);
+      const draw=sides=>{const face={sides,value:null};faces.push(face);const value=rng(sides);face.value=Number.isSafeInteger(value)?value:null;return value;};
+      const t=incoming.terms,roll=gmD20Roll({kind:'attack',modifier:t.attackBonus,difficulty:t.evasion,advantage:t.advantage,disadvantage:t.disadvantage},draw),damage=gmAttackDamage(roll,t.damageExpression,draw);
+      const result={id:t.id+':roll',campaignId:c,requestRef:q,attackRef:t.id,decisionRef:t.decisionRef,termsHash:incoming.termsHash,reviewRef:incoming.review.id,choiceRef:incoming.choices.at(-1).id,fear:{before:pool.amount,after:pool.amount-1,amount:1},roll,damage,damageType:t.damageType,fearCommitted:true,hpEffectsCommitted:false};
+      if(hash(readCandidate(c,q))!==incoming.termsHash||hash(readDefense(c,q))!==hash(plan.defense))throw new Error('Incoming execution authority changed');
+      db.prepare('UPDATE vk3_fear_reservations SET data=? WHERE campaign=? AND request=?').run(JSON.stringify({...row,status:'executing',incoming:{...incoming,status:roll.success?'awaiting_armor':'missed',result},history:[...row.history,{status:'executing',resultRef:result.id}]}),c,q);return result;
+    });}catch(error){try{tx(()=>{},()=>saveAttempt('held'));}catch{}throw error;}
+    finally{if(read(c,q)?.incoming?.result)try{tx(()=>{},()=>saveAttempt('recorded'));}catch{}}
+  }
   function completeIncoming(c,q,{check,readDamage,readDeathEligibility,readDeathOutcome}){return tx(check,()=>{
     const row=read(c,q),incoming=row?.incoming,r=incoming?.result,t=incoming?.terms;
     if(row?.status==='completed')return row.completion;
@@ -152,5 +178,5 @@ export function openFearReservations(filename=':memory:'){
   });}
   return Object.freeze({initialize,reserve,claimAnnouncement,markAnnouncementUncertain,recordAnnouncementResponse,acknowledge,cancel,recoverUnreserved,prepareIncoming,rollIncoming,completeIncoming,
     reviewIncoming:(c,q,options)=>incomingDefense(c,q,'review',options),recordIncomingDefense:(c,q,options)=>incomingDefense(c,q,'choice',options),
-    read,readPublication:(c,q)=>read(c,q)?.publication??null,reserved,close:()=>db.close()});
+    read,readPublication:(c,q)=>read(c,q)?.publication??null,reserved});
 }

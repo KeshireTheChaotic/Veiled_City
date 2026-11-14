@@ -1,4 +1,4 @@
-# Veilkeeper rebuild — resume after R2
+# Veilkeeper rebuild — R3 in progress
 
 Updated2026-11-14. **R0/R1/R2 complete; R3–R8 and full rebuild incomplete.** R2_PHASE_REPORT.md and R2_PHASE_ACCEPTANCE.json are current acceptance,577 distinct passing checks/82 files, exact frozen closure hashes and actual test-guild schema evidence. No production deployment. Earlier slice status statements are historical.
 
@@ -19,6 +19,10 @@ Final affected run572/572,80 files,98562.1081ms, inputs unchanged,zero failures/
 The70-record NPC overflow is fixed; up to16384 candidates are curated before64 final records, preserving goals/identities/pins/causes/history. Beyond native bounds holds explicitly. Source/ranking dependencies revoke before body reuse/publication. Unavailable historical transport records are omitted for the current selection, preserving independent context without invented deletion. Ordinary delivered GM history has no NPC truth/knowledge authority.
 
 Snapshot/restore preserves populated native GM/NPC/listener histories, pending private canon, original run identity, exact legacy fixture bytes and replay without new model/send/effects. No SQL schema change or destructive migration. This is not full populated legacy conversion or cross-store crash qualification. New native perception frames require trusted world/rules input; richer quote forms and actual event/time/pin issuers remain later-phase adoption. Unknown perception grants nothing.
+
+## Current R3 checkpoint
+
+R3_ATOMIC_ROLL_REPORT.md / R3_ROLL_SLICE_ACCEPTANCE.json describe current native source/draw protection, opt-in atomic Hope/Stress/Fear/fairness settlement and autonomous native Blaze issuer. R3_GATE_STATUS.json keeps the phase open. Tests are complete for these exact source checkpoints; do not rerun unchanged. All integrated rules-store APIs remain native-only/fresh opt-in, not default root gameplay. Held entropy claims require matching current code and explicit reconciliation; old code must not reopen them for execution. The mandatory native mechanics-plan issuer and generic full action controller are still missing.
 
 ## Next exact work: R3
 

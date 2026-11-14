@@ -189,8 +189,9 @@ test('unconfirmed or revoked owner defense cannot spend Fear or draw attack dice
 });
 test('invalid native RNG or final authorization failure rolls back both debit and saved attack',t=>{
   const f=fixture(t),options=readyAttack(f);assert.throws(()=>f.coordinator.rollIncoming('c','q',{...options,rng:()=>21}),/out of range/);
-  let checks=0;assert.throws(()=>f.coordinator.rollIncoming('c','q',{...options,check(){if(++checks===2)throw new Error('Execution authority changed');},rng:s=>s===20?15:2}),/Execution authority changed/);f.reopen();
-  assert.equal(f.fear.initialize('c',1,{check:f.check}),1);assert.equal(f.fear.reserved('c'),1);assert.equal(f.fear.read('c','q').incoming.status,'ready');assert.equal(f.fear.read('c','q').incoming.result,undefined);
+  assert.throws(()=>f.coordinator.rollIncoming('c','q',{...options,rng(){throw new Error('No retry dice');}}),/dice attempt.*reconciliation/);
+  const g=fixture(t),ready=readyAttack(g);let checks=0,draws=0;assert.throws(()=>g.coordinator.rollIncoming('c','q',{...ready,check(){if(++checks===4)throw new Error('Execution authority changed');},rng:s=>{draws++;return s===20?15:2;}}),/Execution authority changed/);assert.ok(draws>0);g.reopen();f.reopen();
+  for(const fixture of [f,g]){assert.equal(fixture.fear.initialize('c',1,{check:fixture.check}),1);assert.equal(fixture.fear.reserved('c'),1);assert.equal(fixture.fear.read('c','q').incoming.status,'ready');assert.equal(fixture.fear.read('c','q').incoming.result,undefined);assert.equal(fixture.fear.read('c','q').incoming.drawAttempt.status,'held');}
 });
 
 function damageChain(t,f,{hpMax=6}={}){

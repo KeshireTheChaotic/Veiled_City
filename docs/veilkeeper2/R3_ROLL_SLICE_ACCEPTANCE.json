@@ -1,0 +1,140 @@
+{
+  "phase": "R3",
+  "phaseClosed": false,
+  "sliceStatus": "complete",
+  "scope": "Native source-bound dice, durable entropy claims, shared native metacurrency transaction and autonomous Blaze issuer; not full R3 parity or root roll composition.",
+  "batches": [
+    {
+      "evidence": "R3_ATOMIC_ROLL_TEST_RESULT.json",
+      "checks": 515,
+      "pass": 515,
+      "files": 68,
+      "durationMs": 116464.015,
+      "checkpoint": "Before death/Blaze changes; changed dependents subsequently requalified in final batch."
+    },
+    {
+      "evidence": "R3_DEATH_FINAL_TEST_RESULT.json",
+      "checks": 445,
+      "pass": 445,
+      "files": 56,
+      "durationMs": 115261.2313,
+      "checkpoint": "Current death/Blaze affected source; frozen inputs unchanged."
+    }
+  ],
+  "focused": [
+    {
+      "file": "bot/tests/veilkeeper2/r3-owner-roll-source-boundary.test.mjs",
+      "checks": 3,
+      "pass": 3
+    },
+    {
+      "file": "bot/tests/veilkeeper2/r3-owner-roll.test.mjs",
+      "checks": 3,
+      "pass": 3,
+      "combinedDurationMs": 62.5298
+    },
+    {
+      "file": "bot/tests/veilkeeper2/r3-owner-roll-draw-durability.test.mjs",
+      "checks": 5,
+      "pass": 5,
+      "durationMs": 560.0492
+    },
+    {
+      "file": "bot/tests/veilkeeper2/r3-action-roll-settlement.test.mjs",
+      "checks": 10,
+      "pass": 10,
+      "durationMs": 3378.4254,
+      "subsequentlyRequalifiedInFinalBatch": true
+    },
+    {
+      "file": "bot/tests/veilkeeper2/r3-death-outcome-store.test.mjs",
+      "checks": 35,
+      "pass": 35,
+      "durationMs": 5671.8263
+    },
+    {
+      "file": "bot/tests/veilkeeper2/r3-gm-draw-durability.test.mjs",
+      "checks": 3,
+      "pass": 3,
+      "durationMs": 268.9407,
+      "subsequentlyRequalifiedAfterFactoryRefactor": true
+    }
+  ],
+  "evidenceNote": "Focused outcomes recorded from actual terminal tool results; console transcripts remain in the chat. Archived batch logs have trailing whitespace/EOF blank lines normalized; raw hashes below preserve original ignored logs. Counts overlap and must not be summed as release totals.",
+  "logs": {
+    "R3_ATOMIC_ROLL_INPUTS.json": {
+      "originalPath": ".reports/r3-atomic-rules-inputs.json",
+      "rawSha256": "9e90a056128eba28b25deed378995126dca9d7a5d2d16fd364d1427f7a758b77"
+    },
+    "R3_ATOMIC_ROLL_TEST_OUTPUT.txt": {
+      "originalPath": ".reports/r3-atomic-rules-dependent-tests.txt",
+      "rawSha256": "16fb961ed61e0b5eab09b8bfe8530395bd03aa52953a142464800ef6c86423ed"
+    },
+    "R3_ATOMIC_ROLL_TEST_RESULT.json": {
+      "originalPath": ".reports/r3-atomic-rules-result.json",
+      "rawSha256": "31f86d515ce23129452aa068e644b14e03172d6845e6be15dc0d5dee20a3d4ba"
+    },
+    "R3_DEATH_FINAL_INPUTS.json": {
+      "originalPath": ".reports/r3-death-final-inputs.json",
+      "rawSha256": "ca1352e15abc1478350efe5d19e007f97f9dbf417487a94833d492bf974edd04"
+    },
+    "R3_DEATH_FINAL_TEST_OUTPUT.txt": {
+      "originalPath": ".reports/r3-death-final-dependent-tests.txt",
+      "rawSha256": "02005eee1a08b3940f48d50e5a5fe078898f62f516dc803139d0e038ee4ffbe9"
+    },
+    "R3_DEATH_FINAL_TEST_RESULT.json": {
+      "originalPath": ".reports/r3-death-final-result.json",
+      "rawSha256": "5e6a29cb89cded0f56388faebdf3654497f91e92c97e48d6199f2c07d1b95ffe"
+    }
+  },
+  "initialFindings": [
+    {
+      "checks": 3,
+      "pass": 1,
+      "fail": 2,
+      "durationMs": 79.2417,
+      "finding": "Missing exact owner-roll source binding and notice identity/recipient checks."
+    },
+    {
+      "checks": 2,
+      "pass": 0,
+      "fail": 2,
+      "durationMs": 1455.4014,
+      "finding": "Source failure and invalid owner RNG allowed a later redraw."
+    },
+    {
+      "checks": 1,
+      "pass": 0,
+      "fail": 1,
+      "durationMs": 108.2352,
+      "finding": "GM attack retry entered RNG again; its damage die then failed range validation."
+    },
+    {
+      "checks": 57,
+      "pass": 56,
+      "fail": 1,
+      "durationMs": 6493.7621,
+      "finding": "Old combined failure test retried an already-invalid RNG request. Split independent failure conditions and assert held draws plus full resource rollback."
+    },
+    {
+      "checks": 6,
+      "pass": 5,
+      "fail": 1,
+      "durationMs": 2007.6928,
+      "finding": "First settlement response retained an undefined property absent after JSON replay. Normalize evidence shape before storage/return."
+    },
+    {
+      "checks": 1,
+      "pass": 0,
+      "fail": 1,
+      "durationMs": 138.3375,
+      "finding": "Revoked death resolution could redraw the same owner choice."
+    }
+  ],
+  "limits": [
+    "Actual code/SQLite, deterministic RNG, process exits and two real concurrent connections; SDK/authentication and plan issuers are controlled fixtures.",
+    "No Discord, actual model, production write, deployment, legacy execution/test retirement or full mechanical parity.",
+    "Native ordinary rolls and new integrated rules store are not enabled in the default root.",
+    "Real native final-action plan issuer, controller, all rule-family parity and scoped generic receipt projections remain required."
+  ]
+}

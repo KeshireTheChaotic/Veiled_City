@@ -1,5 +1,5 @@
 {
-  "handoffSha256": "5238b9c51cf1cc69ce1d2c4f58b33892ffdafe84b02d28f8025e7cedf0f934a3",
-  "checkpoint": "R0/R1/R2 complete; R3-R8 incomplete",
-  "reportSha256": "c84fc1c5aa7e04036af32d6cd96a7ba72d02cdf1197cfecca949d4eecc402bd5"
+  "handoffSha256": "e43a5d124c6f0412cf84b19972905d7861da66fc084464ae511571a8cd662e14",
+  "checkpoint": "R0/R1/R2 complete; R3 in progress; R4-R8 incomplete",
+  "reportSha256": "877c810b07ba7afc6cd6b87610b84d43730135f3d153d13d2025d1f06da35991"
 }

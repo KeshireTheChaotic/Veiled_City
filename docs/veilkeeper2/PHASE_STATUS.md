@@ -7,7 +7,7 @@ Updated2026-11-14. Production unchanged. Completed early gates do not qualify th
 | R0 | Complete | R0_PHASE_REPORT.md; exhaustive inventory/dispositions at pin and current upstream. Opaque contracts remain explicit adoption/removal blockers; zero deletions. |
 | R1 | Complete | R1_PHASE_REPORT.md; offline boot, authenticated/scoped composition, four generic capabilities, native registry, gateway and no-send outbox. |
 | R2 | Complete | R2_PHASE_REPORT.md / R2_PHASE_ACCEPTANCE.json; audience and private actor grants, source-backed historical cognition, weighted long-history recall, protected canon administration and safe exports.577 distinct checks; no live quality or release claim. |
-| R3 | Incomplete | Temporary unknown/conflicting-rule journal implemented; full Daggerheart/house-rule parity and authoritative action controller remain; ordinary rolls disabled. |
+| R3 | In progress | R3_ATOMIC_ROLL_REPORT.md / R3_GATE_STATUS.json: source-bound durable dice, atomic metacurrency/fairness and autonomous Blaze issuer implemented; full controller/readiness/rule parity remain. Ordinary root rolls disabled. |
 | R4 | Incomplete | Autonomous publication/repair and session ruling journal implemented; sustained grounded human-quality conversation and independent evaluation remain. |
 | R5 | Incomplete | NPC/faction consequences, response opportunities, world pressure and sustained continuity. |
 | R6 | Incomplete | Remaining commands/imports/setup/late arrivals/private multiplayer/voice and human acceptance. |
