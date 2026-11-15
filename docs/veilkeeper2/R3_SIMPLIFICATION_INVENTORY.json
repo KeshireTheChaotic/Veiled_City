@@ -646,10 +646,24 @@
       ],
       "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required ownership, choice, rule arithmetic, historical ancestry or durable transport responsibility; no demonstrated redundant narrative workflow found",
+      "disposition": "retain source-owned card/trait/target metadata and exact native feature-use validation; no model target proof, state patch, effect or new AI capability",
       "reviewGroup": "native mechanical, conversation and Discord interaction contracts",
-      "lastReviewedRawSha256": "59713ae9c7994b613542ff314bce2ad23b5a6d81acec572063746d4ea0e079fa",
-      "inventoryReview": "dependency_inventory_only"
+      "lastReviewedRawSha256": "f3ec49ef09d8041492652ed24f60b67681e4a462401d3b1dadeb73cd6ce483df",
+      "inventoryReview": "dependency_inventory_only",
+      "lastReviewedImports": [
+        "node:sqlite",
+        "node:crypto",
+        "bot/src/v2/rules/feature-roll-source.js"
+      ],
+      "lastReviewedExports": [
+        {
+          "line": 8,
+          "kind": "ExportNamedDeclaration",
+          "source": null,
+          "text": "export function openRollAdjudications(filename=':memory:',{catalog=null,readActorSnapshot=null,inspectTarget=null}={}){\r\n if(inspectTarget!==null&&typeof inspectTarget!=='function')throw new TypeError('Native adjudication target reader required');\r\n if((catalog!==null||readActorSnapshot!==null||insp"
+        }
+      ],
+      "lastReviewedFunctions": 17
     },
     {
       "file": "bot/src/v2/rules/roll-action-lifecycle.js",
@@ -1434,9 +1448,9 @@
       ],
       "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain shared source-qualified world metadata and defensive rule inputs; reciprocal NPC stance facts are read only, never a new alliance workflow, AI tool or state patch",
+      "disposition": "retain source-owned card/trait/target metadata and exact native feature-use validation; no model target proof, state patch, effect or new AI capability",
       "inventoryReview": "dependency_inventory_only",
-      "lastReviewedRawSha256": "b1d97d41cb2b9a53f97c73fce52e1b90c7d57e6c35186adf6d5837126214dfcc",
+      "lastReviewedRawSha256": "f835f7aa0d4e49214598f094098815020f8262412bd16f8e0aaf4b81ecd5f8ea",
       "lastReviewedImports": [
         "node:crypto",
         "bot/src/v2/rules/domain-feature-rules.js",
@@ -1513,9 +1527,9 @@
       ],
       "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain shared source-qualified world metadata and defensive rule inputs; reciprocal NPC stance facts are read only, never a new alliance workflow, AI tool or state patch",
+      "disposition": "retain source-owned card/trait/target metadata and exact native feature-use validation; no model target proof, state patch, effect or new AI capability",
       "inventoryReview": "dependency_inventory_only",
-      "lastReviewedRawSha256": "c3451c882d7c8e5c55ad4321c65ca8323e38a313b0045d9ece637b3122ebb4e6",
+      "lastReviewedRawSha256": "6ee97704ea3d693fb199b12b8619847170037eaf7c07fd02329a7ecc1242d3a4",
       "lastReviewedImports": [
         "node:crypto",
         "bot/src/v2/rules/domain-feature-rules.js",

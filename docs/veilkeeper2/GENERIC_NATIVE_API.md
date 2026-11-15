@@ -29,6 +29,8 @@ Requests are closed and bounded. Native state supplies the principal, campaign, 
 
 `action_propose` uses code-owned versioned validators and current actor authority. Unknown operations are refused. Preparation, owner choice, delivered stakes, actual native dice, costs and committed effects are distinct. Actorless GM world-knowledge frames grant no action rights. No SQL, arbitrary field patch, fabricated dice or permission to control a PC is available.
 
+Targeted feature adjudications retain native target identity beside card/trait identity. Actual feature use must match the target reference, actor, observer, native targeting receipt/revision and scene opening; matching visible labels, Difficulty or stakes cannot authorize substitution. Card/trait inspection remains separate from current target inspection. Metadata reads grant no effects. Old untargeted terms remain readable but require cancellation/repreparation before targeted use.
+
 `state_inspect` is read-only and returns only a source/audience-authorized receipt view. It does not roll, spend, mutate or disclose private world records. World knowledge uses its separate entitled context projection.
 
 Plain `knowledge_propose` suggestions remain private proposals; testimony and repetition never establish external truth or canon. Player-facing inference cannot use record to establish world data. Protected canon keeps its existing independent administration and review authority.

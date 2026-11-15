@@ -38,7 +38,7 @@ export function createFeaturePreparation({actionStore,modifiers,...options}){
   const p=current(source,actorId,parameters),signature=hash(p),check=()=>{if(hash(current(source,actorId,parameters))!==signature)throw new Error('Current feature proposal changed');};
   // The dedicated adjudication store is immutable proposal evidence, not an
   // executable action. A later failure may retain it for exact retry/audit.
-  adjudications.save(source,p.adjudication,{check,spellcast:p.locator});
+  adjudications.save(source,p.adjudication,{check,spellcast:p.locator,targetRef:p.targetRef});
   check();const request=preparation.previewRequest(source,actorId,{adjudication_ref:p.adjudication.id});
   const input={campaignId:source.campaign,requestRef:request.id,locator:p.locator,targetRef:p.targetRef};
   const result=actionStore.prepareFeatureOwnerRollAction(request,input,{...options,check});
