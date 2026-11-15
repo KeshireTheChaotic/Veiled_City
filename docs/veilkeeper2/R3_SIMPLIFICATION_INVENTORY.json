@@ -34,9 +34,11 @@
         "bot/tests/veilkeeper2/r7-turn-store.test.mjs",
         "bot/tests/veilkeeper2/r7-turn-store.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required publication and memory responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "publication and memory",
+      "lastReviewedRawSha256": "3d9abecdab185ffcfd2ed1691e77783dbf131235f5e76b840b5225b22b37d7bb"
     },
     {
       "file": "bot/src/v2/tool-contracts.js",
@@ -63,9 +65,11 @@
         "bot/tests/veilkeeper2/r2-tool-loop.test.mjs",
         "bot/tooling/veilkeeper2/native-closure.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required read-only target context and mechanical setup responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "read-only target context and mechanical setup",
+      "lastReviewedRawSha256": "a2aa9cace7a2ab75c7a1df6324e50bb5a8bcc8e731d3129590873af3ac1044d1"
     },
     {
       "file": "bot/src/v2/statement-origin-refresh.js",
@@ -86,9 +90,11 @@
         "bot/src/v2/native-root.js",
         "bot/tests/veilkeeper2/r2-statement-lineage.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required publication and memory responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "publication and memory",
+      "lastReviewedRawSha256": "6a513ce489d1e8e0c671a31f2c4eeb151cea05c7ca2ca8468552bca1da6f9e98"
     },
     {
       "file": "bot/src/v2/statement-lineage.js",
@@ -122,9 +128,11 @@
         "bot/tests/veilkeeper2/r2-statement-capture.test.mjs",
         "bot/tests/veilkeeper2/r2-statement-lineage.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required publication and memory responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "publication and memory",
+      "lastReviewedRawSha256": "b3b81237806efff7a21c60332b82452c7c8dfea3983ff952446970c7cee34e95"
     },
     {
       "file": "bot/src/v2/source-registry.js",
@@ -169,9 +177,11 @@
         "bot/tests/veilkeeper2/r7-draft-source-publication.test.mjs",
         "bot/tests/veilkeeper2/r7-runtime-resume.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required publication and memory responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "publication and memory",
+      "lastReviewedRawSha256": "752b87b9125c17a81d798803d6b31962fa4a7d0497acb4e79e4e1b4da94dc6c7"
     },
     {
       "file": "bot/src/v2/source-authority.js",
@@ -223,9 +233,11 @@
         "bot/tests/veilkeeper2/r7-draft-source-publication.test.mjs",
         "bot/tests/veilkeeper2/r7-runtime-resume.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required transport/source authority responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "transport/source authority",
+      "lastReviewedRawSha256": "c05bcf587d52216c4749a97c089797221d84bba48cbdd15139a0423a7813a588"
     },
     {
       "file": "bot/src/v2/session-occasions.js",
@@ -246,9 +258,11 @@
         "bot/src/v2/discord-gm-authority.js",
         "bot/src/v2/scene-store.js"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required publication and memory responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "publication and memory",
+      "lastReviewedRawSha256": "4c2f49cfccae9a1e7d8b6ec2a2267e6f326f27cf891b28c6fa75c08ed4069d12"
     },
     {
       "file": "bot/src/v2/scene-store.js",
@@ -300,9 +314,11 @@
         "bot/tests/veilkeeper2/r7-draft-source-publication.test.mjs",
         "bot/tests/veilkeeper2/r7-source-bound-repair.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required session/persistence bootstrap responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "session/persistence bootstrap",
+      "lastReviewedRawSha256": "18f8865693ae1e543525c298f29ae86bd0137d13fda67e4260977421efad37a5"
     },
     {
       "file": "bot/src/v2/scene-prose-review.js",
@@ -427,9 +443,11 @@
         "bot/tests/veilkeeper2/r7-runtime-resume.test.mjs",
         "bot/tests/veilkeeper2/r7-runtime-snapshots.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required session/persistence bootstrap responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "session/persistence bootstrap",
+      "lastReviewedRawSha256": "7ed012f70bbe0e913ddd2e3087f2528b8a616fc6e1bd17b056bf38b1b85c7405"
     },
     {
       "file": "bot/src/v2/rules/targeting-state.js",
@@ -452,9 +470,11 @@
       "consumers": [
         "bot/src/v2/rules/action-store.js"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain pending rule-parity/migration proof; no permission to remove legitimate mechanics or saved ancestry"
+      "disposition": "retain native contact evidence consumed by actual feature preparation/usage; shared world-authoring intake remains pending, no model action authoring",
+      "reviewGroup": "read-only target context and mechanical setup",
+      "lastReviewedRawSha256": "c0b040a80f9f03a00350cf87cb0638eee9b7ab8f3fe315a130d56678dfe3c0f3"
     },
     {
       "file": "bot/src/v2/rules/spellcast-condition-modifiers.js",
@@ -2049,9 +2069,11 @@
       "consumers": [
         "bot/src/v2/character-package-service.js"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required character imports/exports and protected canon responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "character imports/exports and protected canon",
+      "lastReviewedRawSha256": "08c4b40c91fdd32c21d07e8d02bb96acde05de697b05cdb35b333365c244ae7c"
     },
     {
       "file": "bot/src/v2/rehearsal.js",
@@ -2139,9 +2161,11 @@
         "bot/src/v2/native-root.js",
         "bot/tests/veilkeeper2/r2-receipt-recall.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required publication and memory responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "publication and memory",
+      "lastReviewedRawSha256": "9fd822e89ccb8b0d6a63da728610b28540d512980eda123113671e1049920e4d"
     },
     {
       "file": "bot/src/v2/recall-store.js",
@@ -2166,9 +2190,11 @@
         "bot/tests/veilkeeper2/r2-durable-recall.test.mjs",
         "bot/tests/veilkeeper2/r2-recall-pin-lifecycle.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required publication and memory responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "publication and memory",
+      "lastReviewedRawSha256": "d4287d1b3405ba4bffec9362bf57e2b7480ca6679ae90040507ba25a2d2faeaa"
     },
     {
       "file": "bot/src/v2/recall-planner.js",
@@ -2199,9 +2225,11 @@
         "bot/tests/veilkeeper2/r2-recall-pin-lifecycle.test.mjs",
         "bot/tests/veilkeeper2/r2-recall.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required publication and memory responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "publication and memory",
+      "lastReviewedRawSha256": "cddd1308a14c6f2e2dd4197eb684752b2af509dea12cbcabb02c7df7561bdb20"
     },
     {
       "file": "bot/src/v2/publication-queue.js",
@@ -2228,9 +2256,11 @@
         "bot/tests/veilkeeper2/r4-prose-material-review.test.mjs",
         "bot/tests/veilkeeper2/r7-segment-review-store.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "simplified: replaced unused retired-fragment collection with its count; original drafts and durable review history preserved",
+      "reviewGroup": "publication and memory",
+      "lastReviewedRawSha256": "121f44e0a5b4a5916b1aa017fb869863077b8b5d47d280f0b20601301f65d1da"
     },
     {
       "file": "bot/src/v2/publication-memory.js",
@@ -2260,9 +2290,11 @@
         "bot/src/v2/npc-speech-lineage.js",
         "bot/src/v2/rules/targeting-state.js"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required publication and memory responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "publication and memory",
+      "lastReviewedRawSha256": "04950c3a2ffee67f956233d18a81e3ba8f1751e919a3474f0318c44bbf4885e2"
     },
     {
       "file": "bot/src/v2/provisional-rulings.js",
@@ -2284,9 +2316,11 @@
       "consumers": [
         "bot/src/v2/native-root.js"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required publication and memory responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "publication and memory",
+      "lastReviewedRawSha256": "f3fe5114b84163b5bc687f7e1a10eb8174464fffd0c0dacf7d79ddbf8e1543ed"
     },
     {
       "file": "bot/src/v2/provider-budget.js",
@@ -2422,9 +2456,11 @@
         "bot/tests/veilkeeper2/r6-discord-gm-hook-imports.test.mjs",
         "bot/tests/veilkeeper2/r6-private-narrative-import.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required character imports/exports and protected canon responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "character imports/exports and protected canon",
+      "lastReviewedRawSha256": "f67b5d5577f58dfe74ac57328c449d2d02227aa5dcdf1c9924677d070bf7f1c9"
     },
     {
       "file": "bot/src/v2/pc-bootstrap-source.js",
@@ -2449,9 +2485,11 @@
         "bot/tests/veilkeeper2/r6-gm-session-command.test.mjs",
         "bot/tests/veilkeeper2/r6-reviewed-pc-bootstrap.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required session/persistence bootstrap responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "session/persistence bootstrap",
+      "lastReviewedRawSha256": "43cc00281a23fc3e6edb92c1d77856d17a84de640b920622de5e7d22fc8754ab"
     },
     {
       "file": "bot/src/v2/owner-character-export.js",
@@ -2476,9 +2514,11 @@
         "bot/src/v2/discord-character-exports.js",
         "bot/tests/veilkeeper2/r6-character-exports.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required character imports/exports and protected canon responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "character imports/exports and protected canon",
+      "lastReviewedRawSha256": "32f3c1c0f2acd2900b47e44aaf6fea35c047e0e863c432b4d6ba883df620f69e"
     },
     {
       "file": "bot/src/v2/openai-provider.js",
@@ -2503,9 +2543,11 @@
         "bot/src/v2/native-start.js",
         "bot/tests/veilkeeper2/r1-openai-provider.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required session/persistence bootstrap responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "session/persistence bootstrap",
+      "lastReviewedRawSha256": "b64385196c942337c9c3cd09c4265b86f1fc1d05a8b80f3ff5ae69fbd6ef3ab6"
     },
     {
       "file": "bot/src/v2/ollama-provider.js",
@@ -2664,9 +2706,11 @@
       "consumers": [
         "bot/tests/veilkeeper2/r3-targeting-state.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "simplified to read-only context: removed model-authored perception operation; native world-intake contact provenance and owner-private lookup retained",
+      "reviewGroup": "read-only target context and mechanical setup",
+      "lastReviewedRawSha256": "963118e6febeb541666f56fb298162be380486900b4eadd43f757949e4b7f93e"
     },
     {
       "file": "bot/src/v2/native-start.js",
@@ -2751,9 +2795,11 @@
         "bot/src/v2/discord-gm-session.js",
         "bot/tests/veilkeeper2/r6-discord-gm-authority.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required session/persistence bootstrap responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "session/persistence bootstrap",
+      "lastReviewedRawSha256": "dca62705a0d30fdcc22db83e7ebd1469e85431edc47b396bdadb4f021edd2857"
     },
     {
       "file": "bot/src/v2/native-root.js",
@@ -2843,9 +2889,11 @@
       "consumers": [
         "bot/src/v2/discord-player-channel.js"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required session/persistence bootstrap responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "session/persistence bootstrap",
+      "lastReviewedRawSha256": "a75d1ad8664c4aa0f0d5f85e9893e40334d9d49fe1b58b47d988dcc6343f8294"
     },
     {
       "file": "bot/src/v2/native-npc-alliance-authority.js",
@@ -2917,9 +2965,11 @@
       "consumers": [
         "bot/tests/veilkeeper2/r3-feature-preparation.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required read-only target context and mechanical setup responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "read-only target context and mechanical setup",
+      "lastReviewedRawSha256": "857c981f07a1ece78872b8bf04abb266e12e170d7566e6c260bd47cb6cfacb80"
     },
     {
       "file": "bot/src/v2/native-encounter-authority.js",
@@ -2941,9 +2991,11 @@
       "consumers": [
         "bot/tests/veilkeeper2/r3-encounter-initialization.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain mechanical profile/resource/range initialization for existing NPC identities; grants no narrative invention, PC movement or action opportunity",
+      "reviewGroup": "read-only target context and mechanical setup",
+      "lastReviewedRawSha256": "613e4938feb010953cb60e5bd53be89384e8a1a9469d23df7a785ab7401f0d47"
     },
     {
       "file": "bot/src/v2/native-death-workflow.js",
@@ -3027,9 +3079,11 @@
       "consumers": [
         "bot/src/v2/discord-gm-session.js"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required session/persistence bootstrap responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "session/persistence bootstrap",
+      "lastReviewedRawSha256": "8aca3e70c8ef1664457d80ee284f1a8df29ed9b1b76d4d7fc237c39c2f29c336"
     },
     {
       "file": "bot/src/v2/native-campaign-adapters.js",
@@ -3058,9 +3112,11 @@
         "bot/src/v2/native-root.js",
         "bot/tests/veilkeeper2/r6-campaign-adapters.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required transport/source authority responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "transport/source authority",
+      "lastReviewedRawSha256": "a11b867a956564788d9693214f8cd75bab001819153446601cf329f6a4ca3517"
     },
     {
       "file": "bot/src/v2/native-action-roll-authority.js",
@@ -3205,9 +3261,11 @@
         "bot/tests/veilkeeper2/r6-legacy-readonly-repository.test.mjs",
         "bot/tests/veilkeeper2/r7-runtime-resume.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required character imports/exports and protected canon responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "character imports/exports and protected canon",
+      "lastReviewedRawSha256": "6ae24839f722f0e21fbfd213ed6b2e23d4354c232c61adb1aecb9365bcdd3ea8"
     },
     {
       "file": "bot/src/v2/legacy-gm-export-readers.js",
@@ -3227,9 +3285,11 @@
       "consumers": [
         "bot/src/v2/legacy-readonly-repository.js"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required character imports/exports and protected canon responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "character imports/exports and protected canon",
+      "lastReviewedRawSha256": "66d9dec9d7c93bb44648e023afbd88d80a467715d86aa7cc0a81c89a6d26b8d6"
     },
     {
       "file": "bot/src/v2/knowledge-store.js",
@@ -3352,9 +3412,11 @@
         "bot/tests/veilkeeper2/r3-targeting-state.test.mjs",
         "bot/tooling/veilkeeper2/native-closure.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required session/persistence bootstrap responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "session/persistence bootstrap",
+      "lastReviewedRawSha256": "433949b990bc8ebd853774766468e32a33bc40419d576e13116f369a5af27360"
     },
     {
       "file": "bot/src/v2/interaction-receipts.js",
@@ -3447,9 +3509,11 @@
         "bot/src/v2/runtime-snapshots.js",
         "bot/tests/veilkeeper2/r7-guild-runtime-lease.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required session/persistence bootstrap responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "session/persistence bootstrap",
+      "lastReviewedRawSha256": "a4eb52dd550ea6eb481c532b3469b6f59e0939f598a5af122ae983888802c391"
     },
     {
       "file": "bot/src/v2/gm-source-authority.js",
@@ -3478,9 +3542,11 @@
         "bot/tests/veilkeeper2/r3-npc-alliances.test.mjs",
         "bot/tests/veilkeeper2/r3-targeting-state.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required transport/source authority responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "transport/source authority",
+      "lastReviewedRawSha256": "5b8ef1b107f5ef2f2b433e47336697fa7cc8e4bcbe314e37f2f9c156053e4c76"
     },
     {
       "file": "bot/src/v2/gm-hook-package.js",
@@ -3504,9 +3570,11 @@
         "bot/src/v2/gm-hook-attachment-reader.js",
         "bot/tests/veilkeeper2/r6-gm-hook-attachments.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required character imports/exports and protected canon responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "character imports/exports and protected canon",
+      "lastReviewedRawSha256": "202f5db9fd1921ea447411281c2b5a9a27be33ec3377cf0ef29b4b5f05722712"
     },
     {
       "file": "bot/src/v2/gm-hook-import-input.js",
@@ -3528,9 +3596,11 @@
         "bot/src/v2/discord-gm-hook-imports.js",
         "bot/src/v2/gm-hook-attachment-reader.js"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required character imports/exports and protected canon responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "character imports/exports and protected canon",
+      "lastReviewedRawSha256": "1e1a15bd3d6aa9474824e8a521bd8ef43ddd140d2478f862e25575fd94eaa4c5"
     },
     {
       "file": "bot/src/v2/gm-hook-attachment-reader.js",
@@ -3561,9 +3631,11 @@
         "bot/src/v2/discord-gm-hook-imports.js",
         "bot/tests/veilkeeper2/r6-gm-hook-attachments.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required character imports/exports and protected canon responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "character imports/exports and protected canon",
+      "lastReviewedRawSha256": "8d4f93c086d0ecc8b145f5996fff1b46a8b50257144098649636c008296b1f54"
     },
     {
       "file": "bot/src/v2/gm-character-export.js",
@@ -3588,9 +3660,11 @@
         "bot/src/v2/discord-gm-character-exports.js",
         "bot/tests/veilkeeper2/r6-gm-character-exports.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required character imports/exports and protected canon responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "character imports/exports and protected canon",
+      "lastReviewedRawSha256": "0273c050d281331bf4a84a39644410d58e8351c54d9ad40825a2600ad1ca0031"
     },
     {
       "file": "bot/src/v2/discord-turn-runner.js",
@@ -3621,9 +3695,11 @@
         "bot/tests/veilkeeper2/r7-draft-source-publication.test.mjs",
         "bot/tests/veilkeeper2/r7-source-bound-repair.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required publication and memory responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "publication and memory",
+      "lastReviewedRawSha256": "05d6a469c75319f2ff385f007b6f4eb58ccfdf820e7a846f8ac44f1709bf000a"
     },
     {
       "file": "bot/src/v2/discord-session-attendance.js",
@@ -3775,9 +3851,11 @@
         "bot/tests/veilkeeper2/r1-discord-chain.test.mjs",
         "bot/tests/veilkeeper2/r1-discord-message-reader.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required transport/source authority responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "transport/source authority",
+      "lastReviewedRawSha256": "8290e6b9e092062aee4d8c2ea18bb7d447a5239c9178419051e8eefcad78cec0"
     },
     {
       "file": "bot/src/v2/discord-message-observer.js",
@@ -3798,9 +3876,11 @@
         "bot/src/v2/native-root.js",
         "bot/tests/veilkeeper2/r1-discord-message-observer.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required transport/source authority responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "transport/source authority",
+      "lastReviewedRawSha256": "e89de5bbd4fb95af00ce2ba074fc8e53a757c7afd69bbb226082d018d0eaa063"
     },
     {
       "file": "bot/src/v2/discord-interaction-router.js",
@@ -3865,9 +3945,11 @@
         "bot/tests/veilkeeper2/r1-discord-intake.test.mjs",
         "bot/tests/veilkeeper2/r7-draft-source-publication.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "simplified: removed reader functions overwritten before use; authoritative candidate revisions, double transport read and current ownership checks preserved",
+      "reviewGroup": "transport/source authority",
+      "lastReviewedRawSha256": "465e20d59c88b9fea2f39699165ae4c7f7dd68040f5dc743371a14168ac17e71"
     },
     {
       "file": "bot/src/v2/discord-gm-session.js",
@@ -4275,9 +4357,11 @@
         "bot/src/v2/discord-audience-reader.js",
         "bot/tests/veilkeeper2/r1-discord-audience.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required transport/source authority responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "transport/source authority",
+      "lastReviewedRawSha256": "0c37f7083d5a50bc9b07a2fa2ff0b494a012c75c31909c0e8c19f259214629f2"
     },
     {
       "file": "bot/src/v2/discord-audience-reader.js",
@@ -4312,9 +4396,11 @@
         "bot/tests/veilkeeper2/r1-discord-audience-reader.test.mjs",
         "bot/tests/veilkeeper2/r3-discord-death-prompts.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required transport/source authority responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "transport/source authority",
+      "lastReviewedRawSha256": "1dc9836be52285d8c744e6240284ec2790cbe95eab0eb6cd0f877235e9cc9be6"
     },
     {
       "file": "bot/src/v2/death-prompts.js",
@@ -4512,9 +4598,11 @@
         "bot/tests/veilkeeper2/r7-context-lineage.test.mjs",
         "bot/tests/veilkeeper2/r7-draft-source-publication.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required publication and memory responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "publication and memory",
+      "lastReviewedRawSha256": "5a5f35b1fe92a2c01ea066553f786fee10d31379c85a23997ad5aae22582bfe9"
     },
     {
       "file": "bot/src/v2/component-decision-store.js",
@@ -4660,9 +4748,11 @@
         "bot/src/v2/gm-character-export.js",
         "bot/src/v2/owner-character-export.js"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required character imports/exports and protected canon responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "character imports/exports and protected canon",
+      "lastReviewedRawSha256": "45a15e81131a7c0742eb364216d49f415bbbd8dba21874dbaa838351c5a77603"
     },
     {
       "file": "bot/src/v2/character-package-service.js",
@@ -4694,9 +4784,11 @@
         "bot/tests/veilkeeper2/r2-relationship-import.test.mjs",
         "bot/tests/veilkeeper2/r6-private-narrative-import.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required character imports/exports and protected canon responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "character imports/exports and protected canon",
+      "lastReviewedRawSha256": "cb7d598c224b5ea5d818796fab35494e2e0a21d67fdcac89acd06a151d6764be"
     },
     {
       "file": "bot/src/v2/character-export-formats.js",
@@ -4751,9 +4843,11 @@
         "bot/src/v2/owner-character-export.js",
         "bot/tests/veilkeeper2/r6-character-export-formats.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required character imports/exports and protected canon responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "character imports/exports and protected canon",
+      "lastReviewedRawSha256": "4146c68afd854e6e35ea6867a6329a95ea4c459134f6be341fc880f6df47109f"
     },
     {
       "file": "bot/src/v2/canonical-actor-readers.js",
@@ -4787,9 +4881,11 @@
         "bot/tests/veilkeeper2/r6-reviewed-pc-bootstrap.test.mjs",
         "bot/tests/veilkeeper2/r7-runtime-resume.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required transport/source authority responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "transport/source authority",
+      "lastReviewedRawSha256": "2e6bce2bfe138ba945c7d6d9905fcb4e76091864869ee57b1b937376c8293308"
     },
     {
       "file": "bot/src/v2/canon-review-input.js",
@@ -4809,9 +4905,11 @@
       "consumers": [
         "bot/src/v2/discord-gm-input.js"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required character imports/exports and protected canon responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "character imports/exports and protected canon",
+      "lastReviewedRawSha256": "58cebf8c482662c199aca0273d20626e6b8856911b8f5e4c955b168a6bc96df6"
     },
     {
       "file": "bot/src/v2/canon-knowledge-evidence.js",
@@ -4834,9 +4932,11 @@
       "consumers": [
         "bot/src/v2/native-root.js"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required character imports/exports and protected canon responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "character imports/exports and protected canon",
+      "lastReviewedRawSha256": "9164dcd02b7ff01dc457e43aa1dfadbc86128895dfd2f743ae4c5d818c372a69"
     },
     {
       "file": "bot/src/v2/autonomous-publication.js",
@@ -4867,15 +4967,18 @@
         "bot/tests/veilkeeper2/r7-context-lineage.test.mjs",
         "bot/tests/veilkeeper2/r7-draft-source-publication.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain required publication and memory responsibility; no demonstrated unnecessary workflow found in this contract review",
+      "reviewGroup": "publication and memory",
+      "lastReviewedRawSha256": "c4b6660cb3745fc5f673bec8a1945e1337ac470f257b32025a57892669940b1f"
     }
   ],
   "reviewSummary": {
     "indexedModules": 156,
-    "focusedContractReviews": 29,
+    "focusedContractReviews": 80,
     "completeLineByLineReview": false,
-    "fullRuntimeQualification": false
+    "fullRuntimeQualification": false,
+    "resumedOn": "2026-11-15"
   }
 }

@@ -4,10 +4,11 @@ export function createNativeActionDispatcher({sourceAuthority,authorities}){
  if(typeof sourceAuthority?.revalidate!=='function'||!Array.isArray(authorities)||!authorities.length)throw new TypeError('Native source authority and rule-family registry required');
  const operations=new Map(),routes=[],handlers=new Set();let fallback=null;
  for(const {authority,receiptPrefix=null}of authorities){
-  if(!authority||['supports','propose','inspect','describe'].some(k=>typeof authority[k]!=='function'))throw new TypeError('Complete native rule-family authority required');
+  if(!authority||['inspect','describe'].some(k=>typeof authority[k]!=='function'))throw new TypeError('Complete native rule-family authority required');
   if(receiptPrefix===null){if(fallback)throw new Error('One native receipt fallback only');fallback=authority;}
   else{if(typeof receiptPrefix!=='string'||!receiptPrefix||receiptPrefix.length>128||routes.some(r=>r.prefix===receiptPrefix))throw new Error('Unique native receipt namespace required');routes.push({prefix:receiptPrefix,authority});}
-  const rules=authority.describe();if(!Array.isArray(rules)||!rules.length)throw new Error('Versioned native rule definitions required');
+  const rules=authority.describe();if(!Array.isArray(rules))throw new Error('Native rule definitions required');
+  if(rules.length&&['supports','propose'].some(k=>typeof authority[k]!=='function'))throw new TypeError('Complete native action handler required');
   for(const rule of rules){if(!rule||Object.keys(rule).sort().join(',')!=='kind,version'||typeof rule.kind!=='string'||!rule.kind||typeof rule.version!=='string'||!rule.version||!authority.supports(rule.kind)||operations.has(rule.kind))throw new Error('Unique supported versioned native operations required');operations.set(rule.kind,{authority,version:rule.version});}
   handlers.add(authority);
  }

@@ -14,7 +14,7 @@ export function createOfflinePublicationQueue({gateway,contextAuthority,material
     const contextDependencies=Object.freeze([value.grant,...additionalGrants].map(grant=>contextAuthority.dependencyManifest(grant)));
     const fingerprint=JSON.stringify([audience,value.text,contextDependencies,receipts]);
     const id=`publication:${createHash('sha256').update(fingerprint).digest('hex')}`;
-    if(!rows.has(id))rows.set(id,{draft,audience,text:value.text,traceId:value.traceId,contextDependencies,receiptDependencies:receipts,fragments:value.text.split(/\n[\t ]*\n+/).filter(t=>t.trim()),retired:[]});
+    if(!rows.has(id))rows.set(id,{draft,audience,text:value.text,traceId:value.traceId,contextDependencies,receiptDependencies:receipts,fragments:value.text.split(/\n[\t ]*\n+/).filter(t=>t.trim()),retiredCount:0});
     return Object.freeze({id,status:'awaiting_review',sent:false,knowledgeAcknowledged:false});
   }
   function inspect(id){
@@ -32,7 +32,7 @@ export function createOfflinePublicationQueue({gateway,contextAuthority,material
       segments,heldCount:segments.filter(s=>s.status==='withheld').length,retiredCount});
   }
   function review(id){
-    inspect(id);const row=rows.get(id);return evaluate(id,row.fragments,row.retired.length);
+    inspect(id);const row=rows.get(id);return evaluate(id,row.fragments,row.retiredCount);
   }
   function repair(id,segmentId,replacement,{commit=()=>{}}={}){
     if(typeof commit!=='function'||['AsyncFunction','AsyncGeneratorFunction','GeneratorFunction'].includes(commit.constructor.name))throw new Error('Synchronous native repair commit required');
@@ -41,11 +41,11 @@ export function createOfflinePublicationQueue({gateway,contextAuthority,material
     const row=rows.get(id),next=[...row.fragments];next[segment.index]=replacement;
     if(next.join('\n\n').length>20000)throw new Error('Repaired prose exceeds draft bound');
     // Review first; a failed or revoked repair leaves the original segment untouched.
-    const result=evaluate(id,next,row.retired.length+1);
-    const check=()=>{if(JSON.stringify(evaluate(id,next,row.retired.length+1))!==JSON.stringify(result))throw new Error('Prepared local repair changed');};
+    const result=evaluate(id,next,row.retiredCount+1);
+    const check=()=>{if(JSON.stringify(evaluate(id,next,row.retiredCount+1))!==JSON.stringify(result))throw new Error('Prepared local repair changed');};
     const saved=commit(result,{check});
     if(saved&&typeof saved.then==='function'){Promise.resolve(saved).catch(()=>{});throw new Error('Synchronous native repair commit required');}
-    row.retired.push(segment);row.fragments=next;return result;
+    row.retiredCount++;row.fragments=next;return result;
   }
   async function proposeRepair(id,segmentId,{signal}={}){
     if(typeof repairProvider?.generate!=='function')throw new Error('Scoped AI repair provider unavailable');signal?.throwIfAborted();const before=review(id),segment=before.segments.find(s=>s.id===segmentId&&s.status==='withheld');if(!segment)throw new Error('Current withheld fragment required');

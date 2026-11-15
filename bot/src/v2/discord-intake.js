@@ -9,11 +9,10 @@ export function createDiscordIntake({messageReader,sceneStore}){
   async function ingest(request,{signal}={}){
     const first=await messageReader.read(request,{signal});
     const event={campaignId:request.guildId,messageId:request.messageId,userId:request.userId,actorId:request.actorId};
-    const readers={...sceneStore.readers,readMessage:(c,id)=>c===event.campaignId&&id===event.messageId?first.messageRecord:null,
-      readChannel:(c,id)=>c===event.campaignId&&id===first.audience.channelRecord.id?first.audience.channelRecord:null};
     // Candidate revisions are native evidence identities, never supplied model revisions.
-    readers.readMessage=(c,id)=>c===event.campaignId&&id===event.messageId?{...first.messageRecord,revision:first.fingerprint}:null;
-    readers.readChannel=(c,id)=>c===event.campaignId&&id===first.audience.channelRecord.id?{...first.audience.channelRecord,revision:first.audience.fingerprint}:null;
+    const readers={...sceneStore.readers,
+      readMessage:(c,id)=>c===event.campaignId&&id===event.messageId?{...first.messageRecord,revision:first.fingerprint}:null,
+      readChannel:(c,id)=>c===event.campaignId&&id===first.audience.channelRecord.id?{...first.audience.channelRecord,revision:first.audience.fingerprint}:null};
     createSourceAuthority(readers).authenticate(event);
     const records=[];
     for(const [kind,data,read] of [['channel',first.audience.channelRecord,sceneStore.readers.readChannel],['message',first.messageRecord,sceneStore.readers.readMessage]]){
