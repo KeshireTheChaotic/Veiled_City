@@ -1,0 +1,14 @@
+{
+  "status": 0,
+  "files": 58,
+  "inputsUnchanged": true,
+  "summary": [
+    "\u2139 tests 496",
+    "\u2139 pass 496",
+    "\u2139 fail 0",
+    "\u2139 skipped 0",
+    "\u2139 duration_ms 120422.4546"
+  ],
+  "failures": [],
+  "summaryExtractionNote": "Parsed existing successful UTF-8 log after copied local runner used a misdecoded Unicode summary marker; tests were not rerun."
+}

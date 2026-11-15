@@ -1,0 +1,68 @@
+{
+  "phase": "R3",
+  "status": "in_progress",
+  "closed": false,
+  "parentCommit": "86f3967f",
+  "productionChanged": false,
+  "rootOrdinaryRollsEnabled": false,
+  "rootEncounterInitializationEnabled": false,
+  "pin": "1ba6c7e15db1a66ba34b36336f31437beffe44d6",
+  "remoteBaseline": "15a8f44671f227c6bec69bf30744e03c5692809b",
+  "remoteRebuild": "f1256443a43a51d497d385134944c7fccd7869b4",
+  "sources": {
+    "adversaryCatalogMatchesPinnedParsedData": true,
+    "pinAdversaryFileRawSha256": "7aeaa8677402b633451986e498daab224eb348e99b988b495c27b97b64d076db",
+    "currentAdversaryFileRawSha256": "846386ded200f84e487f69c1b82adf4387dcb41526cb60e8ee777e48727fca9c",
+    "rangeBandSource": "1ba6c7e15db1a66ba34b36336f31437beffe44d6:bot/src/frameworks/daggerheart/range-bands.js:1-2",
+    "rangeBandSourceSha256": "95dca115acaf414e1973771389908cfd3767a0be7a0f713da462f6b87d898e5f"
+  },
+  "sourceAndTestSha256": {
+    "bot/src/v2/rules/adversary-catalog.js": "4dae36427f2ace8dd70f96b5f73abe02e9fa0ecf73d19e6c6282e5bff2365b8d",
+    "bot/src/v2/rules/encounter-state.js": "13758d83920bba778819bfe111bb60f2acb95e84299784fab03f1d1d4bba326c",
+    "bot/src/v2/native-encounter-authority.js": "613e4938feb010953cb60e5bd53be89384e8a1a9469d23df7a785ab7401f0d47",
+    "bot/src/v2/rules/action-store.js": "0234928d4e55e3c1c52c21e7d6b23d714b747ff75f22f668251d03fe8896f182",
+    "bot/tests/veilkeeper2/r3-encounter-initialization.test.mjs": "8339cffe23c17d8c7da2faae5211caf8d161114ebcacd409de6ee71a7342953e",
+    "content/GM_PRIVATE/ADVERSARIES/adversaries.json": "846386ded200f84e487f69c1b82adf4387dcb41526cb60e8ee777e48727fca9c"
+  },
+  "checks": [
+    {
+      "name": "final encounter/catalog/authority/concurrency/persistence cases",
+      "pass": 14,
+      "fail": 0,
+      "durationMs": 3189.398
+    },
+    {
+      "name": "new authenticated owner dice integration case only",
+      "pass": 1,
+      "fail": 0,
+      "durationMs": 570.3891
+    },
+    {
+      "name": "changed source import dependents",
+      "pass": 496,
+      "fail": 0,
+      "files": 58,
+      "durationMs": 120422.4546,
+      "inputHashesStable": true
+    }
+  ],
+  "countsOverlap": true,
+  "liveDiscordCalls": 0,
+  "liveModelCalls": 0,
+  "localEvidenceSha256": {
+    ".reports/r3-encounter-final-focused.txt": "f12ddb7c734cbffc8c66fb8a0cd80c814c65839ba709574465a1715900e7716c",
+    ".reports/r3-encounter-owner-roll-integration.txt": "43c86cb8716cf83fef09e41370c885c306837f5f43848d0363a23578e50604cf",
+    ".reports/r3-encounter-dependent-tests.txt": "5ac12a93711be37abffa329be3feb5413af9b3ee0f06b007e9d39ad7b5f66d69"
+  },
+  "preservedPaths": {
+    "README.md": "74f0ae696beb087854a1d12303920d226f5e202684c3ffd7151808cb5a13d952",
+    "bot/src/v2/rules/hope-consent-ingress.js": "0808188c24a4fe54e1e614101c351b113ace07466a4fcdc1c0df0b6e22e221f8"
+  },
+  "holds": [
+    "Actual audience-authorized target/perception evidence is distinct from initialized profile and range",
+    "Once-per-target feature usage, costs and complete modifier readiness",
+    "Native NPC action/reaction/movement/damage/recovery controllers",
+    "Remaining 153 feature execution/parity obligations and other R3 gates",
+    "Populated historic NPC/resource adoption; no production initialization"
+  ]
+}

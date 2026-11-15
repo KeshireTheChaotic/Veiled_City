@@ -9,12 +9,12 @@
     {
       "id": "dispatcher",
       "status": "partial",
-      "evidence": "Code-owned versioned registry composes Hope-cost and ordinary-roll settlement behind the four existing tools; actual kernel/SQLite tests pass. Default root, full action controller and remaining families are not composed. Independent NPC-only durable GM frame is installed for private root planning; mechanical controller/root roll composition remains unqualified."
+      "evidence": "Code-owned versioned registry composes Hope-cost and ordinary-roll settlement behind the four existing tools; actual kernel/SQLite tests pass. Default root, full action controller and remaining families are not composed. Independent NPC-only durable GM frame is installed for private root planning; mechanical controller/root roll composition remains unqualified. Native encounter initialization also passes the actual four-capability kernel; not installed in the default root."
     },
     {
       "id": "action_readiness",
-      "status": "incomplete",
-      "evidence": "Current action/source/feature identity, target, range, usage, costs, paid modifiers, conditions and ownership must be proven together before native execution."
+      "status": "partial",
+      "evidence": "Current native GM-scoped encounter profiles/ranges, attendance/control and persistent NPC resources now exist and compose with actual owner-dice settlement. Target audience/perception entitlement, feature usage/costs/paid modifiers and full execution readiness remain required."
     },
     {
       "id": "owner_roll_lifecycle",
@@ -1446,5 +1446,5 @@
       "deletionAuthorized": false
     }
   ],
-  "latestImplementationSlice": "R3_GM_DIRECTOR_REPORT.md"
+  "latestImplementationSlice": "R3_ENCOUNTER_REPORT.md"
 }

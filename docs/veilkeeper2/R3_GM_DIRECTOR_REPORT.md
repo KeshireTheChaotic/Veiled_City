@@ -1,4 +1,4 @@
-# R3 — independent GM frame in native root planning
+# R3 â€” independent GM frame in native root planning
 
 Complete implementation slice,2026-11-14. **R3 remains open.** Follows26c3ecc4. The default native root now supplies its existing durable source registry to the scene-opening planner, which issues and revalidates the independent-NPC GM frame. This is private planning only; ordinary mechanics remain disabled in the default root. Production unchanged.
 

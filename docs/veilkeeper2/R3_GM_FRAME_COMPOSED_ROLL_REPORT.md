@@ -1,4 +1,4 @@
-# R3 — GM authority and shared roll persistence
+# R3 â€” GM authority and shared roll persistence
 
 Implementation slice complete, 2026-11-14. **R3 remains open.** Production and the default root are unchanged; ordinary root rolls remain disabled. These two changes address separate prerequisites of the native controller.
 
