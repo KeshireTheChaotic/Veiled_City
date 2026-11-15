@@ -1,7 +1,7 @@
 /** Native owner/action binding for a fixed Hope-cost rule. Preparation is pure;
  * spending is a separate native call and remains outside the AI capability set.
  */
-export function createHopeCostAuthority({sourceAuthority,readActor,readAction,readConsent,hopeStore}){
+function createHopeCostAuthority({sourceAuthority,readActor,readAction,readConsent,hopeStore}){
   const id=value=>typeof value==='string'&&value.length>0&&value.length<=256;
   if(typeof sourceAuthority?.revalidate!=='function'||[readActor,readAction,readConsent].some(f=>typeof f!=='function')||typeof hopeStore?.spend!=='function')throw new TypeError('Native action-cost readers required');
   function evidence(source,actorId,parameters){
