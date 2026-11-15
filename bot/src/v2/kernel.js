@@ -93,7 +93,10 @@ export function createKernel({authority,journal,rules=createRulesetRegistry(),kn
     return Object.freeze({
       context_read:check(input=>{
         if(!closed(input,['topic'],['focus','cursor'])||!text(input.topic)||('focus'in input&&!text(input.focus))||('cursor'in input&&!text(input.cursor)))return blocked('invalid_context_query');
-        if(input.cursor)return blocked('context_not_available');
+        if(input.cursor){
+          if(input.topic==='knowledge'&&input.focus&&typeof contextReader?.page==='function')try{return snapshot(contextReader.page(source,{focus:input.focus,cursor:input.cursor}));}catch{}
+          return blocked('context_not_available');
+        }
         if(input.topic==='actions'&&actionAuthority?.context){
           if(input.focus)return blocked('invalid_context_query');
           try{return snapshot(actionAuthority.context(source));}catch{return blocked('context_not_available');}
@@ -145,7 +148,7 @@ export function createKernel({authority,journal,rules=createRulesetRegistry(),kn
         return snapshot({receipt_ref:receipt.id,status:receipt.status,rule_version:receipt.ruleVersion,effects_committed:false,trace_id:receipt.traceId});
       }),
       knowledge_propose:check(input=>{
-        if(!closed(input,['source_ref','kind','claim'],['subject_ref','evidence_refs'])||input.source_ref!==source.id||!['testimony','observation','identity','memory','fact','canon_proposal'].includes(input.kind)||!text(input.claim,8000)
+        if(!closed(input,['source_ref','kind','claim'],['subject_ref','evidence_refs','record'])||input.source_ref!==source.id||!['testimony','observation','identity','memory','fact','canon_proposal','goal','belief','relationship'].includes(input.kind)||!text(input.claim,8000)
           ||('subject_ref'in input&&!text(input.subject_ref))||('evidence_refs'in input&&(!Array.isArray(input.evidence_refs)||input.evidence_refs.length>32||input.evidence_refs.some(r=>!text(r)))))return blocked('invalid_knowledge_proposal');
         if(!knowledge)return blocked('knowledge_authority_not_installed');
         try{return snapshot(knowledge.propose(source,input));}catch{return blocked('knowledge_proposal_failed');}

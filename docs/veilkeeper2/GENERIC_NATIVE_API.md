@@ -1,6 +1,6 @@
-# Generic native boundary — governing contract, implementation pending
+# Generic native interface
 
-Only these model-callable names are permitted in the proposed new runtime:
+The rebuild exposes exactly four AI-callable capabilities. Concrete rules, authoring policies and calculations stay behind these ports; no move, roll, NPC speech, alliance, environment, damage, Fear or canon tool is individually exposed.
 
 ```ts
 context_read({ topic: string, focus?: string, cursor?: string })
@@ -12,19 +12,38 @@ action_propose({
 state_inspect({ receipt_ref: string })
 knowledge_propose({
   source_ref: string,
-  kind: 'testimony' | 'observation' | 'identity' | 'memory' | 'fact' | 'canon_proposal',
-  claim: string, subject_ref?: string, evidence_refs?: string[]
+  kind: 'testimony' | 'observation' | 'identity' | 'memory' | 'fact'
+      | 'canon_proposal' | 'goal' | 'belief' | 'relationship',
+  claim: string, subject_ref?: string, evidence_refs?: string[],
+  record?: {
+    key: string, expected_revision?: string,
+    status?: 'active' | 'retracted',
+    attributes: Record<string, unknown>
+  }
 })
 ```
 
-Each request needs a closed versioned schema; reject additional properties. Native server context supplies authenticated principal, campaign, scene, actor-control revision, current recipients, source provenance, grants and trace identity. None are model-selectable. A source or actor reference is a claim requiring resolution, never a grant.
+Requests are closed and bounded. Native state supplies the principal, campaign, scene, control revision, recipients, authority, provenance, disclosure and trace identity. A reference is a claim to resolve, never a grant. No model may supply trusted scope or a successful effect. The optional record attributes are closed by the selected native record kind; they are not a general state patch.
 
-`context_read` filters source closure and actor-known/audience-entitled intersection before text retrieval. Cursors bind to principal, scope and current revision. `state_inspect` is read-only and reveals only an entitled receipt projection. Neither may draw RNG or mutate resources.
+`context_read` retrieves only entitled source closure before body reads. Actions and read-only targets have native discovery projections. Knowledge lookup is optional. In an independent GM world-authoring session only, knowledge focus `world:index` returns the native identity/protected-name scope and current world record references/revisions; a record reference retrieves its private view. This context cannot enter audience inference. World-index cursors are issued by native policy and bind the issuer, source epoch and exact catalog snapshot; other contexts refuse unsupported cursors. Index pages contain at most64 compact metadata entries. Native collision checks still inspect the complete catalog.
 
-`action_propose` looks up a versioned internal ruleset handler with equivalent describe/validate/prepare/commit/inspect stages. Unknown kinds fail closed. Dispositions distinguish blocked, pending, awaiting player roll, awaiting consent, resolved and narratable. Only committed receipts authorize consequences. Registry membership is not actor authorization. Real PC choices, costs, consent, actual dice and revisions remain separately validated. No SQL, state patch, arbitrary field update or model-supplied dice API is permitted.
+`action_propose` uses code-owned versioned validators and current actor authority. Unknown operations are refused. Preparation, owner choice, delivered stakes, actual native dice, costs and committed effects are distinct. Actorless GM world-knowledge frames grant no action rights. No SQL, arbitrary field patch, fabricated dice or permission to control a PC is available.
 
-`knowledge_propose` preserves testimony, beliefs, observations, independent identity authorship, facts and protected canon as different authorities. Repetition changes retrieval salience, never truth or consent. Canon proposals require separate authorized review. Delivered knowledge requires exact recipient acknowledgement; uncertain sends stay uncertain.
+`state_inspect` is read-only and returns only a source/audience-authorized receipt view. It does not roll, spend, mutate or disclose private world records. World knowledge uses its separate entitled context projection.
 
-Ordinary conversation requires none of these calls. The audience writer receives only eligible observations and portrayal, never an omniscient packet with an instruction to keep secrets. Harmless direct address and sensory second person are allowed. Native receipts govern consequential effects; no claim of complete natural-language semantic validation is made.
+Plain `knowledge_propose` suggestions remain private proposals; testimony and repetition never establish external truth or canon. Player-facing inference cannot use record to establish world data. Protected canon keeps its existing independent administration and review authority.
 
-This contract governs the implementation. R1 binds exactly these four capability callbacks to native source handles; no game action handler is installed. R2 provides optional `context_read({topic:'knowledge',focus:recordReference})` through metadata-first source/audience checks and `knowledge_propose` through a separate persistent proposal authority. The no-send rehearsal composes both; accepted knowledge remains native-only. The provider-neutral bounded tool loop is implemented and retains extra lookup grants through publication inspection. Cursors, ranked query recall, vendor-provider adapters, complete native effects and durable publication remain pending. No full phase or release acceptance is implied by these interfaces.
+Optional record permits independent native GM world authoring through the same capability. Current ordinary kinds and closed attributes:
+
+| Kind | Attributes | Native boundary |
+| --- | --- | --- |
+| identity | type (npc/location), name, parent_ref | Complete native identity and protected-name reservations; unique id/name and existing parent. No actor registration, map access, powers or custody. |
+| relationship | target_ref, type | Directional independent NPC connection; no PC/proxy endpoints, reciprocal consent, scores or mechanical bonus. |
+| goal | empty object | Existing independent NPC; private GM world intent, without automatic NPC knowledge. |
+| observation | empty object | Existing ordinary world subject; no invented PC/proxy action, rule result or disclosed knowledge. |
+
+Records use existing versioned knowledge history. New identity records are explicitly provisional and carry no promotion authority; merely recording their evidence does not pass a weighted durability/canon gate. Expected revision protects corrections; epistemic kind, subject and relationship endpoint cannot be replaced through correction. Identity correction cannot move an actor or change entity kind. Retraction keeps history and reserves identity continuity. A native world source establishes only eligible ordinary fiction; belief, protected fact/canon, mechanical outcomes and disclosure need their separate evidence. These records default GM-private with no actor-known or publication authority, even when their text concerns an NPC's own goal. A relationship type ally is directional data, not proof of a mutual alliance for a rule.
+
+The native backend can schedule one private world-authoring pass on a committed scene opening when a complete native world-scope reader is supplied. Its durable claim prevents replay after concurrent calls/restart; accepted knowledge survives a later writer failure. Private planning and audience writing share bounded provider/tool transport, while retaining distinct context grants and unpublishable private-plan handles. The launcher's complete production identity/name index, protected-proposition conflict reconciliation, NPC identity materialization, actor observation/disclosure bridge and mechanical consumers remain open gates. These structural record checks are not a universal semantic proof that arbitrary prose cannot contradict a protected proposition.
+
+Ordinary conversation requires no tool or world-authoring pass. Its audience-scoped writer still normally uses one inference. No universal semantic guarantee or live release qualification is claimed from these interfaces. See current phase reports and R3_GATE_STATUS.json for actual integration and parity holds.

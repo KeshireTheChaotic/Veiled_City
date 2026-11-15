@@ -1446,7 +1446,7 @@
       "baselineNativeHandler": null
     }
   ],
-  "latestImplementationSlice": "R3_WORLD_SOURCE_REPORT.md",
+  "latestImplementationSlice": "R3_WORLD_AUTHORING_REPORT.md",
   "featureExecutionModel": "Autonomous narrative/world authoring; shared native rule families validate actual mechanical consequences. Source coverage does not require one custom controller per NPC, environment or feature.",
   "scopeSimplificationReview": {
     "status": "complete",
@@ -1459,5 +1459,26 @@
     "evidence": "R3_WORLD_SOURCE_EVIDENCE.json",
     "authoringOrchestrationQualified": false,
     "actorActionAuthority": false
+  },
+  "ordinaryWorldAuthoring": {
+    "status": "partial",
+    "implemented": [
+      "shared versioned ordinary records behind knowledge_propose",
+      "identity/protected-name/parent checks from complete native scope",
+      "directional independent NPC relationships without reciprocal consent",
+      "private goals/observations without automatic actor knowledge",
+      "durable scene-opening authoring claim and shared bounded tool transport",
+      "native root composition when a complete native scope reader is supplied"
+    ],
+    "evidence": "R3_WORLD_AUTHORING_EVIDENCE.json",
+    "defaultLauncherQualified": false,
+    "nativePhysicsOrDisclosureAuthority": false,
+    "holds": [
+      "production identity/name index and full protected-proposition reconciliation",
+      "identity-to-actor materialization and authorized observable/disclosure bridge",
+      "native rules consuming actual relationship facts with source/revision and delivered-term binding",
+      "final-source real 27B behavior and production latency qualification",
+      "full R3 parity, readiness, controllers and migration/rollback"
+    ]
   }
 }

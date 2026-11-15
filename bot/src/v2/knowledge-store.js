@@ -40,6 +40,11 @@ export function openKnowledgeStore(filename=':memory:'){
       if([campaign,scene,actor].some(v=>typeof v!=='string'||!v||v.length>256))throw new Error('Exact native NPC context scope required');
       const rows=db.prepare("SELECT r.id FROM vk2_knowledge_history r JOIN vk2_knowledge_heads h USING(campaign,id,revision) WHERE r.campaign=? AND json_extract(r.data,'$.status')='active' AND (json_extract(r.data,'$.scope')='campaign' OR json_extract(r.data,'$.scope')='scene' AND json_extract(r.data,'$.sceneId')=?) AND EXISTS(SELECT 1 FROM json_each(r.data,'$.knownBy') k WHERE k.value=?) ORDER BY CASE WHEN json_extract(r.data,'$.kind') IN ('goal','identity') THEN 0 ELSE 1 END,r.rowid DESC,r.id LIMIT 16385").all(campaign,scene,actor);if(rows.length>16384)throw new Error('NPC private context requires native curation');return rows.map(r=>r.id);
     },
+    worldRecordRefs(campaign){
+      if(typeof campaign!=='string'||!campaign||campaign.length>256)throw new Error('Native world campaign required');
+      const rows=db.prepare("SELECT r.id FROM vk2_knowledge_history r JOIN vk2_knowledge_heads h USING(campaign,id,revision) WHERE r.campaign=? AND json_extract(r.data,'$.worldAuthority')='independent_gm' ORDER BY r.id LIMIT 16385").all(campaign);
+      if(rows.length>16384)throw new Error('World history requires native curation');return rows.map(r=>r.id);
+    },
     npcOpportunityCount(campaign,actor){return db.prepare("SELECT count(*) n FROM vk2_knowledge_proposals WHERE campaign=? AND json_extract(data,'$.kind')='native_npc_scene_opportunity' AND json_extract(data,'$.actorId')=?").get(campaign,actor).n;},
     claimNpcSceneOpportunity(input,{check}){
       if(typeof check!=='function'||!input||Object.keys(input).sort().join(',')!=='actorId,actorRevision,campaignId,sceneId,sourceRef,sourceRevision'||Object.values(input).some(v=>typeof v!=='string'||!v||v.length>256))throw new Error('Native scene opportunity required');
@@ -61,13 +66,13 @@ export function openKnowledgeStore(filename=':memory:'){
       return row?{revision:String(revision),text:row.body}:null;
     },
     history(campaign,id){return db.prepare('SELECT data,body FROM vk2_knowledge_history WHERE campaign=? AND id=? ORDER BY revision').all(campaign,id).map(row=>({...decode(row),body:row.body}));},
-    propose(proposal,{check}={}){
-      if(check!==undefined&&typeof check!=='function')throw new TypeError('Native knowledge proposal check required');
+    propose(proposal,{check,claim=false}={}){
+      if(check!==undefined&&typeof check!=='function'||typeof claim!=='boolean')throw new TypeError('Native knowledge proposal check required');
       return transaction(()=>{
         const old=decode(db.prepare('SELECT data FROM vk2_knowledge_proposals WHERE campaign=? AND id=?').get(proposal.campaignId,proposal.id));
         if(old&&json(old)!==json(proposal))throw new Error('Immutable proposal conflict');
         if(!old)db.prepare('INSERT INTO vk2_knowledge_proposals VALUES(?,?,?)').run(proposal.campaignId,proposal.id,json(proposal));
-        return old??structuredClone(proposal);
+        const row=old??structuredClone(proposal);return claim?{created:!old,row}:row;
       },check);
     },
     proposal(campaign,id){return decode(db.prepare('SELECT data FROM vk2_knowledge_proposals WHERE campaign=? AND id=?').get(campaign,id));},

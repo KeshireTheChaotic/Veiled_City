@@ -11,8 +11,9 @@ export function createKnowledgeAuthority({store,sourceAuthority,readEvidence,rea
   if(!store||typeof sourceAuthority?.revalidate!=='function'||typeof readEvidence!=='function'||typeof readCanonRequest!=='function')throw new TypeError('Knowledge store and native source/evidence readers required');
   function propose(source,input){
     if(!sourceAuthority.revalidate(source))return blocked('source_authority_changed');
+    if(input?.record!==undefined)return blocked('independent_world_author_required');
     if(!input||Object.keys(input).some(k=>!['source_ref','kind','claim','subject_ref','evidence_refs'].includes(k))
-      ||input.source_ref!==source.id||!['testimony','observation','identity','memory','fact','canon_proposal'].includes(input.kind)
+      ||input.source_ref!==source.id||!['testimony','observation','identity','memory','fact','canon_proposal','goal','belief','relationship'].includes(input.kind)
       ||typeof input.claim!=='string'||!input.claim.trim()||input.claim.length>8000
       ||input.subject_ref!==undefined&&!id(input.subject_ref)||input.evidence_refs!==undefined&&!list(input.evidence_refs))return blocked('invalid_knowledge_proposal');
     if(input.kind==='testimony'&&input.subject_ref&&testimonyAuthor){const authored=testimonyAuthor.propose(source,input);if(authored!==null)return authored;}
