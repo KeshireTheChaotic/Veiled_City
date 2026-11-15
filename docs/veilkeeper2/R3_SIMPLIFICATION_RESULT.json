@@ -7,23 +7,23 @@
     "\u2139 pass 549",
     "\u2139 fail 0",
     "\u2139 skipped 0",
-    "\u2139 duration_ms 160963.1038"
+    "\u2139 duration_ms 163883.8753"
   ],
   "failures": [],
   "phase": "R3",
   "closed": false,
-  "focused": {
-    "pass": 8,
+  "reviewComplete": false,
+  "focusedNarrativeRetirement": {
+    "pass": 3,
     "fail": 0,
-    "durationMs": 2473.2277
+    "durationMs": 1668.3426
   },
-  "independentConnectionConcurrency": {
-    "pass": 1,
+  "focusedRegistry": {
+    "pass": 2,
     "fail": 0,
-    "durationMs": 416.2317
+    "durationMs": 53.7148
   },
   "liveDiscord": false,
   "liveModel": false,
-  "productionChanged": false,
-  "defaultRootOperationInstalled": false
+  "productionChanged": false
 }

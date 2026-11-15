@@ -1,8 +1,7 @@
 {
   "changed": [
     "bot/src/v2/rules/action-store.js",
-    "bot/src/v2/rules/encounter-alliances.js",
-    "bot/src/v2/native-npc-alliance-authority.js"
+    "bot/src/v2/native-action-dispatcher.js"
   ],
   "selected": [
     "bot/tests/veilkeeper2/r1-ollama-provider.test.mjs",
@@ -69,7 +68,8 @@
     "bot/tests/veilkeeper2/r7-runtime-snapshots.test.mjs"
   ],
   "completedWithoutRerun": [
-    "r3-npc-alliances.test.mjs"
+    "r3-narrative-relationships.test.mjs",
+    "r3-native-registry.test.mjs"
   ],
   "inputs": {
     "bot/src/frameworks/ai-provider/chatgpt-client.js": "bbfb433e69cdccb733170ade70b0e44693e390b690f0a50b3784c442dbbc1eb8",
@@ -135,7 +135,7 @@
     "bot/src/v2/legacy-readonly-repository.js": "6ae24839f722f0e21fbfd213ed6b2e23d4354c232c61adb1aecb9365bcdd3ea8",
     "bot/src/v2/model-gateway.js": "203b8d7ff0dd844800fd38156177100ba26245fa6b4f0368f763c252612910cb",
     "bot/src/v2/native-action-authority.js": "16d9c8bbcdea8c15d19c4e45813b00273a963f7ccb130b9046eabd7e416c0ef6",
-    "bot/src/v2/native-action-dispatcher.js": "9c34aa90ccb5a56ff5e95180886ebdec4bbd98fecc09bc47aecb38964b5489b2",
+    "bot/src/v2/native-action-dispatcher.js": "4591bf73a12f731f9d0430abf018cdf72b857b0765ed7b5089113d8a1352c941",
     "bot/src/v2/native-action-roll-authority.js": "1326342ae31ab88c55d7c2a476c30bc29bd8acca27bc4b272dd888792da918d9",
     "bot/src/v2/native-campaign-adapters.js": "a11b867a956564788d9693214f8cd75bab001819153446601cf329f6a4ca3517",
     "bot/src/v2/native-character-registration.js": "8aca3e70c8ef1664457d80ee284f1a8df29ed9b1b76d4d7fc237c39c2f29c336",
@@ -144,7 +144,6 @@
     "bot/src/v2/native-encounter-authority.js": "613e4938feb010953cb60e5bd53be89384e8a1a9469d23df7a785ab7401f0d47",
     "bot/src/v2/native-feature-preparation-authority.js": "857c981f07a1ece78872b8bf04abb266e12e170d7566e6c260bd47cb6cfacb80",
     "bot/src/v2/native-hope-receipt.js": "1fdfb64ce378bfd7884c9e639164bb87d60449266408ac97d7671bc307bafa72",
-    "bot/src/v2/native-npc-alliance-authority.js": "84b44a892eafc2255e1285852950c4e9c3181fbed96e9a1404a8c4609e00d4a7",
     "bot/src/v2/native-private-channel-registration.js": "a75d1ad8664c4aa0f0d5f85e9893e40334d9d49fe1b58b47d988dcc6343f8294",
     "bot/src/v2/native-root.js": "775684cc4f77d8d90dc5245cac675af65ae3d946093ba42cd582f229b8c91902",
     "bot/src/v2/native-session-setup.js": "dca62705a0d30fdcc22db83e7ebd1469e85431edc47b396bdadb4f021edd2857",
@@ -171,7 +170,7 @@
     "bot/src/v2/rehearsal.js": "d738654da03ff028b4174c0a2ed21b03b1add4130443591971689fc3185aa230",
     "bot/src/v2/relationship-import.js": "08c4b40c91fdd32c21d07e8d02bb96acde05de697b05cdb35b333365c244ae7c",
     "bot/src/v2/rules/action-roll-settlement.js": "911d43be16ab7cf66fe62b21896643cab3d584e73f5699d0b8c7cd3344a62805",
-    "bot/src/v2/rules/action-store.js": "78609d3e2f240c5448eca98a81012ceec76bdbfb12a95f263301f248a9bd7f9c",
+    "bot/src/v2/rules/action-store.js": "b4f8807adecaaf730e4a975a1b57496e167ed74fac0403df83eb7b3a72243667",
     "bot/src/v2/rules/adversary-catalog.js": "4dae36427f2ace8dd70f96b5f73abe02e9fa0ecf73d19e6c6282e5bff2365b8d",
     "bot/src/v2/rules/blaze-costs.js": "64fa0b63ba0bfd67591d236f5ccdac0373afd5109c2508971deb18c8f6beb42f",
     "bot/src/v2/rules/blaze-of-glory.js": "e9c65201ef332958d9d68b576298dbd8c207870244048d12f30d2a6a157f61d0",
@@ -183,7 +182,6 @@
     "bot/src/v2/rules/dice.js": "6534195eb0441d0c9982616a5d79e71f5067ddc863883a4cabda17072b6c865c",
     "bot/src/v2/rules/domain-card-catalog.js": "8401262d3392c6beba4028af549cfa22d0228bcc405f7eb625d1ad8c3c5f55ce",
     "bot/src/v2/rules/domain-feature-rules.js": "f605bb5d7443846a2974fe42f4525ae8777199be858795a0f8bc5ef48c117df2",
-    "bot/src/v2/rules/encounter-alliances.js": "a9d250db0120351f188b598344eed0df3e734b6989c88ae1eed1dbea6e67abca",
     "bot/src/v2/rules/encounter-state.js": "13758d83920bba778819bfe111bb60f2acb95e84299784fab03f1d1d4bba326c",
     "bot/src/v2/rules/fear-opportunity-reader.js": "30f339ec85aa165c17ca202975b4a5660c9646104b32fa19cc95b0ec8002e4a9",
     "bot/src/v2/rules/fear-reservations.js": "3be7f4015f73c5b4a07a2ba6172bf5df01d5aa4621b11f513f7ba561a6235712",
@@ -270,11 +268,12 @@
     "bot/tests/veilkeeper2/r3-gm-director-frame.test.mjs": "dd89d3358a694dd5fd890452ac0d948a8f0cc99b71f1afd45b81ae957f77ac08",
     "bot/tests/veilkeeper2/r3-hope-consent-ingress.test.mjs": "22faf857a9b365fcda55829e1b0ebb4130f4ec6a941b5dff0688f2f770d91a5b",
     "bot/tests/veilkeeper2/r3-incoming-damage-store.test.mjs": "954fae7502c422fb73d55e542bcd0119d5bf9611f241cb3f7670ef85e049275b",
+    "bot/tests/veilkeeper2/r3-narrative-relationships.test.mjs": "8b1daee5e3462d24635109f8573a89b6043e36a05edc53533b5939481bb54461",
     "bot/tests/veilkeeper2/r3-native-action-authority.test.mjs": "ded29d235f42df7da057ca29ed4eb2973b90a74a2d16f56303472da7bced76b4",
     "bot/tests/veilkeeper2/r3-native-consent-chain.test.mjs": "ec1664fdda67732317b7d298717c1abcfab4ff5d23d39b3f1111b4284a2ff448",
     "bot/tests/veilkeeper2/r3-native-cost-workflow.test.mjs": "2cec1862a7c70ffcd403f81a3635bb940f7a2f1a76832b51c0722a24459614b9",
+    "bot/tests/veilkeeper2/r3-native-registry.test.mjs": "5d3f4cf5b60182c2efd1b925827a4d21beb6251d34905475bfc1ca70a11d0ace",
     "bot/tests/veilkeeper2/r3-native-spellcast-conditions.test.mjs": "f6915103525a177147a14952ef98f4babeefa1363518dd5900dee86340db4823",
-    "bot/tests/veilkeeper2/r3-npc-alliances.test.mjs": "0e3b28bf9495ff5c94190cf740780a43e6cf31fd78f5b9e47009b789d57128ee",
     "bot/tests/veilkeeper2/r3-owner-roll-choices.test.mjs": "6ac51cfdc2ea58590d86652d0dc77fc7f21e5089e9e51331634ea287b012c1da",
     "bot/tests/veilkeeper2/r3-provisional-rulings.test.mjs": "d6c75c5d34133d26da086d85fd43ed0239266173945b0fd165428d859e0bc0ab",
     "bot/tests/veilkeeper2/r3-roll-action.test.mjs": "998f1f2140914c59b0a55467827b2e65d519030d0229d7b3c5b2555687adedd6",

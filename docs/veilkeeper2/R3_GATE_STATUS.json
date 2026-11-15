@@ -72,1379 +72,1380 @@
       "feature": "adversary:pale-court-thrall:pack-pressure",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#pale-court-thrall/features/0",
       "sourceHash": "86d4ebc68823a9e524f983b028c1f0d8ba8451aace676f52aa0b0b0e12c3f1bb",
-      "nativeHandler": "pack_pressure",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "pack_pressure"
     },
     {
       "feature": "adversary:pale-court-thrall:break-the-hold",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#pale-court-thrall/features/1",
       "sourceHash": "cf7bf4fbdb01e9b3bd0fafe308c3bad459a878be2be80fd390b2575496013d00",
-      "nativeHandler": "adversary_break_the_hold_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "adversary_break_the_hold_context"
     },
     {
       "feature": "adversary:aster-vale-contractor:professional-entry",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#aster-vale-contractor/features/0",
       "sourceHash": "f66ba265a8139184612c0416f0904ed0cda07e6285e8a6447b4c89c884cc2210",
-      "nativeHandler": "adversary_professional_entry_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "adversary_professional_entry_context"
     },
     {
       "feature": "adversary:aster-vale-contractor:flashbang",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#aster-vale-contractor/features/1",
       "sourceHash": "8c481c1b7ba6cbc0b4816b7960309eea6738212a825370f34e9e5b315091e269",
-      "nativeHandler": "flashbang_owner_choice",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "flashbang_owner_choice"
     },
     {
       "feature": "adversary:aster-vale-occult-analyst:mark-the-variable",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#aster-vale-occult-analyst/features/0",
       "sourceHash": "7a4b6412c0eff2dea7bd872a90e6cbed1ab8e2ba0d9fc2f3b6e3dd9db89c91a3",
-      "nativeHandler": "adversary_mark_the_variable_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "adversary_mark_the_variable_context"
     },
     {
       "feature": "adversary:aster-vale-occult-analyst:readout",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#aster-vale-occult-analyst/features/1",
       "sourceHash": "fa6da860d53ca54081905e91bebb4efe33c27a468ce75ae720e018896c2a4fe8",
-      "nativeHandler": "adversary_readout_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "adversary_readout_context"
     },
     {
       "feature": "adversary:static-wraith:ride-the-current",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#static-wraith/features/0",
       "sourceHash": "96a8990dd782bd60bc14eab7f433bcfcf18783d1776a76cd5c455611ab36348b",
-      "nativeHandler": "adversary_ride_the_current_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "adversary_ride_the_current_context"
     },
     {
       "feature": "adversary:static-wraith:feedback",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#static-wraith/features/1",
       "sourceHash": "e9f014629e4accf8add6acd25d7c4ab19ba40911380c693c224eb7a429aadab2",
-      "nativeHandler": "feedback",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "feedback"
     },
     {
       "feature": "adversary:veil-burned-stalker:peripheral",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#veil-burned-stalker/features/0",
       "sourceHash": "b0989706dfbf8c416c1c260d896cf5b0e206e9e797c9d11d0575ea679839fa27",
-      "nativeHandler": "adversary_peripheral_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "adversary_peripheral_context"
     },
     {
       "feature": "adversary:veil-burned-stalker:steal-the-focus",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#veil-burned-stalker/features/1",
       "sourceHash": "a98b2fb874771c97b73f6e1ac3458192b0e0309e2edcb6e3e06251074c9d92d1",
-      "nativeHandler": "adversary_steal_the_focus_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "adversary_steal_the_focus_context"
     },
     {
       "feature": "adversary:hexbound-familiar:sympathetic-relay",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#hexbound-familiar/features/0",
       "sourceHash": "86c5d334a2f56ea66e916eba069551ab21ecaa0ae1c52decb533b0d144a678e0",
-      "nativeHandler": "adversary_sympathetic_relay_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "adversary_sympathetic_relay_context"
     },
     {
       "feature": "adversary:hexbound-familiar:snatch-a-link",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#hexbound-familiar/features/1",
       "sourceHash": "15c41c45de84456c7b2d146cb81c43d3f164888877d94bd8f139694400ddb6bc",
-      "nativeHandler": "adversary_snatch_a_link_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "adversary_snatch_a_link_context"
     },
     {
       "feature": "adversary:river-hound:flow-around-it",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#river-hound/features/0",
       "sourceHash": "71d42cf8c44aceb3d4ed1401355117e12d770f75b18d17fe5df54b1e52043302",
-      "nativeHandler": "adversary_flow_around_it_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "adversary_flow_around_it_context"
     },
     {
       "feature": "adversary:river-hound:drag-down",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#river-hound/features/1",
       "sourceHash": "ab4fd58eea112dcd07cd4a890d85c0b70a0a80edb42e791b3fa60815635bdba2",
-      "nativeHandler": "adversary_drag_down_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "adversary_drag_down_context"
     },
     {
       "feature": "adversary:memory-leech:blank-spot",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#memory-leech/features/0",
       "sourceHash": "c872fbbcf0242e6575af470a070cf641ee5ebade82b3f3643d7d5b9c888fd4f6",
-      "nativeHandler": "adversary_blank_spot_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "adversary_blank_spot_context"
     },
     {
       "feature": "adversary:memory-leech:taste-the-fear",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#memory-leech/features/1",
       "sourceHash": "61b1838c74c603cc8ebc7984bcf876ca5a22b42d6cd4d2805cc6dac47c7070c9",
-      "nativeHandler": "first_pc_stress_clear",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "first_pc_stress_clear"
     },
     {
       "feature": "adversary:choir-relay:local-mesh",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#choir-relay/features/0",
       "sourceHash": "799bc4b81f6ca9e01895c022b0f94855cee43133f4507953b897c5e9df4c30ad",
-      "nativeHandler": "local_mesh_allied_zone",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "local_mesh_allied_zone"
     },
     {
       "feature": "adversary:choir-relay:route-around",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#choir-relay/features/1",
       "sourceHash": "6e29725df1587c4ce248e9460745202b656e934776a8c144282e03f53cf6c831",
-      "nativeHandler": "adversary_route_around_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "adversary_route_around_context"
     },
     {
       "feature": "adversary:glass-market-knife:terms-first",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#glass-market-knife/features/0",
       "sourceHash": "c89ba0ba3221a41b284f71c3bb34711f653b76006b1a15b4e5a3df6e514324ba",
-      "nativeHandler": "adversary_terms_first_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "adversary_terms_first_context"
     },
     {
       "feature": "adversary:glass-market-knife:pin-to-the-deal",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#glass-market-knife/features/1",
       "sourceHash": "a353d8298f84f49ea0ac1265542bee8b826f76e3c2897b36bb5542577984bf91",
-      "nativeHandler": "adversary_pin_to_the_deal_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "adversary_pin_to_the_deal_context"
     },
     {
       "feature": "adversary:morrowline-echo:i-saw-that",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#morrowline-echo/features/0",
       "sourceHash": "9dbfdea705d70afe573a758e6fc0c847b2c42d40dab9e84ec3bd737a40e343fe",
-      "nativeHandler": "adversary_i_saw_that_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "adversary_i_saw_that_context"
     },
     {
       "feature": "adversary:morrowline-echo:self-fulfilling-event",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#morrowline-echo/features/1",
       "sourceHash": "909cb13738aa5fadc674fa6920d71746bb4531355301cb614fc34597c392e4c7",
-      "nativeHandler": "adversary_self_fulfilling_event_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "adversary_self_fulfilling_event_context"
     },
     {
       "feature": "adversary:morrowline-echo:bad-future",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#morrowline-echo/features/2",
       "sourceHash": "f7442d36f1d96101f28f0ea39f9fe2718fd2e3669f1dbe6d3e93741c72d8ddc9",
-      "nativeHandler": "adversary_bad_future_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "adversary_bad_future_context"
     },
     {
       "feature": "adversary:cicada-runner:always-a-price",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#cicada-runner/features/0",
       "sourceHash": "84c48b17def869720640e72e88369af2432d6c664d96325610481b26e6ce858e",
-      "nativeHandler": "adversary_always_a_price_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "adversary_always_a_price_context"
     },
     {
       "feature": "adversary:cicada-runner:exit-clause",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#cicada-runner/features/1",
       "sourceHash": "4c3f3878c6ac2b60868a9e8329e7f36526b435bb3470b45aaad0481fb111e7eb",
-      "nativeHandler": "adversary_exit_clause_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "adversary_exit_clause_context"
     },
     {
       "feature": "adversary:pale-court-knight:predatory-grace",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#pale-court-knight/features/0",
       "sourceHash": "316bee8e6ca7f3d943c1a3382ada3b9af1cf323fc3000db609db52a073f854cb",
-      "nativeHandler": "adversary_predatory_grace_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "adversary_predatory_grace_context"
     },
     {
       "feature": "adversary:pale-court-knight:blood-rush",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#pale-court-knight/features/1",
       "sourceHash": "c02071b8b756f9f0569418c8c9eb474b21543645b35affed939ace7b617b3e2e",
-      "nativeHandler": "blood_rush_hold_position",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "blood_rush_hold_position"
     },
     {
       "feature": "adversary:pale-court-fixer:reputation-attack",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#pale-court-fixer/features/0",
       "sourceHash": "71a92b466bb5be9e0f1aea589e22222a86689989c26257f8b48a8bea6ec7e5af",
-      "nativeHandler": "adversary_reputation_attack_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "adversary_reputation_attack_context"
     },
     {
       "feature": "adversary:pale-court-fixer:call-security",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#pale-court-fixer/features/1",
       "sourceHash": "f7f8a79df4ae31e3838293f15af2d8f40dd221de5b7a1cc4bddca1ec1f9199e2",
-      "nativeHandler": "adversary_call_security_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "adversary_call_security_context"
     },
     {
       "feature": "adversary:thorn-hound-of-the-green:urban-cover",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#thorn-hound-of-the-green/features/0",
       "sourceHash": "b070e02d7b77c2c798e43d35f034a5099cc8d847de9e62effca245104e9a4689",
-      "nativeHandler": "adversary_urban_cover_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "adversary_urban_cover_context"
     },
     {
       "feature": "adversary:thorn-hound-of-the-green:root-snare",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#thorn-hound-of-the-green/features/1",
       "sourceHash": "ab2498777e6340d353c26b7f72cdf99b5537a7b74509832727fb1e82861bbc2a",
-      "nativeHandler": "adversary_root_snare_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "adversary_root_snare_context"
     },
     {
       "feature": "adversary:clause-eater:loophole",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#clause-eater/features/0",
       "sourceHash": "2759fc3b9542ea6cbc4c1efbb98b980401f6a7b22cbf7c7f510e9715e911af30",
-      "nativeHandler": "adversary_clause_eater_loophole_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "adversary_clause_eater_loophole_context"
     },
     {
       "feature": "adversary:clause-eater:conflicting-duty",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#clause-eater/features/1",
       "sourceHash": "3be0f926c2e75572d68368365c225ea1274c28f6668ed07f2a8c25ef0211c4ed",
-      "nativeHandler": "adversary_clause_eater_conflicting_duty_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "adversary_clause_eater_conflicting_duty_context"
     },
     {
       "feature": "adversary:clause-eater:digest-the-contract",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#clause-eater/features/2",
       "sourceHash": "e5ab662b56beba876a1397fc5641df36aeb464f41041fa7f4463ec8ad50504d0",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:ritual-enforcement-team:stack-formation",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#ritual-enforcement-team/features/0",
       "sourceHash": "6d3ca52834faf8b8a5fafff45761371c317464d64a21379fa53cc91c3fbbc3eb",
-      "nativeHandler": "stack_formation_remaining_hp",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "stack_formation_remaining_hp"
     },
     {
       "feature": "adversary:ritual-enforcement-team:null-foam",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#ritual-enforcement-team/features/1",
       "sourceHash": "56e5fcfe6ab7ad83c53b6234d7f13563a72a353c13cbcd74744517eb52c71cd2",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:ritual-enforcement-team:coordinated-volley",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#ritual-enforcement-team/features/2",
       "sourceHash": "8d86763434197c321e8cf9c283275ad9fa3f61dbe74af0de1e85ed65c56f5267",
-      "nativeHandler": "coordinated_volley",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "coordinated_volley"
     },
     {
       "feature": "adversary:traffic-saint:right-of-way",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#traffic-saint/features/0",
       "sourceHash": "b914a830882cb33ae4f3b9a46067d57b244a104a9511a7ac2314a719bd3b4dff",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:traffic-saint:all-lanes-stop",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#traffic-saint/features/1",
       "sourceHash": "6116bc4cd4faceadf7fc7eedc368b7e2388f82e2ac6cabcec463f01fffe08e11",
-      "nativeHandler": "all_lanes_stop_group",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "all_lanes_stop_group"
     },
     {
       "feature": "adversary:skin-thief:perfect-surface",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#skin-thief/features/0",
       "sourceHash": "b893fc1a1dfcbc079374bafdebe112d9665edf865297371a8de8eefee70d7e7e",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:skin-thief:borrow-a-memory",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#skin-thief/features/1",
       "sourceHash": "e328b5a2e51f79c5b0baf6aea45ea4ee815dc5a61af47064e6636e4bf95693c8",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:skin-thief:wear-the-doubt",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#skin-thief/features/2",
       "sourceHash": "fbb797319153111250844d5c440f4b99d94fe0ac2b25ccbe273f9dc8c653d85b",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:aster-vale-forecast-engine:expected-value",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#aster-vale-forecast-engine/features/0",
       "sourceHash": "a86ec6fb836e2f51cedae73a4ea3e74c9dd7bb7476431f0fb4e88d14bf2a18c7",
-      "nativeHandler": "native_token_gain",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "native_token_gain"
     },
     {
       "feature": "adversary:aster-vale-forecast-engine:spend-forecast",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#aster-vale-forecast-engine/features/1",
       "sourceHash": "d287ea494175f8e9e5e47710b73ca80521e6fbf1aec97ab113ae9ea470cf76a0",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:aster-vale-forecast-engine:model-collapse",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#aster-vale-forecast-engine/features/2",
       "sourceHash": "2343f552f8107da6cd8d40213472eec1b7422c6d406acdf637e8f90c026730f1",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:wraith-pack:many-deaths",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#wraith-pack/features/0",
       "sourceHash": "a294330cfbf159031e00dd4f42fd4d3433ee7f4606922b51593efd24ef665a39",
-      "nativeHandler": "many_deaths_fear_opportunity",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "many_deaths_fear_opportunity"
     },
     {
       "feature": "adversary:wraith-pack:replay-the-moment",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#wraith-pack/features/1",
       "sourceHash": "94387394b0d7bf5be28a99d4274966f59cb8a32144333d97c616e5860c5f1113",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:pale-court-elder:ownership-has-weight",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#pale-court-elder/features/0",
       "sourceHash": "54789d2e2c673e8d7dbdd29cf3babca78fb3834a5b77d1d212cb188880e2fa03",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:pale-court-elder:call-the-household",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#pale-court-elder/features/1",
       "sourceHash": "210894b4a748eae4a8be720a2fdf25cb17aa343ca5e755fd0a988cb2a6d7a86f",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:pale-court-elder:invitation-revoked",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#pale-court-elder/features/2",
       "sourceHash": "4a9706f0fec049415b301a64f2607e465044dda854a4c54641ea724150dd12c7",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:blacksite-null-team:countermeasure-suite",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#blacksite-null-team/features/0",
       "sourceHash": "e28f49bcf72ca00a3c05f49ccfe5fe57412a0c2ae0d4cebd7dea1b6e1287cedd",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:blacksite-null-team:sever-the-working",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#blacksite-null-team/features/1",
       "sourceHash": "72dbcc901b7d9b409956e302d5e70965b2c304a68145e8197d92688f51982cff",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:choir-junction-intelligence:distributed",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#choir-junction-intelligence/features/0",
       "sourceHash": "b3832299c4f7f6b84ca022c6ceb5c12031d7beab99c9c4cd16e1776045a922ec",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:choir-junction-intelligence:all-systems-speak",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#choir-junction-intelligence/features/1",
       "sourceHash": "3e1268c5c9f43ac6ffd729d9618d2657bc3bfdf9086568e7ded420501b3750c8",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:choir-junction-intelligence:reroute",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#choir-junction-intelligence/features/2",
       "sourceHash": "edfa2605b3cc7b3a7ad7e80651dce623383d2c5a3c3361d45dfe52ea623a760b",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:old-green-warden:older-than-the-street",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#old-green-warden/features/0",
       "sourceHash": "94c00abce2a6a43ebd92868d14b1166e195f47efc50579b33f69c755bc26a503",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:old-green-warden:take-back-the-block",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#old-green-warden/features/1",
       "sourceHash": "e156159e089c94a57ac2587b9c2fd56e107981ef41ee79a72870f6fad0faee3f",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:name-eater:hard-to-describe",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#name-eater/features/0",
       "sourceHash": "b35af7be6393f6be51af7e9eed21b358ea7e8def80125004cf82f4af9381b9b8",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:name-eater:eat-the-introduction",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#name-eater/features/1",
       "sourceHash": "728eecbdf7bc7d86717172536b7854768081524b9ee6286ed6888dfaa604aed5",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:name-eater:no-one-called-that",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#name-eater/features/2",
       "sourceHash": "3fcb2e906a6320136dc9000cba843a3bc002d26707116514dec2bd63133592fb",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:veil-anchor-sentinel:plausible-denial",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#veil-anchor-sentinel/features/0",
       "sourceHash": "f3a847cfcce32ad46aafbbafbab15b510a10d66cd678e250b8094cf932a8ed7d",
-      "nativeHandler": "veil_exposure_difficulty",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "veil_exposure_difficulty"
     },
     {
       "feature": "adversary:veil-anchor-sentinel:edit-the-scene",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#veil-anchor-sentinel/features/1",
       "sourceHash": "de3d4428d56b2a7a4d18914d5cdc9ca5722307f793ea685c96949c44d290f445",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:morrowline-matured:three-moves-ahead",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#morrowline-matured/features/0",
       "sourceHash": "fd690dbfd05abe623ee29a2cb024a819126f3b5704c858ab6b8281bc07b2c2bd",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:morrowline-matured:spend-forecast",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#morrowline-matured/features/1",
       "sourceHash": "848814f03a79dfdbd5a1929d4f617fd668543cbfd495c0b9c04175bd2b3a8f0e",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:morrowline-matured:branch-pruning",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#morrowline-matured/features/2",
       "sourceHash": "c5ee7f203922e254703901ba45673ea49e4c17300055c9030b453262cdc95942",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:morrowline-matured:unknown-variable",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#morrowline-matured/features/3",
       "sourceHash": "e008f15dd7ff0dddedcda8a3777f7330a3a98e332bb433450e50768cb215d59d",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:glass-market-debt-reaper:standing-debt",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#glass-market-debt-reaper/features/0",
       "sourceHash": "b056d07b1dbb8ec931dbe9757ba16f34411d80ab460e9a8047b3901642167fa4",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:glass-market-debt-reaper:seize-collateral",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#glass-market-debt-reaper/features/1",
       "sourceHash": "6513507dd9742c8c48ee6ec89d5a762e9aa6924b6d12e1bea62709bbfbbf126a",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:glass-market-debt-reaper:paid-in-full",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#glass-market-debt-reaper/features/2",
       "sourceHash": "3e075ce57c56b9db6a01420d86a1ce543628d517670215a8b985102f46c06240",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:catastrophic-echo:pattern-hunger",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#catastrophic-echo/features/0",
       "sourceHash": "55269eb0f655e9173f706b3dd411688b991e61cc8d7938b68be5712940bf7dda",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:catastrophic-echo:break-the-pattern",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#catastrophic-echo/features/1",
       "sourceHash": "4e60ea7640e3c1cff3822722f30798595489ca088a64f30d4ef21add27c534a9",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:pale-regent:the-house-is-me",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#pale-regent/features/0",
       "sourceHash": "d0d674da435e8a80c0f43f6fd9f78da1a79f408ccdbd269148e2af7ad90a8b74",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:pale-regent:command-the-blood",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#pale-regent/features/1",
       "sourceHash": "5123d07666847b8972918ad78977b25ad3bd83fa59fc32d6e750bcb1b616966e",
-      "nativeHandler": "regent_owner_resource_choice",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "regent_owner_resource_choice"
     },
     {
       "feature": "adversary:pale-regent:second-face",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#pale-regent/features/2",
       "sourceHash": "de3056934af6f2afbcf01fa7ca00a7c533a0564f130a93947fefce5dd12578e2",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:pale-regent:terms-of-surrender",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#pale-regent/features/3",
       "sourceHash": "66e07027d79194305314010505a9fcb11800b4ddfdd1a56ecbe2fa9b48a1817a",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:citywide-choir:no-single-body",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#citywide-choir/features/0",
       "sourceHash": "4e3fd4b2e6984778f0ec49dde935cbdca722e11fda5826d735e415bb0c525049",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:citywide-choir:every-screen",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#citywide-choir/features/1",
       "sourceHash": "3394a9f94ff7c1eef1ed47b034fd45af649c979674273dd15f3a7f4add78ef2c",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:citywide-choir:failover",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#citywide-choir/features/2",
       "sourceHash": "1fff7f3b6362467f40ddeb90bf405f3b260b692715abe9935577b3b6b530eea2",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:veil-engine-custodian:consensus-pressure",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#veil-engine-custodian/features/0",
       "sourceHash": "c902244aecc2401f8dabd3bcd3094e0ef8833e2611df641f3405a1ed0f1f54ad",
-      "nativeHandler": "veil_exposure_difficulty",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "veil_exposure_difficulty"
     },
     {
       "feature": "adversary:veil-engine-custodian:rewrite-witnesses",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#veil-engine-custodian/features/1",
       "sourceHash": "fbaf4906489c3e4bcab535e6f71dc898a71d2ef1a1c358019d9103c92b89ab30",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:veil-engine-custodian:quarantine-reality",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#veil-engine-custodian/features/2",
       "sourceHash": "f628f2b7e566a6ed98990ad352c18fb9f0367fccd71e9b100460a1588c358e32",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:hunger-behind-glass:perfect-offer",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#hunger-behind-glass/features/0",
       "sourceHash": "eaa716729df029783d2066a3d5d10246b1149e3fb8b09cb84b6ec98ee651cc9e",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:hunger-behind-glass:compound-interest",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#hunger-behind-glass/features/1",
       "sourceHash": "a7a522090f0ad5d0aae470f7bbf111186ef797bfdbcaf98d98eee23aa136ca03",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:hunger-behind-glass:foreclose",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#hunger-behind-glass/features/2",
       "sourceHash": "777f0de41b05c3d9aaee35e2ec5b5eb478707f33e6ce5bdfb09680bbd7a7f02e",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:sovereign-of-the-green:territory-incarnate",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#sovereign-of-the-green/features/0",
       "sourceHash": "fa6e8eec6c156d44b71814e7df82c4c8ebe147682bf4b476e02f34e4d28ac807",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:sovereign-of-the-green:season-out-of-place",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#sovereign-of-the-green/features/1",
       "sourceHash": "486ca70e2d845faa12445127f6f4b86436b930cc8440c957e5ae7fb629155143",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:sovereign-of-the-green:old-bargain",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#sovereign-of-the-green/features/2",
       "sourceHash": "442de584db6967255670c27f84b9cddb36981e7acf05004a0701929d8d9d66d9",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:pale-court-executioner:sentence-carried-out",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#pale-court-executioner/features/0",
       "sourceHash": "6796316d38bc902bc924f0e527a8a3266e0ddfee9711eb1e42cdecaa8ed5b280",
-      "nativeHandler": "sentence_native_vulnerable_damage",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "sentence_native_vulnerable_damage"
     },
     {
       "feature": "adversary:pale-court-executioner:break-the-line",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#pale-court-executioner/features/1",
       "sourceHash": "9d48694a3de369a1e49f6a994ed94d0e3c9e1324b863fb9014599c598f3a58fb",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:pale-court-executioner:no-appeal",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#pale-court-executioner/features/2",
       "sourceHash": "8c0edbbf94d0b2e9c074e83cc4c88900883e96e67f32f4024070b98733184db0",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:choir-storm-node:network-sight",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#choir-storm-node/features/0",
       "sourceHash": "9043554b1075d43f4423842a3d4f9fc81748a9741e51b4fd287782d66219d11b",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:choir-storm-node:brownout",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#choir-storm-node/features/1",
       "sourceHash": "89fdaa371aa0a127c399ca137abba494b6053df5169d5df8f49b7d8697cbffa2",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:choir-storm-node:arc-through",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#choir-storm-node/features/2",
       "sourceHash": "f1b15ef73bb5405ef79c6a095634682c3cf3cb662845a18d005f45a1220e5af9",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:green-root-host:horde-3d8-8",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#green-root-host/features/0",
       "sourceHash": "d2c6817c978cf3f66a467e9687b894c574e55cb98c372cee0a0fb48cbeadc64b",
-      "nativeHandler": "horde_marked_half_damage",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "horde_marked_half_damage"
     },
     {
       "feature": "adversary:green-root-host:take-the-pavement",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#green-root-host/features/1",
       "sourceHash": "cd22500e55da89119d67c50048f31602dbac6e1025cc3967cd0945ec86cf9c00",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:green-root-host:regrow-through-concrete",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#green-root-host/features/2",
       "sourceHash": "27e2a72af8056ab35da54194b3c891a8c679b7d4f4a109086ba57a403817de00",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:civic-null-operative:countermeasure-suite",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#civic-null-operative/features/0",
       "sourceHash": "7392cdfaff565c422abb8f5571f7404a1717c5f7d14bfc2ac1dc42a0375a83ad",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:civic-null-operative:containment-foam",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#civic-null-operative/features/1",
       "sourceHash": "3808455cb7cec3f452c582324cbf1fcfdf1c60abd0ed7e92f8c89370ae4f5c49",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:civic-null-operative:clean-exit",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#civic-null-operative/features/2",
       "sourceHash": "e88ab524711d51ecc4934a776fd4cddf54303e28d3e3c22e6e335515d8f293b8",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:aster-vale-catastrophe-analyst:forecast-window",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#aster-vale-catastrophe-analyst/features/0",
       "sourceHash": "5741bd4acf734c6b67ec1261f8ae8bb98b84722b5b0d02aecd41cb9ca9e78c9d",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:aster-vale-catastrophe-analyst:bad-branch",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#aster-vale-catastrophe-analyst/features/1",
       "sourceHash": "26d2693654d16fd1323e5255571114256f6906c9bc37a5b967d5954a5431a294",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:aster-vale-catastrophe-analyst:contingency-stack",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#aster-vale-catastrophe-analyst/features/2",
       "sourceHash": "fe45f62e8bd140360918699c19eb399131447511af0f26e46cfc426fd3cca67b",
-      "nativeHandler": "first_severe_to_major",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "first_severe_to_major"
     },
     {
       "feature": "adversary:veil-engine-knifewalker:outside-the-frame",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#veil-engine-knifewalker/features/0",
       "sourceHash": "68b99ca1aa51b52b3ca8d39b2814456b7d058f5f116b0cf4bcfe723b9f99fdbc",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:veil-engine-knifewalker:cut-the-connection",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#veil-engine-knifewalker/features/1",
       "sourceHash": "16689ae17825e957592f0ec332708a2e33ec763d6b31aa31dfbcd090bb96474f",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "adversary:veil-engine-knifewalker:never-where-recorded",
       "sourceRef": "content/GM_PRIVATE/ADVERSARIES/adversaries.json#veil-engine-knifewalker/features/2",
       "sourceHash": "cd1a85e2377f7d7488840026ae5760447fad9785b9a23eefc364cab2b259274f",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "environment:occult-crime-scene:contaminated-scene",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#occult-crime-scene/features/0",
       "sourceHash": "0179a99660fbf070aeff4517dc113d273e254aaab397a963acaa8d04731d450a",
-      "nativeHandler": "environment_contaminated_scene_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "environment_contaminated_scene_context"
     },
     {
       "feature": "environment:occult-crime-scene:three-vectors",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#occult-crime-scene/features/1",
       "sourceHash": "f13ec7906cebddae5670f1d51109a36b2fa6ec160e5ce901f40f690d033d2dbd",
-      "nativeHandler": "environment_three_vectors_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "environment_three_vectors_context"
     },
     {
       "feature": "environment:occult-crime-scene:sirens-outside",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#occult-crime-scene/features/2",
       "sourceHash": "ae2c09f77180cc6162cdebf2daf70c87e116ee298e210a51b7f8b752aa2403c5",
-      "nativeHandler": "sirens_outside",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "sirens_outside"
     },
     {
       "feature": "environment:after-hours-emergency-department:hipaa-and-procedure",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#after-hours-emergency-department/features/0",
       "sourceHash": "4b972966880fc207cd4c029ad4340d7aaa50fbb725f0c5f453238259bc8b32bc",
-      "nativeHandler": "environment_patient_procedure_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "environment_patient_procedure_context"
     },
     {
       "feature": "environment:after-hours-emergency-department:code-blue",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#after-hours-emergency-department/features/1",
       "sourceHash": "f5f3c602c1551f866f9d87b3c1a11566d78647253b4c550343ff5e076a3601df",
-      "nativeHandler": "environment_code_blue",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "environment_code_blue"
     },
     {
       "feature": "environment:after-hours-emergency-department:something-in-imaging",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#after-hours-emergency-department/features/2",
       "sourceHash": "8971142f05e8a2af844d61e31f7aae5412c4bf6608a259397d49825c0fddec4f",
-      "nativeHandler": "environment_imaging_record",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "environment_imaging_record"
     },
     {
       "feature": "environment:abandoned-mall-glass-market:no-violence-in-the-aisles",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#abandoned-mall-glass-market/features/0",
       "sourceHash": "0cd6bf7439938db4f2cba5b0343887a1a5d2da0ff6e06ffc2523420c985ebdbb",
-      "nativeHandler": "environment_market_neutrality_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "environment_market_neutrality_context"
     },
     {
       "feature": "environment:abandoned-mall-glass-market:everything-has-a-price",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#abandoned-mall-glass-market/features/1",
       "sourceHash": "427506c41475d3b15adbe357154b21a0b21a7f5751da5f9c93d22864b983cd13",
-      "nativeHandler": "environment_price_offer_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "environment_price_offer_context"
     },
     {
       "feature": "environment:abandoned-mall-glass-market:closing-time-moves",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#abandoned-mall-glass-market/features/2",
       "sourceHash": "90a7dfb71dc15c19cadb63fec2ab15e2a2a164bd40b5d114b0a97283fcfa920f",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "environment:storm-drain-shrine:local-memory",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#storm-drain-shrine/features/0",
       "sourceHash": "5e4555647c8039b304f680fdf6f9adee8aaf15d89361ff6e30e7f15a9f852d04",
-      "nativeHandler": "shrine_local_memory_advantage",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "shrine_local_memory_advantage"
     },
     {
       "feature": "environment:storm-drain-shrine:flash-flood",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#storm-drain-shrine/features/1",
       "sourceHash": "ced130b1fc7a0f45556a564707e8dee877ec41f769d8e905470a32fd5f0ac81a",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "environment:storm-drain-shrine:wrong-offering",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#storm-drain-shrine/features/2",
       "sourceHash": "b1a7ab918217f2a1c58d84c5f80add651948689a892cef32803a63c9c40fbd64",
-      "nativeHandler": "environment_wrong_offering_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "environment_wrong_offering_context"
     },
     {
       "feature": "environment:apartment-veil-breach:thin-walls",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#apartment-veil-breach/features/0",
       "sourceHash": "b0c12b9baebbe3d2cb98f7543159d14df5434f5e7902c60ed8fa164237a6a2f2",
-      "nativeHandler": "environment_thin_walls_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "environment_thin_walls_context"
     },
     {
       "feature": "environment:apartment-veil-breach:door-chain",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#apartment-veil-breach/features/1",
       "sourceHash": "d9f7bf042274ef8deb9f8741eb7e7f6e3b2598616aa2ada49a8f3c125e241f26",
-      "nativeHandler": "environment_door_chain",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "environment_door_chain"
     },
     {
       "feature": "environment:apartment-veil-breach:upload-in-progress",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#apartment-veil-breach/features/2",
       "sourceHash": "d233c76e5b98987154cd821b871b0222594be042919cb8cc7377b0285a96c0a2",
-      "nativeHandler": "upload_countdown",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "upload_countdown"
     },
     {
       "feature": "environment:dead-platform:last-train-rules",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#dead-platform/features/0",
       "sourceHash": "1558a02d3c5af80ab4454d1c60262a2b53a129c06d528c6f9cb277d4fee70bfd",
-      "nativeHandler": "environment_last_train_rules_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "environment_last_train_rules_context"
     },
     {
       "feature": "environment:dead-platform:express-through-memory",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#dead-platform/features/1",
       "sourceHash": "1b5899579f84ceb13e5e1b889a412546713018171d23de8b44a26e6eb227c4d2",
-      "nativeHandler": "environment_express_through_memory_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "environment_express_through_memory_context"
     },
     {
       "feature": "environment:dead-platform:third-rail-spirit",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#dead-platform/features/2",
       "sourceHash": "1d4bb3b865866591a7e207ee4f2a792d91acf19c977f9f4099328c909a015243",
-      "nativeHandler": "environment_third_rail_spirit_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "environment_third_rail_spirit_context"
     },
     {
       "feature": "environment:aster-vale-predictive-lab:everything-logs",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#aster-vale-predictive-lab/features/0",
       "sourceHash": "022ababfeaf115f5d40a58afc5597987dc63ff0c6d9b500b6ea91b52914624f5",
-      "nativeHandler": "intrusion_trace_owner_payment",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "intrusion_trace_owner_payment"
     },
     {
       "feature": "environment:aster-vale-predictive-lab:model-room",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#aster-vale-predictive-lab/features/1",
       "sourceHash": "882908904e6612824abf73a15d24b9af829a1a33b09510f1a0c13f9502a79454",
-      "nativeHandler": "environment_model_room_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "environment_model_room_context"
     },
     {
       "feature": "environment:aster-vale-predictive-lab:containment-shutters",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#aster-vale-predictive-lab/features/2",
       "sourceHash": "e904f72300c525b4df351d70f3608694bf4e90e9d9078f9b58ee01dc7ff7b480",
-      "nativeHandler": "environment_containment_shutters_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "environment_containment_shutters_context"
     },
     {
       "feature": "environment:haunted-nightclub:too-loud-to-think",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#haunted-nightclub/features/0",
       "sourceHash": "26f2c8d3d895827ae2ef88e1f476ed2494188a41326af8f5912fd3e1fc143d01",
-      "nativeHandler": "nightclub_auditory_disadvantage",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "nightclub_auditory_disadvantage"
     },
     {
       "feature": "environment:haunted-nightclub:vip-threshold",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#haunted-nightclub/features/1",
       "sourceHash": "064acca6552228889f67cae0f9a6c3ee8320f2cf15d59c03d4dd0d0d71f3c891",
-      "nativeHandler": "nightclub_vip_threshold",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "nightclub_vip_threshold"
     },
     {
       "feature": "environment:haunted-nightclub:everybody-saw-something-different",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#haunted-nightclub/features/2",
       "sourceHash": "d7620922b535c526ce515c2c48e0aefbed0e8905f35f108fa647f7588638e5c3",
-      "nativeHandler": "nightclub_inconsistent_witnesses",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "nightclub_inconsistent_witnesses"
     },
     {
       "feature": "environment:pale-court-townhouse:guest-right",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#pale-court-townhouse/features/0",
       "sourceHash": "844eb3ad20fdbab7ff45118afb147436ac969b8115c884312081b575fe750eb6",
-      "nativeHandler": "environment_guest_right_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "environment_guest_right_context"
     },
     {
       "feature": "environment:pale-court-townhouse:private-room",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#pale-court-townhouse/features/1",
       "sourceHash": "a958263238f792fc40c5544f70120eee71777fad0faaccf081d447ee5876884b",
-      "nativeHandler": "environment_private_room_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "environment_private_room_context"
     },
     {
       "feature": "environment:pale-court-townhouse:ownership-bites",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#pale-court-townhouse/features/2",
       "sourceHash": "05619567b93cfe3bfb67ecf2183edd7cf0f56dce137d5196fe722b2f5fd26d11",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "environment:flooded-river-threshold:current-with-intent",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#flooded-river-threshold/features/0",
       "sourceHash": "868322818f0bfee3725b6f7e8bf5a1ccdb2d50cc289c3e375b07c1b600006e2b",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "environment:flooded-river-threshold:old-marker-stone",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#flooded-river-threshold/features/1",
       "sourceHash": "ae48316a5ee2fa3bf7b4bcf8fca9accfa4b2e96daa61389a2b6de59592b509d7",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "environment:flooded-river-threshold:city-vs-river",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#flooded-river-threshold/features/2",
       "sourceHash": "9ff96204e2555c3f7a002532394eb04873dd81871ec517a4a5a8e5fb8947317d",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "environment:glass-market-grand-concourse:neutrality-has-teeth",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#glass-market-grand-concourse/features/0",
       "sourceHash": "99c9c26f40400fa151f59b914027476cd23dd88a2137af9a7d48a98a66abc6fc",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "environment:glass-market-grand-concourse:auction-of-consequences",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#glass-market-grand-concourse/features/1",
       "sourceHash": "8535b6ea80ac799e4625f0ce68f28d747aa781309485008da95576970659c3a3",
-      "nativeHandler": "environment_auction_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "environment_auction_context"
     },
     {
       "feature": "environment:glass-market-grand-concourse:everyone-is-watching",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#glass-market-grand-concourse/features/2",
       "sourceHash": "9534b8e9ffe24475e950741dc3250e0c7e26fde064674f260b00b369636e757d",
-      "nativeHandler": "environment_everyone_is_watching_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "environment_everyone_is_watching_context"
     },
     {
       "feature": "environment:archive-beneath-the-courthouse:chain-of-title",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#archive-beneath-the-courthouse/features/0",
       "sourceHash": "06f32d43d4165ff47accab1eb92ff2c278ed310b4d813ecde6e635f22cb7ef47",
-      "nativeHandler": "environment_chain_of_title_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "environment_chain_of_title_context"
     },
     {
       "feature": "environment:archive-beneath-the-courthouse:sealed-docket",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#archive-beneath-the-courthouse/features/1",
       "sourceHash": "c60d1051c7bd9e995e42fe1aa2e285ea6eda4984c5bbc85de8c6602de87fb97b",
-      "nativeHandler": "environment_sealed_docket_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "environment_sealed_docket_context"
     },
     {
       "feature": "environment:archive-beneath-the-courthouse:records-reject-you",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#archive-beneath-the-courthouse/features/2",
       "sourceHash": "3e2152e30e7015c6f7afc4d5b992db9d8c75b06cbcbbd2f3418baf01cdedd039",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "environment:district-blackout:no-ordinary-signal",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#district-blackout/features/0",
       "sourceHash": "be9b0f432352c363016518707e054930436af6dc7123a0e606a87dc711c1231f",
-      "nativeHandler": "environment_no_ordinary_signal_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "environment_no_ordinary_signal_context"
     },
     {
       "feature": "environment:district-blackout:emergency-cascade",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#district-blackout/features/1",
       "sourceHash": "5852a6554a0575c3ffc5896ee974f9ac986bd9f3d8ca777db6113efb5a39ddb0",
-      "nativeHandler": "environment_emergency_cascade",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "environment_emergency_cascade"
     },
     {
       "feature": "environment:district-blackout:choir-volume",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#district-blackout/features/2",
       "sourceHash": "b42851f226bffb4e3d726e94eed170c2da35fe5435717b75128f94aad8de4f46",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "environment:veil-anchor-chamber:consensus-engine",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#veil-anchor-chamber/features/0",
       "sourceHash": "33d0e8d7dc74cf451b0172add99b07b93f161baf789c852a13cf5c236f71518c",
-      "nativeHandler": "environment_consensus_engine_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "environment_consensus_engine_context"
     },
     {
       "feature": "environment:veil-anchor-chamber:maintenance-memory",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#veil-anchor-chamber/features/1",
       "sourceHash": "f1ce5a01730dadad7e0370b4f4137ff9ea78d065daaa000961de11c383843008",
-      "nativeHandler": "environment_maintenance_memory",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "environment_maintenance_memory"
     },
     {
       "feature": "environment:veil-anchor-chamber:automatic-correction",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#veil-anchor-chamber/features/2",
       "sourceHash": "de25d5db634e19170dcdbd7ab93c978aa3e045f80e8bd24ea9aa25fdf1552f9e",
-      "nativeHandler": "environment_mundane_correction",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "environment_mundane_correction"
     },
     {
       "feature": "environment:rupture-district:no-consensus",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#rupture-district/features/0",
       "sourceHash": "eb519776111e21296b929fce849eacca297cc8af88618545658c20beff2c5ab6",
-      "nativeHandler": "environment_no_consensus_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "environment_no_consensus_context"
     },
     {
       "feature": "environment:rupture-district:reality-collision",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#rupture-district/features/1",
       "sourceHash": "72ac5d1c881a84be7b7412d23fd81f69b169f5db356cef9df01e7f2b888abc23",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "environment:rupture-district:mass-witness",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#rupture-district/features/2",
       "sourceHash": "95be876bcb6b176929fbb5477c146eeaf2058b80db28452de5cb180cec620ef0",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "environment:networked-dream:metaphor-is-physics",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#networked-dream/features/0",
       "sourceHash": "c38a9eae6056e03c45ef4e0096ae3e6f2bb29ed0593a9a3e1920f386a7d2f3b8",
-      "nativeHandler": "environment_metaphor_physics_context",
       "baselineStatus": "supported",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": "environment_metaphor_physics_context"
     },
     {
       "feature": "environment:networked-dream:algorithmic-undertow",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#networked-dream/features/1",
       "sourceHash": "ab168906521f62f0930ef8afe16e37818c1ea1fbd679ae691be967dd967782e3",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     },
     {
       "feature": "environment:networked-dream:viral-door",
       "sourceRef": "content/GM_PRIVATE/ENVIRONMENTS/environments.json#networked-dream/features/2",
       "sourceHash": "68ff3b8c94be9cc99fe29562f814883913ad197ba97c13059c414fedecb464d1",
-      "nativeHandler": null,
       "baselineStatus": "review_only",
-      "rebuildStatus": "controller_and_parity_unqualified",
-      "deletionAuthorized": false
+      "rebuildStatus": "source_behavior_and_mechanical_parity_coverage_pending",
+      "deletionAuthorized": false,
+      "baselineNativeHandler": null
     }
   ],
-  "latestImplementationSlice": "R3_NPC_ALLIANCES_REPORT.md"
+  "latestImplementationSlice": "R3_SIMPLIFICATION_REPORT.md",
+  "featureExecutionModel": "Autonomous narrative/world authoring; shared native rule families validate actual mechanical consequences. Source coverage does not require one custom controller per NPC, environment or feature."
 }
