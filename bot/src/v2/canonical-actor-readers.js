@@ -30,6 +30,19 @@ export function createCanonicalActorReaders({sceneStore,actionStore,characterRep
     if(control.kind!=='pc'||control.status!=='active')return structuredClone(control);
     const snapshot=readActorSnapshot(campaignId,actorId);if(snapshot.ownerUserId!==control.ownerUserId||snapshot.controlRevision!==control.controlRevision||hash(sceneStore.readers.readActor(campaignId,actorId))!==hash(control))throw new Error('Native actor control changed during projection');return {...structuredClone(control),status:snapshot.status};
   }
+  /** Conversation authenticates current registered control and repository ownership,
+   * not mechanical readiness or permission to act. Never reads private sheet data.
+   */
+  function readConversationActor(campaignId,actorId){
+    const control=sceneStore.readers.readActor(campaignId,actorId);if(!control)return null;
+    if(control.kind!=='pc'||control.status!=='active')return structuredClone(control);
+    const identity=()=>{const c=characterRepository.getCharacter(actorId);return c?{id:c.id,campaignId:c.guild_id,ownerUserId:c.owner_user_id,status:c.status}:null;},before=identity();
+    if(control.id!==actorId||control.campaignId!==campaignId||control.controlRole!=='owner'||control.controllerUserId!==control.ownerUserId||before?.id!==actorId||before.campaignId!==campaignId||before.ownerUserId!==control.ownerUserId||!['active','reserve','guest','dead'].includes(before.status))throw new Error('Current registered character ownership required for conversation');
+    if(hash(sceneStore.readers.readActor(campaignId,actorId))!==hash(control)||hash(identity())!==hash(before))throw new Error('Conversation ownership changed during read');
+    const life=actionStore.readPcLife(campaignId,actorId)?.life;
+    // Opaque lifecycle epoch invalidates pre-death drafts without denying fresh speech.
+    return {...structuredClone(control),...(life&&(life.status!=='active'||life.deathState!==null)?{conversationRevision:hash([life.status,life.deathState])}:{})};
+  }
   const readers=Object.freeze({...sceneStore.readers,readActor});
-  return Object.freeze({readers,readActor,readActorSnapshot,readCharacterExport});
+  return Object.freeze({readers,readActor,readActorSnapshot,readCharacterExport,readConversationActor});
 }

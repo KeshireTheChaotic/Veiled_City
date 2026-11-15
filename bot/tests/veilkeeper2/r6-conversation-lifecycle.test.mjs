@@ -41,15 +41,15 @@ function fixture(t,{bootstrap=true,proposeKnowledge=false}={}){
   return {root,character,packets,request,die};
 }
 
-test('canonical native death revokes existing conversation drafts and prevents new inference despite stale active registration',async t=>{
+test('canonical native death revokes old drafts while allowing fresh owner conversation',async t=>{
   const f=fixture(t),turn=await f.root.turns.respond(f.request('speech'));assert.equal(f.packets.length,1);assert.equal(JSON.stringify(f.packets).includes('private-hook'),false);
   assert.equal(f.die().result,'dead');assert.equal(f.root.sceneStore.readers.readActor('c','pc').status,'active');assert.equal(f.character.status,'active');
-  await assert.rejects(f.root.turns.inspectPublication(turn.publication.id),/authority|source/);await assert.rejects(f.root.turns.respond(f.request('after-death')),/source/);assert.equal(f.packets.length,1);
+  await assert.rejects(f.root.turns.inspectPublication(turn.publication.id),/authority|source/);await f.root.turns.respond(f.request('after-death'));assert.equal(f.packets.length,2);
 });
 
-test('missing canonical migration and changed repository owner cannot create conversational actor grants',async t=>{
-  const missing=fixture(t,{bootstrap:false});await assert.rejects(missing.root.turns.respond(missing.request('speech')),/no healthy defaults/);assert.equal(missing.packets.length,0);
-  const changed=fixture(t);await changed.root.turns.respond(changed.request('speech'));changed.character.owner_user_id='other';await assert.rejects(changed.root.turns.respond(changed.request('changed-owner')),/migration or identity/);assert.equal(changed.packets.length,1);
+test('conversation needs registered ownership but does not require mechanical migration',async t=>{
+  const missing=fixture(t,{bootstrap:false});await missing.root.turns.respond(missing.request('speech'));assert.equal(missing.packets.length,1);assert.equal(missing.root.actionStore.readPcLife('c','pc'),null);
+  const changed=fixture(t);await changed.root.turns.respond(changed.request('speech'));changed.character.owner_user_id='other';await assert.rejects(changed.root.turns.respond(changed.request('changed-owner')),/ownership/);assert.equal(changed.packets.length,1);
 });
 
 

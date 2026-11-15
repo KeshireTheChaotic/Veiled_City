@@ -56,7 +56,7 @@ export function createNativeRoot({client,directory,characterRepository,campaignR
     const canonical=createCanonicalActorReaders({sceneStore,actionStore,characterRepository}),sourceAuthority=createSourceAuthority({...canonical.readers,sourceRegistry:registry}),readPolicy=createCampaignGmPolicyReader({repository:campaignRepository,...gmPolicy});
     const privateHookStore=privateImportsEnabled?open(openPrivateHookStore,join(directory,'private-hooks.sqlite')):null;
     const route=(campaignId,actorId)=>{const actor=sceneStore.readers.readActor(campaignId,actorId),channel=actor?.kind==='pc'&&actor.ownerUserId?sceneStore.ownerPrivateChannel(campaignId,actor.sceneId,actor.ownerUserId):null;if(!channel)throw new Error('Verified owner private channel required');return {guildId:campaignId,channelId:channel.id,sceneId:actor.sceneId,ownerUserId:actor.ownerUserId};};
-    const conversationReaders={...canonical.readers,sourceRegistry:registry},conversationAuthority=createSourceAuthority(conversationReaders);
+    const conversationReaders={...canonical.readers,readActor:canonical.readConversationActor,sourceRegistry:registry},conversationAuthority=createSourceAuthority(conversationReaders);
     const turnStore=provider?open(openTurnStore,join(directory,'turns.sqlite')):null,knowledgeStore=provider?open(openKnowledgeStore,join(directory,'knowledge.sqlite')):null;
     const canonEvidence=knowledgeStore&&privateHookStore?createCanonKnowledgeEvidence({hookStore:privateHookStore,knowledgeStore,sourceAuthority:conversationAuthority}):null;
     const recallStore=provider?open(openRecallStore,join(directory,'recall.sqlite')):null;
@@ -90,7 +90,7 @@ export function createNativeRoot({client,directory,characterRepository,campaignR
     }
     const receiptRecall=recallStore?createReceiptRecall({sourceAuthority:conversationAuthority,statementLineage,knowledgeStore,recallStore,inspectReceipt:(source,ref)=>nativeActions.inspect(source,ref)}):null;
     const rulings=knowledgeStore?createProvisionalRulings({store:knowledgeStore,sourceAuthority:conversationAuthority,readScene:sceneStore.readers.readScene,readSession:sceneStore.readers.readSession}):null;
-    const nativeActions=createNativeActionAuthority({sourceAuthority:conversationAuthority,readActor:conversationReaders.readActor,actionStore,rulings,requestConsent:(source,ref)=>router.costs.request(source,ref),onCommittedReceipt:receiptRecall?(source,receipt)=>receiptRecall.record(source,receipt):null,onRecallError:error=>onError?.(error,{stage:'native_receipt_recall'})});
+    const nativeActions=createNativeActionAuthority({sourceAuthority:conversationAuthority,readActor:canonical.readActor,actionStore,rulings,requestConsent:(source,ref)=>router.costs.request(source,ref),onCommittedReceipt:receiptRecall?(source,receipt)=>receiptRecall.record(source,receipt):null,onRecallError:error=>onError?.(error,{stage:'native_receipt_recall'})});
     const readOwnerSession=createOwnerSessionReader({sceneStore,repository:characterRepository,readPolicy});
     const messageReader=createDiscordMessageReader({client}),intake=createDiscordIntake({messageReader,sceneStore});
     const originRefresh=knowledgeStore?createStatementOriginRefresh({contextAuthority:conversationContext,records:knowledgeRecords,sourceRegistry:registry,sceneStore,messageReader,readGmRoleId:c=>readPolicy(c).gmRoleId,onObservedEdit:({campaignId,expectedMessage,channel,observedMessage})=>{

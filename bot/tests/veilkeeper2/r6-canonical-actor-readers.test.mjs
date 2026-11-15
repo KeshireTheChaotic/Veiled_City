@@ -52,3 +52,20 @@ test('closed native registration stays closed and cannot be revived by an active
 test('metadata projection cannot mix an earlier owner record with a later canonical owner snapshot',t=>{
   const f=fixture(t),control=f.scenes.readers.readActor('c','pc');let calls=0;const readers={...f.scenes.readers,readActor(c,id){return ++calls===1?{...control,ownerUserId:'other',controllerUserId:'other'}:f.scenes.readers.readActor(c,id);}},projection=createCanonicalActorReaders({sceneStore:{readers},actionStore:f.actions,characterRepository:{getCharacter:()=>({id:'pc',guild_id:'c',owner_user_id:'u',status:'active',data:f.data})}});assert.throws(()=>projection.readActor('c','pc'),/control changed during projection/);
 });
+
+test('conversation control requires current ownership but no native resource bootstrap',t=>{
+  const f=fixture(t,{bootstrap:false}),conversation=createSourceAuthority({...f.projection.readers,readActor:f.projection.readConversationActor});
+  const source=conversation.authenticate(f.event('attempt'));
+  assert.equal(f.projection.readConversationActor('c','pc').status,'active');
+  assert.equal(JSON.stringify(source).includes('Hidden patron'),false);
+  assert.equal(f.actions.readPcLife('c','pc'),null);
+  assert.throws(()=>f.authority.authenticate(f.event('attempt')));
+  f.editSheet(c=>c.owner_user_id='other');assert.equal(conversation.revalidate(source),false);
+});
+test('native death revokes mechanical effects while registered owner conversation remains authorized',t=>{
+  const f=fixture(t),sources=f.death(),faces=[1,12];f.actions.resolveIncomingDeath('c','attack',{...f.options,rng:()=>faces.shift()});
+  const conversation=createSourceAuthority({...f.projection.readers,readActor:f.projection.readConversationActor});
+  assert.equal(conversation.authenticate(f.event('attempt')).principal,'u');
+  assert.equal(f.projection.readActor('c','pc').status,'dead');assert.equal(f.authority.revalidate(sources.choice),false);
+  f.editSheet(c=>c.guild_id='other');assert.throws(()=>conversation.authenticate(f.event('attempt')));
+});

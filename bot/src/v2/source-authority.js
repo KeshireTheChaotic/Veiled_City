@@ -50,7 +50,7 @@ export function createSourceAuthority({readMessage,readSession,readScene,readAct
     const recipients=[...channel.recipientIds].sort();
     const revision=digest([message.revision,channel.id,channel.revision,channel.kind,recipients,[...channel.writerIds].sort(),
       channel.ownerUserId??null,scene.id,sceneAuthorityRevision,session.id,session.revision,actor.id,actor.kind,actor.controlRole,
-      actor.controllerUserId,actor.ownerUserId??null,actor.controlRevision,actor.delegationRef??null,assignment[0].presence]);
+      actor.controllerUserId,actor.ownerUserId??null,actor.controlRevision,actor.delegationRef??null,assignment[0].presence,...(actor.conversationRevision===undefined?[]:[nonempty(actor.conversationRevision)?actor.conversationRevision:fail()])]);
     const proof={id:`source:${digest([event.campaignId,event.messageId,event.actorId])}`,principal:event.userId,
       campaign:event.campaignId,scene:scene.id,revision,actors:[actor.id],recipients,text:message.text};
     return {proof,control:{actorId:actor.id,role:actor.controlRole,kind:actor.kind,delegationRef:actor.delegationRef??null}};
