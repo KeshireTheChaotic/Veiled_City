@@ -1,0 +1,13 @@
+{
+  "status": 0,
+  "files": 77,
+  "inputsUnchanged": true,
+  "summary": [
+    "ℹ tests 611",
+    "ℹ pass 611",
+    "ℹ fail 0",
+    "ℹ skipped 0",
+    "ℹ duration_ms 121339.4623"
+  ],
+  "failures": []
+}

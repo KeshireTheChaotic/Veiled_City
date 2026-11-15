@@ -3,6 +3,10 @@ const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex
 const id=value=>typeof value==='string'&&value.length>0&&value.length<=256;
 const actorRefs=value=>Array.isArray(value)&&value.length>0&&value.length<=32&&value.every(id)&&new Set(value).size===value.length;
 const fail=()=>{throw new Error('Current independent native GM frame required');};
+function proofFor(campaignId,sceneId,actors,revision){
+ const principal='native-gm:'+hash(campaignId);
+ return {id:'gm-source:'+hash([campaignId,sceneId,actors,revision]),principal,campaign:campaignId,scene:sceneId,revision,actors,recipients:[principal],text:'Native GM adjudication in the current scene.'};
+}
 /** Server-owned actor scope, not a mechanical opportunity or publication grant.
  * No public command/model tool can issue frames. Only opaque native handles can
  * enter the kernel. A player envelope never grants control of an independent NPC.
@@ -19,7 +23,7 @@ export function createGmSourceAuthority({readScene,readSession,readActor,sourceR
    if(actor?.id!==ref||actor.campaignId!==input.campaignId||actor.sceneId!==input.sceneId||actor.kind!=='npc'||actor.status!=='active'||!id(actor.controlRevision)||actor.controllerUserId!==null||actor.ownerUserId!=null||actor.controlRole!=null||actor.delegationRef!=null||actor.proxyAuthorized===true||scene.participants.some(p=>p.actorId===ref))fail();
    return actor;
   });
-  const revision=hash([scene,session,snapshots]),principal='native-gm:'+hash(input.campaignId),source={id:'gm-source:'+hash([input.campaignId,input.sceneId,actors,revision]),principal,campaign:input.campaignId,scene:input.sceneId,revision,actors,recipients:[principal],text:'Native GM adjudication in the current scene.'};
+  const revision=hash([scene,session,snapshots]),source=proofFor(input.campaignId,input.sceneId,actors,revision);
   return {source,event:{kind:'native_gm_scene_frame',campaignId:input.campaignId,sceneId:input.sceneId,actorIds:actors,revision},control:{role:'ai_gm',kind:'independent_npc',actorIds:actors},humanActors:[...new Set(scene.participants.map(p=>p.actorId))]};
  }
  function current(event){
@@ -41,7 +45,18 @@ export function createGmSourceAuthority({readScene,readSession,readActor,sourceR
   sourceRegistry.put(frame.source.id,entry);if(hash(current(event))!==hash(frame))fail();return structuredClone(frame.source);
  }
  function revalidate(source){try{const frame=saved(source?.id,source?.revision);return Object.keys(frame.source).every(key=>JSON.stringify(frame.source[key])===JSON.stringify(source[key]));}catch{return false;}}
+ // Provenance for a committed event only. This cannot enter the kernel or mint
+ // a current actor frame, a disclosure grant, or permission for another action.
+ function inspectRecordedOrigin(ref,revision){
+  if(!id(ref)||!ref.startsWith('gm-source:')||!id(revision))fail();
+  const entry=sourceRegistry.get(ref),event=entry?.event;
+  if(entry?.purpose!=='gm_private_adjudication'||!event||Object.keys(event).sort().join(',')!=='actorIds,campaignId,kind,revision,sceneId'||event.kind!=='native_gm_scene_frame'||!id(event.campaignId)||!id(event.sceneId)||event.revision!==revision||!actorRefs(event.actorIds)||JSON.stringify([...event.actorIds].sort())!==JSON.stringify(event.actorIds))fail();
+  const source=proofFor(event.campaignId,event.sceneId,[...event.actorIds],revision),control={role:'ai_gm',kind:'independent_npc',actorIds:[...event.actorIds]};
+  if(source.id!==ref||entry.fingerprint!==hash(source)||hash(entry.control)!==hash(control))fail();
+  return Object.freeze({sourceRef:ref,sourceRevision:revision,campaignId:event.campaignId,sceneId:event.sceneId,actorIds:Object.freeze([...event.actorIds]),role:'ai_gm',currentAuthority:false});
+ }
  return Object.freeze({issueFrame,authenticate,revalidate,inspectReference:(ref,revision)=>structuredClone(saved(ref,revision).source),
+  inspectRecordedOrigin,
   inspectControl(source){if(!revalidate(source))fail();return Object.freeze(structuredClone(saved(source.id,source.revision).control));},
   visibility(source){if(!revalidate(source))fail();return 'gm_private';},
   humanControlledActors(source){if(!revalidate(source))fail();return Object.freeze([...saved(source.id,source.revision).humanActors]);}

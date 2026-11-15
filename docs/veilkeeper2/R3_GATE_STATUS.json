@@ -9,12 +9,12 @@
     {
       "id": "dispatcher",
       "status": "partial",
-      "evidence": "Code-owned versioned registry composes Hope-cost and ordinary-roll settlement behind the four existing tools; actual kernel/SQLite tests pass. Default root, full action controller and remaining families are not composed. Independent NPC-only durable GM frame is installed for private root planning; mechanical controller/root roll composition remains unqualified. Native encounter initialization also passes the actual four-capability kernel; not installed in the default root."
+      "evidence": "Versioned internal dispatcher composes Hope-cost, ordinary-roll settlement, encounter initialization and targeting adjudication in the actual four-capability kernel. Independent GM frames drive root private NPC planning. Complete mechanical controller/default-root composition remains unqualified."
     },
     {
       "id": "action_readiness",
       "status": "partial",
-      "evidence": "Current native GM-scoped encounter profiles/ranges, attendance/control and persistent NPC resources now exist and compose with actual owner-dice settlement. Target audience/perception entitlement, feature usage/costs/paid modifiers and full execution readiness remain required."
+      "evidence": "Source-qualified encounter profiles/ranges, current control, persistent NPC resources and owner-private sight-contact references from exact delivered descriptions now exist. Complete nonvisual/feature target restrictions, usage, costs/paid modifiers and actual execution readiness remain required."
     },
     {
       "id": "owner_roll_lifecycle",
@@ -54,7 +54,7 @@
     {
       "id": "preview",
       "status": "partial",
-      "evidence": "Action-roll metacurrency preview proves exact unchanged database bytes and no new RNG; other rule-family previews remain."
+      "evidence": "Action-roll metacurrency, encounter initialization and targeting previews preserve exact database bytes and grant no new dice/consent/action authority; remaining rule-family previews still require qualification."
     },
     {
       "id": "parity",
@@ -1446,5 +1446,5 @@
       "deletionAuthorized": false
     }
   ],
-  "latestImplementationSlice": "R3_ENCOUNTER_REPORT.md"
+  "latestImplementationSlice": "R3_TARGETING_REPORT.md"
 }

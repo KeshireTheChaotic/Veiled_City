@@ -97,6 +97,10 @@ export function createKernel({authority,journal,rules=createRulesetRegistry(),kn
           if(input.focus)return blocked('invalid_context_query');
           try{return snapshot(actionAuthority.context(source));}catch{return blocked('context_not_available');}
         }
+        if(input.topic==='targets'&&actionAuthority?.targets){
+          if(input.focus)return blocked('invalid_context_query');
+          try{return snapshot(actionAuthority.targets(source));}catch{return blocked('context_not_available');}
+        }
         if(input.topic==='knowledge'&&contextReader){
           if(!input.focus)return blocked('invalid_context_query');
           try{return snapshot(contextReader.read(source,input.focus));}catch{return blocked('context_not_available');}

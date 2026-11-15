@@ -2,6 +2,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {pcEffectResource} from './pc-resources.js';
 import {incomingDamageOutcome} from './incoming-damage.js';
 import {createHash} from 'node:crypto';
+import {createTargetingState} from './targeting-state.js';
 import {createEncounterState} from './encounter-state.js';
 import {createRollStore} from './roll-store.js';
 import {createFearReservations} from './fear-reservations.js';
@@ -169,7 +170,8 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
   });}
   const pcLife=createPcLifeState({db,tx,readPcDefenses,readHope,damageEvent,deathEvent});
   const nativeRolls=rulesEnabled?createRollStore({db,transact:tx}):null;
-  const rules=rulesEnabled?{...createEncounterState({db,tx}),rolls:nativeRolls,fear:createFearReservations({db,tx}),...createActionRollSettlement({db,tx,readPcLife:pcLife.readPcLife,rollStore:nativeRolls})}:{};
+  const encounters=rulesEnabled?createEncounterState({db,tx}):null;
+  const rules=rulesEnabled?{...encounters,...createTargetingState({db,tx,encounter:encounters}),rolls:nativeRolls,fear:createFearReservations({db,tx}),...createActionRollSettlement({db,tx,readPcLife:pcLife.readPcLife,rollStore:nativeRolls})}:{};
   function prepareOwnerRollAction(input,{check}){
     if(!rulesEnabled)throw new Error('Integrated native rules store required');
     return tx(check,()=>{

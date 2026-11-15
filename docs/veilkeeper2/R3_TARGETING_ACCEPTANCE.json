@@ -1,0 +1,107 @@
+{
+  "phase": "R3",
+  "status": "in_progress",
+  "closed": false,
+  "parentCommit": "b67f1be8",
+  "productionChanged": false,
+  "defaultRootTargetingInstalled": false,
+  "defaultRootOrdinaryRollsEnabled": false,
+  "sourceAndTestHashes": {
+    "bot/src/v2/gm-source-authority.js": {
+      "rawSha256": "5b8ef1b107f5ef2f2b433e47336697fa7cc8e4bcbe314e37f2f9c156053e4c76",
+      "lfSha256": "94f67b06774efdde2fe8ecaf1cf5664672cbcea6ed87572187c107b5e0264e43"
+    },
+    "bot/src/v2/kernel.js": {
+      "rawSha256": "433949b990bc8ebd853774766468e32a33bc40419d576e13116f369a5af27360",
+      "lfSha256": "e55f6a372a8894f10fd0b032e7fe4009c860cfcb81d2ddd943761b19ba7095de"
+    },
+    "bot/src/v2/native-action-dispatcher.js": {
+      "rawSha256": "9c34aa90ccb5a56ff5e95180886ebdec4bbd98fecc09bc47aecb38964b5489b2",
+      "lfSha256": "baef57005d749aebd7608e670617d0d957b2007002294dfd1167cab7d1ac03da"
+    },
+    "bot/src/v2/rules/action-store.js": {
+      "rawSha256": "95351cd2623f33c5fa0f3c7d10f97f4ce029369b7ca497c5e8d973f05b429155",
+      "lfSha256": "029c0548b8b52827d911284ac0d9ee84ac591b68b32ad259ed25d44af8a450bf"
+    },
+    "bot/src/v2/tool-contracts.js": {
+      "rawSha256": "a2aa9cace7a2ab75c7a1df6324e50bb5a8bcc8e731d3129590873af3ac1044d1",
+      "lfSha256": "24d6e53069217a6c81d8e9f788405c782c16a6d8832a33fa319f4599eacb0112"
+    },
+    "bot/src/v2/rules/targeting-state.js": {
+      "rawSha256": "c0b040a80f9f03a00350cf87cb0638eee9b7ab8f3fe315a130d56678dfe3c0f3",
+      "lfSha256": "bbe798ee44d6a9687127a0ffa0e3634a4aadecc843bf64e852f15e1d8e8b51b6"
+    },
+    "bot/src/v2/native-targeting-authority.js": {
+      "rawSha256": "5c6a99a1385cadd2b9a9f673bf4d858019103689dee85cd8b0757391969e64a8",
+      "lfSha256": "5c6a99a1385cadd2b9a9f673bf4d858019103689dee85cd8b0757391969e64a8"
+    },
+    "bot/tests/veilkeeper2/r3-targeting-state.test.mjs": {
+      "rawSha256": "eaa28c98757ecca7617966bfd7134fbb3a536a298db931dc18b6cb4a026a36dc",
+      "lfSha256": "87cff667361c3474d4cbf6c4b3c59dc6870387a617a5d3426381aaf08ab72982"
+    }
+  },
+  "checks": [
+    {
+      "name": "GM/kernel/tool/dispatcher checkpoint before final targeting refinements",
+      "pass": 611,
+      "fail": 0,
+      "files": 77,
+      "durationMs": 121339.4623,
+      "inputsStableAtExecution": true,
+      "supersededOnlyFor": [
+        "bot/src/v2/rules/targeting-state.js",
+        "bot/tests/veilkeeper2/r3-targeting-state.test.mjs"
+      ]
+    },
+    {
+      "name": "final targeting focused suite",
+      "pass": 16,
+      "fail": 0,
+      "durationMs": 22796.9385
+    },
+    {
+      "name": "final changed-targeting import dependents",
+      "pass": 511,
+      "fail": 0,
+      "files": 59,
+      "durationMs": 113872.859,
+      "inputsStableAtExecution": true
+    },
+    {
+      "name": "added private-projection guard case only",
+      "pass": 1,
+      "fail": 0,
+      "durationMs": 1558.8628
+    }
+  ],
+  "frozenRuntimeStillUnchanged": true,
+  "testExtensionAfterFinalBatch": {
+    "path": "bot/tests/veilkeeper2/r3-targeting-state.test.mjs",
+    "frozenTestPrefixMatchesRawBytes": true,
+    "addedCasePassedWithoutRerunningUnchangedCases": true
+  },
+  "countsOverlap": true,
+  "liveDiscordCalls": 0,
+  "liveModelCalls": 0,
+  "localEvidenceSha256": {
+    ".reports/r3-targeting-fixture-failure.txt": "d97add5ff6fcc20c271eca189f2704d9d6943082f1ce1211b6db4949121588b9",
+    ".reports/r3-targeting-revision-failure.txt": "9ec954848139785f252b5f8cb04a21fa55b4ef5abde4890f4e84eaff30de6697",
+    ".reports/r3-targeting-owner-test-failure.txt": "1cbe3964d71bb6296fb50a299268f1f08db79194b3f7539faecaf9cf433da771",
+    ".reports/r3-targeting-complete-focused.txt": "31efc5ecdfec960b516cff6732c059477d7470e6b0c6a98cb2836b9a4ebb6ac7",
+    ".reports/r3-targeting-projection-guard.txt": "7145626f17e691ee56d7494f94f9826ac0e5724f3d0aee9ae0eb5545b450a620",
+    ".reports/r3-targeting-dependent-tests.txt": "cbba02d9e14b6a2a2bdee37eaaa4a71fcf59ddc937fea11244e35d66d2f63490",
+    ".reports/r3-targeting-final-dependent-tests.txt": "05c3b1c5a70f55cc0a0acacad215d4ae2b96630076a233dcffe1cdc618f16ff9"
+  },
+  "preservedPaths": {
+    "README.md": "74f0ae696beb087854a1d12303920d226f5e202684c3ffd7151808cb5a13d952",
+    "bot/src/v2/rules/hope-consent-ingress.js": "0808188c24a4fe54e1e614101c351b113ace07466a4fcdc1c0df0b6e22e221f8"
+  },
+  "holds": [
+    "Default-root full mechanical controller composition",
+    "Nonvisual targeting and per-feature perception/target restrictions",
+    "Source-owned feature usage/cost/paid-modifier readiness and actual effect controllers",
+    "NPC action/reaction/conditions/movement/equipment/economy/downtime/advancement/consent/PvP parity",
+    "153 source-defined adversary/environment execution obligations",
+    "Populated source/turn/encounter/resource/target migration and rollback qualification"
+  ]
+}
