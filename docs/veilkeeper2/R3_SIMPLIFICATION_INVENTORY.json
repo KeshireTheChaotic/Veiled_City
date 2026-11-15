@@ -2586,9 +2586,9 @@
         "bot/tests/veilkeeper2/r5-npc-plan-history.test.mjs",
         "bot/tests/veilkeeper2/r5-npc-private-context.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain: existing relationship/goal/belief knowledge kinds, source closure and actor-known facts; reuse this shared world representation rather than a parallel alliance rules ledger"
     },
     {
       "file": "bot/src/v2/npc-planning-service.js",
@@ -4874,7 +4874,7 @@
   ],
   "reviewSummary": {
     "indexedModules": 156,
-    "focusedContractReviews": 27,
+    "focusedContractReviews": 28,
     "completeLineByLineReview": false,
     "fullRuntimeQualification": false
   }
