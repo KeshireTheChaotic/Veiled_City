@@ -1,0 +1,14 @@
+{
+  "bot/src/v2/rules/feature-preparation.js": {
+    "rawSha256": "5cbbda61c8d54a18fede4ba9ee54f231cb5f63a8dfcea41a62730eec94f3794a",
+    "lfSha256": "761c285808c74bbbf10b50badbc2688d3031adf1b19dc773041995abe9f7265e"
+  },
+  "bot/src/v2/native-feature-preparation-authority.js": {
+    "rawSha256": "857c981f07a1ece78872b8bf04abb266e12e170d7566e6c260bd47cb6cfacb80",
+    "lfSha256": "92c01804c7137767fb25910661ce199777d1a7773687696dcbadea022e50c715"
+  },
+  "bot/tests/veilkeeper2/r3-feature-preparation.test.mjs": {
+    "rawSha256": "5b09096712d9c45c36749452d7d14a180aa7f49aa9c67fee425943110ea32b74",
+    "lfSha256": "e60225911b56748715b9679a31219b2c785f7c270b8e9328a299f536db821cd4"
+  }
+}
