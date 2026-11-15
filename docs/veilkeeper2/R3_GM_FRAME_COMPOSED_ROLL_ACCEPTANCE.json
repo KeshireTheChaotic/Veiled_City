@@ -1,0 +1,75 @@
+{
+  "phase": "R3",
+  "status": "in_progress",
+  "closed": false,
+  "productionChanged": false,
+  "rootOrdinaryRollsEnabled": false,
+  "parentCommit": "47cac00be0533b954db1eb00faf52e867c1e8fe7",
+  "checks": [
+    {
+      "name": "GM native frame focused",
+      "pass": 7,
+      "fail": 0,
+      "durationMs": 580.2499
+    },
+    {
+      "name": "GM context import dependents",
+      "pass": 322,
+      "fail": 0,
+      "files": 50,
+      "durationMs": 79006.1659,
+      "inputHashesStable": true
+    },
+    {
+      "name": "composed-roll focused final source checkpoint",
+      "pass": 21,
+      "fail": 1,
+      "durationMs": 5066.7727,
+      "failure": "Replacement-reader injection now rejected before original shape assertion; changed only failed case to corrupt persisted dice."
+    },
+    {
+      "name": "corrected persisted protected-roll case",
+      "pass": 1,
+      "fail": 0,
+      "durationMs": 722.0953
+    },
+    {
+      "name": "composed-roll import dependents",
+      "pass": 521,
+      "fail": 0,
+      "files": 67,
+      "durationMs": 120535.5949,
+      "inputHashesStable": true
+    }
+  ],
+  "countsOverlap": true,
+  "sourceAndTestSha256": {
+    "bot/src/v2/gm-source-authority.js": "f2ac63c3f1162b8f3d236da4feb60a53ee045287719f2e022ed2b209b0d35bdc",
+    "bot/src/v2/context-authority.js": "5a5f35b1fe92a2c01ea066553f786fee10d31379c85a23997ad5aae22582bfe9",
+    "bot/src/v2/npc-private-context.js": "2c7e8573ccbecf4f87c7869fbce8d5f4fbd5066aa48ec3d0ba9c8fd3e393a365",
+    "bot/src/v2/rules/action-store.js": "400f24d72b4db830e7707fb902c86c6f84eb2da529e57ece0c90d6837eaec1b5",
+    "bot/src/v2/rules/roll-store.js": "b28631c2cbbb631941e28ad95aefecdadedd897e31e4a78fdc40a2b606ff5f60",
+    "bot/src/v2/rules/roll-action-lifecycle.js": "c932f942d3453defe5d4b34edc9ac68ded8c57dc749e5abc248c4999ef9f7335",
+    "bot/src/v2/rules/ordinary-roll-preparation.js": "b2b65b711fd354d42eed4592a519d2854bf64d511f41ed5ecc1e6e877e68a5d8",
+    "bot/src/v2/rules/action-roll-settlement.js": "911d43be16ab7cf66fe62b21896643cab3d584e73f5699d0b8c7cd3344a62805",
+    "bot/tests/veilkeeper2/r3-gm-source-authority.test.mjs": "45910a335bb688f836cbbf215d7f1f75aa625a351a14492a8baee606bbd4a202",
+    "bot/tests/veilkeeper2/r3-action-roll-settlement.test.mjs": "39ce468bfeb468b340238ee1d1b33afd4a1be19d5d199afc90bd392675afe395"
+  },
+  "localEvidenceSha256": {
+    ".reports/r3-gm-source-dependent-tests.txt": "c6797bc4272e86ec2d253b0119eafde1b2de601b83348fc11dce672fc4b8a2b9",
+    ".reports/r3-composed-roll-dependent-tests.txt": "d6464a26dbacc1c2b7e1207b514ed0629f7021efb2b435f78a6ba858741492d5",
+    ".reports/r3-composed-roll-initial-failure.txt": "c3eed0cc0c19cb7b9f46dab793fe23c546dbbed0c51222379620792333480215",
+    ".reports/r3-composed-roll-corrected-case.txt": "d66bfe07357a188576c0d7cfa72049ade0343992afece6627798f98f55e0d256"
+  },
+  "preservedPaths": {
+    "README.md": "74f0ae696beb087854a1d12303920d226f5e202684c3ffd7151808cb5a13d952",
+    "bot/src/v2/rules/hope-consent-ingress.js": "0808188c24a4fe54e1e614101c351b113ace07466a4fcdc1c0df0b6e22e221f8"
+  },
+  "holds": [
+    "Full native mechanics controller/readiness and root composition",
+    "Complete movement/access, equipment, economy, downtime, advancement and reaction/PvP/condition/feature parity",
+    "153 source-defined adversary/environment controllers unqualified",
+    "Populated rules-store adoption and rollback bundle qualification",
+    "Live model/Discord quality and release gates"
+  ]
+}

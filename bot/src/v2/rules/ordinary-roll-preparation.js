@@ -33,5 +33,5 @@ export function createOrdinaryRollPreparation({sourceAuthority,readAdjudication,
     if(hash(saved)!==hash(expected)||!sourceAuthority.revalidate(source)||hash(rollStore.readRequest(source.campaign,requestRef))!==hash(request))throw new Error('Native request differs from its approved adjudication or current terms');
     return Object.freeze(structuredClone(request));
   }
-  return Object.freeze({definition,commitRequest,inspectRequest});
+  return Object.freeze({definition,commitRequest,inspectRequest,previewRequest:(source,actorId,parameters)=>Object.freeze(structuredClone(terms(source,actorId,parameters)))});
 }

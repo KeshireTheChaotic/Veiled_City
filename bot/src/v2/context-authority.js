@@ -77,8 +77,11 @@ export function createContextAuthority({sourceAuthority,records,readActor}){
     }
     // A player's current message is GM input, not evidence that this NPC heard
     // in-character speech. Actor portrayal receives only known, entitled records.
-    const packet=freeze({source_ref:nativeSource.id,scene:nativeSource.scene,utterance:actorId===null?nativeSource.text:'',
-      actor_ref:actorId,human_controlled_actor_refs:[...(nativeSource.actors??[])],portrayal:{kind:actorId===null?'gm':'independent_npc',actor_ref:actorId},records:selected,trace_id:nativeSource.traceId??nativeSource.id});
+    const visibility=sourceAuthority.visibility?.(nativeSource);
+    if(visibility!==undefined&&visibility!=='gm_private')fail();
+    const humanActors=sourceAuthority.humanControlledActors?.(nativeSource)??nativeSource.actors??[];if(!list(humanActors))fail();
+    const packet=freeze({...(visibility?{visibility}:{}),source_ref:nativeSource.id,scene:nativeSource.scene,utterance:actorId===null?nativeSource.text:'',
+      actor_ref:actorId,human_controlled_actor_refs:[...humanActors],portrayal:{kind:actorId===null?'gm':'independent_npc',actor_ref:actorId},records:selected,trace_id:nativeSource.traceId??nativeSource.id});
     const grant=Object.freeze(Object.create(null));
     grants.set(grant,{source:nativeSource,actorId,actorRevision,dependencies,packet});
     inspect(grant);return grant;

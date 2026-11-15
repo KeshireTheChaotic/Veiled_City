@@ -9,7 +9,7 @@
     {
       "id": "dispatcher",
       "status": "partial",
-      "evidence": "Code-owned versioned registry composes Hope-cost and ordinary-roll settlement behind the four existing tools; actual kernel/SQLite tests pass. Default root, full action controller and remaining families are not composed."
+      "evidence": "Code-owned versioned registry composes Hope-cost and ordinary-roll settlement behind the four existing tools; actual kernel/SQLite tests pass. Default root, full action controller and remaining families are not composed. Independent NPC-only durable GM frame now exists; remains uninstalled pending controller."
     },
     {
       "id": "action_readiness",
@@ -19,7 +19,7 @@
     {
       "id": "owner_roll_lifecycle",
       "status": "partial",
-      "evidence": "Source-qualified terms, exact delivered stakes, observed owner choice and durable native RNG exist; complete controller remains uncomposed."
+      "evidence": "Source-qualified terms, exact delivered stakes, observed owner choice and durable native RNG exist; complete controller remains uncomposed. Fresh opt-in preparation is atomic with action identity; owner dice and resources share one connection."
     },
     {
       "id": "metacurrency",
@@ -64,7 +64,7 @@
     {
       "id": "adoption",
       "status": "partial",
-      "evidence": "Old/foreign rules-store schemas hold before DDL; full merge/adoption of populated standalone stores remains reviewed migration work."
+      "evidence": "Seven-table and earlier nine-table stores refuse fresh twelve-table rules composition before DDL, preserving bytes. Populated adoption remains unqualified."
     }
   ],
   "unqualifiedFeatures": [
@@ -1445,5 +1445,6 @@
       "rebuildStatus": "controller_and_parity_unqualified",
       "deletionAuthorized": false
     }
-  ]
+  ],
+  "latestImplementationSlice": "R3_GM_FRAME_COMPOSED_ROLL_REPORT.md"
 }

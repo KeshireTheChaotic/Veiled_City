@@ -2,6 +2,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {pcEffectResource} from './pc-resources.js';
 import {incomingDamageOutcome} from './incoming-damage.js';
 import {createHash} from 'node:crypto';
+import {createRollStore} from './roll-store.js';
 import {createFearReservations} from './fear-reservations.js';
 import {createActionRollSettlement} from './action-roll-settlement.js';
 import {createPcLifeState} from './pc-life-state.js';
@@ -16,14 +17,18 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
   const db=new DatabaseSync(filename);
   try{db.exec('PRAGMA busy_timeout=5000;');
     const present=db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().map(r=>r.name);
-    if(rulesEnabled&&present.length&&['vk3_fear_pool','vk3_fear_reservations'].some(name=>!present.includes(name)))throw new Error('Existing action store requires explicit rules-store migration before DDL');
-    if(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().some(r=>!['vk3_actions','vk3_action_events','vk3_action_hope','vk3_cost_terms','vk3_cost_consents','vk3_pc_defenses','vk3_pc_life',...(rulesEnabled?['vk3_fear_pool','vk3_fear_reservations']:[])].includes(r.name)))throw new Error('Dedicated action database required');
+    if(rulesEnabled&&present.length&&['vk3_fear_pool','vk3_fear_reservations','vk3_requests','vk3_roll_events','vk3_roll_fear_holds'].some(name=>!present.includes(name)))throw new Error('Existing action store requires explicit rules-store migration before DDL');
+    if(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().some(r=>!['vk3_actions','vk3_action_events','vk3_action_hope','vk3_cost_terms','vk3_cost_consents','vk3_pc_defenses','vk3_pc_life',...(rulesEnabled?['vk3_fear_pool','vk3_fear_reservations','vk3_requests','vk3_roll_events','vk3_roll_fear_holds']:[])].includes(r.name)))throw new Error('Dedicated action database required');
     db.exec('CREATE TABLE IF NOT EXISTS vk3_actions(campaign TEXT,id TEXT,data TEXT,PRIMARY KEY(campaign,id)); CREATE TABLE IF NOT EXISTS vk3_action_events(campaign TEXT,source TEXT,data TEXT,PRIMARY KEY(campaign,source));');
     db.exec('CREATE TABLE IF NOT EXISTS vk3_action_hope(campaign TEXT,actor TEXT,data TEXT,PRIMARY KEY(campaign,actor))');
     db.exec('CREATE TABLE IF NOT EXISTS vk3_cost_terms(campaign TEXT,action TEXT,data TEXT,PRIMARY KEY(campaign,action)); CREATE TABLE IF NOT EXISTS vk3_cost_consents(campaign TEXT,id TEXT,data TEXT,PRIMARY KEY(campaign,id));');
     db.exec('CREATE TABLE IF NOT EXISTS vk3_pc_defenses(campaign TEXT,actor TEXT,data TEXT,PRIMARY KEY(campaign,actor));');
     db.exec('CREATE TABLE IF NOT EXISTS vk3_pc_life(campaign TEXT,actor TEXT,data TEXT,PRIMARY KEY(campaign,actor));');
-    if(rulesEnabled)db.exec('CREATE TABLE IF NOT EXISTS vk3_fear_pool(campaign TEXT PRIMARY KEY,amount INTEGER); CREATE TABLE IF NOT EXISTS vk3_fear_reservations(campaign TEXT,request TEXT,data TEXT,PRIMARY KEY(campaign,request));');
+    if(rulesEnabled)db.exec(`CREATE TABLE IF NOT EXISTS vk3_fear_pool(campaign TEXT PRIMARY KEY,amount INTEGER);
+      CREATE TABLE IF NOT EXISTS vk3_fear_reservations(campaign TEXT,request TEXT,data TEXT,PRIMARY KEY(campaign,request));
+      CREATE TABLE IF NOT EXISTS vk3_requests(campaign TEXT,id TEXT,data TEXT,PRIMARY KEY(campaign,id));
+      CREATE TABLE IF NOT EXISTS vk3_roll_events(sequence INTEGER PRIMARY KEY,campaign TEXT,request TEXT,kind TEXT,id TEXT,data TEXT,UNIQUE(campaign,request,kind),UNIQUE(campaign,id));
+      CREATE TABLE IF NOT EXISTS vk3_roll_fear_holds(campaign TEXT,request TEXT,data TEXT,PRIMARY KEY(campaign,request));`);
   }catch(e){db.close();throw e;}
   const read=(c,a)=>decode(db.prepare('SELECT data FROM vk3_actions WHERE campaign=? AND id=?').get(c,a));
   // Metadata-only discovery, filtered in SQL before returning rows. No terms/outcomes/sheets.
@@ -39,7 +44,17 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
     if(![campaignId,actionId].every(id))throw new Error('Native action consent scope required');
     return db.prepare("SELECT id FROM vk3_cost_consents WHERE campaign=? AND json_extract(data,'$.actionRef')=? AND json_extract(data,'$.status')='accepted' ORDER BY id LIMIT 17").all(campaignId,actionId).map(row=>row.id);
   }
-  function tx(check,fn){if(typeof check!=='function')throw new Error('Native action authority required');db.exec('BEGIN IMMEDIATE');try{check();const r=fn();check();db.exec('COMMIT');return r;}catch(e){db.exec('ROLLBACK');throw e;}}
+  let transactionDepth=0;
+  // Native preparation composes existing operations under one outer transaction.
+  // Savepoints preserve each inner operation's rollback contract if it throws.
+  function tx(check,fn){
+    if(typeof check!=='function')throw new Error('Native action authority required');
+    const depth=transactionDepth,savepoint=`vk3_native_${depth}`;
+    db.exec(depth?`SAVEPOINT ${savepoint}`:'BEGIN IMMEDIATE');transactionDepth++;
+    try{check();const result=fn();check();db.exec(depth?`RELEASE ${savepoint}`:'COMMIT');return result;}
+    catch(error){if(depth){db.exec(`ROLLBACK TO ${savepoint}`);db.exec(`RELEASE ${savepoint}`);}else db.exec('ROLLBACK');throw error;}
+    finally{transactionDepth--;}
+  }
   function create(input,{check}){
     if(!input||Object.keys(input).sort().join(',')!=='actorId,campaignId,id,kind,ownerUserId,sceneId,sourceRef,sourceRevision'||!Object.hasOwn(graphs,input.kind)||!Object.values(input).every(id))throw new Error('Closed native action identity required');
     const row={...input,status:'pending',revision:1,effectsCommitted:false};return tx(check,()=>{const old=read(input.campaignId,input.id);if(old){if(!Object.keys(input).every(key=>JSON.stringify(old[key])===JSON.stringify(input[key])))throw new Error('Action identity conflict');return old;}db.prepare('INSERT INTO vk3_actions VALUES(?,?,?)').run(input.campaignId,input.id,JSON.stringify(row));return row;});
@@ -152,8 +167,18 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
     db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,receipt.id,JSON.stringify(receipt));return receipt;
   });}
   const pcLife=createPcLifeState({db,tx,readPcDefenses,readHope,damageEvent,deathEvent});
-  const rules=rulesEnabled?{fear:createFearReservations({db,tx}),...createActionRollSettlement({db,tx,readPcLife:pcLife.readPcLife})}:{};
-  return Object.freeze({...rules,...pcLife,...createPcBootstrap({db,tx}),create,transition,read,readyActionMetadata,pendingCostMetadata,acceptedConsentRefs,initializeHope,readHope,commitHopeCost,registerHopeTerms,recordHopeConsent,readActionTerms,readConsent,readConsentsForAction:(c,ref)=>db.prepare("SELECT data FROM vk3_cost_consents WHERE campaign=? AND json_extract(data,'$.actionRef')=? LIMIT 2").all(c,ref).map(decode),initializePcDefenses,readPcDefenses,commitIncomingDamage,readIncomingDamage:damageEvent,
+  const nativeRolls=rulesEnabled?createRollStore({db,transact:tx}):null;
+  const rules=rulesEnabled?{rolls:nativeRolls,fear:createFearReservations({db,tx}),...createActionRollSettlement({db,tx,readPcLife:pcLife.readPcLife,rollStore:nativeRolls})}:{};
+  function prepareOwnerRollAction(input,{check}){
+    if(!rulesEnabled)throw new Error('Integrated native rules store required');
+    return tx(check,()=>{
+      const request=rules.rolls.createRequest(input,{check});
+      create({id:request.id,campaignId:request.campaignId,actorId:request.actorId,ownerUserId:request.ownerUserId,sceneId:request.sceneId,sourceRef:request.sourceRef,sourceRevision:request.sourceRevision,kind:'ordinary_roll'},{check});
+      transition({campaignId:request.campaignId,actionId:request.id,expectedRevision:1,sourceRef:`${request.id}:prepared`,to:'awaiting_notice'},{check});
+      return request;
+    });
+  }
+  return Object.freeze({...rules,...(rulesEnabled?{prepareOwnerRollAction}:{}),...pcLife,...createPcBootstrap({db,tx}),create,transition,read,readyActionMetadata,pendingCostMetadata,acceptedConsentRefs,initializeHope,readHope,commitHopeCost,registerHopeTerms,recordHopeConsent,readActionTerms,readConsent,readConsentsForAction:(c,ref)=>db.prepare("SELECT data FROM vk3_cost_consents WHERE campaign=? AND json_extract(data,'$.actionRef')=? LIMIT 2").all(c,ref).map(decode),initializePcDefenses,readPcDefenses,commitIncomingDamage,readIncomingDamage:damageEvent,
     recordIncomingDeathReview:(c,a,options)=>recordDeathEvidence(c,a,'review',options),recordIncomingDeathChoice:(c,a,options)=>recordDeathEvidence(c,a,'choice',options),
     readIncomingDeathReview:(c,a)=>deathEvent(c,a,'review'),readIncomingDeathChoice:(c,a)=>deathEvent(c,a,'choice'),
     readIncomingDeath:(c,a)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,`incoming-death:${a}`)),

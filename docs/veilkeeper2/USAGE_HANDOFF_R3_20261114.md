@@ -1,6 +1,6 @@
 # R3 rebuild — usage handoff
 
-Usage pause triggered2026-11-14 at98% primary/47% weekly. Implementation work stopped under the owner instruction; only checkpoint/handoff preservation follows. Set the full goal paused and report the returned status. Resume implementation only on explicit user instruction. Latest task is Complete R3 and mark it closed; **R3 is NOT closed** because required readiness/controllers/full rule parity are still missing. Full R0–R8 goal remains incomplete. R0/R1/R2 complete; R3 in progress; R4–R8 incomplete.
+Historical usage pause2026-11-14 was explicitly resumed; the full goal is active. Latest completed implementation slice: R3_GM_FRAME_COMPOSED_ROLL_REPORT.md and its acceptance/input/result manifests. Current owner-roll opt-in has12 tables and atomic preparation; the prior nine-table checkpoint below is historical. Stop again only at the owner usage threshold or a new explicit pause. Latest task is Complete R3 and mark it closed; **R3 is NOT closed** because required readiness/controllers/full rule parity are still missing. Full R0–R8 goal remains incomplete. R0/R1/R2 complete; R3 in progress; R4–R8 incomplete.
 
 ## Workspace and preserved authority
 

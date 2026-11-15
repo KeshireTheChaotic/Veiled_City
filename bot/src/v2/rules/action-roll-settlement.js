@@ -6,10 +6,11 @@ const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex'),id=v=
 /** Fixed action-roll settlement in the SAME transaction as Hope, Stress and Fear.
  * This commits metacurrency and fairness bookkeeping, never arbitrary fiction,
  * attack effects, a PC choice, or the still-pending feature consequence. */
-export function createActionRollSettlement({db,tx,readPcLife}){
+export function createActionRollSettlement({db,tx,readPcLife,rollStore:nativeRollStore}){
  const receipt=(c,q)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,'action-roll:'+q));
  function execute(input,{sourceAuthority,ownerInspector,rollStore,readEncounter,check},preview=false){
   if(!input||Object.keys(input).sort().join(',')!=='campaignId,expectedActionRevision,expectedHopeRevision,expectedLifeRevision,requestRef,rollRef'||![input.campaignId,input.requestRef,input.rollRef].every(id)||![input.expectedActionRevision,input.expectedHopeRevision,input.expectedLifeRevision].every(v=>Number.isSafeInteger(v)&&v>=1)||typeof sourceAuthority?.inspectReference!=='function'||typeof sourceAuthority?.revalidate!=='function'||typeof ownerInspector?.inspect!=='function'||typeof rollStore?.readRequest!=='function'||typeof rollStore?.readRoll!=='function'||typeof rollStore?.readDelivery!=='function'||typeof readEncounter!=='function'||typeof check!=='function')throw new Error('Closed native action-roll settlement required');
+  if(rollStore!==nativeRollStore)throw new Error('Owner action-roll evidence must share the native rules transaction');
   const request=structuredClone(input),signature=hash(request),c=request.campaignId,q=request.requestRef;
   let evidence;
   function inspect(){
