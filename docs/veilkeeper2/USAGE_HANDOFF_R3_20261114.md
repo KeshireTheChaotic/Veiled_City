@@ -4,7 +4,7 @@
 
 Owner explicitly resumed 2026-11-15. The overall objective remains R0–R8. R0/R1/R2 are complete; **R3 remains open**, and R4–R8 are incomplete. Latest scope/complexity review is complete at focused responsibility/integration depth for all 156 inventoried modules: 153 remain and 3 are retired. This is not a complete line-by-line audit, full rules parity, live narrative qualification or phase closure.
 
-The previous 98-percent usage pause was revoked by the owner's Resume. At38 percent primary / 68 percent weekly in the latest usage check, no new usage pause was required. At 98 percent used in either window, write a thorough current handoff, call update_goal(status paused), report the returned status and stop until explicitly resumed. The goal controller last reported paused and has no active/resume update option; do not replace the goal or claim its controller status changed. The owner's explicit resumption authorizes continued work.
+The previous 98-percent usage pause was revoked by the owner's Resume. At38 percent primary / 68 percent weekly in the latest usage check, no new usage pause was required. At 98 percent used in either window, write a thorough current handoff, call update_goal(status paused), report the returned status and stop until explicitly resumed. The owner explicitly reactivated the goal controller after the cleanup checkpoint; get_goal now confirms active. Keep the full R0–R8 objective active; do not replace or shrink it.
 
 ## Workspace and authority
 
@@ -41,6 +41,14 @@ Completed checks (overlapping counts; do not sum as phase totals):
 - R3_CONVERSATION_BOUNDARY_EVIDENCE.json: canon bug red then5/5; focused conversation/lifecycle16/16; final affected dependents479/479 across64 files in130100.6375ms, frozen inputs unchanged. The first dependent run had 2 superseded conversation-gating expectations; death draft invalidation was retained and the final run passed.
 
 Source/test raw and normalized-LF hashes, dependency closures, outcomes and local log hashes are in those records. No active test handle remains. Controlled SDK/provider plus real native SQLite tests do not prove live Discord or 27B quality. Do not rerun unchanged green suites. Use fresh changed-source/import-dependent checks only; no legacy tests/fixtures/workflows, npm test/validate, watch or polling loops. Follow confirmed exec handles until terminal; timeout is not termination. Windows scripts must read/write UTF-8 explicitly and inspect actual test outcomes because a later successful shell command can mask an earlier failure.
+
+## Latest independent world-source checkpoint
+
+R3_WORLD_SOURCE_REPORT.md and R3_WORLD_SOURCE_EVIDENCE.json record the next completed component. gm-source-authority now issues native actorless world frames, separate from NPC action frames; kernel only admits an empty actor list under current native AI-GM world control. Every action still fails actor ownership. Empty scenes no longer require a phantom NPC merely to hold private GM knowledge/planning context. Current frames survive registry reopen and revoke on scene/session changes; recorded origin remains historical only. This source does not authorize actor/environment consequences or establish facts by itself.
+
+Source contracts10/10 (529.0999ms), actual knowledge/private-planning boundary2/2 (74.0633ms), affected dependents383/383 across54 files (125623.3265ms), frozen inputs unchanged. No active test process remains. New test file r3-world-knowledge-boundary.test.mjs was run separately after the dependent batch started, so it is outside that batch's selected input set and has its own recorded hashes/result. No live provider/Discord call occurred.
+
+Remote heads remain unchanged. Direct immutable Git reads reverified135 original citations without original-audit drift and all270 corrected R0 ranges/hashes. Original12 EOF overruns are inherited and explicitly mapped by R0_VERIFIED_REFERENCES.json; the first refresh incorrectly treated them as fresh regressions, and the final refresh verifies the corrective map. No legacy execution occurred.
 
 ## Remaining implementation and next exact work
 

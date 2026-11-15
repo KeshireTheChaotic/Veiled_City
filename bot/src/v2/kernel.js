@@ -70,9 +70,10 @@ export function createKernel({authority,journal,rules=createRulesetRegistry(),kn
   const handles=new WeakMap();
   function intake(event){
     const proof=authority.authenticate(event);
+    const actorlessWorld=Array.isArray(proof?.actors)&&proof.actors.length===0&&typeof authority.inspectControl==='function'&&(()=>{const control=authority.inspectControl(proof);return control?.role==='ai_gm'&&control.kind==='world'&&Array.isArray(control.actorIds)&&control.actorIds.length===0;})();
     if(!closed(proof,['id','principal','campaign','scene','revision','actors','recipients','text'])
       ||!['id','principal','campaign','scene','revision'].every(k=>text(proof[k]))||!text(proof.text,16000)
-      ||!Array.isArray(proof.actors)||!proof.actors.length||proof.actors.some(x=>!text(x))||new Set(proof.actors).size!==proof.actors.length
+      ||!Array.isArray(proof.actors)||!proof.actors.length&&!actorlessWorld||proof.actors.some(x=>!text(x))||new Set(proof.actors).size!==proof.actors.length
       ||!Array.isArray(proof.recipients)||!proof.recipients.length||proof.recipients.some(x=>!text(x))||new Set(proof.recipients).size!==proof.recipients.length)throw new Error('Authenticated source proof required');
     const existing=journal.source(proof.id);
     const source=journal.recordSource({...proof,traceId:existing?.traceId??randomUUID()});
