@@ -103,7 +103,7 @@
     "bot/src/v2/rules/encounter-state.js": "13758d83920bba778819bfe111bb60f2acb95e84299784fab03f1d1d4bba326c",
     "bot/src/v2/rules/fear-reservations.js": "3be7f4015f73c5b4a07a2ba6172bf5df01d5aa4621b11f513f7ba561a6235712",
     "bot/src/v2/rules/feature-cost-plan.js": "795c9276ad760dfa7c6ce41f68afd760290bb203c3d8583b2a9cfefd43856dde",
-    "bot/src/v2/rules/feature-preparation.js": "5cbbda61c8d54a18fede4ba9ee54f231cb5f63a8dfcea41a62730eec94f3794a",
+    "bot/src/v2/rules/feature-preparation.js": "db4fd44c1ba86cb512705cbd7d0faf200fb076f032e0bfd6ad2690946047cc70",
     "bot/src/v2/rules/feature-roll-source.js": "57e74bc26fc6c35258327f035e2c1589cd7577021f3a0f5a8c58e48e8b665f4c",
     "bot/src/v2/rules/feature-usage.js": "d1eaa5306171e158a8c987de19f141763439faf76bbd8c88b2761d27221b1a71",
     "bot/src/v2/rules/group-feature-history.js": "f4a31a207253e4892fe4045adb2599e38a2cff28a9d2e672b99feb77c75b30c7",
@@ -142,6 +142,6 @@
     "bot/src/v2/turn-store.js": "3d9abecdab185ffcfd2ed1691e77783dbf131235f5e76b840b5225b22b37d7bb",
     "bot/tests/veilkeeper2/helpers/native-cost-root-fixture.mjs": "0a50066d67ead169f46e08160364ee3cfa9952917f818ad1ac109b7780176bbf",
     "bot/tests/veilkeeper2/helpers/native-feature-use-fixture.mjs": "8b61b16f2b0cb1685bb8a1f1ad553c3a8ddc80b5d9be26e8b1b7723d7709109c",
-    "bot/tests/veilkeeper2/r3-feature-preparation.test.mjs": "5b09096712d9c45c36749452d7d14a180aa7f49aa9c67fee425943110ea32b74"
+    "bot/tests/veilkeeper2/r3-feature-preparation.test.mjs": "1524f25fd44b3eb33193042832ce07af458863737f2330b7dd1d9ae61af5427e"
   }
 }

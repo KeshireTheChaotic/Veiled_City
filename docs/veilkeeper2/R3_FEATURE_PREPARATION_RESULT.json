@@ -1,0 +1,16 @@
+{
+  "phase": "R3",
+  "closed": false,
+  "tests": 8,
+  "pass": 8,
+  "fail": 0,
+  "durationMs": 24964.1203,
+  "additionalDependentSuites": 0,
+  "unchangedSuitesNotRepeated": true,
+  "liveDiscord": false,
+  "liveModel": false,
+  "productionChanged": false,
+  "rootGameplayEnabled": false,
+  "inputManifest": "R3_FEATURE_PREPARATION_INPUTS.json",
+  "sourceTestHashes": "R3_FEATURE_PREPARATION_HASHES.json"
+}

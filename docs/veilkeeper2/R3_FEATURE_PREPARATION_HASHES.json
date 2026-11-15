@@ -1,14 +1,14 @@
 {
   "bot/src/v2/rules/feature-preparation.js": {
-    "rawSha256": "5cbbda61c8d54a18fede4ba9ee54f231cb5f63a8dfcea41a62730eec94f3794a",
-    "lfSha256": "761c285808c74bbbf10b50badbc2688d3031adf1b19dc773041995abe9f7265e"
+    "rawSha256": "db4fd44c1ba86cb512705cbd7d0faf200fb076f032e0bfd6ad2690946047cc70",
+    "lfSha256": "ba694b0f01c2093f48dca057a8828a29bdd449e14e5d9709158b3963f78f5a41"
   },
   "bot/src/v2/native-feature-preparation-authority.js": {
     "rawSha256": "857c981f07a1ece78872b8bf04abb266e12e170d7566e6c260bd47cb6cfacb80",
     "lfSha256": "92c01804c7137767fb25910661ce199777d1a7773687696dcbadea022e50c715"
   },
   "bot/tests/veilkeeper2/r3-feature-preparation.test.mjs": {
-    "rawSha256": "5b09096712d9c45c36749452d7d14a180aa7f49aa9c67fee425943110ea32b74",
-    "lfSha256": "e60225911b56748715b9679a31219b2c785f7c270b8e9328a299f536db821cd4"
+    "rawSha256": "1524f25fd44b3eb33193042832ce07af458863737f2330b7dd1d9ae61af5427e",
+    "lfSha256": "69ab74da5c781acd80b04294d83e2fb4d18de116714ef761eba265ab839a26c6"
   }
 }
