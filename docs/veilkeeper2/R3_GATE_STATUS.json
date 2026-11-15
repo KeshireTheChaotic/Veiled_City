@@ -14,7 +14,7 @@
     {
       "id": "action_readiness",
       "status": "partial",
-      "evidence": "Intrinsic defensive passives and Local Mesh from ordinary world records/current control/profile/pairwise range bind native feature preparation/use. Missing Signal world context or inconsistent complete adapter holds preparation. Production canonical/imported relationship indexing, contextual/paid modifiers, Jinx effect and full readiness/controllers remain unqualified."
+      "evidence": "Intrinsic defensive passives and Local Mesh from ordinary world records/current control/profile/pairwise range bind native feature preparation/use. Missing Signal world context or inconsistent complete adapter holds preparation. Production canonical/imported relationship indexing, contextual/paid modifiers, complete condition/controller adoption and full readiness/controllers remain unqualified."
     },
     {
       "id": "owner_roll_lifecycle",
@@ -1446,7 +1446,7 @@
       "baselineNativeHandler": null
     }
   ],
-  "latestImplementationSlice": "R3_NATIVE_HANDLER_REVIEW.md",
+  "latestImplementationSlice": "R3_SCAFFOLD_REPORT.md",
   "featureExecutionModel": "Autonomous narrative/world authoring; shared native rule families validate actual mechanical consequences. Source coverage does not require one custom controller per NPC, environment or feature.",
   "scopeSimplificationReview": {
     "status": "complete",
@@ -1517,5 +1517,14 @@
     "inventory": "R3_NATIVE_HANDLER_INVENTORY.json",
     "newPerContentHandlers": false,
     "fourAiCapabilitiesUnchanged": true
+  },
+  "scaffolding": {
+    "status": "complete_affected_regressions_passed",
+    "report": "R3_SCAFFOLD_REPORT.md",
+    "evidence": "R3_SCAFFOLD_EVIDENCE.json",
+    "families": 20,
+    "allAreasScaffoldedBeforeRegression": true,
+    "newDefaultExecutableFamilies": 0,
+    "implementationGatesClosed": false
   }
 }

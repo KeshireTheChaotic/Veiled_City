@@ -1,6 +1,6 @@
 # R3 native mechanic families: reuse first
 
-Owner scope: generic native handlers resolve Daggerheart/Veiled City content. A content key identifies authoritative rule data and coverage; it is not a unit of executable handler implementation. This mapping governs the remaining R3 work and does not close its acceptance gates.
+Owner scope: generic native handlers resolve Daggerheart/Veiled City content. A content key identifies authoritative rule data and coverage; it is not a unit of executable handler implementation. This mapping governs the remaining R3 work and does not close its acceptance gates. The executable composition scaffold is defined in `bot/src/v2/rules/r3-family-contracts.js` and `bot/src/v2/r3-scaffold.js`; see `R3_SCAFFOLD_REPORT.md`.
 
 Before writing code, identify the shared operation, inspect the existing candidate below, and extend it with source-verified data where possible. Add a family only for a demonstrated missing mechanic. Keep outcome/choice/authority validation native. Do not register per-content AI capabilities or turn the family interface into free state patches.
 
