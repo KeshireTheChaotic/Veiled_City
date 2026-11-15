@@ -1434,9 +1434,24 @@
       ],
       "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain source-owned intrinsic defensive calculations and native terms/use binding; no model patches, new AI tools or full-readiness grant",
+      "disposition": "retain shared source-qualified world metadata and defensive rule inputs; reciprocal NPC stance facts are read only, never a new alliance workflow, AI tool or state patch",
       "inventoryReview": "dependency_inventory_only",
-      "lastReviewedRawSha256": "f06f292173ba7e74394acf96e7e5300870c13d8a320fc7c5cbafc87ecaf117a0"
+      "lastReviewedRawSha256": "b1d97d41cb2b9a53f97c73fce52e1b90c7d57e6c35186adf6d5837126214dfcc",
+      "lastReviewedImports": [
+        "node:crypto",
+        "bot/src/v2/rules/domain-feature-rules.js",
+        "bot/src/v2/rules/encounter-state.js",
+        "bot/src/v2/rules/intrinsic-defense-difficulty.js"
+      ],
+      "lastReviewedExports": [
+        {
+          "line": 15,
+          "kind": "ExportNamedDeclaration",
+          "source": null,
+          "text": "export function createFeatureUsage({db,tx,encounter,targeting,readPcLife,readAction}){\r\n const armed=new Map(),read=(c,key)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,key));\r\n const binding=(c,q)=>read(c,bindingKey(q));\r\n function capture(input,optio"
+        }
+      ],
+      "lastReviewedFunctions": 24
     },
     {
       "file": "bot/src/v2/rules/feature-roll-source.js",
@@ -1498,9 +1513,24 @@
       ],
       "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain source-owned intrinsic defensive calculations and native terms/use binding; no model patches, new AI tools or full-readiness grant",
+      "disposition": "retain shared source-qualified world metadata and defensive rule inputs; reciprocal NPC stance facts are read only, never a new alliance workflow, AI tool or state patch",
       "inventoryReview": "dependency_inventory_only",
-      "lastReviewedRawSha256": "bdd586f514184f3161cf66ff7957401b2ed8ed763cdee03dac409060a92fd039"
+      "lastReviewedRawSha256": "c3451c882d7c8e5c55ad4321c65ca8323e38a313b0045d9ece637b3122ebb4e6",
+      "lastReviewedImports": [
+        "node:crypto",
+        "bot/src/v2/rules/domain-feature-rules.js",
+        "bot/src/v2/rules/encounter-state.js",
+        "bot/src/v2/rules/intrinsic-defense-difficulty.js"
+      ],
+      "lastReviewedExports": [
+        {
+          "line": 10,
+          "kind": "ExportNamedDeclaration",
+          "source": null,
+          "text": "export function createFeaturePreparation({actionStore,modifiers,...options}){\r\n const {sourceAuthority,catalog,readActorSnapshot,adjudications,preparation}=options;\r\n if(['revalidate','inspectControl'].some(k=>typeof sourceAuthority?.[k]!=='function')||['prepareFeatureOwnerRollAction','inspectTarget"
+        }
+      ],
+      "lastReviewedFunctions": 16
     },
     {
       "file": "bot/src/v2/rules/feature-cost-plan.js",
@@ -5332,8 +5362,20 @@
         "bot/src/v2/world-authoring.js",
         "bot/tests/veilkeeper2/r3-world-knowledge.test.mjs"
       ],
-      "lastReviewedRawSha256": "034bba907221288c73430c268de69f41fad730eb71dfa7dbfac0b2d6f7ab7c76",
-      "disposition": "retain shared generic source/knowledge/provider boundary; closed ordinary records, explicit native world scope, no PC/proxy control, automatic actor knowledge, mechanics or disclosure"
+      "lastReviewedRawSha256": "e1d7819e55f1f0f8b617640c9a6c18252584d3c28c6631fde6cc89a796898f38",
+      "disposition": "retain shared source-qualified world metadata and defensive rule inputs; reciprocal NPC stance facts are read only, never a new alliance workflow, AI tool or state patch",
+      "lastReviewedImports": [
+        "node:crypto"
+      ],
+      "lastReviewedExports": [
+        {
+          "line": 14,
+          "kind": "ExportNamedDeclaration",
+          "source": null,
+          "text": "export function createWorldKnowledgeAuthority({store,sourceAuthority,readScope}){\r\n if(['metadata','metadataVersion','worldRecordRefs','propose','proposal','append','readText'].some(k=>typeof store?.[k]!=='function')||['revalidate','inspectControl','inspectRecordedOrigin','humanControlledActors'].so"
+        }
+      ],
+      "lastReviewedFunctions": 43
     },
     {
       "file": "bot/src/v2/world-authoring.js",
@@ -5392,8 +5434,26 @@
         "bot/src/v2/rules/feature-usage.js",
         "bot/src/v2/rules/feature-preparation.js"
       ],
-      "lastReviewedRawSha256": "98d1dc5e91283471e8a7d8abc22a728e9495d1ecc26cb7f9f0fb151f50e3544d",
-      "disposition": "retain source-owned intrinsic defensive calculations and native terms/use binding; no model patches, new AI tools or full-readiness grant"
+      "lastReviewedRawSha256": "be2b2ef137d267b0c9d8cd3b4cd35a701451805b05afaa7c4be494b1bdd5c1fa",
+      "disposition": "retain shared source-qualified world metadata and defensive rule inputs; reciprocal NPC stance facts are read only, never a new alliance workflow, AI tool or state patch",
+      "lastReviewedImports": [
+        "node:crypto"
+      ],
+      "lastReviewedExports": [
+        {
+          "line": 13,
+          "kind": "ExportNamedDeclaration",
+          "source": null,
+          "text": "export function readIntrinsicDefenseDifficulty(npc,{catalog,readCampaignSnapshot}={}){\n const profile=catalog?.findAdversary(npc?.profileRef);\n if(!profile||profile.profileRef!==npc.profileRef||profile.sourceHash!==npc.profileHash||hash(profile.template)!==npc.profileHash||profile.sourceRef!==npc.pr"
+        },
+        {
+          "line": 52,
+          "kind": "ExportNamedDeclaration",
+          "source": null,
+          "text": "export function readTargetDefenseDifficulty(npc,options){\n const intrinsic=readIntrinsicDefenseDifficulty(npc,options);\n if(!signalProfiles.has(npc.profileRef))return intrinsic;\n if(signalProfiles.get(npc.profileRef)!==npc.profileHash)throw new Error('Current source-qualified Signal taxonomy require"
+        }
+      ],
+      "lastReviewedFunctions": 15
     }
   ],
   "reviewSummary": {

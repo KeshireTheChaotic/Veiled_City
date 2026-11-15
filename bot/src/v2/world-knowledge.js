@@ -73,5 +73,15 @@ export function createWorldKnowledgeAuthority({store,sourceAuthority,readScope})
   return Object.freeze({visibility:'gm_private',entities:selected.filter(e=>e.entry==='entity').map(e=>e.value),records:selected.filter(e=>e.entry==='record').map(e=>e.value),total:listing.length,next_cursor,effects_committed:false,publication_authority:false});
  }
  function inspect(source,ref){current(source);if(ref==='world:index')return page(source,{focus:ref});const row=store.metadata(source.campaign,ref);if(!validate(row))throw new Error('Verified native world record required');const body=store.readText(source.campaign,ref,row.revision);if(!body||body.revision!==row.revision||createHash('sha256').update(body.text).digest('hex')!==row.contentHash)throw new Error('World record changed');current(source);return Object.freeze({ref,revision:row.revision,kind:row.kind,status:row.status,subject_ref:row.subjectRef,attributes:structuredClone(row.attributes),...(row.persistence?{persistence:row.persistence}:{}),promotion_authority:false,text:body.text,visibility:'gm_private',effects_committed:false,publication_authority:false});}
- return Object.freeze({propose,inspect,page,validate,knownOrigin:(row,actorId)=>validate(row)&&row.knownBy.includes(actorId)});
+ // Native consumers only: no bodies and no actor knowledge/publication grant.
+ // Unlike model discovery this is a complete metadata snapshot, not a page.
+ function snapshot(source){
+  const frame=scope(source,null),signature=hash(frame),humans=new Set(sourceAuthority.humanControlledActors(source));
+  const result={campaignId:source.campaign,sceneId:source.scene,sourceRef:source.id,sourceRevision:source.revision,scopeRevision:frame.native.revision,complete:true,
+   entities:entities(frame).map(e=>({id:e.id,type:e.type,status:e.status,humanControlled:e.type==='pc'||e.type==='proxy'||humans.has(e.id)||e.type==='npc'&&!independent(e)})),
+   records:frame.world.map(r=>({id:r.id,revision:r.revision,kind:r.kind,status:r.status,subjectRef:r.subjectRef,attributes:structuredClone(r.attributes),contentHash:r.contentHash,evidenceRef:r.evidenceRef}))};
+  if(hash(scope(source,null))!==signature||hash([...sourceAuthority.humanControlledActors(source)])!==hash([...humans]))throw new Error('Native world snapshot changed');current(source);
+  return Object.freeze(result);
+ }
+ return Object.freeze({propose,inspect,page,snapshot,validate,knownOrigin:(row,actorId)=>validate(row)&&row.knownBy.includes(actorId)});
 }

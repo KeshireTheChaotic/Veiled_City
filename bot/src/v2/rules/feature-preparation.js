@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto';
 import {domainFeatureRule,domainFeatureStakes} from './domain-feature-rules.js';
 import {RANGE_BANDS} from './encounter-state.js';
-import {readIntrinsicDefenseDifficulty} from './intrinsic-defense-difficulty.js';
+import {readTargetDefenseDifficulty} from './intrinsic-defense-difficulty.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 const exact=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===keys;
@@ -22,12 +22,12 @@ export function createFeaturePreparation({actionStore,modifiers,...options}){
   const locator={feature:parameters.feature,slot:parameters.slot,source_hash:parameters.source_hash},actor=readActorSnapshot(source.campaign,actorId),definition=domainFeatureRule(catalog,{id:actorId,data:actor.data},locator);
   const target=actionStore.inspectTarget(source,parameters.target_ref,options),npc=actionStore.inspectEncounterNpc(source.campaign,source.scene,target.targetActorId,options),range=actionStore.inspectEncounterRange(source.campaign,source.scene,actorId,npc.actorId,options);
   if(definition.rule.kind!=='domain_spellcast'||definition.rule.printedActivationCosts.length||definition.rule.limit.scope!=='actor_target_scene'||npc.hp.current<=0||RANGE_BANDS.indexOf(range.band)>RANGE_BANDS.indexOf(definition.rule.target.maximumRange))throw new Error('Implemented native feature prerequisites required');
-  const defense=readIntrinsicDefenseDifficulty(npc,options);
-  const a={id:'feature-proposal:'+hash([source.id,source.revision,actorId,locator.feature,locator.slot,locator.source_hash,parameters.target_ref,...(defense.evidence?[defense.evidence]:[])]),revision:'1',campaignId:source.campaign,sceneId:source.scene,actorId,sourceRef:source.id,sourceRevision:source.revision,status:'accepted',difficulty:defense.difficulty,stakes:target.label+'\n'+domainFeatureStakes(catalog,{id:actorId,data:actor.data},locator),trait:definition.identity.trait,modifierRefs:[]};
+  const defense=readTargetDefenseDifficulty(npc,{...options,encounter:actionStore});
+  const a={id:'feature-proposal:'+hash([source.id,source.revision,actorId,locator.feature,locator.slot,locator.source_hash,parameters.target_ref,...(defense.evidence?[defense.evidence]:[]),...(defense.auraEvidence?[defense.auraEvidence]:[])]),revision:'1',campaignId:source.campaign,sceneId:source.scene,actorId,sourceRef:source.id,sourceRevision:source.revision,status:'accepted',difficulty:defense.difficulty,stakes:target.label+'\n'+domainFeatureStakes(catalog,{id:actorId,data:actor.data},locator),trait:definition.identity.trait,modifierRefs:[]};
   a.modifierRefs=modifiers.previewMandatoryRefs(source,a,locator);
   if(!Array.isArray(a.modifierRefs)||a.modifierRefs.length>64||a.modifierRefs.some(r=>!id(r))||new Set(a.modifierRefs).size!==a.modifierRefs.length)throw new Error('Complete native compulsory modifier references required');
   owner(source,actorId);
-  return {adjudication:a,locator,targetRef:parameters.target_ref,label:target.label,ruleHash:definition.ruleHash,intrinsicDefense:defense.evidence};
+  return {adjudication:a,locator,targetRef:parameters.target_ref,label:target.label,ruleHash:definition.ruleHash,intrinsicDefense:defense.evidence,...(defense.auraEvidence?{localMeshDefense:defense.auraEvidence}:{})};
  }
  function current(source,actorId,parameters){
   const run=()=>{const first=compile(source,actorId,parameters);if(hash(compile(source,actorId,parameters))!==hash(first))throw new Error('Feature proposal evidence changed');return first;};
