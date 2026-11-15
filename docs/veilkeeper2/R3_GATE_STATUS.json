@@ -64,7 +64,7 @@
     {
       "id": "adoption",
       "status": "partial",
-      "evidence": "Seven-table and earlier nine-table stores refuse fresh twelve-table rules composition before DDL, preserving bytes. Populated adoption remains unqualified."
+      "evidence": "Dedicated native7/native9-to-native12 offline schema adoption, consistent backup, post-write rollback, CAS/concurrency and cold replay of actual owner cost/consent are qualified. Rollback refuses newer state or altered backup. Deprecated campaign conversion and full cross-store populated adoption remain unqualified."
     }
   ],
   "unqualifiedFeatures": [
@@ -1446,7 +1446,7 @@
       "baselineNativeHandler": null
     }
   ],
-  "latestImplementationSlice": "R3_SCAFFOLD_REPORT.md",
+  "latestImplementationSlice": "R3_NATIVE_ADOPTION_REPORT.md",
   "featureExecutionModel": "Autonomous narrative/world authoring; shared native rule families validate actual mechanical consequences. Source coverage does not require one custom controller per NPC, environment or feature.",
   "scopeSimplificationReview": {
     "status": "complete",
@@ -1526,5 +1526,13 @@
     "allAreasScaffoldedBeforeRegression": true,
     "newDefaultExecutableFamilies": 0,
     "implementationGatesClosed": false
+  },
+  "nativeStoreSchemaAdoption": {
+    "status": "qualified_for_dedicated_native7_native9_to_native12",
+    "evidence": "R3_NATIVE_ADOPTION_EVIDENCE.json",
+    "backupAndPrecommitReceipt": true,
+    "refusesRollbackAfterNewState": true,
+    "productionChanged": false,
+    "fullCampaignCrossStoreAdoptionQualified": false
   }
 }

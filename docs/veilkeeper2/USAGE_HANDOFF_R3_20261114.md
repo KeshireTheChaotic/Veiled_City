@@ -1,10 +1,10 @@
 # Veilkeeper rebuild — current handoff
 
-The owner-requested R3 scaffolding and subsequent affected regressions are complete. R0/R1/R2 are closed; R3 remains open; R4–R8 incomplete. Latest usage observation: primary28%, weekly92%. At98% in either window, preserve a thorough handoff and stop. No computer use or subagents.
+The owner has now requested completion/closure of R3. Work is active; do not mark it closed until all gates actually pass. Scaffolding is complete. Dedicated native schema adoption is now qualified; see `R3_NATIVE_ADOPTION_REPORT.md` and evidence. R0/R1/R2 are closed; R3 remains open; R4–R8 incomplete. Latest usage observation: primary37%, weekly94%. At98% in either window, preserve a thorough handoff and stop. No computer use or subagents.
 
 ## Workspace and ownership
 
-Use `D:/Library/Development/Veiled_City_2/rebuild`, branch `rebuild/veilkeeper2-audience-first`. Scaffold base is the native-family reuse commit `d2f5d671`; verify current tip with `git log -1`. Exact current source/test/data hashes and test selection: `R3_SCAFFOLD_EVIDENCE.json`; delivered scope and limits: `R3_SCAFFOLD_REPORT.md`. Earlier condition/reuse evidence remains frozen in its own reports.
+Use `D:/Library/Development/Veiled_City_2/rebuild`, branch `rebuild/veilkeeper2-audience-first`. Scaffold commit is `61abc4a2`; the native adoption component follows it. Verify current tip with `git log -1`. Exact current source/test/data hashes and test selection: `R3_SCAFFOLD_EVIDENCE.json`; delivered scope and limits: `R3_SCAFFOLD_REPORT.md`. Earlier condition/reuse evidence remains frozen in its own reports.
 
 Protected unrelated dirty files, never stage/edit: `README.md` raw SHA256 `74f0ae696beb087854a1d12303920d226f5e202684c3ffd7151808cb5a13d952`; `bot/src/v2/rules/hope-consent-ingress.js` raw SHA256 `0808188c24a4fe54e1e614101c351b113ace07466a4fcdc1c0df0b6e22e221f8`. Both were reverified unchanged. Git writes require escalation. Stage exact owned files; ignored new tests need force-add. No broad staging/reset/clean. Publish completed major phases only to origin rebuild, never baseline. R3 has not closed; no production change or cutover occurred.
 
@@ -16,7 +16,7 @@ Audit pin `1ba6c7e15db1a66ba34b36336f31437beffe44d6`. Last remote observations, 
 
 `tooling/veilkeeper2/r3-qualification.mjs` provides finite fixed-RNG, preview, replay/restart, concurrent claim, source revocation, no-dice transaction rollback, crash-held entropy, adoption rejection and adopt/rollback fixture interfaces. Missing classes stay visible, and harness coverage never closes R3/parity gates. Some modes remain scaffolding without real native scenario drivers; consult evidence before making any qualification claim.
 
-No new tables/columns or production migration; no old runtime/test deletion. Existing condition effects remain partial action consequences: `allActionConsequencesCommitted:false`, action `awaiting_consequence`. Source-bound conditions, nonstacking, native duration expiry, compulsory target odds, shared defensive modifiers and historical ancestry remain available, with their earlier qualification limits.
+The explicit offline adoption tool can add the five (or three) existing rule tables to an older dedicated native store, with consistent backup and verified rollback. It ran only against isolated tests. There was no production migration or old runtime/test deletion. Existing condition effects remain partial action consequences: `allActionConsequencesCommitted:false`, action `awaiting_consequence`. Source-bound conditions, nonstacking, native duration expiry, compulsory target odds, shared defensive modifiers and historical ancestry remain available, with their earlier qualification limits.
 
 ## Verification — complete
 
@@ -30,3 +30,9 @@ Handle94575 is TERMINAL:294/294 tests passed across53 affected v2 files,362808.0
 4. Complete production identity/canon reconciliation, audience-safe perception/communication and NPC portrayal as the later phases require. Ordinary GM-private world knowledge does not teach NPCs. Narrative stays autonomous; unknown/conflicting mechanics receive temporary AI rulings and later reconciliation, not a bypass for missing implementations.
 
 R4 conversational27B agency/continuity/creative quality/latency; R5 proactive NPC/world orchestration; R6 remaining Discord/session/multiplayer/private/voice; R7 durability/migration/performance; R8 independent acceptance and separately authorized cutover remain open. No current live model quality or latency result was produced by this scaffolding work.
+
+## Latest R3 implementation work
+
+Adoption dependency run83802 is TERMINAL:612/612 passed across81 files,462359.1591ms, frozen inputs unchanged. New native adoption checks are included; do not rerun unchanged green tests. `.reports/r3-native-adoption-final-*` contains the frozen selection/result/log. The eight-case focused setup failure is retained separately and was corrected with actual native source authority.
+
+Condition failure-window tests are in new ignored `bot/tests/veilkeeper2/r3-condition-revocation.test.mjs`; handle56085 is terminal: the non-ally/contradictory-context case passed, while the message-edit test exposed its own incorrect observer callback (it required the pre-edit message even after the edit). The callback now checks unchanged owner/channel authority; only that corrected case is running as handle34897. Recover its terminal result under `.reports/r3-condition-revocation-*`; do not restart on an observation timeout. They exercise real owner-message revision after effect writes, native non-ally success and contradictory reader snapshots. Do not stage this pending test with the independent adoption component. No source change is currently required by those cases.

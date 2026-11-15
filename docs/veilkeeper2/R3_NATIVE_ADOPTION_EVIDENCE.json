@@ -1,0 +1,1461 @@
+{
+  "phase": "R3",
+  "status": "dedicated_native_schema_adoption_qualified",
+  "phaseClosed": false,
+  "productionChanged": false,
+  "baseCommit": "61abc4a21b4cd3f11444363400a587dbca382878",
+  "modifiedFiles": [
+    "bot/src/v2/rules/action-schema.js",
+    "bot/src/v2/rules/action-store.js",
+    "bot/src/v2/rules/rules-store-adoption.js",
+    "bot/tooling/veilkeeper2/adopt-rules-store.mjs",
+    "bot/tests/veilkeeper2/r3-rules-store-adoption.test.mjs",
+    "docs/veilkeeper2/R3_NATIVE_ADOPTION_REPORT.md",
+    "docs/veilkeeper2/R3_NATIVE_ADOPTION_EVIDENCE.json",
+    "docs/veilkeeper2/R3_GATE_STATUS.json",
+    "docs/veilkeeper2/USAGE_HANDOFF_R3_20261114.md"
+  ],
+  "sourceAndTestHashes": {
+    "bot/src/frameworks/ai-provider/chatgpt-client.js": {
+      "rawSha256": "bbfb433e69cdccb733170ade70b0e44693e390b690f0a50b3784c442dbbc1eb8",
+      "lfSha256": "82dd6765f2da041512ebfe1f20b9102e7dbc6c64ac12925f64d057d47625b8d6"
+    },
+    "bot/src/frameworks/ai-provider/generation-feedback.js": {
+      "rawSha256": "19420dc146c357b2f6d92d31b43b1f070e645124e474aa056c62569432309ad0",
+      "lfSha256": "36f798fd0d08c5e1dd851d0b60a4e8ed43d0e423c1ed9b7e53bcd19db217fbbf"
+    },
+    "bot/src/frameworks/ai-provider/model-transport.js": {
+      "rawSha256": "68c6a8b40f9c9637b889fb87debdce1a110b3889999aefcc867ea33ad1ab8ce3",
+      "lfSha256": "d3f6d0035e6c16af0312b85fd6c047a24a563f2035e54b27ea37903dec6ff9ea"
+    },
+    "bot/src/frameworks/ai-provider/prompt-budget.js": {
+      "rawSha256": "7ab1a102173dc817114eda23fd7ffd1f43ba04b41930f19138ac850067e02c3d",
+      "lfSha256": "0215de4381ae7aaedaa55362f3630898c4b1310ffa169e51ded8caa0e6177462"
+    },
+    "bot/src/frameworks/ai-provider/public.js": {
+      "rawSha256": "ecfd1f103ee0702f22ea168b991d06722c0178c09635af22bd6dcb7017c8eb3b",
+      "lfSha256": "9c333580aac65c9ac4c5300b1eabb72d8e5b54909fd20d6eaa66786a4a0440ea"
+    },
+    "bot/src/frameworks/daggerheart/feature-operation-plans.js": {
+      "rawSha256": "c03a287bbe521786c1fbd6b2b44c7708b0bc0bdd81ff04a8a90329e7714f0912",
+      "lfSha256": "de3891dda74114bbc58eb268fa8d3de0ac81aff03153ea1f8005a13d36889cbc"
+    },
+    "bot/src/frameworks/daggerheart/native-feature-definitions.json": {
+      "rawSha256": "4030173b10b0457316e425f5e4f4592ace830d7064dafd3a45006627ac9afee6",
+      "lfSha256": "3c30beeab34b74adab853db5073f96ec534f5e9073c65da1313469156e39eebf"
+    },
+    "bot/src/frameworks/daggerheart/native-feature-operations.json": {
+      "rawSha256": "3b7decec28e9a36fe70bf3beeeae33379ae34ec609023e572476dfd328a51a2c",
+      "lfSha256": "61e03e1fa019b6a2184dab9621538f93ff4d4c5046e77e29e3346894b1c62335"
+    },
+    "bot/src/frameworks/daggerheart/native-house-errata.json": {
+      "rawSha256": "914b713b9599e9bda423cf5619f48a37f483dafa48a0c445b6a424ef1809e8c2",
+      "lfSha256": "a8d9b6122293e161134da9dfb66efdbba2b88373939874600fb49a6e7da5bab7"
+    },
+    "bot/src/frameworks/discord/command-definitions.js": {
+      "rawSha256": "7975c61ff057677f676bc41eaad8c004a1019537379f0e4c69ce26dba5640eed",
+      "lfSha256": "7975c61ff057677f676bc41eaad8c004a1019537379f0e4c69ce26dba5640eed"
+    },
+    "bot/src/frameworks/discord/command-schema.js": {
+      "rawSha256": "1549294b5e068787814bb5e61a810f998fcd36b0fe7897b2b06fcb753bbbe035",
+      "lfSha256": "a46e05a69e80cb5a06393349ef552564048df8137383d5aedbfba776cb303c7e"
+    },
+    "bot/src/kernel/zip-store.js": {
+      "rawSha256": "95819bb91a5fb9c4effeb728b458bd96d8bc0f1c51595171111c6443b063ee7f",
+      "lfSha256": "045fe02d75802d1fe8c21826edf518ffaa6c58c753f2f009b6a92b25c965f42e"
+    },
+    "bot/src/v2/autonomous-publication.js": {
+      "rawSha256": "c4b6660cb3745fc5f673bec8a1945e1337ac470f257b32025a57892669940b1f",
+      "lfSha256": "c4b6660cb3745fc5f673bec8a1945e1337ac470f257b32025a57892669940b1f"
+    },
+    "bot/src/v2/canon-knowledge-evidence.js": {
+      "rawSha256": "9164dcd02b7ff01dc457e43aa1dfadbc86128895dfd2f743ae4c5d818c372a69",
+      "lfSha256": "44cc3dcd4f92a45352b94647a7e9b079a564f8019905b6c3fb6237b5f7ed472d"
+    },
+    "bot/src/v2/canon-review-input.js": {
+      "rawSha256": "58cebf8c482662c199aca0273d20626e6b8856911b8f5e4c955b168a6bc96df6",
+      "lfSha256": "0be6a1dfc0c5c2f7123f5148e97682dbd6bc44ba95cb9dee60f77cdaff9f12fe"
+    },
+    "bot/src/v2/canonical-actor-readers.js": {
+      "rawSha256": "7f6179f338106db6249fb86be098a61cc393fdd667030fbcd22d74d0a75e8feb",
+      "lfSha256": "70f5fc3fcd3e2fb1e7b57fff04cd7a873a46539b307bbc87d37f3a6721a0864b"
+    },
+    "bot/src/v2/character-export-formats.js": {
+      "rawSha256": "4146c68afd854e6e35ea6867a6329a95ea4c459134f6be341fc880f6df47109f",
+      "lfSha256": "24948ede043e51cbee349052d451120ba60744ec977d2cab19214b6f1f68ed36"
+    },
+    "bot/src/v2/character-package-service.js": {
+      "rawSha256": "cb7d598c224b5ea5d818796fab35494e2e0a21d67fdcac89acd06a151d6764be",
+      "lfSha256": "cb7d598c224b5ea5d818796fab35494e2e0a21d67fdcac89acd06a151d6764be"
+    },
+    "bot/src/v2/character-packages.js": {
+      "rawSha256": "45a15e81131a7c0742eb364216d49f415bbbd8dba21874dbaa838351c5a77603",
+      "lfSha256": "c2f1707425b7a34ad62dcdbf3686cb2ca86cb72de345b2c843a3eeeacaa52721"
+    },
+    "bot/src/v2/command-definitions.js": {
+      "rawSha256": "e98cc5e205b6b94cd54fe244a67da5e61de606d5910b044347893a2dbfcdf054",
+      "lfSha256": "5ae977106c2fa6a22b7c373b68dc0cac3c30cdf5f7311d77e97593270bc4259a"
+    },
+    "bot/src/v2/component-choice-sources.js": {
+      "rawSha256": "9ae742850d5b4a9a3c17b8e1bb776da2b364207c4e4c5bd4bfc21b9875ccb6b5",
+      "lfSha256": "9ae742850d5b4a9a3c17b8e1bb776da2b364207c4e4c5bd4bfc21b9875ccb6b5"
+    },
+    "bot/src/v2/component-decision-store.js": {
+      "rawSha256": "00a12ccc82129715018ccdda446bd9daccf9246b0bce8fc290246a14c6d64513",
+      "lfSha256": "00a12ccc82129715018ccdda446bd9daccf9246b0bce8fc290246a14c6d64513"
+    },
+    "bot/src/v2/context-authority.js": {
+      "rawSha256": "5a5f35b1fe92a2c01ea066553f786fee10d31379c85a23997ad5aae22582bfe9",
+      "lfSha256": "ec905ab814bdfae40199688db9eb9a4c1c3ada997317b355e2277eb42490f89e"
+    },
+    "bot/src/v2/conversation-input.js": {
+      "rawSha256": "0172e1b5a2ef6c39bba910ed7e8c047b6e9034a2796bcd647aac8c80baa15a7e",
+      "lfSha256": "0172e1b5a2ef6c39bba910ed7e8c047b6e9034a2796bcd647aac8c80baa15a7e"
+    },
+    "bot/src/v2/conversation-instructions.js": {
+      "rawSha256": "f21b3e341c8db289e121c158e2ea1719954b15767185c4048118264ecf6463c0",
+      "lfSha256": "02f407795c65d6e854368e40d3c92e25d654cd89011ab146f32e4f9c889ef4da"
+    },
+    "bot/src/v2/cost-interaction-reconciliation.js": {
+      "rawSha256": "a5bda133263587ab8d9a5bccc2695e5da624f86a05d43a56e259ccc29d169dd4",
+      "lfSha256": "e89256efa5ffd33cda8137b903bc86ffc07fd0fd76c24eda310b4e19d5fd5b5e"
+    },
+    "bot/src/v2/cost-prompt-store.js": {
+      "rawSha256": "e523a0c266b48e0af8bf9f26202b679760fdedeb22f32fa8ab2c6d6839f4c615",
+      "lfSha256": "cedef468e12c7844b3a78000e7642b5f686307bdcceb7ca22b190f6e31f27415"
+    },
+    "bot/src/v2/death-interaction-reconciliation.js": {
+      "rawSha256": "491a496fb278822564ca87cc90541479ecf9f20723d88a4904ecf4079c08d26f",
+      "lfSha256": "491a496fb278822564ca87cc90541479ecf9f20723d88a4904ecf4079c08d26f"
+    },
+    "bot/src/v2/death-prompts.js": {
+      "rawSha256": "28685932c4ac42a6789a0c4458c1192ab5fdc7653806930f2787db524f7c3f09",
+      "lfSha256": "28685932c4ac42a6789a0c4458c1192ab5fdc7653806930f2787db524f7c3f09"
+    },
+    "bot/src/v2/discord-audience-reader.js": {
+      "rawSha256": "1dc9836be52285d8c744e6240284ec2790cbe95eab0eb6cd0f877235e9cc9be6",
+      "lfSha256": "8aa4df35baea7e8391811ae6306da71ccba69e625b428c6b2687ce5e739b37e1"
+    },
+    "bot/src/v2/discord-audience.js": {
+      "rawSha256": "0c37f7083d5a50bc9b07a2fa2ff0b494a012c75c31909c0e8c19f259214629f2",
+      "lfSha256": "0c37f7083d5a50bc9b07a2fa2ff0b494a012c75c31909c0e8c19f259214629f2"
+    },
+    "bot/src/v2/discord-canon-requests.js": {
+      "rawSha256": "df08b45c7ac1bb00ffedf7fe630af16544fc29f0081b94fb88a3c5813385d3eb",
+      "lfSha256": "0fb8573a06c00fa870cb15e6971ca488090beeae45dd6a315c2081f6ff93a5d1"
+    },
+    "bot/src/v2/discord-character-exports.js": {
+      "rawSha256": "4fc3149973f4169b318c8bd2081f812fa5d487e5b49b98f463c0f619dbaba232",
+      "lfSha256": "4fc3149973f4169b318c8bd2081f812fa5d487e5b49b98f463c0f619dbaba232"
+    },
+    "bot/src/v2/discord-cost-commands.js": {
+      "rawSha256": "6fbe1b178b49e96adf9eb13f141efd4704b81d4aebcf54af067328f043b181d5",
+      "lfSha256": "102362abed512591ebceb7cd1e6bfaeed29e92e96d640d61733ce3e165a4e148"
+    },
+    "bot/src/v2/discord-cost-decisions.js": {
+      "rawSha256": "bbd128fcd436fc3f14d1b94f0514e6cc6c64f432345e01bf6fcf736252e2e6e4",
+      "lfSha256": "bbd128fcd436fc3f14d1b94f0514e6cc6c64f432345e01bf6fcf736252e2e6e4"
+    },
+    "bot/src/v2/discord-death-commands.js": {
+      "rawSha256": "d7fb17986a85c1a825fef2e5aac70fe78f6c4649fb3e9fcbe84212d76bd9e988",
+      "lfSha256": "d7fb17986a85c1a825fef2e5aac70fe78f6c4649fb3e9fcbe84212d76bd9e988"
+    },
+    "bot/src/v2/discord-death-decisions.js": {
+      "rawSha256": "6c31bac8cba3f31c50bf3161687ab745ab21d8a20c55cce52bd21a29bc9fe51f",
+      "lfSha256": "6c31bac8cba3f31c50bf3161687ab745ab21d8a20c55cce52bd21a29bc9fe51f"
+    },
+    "bot/src/v2/discord-death-dispatcher.js": {
+      "rawSha256": "bf1cdc01f103ade2d1f6fecf438345d7c940f2d88b61888491d6071c102e9739",
+      "lfSha256": "bf1cdc01f103ade2d1f6fecf438345d7c940f2d88b61888491d6071c102e9739"
+    },
+    "bot/src/v2/discord-death-prompts.js": {
+      "rawSha256": "04b947fdea0e641e8a5c5db9c132e91e73a764bd6e0384095a599958aecd8184",
+      "lfSha256": "04b947fdea0e641e8a5c5db9c132e91e73a764bd6e0384095a599958aecd8184"
+    },
+    "bot/src/v2/discord-gm-authority.js": {
+      "rawSha256": "a5cb6a7a94bb627f99459f80d3fedb2aea5609fbce02f74857bc8a433f735dba",
+      "lfSha256": "100bb763ad2949fd404efa49ccc40939aade2ec31ca2315eecadedb9de47e4e5"
+    },
+    "bot/src/v2/discord-gm-character-exports.js": {
+      "rawSha256": "aeaf0f32cb23cd9aa759fba51f1fca1b4a02dfdf14880fcbcb9754ec4dd8572d",
+      "lfSha256": "aeaf0f32cb23cd9aa759fba51f1fca1b4a02dfdf14880fcbcb9754ec4dd8572d"
+    },
+    "bot/src/v2/discord-gm-hook-imports.js": {
+      "rawSha256": "ee3adf1e4ea6b67e2636cbea7f6f8cb0a0ce7f57367757ed8556fb8adea86b66",
+      "lfSha256": "ee3adf1e4ea6b67e2636cbea7f6f8cb0a0ce7f57367757ed8556fb8adea86b66"
+    },
+    "bot/src/v2/discord-gm-input.js": {
+      "rawSha256": "951d5810bae1926392659ddae9db6286404ba4afe8da0bd7af474e4e471e3da8",
+      "lfSha256": "17883158db0853a357b6f8dbe89e5884be67865789b9963036474703c626eb4b"
+    },
+    "bot/src/v2/discord-gm-session.js": {
+      "rawSha256": "8bc926be101f69528b70c44f54db8931a1919d5e1c8ed07d4c286ea9453a4f31",
+      "lfSha256": "31ab58d6c38c2a72860d7f996087eb343c90a051ed748b8a0d6c5d64112975d4"
+    },
+    "bot/src/v2/discord-intake.js": {
+      "rawSha256": "465e20d59c88b9fea2f39699165ae4c7f7dd68040f5dc743371a14168ac17e71",
+      "lfSha256": "2f0370d1fbb6fe61d4e56187aba90feb7a1d0091b66ad88c3d348a26314444a1"
+    },
+    "bot/src/v2/discord-interaction-router.js": {
+      "rawSha256": "fa420b7893f44598f088017308b235dee4e78fa3461101aa7463b3e37a261432",
+      "lfSha256": "0500d67652dcebbbe4d833d3021f8205e79b0fb63fce76d16c855b32367fbaaf"
+    },
+    "bot/src/v2/discord-message-observer.js": {
+      "rawSha256": "e89de5bbd4fb95af00ce2ba074fc8e53a757c7afd69bbb226082d018d0eaa063",
+      "lfSha256": "d495b8dad8e93657d44175971cd8f75f64e18ccffd9306e07511e0e786eb89d0"
+    },
+    "bot/src/v2/discord-message-reader.js": {
+      "rawSha256": "8290e6b9e092062aee4d8c2ea18bb7d447a5239c9178419051e8eefcad78cec0",
+      "lfSha256": "8290e6b9e092062aee4d8c2ea18bb7d447a5239c9178419051e8eefcad78cec0"
+    },
+    "bot/src/v2/discord-owner-roll-choices.js": {
+      "rawSha256": "4d2a344c5ce555b2f313aef9c0ca5098a7f4d912ce213c7d0406bc097d794b48",
+      "lfSha256": "4f2b23292b69d7614545fd3e28aa55acdf4c7a91f986f09bd80a60414b0536e7"
+    },
+    "bot/src/v2/discord-player-channel.js": {
+      "rawSha256": "1ba9a3f614d7827b996afbc88c772aa52120997f3326793eb6f2fe7b1506750b",
+      "lfSha256": "2fc231129a2cab8ae7b6332e576e211bc5681d6e5bc96d1c4031c58ff874b23e"
+    },
+    "bot/src/v2/discord-roll-notices.js": {
+      "rawSha256": "491fc62db998c3dc5ec2473e876a762f11f8189bf6dc40334dab50fdcee4b431",
+      "lfSha256": "0314ff9ba6828899f3b50059df88eeeef336d2929bb794603e8c5ec2710fdd0f"
+    },
+    "bot/src/v2/discord-session-attendance.js": {
+      "rawSha256": "768333f90a18792dfafd0d29b25c4dfd42c7953571c6d5bb46dce2f2e1a4653a",
+      "lfSha256": "768333f90a18792dfafd0d29b25c4dfd42c7953571c6d5bb46dce2f2e1a4653a"
+    },
+    "bot/src/v2/discord-turn-runner.js": {
+      "rawSha256": "05d6a469c75319f2ff385f007b6f4eb58ccfdf820e7a846f8ac44f1709bf000a",
+      "lfSha256": "606c1833c85ec0b580df50f98c4a89bd677f3cd81ffb2c50d23101255bd4c803"
+    },
+    "bot/src/v2/gm-character-export.js": {
+      "rawSha256": "0273c050d281331bf4a84a39644410d58e8351c54d9ad40825a2600ad1ca0031",
+      "lfSha256": "0273c050d281331bf4a84a39644410d58e8351c54d9ad40825a2600ad1ca0031"
+    },
+    "bot/src/v2/gm-hook-attachment-reader.js": {
+      "rawSha256": "8d4f93c086d0ecc8b145f5996fff1b46a8b50257144098649636c008296b1f54",
+      "lfSha256": "8d4f93c086d0ecc8b145f5996fff1b46a8b50257144098649636c008296b1f54"
+    },
+    "bot/src/v2/gm-hook-import-input.js": {
+      "rawSha256": "1e1a15bd3d6aa9474824e8a521bd8ef43ddd140d2478f862e25575fd94eaa4c5",
+      "lfSha256": "1e1a15bd3d6aa9474824e8a521bd8ef43ddd140d2478f862e25575fd94eaa4c5"
+    },
+    "bot/src/v2/gm-hook-package.js": {
+      "rawSha256": "202f5db9fd1921ea447411281c2b5a9a27be33ec3377cf0ef29b4b5f05722712",
+      "lfSha256": "14fbf825b4c2d40e8ffcb5159fd1da27849d27076bc747520cd5645aa33808d9"
+    },
+    "bot/src/v2/gm-source-authority.js": {
+      "rawSha256": "b56e2a5abaf0b7a679902400c30a664a9bec04f53ec5a4c581c23652241a7c04",
+      "lfSha256": "08670b5091d2947bd71e6e523dbabb52643bfc69b38b03434b15986406a89efe"
+    },
+    "bot/src/v2/guild-runtime-lease.js": {
+      "rawSha256": "a4eb52dd550ea6eb481c532b3469b6f59e0939f598a5af122ae983888802c391",
+      "lfSha256": "a4eb52dd550ea6eb481c532b3469b6f59e0939f598a5af122ae983888802c391"
+    },
+    "bot/src/v2/interaction-receipts.js": {
+      "rawSha256": "4ae378f7ed4ddcae47f6cac9de45d4a8c6e695e483b16923cc44926ba86c0326",
+      "lfSha256": "f08868496864df75be8fb39b9334570a5f2e61ffff211f6f68cd3acfd2cdfe49"
+    },
+    "bot/src/v2/kernel.js": {
+      "rawSha256": "c5e44c8c6660bcf23a639c836b125fc1aba8e0cb000c8a6f21ba150bd434b898",
+      "lfSha256": "02d7aacec7981c0f03dd8a36b9aeab72fcb4f7f1ff2ecd62e90eac93499c3ee6"
+    },
+    "bot/src/v2/knowledge-authority.js": {
+      "rawSha256": "833f73051e071c166a7d5840fa9c4e504cad02d26bba698cd57fd349f20f7401",
+      "lfSha256": "d9138c5de3fcf47fd3eeda3e91671158857d7cdf7a8956e980c1d810cdec053c"
+    },
+    "bot/src/v2/knowledge-store.js": {
+      "rawSha256": "803e02a354ae9a97a935a1117b3305297cded3b61cd631edbd9bd22eb0a7c86e",
+      "lfSha256": "8aefdb86d41bb045cd1df992dca888a2e2c4250240c707251261a24deeaf7070"
+    },
+    "bot/src/v2/legacy-gm-export-readers.js": {
+      "rawSha256": "66d9dec9d7c93bb44648e023afbd88d80a467715d86aa7cc0a81c89a6d26b8d6",
+      "lfSha256": "66d9dec9d7c93bb44648e023afbd88d80a467715d86aa7cc0a81c89a6d26b8d6"
+    },
+    "bot/src/v2/legacy-readonly-repository.js": {
+      "rawSha256": "0b2e4a7a0825267495408f8c8fa3d158de9c196d7eb863807796e485c4421cf4",
+      "lfSha256": "8b93e38bfb7285c3f047a236d9f0c4fe9ad8d03125b4bc6955019c3de98581f8"
+    },
+    "bot/src/v2/model-gateway.js": {
+      "rawSha256": "23dbee25a54fba8c91a59500a882d3dc3bc828e08640777939b7cf6943bfa858",
+      "lfSha256": "e4b8eaf20217ca91bfbbe76716d4dee20f8d1d9090c08675391031d5221621eb"
+    },
+    "bot/src/v2/native-action-authority.js": {
+      "rawSha256": "16d9c8bbcdea8c15d19c4e45813b00273a963f7ccb130b9046eabd7e416c0ef6",
+      "lfSha256": "74a1c5b4f0f4147fc8f9773888ebef7863141a4490d35d10859fa8fcd75c2e7f"
+    },
+    "bot/src/v2/native-action-dispatcher.js": {
+      "rawSha256": "28e5149ec69c0a58a10e5452e9af3d2e9426921e78134c2aff1ea3d8d3a5ca9a",
+      "lfSha256": "a6108554eaca9414da74efdd3ae1272ade6957194ebc9e7e82e40608737ffc21"
+    },
+    "bot/src/v2/native-action-roll-authority.js": {
+      "rawSha256": "1326342ae31ab88c55d7c2a476c30bc29bd8acca27bc4b272dd888792da918d9",
+      "lfSha256": "e1014f2288f5a710a95f17b583172d4f3fd223201d87f661631dd788e7865dc6"
+    },
+    "bot/src/v2/native-campaign-adapters.js": {
+      "rawSha256": "a11b867a956564788d9693214f8cd75bab001819153446601cf329f6a4ca3517",
+      "lfSha256": "a11b867a956564788d9693214f8cd75bab001819153446601cf329f6a4ca3517"
+    },
+    "bot/src/v2/native-character-registration.js": {
+      "rawSha256": "8aca3e70c8ef1664457d80ee284f1a8df29ed9b1b76d4d7fc237c39c2f29c336",
+      "lfSha256": "12d5d247f1045ce98f3aee4ba1b79ad6a7b19161db1b5691d7c3155f0212dd72"
+    },
+    "bot/src/v2/native-cost-workflow.js": {
+      "rawSha256": "7d92b98e56b2493d9b92092b4f161633c0c7075587562a9c95521937bc5989fb",
+      "lfSha256": "6d1e6fa2332d80ab0471aafefde85f423afcc0a2f228a8fda6aad6631ce367bd"
+    },
+    "bot/src/v2/native-death-workflow.js": {
+      "rawSha256": "87562ea0d783dbcc89f1ba669d5b885978a3aa85b83b842a0511aac4100718bd",
+      "lfSha256": "87562ea0d783dbcc89f1ba669d5b885978a3aa85b83b842a0511aac4100718bd"
+    },
+    "bot/src/v2/native-encounter-authority.js": {
+      "rawSha256": "613e4938feb010953cb60e5bd53be89384e8a1a9469d23df7a785ab7401f0d47",
+      "lfSha256": "613e4938feb010953cb60e5bd53be89384e8a1a9469d23df7a785ab7401f0d47"
+    },
+    "bot/src/v2/native-feature-preparation-authority.js": {
+      "rawSha256": "857c981f07a1ece78872b8bf04abb266e12e170d7566e6c260bd47cb6cfacb80",
+      "lfSha256": "92c01804c7137767fb25910661ce199777d1a7773687696dcbadea022e50c715"
+    },
+    "bot/src/v2/native-hope-receipt.js": {
+      "rawSha256": "1fdfb64ce378bfd7884c9e639164bb87d60449266408ac97d7671bc307bafa72",
+      "lfSha256": "11c8119b52839a0870515c7250e5504f33bd16c3a364abc38eafadece45bdd8d"
+    },
+    "bot/src/v2/native-private-channel-registration.js": {
+      "rawSha256": "a75d1ad8664c4aa0f0d5f85e9893e40334d9d49fe1b58b47d988dcc6343f8294",
+      "lfSha256": "a75d1ad8664c4aa0f0d5f85e9893e40334d9d49fe1b58b47d988dcc6343f8294"
+    },
+    "bot/src/v2/native-root.js": {
+      "rawSha256": "8015a93f696982543141e88558bb5eb2cc645bfa74cad914638cc9cb771ee0e1",
+      "lfSha256": "017d096045de83fcdcfda58e266175f30573f2597021058584ec9e80ec42bae2"
+    },
+    "bot/src/v2/native-session-setup.js": {
+      "rawSha256": "dca62705a0d30fdcc22db83e7ebd1469e85431edc47b396bdadb4f021edd2857",
+      "lfSha256": "dca62705a0d30fdcc22db83e7ebd1469e85431edc47b396bdadb4f021edd2857"
+    },
+    "bot/src/v2/native-start.js": {
+      "rawSha256": "83dcd174d3a84f72d0ebbeb686c77d498bbfbdf7e82630ceeb8762cbb9e33cd0",
+      "lfSha256": "9b68b97587551921f5ec0b60915c3bb88502f19674afe43c69836e301e62b6a0"
+    },
+    "bot/src/v2/native-targeting-authority.js": {
+      "rawSha256": "963118e6febeb541666f56fb298162be380486900b4eadd43f757949e4b7f93e",
+      "lfSha256": "a7fa01fd5628e80262fc56dc4bd32e8d96090c699755bb935f8603c741bc6399"
+    },
+    "bot/src/v2/npc-decision-planner.js": {
+      "rawSha256": "f03d47a8b73a8dd3334a44fdf30bf653e0ea9d5471aa44b710a72db729b7e4b8",
+      "lfSha256": "f03d47a8b73a8dd3334a44fdf30bf653e0ea9d5471aa44b710a72db729b7e4b8"
+    },
+    "bot/src/v2/npc-planning-service.js": {
+      "rawSha256": "39d7ab03879e0eb25533583f4b95b7d94050130137ebb8f0b2aa112d175248bc",
+      "lfSha256": "0cc7b926d41e4f59e02b7ba6b211e9359132aadc1d0b287f2c717385aeca7cf7"
+    },
+    "bot/src/v2/npc-private-context.js": {
+      "rawSha256": "2c7e8573ccbecf4f87c7869fbce8d5f4fbd5066aa48ec3d0ba9c8fd3e393a365",
+      "lfSha256": "ba0c8e4b6adda33aa6998a4c040da30d096d777a45a2618d8742eacc3f579b71"
+    },
+    "bot/src/v2/npc-speech-lineage.js": {
+      "rawSha256": "0fa6ad99e8c25f5f3dd9ce8c9881a0b1f8c7fb2559e0d8d8fa29bb013cf0057a",
+      "lfSha256": "c6773354d927d66211806a3326c1499f6436c60378032d6a8233aa64a981c8a0"
+    },
+    "bot/src/v2/ollama-provider.js": {
+      "rawSha256": "fac2f3e5ee7ffd29634b6fac361f5500d49a8725d0db5895e3b7b96a2aa3f4e1",
+      "lfSha256": "fac2f3e5ee7ffd29634b6fac361f5500d49a8725d0db5895e3b7b96a2aa3f4e1"
+    },
+    "bot/src/v2/openai-provider.js": {
+      "rawSha256": "b64385196c942337c9c3cd09c4265b86f1fc1d05a8b80f3ff5ae69fbd6ef3ab6",
+      "lfSha256": "b64385196c942337c9c3cd09c4265b86f1fc1d05a8b80f3ff5ae69fbd6ef3ab6"
+    },
+    "bot/src/v2/owner-character-export.js": {
+      "rawSha256": "32f3c1c0f2acd2900b47e44aaf6fea35c047e0e863c432b4d6ba883df620f69e",
+      "lfSha256": "32f3c1c0f2acd2900b47e44aaf6fea35c047e0e863c432b4d6ba883df620f69e"
+    },
+    "bot/src/v2/pc-bootstrap-source.js": {
+      "rawSha256": "43cc00281a23fc3e6edb92c1d77856d17a84de640b920622de5e7d22fc8754ab",
+      "lfSha256": "43cc00281a23fc3e6edb92c1d77856d17a84de640b920622de5e7d22fc8754ab"
+    },
+    "bot/src/v2/private-hook-store.js": {
+      "rawSha256": "f67b5d5577f58dfe74ac57328c449d2d02227aa5dcdf1c9924677d070bf7f1c9",
+      "lfSha256": "ec37b23651a346aaa9bb2625ecbd3b5e24384d9e22b3eb9769f7dc811fd72c80"
+    },
+    "bot/src/v2/private-planner.js": {
+      "rawSha256": "469684fe058320dddd068643b4eb5b1c1be3fb2bdaea32e4cf57307e61c5ca03",
+      "lfSha256": "5482f4f8d03ccd8313703143bd6823acef060384cc60c31281538f0297599843"
+    },
+    "bot/src/v2/prose-material-review.js": {
+      "rawSha256": "6e37773e3f0080ab095d04a8b8fe8217d70212fdcb12a62aec576b9d5b7bbd8c",
+      "lfSha256": "d74d8f69de51321836bc563aa4a7037831dbcc4f284aca2292a6acd3a5de6e7c"
+    },
+    "bot/src/v2/provider-budget.js": {
+      "rawSha256": "be127585cc9ec25bc2e910fe6ea66856b908cffa932a0b0b2a961ce4f254b6c4",
+      "lfSha256": "5204ff4c094398885036f06214d0e257fde43bfd1ed084c0bdfb7eee1b8c04e2"
+    },
+    "bot/src/v2/provisional-rulings.js": {
+      "rawSha256": "f3fe5114b84163b5bc687f7e1a10eb8174464fffd0c0dacf7d79ddbf8e1543ed",
+      "lfSha256": "f3fe5114b84163b5bc687f7e1a10eb8174464fffd0c0dacf7d79ddbf8e1543ed"
+    },
+    "bot/src/v2/publication-memory.js": {
+      "rawSha256": "04950c3a2ffee67f956233d18a81e3ba8f1751e919a3474f0318c44bbf4885e2",
+      "lfSha256": "416ec4749c5133014456e42338f99568c7492312f872d682279e7b904230394e"
+    },
+    "bot/src/v2/publication-queue.js": {
+      "rawSha256": "121f44e0a5b4a5916b1aa017fb869863077b8b5d47d280f0b20601301f65d1da",
+      "lfSha256": "fb70b483d7c68020c54c58f35b85e6b33587b094ad42974c395d9f66413254fd"
+    },
+    "bot/src/v2/r3-scaffold.js": {
+      "rawSha256": "9e0a4bfdb5d9e34011cd7e6d6c68c402254dae68d57827b7df094001b5416533",
+      "lfSha256": "9e0a4bfdb5d9e34011cd7e6d6c68c402254dae68d57827b7df094001b5416533"
+    },
+    "bot/src/v2/recall-planner.js": {
+      "rawSha256": "cddd1308a14c6f2e2dd4197eb684752b2af509dea12cbcabb02c7df7561bdb20",
+      "lfSha256": "243427d713cf80ed189a9bc0153e81d67d7db493744541eb3f3064ee54c524bf"
+    },
+    "bot/src/v2/recall-store.js": {
+      "rawSha256": "d4287d1b3405ba4bffec9362bf57e2b7480ca6679ae90040507ba25a2d2faeaa",
+      "lfSha256": "7ed506742d9313f7356204fcf572c88babb7cb13e498e1b7eeabdeea89282d58"
+    },
+    "bot/src/v2/receipt-recall.js": {
+      "rawSha256": "9fd822e89ccb8b0d6a63da728610b28540d512980eda123113671e1049920e4d",
+      "lfSha256": "a6027154e3af80f95b1a2ce373c39320d18401645e92fb9d0d693d32b2d5969b"
+    },
+    "bot/src/v2/rehearsal.js": {
+      "rawSha256": "d738654da03ff028b4174c0a2ed21b03b1add4130443591971689fc3185aa230",
+      "lfSha256": "4c99bf590e37a0c094e35300a72f2ef402f1bda0a155189696ab20d3d54e5259"
+    },
+    "bot/src/v2/relationship-import.js": {
+      "rawSha256": "08c4b40c91fdd32c21d07e8d02bb96acde05de697b05cdb35b333365c244ae7c",
+      "lfSha256": "08c4b40c91fdd32c21d07e8d02bb96acde05de697b05cdb35b333365c244ae7c"
+    },
+    "bot/src/v2/rules/action-roll-settlement.js": {
+      "rawSha256": "911d43be16ab7cf66fe62b21896643cab3d584e73f5699d0b8c7cd3344a62805",
+      "lfSha256": "bdc71013204aaa0d684bf5bf7a61297306ad37621ecccd64298464e14bd2185c"
+    },
+    "bot/src/v2/rules/action-schema.js": {
+      "rawSha256": "e3e69d0ce91a503b686e143da58e4c64945fb813db7e0c79c3a45c540b2a07c4",
+      "lfSha256": "e3e69d0ce91a503b686e143da58e4c64945fb813db7e0c79c3a45c540b2a07c4"
+    },
+    "bot/src/v2/rules/action-store.js": {
+      "rawSha256": "c2d7d2af87e5d7b58e7448673a0d97d45b4cc8786167f43c5191e74e90815485",
+      "lfSha256": "340c4e0642797f0df9d6764eca8f38eb5e5573f30b81133bea82157ac734b82e"
+    },
+    "bot/src/v2/rules/adversary-catalog.js": {
+      "rawSha256": "4dae36427f2ace8dd70f96b5f73abe02e9fa0ecf73d19e6c6282e5bff2365b8d",
+      "lfSha256": "4dae36427f2ace8dd70f96b5f73abe02e9fa0ecf73d19e6c6282e5bff2365b8d"
+    },
+    "bot/src/v2/rules/blaze-costs.js": {
+      "rawSha256": "64fa0b63ba0bfd67591d236f5ccdac0373afd5109c2508971deb18c8f6beb42f",
+      "lfSha256": "64fa0b63ba0bfd67591d236f5ccdac0373afd5109c2508971deb18c8f6beb42f"
+    },
+    "bot/src/v2/rules/blaze-of-glory.js": {
+      "rawSha256": "e9c65201ef332958d9d68b576298dbd8c207870244048d12f30d2a6a157f61d0",
+      "lfSha256": "bcc9f4080b772abfda078468c4be43408931171924b2b9c5ad1f1a386b6c32d7"
+    },
+    "bot/src/v2/rules/committed-gm-decision.js": {
+      "rawSha256": "d484fcc81f245bffaa46da1f54feca47a7f208a7b4271bfe501b0296bd65046e",
+      "lfSha256": "d484fcc81f245bffaa46da1f54feca47a7f208a7b4271bfe501b0296bd65046e"
+    },
+    "bot/src/v2/rules/condition-clear-history.js": {
+      "rawSha256": "74e9e72ea24e2aba1928a627a1aabd1a5b82ce64b10f538b6336f09fbf4fe0c1",
+      "lfSha256": "f7a283e2eb09ff73f85d92b4047489bf00ee7271977b59d15ec32fc6b679a496"
+    },
+    "bot/src/v2/rules/condition-expiry-history.js": {
+      "rawSha256": "ae200054c3971b83acba24510531bd153d26e90061d79a22a5c4533358e55ecf",
+      "lfSha256": "ae200054c3971b83acba24510531bd153d26e90061d79a22a5c4533358e55ecf"
+    },
+    "bot/src/v2/rules/condition-history.js": {
+      "rawSha256": "8f6e34011958d7e1184c1424e5e72c0094f41721b6d95900da2df0d93052c700",
+      "lfSha256": "67a91a0b825d087bfbf8618eda18edcd2f38769aa940ed4734a9e9b30af7fab9"
+    },
+    "bot/src/v2/rules/death-decision-ingress.js": {
+      "rawSha256": "1b2a7cb1a4ff57593ff3bcf295d0a50a4203e410494d933301e91f6c02cf4b33",
+      "lfSha256": "1b2a7cb1a4ff57593ff3bcf295d0a50a4203e410494d933301e91f6c02cf4b33"
+    },
+    "bot/src/v2/rules/dice.js": {
+      "rawSha256": "6534195eb0441d0c9982616a5d79e71f5067ddc863883a4cabda17072b6c865c",
+      "lfSha256": "c53e286c1db2196057ad356fb3d526f76568af51d7e0818456a457b01f39483c"
+    },
+    "bot/src/v2/rules/domain-card-catalog.js": {
+      "rawSha256": "8401262d3392c6beba4028af549cfa22d0228bcc405f7eb625d1ad8c3c5f55ce",
+      "lfSha256": "36d8be19633ca895181ea359aa83650fe4da0aca5c6814fda5a395bab975389c"
+    },
+    "bot/src/v2/rules/domain-feature-rules.js": {
+      "rawSha256": "70b90903dddd8fad84dd1e0e6080ba69e7e04b71071ed4b2ec0335f156090eab",
+      "lfSha256": "46112e8863603c6ed866dc274f088b6a8274202f4f80cfffeea759120ba9f108"
+    },
+    "bot/src/v2/rules/encounter-state.js": {
+      "rawSha256": "13758d83920bba778819bfe111bb60f2acb95e84299784fab03f1d1d4bba326c",
+      "lfSha256": "d050e5c7e89229c3d48e465d6ff8d39d3ba0a0901c68bc4023250787805e2a97"
+    },
+    "bot/src/v2/rules/fear-opportunity-reader.js": {
+      "rawSha256": "30f339ec85aa165c17ca202975b4a5660c9646104b32fa19cc95b0ec8002e4a9",
+      "lfSha256": "30f339ec85aa165c17ca202975b4a5660c9646104b32fa19cc95b0ec8002e4a9"
+    },
+    "bot/src/v2/rules/fear-reservations.js": {
+      "rawSha256": "b2b2db93ae50ab13f9d9dae9b4dcc4a2c7bccdaaf9e2c367a0c4c90c3bbb7c14",
+      "lfSha256": "8bff1bc9e234099c22a6a8d3a53156c8346c6ba1232822dfedbcaf1543d72181"
+    },
+    "bot/src/v2/rules/feature-conditions.js": {
+      "rawSha256": "1d1b3b73ee8c954a2ed96446bccea13ce7ef1289d1ad3f3a9dc65143f89d3e8a",
+      "lfSha256": "384b7e8490b89964c895c2fd657187aa721933e6c382d190df4ab4442de72141"
+    },
+    "bot/src/v2/rules/feature-cost-plan.js": {
+      "rawSha256": "795c9276ad760dfa7c6ce41f68afd760290bb203c3d8583b2a9cfefd43856dde",
+      "lfSha256": "8bc69e3942cb37f0cd8c0d9880e7b88a9806e95d9bb711d5546bf7f8eb9e4e38"
+    },
+    "bot/src/v2/rules/feature-preparation.js": {
+      "rawSha256": "9319a069b3215ca10f8c6217da6861172781c1352725b04402fa9ac679ec844a",
+      "lfSha256": "e2b1213d89fc31987a87a0b7ce17dda921269a88ec4fbf00f6f56f92d98965c8"
+    },
+    "bot/src/v2/rules/feature-roll-source.js": {
+      "rawSha256": "57e74bc26fc6c35258327f035e2c1589cd7577021f3a0f5a8c58e48e8b665f4c",
+      "lfSha256": "cfc83642bd54b33e144c24c2991fca88436cb9810d2d40ee78dcc1dba29fc62c"
+    },
+    "bot/src/v2/rules/feature-usage.js": {
+      "rawSha256": "f835f7aa0d4e49214598f094098815020f8262412bd16f8e0aaf4b81ecd5f8ea",
+      "lfSha256": "1740f535febb0a1888d600e9d2c6758951e0afc5c174cd719b3045fa3ab7334c"
+    },
+    "bot/src/v2/rules/group-feature-history.js": {
+      "rawSha256": "f4a31a207253e4892fe4045adb2599e38a2cff28a9d2e672b99feb77c75b30c7",
+      "lfSha256": "87748dfb28dae839426b1f113c9a9066f1e3d4b8ba5a6ab63f39e99392b36a6c"
+    },
+    "bot/src/v2/rules/group-feature-outcomes.js": {
+      "rawSha256": "a6463168431ae9e5fcd39c432184d6417150e1d74f938064aac29a010f5afa5d",
+      "lfSha256": "e81957287ee1978dd9761e36a21ec65c42687c03770b2798a0c7f16863d029bb"
+    },
+    "bot/src/v2/rules/group-feature-rules.js": {
+      "rawSha256": "1b92fe5acec7264cd838aa85c4b24b612b474b6591f5f79acbc4fd0146989cdc",
+      "lfSha256": "a43ec14d99aa95aac9b2f86a505f37f7edc4b0def6c9224ccb37584d4e6c2706"
+    },
+    "bot/src/v2/rules/hope-consent-ingress.js": {
+      "rawSha256": "0808188c24a4fe54e1e614101c351b113ace07466a4fcdc1c0df0b6e22e221f8",
+      "lfSha256": "ab9c211b8fa15e989d506db8896f8542523077f0561f5dbe5994e2520d12bb38"
+    },
+    "bot/src/v2/rules/hope-cost-authority.js": {
+      "rawSha256": "35a0cda44c6e6a0f37e0f4334fe52913ef4d024a596f2adbf111a2ab732e3640",
+      "lfSha256": "8025c2b0873aacb0549a73f56c0d4b64cf446545c57937e9d49ad7f6c9c126d6"
+    },
+    "bot/src/v2/rules/incoming-damage-authority.js": {
+      "rawSha256": "fdd9d790430a5dae0dcbe13867978b8580c95bf018370311168ae5803cfd5ad7",
+      "lfSha256": "fdd9d790430a5dae0dcbe13867978b8580c95bf018370311168ae5803cfd5ad7"
+    },
+    "bot/src/v2/rules/incoming-damage.js": {
+      "rawSha256": "2a6de00380953b768fc36b257167208c0b86c1a11b077053212045be1ffc0623",
+      "lfSha256": "2a6de00380953b768fc36b257167208c0b86c1a11b077053212045be1ffc0623"
+    },
+    "bot/src/v2/rules/intrinsic-defense-difficulty.js": {
+      "rawSha256": "db2f47f2a8f709df41b9732366509433aa480addd23c703fbee0bf8fb191b62c",
+      "lfSha256": "7490e8765bbec1195a66b49c45c81b730a7fe535e9eccd96039236196fc9dddc"
+    },
+    "bot/src/v2/rules/native-modifier-plan.js": {
+      "rawSha256": "1b88a72679bd9d037c2e72e95dda3355101c252a370d368a00fcbbe9a2d66a69",
+      "lfSha256": "5301ded61e25e9d1bd0f2859217dc418ec2d938af65a461cfafb1c9b1488f733"
+    },
+    "bot/src/v2/rules/native-resource-plan.js": {
+      "rawSha256": "031649fdd290bb64b6c1f54b4d4d4e29ef553ae3226005e8ce3c605ce52dfd53",
+      "lfSha256": "bcdd8c5baa6d13e01a181131ec178dda6dfa6fcdd8ea6f02c792b2c2c5e59b34"
+    },
+    "bot/src/v2/rules/npc-condition-clear-history.js": {
+      "rawSha256": "ff1765c620a164a5481abbd0089fc3f866cca296dce4b9e26b17a5d1b88b9bb7",
+      "lfSha256": "971c721fd839fb2b28f8749f4657fb027031725680fd430f862d1ca9019d2710"
+    },
+    "bot/src/v2/rules/npc-reaction-proof.js": {
+      "rawSha256": "8b7a0e3c07920e7fb7c1128b2ef3a3ed2e0274f6bd986d1306332c879cd85c8c",
+      "lfSha256": "7ac5fe016b9bf27d75474ebe3641d4e077fb9eba248ce82a6b35f885367a36b2"
+    },
+    "bot/src/v2/rules/ordinary-roll-preparation.js": {
+      "rawSha256": "b2b65b711fd354d42eed4592a519d2854bf64d511f41ed5ecc1e6e877e68a5d8",
+      "lfSha256": "2253cf500e1f491113a0ffdf9de3c01521c57c44321edf000820cbc825bf9d65"
+    },
+    "bot/src/v2/rules/owner-receipt-source.js": {
+      "rawSha256": "340c4fcb525b453a32350d030180c90b5d8aed7f5a6d5505228165406dd9cfe1",
+      "lfSha256": "340c4fcb525b453a32350d030180c90b5d8aed7f5a6d5505228165406dd9cfe1"
+    },
+    "bot/src/v2/rules/owner-roll-evidence.js": {
+      "rawSha256": "65857218ebb2537e27034afc2b8a5232b2bba44a1aad346f61729e99b613f7b1",
+      "lfSha256": "93485430cd27767d85e2b9ff19b47cd6467717ecb422a52b74c405c367b12833"
+    },
+    "bot/src/v2/rules/pc-bootstrap.js": {
+      "rawSha256": "538b4cfbb4d4ab900dc13c74b10b82864312b5fcffc47b0d5d08b3a542ea2a9f",
+      "lfSha256": "538b4cfbb4d4ab900dc13c74b10b82864312b5fcffc47b0d5d08b3a542ea2a9f"
+    },
+    "bot/src/v2/rules/pc-death-eligibility.js": {
+      "rawSha256": "a1ac2ad0d248bb37e13c06ba9669c9268900c3fbe8b999022f5ab58eaa3d8dd8",
+      "lfSha256": "a1ac2ad0d248bb37e13c06ba9669c9268900c3fbe8b999022f5ab58eaa3d8dd8"
+    },
+    "bot/src/v2/rules/pc-death-outcomes.js": {
+      "rawSha256": "1a991c30a26572c759049b9d18510632eb379d306477cdb0430aba4d80ee486c",
+      "lfSha256": "bd4098c32c7280995aff3be3bd7d4268243ed9bd4a6653815186c4fd4a8814a5"
+    },
+    "bot/src/v2/rules/pc-life-state.js": {
+      "rawSha256": "412a4eb85b4fe7898477b0b133d8ef40857c3dbaa2759f1b6052e3c9b14975e5",
+      "lfSha256": "a3e69343963e7bc17c078bf4c194fd257b89a8170d238f2e7cabee9a1c260a8e"
+    },
+    "bot/src/v2/rules/pc-resources.js": {
+      "rawSha256": "5cc0f5300d87726d51cf00bf36a2da33d0aa855b90799a6c0c3c1a65f3df408c",
+      "lfSha256": "5bf621445e72bf09233dba47e5d8bbeb0fa498b234d20487cdd482403e57a7da"
+    },
+    "bot/src/v2/rules/pre-roll-fear-coordinator.js": {
+      "rawSha256": "fddc8405986742f269a99cf29c5a6e55ca14d36d52e52ba205558b7972648ead",
+      "lfSha256": "c20dcd2d244b2d12a98053071629fb75c8c61c43661769faa817f5e146a8be16"
+    },
+    "bot/src/v2/rules/pre-roll-fear.js": {
+      "rawSha256": "a6849006b3a3eaca1c9460f6e77488352517c5d8d4aa7c101c648ef655bb8a98",
+      "lfSha256": "a6849006b3a3eaca1c9460f6e77488352517c5d8d4aa7c101c648ef655bb8a98"
+    },
+    "bot/src/v2/rules/r3-family-contracts.js": {
+      "rawSha256": "caa0fc16c547eb6a66a3e0644f3953616370beb94e2e0b14ff34fa4164b6746e",
+      "lfSha256": "47f7b6fba6bde5bd622de44233d4605b9dafaf5e958480759d06b180b1391e59"
+    },
+    "bot/src/v2/rules/roll-action-lifecycle.js": {
+      "rawSha256": "c932f942d3453defe5d4b34edc9ac68ded8c57dc749e5abc248c4999ef9f7335",
+      "lfSha256": "5937d437c8c8e94f2b8871c1f1c1e6fd0cf361cb7f66decfab84c5d79b5a4406"
+    },
+    "bot/src/v2/rules/roll-adjudications.js": {
+      "rawSha256": "f3ec49ef09d8041492652ed24f60b67681e4a462401d3b1dadeb73cd6ce483df",
+      "lfSha256": "5b5a76a55f7b9078e73af04d9f9fbccac1edb9932e9de990e5379ffe1e3a7ad6"
+    },
+    "bot/src/v2/rules/roll-store.js": {
+      "rawSha256": "667e8c1ed17919c496172fa8577d4e59e62acc2c34d61bf11c635de2a98a8d2d",
+      "lfSha256": "9ea22adf16809ae5d0025a16b4a7199fe44745bbcd2c0b20ed8d45dbe05efa62"
+    },
+    "bot/src/v2/rules/roll-terms.js": {
+      "rawSha256": "2ba7b4791fe1f07c5e7c39463aaea5c8780895e17619face6d22831c6698e0a8",
+      "lfSha256": "8b897bc523b9239cbf35b35b995e4555932616aea019c4348c75e92d11103e56"
+    },
+    "bot/src/v2/rules/rules-store-adoption.js": {
+      "rawSha256": "17ddc099455726a00ec4c8d53fed3b6584aadc240eac5528fe8f8ec1d4094210",
+      "lfSha256": "17ddc099455726a00ec4c8d53fed3b6584aadc240eac5528fe8f8ec1d4094210"
+    },
+    "bot/src/v2/rules/spellcast-condition-modifiers.js": {
+      "rawSha256": "fa8ffdef808f206369bb644e2778c32d6889721dc7469aad57dbb2bcff851c8a",
+      "lfSha256": "9505fea669ad40911ade2f6836bb9e3e8e0bed9905d5d77861c41cada64566d0"
+    },
+    "bot/src/v2/rules/targeting-state.js": {
+      "rawSha256": "c0b040a80f9f03a00350cf87cb0638eee9b7ab8f3fe315a130d56678dfe3c0f3",
+      "lfSha256": "bbe798ee44d6a9687127a0ffa0e3634a4aadecc843bf64e852f15e1d8e8b51b6"
+    },
+    "bot/src/v2/runtime-directory.js": {
+      "rawSha256": "7ed012f70bbe0e913ddd2e3087f2528b8a616fc6e1bd17b056bf38b1b85c7405",
+      "lfSha256": "3c30b2a677eaf09a47e44bb496c9347c5b78aaeff7eba1f67359f2d61844f25f"
+    },
+    "bot/src/v2/runtime-snapshots.js": {
+      "rawSha256": "a48d1d057643ce449b9862c042d62071f147804aa9dd067e6b652893916dc169",
+      "lfSha256": "a48d1d057643ce449b9862c042d62071f147804aa9dd067e6b652893916dc169"
+    },
+    "bot/src/v2/scene-opening-director.js": {
+      "rawSha256": "038e2cafd6f6730665ec05418e6d3a8ced8123dcc5e7b252403a1553d221eed9",
+      "lfSha256": "8ac656941a0d7d21abb50fa326ce368f605c40684a43a501bfc549b89485238b"
+    },
+    "bot/src/v2/scene-prose-review.js": {
+      "rawSha256": "66d5844d626ec0195e89d9172d377f4b2304f27848563b3eb142c3aaae7f4251",
+      "lfSha256": "56763f69831cbea9709e751d4eda5408094f90644d5f7e310708081e6edbecf0"
+    },
+    "bot/src/v2/scene-store.js": {
+      "rawSha256": "18f8865693ae1e543525c298f29ae86bd0137d13fda67e4260977421efad37a5",
+      "lfSha256": "7894a11c57980460b40d7c4de2951d577469bfc4f5777d0b1747a44d1f974999"
+    },
+    "bot/src/v2/session-occasions.js": {
+      "rawSha256": "4c2f49cfccae9a1e7d8b6ec2a2267e6f326f27cf891b28c6fa75c08ed4069d12",
+      "lfSha256": "4c2f49cfccae9a1e7d8b6ec2a2267e6f326f27cf891b28c6fa75c08ed4069d12"
+    },
+    "bot/src/v2/source-authority.js": {
+      "rawSha256": "682632cd204df2d47ff99611bb8b17ce07fb34e671ae659054b1d0ba8fb18596",
+      "lfSha256": "054d97edcb72add2e27609406310ef7d7dfa2f926e5d5f63d09d57af39ad8844"
+    },
+    "bot/src/v2/source-registry.js": {
+      "rawSha256": "752b87b9125c17a81d798803d6b31962fa4a7d0497acb4e79e4e1b4da94dc6c7",
+      "lfSha256": "752b87b9125c17a81d798803d6b31962fa4a7d0497acb4e79e4e1b4da94dc6c7"
+    },
+    "bot/src/v2/statement-lineage.js": {
+      "rawSha256": "b3b81237806efff7a21c60332b82452c7c8dfea3983ff952446970c7cee34e95",
+      "lfSha256": "c80221d1d6b1aa4e3c19994348f5433c8ced281b1ef13477a5650bbd8a317b71"
+    },
+    "bot/src/v2/statement-origin-refresh.js": {
+      "rawSha256": "6a513ce489d1e8e0c671a31f2c4eeb151cea05c7ca2ca8468552bca1da6f9e98",
+      "lfSha256": "b8e52475590f9e2634ff7b1b0287a4e1dcf52876452dd846b9ea5680c62573e0"
+    },
+    "bot/src/v2/tool-contracts.js": {
+      "rawSha256": "3b6ad4ce58fa0fba9ad8e955d5072ca336b284d5e28189aaa8a9cfaf48c1186e",
+      "lfSha256": "e6321b3b9085e6457b79432ac99723ae381c976eef06c0f6b19df57ce5e55927"
+    },
+    "bot/src/v2/turn-store.js": {
+      "rawSha256": "3d9abecdab185ffcfd2ed1691e77783dbf131235f5e76b840b5225b22b37d7bb",
+      "lfSha256": "b7da54ffa0c55eb3febf4aa7016d9cf1b3e2224ecd779f3cdcf8527552531282"
+    },
+    "bot/src/v2/world-authoring.js": {
+      "rawSha256": "5e2ce3576addfbb24415811dc10fa1615ec2187434b82333b150cbe8e5f357f2",
+      "lfSha256": "9dba01e69208431cd7fd243bb421f356e2ad95f4f28f5920d705840a285bcceb"
+    },
+    "bot/src/v2/world-knowledge.js": {
+      "rawSha256": "e1d7819e55f1f0f8b617640c9a6c18252584d3c28c6631fde6cc89a796898f38",
+      "lfSha256": "5c6de3bc27c3aadda83e80cbe8dce0dc345574ad98eccacce43f7b366bfc2f50"
+    },
+    "bot/tests/veilkeeper2/helpers/character-export-fixture.mjs": {
+      "rawSha256": "840c4ab26169490bd670412ea5172e3ea5f66d7e921ae064842b3935f959337b",
+      "lfSha256": "840c4ab26169490bd670412ea5172e3ea5f66d7e921ae064842b3935f959337b"
+    },
+    "bot/tests/veilkeeper2/helpers/condition-history-fixture.mjs": {
+      "rawSha256": "d5ac536c232eab38665fac84ff34e165bef6fdfb5e7972c7c539b205ff48e966",
+      "lfSha256": "d5ac536c232eab38665fac84ff34e165bef6fdfb5e7972c7c539b205ff48e966"
+    },
+    "bot/tests/veilkeeper2/helpers/gm-character-export-fixture.mjs": {
+      "rawSha256": "bde07043952bc68177cf091224399dad46228934b5319eefc9c31e3e874700f7",
+      "lfSha256": "bde07043952bc68177cf091224399dad46228934b5319eefc9c31e3e874700f7"
+    },
+    "bot/tests/veilkeeper2/helpers/group-feature-history-fixture.mjs": {
+      "rawSha256": "5f17d425abdc484a8335ee8919fd8e2ee3614b38f1fc3be44b2d75ca2ab2afa1",
+      "lfSha256": "14dd587b5b70fd0bf61f2683204012b8465b8d046ce641e1a49c0e2710e1a005"
+    },
+    "bot/tests/veilkeeper2/helpers/native-condition-fixture.mjs": {
+      "rawSha256": "5f9b42a36960d104466a908e733d481097582598da0da1bccd46e204c0ce1809",
+      "lfSha256": "23b54ad605b4da54b7c177f4f4ba2682ca2e7f3bab6c30389be1a4265f6b67cb"
+    },
+    "bot/tests/veilkeeper2/helpers/native-cost-root-fixture.mjs": {
+      "rawSha256": "8ae6337ca35f8ee7891ae9b93adaf0cdecc04b4b783f4718ebd3a97137c0bed2",
+      "lfSha256": "c3846612b0ce58e7c7dae7789c797892a036cd568e11c2917ce67279604ddc78"
+    },
+    "bot/tests/veilkeeper2/helpers/native-feature-use-fixture.mjs": {
+      "rawSha256": "98ee1b428355a6af3e95f18e0ea821e67c86a37b7d35053a1d032388b616a912",
+      "lfSha256": "965e7a0f5ea3259f38941700fd2255cbf1f7ed4dfc4b4b8005205f1b61800ca1"
+    },
+    "bot/tests/veilkeeper2/helpers/native-roll-notice-fixture.mjs": {
+      "rawSha256": "a961ec00bac83e7f1850f2d7a97cd233dc098f19847d7310551a22311f61514f",
+      "lfSha256": "21e1b8150a8038fb9403e84347942d5bedff8909f6687ef27b8fe9e3234a4ed0"
+    },
+    "bot/tests/veilkeeper2/helpers/native-spellcast-fixture.mjs": {
+      "rawSha256": "ca3e65cf2579aa017dbca9ccec36bbe44c6154b492663cabb616e66586fee900",
+      "lfSha256": "51b63db131a616cd6c43750064a03a712fe29f93495fa0e9b680aba56514bb9f"
+    },
+    "bot/tests/veilkeeper2/r1-ollama-provider.test.mjs": {
+      "rawSha256": "f70f65d1cbc14d29ee3be6aa0c8ca48addc5e502de12dca021c1d4acfdb01aa5",
+      "lfSha256": "f70f65d1cbc14d29ee3be6aa0c8ca48addc5e502de12dca021c1d4acfdb01aa5"
+    },
+    "bot/tests/veilkeeper2/r2-canon-administration.test.mjs": {
+      "rawSha256": "22b3df6cbdeec8d78d7cf692dc1750aebd1106f3f23768b63fabd5cda97ee055",
+      "lfSha256": "8de0ec5608ccc8eed7881447e932b57dbba1db4c4b8d914232d0a4815accaeb1"
+    },
+    "bot/tests/veilkeeper2/r2-durable-recall.test.mjs": {
+      "rawSha256": "60cd6abf9f5931ae18dcd36ee0b31542d4b14c08bba0ede2ed38cdb50aa01331",
+      "lfSha256": "7a46c9aaaf54b7e6dd09c36b0c6c1cffe0fd5623e3f8830bceacb25dd62b5e94"
+    },
+    "bot/tests/veilkeeper2/r2-npc-memory-curation.test.mjs": {
+      "rawSha256": "7b6aabf5a1541da869de041b141d0ab38ced3ed02b62ce6d063ef734c0a4674f",
+      "lfSha256": "364311b2a2454f8d9015c23e758b7db3e100cb3925a116fa26838d356bd96da6"
+    },
+    "bot/tests/veilkeeper2/r2-npc-speech-lineage.test.mjs": {
+      "rawSha256": "3bc6b69f76ebe37eb41b3b986d2864e6fe18d9a4f5ae1b4661333891882eaad6",
+      "lfSha256": "4c8ead794f393c611ddec2944e34a9135e3de02e95fc8dfc06df67f1f483e5d1"
+    },
+    "bot/tests/veilkeeper2/r2-phase-acceptance.test.mjs": {
+      "rawSha256": "e9ba97ae7e0d74ce9b88c98b2fcfb33ceab1b4db138c1040d7e9622786663350",
+      "lfSha256": "3b215e6f0155dbd5e9a73deef130d385439fc06c641bbd17a5c76f4ed5443801"
+    },
+    "bot/tests/veilkeeper2/r2-private-actor-view.test.mjs": {
+      "rawSha256": "e52902a5a2f12840c500417e213590753c7d02670f5046e8968a9496efad0903",
+      "lfSha256": "8791b2a1243258059380c8f722187039960a5056e3b7cec6969473f15fc8158a"
+    },
+    "bot/tests/veilkeeper2/r2-private-canon-request.test.mjs": {
+      "rawSha256": "b46fdc82d22a9805f9399a88cfaeb3226f87c9fd1afd19bff803b5da53472ec6",
+      "lfSha256": "6fff2f99661c7dc8d50f2424b791dceb2382410eb1b83f73d8a73c36c0187f53"
+    },
+    "bot/tests/veilkeeper2/r2-publication-memory.test.mjs": {
+      "rawSha256": "e40b04172adc8ff0727ae2ec63f0015d6150e7b7abee80835897d7a6fd47bf90",
+      "lfSha256": "2d4f26142e5586fe12c60b67756b19343b9e7a8e7dfbdf44ea847d5d9da4062f"
+    },
+    "bot/tests/veilkeeper2/r2-recall-long-history.test.mjs": {
+      "rawSha256": "b1d1b8fc4d071ba4c68c54c428f3ab10f0fda2ed949baab0aed70464d45b94ad",
+      "lfSha256": "c270513d8a455a896034ce7bdad9e3619aa10b207d38c68d3915a669a8119a79"
+    },
+    "bot/tests/veilkeeper2/r2-receipt-recall.test.mjs": {
+      "rawSha256": "8f6e2c708c6189ae24ba0ac9948aef1be3091f0f24b8474c3a3fd390d10e12b8",
+      "lfSha256": "d322913c2f6c0a60fe14b104cb24f808232fad7d7676f1ab93c010e6d45aced3"
+    },
+    "bot/tests/veilkeeper2/r2-snapshot-acceptance.test.mjs": {
+      "rawSha256": "2bb4b0a07a0a7ab84a7753830908a6361c73a534b0884064b19c1087d9495b22",
+      "lfSha256": "221f21ca55654c454cabbeae81f7d71e2c8c8ef452fda2e2b4f3bd84789ce556"
+    },
+    "bot/tests/veilkeeper2/r2-statement-authorship.test.mjs": {
+      "rawSha256": "ad5d1323da0ffb45cc6ea9020a0e4bbf50f0eefe559215eed8b27e6dd5bdfa8a",
+      "lfSha256": "cd3badd5e32bc7d103341294c63b8ac882cda54a91a380dbf59dc14359ac8a5c"
+    },
+    "bot/tests/veilkeeper2/r2-statement-capture.test.mjs": {
+      "rawSha256": "5ebaf1688762c67c44ff0164ab46e0709cdd3312069db9cc45f3a4502b480a21",
+      "lfSha256": "0f977c2b194f6e4441c3333293fae88bb854e05b1f8e5fcb3521e0f6c3c956b1"
+    },
+    "bot/tests/veilkeeper2/r2-statement-lineage.test.mjs": {
+      "rawSha256": "53d9f0996f3f292c0c79635783d2b215c46dc7c9bb89fd7ff01553b1a752dcf9",
+      "lfSha256": "53d9f0996f3f292c0c79635783d2b215c46dc7c9bb89fd7ff01553b1a752dcf9"
+    },
+    "bot/tests/veilkeeper2/r3-action-durability.test.mjs": {
+      "rawSha256": "bc9f4a48cdfecc112759e894ba2484078f5a3351d294702fd9b58e4dec5e4799",
+      "lfSha256": "bc9f4a48cdfecc112759e894ba2484078f5a3351d294702fd9b58e4dec5e4799"
+    },
+    "bot/tests/veilkeeper2/r3-action-hope.test.mjs": {
+      "rawSha256": "d360bca2ac273e12c53940b446cb1dde58b8184d83a345765bee7fad95803601",
+      "lfSha256": "84606a004a0f9542a5f9448aca347d930020b5d7a234f7d03ffa7c2dab83a247"
+    },
+    "bot/tests/veilkeeper2/r3-action-roll-settlement.test.mjs": {
+      "rawSha256": "39ce468bfeb468b340238ee1d1b33afd4a1be19d5d199afc90bd392675afe395",
+      "lfSha256": "4c5542ec439421e8d46133d2ac85d47e160630c783ea2a419f36d3b47e3ac4cc"
+    },
+    "bot/tests/veilkeeper2/r3-action-store.test.mjs": {
+      "rawSha256": "54f7a886a4002e723c286253526b41c0ff302c99a31fb25c5e4157984b83e67b",
+      "lfSha256": "54f7a886a4002e723c286253526b41c0ff302c99a31fb25c5e4157984b83e67b"
+    },
+    "bot/tests/veilkeeper2/r3-atomic-hope-authority.test.mjs": {
+      "rawSha256": "06ee49dc1863a39ee77bc93e8744ce5909fdf3639e1bd6b7ff0b67b7397b9fe2",
+      "lfSha256": "06ee49dc1863a39ee77bc93e8744ce5909fdf3639e1bd6b7ff0b67b7397b9fe2"
+    },
+    "bot/tests/veilkeeper2/r3-component-outcome-chain.test.mjs": {
+      "rawSha256": "9bbf5a43a547b1339035ffc7fc8b1196a02dd22cd250df9e8e647840f1cc652f",
+      "lfSha256": "9bbf5a43a547b1339035ffc7fc8b1196a02dd22cd250df9e8e647840f1cc652f"
+    },
+    "bot/tests/veilkeeper2/r3-condition-ally-expiry.test.mjs": {
+      "rawSha256": "fc344554899f60f82def7a71ab4247c43c5f5d4185ab0c0a0d067487acf83f1c",
+      "lfSha256": "d72541976543ed5f815d120e1872f9020f47a4cb65187715615038cf8a58a3c8"
+    },
+    "bot/tests/veilkeeper2/r3-condition-expiry.test.mjs": {
+      "rawSha256": "84fe63e7df7eeac0cbbc770336724536178c8e0eb8c8927c1b7fbef71283e434",
+      "lfSha256": "84fe63e7df7eeac0cbbc770336724536178c8e0eb8c8927c1b7fbef71283e434"
+    },
+    "bot/tests/veilkeeper2/r3-condition-nonstacking.test.mjs": {
+      "rawSha256": "4998b0c8b5db678c174689bff4de6ae8418496f0574c7dffb484c265038d21d3",
+      "lfSha256": "4998b0c8b5db678c174689bff4de6ae8418496f0574c7dffb484c265038d21d3"
+    },
+    "bot/tests/veilkeeper2/r3-conversation-control.test.mjs": {
+      "rawSha256": "e5d7f12edb605ce07e75f61a6f3fe7d49a4d03874542f24714cad5970924c7f0",
+      "lfSha256": "9bc48f9e18a45341d8199d67557e081b69ee070e72d7d619434634e549ea9545"
+    },
+    "bot/tests/veilkeeper2/r3-death-outcome-store.test.mjs": {
+      "rawSha256": "b6f7fe738f879a99c43205a10064f92092bf4dbef1db6a9984980bbdd11ec52e",
+      "lfSha256": "ed1d26c96c90f188b4a9b4c260b38946151438ad8f44592f87cd4b4ea2adc031"
+    },
+    "bot/tests/veilkeeper2/r3-death-receipt-source.test.mjs": {
+      "rawSha256": "c360734051765137dbd8b3a0ae79f7be621ca506fa73ee9b5bc046e7d3d32765",
+      "lfSha256": "c360734051765137dbd8b3a0ae79f7be621ca506fa73ee9b5bc046e7d3d32765"
+    },
+    "bot/tests/veilkeeper2/r3-discord-death-decisions.test.mjs": {
+      "rawSha256": "9e4d17ae28da2fbbb195ac7c507195e19bc9b2e2ec3a2d32097585a44f105d19",
+      "lfSha256": "13cb9a406f8c6d92af1ac83fcb12030eeb66a6314bfa51ec36d5aa54ae81e11e"
+    },
+    "bot/tests/veilkeeper2/r3-discord-roll-notices.test.mjs": {
+      "rawSha256": "fac3ef042bac00178cb9ba2863219ebf396b6cee01c5fdc666abf7218fff1954",
+      "lfSha256": "e98b3910eefdd2c63a882ac4c46001e910c1874087a9f43146a4e203a5111280"
+    },
+    "bot/tests/veilkeeper2/r3-durable-cost-consent.test.mjs": {
+      "rawSha256": "82f13ccc54eaadddb859bd340ad766c4b57ea2faff583ed74261ec7181967d9a",
+      "lfSha256": "82f13ccc54eaadddb859bd340ad766c4b57ea2faff583ed74261ec7181967d9a"
+    },
+    "bot/tests/veilkeeper2/r3-encounter-initialization.test.mjs": {
+      "rawSha256": "8339cffe23c17d8c7da2faae5211caf8d161114ebcacd409de6ee71a7342953e",
+      "lfSha256": "4d71943292852184a0046db67222517ce1face3085184dd45a31ab54491fe6ec"
+    },
+    "bot/tests/veilkeeper2/r3-fear-coordinator.test.mjs": {
+      "rawSha256": "18eb7de08ab441b648fbbf556601ffca1c565363e8041637d4685976d8bf169e",
+      "lfSha256": "4673fc6ce82009d013eb1163b34074cfcb08b8c1d1b55ffc6b64a815b7a406d1"
+    },
+    "bot/tests/veilkeeper2/r3-feature-conditions.test.mjs": {
+      "rawSha256": "f140dd3e86cac7f7c8efb3607fce8bfa62f29a3440467051bebe429f854799e5",
+      "lfSha256": "6c430e44542dceccfe58a9274886f6eaf4a6fe7c99066859744686f986e24719"
+    },
+    "bot/tests/veilkeeper2/r3-feature-defense-entropy.test.mjs": {
+      "rawSha256": "03e990dfdac6c4505de26712dd072c5af53217383d893288afd48d0ded1d8abc",
+      "lfSha256": "03e990dfdac6c4505de26712dd072c5af53217383d893288afd48d0ded1d8abc"
+    },
+    "bot/tests/veilkeeper2/r3-feature-defense-outcomes.test.mjs": {
+      "rawSha256": "749f8bed8db9b0402b3120911729805499ec8cba94b6594bcb4f57b0d94ddf0f",
+      "lfSha256": "749f8bed8db9b0402b3120911729805499ec8cba94b6594bcb4f57b0d94ddf0f"
+    },
+    "bot/tests/veilkeeper2/r3-feature-intrinsic-defense.test.mjs": {
+      "rawSha256": "07ed82e336ba7e1682d25d3997fef24fbeda4101a3ae707763c95e21895fd7a8",
+      "lfSha256": "075c9f56e6a82085b9172ee82409bc2caf6868d35154160fb695fe7dc198dd92"
+    },
+    "bot/tests/veilkeeper2/r3-feature-preparation.test.mjs": {
+      "rawSha256": "4e48efb752ca60023aff02c203ee51fb0359df74893da9fe250108858099fe6a",
+      "lfSha256": "62d748b606f4173ecab0b72bf17a0feda8be3b7bbca38e9ce40d082f681b6612"
+    },
+    "bot/tests/veilkeeper2/r3-feature-target-binding.test.mjs": {
+      "rawSha256": "27158894d46705f16da10dc4acede14264c47270aaf44edf78bb3272eb9954eb",
+      "lfSha256": "20b0d3c8cfaba8e8e341256dbd58033793c4058a503db43cb4537638b99ae175"
+    },
+    "bot/tests/veilkeeper2/r3-feature-usage.test.mjs": {
+      "rawSha256": "075a293269582460044cb1d7362bf28f956cb339f153907bda000d8a3cbd55a9",
+      "lfSha256": "90124cac87b5ce09af04bca792efdd12faffffd2b4c03b796697cf5099c9a6f0"
+    },
+    "bot/tests/veilkeeper2/r3-gm-director-frame.test.mjs": {
+      "rawSha256": "dd89d3358a694dd5fd890452ac0d948a8f0cc99b71f1afd45b81ae957f77ac08",
+      "lfSha256": "207b526e14442538cfe0c8b4d6c2bb0b927356b50c602a5a4ad4476a18e3fbb9"
+    },
+    "bot/tests/veilkeeper2/r3-hope-authority.test.mjs": {
+      "rawSha256": "75a4ec2ce74ab43a4b4f02efabd92003fb71c8338969500f88faf9d1152b391d",
+      "lfSha256": "6bdfecac2291d479e47b9b0b108b8c0c8fb9fcf06003dddfa8189517211616e5"
+    },
+    "bot/tests/veilkeeper2/r3-hope-consent-ingress.test.mjs": {
+      "rawSha256": "22faf857a9b365fcda55829e1b0ebb4130f4ec6a941b5dff0688f2f770d91a5b",
+      "lfSha256": "22faf857a9b365fcda55829e1b0ebb4130f4ec6a941b5dff0688f2f770d91a5b"
+    },
+    "bot/tests/veilkeeper2/r3-incoming-damage-store.test.mjs": {
+      "rawSha256": "954fae7502c422fb73d55e542bcd0119d5bf9611f241cb3f7670ef85e049275b",
+      "lfSha256": "954fae7502c422fb73d55e542bcd0119d5bf9611f241cb3f7670ef85e049275b"
+    },
+    "bot/tests/veilkeeper2/r3-local-mesh-world.test.mjs": {
+      "rawSha256": "d19e5e743bc64bf293d4d01c4d466a432fde66c783356f42e41d221d7143a053",
+      "lfSha256": "d8a9a9f252a02a64fad29afeb70e8c34650991e6f1b719c2c143cb2862492eff"
+    },
+    "bot/tests/veilkeeper2/r3-narrative-relationships.test.mjs": {
+      "rawSha256": "8b1daee5e3462d24635109f8573a89b6043e36a05edc53533b5939481bb54461",
+      "lfSha256": "d4e8f84b49efdf6ee2d213ba12f92f6ca5ee6f13b23d4bc1adc5abdbc68740d7"
+    },
+    "bot/tests/veilkeeper2/r3-native-action-authority.test.mjs": {
+      "rawSha256": "ded29d235f42df7da057ca29ed4eb2973b90a74a2d16f56303472da7bced76b4",
+      "lfSha256": "f8dfb0c13c831b30cc0480666d877ddbd98db6235e42c1f8f64da46d84b26061"
+    },
+    "bot/tests/veilkeeper2/r3-native-consent-chain.test.mjs": {
+      "rawSha256": "ec1664fdda67732317b7d298717c1abcfab4ff5d23d39b3f1111b4284a2ff448",
+      "lfSha256": "ec1664fdda67732317b7d298717c1abcfab4ff5d23d39b3f1111b4284a2ff448"
+    },
+    "bot/tests/veilkeeper2/r3-native-cost-workflow.test.mjs": {
+      "rawSha256": "2cec1862a7c70ffcd403f81a3635bb940f7a2f1a76832b51c0722a24459614b9",
+      "lfSha256": "6d24c58fd63bb82b607a4202802d9d3c6c5d9383e6e90d810d9c539b470b19ef"
+    },
+    "bot/tests/veilkeeper2/r3-native-spellcast-conditions.test.mjs": {
+      "rawSha256": "f6915103525a177147a14952ef98f4babeefa1363518dd5900dee86340db4823",
+      "lfSha256": "caa3199ddd8b45750d9f3749d2fe55a035402255e8d3570dc5a4a8386df2c9ad"
+    },
+    "bot/tests/veilkeeper2/r3-owner-roll-choices.test.mjs": {
+      "rawSha256": "6ac51cfdc2ea58590d86652d0dc77fc7f21e5089e9e51331634ea287b012c1da",
+      "lfSha256": "6ac51cfdc2ea58590d86652d0dc77fc7f21e5089e9e51331634ea287b012c1da"
+    },
+    "bot/tests/veilkeeper2/r3-provisional-rulings.test.mjs": {
+      "rawSha256": "d6c75c5d34133d26da086d85fd43ed0239266173945b0fd165428d859e0bc0ab",
+      "lfSha256": "d6c75c5d34133d26da086d85fd43ed0239266173945b0fd165428d859e0bc0ab"
+    },
+    "bot/tests/veilkeeper2/r3-qualification-harness.test.mjs": {
+      "rawSha256": "285c082a0ad0753476074922d878360575876d183d25fe8514d1ba4717075aa7",
+      "lfSha256": "6b3b79a3f9cbb95a6c7a24e6468362af4a9e9e6a6ef4216c13be4377e686b08d"
+    },
+    "bot/tests/veilkeeper2/r3-roll-action.test.mjs": {
+      "rawSha256": "998f1f2140914c59b0a55467827b2e65d519030d0229d7b3c5b2555687adedd6",
+      "lfSha256": "998f1f2140914c59b0a55467827b2e65d519030d0229d7b3c5b2555687adedd6"
+    },
+    "bot/tests/veilkeeper2/r3-roll-identity-store.test.mjs": {
+      "rawSha256": "71c1c77e1db63f8b5effe59fdd420ea4783afad488a05d17d3e5dd78c492f0ac",
+      "lfSha256": "71c1c77e1db63f8b5effe59fdd420ea4783afad488a05d17d3e5dd78c492f0ac"
+    },
+    "bot/tests/veilkeeper2/r3-rules-store-adoption.test.mjs": {
+      "rawSha256": "8cc50eebe72b7e14c5d5eda27cd947ab8cfd901e73e113f865a9ce6f19282ca6",
+      "lfSha256": "836964090bff7a9193860b5a64654f54ac5817fdbf86d08981d6a3721ed9b4e0"
+    },
+    "bot/tests/veilkeeper2/r3-scaffold.test.mjs": {
+      "rawSha256": "44ec9a0cc29316ba18e9319246401a99ad840e8681fd749347bb108410179c1f",
+      "lfSha256": "fd054a3fa474745835749f7a55a21fb05352dcb9fa4467029fd5207f954ca5cb"
+    },
+    "bot/tests/veilkeeper2/r3-targeting-state.test.mjs": {
+      "rawSha256": "53ba4841f566bca4441c55f3306016070dc2c5e1b2360d6bd1930c4a8f5978f8",
+      "lfSha256": "2bfe0dc404e37f567eff9a75531aaf64dbf1cf8b108cd355366ea9e45873efee"
+    },
+    "bot/tests/veilkeeper2/r3-world-agency-conflict.test.mjs": {
+      "rawSha256": "e7297adf1cc71c956505f3dc34a185f9d293658d1baf9eb1dbcc111a358b33af",
+      "lfSha256": "9317758dad8f79ea4fdc767c850454ff38b3ff1ce8c7f39f631a24d6b2d14906"
+    },
+    "bot/tests/veilkeeper2/r3-world-authoring-root.test.mjs": {
+      "rawSha256": "19ec0a1bc47469b7a8174205140d45ad75a9bab36710f80529c8288b1a7ff9de",
+      "lfSha256": "be8b5d4b0040e520086274c4211d5e585933aaf7527acf77a694c55bd7ac47d0"
+    },
+    "bot/tests/veilkeeper2/r3-world-knowledge-audience.test.mjs": {
+      "rawSha256": "c0f57a73b77ac81b45f6660a08074f69600c1b95e63a9a17fb130c4de09e5377",
+      "lfSha256": "e811dd05957d008f955fb4a704fea81b84ab450f8aa1668339dc36ac4ddada14"
+    },
+    "bot/tests/veilkeeper2/r3-world-record-history.test.mjs": {
+      "rawSha256": "bc09a70ebbd188b2c046f64e80cee328e63c1217c2c195d315200009deb2d741",
+      "lfSha256": "97786b9d9f5565cb1761b2ea16d3d96af1c5ce472d4669bc9a2038b319068843"
+    },
+    "bot/tests/veilkeeper2/r4-autonomous-publication.test.mjs": {
+      "rawSha256": "d5831b80d307da4ca4b033473d38d0fa73016f2dcae42ac64dcc00bab000b8ed",
+      "lfSha256": "d5831b80d307da4ca4b033473d38d0fa73016f2dcae42ac64dcc00bab000b8ed"
+    },
+    "bot/tests/veilkeeper2/r4-scene-prose-review.test.mjs": {
+      "rawSha256": "8669206715c0d7cbac8ab41393c46d9f6b6c89dcdac272da9119d817907b922a",
+      "lfSha256": "a92789d46baddcf5aa5e894a542c3cdc300dcad029544d14bf1cf2aa2bd83ca1"
+    },
+    "bot/tests/veilkeeper2/r5-native-npc-planning.test.mjs": {
+      "rawSha256": "15fbde3575300528bf8514671920daa2fa84b9e8085d272123b66853d8c03364",
+      "lfSha256": "15fbde3575300528bf8514671920daa2fa84b9e8085d272123b66853d8c03364"
+    },
+    "bot/tests/veilkeeper2/r5-scene-opening-director.test.mjs": {
+      "rawSha256": "083f5cd711981489e17740bd319615b0370f6c8822671b7eb36de2fef0dd1612",
+      "lfSha256": "083f5cd711981489e17740bd319615b0370f6c8822671b7eb36de2fef0dd1612"
+    },
+    "bot/tests/veilkeeper2/r6-canonical-actor-readers.test.mjs": {
+      "rawSha256": "639b4cf552dfac1a31cad5d5ceefbb220e1e4fb7cdea156f2898fc51ea9262f2",
+      "lfSha256": "7f5e1820caa3057e760bc4bb677ce38c95e98d0edd37539831e4c8f5356086a2"
+    },
+    "bot/tests/veilkeeper2/r6-character-export-formats.test.mjs": {
+      "rawSha256": "463f76a58dfc98c54d0a09d2bffe471d2e8e0b3513864dc748c08404ee7d84d6",
+      "lfSha256": "463f76a58dfc98c54d0a09d2bffe471d2e8e0b3513864dc748c08404ee7d84d6"
+    },
+    "bot/tests/veilkeeper2/r6-character-exports.test.mjs": {
+      "rawSha256": "1b6c42d0ebfee22d215edc2cf58cb9d0f05f594d128467344e4c33eb0a83b2c7",
+      "lfSha256": "1b6c42d0ebfee22d215edc2cf58cb9d0f05f594d128467344e4c33eb0a83b2c7"
+    },
+    "bot/tests/veilkeeper2/r6-conversation-lifecycle.test.mjs": {
+      "rawSha256": "31ea0995555909b1794739679e13434ecd5369d1a89a567944f3826324dee6bb",
+      "lfSha256": "208d2871ffa4fe86d294ff54ea77bc553e9b2ed614c95160b75b2b7ef5b2cd8b"
+    },
+    "bot/tests/veilkeeper2/r6-discord-gm-authority.test.mjs": {
+      "rawSha256": "2947353b3b8e0a7d7c92ad44247af22a2507cd17a3b1512a9ca8712c7f7dbdce",
+      "lfSha256": "5b57080ce2431d71ad5e228a65d5ca8fd71216280ef3a8e627c491cce3e7f920"
+    },
+    "bot/tests/veilkeeper2/r6-gm-character-exports.test.mjs": {
+      "rawSha256": "33bca39365a7050816efd72f2135f4062e5410d9409f0ae3a0555312e5816b2f",
+      "lfSha256": "33bca39365a7050816efd72f2135f4062e5410d9409f0ae3a0555312e5816b2f"
+    },
+    "bot/tests/veilkeeper2/r6-gm-session-command.test.mjs": {
+      "rawSha256": "816dbf89cc8d04eab0f929582308b8775cac91fdc4d04c822fc0c73903d08694",
+      "lfSha256": "8f9cd17b13b0bd2271446585f60c95333cf2476eace87c583424ac0910801aba"
+    },
+    "bot/tests/veilkeeper2/r6-native-root.test.mjs": {
+      "rawSha256": "8ce1570d8a7519c898e6780e24c3e3c55f6eaad4ae6549e3e44b470f1a2f17b6",
+      "lfSha256": "564eb523e6d2cb18edc0e77aa481dac4608e78f24492ae1dfe77957e297496b2"
+    },
+    "bot/tests/veilkeeper2/r6-native-start.test.mjs": {
+      "rawSha256": "928ffd4804d71c2dc2ccc948c7458910408afe55d5284593c0c174e4e1c98c19",
+      "lfSha256": "3f1c236003f83d8a1938bf5cbd6d23faa1bc76883c8e6012cdf762b795fecff0"
+    },
+    "bot/tests/veilkeeper2/r6-private-import-runtime.test.mjs": {
+      "rawSha256": "a0b7e6c7af369ed7b6f0f7539a66559bc96d6419e5f73fea5fbb3e5261c18737",
+      "lfSha256": "a0b7e6c7af369ed7b6f0f7539a66559bc96d6419e5f73fea5fbb3e5261c18737"
+    },
+    "bot/tests/veilkeeper2/r6-reviewed-pc-bootstrap.test.mjs": {
+      "rawSha256": "6a78c544299a36f60deac3699f7d87f61e34347489887a3607e44a3a07d365fd",
+      "lfSha256": "6a78c544299a36f60deac3699f7d87f61e34347489887a3607e44a3a07d365fd"
+    },
+    "bot/tests/veilkeeper2/r6-session-attendance.test.mjs": {
+      "rawSha256": "c3c65e2e71ab6de43adc25491f8042a2a1cd243e0e5b2244d539ea0e231fa081",
+      "lfSha256": "5fd88229f4389b7a0365f039289d24ed31573f4ec0be7effe0aebfd2fddddfbd"
+    },
+    "bot/tests/veilkeeper2/r7-cost-reconciliation.test.mjs": {
+      "rawSha256": "827fa23aabf70d92d3934de579ed17163b8ebb7a4ada53031ee2c8fcb6aaff43",
+      "lfSha256": "e7cb871ac4cad82ea83f852721d09552b4222afb415e002e90c476b6e235ed62"
+    },
+    "bot/tests/veilkeeper2/r7-guild-runtime-lease.test.mjs": {
+      "rawSha256": "af09569d20dc1053a64d331bcdf9caeedd0808bd999e2fa8837865c75d94b096",
+      "lfSha256": "af09569d20dc1053a64d331bcdf9caeedd0808bd999e2fa8837865c75d94b096"
+    },
+    "bot/tests/veilkeeper2/r7-runtime-resume.test.mjs": {
+      "rawSha256": "f832ecbfe8837e2598c5890b04700d294305244a46fef475d8bcdfd07e6dbb45",
+      "lfSha256": "7510b995e778a79acac2dcdbc6e3785acbee6dc5b040e4430e26070c5098a973"
+    },
+    "bot/tests/veilkeeper2/r7-runtime-snapshots.test.mjs": {
+      "rawSha256": "6817aa3f2f686cab51d1e63f17596e318836ff5621362d3d0f985966f6271689",
+      "lfSha256": "6817aa3f2f686cab51d1e63f17596e318836ff5621362d3d0f985966f6271689"
+    },
+    "bot/tooling/veilkeeper2/adopt-rules-store.mjs": {
+      "rawSha256": "ad2aac3dc6c935da28697e37049e5ff3e1662e1f43ca4254d974b1d7f1451680",
+      "lfSha256": "ad2aac3dc6c935da28697e37049e5ff3e1662e1f43ca4254d974b1d7f1451680"
+    },
+    "content/CARDS/domain_cards.json": {
+      "rawSha256": "611d7fa95e037c3458522935fa1baee1b08c9bed0a9e0bfc0fde1be5030cd2d7",
+      "lfSha256": "b3525d2ebde6aa8de5615bcd4a7904c8127d8b7c2fe592f9335dde2552f2780f"
+    },
+    "content/GM_PRIVATE/ADVERSARIES/adversaries.json": {
+      "rawSha256": "846386ded200f84e487f69c1b82adf4387dcb41526cb60e8ee777e48727fca9c",
+      "lfSha256": "7aeaa8677402b633451986e498daab224eb348e99b988b495c27b97b64d076db"
+    }
+  },
+  "tests": {
+    "status": 0,
+    "files": 81,
+    "inputsUnchanged": true,
+    "summary": [
+      "ℹ tests 612",
+      "ℹ pass 612",
+      "ℹ fail 0",
+      "ℹ skipped 0",
+      "ℹ duration_ms 462359.1591"
+    ],
+    "failures": []
+  },
+  "frozenSelectionAndInputs": {
+    "changed": [
+      "bot/src/v2/rules/action-store.js",
+      "bot/src/v2/rules/action-schema.js",
+      "bot/src/v2/rules/rules-store-adoption.js",
+      "bot/tooling/veilkeeper2/adopt-rules-store.mjs"
+    ],
+    "selected": [
+      "bot/tests/veilkeeper2/r1-ollama-provider.test.mjs",
+      "bot/tests/veilkeeper2/r2-canon-administration.test.mjs",
+      "bot/tests/veilkeeper2/r2-durable-recall.test.mjs",
+      "bot/tests/veilkeeper2/r2-npc-memory-curation.test.mjs",
+      "bot/tests/veilkeeper2/r2-npc-speech-lineage.test.mjs",
+      "bot/tests/veilkeeper2/r2-phase-acceptance.test.mjs",
+      "bot/tests/veilkeeper2/r2-private-actor-view.test.mjs",
+      "bot/tests/veilkeeper2/r2-private-canon-request.test.mjs",
+      "bot/tests/veilkeeper2/r2-publication-memory.test.mjs",
+      "bot/tests/veilkeeper2/r2-recall-long-history.test.mjs",
+      "bot/tests/veilkeeper2/r2-receipt-recall.test.mjs",
+      "bot/tests/veilkeeper2/r2-snapshot-acceptance.test.mjs",
+      "bot/tests/veilkeeper2/r2-statement-authorship.test.mjs",
+      "bot/tests/veilkeeper2/r2-statement-capture.test.mjs",
+      "bot/tests/veilkeeper2/r2-statement-lineage.test.mjs",
+      "bot/tests/veilkeeper2/r3-action-durability.test.mjs",
+      "bot/tests/veilkeeper2/r3-action-hope.test.mjs",
+      "bot/tests/veilkeeper2/r3-action-roll-settlement.test.mjs",
+      "bot/tests/veilkeeper2/r3-action-store.test.mjs",
+      "bot/tests/veilkeeper2/r3-atomic-hope-authority.test.mjs",
+      "bot/tests/veilkeeper2/r3-component-outcome-chain.test.mjs",
+      "bot/tests/veilkeeper2/r3-condition-ally-expiry.test.mjs",
+      "bot/tests/veilkeeper2/r3-condition-expiry.test.mjs",
+      "bot/tests/veilkeeper2/r3-condition-nonstacking.test.mjs",
+      "bot/tests/veilkeeper2/r3-conversation-control.test.mjs",
+      "bot/tests/veilkeeper2/r3-death-outcome-store.test.mjs",
+      "bot/tests/veilkeeper2/r3-death-receipt-source.test.mjs",
+      "bot/tests/veilkeeper2/r3-discord-death-decisions.test.mjs",
+      "bot/tests/veilkeeper2/r3-discord-roll-notices.test.mjs",
+      "bot/tests/veilkeeper2/r3-durable-cost-consent.test.mjs",
+      "bot/tests/veilkeeper2/r3-encounter-initialization.test.mjs",
+      "bot/tests/veilkeeper2/r3-fear-coordinator.test.mjs",
+      "bot/tests/veilkeeper2/r3-feature-conditions.test.mjs",
+      "bot/tests/veilkeeper2/r3-feature-defense-entropy.test.mjs",
+      "bot/tests/veilkeeper2/r3-feature-defense-outcomes.test.mjs",
+      "bot/tests/veilkeeper2/r3-feature-intrinsic-defense.test.mjs",
+      "bot/tests/veilkeeper2/r3-feature-preparation.test.mjs",
+      "bot/tests/veilkeeper2/r3-feature-target-binding.test.mjs",
+      "bot/tests/veilkeeper2/r3-feature-usage.test.mjs",
+      "bot/tests/veilkeeper2/r3-gm-director-frame.test.mjs",
+      "bot/tests/veilkeeper2/r3-hope-authority.test.mjs",
+      "bot/tests/veilkeeper2/r3-hope-consent-ingress.test.mjs",
+      "bot/tests/veilkeeper2/r3-incoming-damage-store.test.mjs",
+      "bot/tests/veilkeeper2/r3-local-mesh-world.test.mjs",
+      "bot/tests/veilkeeper2/r3-narrative-relationships.test.mjs",
+      "bot/tests/veilkeeper2/r3-native-action-authority.test.mjs",
+      "bot/tests/veilkeeper2/r3-native-consent-chain.test.mjs",
+      "bot/tests/veilkeeper2/r3-native-cost-workflow.test.mjs",
+      "bot/tests/veilkeeper2/r3-native-spellcast-conditions.test.mjs",
+      "bot/tests/veilkeeper2/r3-owner-roll-choices.test.mjs",
+      "bot/tests/veilkeeper2/r3-provisional-rulings.test.mjs",
+      "bot/tests/veilkeeper2/r3-qualification-harness.test.mjs",
+      "bot/tests/veilkeeper2/r3-roll-action.test.mjs",
+      "bot/tests/veilkeeper2/r3-roll-identity-store.test.mjs",
+      "bot/tests/veilkeeper2/r3-rules-store-adoption.test.mjs",
+      "bot/tests/veilkeeper2/r3-scaffold.test.mjs",
+      "bot/tests/veilkeeper2/r3-targeting-state.test.mjs",
+      "bot/tests/veilkeeper2/r3-world-agency-conflict.test.mjs",
+      "bot/tests/veilkeeper2/r3-world-authoring-root.test.mjs",
+      "bot/tests/veilkeeper2/r3-world-knowledge-audience.test.mjs",
+      "bot/tests/veilkeeper2/r3-world-record-history.test.mjs",
+      "bot/tests/veilkeeper2/r4-autonomous-publication.test.mjs",
+      "bot/tests/veilkeeper2/r4-scene-prose-review.test.mjs",
+      "bot/tests/veilkeeper2/r5-native-npc-planning.test.mjs",
+      "bot/tests/veilkeeper2/r5-scene-opening-director.test.mjs",
+      "bot/tests/veilkeeper2/r6-canonical-actor-readers.test.mjs",
+      "bot/tests/veilkeeper2/r6-character-export-formats.test.mjs",
+      "bot/tests/veilkeeper2/r6-character-exports.test.mjs",
+      "bot/tests/veilkeeper2/r6-conversation-lifecycle.test.mjs",
+      "bot/tests/veilkeeper2/r6-discord-gm-authority.test.mjs",
+      "bot/tests/veilkeeper2/r6-gm-character-exports.test.mjs",
+      "bot/tests/veilkeeper2/r6-gm-session-command.test.mjs",
+      "bot/tests/veilkeeper2/r6-native-root.test.mjs",
+      "bot/tests/veilkeeper2/r6-native-start.test.mjs",
+      "bot/tests/veilkeeper2/r6-private-import-runtime.test.mjs",
+      "bot/tests/veilkeeper2/r6-reviewed-pc-bootstrap.test.mjs",
+      "bot/tests/veilkeeper2/r6-session-attendance.test.mjs",
+      "bot/tests/veilkeeper2/r7-cost-reconciliation.test.mjs",
+      "bot/tests/veilkeeper2/r7-guild-runtime-lease.test.mjs",
+      "bot/tests/veilkeeper2/r7-runtime-resume.test.mjs",
+      "bot/tests/veilkeeper2/r7-runtime-snapshots.test.mjs"
+    ],
+    "completedWithoutRerun": [],
+    "inputs": {
+      "bot/src/frameworks/ai-provider/chatgpt-client.js": "bbfb433e69cdccb733170ade70b0e44693e390b690f0a50b3784c442dbbc1eb8",
+      "bot/src/frameworks/ai-provider/generation-feedback.js": "19420dc146c357b2f6d92d31b43b1f070e645124e474aa056c62569432309ad0",
+      "bot/src/frameworks/ai-provider/model-transport.js": "68c6a8b40f9c9637b889fb87debdce1a110b3889999aefcc867ea33ad1ab8ce3",
+      "bot/src/frameworks/ai-provider/prompt-budget.js": "7ab1a102173dc817114eda23fd7ffd1f43ba04b41930f19138ac850067e02c3d",
+      "bot/src/frameworks/ai-provider/public.js": "ecfd1f103ee0702f22ea168b991d06722c0178c09635af22bd6dcb7017c8eb3b",
+      "bot/src/frameworks/daggerheart/feature-operation-plans.js": "c03a287bbe521786c1fbd6b2b44c7708b0bc0bdd81ff04a8a90329e7714f0912",
+      "bot/src/frameworks/daggerheart/native-feature-definitions.json": "4030173b10b0457316e425f5e4f4592ace830d7064dafd3a45006627ac9afee6",
+      "bot/src/frameworks/daggerheart/native-feature-operations.json": "3b7decec28e9a36fe70bf3beeeae33379ae34ec609023e572476dfd328a51a2c",
+      "bot/src/frameworks/daggerheart/native-house-errata.json": "914b713b9599e9bda423cf5619f48a37f483dafa48a0c445b6a424ef1809e8c2",
+      "bot/src/frameworks/discord/command-definitions.js": "7975c61ff057677f676bc41eaad8c004a1019537379f0e4c69ce26dba5640eed",
+      "bot/src/frameworks/discord/command-schema.js": "1549294b5e068787814bb5e61a810f998fcd36b0fe7897b2b06fcb753bbbe035",
+      "bot/src/kernel/zip-store.js": "95819bb91a5fb9c4effeb728b458bd96d8bc0f1c51595171111c6443b063ee7f",
+      "bot/src/v2/autonomous-publication.js": "c4b6660cb3745fc5f673bec8a1945e1337ac470f257b32025a57892669940b1f",
+      "bot/src/v2/canon-knowledge-evidence.js": "9164dcd02b7ff01dc457e43aa1dfadbc86128895dfd2f743ae4c5d818c372a69",
+      "bot/src/v2/canon-review-input.js": "58cebf8c482662c199aca0273d20626e6b8856911b8f5e4c955b168a6bc96df6",
+      "bot/src/v2/canonical-actor-readers.js": "7f6179f338106db6249fb86be098a61cc393fdd667030fbcd22d74d0a75e8feb",
+      "bot/src/v2/character-export-formats.js": "4146c68afd854e6e35ea6867a6329a95ea4c459134f6be341fc880f6df47109f",
+      "bot/src/v2/character-package-service.js": "cb7d598c224b5ea5d818796fab35494e2e0a21d67fdcac89acd06a151d6764be",
+      "bot/src/v2/character-packages.js": "45a15e81131a7c0742eb364216d49f415bbbd8dba21874dbaa838351c5a77603",
+      "bot/src/v2/command-definitions.js": "e98cc5e205b6b94cd54fe244a67da5e61de606d5910b044347893a2dbfcdf054",
+      "bot/src/v2/component-choice-sources.js": "9ae742850d5b4a9a3c17b8e1bb776da2b364207c4e4c5bd4bfc21b9875ccb6b5",
+      "bot/src/v2/component-decision-store.js": "00a12ccc82129715018ccdda446bd9daccf9246b0bce8fc290246a14c6d64513",
+      "bot/src/v2/context-authority.js": "5a5f35b1fe92a2c01ea066553f786fee10d31379c85a23997ad5aae22582bfe9",
+      "bot/src/v2/conversation-input.js": "0172e1b5a2ef6c39bba910ed7e8c047b6e9034a2796bcd647aac8c80baa15a7e",
+      "bot/src/v2/conversation-instructions.js": "f21b3e341c8db289e121c158e2ea1719954b15767185c4048118264ecf6463c0",
+      "bot/src/v2/cost-interaction-reconciliation.js": "a5bda133263587ab8d9a5bccc2695e5da624f86a05d43a56e259ccc29d169dd4",
+      "bot/src/v2/cost-prompt-store.js": "e523a0c266b48e0af8bf9f26202b679760fdedeb22f32fa8ab2c6d6839f4c615",
+      "bot/src/v2/death-interaction-reconciliation.js": "491a496fb278822564ca87cc90541479ecf9f20723d88a4904ecf4079c08d26f",
+      "bot/src/v2/death-prompts.js": "28685932c4ac42a6789a0c4458c1192ab5fdc7653806930f2787db524f7c3f09",
+      "bot/src/v2/discord-audience-reader.js": "1dc9836be52285d8c744e6240284ec2790cbe95eab0eb6cd0f877235e9cc9be6",
+      "bot/src/v2/discord-audience.js": "0c37f7083d5a50bc9b07a2fa2ff0b494a012c75c31909c0e8c19f259214629f2",
+      "bot/src/v2/discord-canon-requests.js": "df08b45c7ac1bb00ffedf7fe630af16544fc29f0081b94fb88a3c5813385d3eb",
+      "bot/src/v2/discord-character-exports.js": "4fc3149973f4169b318c8bd2081f812fa5d487e5b49b98f463c0f619dbaba232",
+      "bot/src/v2/discord-cost-commands.js": "6fbe1b178b49e96adf9eb13f141efd4704b81d4aebcf54af067328f043b181d5",
+      "bot/src/v2/discord-cost-decisions.js": "bbd128fcd436fc3f14d1b94f0514e6cc6c64f432345e01bf6fcf736252e2e6e4",
+      "bot/src/v2/discord-death-commands.js": "d7fb17986a85c1a825fef2e5aac70fe78f6c4649fb3e9fcbe84212d76bd9e988",
+      "bot/src/v2/discord-death-decisions.js": "6c31bac8cba3f31c50bf3161687ab745ab21d8a20c55cce52bd21a29bc9fe51f",
+      "bot/src/v2/discord-death-dispatcher.js": "bf1cdc01f103ade2d1f6fecf438345d7c940f2d88b61888491d6071c102e9739",
+      "bot/src/v2/discord-death-prompts.js": "04b947fdea0e641e8a5c5db9c132e91e73a764bd6e0384095a599958aecd8184",
+      "bot/src/v2/discord-gm-authority.js": "a5cb6a7a94bb627f99459f80d3fedb2aea5609fbce02f74857bc8a433f735dba",
+      "bot/src/v2/discord-gm-character-exports.js": "aeaf0f32cb23cd9aa759fba51f1fca1b4a02dfdf14880fcbcb9754ec4dd8572d",
+      "bot/src/v2/discord-gm-hook-imports.js": "ee3adf1e4ea6b67e2636cbea7f6f8cb0a0ce7f57367757ed8556fb8adea86b66",
+      "bot/src/v2/discord-gm-input.js": "951d5810bae1926392659ddae9db6286404ba4afe8da0bd7af474e4e471e3da8",
+      "bot/src/v2/discord-gm-session.js": "8bc926be101f69528b70c44f54db8931a1919d5e1c8ed07d4c286ea9453a4f31",
+      "bot/src/v2/discord-intake.js": "465e20d59c88b9fea2f39699165ae4c7f7dd68040f5dc743371a14168ac17e71",
+      "bot/src/v2/discord-interaction-router.js": "fa420b7893f44598f088017308b235dee4e78fa3461101aa7463b3e37a261432",
+      "bot/src/v2/discord-message-observer.js": "e89de5bbd4fb95af00ce2ba074fc8e53a757c7afd69bbb226082d018d0eaa063",
+      "bot/src/v2/discord-message-reader.js": "8290e6b9e092062aee4d8c2ea18bb7d447a5239c9178419051e8eefcad78cec0",
+      "bot/src/v2/discord-owner-roll-choices.js": "4d2a344c5ce555b2f313aef9c0ca5098a7f4d912ce213c7d0406bc097d794b48",
+      "bot/src/v2/discord-player-channel.js": "1ba9a3f614d7827b996afbc88c772aa52120997f3326793eb6f2fe7b1506750b",
+      "bot/src/v2/discord-roll-notices.js": "491fc62db998c3dc5ec2473e876a762f11f8189bf6dc40334dab50fdcee4b431",
+      "bot/src/v2/discord-session-attendance.js": "768333f90a18792dfafd0d29b25c4dfd42c7953571c6d5bb46dce2f2e1a4653a",
+      "bot/src/v2/discord-turn-runner.js": "05d6a469c75319f2ff385f007b6f4eb58ccfdf820e7a846f8ac44f1709bf000a",
+      "bot/src/v2/gm-character-export.js": "0273c050d281331bf4a84a39644410d58e8351c54d9ad40825a2600ad1ca0031",
+      "bot/src/v2/gm-hook-attachment-reader.js": "8d4f93c086d0ecc8b145f5996fff1b46a8b50257144098649636c008296b1f54",
+      "bot/src/v2/gm-hook-import-input.js": "1e1a15bd3d6aa9474824e8a521bd8ef43ddd140d2478f862e25575fd94eaa4c5",
+      "bot/src/v2/gm-hook-package.js": "202f5db9fd1921ea447411281c2b5a9a27be33ec3377cf0ef29b4b5f05722712",
+      "bot/src/v2/gm-source-authority.js": "b56e2a5abaf0b7a679902400c30a664a9bec04f53ec5a4c581c23652241a7c04",
+      "bot/src/v2/guild-runtime-lease.js": "a4eb52dd550ea6eb481c532b3469b6f59e0939f598a5af122ae983888802c391",
+      "bot/src/v2/interaction-receipts.js": "4ae378f7ed4ddcae47f6cac9de45d4a8c6e695e483b16923cc44926ba86c0326",
+      "bot/src/v2/kernel.js": "c5e44c8c6660bcf23a639c836b125fc1aba8e0cb000c8a6f21ba150bd434b898",
+      "bot/src/v2/knowledge-authority.js": "833f73051e071c166a7d5840fa9c4e504cad02d26bba698cd57fd349f20f7401",
+      "bot/src/v2/knowledge-store.js": "803e02a354ae9a97a935a1117b3305297cded3b61cd631edbd9bd22eb0a7c86e",
+      "bot/src/v2/legacy-gm-export-readers.js": "66d9dec9d7c93bb44648e023afbd88d80a467715d86aa7cc0a81c89a6d26b8d6",
+      "bot/src/v2/legacy-readonly-repository.js": "0b2e4a7a0825267495408f8c8fa3d158de9c196d7eb863807796e485c4421cf4",
+      "bot/src/v2/model-gateway.js": "23dbee25a54fba8c91a59500a882d3dc3bc828e08640777939b7cf6943bfa858",
+      "bot/src/v2/native-action-authority.js": "16d9c8bbcdea8c15d19c4e45813b00273a963f7ccb130b9046eabd7e416c0ef6",
+      "bot/src/v2/native-action-dispatcher.js": "28e5149ec69c0a58a10e5452e9af3d2e9426921e78134c2aff1ea3d8d3a5ca9a",
+      "bot/src/v2/native-action-roll-authority.js": "1326342ae31ab88c55d7c2a476c30bc29bd8acca27bc4b272dd888792da918d9",
+      "bot/src/v2/native-campaign-adapters.js": "a11b867a956564788d9693214f8cd75bab001819153446601cf329f6a4ca3517",
+      "bot/src/v2/native-character-registration.js": "8aca3e70c8ef1664457d80ee284f1a8df29ed9b1b76d4d7fc237c39c2f29c336",
+      "bot/src/v2/native-cost-workflow.js": "7d92b98e56b2493d9b92092b4f161633c0c7075587562a9c95521937bc5989fb",
+      "bot/src/v2/native-death-workflow.js": "87562ea0d783dbcc89f1ba669d5b885978a3aa85b83b842a0511aac4100718bd",
+      "bot/src/v2/native-encounter-authority.js": "613e4938feb010953cb60e5bd53be89384e8a1a9469d23df7a785ab7401f0d47",
+      "bot/src/v2/native-feature-preparation-authority.js": "857c981f07a1ece78872b8bf04abb266e12e170d7566e6c260bd47cb6cfacb80",
+      "bot/src/v2/native-hope-receipt.js": "1fdfb64ce378bfd7884c9e639164bb87d60449266408ac97d7671bc307bafa72",
+      "bot/src/v2/native-private-channel-registration.js": "a75d1ad8664c4aa0f0d5f85e9893e40334d9d49fe1b58b47d988dcc6343f8294",
+      "bot/src/v2/native-root.js": "8015a93f696982543141e88558bb5eb2cc645bfa74cad914638cc9cb771ee0e1",
+      "bot/src/v2/native-session-setup.js": "dca62705a0d30fdcc22db83e7ebd1469e85431edc47b396bdadb4f021edd2857",
+      "bot/src/v2/native-start.js": "83dcd174d3a84f72d0ebbeb686c77d498bbfbdf7e82630ceeb8762cbb9e33cd0",
+      "bot/src/v2/native-targeting-authority.js": "963118e6febeb541666f56fb298162be380486900b4eadd43f757949e4b7f93e",
+      "bot/src/v2/npc-decision-planner.js": "f03d47a8b73a8dd3334a44fdf30bf653e0ea9d5471aa44b710a72db729b7e4b8",
+      "bot/src/v2/npc-planning-service.js": "39d7ab03879e0eb25533583f4b95b7d94050130137ebb8f0b2aa112d175248bc",
+      "bot/src/v2/npc-private-context.js": "2c7e8573ccbecf4f87c7869fbce8d5f4fbd5066aa48ec3d0ba9c8fd3e393a365",
+      "bot/src/v2/npc-speech-lineage.js": "0fa6ad99e8c25f5f3dd9ce8c9881a0b1f8c7fb2559e0d8d8fa29bb013cf0057a",
+      "bot/src/v2/ollama-provider.js": "fac2f3e5ee7ffd29634b6fac361f5500d49a8725d0db5895e3b7b96a2aa3f4e1",
+      "bot/src/v2/openai-provider.js": "b64385196c942337c9c3cd09c4265b86f1fc1d05a8b80f3ff5ae69fbd6ef3ab6",
+      "bot/src/v2/owner-character-export.js": "32f3c1c0f2acd2900b47e44aaf6fea35c047e0e863c432b4d6ba883df620f69e",
+      "bot/src/v2/pc-bootstrap-source.js": "43cc00281a23fc3e6edb92c1d77856d17a84de640b920622de5e7d22fc8754ab",
+      "bot/src/v2/private-hook-store.js": "f67b5d5577f58dfe74ac57328c449d2d02227aa5dcdf1c9924677d070bf7f1c9",
+      "bot/src/v2/private-planner.js": "469684fe058320dddd068643b4eb5b1c1be3fb2bdaea32e4cf57307e61c5ca03",
+      "bot/src/v2/prose-material-review.js": "6e37773e3f0080ab095d04a8b8fe8217d70212fdcb12a62aec576b9d5b7bbd8c",
+      "bot/src/v2/provider-budget.js": "be127585cc9ec25bc2e910fe6ea66856b908cffa932a0b0b2a961ce4f254b6c4",
+      "bot/src/v2/provisional-rulings.js": "f3fe5114b84163b5bc687f7e1a10eb8174464fffd0c0dacf7d79ddbf8e1543ed",
+      "bot/src/v2/publication-memory.js": "04950c3a2ffee67f956233d18a81e3ba8f1751e919a3474f0318c44bbf4885e2",
+      "bot/src/v2/publication-queue.js": "121f44e0a5b4a5916b1aa017fb869863077b8b5d47d280f0b20601301f65d1da",
+      "bot/src/v2/r3-scaffold.js": "9e0a4bfdb5d9e34011cd7e6d6c68c402254dae68d57827b7df094001b5416533",
+      "bot/src/v2/recall-planner.js": "cddd1308a14c6f2e2dd4197eb684752b2af509dea12cbcabb02c7df7561bdb20",
+      "bot/src/v2/recall-store.js": "d4287d1b3405ba4bffec9362bf57e2b7480ca6679ae90040507ba25a2d2faeaa",
+      "bot/src/v2/receipt-recall.js": "9fd822e89ccb8b0d6a63da728610b28540d512980eda123113671e1049920e4d",
+      "bot/src/v2/rehearsal.js": "d738654da03ff028b4174c0a2ed21b03b1add4130443591971689fc3185aa230",
+      "bot/src/v2/relationship-import.js": "08c4b40c91fdd32c21d07e8d02bb96acde05de697b05cdb35b333365c244ae7c",
+      "bot/src/v2/rules/action-roll-settlement.js": "911d43be16ab7cf66fe62b21896643cab3d584e73f5699d0b8c7cd3344a62805",
+      "bot/src/v2/rules/action-schema.js": "e3e69d0ce91a503b686e143da58e4c64945fb813db7e0c79c3a45c540b2a07c4",
+      "bot/src/v2/rules/action-store.js": "c2d7d2af87e5d7b58e7448673a0d97d45b4cc8786167f43c5191e74e90815485",
+      "bot/src/v2/rules/adversary-catalog.js": "4dae36427f2ace8dd70f96b5f73abe02e9fa0ecf73d19e6c6282e5bff2365b8d",
+      "bot/src/v2/rules/blaze-costs.js": "64fa0b63ba0bfd67591d236f5ccdac0373afd5109c2508971deb18c8f6beb42f",
+      "bot/src/v2/rules/blaze-of-glory.js": "e9c65201ef332958d9d68b576298dbd8c207870244048d12f30d2a6a157f61d0",
+      "bot/src/v2/rules/committed-gm-decision.js": "d484fcc81f245bffaa46da1f54feca47a7f208a7b4271bfe501b0296bd65046e",
+      "bot/src/v2/rules/condition-clear-history.js": "74e9e72ea24e2aba1928a627a1aabd1a5b82ce64b10f538b6336f09fbf4fe0c1",
+      "bot/src/v2/rules/condition-expiry-history.js": "ae200054c3971b83acba24510531bd153d26e90061d79a22a5c4533358e55ecf",
+      "bot/src/v2/rules/condition-history.js": "8f6e34011958d7e1184c1424e5e72c0094f41721b6d95900da2df0d93052c700",
+      "bot/src/v2/rules/death-decision-ingress.js": "1b2a7cb1a4ff57593ff3bcf295d0a50a4203e410494d933301e91f6c02cf4b33",
+      "bot/src/v2/rules/dice.js": "6534195eb0441d0c9982616a5d79e71f5067ddc863883a4cabda17072b6c865c",
+      "bot/src/v2/rules/domain-card-catalog.js": "8401262d3392c6beba4028af549cfa22d0228bcc405f7eb625d1ad8c3c5f55ce",
+      "bot/src/v2/rules/domain-feature-rules.js": "70b90903dddd8fad84dd1e0e6080ba69e7e04b71071ed4b2ec0335f156090eab",
+      "bot/src/v2/rules/encounter-state.js": "13758d83920bba778819bfe111bb60f2acb95e84299784fab03f1d1d4bba326c",
+      "bot/src/v2/rules/fear-opportunity-reader.js": "30f339ec85aa165c17ca202975b4a5660c9646104b32fa19cc95b0ec8002e4a9",
+      "bot/src/v2/rules/fear-reservations.js": "b2b2db93ae50ab13f9d9dae9b4dcc4a2c7bccdaaf9e2c367a0c4c90c3bbb7c14",
+      "bot/src/v2/rules/feature-conditions.js": "1d1b3b73ee8c954a2ed96446bccea13ce7ef1289d1ad3f3a9dc65143f89d3e8a",
+      "bot/src/v2/rules/feature-cost-plan.js": "795c9276ad760dfa7c6ce41f68afd760290bb203c3d8583b2a9cfefd43856dde",
+      "bot/src/v2/rules/feature-preparation.js": "9319a069b3215ca10f8c6217da6861172781c1352725b04402fa9ac679ec844a",
+      "bot/src/v2/rules/feature-roll-source.js": "57e74bc26fc6c35258327f035e2c1589cd7577021f3a0f5a8c58e48e8b665f4c",
+      "bot/src/v2/rules/feature-usage.js": "f835f7aa0d4e49214598f094098815020f8262412bd16f8e0aaf4b81ecd5f8ea",
+      "bot/src/v2/rules/group-feature-history.js": "f4a31a207253e4892fe4045adb2599e38a2cff28a9d2e672b99feb77c75b30c7",
+      "bot/src/v2/rules/group-feature-outcomes.js": "a6463168431ae9e5fcd39c432184d6417150e1d74f938064aac29a010f5afa5d",
+      "bot/src/v2/rules/group-feature-rules.js": "1b92fe5acec7264cd838aa85c4b24b612b474b6591f5f79acbc4fd0146989cdc",
+      "bot/src/v2/rules/hope-consent-ingress.js": "0808188c24a4fe54e1e614101c351b113ace07466a4fcdc1c0df0b6e22e221f8",
+      "bot/src/v2/rules/hope-cost-authority.js": "35a0cda44c6e6a0f37e0f4334fe52913ef4d024a596f2adbf111a2ab732e3640",
+      "bot/src/v2/rules/incoming-damage-authority.js": "fdd9d790430a5dae0dcbe13867978b8580c95bf018370311168ae5803cfd5ad7",
+      "bot/src/v2/rules/incoming-damage.js": "2a6de00380953b768fc36b257167208c0b86c1a11b077053212045be1ffc0623",
+      "bot/src/v2/rules/intrinsic-defense-difficulty.js": "db2f47f2a8f709df41b9732366509433aa480addd23c703fbee0bf8fb191b62c",
+      "bot/src/v2/rules/native-modifier-plan.js": "1b88a72679bd9d037c2e72e95dda3355101c252a370d368a00fcbbe9a2d66a69",
+      "bot/src/v2/rules/native-resource-plan.js": "031649fdd290bb64b6c1f54b4d4d4e29ef553ae3226005e8ce3c605ce52dfd53",
+      "bot/src/v2/rules/npc-condition-clear-history.js": "ff1765c620a164a5481abbd0089fc3f866cca296dce4b9e26b17a5d1b88b9bb7",
+      "bot/src/v2/rules/npc-reaction-proof.js": "8b7a0e3c07920e7fb7c1128b2ef3a3ed2e0274f6bd986d1306332c879cd85c8c",
+      "bot/src/v2/rules/ordinary-roll-preparation.js": "b2b65b711fd354d42eed4592a519d2854bf64d511f41ed5ecc1e6e877e68a5d8",
+      "bot/src/v2/rules/owner-receipt-source.js": "340c4fcb525b453a32350d030180c90b5d8aed7f5a6d5505228165406dd9cfe1",
+      "bot/src/v2/rules/owner-roll-evidence.js": "65857218ebb2537e27034afc2b8a5232b2bba44a1aad346f61729e99b613f7b1",
+      "bot/src/v2/rules/pc-bootstrap.js": "538b4cfbb4d4ab900dc13c74b10b82864312b5fcffc47b0d5d08b3a542ea2a9f",
+      "bot/src/v2/rules/pc-death-eligibility.js": "a1ac2ad0d248bb37e13c06ba9669c9268900c3fbe8b999022f5ab58eaa3d8dd8",
+      "bot/src/v2/rules/pc-death-outcomes.js": "1a991c30a26572c759049b9d18510632eb379d306477cdb0430aba4d80ee486c",
+      "bot/src/v2/rules/pc-life-state.js": "412a4eb85b4fe7898477b0b133d8ef40857c3dbaa2759f1b6052e3c9b14975e5",
+      "bot/src/v2/rules/pc-resources.js": "5cc0f5300d87726d51cf00bf36a2da33d0aa855b90799a6c0c3c1a65f3df408c",
+      "bot/src/v2/rules/pre-roll-fear-coordinator.js": "fddc8405986742f269a99cf29c5a6e55ca14d36d52e52ba205558b7972648ead",
+      "bot/src/v2/rules/pre-roll-fear.js": "a6849006b3a3eaca1c9460f6e77488352517c5d8d4aa7c101c648ef655bb8a98",
+      "bot/src/v2/rules/r3-family-contracts.js": "caa0fc16c547eb6a66a3e0644f3953616370beb94e2e0b14ff34fa4164b6746e",
+      "bot/src/v2/rules/roll-action-lifecycle.js": "c932f942d3453defe5d4b34edc9ac68ded8c57dc749e5abc248c4999ef9f7335",
+      "bot/src/v2/rules/roll-adjudications.js": "f3ec49ef09d8041492652ed24f60b67681e4a462401d3b1dadeb73cd6ce483df",
+      "bot/src/v2/rules/roll-store.js": "667e8c1ed17919c496172fa8577d4e59e62acc2c34d61bf11c635de2a98a8d2d",
+      "bot/src/v2/rules/roll-terms.js": "2ba7b4791fe1f07c5e7c39463aaea5c8780895e17619face6d22831c6698e0a8",
+      "bot/src/v2/rules/rules-store-adoption.js": "17ddc099455726a00ec4c8d53fed3b6584aadc240eac5528fe8f8ec1d4094210",
+      "bot/src/v2/rules/spellcast-condition-modifiers.js": "fa8ffdef808f206369bb644e2778c32d6889721dc7469aad57dbb2bcff851c8a",
+      "bot/src/v2/rules/targeting-state.js": "c0b040a80f9f03a00350cf87cb0638eee9b7ab8f3fe315a130d56678dfe3c0f3",
+      "bot/src/v2/runtime-directory.js": "7ed012f70bbe0e913ddd2e3087f2528b8a616fc6e1bd17b056bf38b1b85c7405",
+      "bot/src/v2/runtime-snapshots.js": "a48d1d057643ce449b9862c042d62071f147804aa9dd067e6b652893916dc169",
+      "bot/src/v2/scene-opening-director.js": "038e2cafd6f6730665ec05418e6d3a8ced8123dcc5e7b252403a1553d221eed9",
+      "bot/src/v2/scene-prose-review.js": "66d5844d626ec0195e89d9172d377f4b2304f27848563b3eb142c3aaae7f4251",
+      "bot/src/v2/scene-store.js": "18f8865693ae1e543525c298f29ae86bd0137d13fda67e4260977421efad37a5",
+      "bot/src/v2/session-occasions.js": "4c2f49cfccae9a1e7d8b6ec2a2267e6f326f27cf891b28c6fa75c08ed4069d12",
+      "bot/src/v2/source-authority.js": "682632cd204df2d47ff99611bb8b17ce07fb34e671ae659054b1d0ba8fb18596",
+      "bot/src/v2/source-registry.js": "752b87b9125c17a81d798803d6b31962fa4a7d0497acb4e79e4e1b4da94dc6c7",
+      "bot/src/v2/statement-lineage.js": "b3b81237806efff7a21c60332b82452c7c8dfea3983ff952446970c7cee34e95",
+      "bot/src/v2/statement-origin-refresh.js": "6a513ce489d1e8e0c671a31f2c4eeb151cea05c7ca2ca8468552bca1da6f9e98",
+      "bot/src/v2/tool-contracts.js": "3b6ad4ce58fa0fba9ad8e955d5072ca336b284d5e28189aaa8a9cfaf48c1186e",
+      "bot/src/v2/turn-store.js": "3d9abecdab185ffcfd2ed1691e77783dbf131235f5e76b840b5225b22b37d7bb",
+      "bot/src/v2/world-authoring.js": "5e2ce3576addfbb24415811dc10fa1615ec2187434b82333b150cbe8e5f357f2",
+      "bot/src/v2/world-knowledge.js": "e1d7819e55f1f0f8b617640c9a6c18252584d3c28c6631fde6cc89a796898f38",
+      "bot/tests/veilkeeper2/helpers/character-export-fixture.mjs": "840c4ab26169490bd670412ea5172e3ea5f66d7e921ae064842b3935f959337b",
+      "bot/tests/veilkeeper2/helpers/condition-history-fixture.mjs": "d5ac536c232eab38665fac84ff34e165bef6fdfb5e7972c7c539b205ff48e966",
+      "bot/tests/veilkeeper2/helpers/gm-character-export-fixture.mjs": "bde07043952bc68177cf091224399dad46228934b5319eefc9c31e3e874700f7",
+      "bot/tests/veilkeeper2/helpers/group-feature-history-fixture.mjs": "5f17d425abdc484a8335ee8919fd8e2ee3614b38f1fc3be44b2d75ca2ab2afa1",
+      "bot/tests/veilkeeper2/helpers/native-condition-fixture.mjs": "5f9b42a36960d104466a908e733d481097582598da0da1bccd46e204c0ce1809",
+      "bot/tests/veilkeeper2/helpers/native-cost-root-fixture.mjs": "8ae6337ca35f8ee7891ae9b93adaf0cdecc04b4b783f4718ebd3a97137c0bed2",
+      "bot/tests/veilkeeper2/helpers/native-feature-use-fixture.mjs": "98ee1b428355a6af3e95f18e0ea821e67c86a37b7d35053a1d032388b616a912",
+      "bot/tests/veilkeeper2/helpers/native-roll-notice-fixture.mjs": "a961ec00bac83e7f1850f2d7a97cd233dc098f19847d7310551a22311f61514f",
+      "bot/tests/veilkeeper2/helpers/native-spellcast-fixture.mjs": "ca3e65cf2579aa017dbca9ccec36bbe44c6154b492663cabb616e66586fee900",
+      "bot/tests/veilkeeper2/r1-ollama-provider.test.mjs": "f70f65d1cbc14d29ee3be6aa0c8ca48addc5e502de12dca021c1d4acfdb01aa5",
+      "bot/tests/veilkeeper2/r2-canon-administration.test.mjs": "22b3df6cbdeec8d78d7cf692dc1750aebd1106f3f23768b63fabd5cda97ee055",
+      "bot/tests/veilkeeper2/r2-durable-recall.test.mjs": "60cd6abf9f5931ae18dcd36ee0b31542d4b14c08bba0ede2ed38cdb50aa01331",
+      "bot/tests/veilkeeper2/r2-npc-memory-curation.test.mjs": "7b6aabf5a1541da869de041b141d0ab38ced3ed02b62ce6d063ef734c0a4674f",
+      "bot/tests/veilkeeper2/r2-npc-speech-lineage.test.mjs": "3bc6b69f76ebe37eb41b3b986d2864e6fe18d9a4f5ae1b4661333891882eaad6",
+      "bot/tests/veilkeeper2/r2-phase-acceptance.test.mjs": "e9ba97ae7e0d74ce9b88c98b2fcfb33ceab1b4db138c1040d7e9622786663350",
+      "bot/tests/veilkeeper2/r2-private-actor-view.test.mjs": "e52902a5a2f12840c500417e213590753c7d02670f5046e8968a9496efad0903",
+      "bot/tests/veilkeeper2/r2-private-canon-request.test.mjs": "b46fdc82d22a9805f9399a88cfaeb3226f87c9fd1afd19bff803b5da53472ec6",
+      "bot/tests/veilkeeper2/r2-publication-memory.test.mjs": "e40b04172adc8ff0727ae2ec63f0015d6150e7b7abee80835897d7a6fd47bf90",
+      "bot/tests/veilkeeper2/r2-recall-long-history.test.mjs": "b1d1b8fc4d071ba4c68c54c428f3ab10f0fda2ed949baab0aed70464d45b94ad",
+      "bot/tests/veilkeeper2/r2-receipt-recall.test.mjs": "8f6e2c708c6189ae24ba0ac9948aef1be3091f0f24b8474c3a3fd390d10e12b8",
+      "bot/tests/veilkeeper2/r2-snapshot-acceptance.test.mjs": "2bb4b0a07a0a7ab84a7753830908a6361c73a534b0884064b19c1087d9495b22",
+      "bot/tests/veilkeeper2/r2-statement-authorship.test.mjs": "ad5d1323da0ffb45cc6ea9020a0e4bbf50f0eefe559215eed8b27e6dd5bdfa8a",
+      "bot/tests/veilkeeper2/r2-statement-capture.test.mjs": "5ebaf1688762c67c44ff0164ab46e0709cdd3312069db9cc45f3a4502b480a21",
+      "bot/tests/veilkeeper2/r2-statement-lineage.test.mjs": "53d9f0996f3f292c0c79635783d2b215c46dc7c9bb89fd7ff01553b1a752dcf9",
+      "bot/tests/veilkeeper2/r3-action-durability.test.mjs": "bc9f4a48cdfecc112759e894ba2484078f5a3351d294702fd9b58e4dec5e4799",
+      "bot/tests/veilkeeper2/r3-action-hope.test.mjs": "d360bca2ac273e12c53940b446cb1dde58b8184d83a345765bee7fad95803601",
+      "bot/tests/veilkeeper2/r3-action-roll-settlement.test.mjs": "39ce468bfeb468b340238ee1d1b33afd4a1be19d5d199afc90bd392675afe395",
+      "bot/tests/veilkeeper2/r3-action-store.test.mjs": "54f7a886a4002e723c286253526b41c0ff302c99a31fb25c5e4157984b83e67b",
+      "bot/tests/veilkeeper2/r3-atomic-hope-authority.test.mjs": "06ee49dc1863a39ee77bc93e8744ce5909fdf3639e1bd6b7ff0b67b7397b9fe2",
+      "bot/tests/veilkeeper2/r3-component-outcome-chain.test.mjs": "9bbf5a43a547b1339035ffc7fc8b1196a02dd22cd250df9e8e647840f1cc652f",
+      "bot/tests/veilkeeper2/r3-condition-ally-expiry.test.mjs": "fc344554899f60f82def7a71ab4247c43c5f5d4185ab0c0a0d067487acf83f1c",
+      "bot/tests/veilkeeper2/r3-condition-expiry.test.mjs": "84fe63e7df7eeac0cbbc770336724536178c8e0eb8c8927c1b7fbef71283e434",
+      "bot/tests/veilkeeper2/r3-condition-nonstacking.test.mjs": "4998b0c8b5db678c174689bff4de6ae8418496f0574c7dffb484c265038d21d3",
+      "bot/tests/veilkeeper2/r3-conversation-control.test.mjs": "e5d7f12edb605ce07e75f61a6f3fe7d49a4d03874542f24714cad5970924c7f0",
+      "bot/tests/veilkeeper2/r3-death-outcome-store.test.mjs": "b6f7fe738f879a99c43205a10064f92092bf4dbef1db6a9984980bbdd11ec52e",
+      "bot/tests/veilkeeper2/r3-death-receipt-source.test.mjs": "c360734051765137dbd8b3a0ae79f7be621ca506fa73ee9b5bc046e7d3d32765",
+      "bot/tests/veilkeeper2/r3-discord-death-decisions.test.mjs": "9e4d17ae28da2fbbb195ac7c507195e19bc9b2e2ec3a2d32097585a44f105d19",
+      "bot/tests/veilkeeper2/r3-discord-roll-notices.test.mjs": "fac3ef042bac00178cb9ba2863219ebf396b6cee01c5fdc666abf7218fff1954",
+      "bot/tests/veilkeeper2/r3-durable-cost-consent.test.mjs": "82f13ccc54eaadddb859bd340ad766c4b57ea2faff583ed74261ec7181967d9a",
+      "bot/tests/veilkeeper2/r3-encounter-initialization.test.mjs": "8339cffe23c17d8c7da2faae5211caf8d161114ebcacd409de6ee71a7342953e",
+      "bot/tests/veilkeeper2/r3-fear-coordinator.test.mjs": "18eb7de08ab441b648fbbf556601ffca1c565363e8041637d4685976d8bf169e",
+      "bot/tests/veilkeeper2/r3-feature-conditions.test.mjs": "f140dd3e86cac7f7c8efb3607fce8bfa62f29a3440467051bebe429f854799e5",
+      "bot/tests/veilkeeper2/r3-feature-defense-entropy.test.mjs": "03e990dfdac6c4505de26712dd072c5af53217383d893288afd48d0ded1d8abc",
+      "bot/tests/veilkeeper2/r3-feature-defense-outcomes.test.mjs": "749f8bed8db9b0402b3120911729805499ec8cba94b6594bcb4f57b0d94ddf0f",
+      "bot/tests/veilkeeper2/r3-feature-intrinsic-defense.test.mjs": "07ed82e336ba7e1682d25d3997fef24fbeda4101a3ae707763c95e21895fd7a8",
+      "bot/tests/veilkeeper2/r3-feature-preparation.test.mjs": "4e48efb752ca60023aff02c203ee51fb0359df74893da9fe250108858099fe6a",
+      "bot/tests/veilkeeper2/r3-feature-target-binding.test.mjs": "27158894d46705f16da10dc4acede14264c47270aaf44edf78bb3272eb9954eb",
+      "bot/tests/veilkeeper2/r3-feature-usage.test.mjs": "075a293269582460044cb1d7362bf28f956cb339f153907bda000d8a3cbd55a9",
+      "bot/tests/veilkeeper2/r3-gm-director-frame.test.mjs": "dd89d3358a694dd5fd890452ac0d948a8f0cc99b71f1afd45b81ae957f77ac08",
+      "bot/tests/veilkeeper2/r3-hope-authority.test.mjs": "75a4ec2ce74ab43a4b4f02efabd92003fb71c8338969500f88faf9d1152b391d",
+      "bot/tests/veilkeeper2/r3-hope-consent-ingress.test.mjs": "22faf857a9b365fcda55829e1b0ebb4130f4ec6a941b5dff0688f2f770d91a5b",
+      "bot/tests/veilkeeper2/r3-incoming-damage-store.test.mjs": "954fae7502c422fb73d55e542bcd0119d5bf9611f241cb3f7670ef85e049275b",
+      "bot/tests/veilkeeper2/r3-local-mesh-world.test.mjs": "d19e5e743bc64bf293d4d01c4d466a432fde66c783356f42e41d221d7143a053",
+      "bot/tests/veilkeeper2/r3-narrative-relationships.test.mjs": "8b1daee5e3462d24635109f8573a89b6043e36a05edc53533b5939481bb54461",
+      "bot/tests/veilkeeper2/r3-native-action-authority.test.mjs": "ded29d235f42df7da057ca29ed4eb2973b90a74a2d16f56303472da7bced76b4",
+      "bot/tests/veilkeeper2/r3-native-consent-chain.test.mjs": "ec1664fdda67732317b7d298717c1abcfab4ff5d23d39b3f1111b4284a2ff448",
+      "bot/tests/veilkeeper2/r3-native-cost-workflow.test.mjs": "2cec1862a7c70ffcd403f81a3635bb940f7a2f1a76832b51c0722a24459614b9",
+      "bot/tests/veilkeeper2/r3-native-spellcast-conditions.test.mjs": "f6915103525a177147a14952ef98f4babeefa1363518dd5900dee86340db4823",
+      "bot/tests/veilkeeper2/r3-owner-roll-choices.test.mjs": "6ac51cfdc2ea58590d86652d0dc77fc7f21e5089e9e51331634ea287b012c1da",
+      "bot/tests/veilkeeper2/r3-provisional-rulings.test.mjs": "d6c75c5d34133d26da086d85fd43ed0239266173945b0fd165428d859e0bc0ab",
+      "bot/tests/veilkeeper2/r3-qualification-harness.test.mjs": "285c082a0ad0753476074922d878360575876d183d25fe8514d1ba4717075aa7",
+      "bot/tests/veilkeeper2/r3-roll-action.test.mjs": "998f1f2140914c59b0a55467827b2e65d519030d0229d7b3c5b2555687adedd6",
+      "bot/tests/veilkeeper2/r3-roll-identity-store.test.mjs": "71c1c77e1db63f8b5effe59fdd420ea4783afad488a05d17d3e5dd78c492f0ac",
+      "bot/tests/veilkeeper2/r3-rules-store-adoption.test.mjs": "8cc50eebe72b7e14c5d5eda27cd947ab8cfd901e73e113f865a9ce6f19282ca6",
+      "bot/tests/veilkeeper2/r3-scaffold.test.mjs": "44ec9a0cc29316ba18e9319246401a99ad840e8681fd749347bb108410179c1f",
+      "bot/tests/veilkeeper2/r3-targeting-state.test.mjs": "53ba4841f566bca4441c55f3306016070dc2c5e1b2360d6bd1930c4a8f5978f8",
+      "bot/tests/veilkeeper2/r3-world-agency-conflict.test.mjs": "e7297adf1cc71c956505f3dc34a185f9d293658d1baf9eb1dbcc111a358b33af",
+      "bot/tests/veilkeeper2/r3-world-authoring-root.test.mjs": "19ec0a1bc47469b7a8174205140d45ad75a9bab36710f80529c8288b1a7ff9de",
+      "bot/tests/veilkeeper2/r3-world-knowledge-audience.test.mjs": "c0f57a73b77ac81b45f6660a08074f69600c1b95e63a9a17fb130c4de09e5377",
+      "bot/tests/veilkeeper2/r3-world-record-history.test.mjs": "bc09a70ebbd188b2c046f64e80cee328e63c1217c2c195d315200009deb2d741",
+      "bot/tests/veilkeeper2/r4-autonomous-publication.test.mjs": "d5831b80d307da4ca4b033473d38d0fa73016f2dcae42ac64dcc00bab000b8ed",
+      "bot/tests/veilkeeper2/r4-scene-prose-review.test.mjs": "8669206715c0d7cbac8ab41393c46d9f6b6c89dcdac272da9119d817907b922a",
+      "bot/tests/veilkeeper2/r5-native-npc-planning.test.mjs": "15fbde3575300528bf8514671920daa2fa84b9e8085d272123b66853d8c03364",
+      "bot/tests/veilkeeper2/r5-scene-opening-director.test.mjs": "083f5cd711981489e17740bd319615b0370f6c8822671b7eb36de2fef0dd1612",
+      "bot/tests/veilkeeper2/r6-canonical-actor-readers.test.mjs": "639b4cf552dfac1a31cad5d5ceefbb220e1e4fb7cdea156f2898fc51ea9262f2",
+      "bot/tests/veilkeeper2/r6-character-export-formats.test.mjs": "463f76a58dfc98c54d0a09d2bffe471d2e8e0b3513864dc748c08404ee7d84d6",
+      "bot/tests/veilkeeper2/r6-character-exports.test.mjs": "1b6c42d0ebfee22d215edc2cf58cb9d0f05f594d128467344e4c33eb0a83b2c7",
+      "bot/tests/veilkeeper2/r6-conversation-lifecycle.test.mjs": "31ea0995555909b1794739679e13434ecd5369d1a89a567944f3826324dee6bb",
+      "bot/tests/veilkeeper2/r6-discord-gm-authority.test.mjs": "2947353b3b8e0a7d7c92ad44247af22a2507cd17a3b1512a9ca8712c7f7dbdce",
+      "bot/tests/veilkeeper2/r6-gm-character-exports.test.mjs": "33bca39365a7050816efd72f2135f4062e5410d9409f0ae3a0555312e5816b2f",
+      "bot/tests/veilkeeper2/r6-gm-session-command.test.mjs": "816dbf89cc8d04eab0f929582308b8775cac91fdc4d04c822fc0c73903d08694",
+      "bot/tests/veilkeeper2/r6-native-root.test.mjs": "8ce1570d8a7519c898e6780e24c3e3c55f6eaad4ae6549e3e44b470f1a2f17b6",
+      "bot/tests/veilkeeper2/r6-native-start.test.mjs": "928ffd4804d71c2dc2ccc948c7458910408afe55d5284593c0c174e4e1c98c19",
+      "bot/tests/veilkeeper2/r6-private-import-runtime.test.mjs": "a0b7e6c7af369ed7b6f0f7539a66559bc96d6419e5f73fea5fbb3e5261c18737",
+      "bot/tests/veilkeeper2/r6-reviewed-pc-bootstrap.test.mjs": "6a78c544299a36f60deac3699f7d87f61e34347489887a3607e44a3a07d365fd",
+      "bot/tests/veilkeeper2/r6-session-attendance.test.mjs": "c3c65e2e71ab6de43adc25491f8042a2a1cd243e0e5b2244d539ea0e231fa081",
+      "bot/tests/veilkeeper2/r7-cost-reconciliation.test.mjs": "827fa23aabf70d92d3934de579ed17163b8ebb7a4ada53031ee2c8fcb6aaff43",
+      "bot/tests/veilkeeper2/r7-guild-runtime-lease.test.mjs": "af09569d20dc1053a64d331bcdf9caeedd0808bd999e2fa8837865c75d94b096",
+      "bot/tests/veilkeeper2/r7-runtime-resume.test.mjs": "f832ecbfe8837e2598c5890b04700d294305244a46fef475d8bcdfd07e6dbb45",
+      "bot/tests/veilkeeper2/r7-runtime-snapshots.test.mjs": "6817aa3f2f686cab51d1e63f17596e318836ff5621362d3d0f985966f6271689",
+      "bot/tooling/veilkeeper2/adopt-rules-store.mjs": "ad2aac3dc6c935da28697e37049e5ff3e1662e1f43ca4254d974b1d7f1451680",
+      "content/CARDS/domain_cards.json": "611d7fa95e037c3458522935fa1baee1b08c9bed0a9e0bfc0fde1be5030cd2d7",
+      "content/GM_PRIVATE/ADVERSARIES/adversaries.json": "846386ded200f84e487f69c1b82adf4387dcb41526cb60e8ee777e48727fca9c"
+    }
+  },
+  "testLog": {
+    "path": ".reports/r3-native-adoption-final-dependent-tests.txt",
+    "sha256": "8bded6cbdbb22f0e9ffc019dd138828996f997b7a5bb8128dc00b1e785ac5db8"
+  },
+  "earlierFixtureFailure": {
+    "path": ".reports/r3-rules-store-adoption-focused-failure.txt",
+    "sha256": "db9edb1799c6b570e53e9334d23358c8ced145c7a97b4c8624c60aaf5ea30b2b",
+    "reason": "Test referred to root.sourceAuthority, which is not exposed; replaced with real registry/canonical source authority"
+  },
+  "migrationEvidence": [
+    "native7 and native9 populated logical data preservation",
+    "SQLite consistent backup and precommit fsynced recovery receipt",
+    "read-only preview and rejected-operation byte preservation",
+    "actual owner consent/spent Hope cold replay after native root adoption",
+    "exclusive/CAS concurrent attempts allow exactly one adoption",
+    "native post-write revocation rolls back schema and preserves recovery receipt",
+    "logical rollback preserves original schema/data; never overwrites newer state"
+  ],
+  "knownHolds": [
+    "Full deprecated campaign/cross-store adoption",
+    "Native consequence/finalization and remaining shared mechanics",
+    "Full fixed-RNG parity and private multiplayer/controller acceptance"
+  ],
+  "rollbackScope": "Only unchanged adopted dedicated store; all original rows, schema, PRAGMA user/application metadata checked. Any new native state or tampered backup holds. No production rollback was run.",
+  "nextExactWork": "Complete condition revocation/non-ally qualification; implement native action consequence/finalization and remaining shared mechanic families.",
+  "protectedUnrelated": {
+    "README.md": "74f0ae696beb087854a1d12303920d226f5e202684c3ffd7151808cb5a13d952",
+    "bot/src/v2/rules/hope-consent-ingress.js": "0808188c24a4fe54e1e614101c351b113ace07466a4fcdc1c0df0b6e22e221f8"
+  }
+}
