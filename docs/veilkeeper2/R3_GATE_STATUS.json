@@ -9,7 +9,7 @@
     {
       "id": "dispatcher",
       "status": "partial",
-      "evidence": "Code-owned versioned registry composes Hope-cost and ordinary-roll settlement behind the four existing tools; actual kernel/SQLite tests pass. Default root, full action controller and remaining families are not composed. Independent NPC-only durable GM frame now exists; remains uninstalled pending controller."
+      "evidence": "Code-owned versioned registry composes Hope-cost and ordinary-roll settlement behind the four existing tools; actual kernel/SQLite tests pass. Default root, full action controller and remaining families are not composed. Independent NPC-only durable GM frame is installed for private root planning; mechanical controller/root roll composition remains unqualified."
     },
     {
       "id": "action_readiness",
@@ -1446,5 +1446,5 @@
       "deletionAuthorized": false
     }
   ],
-  "latestImplementationSlice": "R3_GM_FRAME_COMPOSED_ROLL_REPORT.md"
+  "latestImplementationSlice": "R3_GM_DIRECTOR_REPORT.md"
 }

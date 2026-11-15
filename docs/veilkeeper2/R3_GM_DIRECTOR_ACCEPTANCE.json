@@ -1,0 +1,50 @@
+{
+  "phase": "R3",
+  "status": "in_progress",
+  "closed": false,
+  "productionChanged": false,
+  "rootOrdinaryRollsEnabled": false,
+  "parentCommit": "26c3ecc4",
+  "sourceAndTestSha256": {
+    "bot/src/v2/native-root.js": "ab393c46476589e01e47226d3c8a61de1d2dd0cd0e44f8ee1575a8b2c2298fd4",
+    "bot/src/v2/scene-opening-director.js": "038e2cafd6f6730665ec05418e6d3a8ced8123dcc5e7b252403a1553d221eed9",
+    "bot/src/v2/gm-source-authority.js": "f2ac63c3f1162b8f3d236da4feb60a53ee045287719f2e022ed2b209b0d35bdc",
+    "bot/src/v2/npc-private-context.js": "2c7e8573ccbecf4f87c7869fbce8d5f4fbd5066aa48ec3d0ba9c8fd3e393a365",
+    "bot/tests/veilkeeper2/r3-gm-director-frame.test.mjs": "dd89d3358a694dd5fd890452ac0d948a8f0cc99b71f1afd45b81ae957f77ac08",
+    "bot/tests/veilkeeper2/r5-scene-opening-director.test.mjs": "083f5cd711981489e17740bd319615b0370f6c8822671b7eb36de2fef0dd1612"
+  },
+  "checks": [
+    {
+      "name": "new actual-root GM frame integration cases",
+      "pass": 3,
+      "fail": 1,
+      "durationMs": 1670.9776,
+      "failure": "Test-owned second registry connection remained open until after fixture cleanup; behavioral assertions passed, cleanup failed. Corrected test to close immediately."
+    },
+    {
+      "name": "corrected registry-lifetime case only",
+      "pass": 1,
+      "fail": 0,
+      "durationMs": 883.1572
+    },
+    {
+      "name": "affected root/director import dependents including six existing scene-opening cases",
+      "pass": 206,
+      "fail": 0,
+      "files": 32,
+      "durationMs": 69537.4121,
+      "inputHashesStable": true
+    }
+  ],
+  "liveModelCalls": 0,
+  "liveDiscordCalls": 0,
+  "localLogSha256": {
+    ".reports/r3-gm-director-initial-failure.txt": "420149ad7a65a55bbc6acdb2257e176b501b84958108a2db4d7b5b0e1d2d2f85",
+    ".reports/r3-gm-director-corrected-case.txt": "356e37fb34409fe4a5b5d2e55cd663114138fc2a722192aaf44771a1b037a6ee",
+    ".reports/r3-gm-director-dependent-tests.txt": "a17223bb2835f08c82f38f4ddf74de2f9717246cbfc46b046183fa169acdfe62"
+  },
+  "preservedPaths": {
+    "README.md": "74f0ae696beb087854a1d12303920d226f5e202684c3ffd7151808cb5a13d952",
+    "bot/src/v2/rules/hope-consent-ingress.js": "0808188c24a4fe54e1e614101c351b113ace07466a4fcdc1c0df0b6e22e221f8"
+  }
+}

@@ -1,6 +1,6 @@
 # R3 rebuild — usage handoff
 
-Historical usage pause2026-11-14 was explicitly resumed; the full goal is active. Latest completed implementation slice: R3_GM_FRAME_COMPOSED_ROLL_REPORT.md and its acceptance/input/result manifests. Current owner-roll opt-in has12 tables and atomic preparation; the prior nine-table checkpoint below is historical. Stop again only at the owner usage threshold or a new explicit pause. Latest task is Complete R3 and mark it closed; **R3 is NOT closed** because required readiness/controllers/full rule parity are still missing. Full R0–R8 goal remains incomplete. R0/R1/R2 complete; R3 in progress; R4–R8 incomplete.
+Historical usage pause2026-11-14 was explicitly resumed; the full goal is active. Latest completed implementation slice: R3_GM_DIRECTOR_REPORT.md and its acceptance/input/result manifests; preceding GM-frame/shared-roll checkpoint26c3ecc4. GM frames now drive native root private NPC planning, while root ordinary mechanics remain disabled. Current owner-roll opt-in has12 tables and atomic preparation; the prior nine-table checkpoint below is historical. Stop again only at the owner usage threshold or a new explicit pause. Latest task is Complete R3 and mark it closed; **R3 is NOT closed** because required readiness/controllers/full rule parity are still missing. Full R0–R8 goal remains incomplete. R0/R1/R2 complete; R3 in progress; R4–R8 incomplete.
 
 ## Workspace and preserved authority
 
