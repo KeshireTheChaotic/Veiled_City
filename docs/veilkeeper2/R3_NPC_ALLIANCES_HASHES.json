@@ -1,0 +1,22 @@
+{
+  "bot/src/v2/rules/action-store.js": {
+    "rawSha256": "78609d3e2f240c5448eca98a81012ceec76bdbfb12a95f263301f248a9bd7f9c",
+    "lfSha256": "ea623caca8cb24e58de6450815f22f638db51bc18b63f762c99200b2b7f25e6c"
+  },
+  "bot/src/v2/rules/encounter-alliances.js": {
+    "rawSha256": "a9d250db0120351f188b598344eed0df3e734b6989c88ae1eed1dbea6e67abca",
+    "lfSha256": "f6288a644a0c639568b5c3708f923f9bffb50d960dda8008a87b922b38797c24"
+  },
+  "bot/src/v2/native-npc-alliance-authority.js": {
+    "rawSha256": "84b44a892eafc2255e1285852950c4e9c3181fbed96e9a1404a8c4609e00d4a7",
+    "lfSha256": "7b1ebfcd5ae95847af56a4167dd8ece0cc3bc3337a0c8b030c2679f27032ee69"
+  },
+  "bot/tests/veilkeeper2/r3-npc-alliances.test.mjs": {
+    "rawSha256": "0e3b28bf9495ff5c94190cf740780a43e6cf31fd78f5b9e47009b789d57128ee",
+    "lfSha256": "18c8b7f80eee13f22ac54d9529fd6167dddf45d147f552c52016d6698899488e"
+  },
+  "bot/tests/veilkeeper2/r3-npc-alliance-concurrency.test.mjs": {
+    "rawSha256": "c7cbf01b0910d860a8ac088a5f306467b6b46ff285377d801939d6f5038c3a3f",
+    "lfSha256": "21349c929b8c675e3758bfe10eb32fcd121743d5d51c1fa1b9c591ed8da1108d"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "status": 0,
+  "files": 62,
+  "inputsUnchanged": true,
+  "summary": [
+    "\u2139 tests 549",
+    "\u2139 pass 549",
+    "\u2139 fail 0",
+    "\u2139 skipped 0",
+    "\u2139 duration_ms 160963.1038"
+  ],
+  "failures": [],
+  "phase": "R3",
+  "closed": false,
+  "focused": {
+    "pass": 8,
+    "fail": 0,
+    "durationMs": 2473.2277
+  },
+  "independentConnectionConcurrency": {
+    "pass": 1,
+    "fail": 0,
+    "durationMs": 416.2317
+  },
+  "liveDiscord": false,
+  "liveModel": false,
+  "productionChanged": false,
+  "defaultRootOperationInstalled": false
+}
