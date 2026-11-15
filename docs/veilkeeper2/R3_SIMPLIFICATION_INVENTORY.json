@@ -353,9 +353,9 @@
       "consumers": [
         "bot/src/v2/native-root.js"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain: audience/actor-isolated inference, bounded test calls, or private unexecuted NPC planning; incomplete autonomous execution remains an implementation hold, not permission to remove cognition"
     },
     {
       "file": "bot/src/v2/runtime-snapshots.js",
@@ -2307,9 +2307,9 @@
         "bot/src/v2/native-start.js",
         "bot/tests/veilkeeper2/r1-provider-budget.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain: audience/actor-isolated inference, bounded test calls, or private unexecuted NPC planning; incomplete autonomous execution remains an implementation hold, not permission to remove cognition"
     },
     {
       "file": "bot/src/v2/prose-material-review.js",
@@ -2611,9 +2611,9 @@
         "bot/src/v2/native-root.js",
         "bot/tests/veilkeeper2/r5-native-npc-planning.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain: audience/actor-isolated inference, bounded test calls, or private unexecuted NPC planning; incomplete autonomous execution remains an implementation hold, not permission to remove cognition"
     },
     {
       "file": "bot/src/v2/npc-decision-planner.js",
@@ -2640,9 +2640,9 @@
         "bot/tests/veilkeeper2/r5-npc-plan-history.test.mjs",
         "bot/tests/veilkeeper2/r5-npc-private-context.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain: audience/actor-isolated inference, bounded test calls, or private unexecuted NPC planning; incomplete autonomous execution remains an implementation hold, not permission to remove cognition"
     },
     {
       "file": "bot/src/v2/native-targeting-authority.js",
@@ -3167,9 +3167,9 @@
         "bot/tests/veilkeeper2/r3-gm-source-authority.test.mjs",
         "bot/tests/veilkeeper2/r5-npc-private-context.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain: audience/actor-isolated inference, bounded test calls, or private unexecuted NPC planning; incomplete autonomous execution remains an implementation hold, not permission to remove cognition"
     },
     {
       "file": "bot/src/v2/legacy-readonly-repository.js",
@@ -4452,9 +4452,9 @@
         "bot/src/v2/model-gateway.js",
         "bot/src/v2/publication-queue.js"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain: audience/actor-isolated inference, bounded test calls, or private unexecuted NPC planning; incomplete autonomous execution remains an implementation hold, not permission to remove cognition"
     },
     {
       "file": "bot/src/v2/conversation-input.js",
@@ -4874,7 +4874,7 @@
   ],
   "reviewSummary": {
     "indexedModules": 156,
-    "focusedContractReviews": 21,
+    "focusedContractReviews": 27,
     "completeLineByLineReview": false,
     "fullRuntimeQualification": false
   }

@@ -6,11 +6,11 @@ Goal remains active: implement R0–R8. R0/R1/R2 are complete. **R3 remains open
 
 Owner correction: NPC alliances are autonomous narrative/world state. A rule may read the established relationship when needed, but do not build an alliance command, roll, adjudication workflow or Human-GM narrative approval gate. Prior dedicated alliance implementation was withdrawn in134536bb. Do not restore it from historical reports. Ordinary fiction needs no typed intent. Only meaningful consequences use native rules.
 
-Owner requires pause and thorough handoff at98 percent used in either usage window (2 percent remaining), then update_goal paused and stop until explicit resume. Last observed usage before preparing this handoff: primary95 percent, weekly62 percent. This handoff preparation is not itself a pause. Query current usage before further work. If98 is reached, record the observed value, call update_goal paused and report the returned status.
+Owner requires pause and thorough handoff at98 percent used in either usage window (2 percent remaining), then update_goal paused and stop until explicit resume. Last observed usage before preparing this handoff: primary96 percent, weekly62 percent. This handoff preparation is not itself a pause. Query current usage before further work. If98 is reached, record the observed value, call update_goal paused and report the returned status.
 
 ## Workspace and Git authority
 
-Use D:/Library/Development/Veiled_City_2/rebuild on rebuild/veilkeeper2-audience-first. Parent root has the workspace; deprecated D:/Library/Development/Veiled_City is not an implementation target. Current code cleanup commit134536bb; a documentation handoff commit follows. git log -1 -- this file identifies it.
+Use D:/Library/Development/Veiled_City_2/rebuild on rebuild/veilkeeper2-audience-first. Parent root has the workspace; deprecated D:/Library/Development/Veiled_City is not an implementation target. Current code cleanup commit134536bb; documentation handoff/checkpoint3a19d051 and a subsequent review-disposition commit follow. git log -1 -- this file identifies it.
 
 Preserve unrelated dirty paths byte-for-byte and never stage them:
 - README.md SHA25674f0ae696beb087854a1d12303920d226f5e202684c3ffd7151808cb5a13d952
@@ -22,7 +22,7 @@ Remote heads reverified unchanged during cleanup: baseline codex/clean-ai-gm-202
 
 ## Latest implemented cleanup and evidence
 
-R3_SIMPLIFICATION_REPORT.md is the current checkpoint. R3_SIMPLIFICATION_INVENTORY.json indexes all156 pre-cleanup JavaScript modules (7736 lines), static consumers/imports and raw source hashes. Twenty-one responsibility/integration contracts have focused review; the remainder explicitly say detailed semantic review pending. Do not call the scan a complete line-by-line review. The pre-change inventory retains hashes of removed modules as deletion evidence.
+R3_SIMPLIFICATION_REPORT.md is the current checkpoint. R3_SIMPLIFICATION_INVENTORY.json indexes all156 pre-cleanup JavaScript modules (7736 lines), static consumers/imports and raw source hashes. Twenty-seven responsibility/integration contracts have focused review; the remainder explicitly say detailed semantic review pending. Do not call the scan a complete line-by-line review. The pre-change inventory retains hashes of removed modules as deletion evidence.
 
 Removed native-npc-alliance-authority.js, rules/encounter-alliances.js, the action-store alliance import/creation/API spread, and two feature-only alliance test suites. Replaced with fresh narrative/retirement coverage. Existing ledger rows stay byte-identical and grant no current alliance API/effect. Default root never installed the removed operation; no legitimate Local Mesh calculation existed in this path to delete. Old alliance evidence remains atdb69c5a2; current alliance report is a short withdrawal notice. Obsolete alliance input/hash/result manifests were retired from the current tree, preserving Git history.
 
@@ -31,6 +31,8 @@ Removed arbitrary16-family/256-operation ceilings on trusted code-owned native r
 Corrected R3_GATE_STATUS.json:153 source occurrences require behavior/mechanical parity coverage through shared native rule families where consequences apply, not153 custom NPC/environment controllers. Baseline handler names are explicitly baselineNativeHandler. All source coverage remains unqualified until actually proved; the wording change does not erase printed mechanics.
 
 Current frozen tests: narrative/retirement3/3 (1668.3426 ms); registry architecture unit2/2 (53.7148 ms); affected imports549/549 across62 files (163883.8753 ms), inputs unchanged. All successful unchanged suites are complete; do not rerun without tested-source changes. Earlier pre-retirement narrative case passed1330.5085 ms before removal. Tests use actual native stores/transport logic and controlled provider/SDK or unit registry handlers. No live Discord/model quality claim. Input/result/hash manifests are R3_SIMPLIFICATION_INPUTS.json, RESULT.json and HASHES.json. Ignored raw logs/check runner are .reports/r3-simplification-final-* and .reports/r3-simplification-checks.mjs. No running test handle remains.
+
+Further reviewed model-gateway, provider-budget, conversation instructions, NPC decision planner, explicit NPC planning service and scene-opening director. No demonstrated out-of-scope behavior warranted removing them: private cognition and audience narration remain separated, plans remain unexecuted, and full autonomous world orchestration is still missing. Both planning source modes have tested provenance responsibilities; do not delete one merely because the other exists.
 
 Retained old-format Hope storage, private-import adapters, offline entry/rehearsal support and historical condition/effect provenance because unused-by-default does not prove dispensable. Cost/death reconciliation readers validate existing different receipt shapes without new choices/payment/send. Active publication is autonomous; remaining human controls inspected are administrative imports/exports/protected canon/setup. Do not delete legitimate consent, source authority or durable-replay checks merely because they are verbose.
 
