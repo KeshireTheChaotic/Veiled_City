@@ -3268,9 +3268,9 @@
         "bot/tests/veilkeeper2/r3-gm-source-authority.test.mjs",
         "bot/tests/veilkeeper2/r7-context-lineage.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain: shared revisioned knowledge history/proposals and actor-scoped discovery; relationship world authorship can reuse this store without another rules ledger"
     },
     {
       "file": "bot/src/v2/knowledge-authority.js",
@@ -4874,7 +4874,7 @@
   ],
   "reviewSummary": {
     "indexedModules": 156,
-    "focusedContractReviews": 28,
+    "focusedContractReviews": 29,
     "completeLineByLineReview": false,
     "fullRuntimeQualification": false
   }
