@@ -1,0 +1,54 @@
+{
+  "bot/src/v2/discord-owner-roll-choices.js": {
+    "rawSha256": "4d2a344c5ce555b2f313aef9c0ca5098a7f4d912ce213c7d0406bc097d794b48",
+    "lfSha256": "4f2b23292b69d7614545fd3e28aa55acdf4c7a91f986f09bd80a60414b0536e7"
+  },
+  "bot/src/v2/discord-roll-notices.js": {
+    "rawSha256": "491fc62db998c3dc5ec2473e876a762f11f8189bf6dc40334dab50fdcee4b431",
+    "lfSha256": "0314ff9ba6828899f3b50059df88eeeef336d2929bb794603e8c5ec2710fdd0f"
+  },
+  "bot/src/v2/native-root.js": {
+    "rawSha256": "775684cc4f77d8d90dc5245cac675af65ae3d946093ba42cd582f229b8c91902",
+    "lfSha256": "b5ed9bb07c0e146eff8482d900320ed2b465427df87887fdcf8251c7fa939a16"
+  },
+  "bot/src/v2/rules/action-store.js": {
+    "rawSha256": "b4f8807adecaaf730e4a975a1b57496e167ed74fac0403df83eb7b3a72243667",
+    "lfSha256": "4fd74ba2a77db7b3e9d3c8dc44409555fc69c2e52d67d5eecf767ad5f33efa9c"
+  },
+  "bot/src/v2/rules/domain-card-catalog.js": {
+    "rawSha256": "8401262d3392c6beba4028af549cfa22d0228bcc405f7eb625d1ad8c3c5f55ce",
+    "lfSha256": "36d8be19633ca895181ea359aa83650fe4da0aca5c6814fda5a395bab975389c"
+  },
+  "bot/src/v2/rules/domain-feature-rules.js": {
+    "rawSha256": "f605bb5d7443846a2974fe42f4525ae8777199be858795a0f8bc5ef48c117df2",
+    "lfSha256": "4865930c5a33bfe5ccc73527258c12ad32eb123e1ea047f52f3edf89b4cb5921"
+  },
+  "bot/src/v2/rules/feature-usage.js": {
+    "rawSha256": "d1eaa5306171e158a8c987de19f141763439faf76bbd8c88b2761d27221b1a71",
+    "lfSha256": "c63b2acdcc1135ce54a63a1d1d5e14c2f391d03e3d6b9388303ad2ad667ebf02"
+  },
+  "bot/src/v2/rules/roll-store.js": {
+    "rawSha256": "667e8c1ed17919c496172fa8577d4e59e62acc2c34d61bf11c635de2a98a8d2d",
+    "lfSha256": "9ea22adf16809ae5d0025a16b4a7199fe44745bbcd2c0b20ed8d45dbe05efa62"
+  },
+  "bot/tests/veilkeeper2/helpers/feature-use-worker.mjs": {
+    "rawSha256": "5fc26935553d96f3a95b7fbc2c039e39b262dff336ea034fb4b206f4666455f1",
+    "lfSha256": "b7b851bcc287f7a0814e9e6465a48ee9158fbe2525a21d064b7a8e242fae6558"
+  },
+  "bot/tests/veilkeeper2/helpers/native-cost-root-fixture.mjs": {
+    "rawSha256": "0a50066d67ead169f46e08160364ee3cfa9952917f818ad1ac109b7780176bbf",
+    "lfSha256": "c740f69765cfa63921cf7c4e5a1698d64e6fa7a7bd528081b578e9efcfd46e5e"
+  },
+  "bot/tests/veilkeeper2/helpers/native-feature-use-fixture.mjs": {
+    "rawSha256": "8b61b16f2b0cb1685bb8a1f1ad553c3a8ddc80b5d9be26e8b1b7723d7709109c",
+    "lfSha256": "3180b23db805155469ababba027e924667d52ea4909a152445c7a9481b632ec9"
+  },
+  "bot/tests/veilkeeper2/r3-domain-catalog-snapshot.test.mjs": {
+    "rawSha256": "7a30aefcf058c722a80a31b37d244ade8607ff11f685d6e4a4c8f176cdc6f6a5",
+    "lfSha256": "40239705b395e6652e0d4fe3cc91cae53d056e527f72b7df4565816bc2c39808"
+  },
+  "bot/tests/veilkeeper2/r3-feature-usage.test.mjs": {
+    "rawSha256": "0a2dd7ef679fa513494f48ec315708a1c0b84f1a6066c6ad9f411d91c4ea6dce",
+    "lfSha256": "ee7f465623b8e5d5350255b2bd54c52d7e37c2e8181e9e3ae55cde2616046ba7"
+  }
+}

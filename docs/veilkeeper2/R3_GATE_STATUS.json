@@ -14,7 +14,7 @@
     {
       "id": "action_readiness",
       "status": "partial",
-      "evidence": "Source-qualified encounter profiles/ranges, current control, persistent NPC resources and owner-private sight-contact references from exact delivered descriptions now exist. Complete nonvisual/feature target restrictions, usage, costs/paid modifiers and actual execution readiness remain required."
+      "evidence": "Source-qualified encounter/target readers and atomic owner-limited feature-use binding/entropy claims now exist. Jinx stable once-per-target-per-scene bookkeeping passes crash/concurrency/restart cases; complete feature preparation, house/passive/paid modifier readiness and real effects remain unqualified."
     },
     {
       "id": "owner_roll_lifecycle",
@@ -49,7 +49,7 @@
     {
       "id": "randomness",
       "status": "partial",
-      "evidence": "PC action, standard Fear attack and death resolution now claim entropy durably before RNG. Pure NPC reaction/dice helpers still require a durable controller before adoption."
+      "evidence": "PC action, standard Fear attack and death draws claim entropy durably before RNG. Limited-feature usage claims share the PC entropy transaction and survive process exit; pure NPC reaction/dice helpers still need durable controller adoption."
     },
     {
       "id": "preview",
@@ -1446,5 +1446,5 @@
       "deletionAuthorized": false
     }
   ],
-  "latestImplementationSlice": "R3_TARGETING_REPORT.md"
+  "latestImplementationSlice": "R3_FEATURE_USAGE_REPORT.md"
 }

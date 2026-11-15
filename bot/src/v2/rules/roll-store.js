@@ -18,8 +18,9 @@ export function openRollStore(filename=':memory:'){
 }
 /** Composes only existing native roll operations on a host-owned connection.
  * The host owns schema/transactions/close; no AI-callable mutation interface. */
-export function createRollStore({db,transact}){
+export function createRollStore({db,transact,checkNativeFeature=()=>{},beforeNativeDraw=()=>{},beforeManualRoll=()=>{}}){
   if(typeof db?.prepare!=='function'||typeof transact!=='function')throw new TypeError('Native roll database and transaction required');
+  if([checkNativeFeature,beforeNativeDraw,beforeManualRoll].some(fn=>typeof fn!=='function'))throw new TypeError('Native roll policy hooks required');
   const request=(c,id)=>decode(db.prepare('SELECT data FROM vk3_requests WHERE campaign=? AND id=?').get(c,id));
   const diceAttempt=(c,q)=>event(c,q,'native_draw');
   const fearHold=(c,q)=>decode(db.prepare('SELECT data FROM vk3_roll_fear_holds WHERE campaign=? AND request=?').get(c,q));
@@ -62,6 +63,7 @@ export function createRollStore({db,transact}){
     if(p)savePublication(c,q,{...p,status:'delivered'});return notice;
   });}
   function recordOwnerRoll(c,q,input,{check,readContinuation}){
+    beforeManualRoll(c,q);
     if(typeof check!=='function')throw new Error('Native roll authorization required');let continuation=null;
     const current=()=>{check();if(continuation&&JSON.stringify(readContinuation(c,q))!==JSON.stringify(continuation))throw new Error('Original action continuation changed');};
     return transact(current,()=>{
@@ -81,7 +83,7 @@ export function createRollStore({db,transact}){
     if(!input||Object.keys(input).sort().join(',')!=='bindingHash,interactionId,ownerUserId'||!id(input.interactionId)||input.interactionId.length>200||!id(input.ownerUserId)||typeof input.bindingHash!=='string'||!/^[a-f0-9]{64}$/.test(input.bindingHash)||typeof check!=='function'||typeof rng!=='function')throw new Error('Native owner interaction binding required');
     const binding=structuredClone(input),signature=hash(binding);
     let continuation=null;
-    const current=()=>{check();if(hash(input)!==signature)throw new Error('Native owner interaction binding changed');if(continuation&&JSON.stringify(readContinuation(c,q))!==JSON.stringify(continuation))throw new Error('Original action continuation changed');};
+    const current=()=>{check();checkNativeFeature(c,q);if(hash(input)!==signature)throw new Error('Native owner interaction binding changed');if(continuation&&JSON.stringify(readContinuation(c,q))!==JSON.stringify(continuation))throw new Error('Original action continuation changed');};
     // Claim entropy BEFORE invoking RNG. Process loss holds the request even
     // when no faces could be saved; restart must never silently draw again.
     const plan=transact(current,()=>{
@@ -97,6 +99,7 @@ export function createRollStore({db,transact}){
         if(!continuation||JSON.stringify(readContinuation(c,q))!==JSON.stringify(continuation))throw new Error('Original action continuation changed');
       }
       const attemptId='native-draw:'+hash([c,q]);
+      beforeNativeDraw(c,q,r,attemptId);
       const attempt=insert(c,q,'native_draw',attemptId,{id:attemptId,campaignId:c,requestRef:q,ownerUserId:binding.ownerUserId,interactionId:binding.interactionId,interactionBindingHash:binding.bindingHash,requestHash:hash(r),deliveryHash:hash(notice),sourceRef:r.sourceRef,sourceRevision:r.sourceRevision,status:'claimed',faces:[],effectsCommitted:false});
       return {r,notice,publication:p,hold,attempt};
     });
@@ -108,6 +111,7 @@ export function createRollStore({db,transact}){
       const r=plan.r,notice=plan.notice,result=dualityRoll({modifier:r.modifier,experience:r.experience,advantage:r.advantage,disadvantage:r.disadvantage},sides=>{
         // Failed RNG calls are retained; arbitrary returned objects/errors are
         // never serialized into this native-only audit.
+        checkNativeFeature(c,q);
         const face={sides,value:null};faces.push(face);const value=rng(sides);face.value=Number.isSafeInteger(value)?value:null;return value;
       });
       return insert(c,q,'roll','owner-roll:'+binding.interactionId,{id:'owner-roll:'+binding.interactionId,campaignId:c,sceneId:r.sceneId,requestRef:q,actorId:r.actorId,ownerUserId:r.ownerUserId,authenticated:true,origin:'owner_roll',hope:result.hope,fear:result.fear,advDice:result.adv_dice,termHash:r.termProof.hash,interactionId:binding.interactionId,interactionBindingHash:binding.bindingHash,requestHash:hash(r),deliveryHash:hash(notice),sourceRef:r.sourceRef,sourceRevision:r.sourceRevision});
@@ -144,7 +148,7 @@ export function createRollStore({db,transact}){
     if(JSON.stringify(readCompletion(c,q))!==JSON.stringify(completion)||JSON.stringify(readContinuation(c,q))!==JSON.stringify(continuation))throw new Error('Original action continuation changed');
     const after={...row,status:'completed',completion,continuation};db.prepare('UPDATE vk3_roll_fear_holds SET data=? WHERE campaign=? AND request=?').run(JSON.stringify(after),c,q);return after;
   });}
-  return Object.freeze({createRequest,claimNotice,recordNoticeResponse,markNoticeUncertain,readNoticePublication:publication,acknowledgeDelivery,recordOwnerRoll,generateOwnerRoll,holdForFear,releaseCancelledFear,releaseCompletedFear,readFearHold:fearHold,
+  return Object.freeze({validateCurrentRequest:(c,q)=>checkNativeFeature(c,q),createRequest,claimNotice,recordNoticeResponse,markNoticeUncertain,readNoticePublication:publication,acknowledgeDelivery,recordOwnerRoll,generateOwnerRoll,holdForFear,releaseCancelledFear,releaseCompletedFear,readFearHold:fearHold,
     readDiceAttempt:diceAttempt,
     readResultForRequest:(c,q)=>event(c,q,'roll'),
     readRequest(c,q){const r=request(c,q);return r?{...r,status:event(c,q,'notice')?'awaiting_player_roll':'awaiting_notice'}:null;},

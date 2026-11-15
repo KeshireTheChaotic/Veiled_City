@@ -1,0 +1,40 @@
+{
+  "status": 0,
+  "files": 74,
+  "inputsUnchanged": true,
+  "summary": [
+    "\u2139 tests 596",
+    "\u2139 pass 596",
+    "\u2139 fail 0",
+    "\u2139 skipped 0",
+    "\u2139 duration_ms 129069.3931"
+  ],
+  "failures": [],
+  "phase": "R3",
+  "closed": false,
+  "focused": {
+    "featureUse": {
+      "pass": 13,
+      "fail": 0,
+      "durationMs": 65290.7302
+    },
+    "catalogSnapshot": {
+      "pass": 3,
+      "fail": 0,
+      "durationMs": 67.4086
+    }
+  },
+  "timing": {
+    "acceptMs": 3579.2923999999985,
+    "drawMs": 1595.7914000000019,
+    "domainCardFileReads": 344,
+    "domainCardFileReadMs": 156.3404000000737,
+    "gameDiceDraws": 2,
+    "liveDiscord": false,
+    "liveModel": false,
+    "instrumented": true
+  },
+  "liveDiscord": false,
+  "liveModel": false,
+  "productionChanged": false
+}

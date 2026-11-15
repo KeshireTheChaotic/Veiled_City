@@ -2,6 +2,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {pcEffectResource} from './pc-resources.js';
 import {incomingDamageOutcome} from './incoming-damage.js';
 import {createHash} from 'node:crypto';
+import {createFeatureUsage} from './feature-usage.js';
 import {createTargetingState} from './targeting-state.js';
 import {createEncounterState} from './encounter-state.js';
 import {createRollStore} from './roll-store.js';
@@ -169,9 +170,11 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
     db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,receipt.id,JSON.stringify(receipt));return receipt;
   });}
   const pcLife=createPcLifeState({db,tx,readPcDefenses,readHope,damageEvent,deathEvent});
-  const nativeRolls=rulesEnabled?createRollStore({db,transact:tx}):null;
   const encounters=rulesEnabled?createEncounterState({db,tx}):null;
-  const rules=rulesEnabled?{...encounters,...createTargetingState({db,tx,encounter:encounters}),rolls:nativeRolls,fear:createFearReservations({db,tx}),...createActionRollSettlement({db,tx,readPcLife:pcLife.readPcLife,rollStore:nativeRolls})}:{};
+  const targeting=rulesEnabled?createTargetingState({db,tx,encounter:encounters}):null;
+  const featureUsage=rulesEnabled?createFeatureUsage({db,tx,encounter:encounters,targeting,readPcLife:pcLife.readPcLife,readAction:read}):null;
+  const nativeRolls=rulesEnabled?createRollStore({db,transact:tx,...featureUsage.hooks}):null;
+  const rules=rulesEnabled?{...encounters,...targeting,...featureUsage.api,rolls:nativeRolls,fear:createFearReservations({db,tx}),...createActionRollSettlement({db,tx,readPcLife:pcLife.readPcLife,rollStore:nativeRolls})}:{};
   function prepareOwnerRollAction(input,{check}){
     if(!rulesEnabled)throw new Error('Integrated native rules store required');
     return tx(check,()=>{
@@ -181,7 +184,13 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
       return request;
     });
   }
-  return Object.freeze({...rules,...(rulesEnabled?{prepareOwnerRollAction}:{}),...pcLife,...createPcBootstrap({db,tx}),create,transition,read,readyActionMetadata,pendingCostMetadata,acceptedConsentRefs,initializeHope,readHope,commitHopeCost,registerHopeTerms,recordHopeConsent,readActionTerms,readConsent,readConsentsForAction:(c,ref)=>db.prepare("SELECT data FROM vk3_cost_consents WHERE campaign=? AND json_extract(data,'$.actionRef')=? LIMIT 2").all(c,ref).map(decode),initializePcDefenses,readPcDefenses,commitIncomingDamage,readIncomingDamage:damageEvent,
+  function prepareFeatureOwnerRollAction(request,useInput,options){
+    if(!rulesEnabled||typeof options?.check!=='function'||typeof options.preparation?.previewRequest!=='function'||typeof options.sourceAuthority?.inspectReference!=='function'||request?.id!==useInput?.requestRef||request.campaignId!==useInput.campaignId)throw new Error('Integrated source-qualified feature preparation required');
+    const signature=hash([request,useInput]);
+    const check=()=>{options.check();if(hash([request,useInput])!==signature)throw new Error('Feature preparation changed');const source=options.sourceAuthority.inspectReference(request.sourceRef,request.sourceRevision),preview=options.preparation.previewRequest(source,request.actorId,{adjudication_ref:request.adjudicationRef});if(hash({...preview,status:'awaiting_notice'})!==hash({...request,status:'awaiting_notice'}))throw new Error('Current native feature preparation terms required');};
+    return tx(check,()=>{const saved=prepareOwnerRollAction(request,{check}),binding=featureUsage.api.bindFeatureUse(useInput,options);return {request:saved,binding};});
+  }
+  return Object.freeze({...rules,...(rulesEnabled?{prepareOwnerRollAction,prepareFeatureOwnerRollAction}:{}),...pcLife,...createPcBootstrap({db,tx}),create,transition,read,readyActionMetadata,pendingCostMetadata,acceptedConsentRefs,initializeHope,readHope,commitHopeCost,registerHopeTerms,recordHopeConsent,readActionTerms,readConsent,readConsentsForAction:(c,ref)=>db.prepare("SELECT data FROM vk3_cost_consents WHERE campaign=? AND json_extract(data,'$.actionRef')=? LIMIT 2").all(c,ref).map(decode),initializePcDefenses,readPcDefenses,commitIncomingDamage,readIncomingDamage:damageEvent,
     recordIncomingDeathReview:(c,a,options)=>recordDeathEvidence(c,a,'review',options),recordIncomingDeathChoice:(c,a,options)=>recordDeathEvidence(c,a,'choice',options),
     readIncomingDeathReview:(c,a)=>deathEvent(c,a,'review'),readIncomingDeathChoice:(c,a)=>deathEvent(c,a,'choice'),
     readIncomingDeath:(c,a)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,`incoming-death:${a}`)),

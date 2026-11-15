@@ -23,6 +23,7 @@ export function createDiscordOwnerRollChoices({client,sceneStore,sourceAuthority
     const saved=rollStore.readRequest(c,ref);if(!saved)throw new Error('Saved native owner roll request required');
     const source=sourceAuthority.inspectReference(saved.sourceRef,saved.sourceRevision),request=preparation.inspectRequest(source,ref),notice=rollStore.readDelivery(c,request.noticeRef),p=rollStore.readNoticePublication(c,ref),event=sourceAuthority.eventForReference(source.id),message=sceneStore.readers.readMessage(c,event.messageId);
     if(source.campaign!==c||source.principal!==owner||request.ownerUserId!==owner||message?.channelId!==channelId||notice?.status!=='delivered'||notice.channelId!==channelId||p?.status!=='delivered'||p.channelId!==channelId||p.id!==notice.publicationRef||p.response?.messageId!==notice.messageId||p.payloadHash!==notice.payloadHash||notice.termHash!==request.termProof.hash||!equal([...notice.recipientIds].sort(),[...source.recipients].sort())||!allowRolled&&rollStore.readResultForRequest(c,ref))throw new Error('Exact delivered current owner roll choice required');
+    rollStore.validateCurrentRequest?.(c,ref);
     return {source,request,notice,publication:p};
   }
   function readNative(ref){

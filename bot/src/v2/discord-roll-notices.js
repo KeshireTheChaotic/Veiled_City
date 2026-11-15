@@ -24,7 +24,7 @@ export function createDiscordRollNotices({client,sceneStore,sourceAuthority,roll
   const audiences=createDiscordAudienceReader({client}),intake=createDiscordIntake({sceneStore,messageReader:createDiscordMessageReader({client})});
   function inspect(source,ref){
     if(!sourceAuthority.revalidate(source))throw new Error('Current native roll source required');
-    const r=preparation.inspectRequest(source,ref);
+    const r=preparation.inspectRequest(source,ref);rollStore.validateCurrentRequest?.(source.campaign,ref);
     if(rollStore.readResultForRequest(source.campaign,ref))throw new Error('Current unrolled owner request required');
     const event=sourceAuthority.eventForReference(source.id),message=sceneStore.readers.readMessage(source.campaign,event.messageId),channel=message&&sceneStore.readers.readChannel(source.campaign,message.channelId);
     if(event.userId!==source.principal||event.actorId!==r.actorId||!message||!['discord_message',undefined].includes(message.origin)||channel?.campaignId!==source.campaign||channel.sceneId!==source.scene||channel.permissionsVerified!==true||!equal([...channel.recipientIds].sort(),[...source.recipients].sort()))throw new Error('Original authored roll audience required');

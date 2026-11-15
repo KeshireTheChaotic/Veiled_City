@@ -27,3 +27,9 @@ export function domainFeatureOutcome(catalog,pc,locator,{success}={}){
   return freeze({feature:definition.rule.feature,ruleHash:definition.ruleHash,condition:branch.condition,duration:branch.duration??null,
     activationAuthorized:false,effectsCommitted:false});
 }
+
+/** Exact intrinsic feature stakes, without unrelated GM consequences or PC choices. */
+export function domainFeatureStakes(catalog,pc,locator){
+ domainFeatureRule(catalog,pc,locator);
+ return 'On success, the target is Vulnerable until they succeed on an action against you or an ally. On failure, this feature applies no condition. This use is once per target per scene.';
+}

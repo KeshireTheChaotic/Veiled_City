@@ -42,15 +42,16 @@ import {openPrivateHookStore} from './private-hook-store.js';
  * The caller supplies the client, the existing character/campaign repositories, an RNG and
  * the callbacks for commands/components the native router does not own.
  */
-export function createNativeRoot({client,directory,characterRepository,campaignRepository,rng,clock=()=>Date.now(),provider=null,directorEnabled=false,publicationEnabled=true,privateImportsEnabled=false,gmImportFetch=fetch,allowedGuildIds=null,gmPolicy={},onDraft,handleOtherCommand,handleOtherComponent,onError}){
+export function createNativeRoot({client,directory,characterRepository,campaignRepository,rng,clock=()=>Date.now(),provider=null,directorEnabled=false,publicationEnabled=true,privateImportsEnabled=false,nativeRulesStoreEnabled=false,gmImportFetch=fetch,allowedGuildIds=null,gmPolicy={},onDraft,handleOtherCommand,handleOtherComponent,onError}){
   if(typeof directory!=='string'||!directory||typeof rng!=='function')throw new TypeError('Native store directory and RNG required');
   if(typeof directorEnabled!=='boolean')throw new TypeError('Explicit native Director opt-in required');
   if(typeof publicationEnabled!=='boolean')throw new TypeError('Explicit native publication mode required');
   if(typeof privateImportsEnabled!=='boolean')throw new TypeError('Explicit native private import opt-in required');
+  if(typeof nativeRulesStoreEnabled!=='boolean')throw new TypeError('Explicit integrated rules persistence opt-in required');
   const opened=[];let router,observer,npcPlanning,director,publisher,closed=false;
   const open=(factory,...args)=>{const store=factory(...args);opened.push(store);return store;};
   try{
-    const sceneStore=open(openSceneStore,join(directory,'scenes.sqlite'),{onCommitted:receipt=>{if(!directorEnabled||!director)return;for(const r of receipt.records.filter(r=>r.kind==='scene')){const s=sceneStore.readers.readScene(receipt.campaignId,r.id);if(s?.status==='active'&&s.authorityRevision===String(r.revision))void director.considerScene(receipt.campaignId,r.id).catch(error=>{try{onError?.(error,{stage:'native_scene_director'});}catch{}});}}}),registry=open(openSourceRegistry,join(directory,'sources.sqlite')),actionStore=open(openActionStore,join(directory,'actions.sqlite')),
+    const sceneStore=open(openSceneStore,join(directory,'scenes.sqlite'),{onCommitted:receipt=>{if(!directorEnabled||!director)return;for(const r of receipt.records.filter(r=>r.kind==='scene')){const s=sceneStore.readers.readScene(receipt.campaignId,r.id);if(s?.status==='active'&&s.authorityRevision===String(r.revision))void director.considerScene(receipt.campaignId,r.id).catch(error=>{try{onError?.(error,{stage:'native_scene_director'});}catch{}});}}}),registry=open(openSourceRegistry,join(directory,'sources.sqlite')),actionStore=open(openActionStore,join(directory,'actions.sqlite'),{rulesEnabled:nativeRulesStoreEnabled}),
       costPrompts=open(openCostPromptStore,join(directory,'cost-prompts.sqlite'),{clock}),promptStore=open(openDeathPromptStore,join(directory,'prompts.sqlite'),{clock}),decisionStore=open(openComponentDecisionStore,join(directory,'decisions.sqlite')),interactionReceipts=open(openInteractionReceipts,join(directory,'interactions.sqlite'));
     const canonical=createCanonicalActorReaders({sceneStore,actionStore,characterRepository}),sourceAuthority=createSourceAuthority({...canonical.readers,sourceRegistry:registry}),readPolicy=createCampaignGmPolicyReader({repository:campaignRepository,...gmPolicy});
     const privateHookStore=privateImportsEnabled?open(openPrivateHookStore,join(directory,'private-hooks.sqlite')):null;
