@@ -4375,9 +4375,9 @@
         "bot/src/v2/native-death-workflow.js",
         "bot/tests/veilkeeper2/r3-discord-death-decisions.test.mjs"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain: reconciles existing owner receipts without replaying choices, spending or publication; cost/death evidence shapes differ"
     },
     {
       "file": "bot/src/v2/cost-prompt-store.js",
@@ -4429,9 +4429,9 @@
       "consumers": [
         "bot/src/v2/native-cost-workflow.js"
       ],
-      "reviewDepth": "dependency inventory; detailed semantic review pending",
+      "reviewDepth": "focused responsibility/integration contract review",
       "currentFileExists": true,
-      "disposition": "retain required runtime/import/export/privacy/persistence responsibility; no demonstrated out-of-scope behavior identified by dependency scan"
+      "disposition": "retain: reconciles existing owner receipts without replaying choices, spending or publication; cost/death evidence shapes differ"
     },
     {
       "file": "bot/src/v2/conversation-instructions.js",
@@ -4874,7 +4874,7 @@
   ],
   "reviewSummary": {
     "indexedModules": 156,
-    "focusedContractReviews": 19,
+    "focusedContractReviews": 21,
     "completeLineByLineReview": false,
     "fullRuntimeQualification": false
   }
