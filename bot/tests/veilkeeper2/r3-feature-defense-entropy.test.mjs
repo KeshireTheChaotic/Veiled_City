@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs';
+import {createFeaturePreparation} from '../../src/v2/rules/feature-preparation.js';
+import {createLegacySpellcastConditionModifiers} from '../../src/v2/rules/spellcast-condition-modifiers.js';
+test('a campaign passive change between dice retains the claimed slot and entropy hold without a second face or replacement draw',async t=>{
+ let campaign={campaignId:'c',revision:'v1',veilExposure:0};
+ const f=await nativeFeatureUseFixture(t,{profileRef:'adversary:veil-anchor-sentinel',readCampaignSnapshot:()=>({...campaign})});
+ const makeCompiler=()=>createFeaturePreparation({actionStore:f.rules,modifiers:createLegacySpellcastConditionModifiers({repository:f.conditions,catalog:f.catalog,adjudications:f.adjudications,sourceAuthority:f.options.sourceAuthority,readActorSnapshot:f.options.readActorSnapshot}),...f.options});
+ const p={...f.locator,target_ref:f.rules.describeTargets(f.source,f.options).targets[0].target_ref},prepared=makeCompiler().prepare(f.source,'pc',p),request=f.rules.rolls.readRequest('c',prepared.requestRef);
+ await f.publish(request);let draws=0;
+ const binding={interactionId:'exposure-race',ownerUserId:'u',bindingHash:'a'.repeat(64)};
+ assert.throws(()=>f.rules.rolls.generateOwnerRoll('c',request.id,binding,{check(){},rng(){draws++;campaign={campaignId:'c',revision:'v2',veilExposure:3};return 8;}}));
+ assert.equal(draws,1);assert.equal(f.rules.rolls.readDiceAttempt('c',request.id).status,'held');assert.equal(f.rules.rolls.readDiceAttempt('c',request.id).faces.length,1);
+ assert.equal(f.rules.readFeatureUseClaim('c',request.id).status,'claimed_with_entropy');assert.equal(f.rules.rolls.readResultForRequest('c',request.id),null);assert.equal(f.rules.readHope('c','pc').hope,3);
+ f.restart();assert.throws(()=>f.rules.inspectFeatureUseBinding('c',request.id,f.options));
+ assert.throws(()=>f.rules.rolls.generateOwnerRoll('c',request.id,binding,{check(){},rng(){draws++;return 12;}}));assert.equal(draws,1);
+ assert.throws(()=>makeCompiler().prepare(f.source,'pc',p),/already claimed/);
+ assert.equal(f.rules.readFeatureUseClaim('c',request.id).status,'claimed_with_entropy');assert.equal(f.rules.readHope('c','pc').hope,3);
+});

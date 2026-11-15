@@ -14,7 +14,7 @@
     {
       "id": "action_readiness",
       "status": "partial",
-      "evidence": "Source-qualified encounter/target readers and atomic owner-limited feature-use binding/entropy claims now exist. Jinx stable once-per-target-per-scene bookkeeping passes crash/concurrency/restart cases; complete feature preparation, house/passive/paid modifier readiness and real effects remain unqualified."
+      "evidence": "Source-qualified encounters/targets and atomic feature-use/entropy bindings exist. Stack Formation and both Veil Exposure intrinsic defensive passives now enter native feature terms and use proofs; changes hold pending rolls. Local Mesh, contextual/active/paid modifiers, Jinx effect and full readiness remain unqualified."
     },
     {
       "id": "owner_roll_lifecycle",
@@ -1446,7 +1446,7 @@
       "baselineNativeHandler": null
     }
   ],
-  "latestImplementationSlice": "R3_WORLD_AUTHORING_REPORT.md",
+  "latestImplementationSlice": "R3_INTRINSIC_DEFENSE_REPORT.md",
   "featureExecutionModel": "Autonomous narrative/world authoring; shared native rule families validate actual mechanical consequences. Source coverage does not require one custom controller per NPC, environment or feature.",
   "scopeSimplificationReview": {
     "status": "complete",
@@ -1480,5 +1480,12 @@
       "final-source real 27B behavior and production latency qualification",
       "full R3 parity, readiness, controllers and migration/rollback"
     ]
+  },
+  "intrinsicDefensiveDifficulty": {
+    "status": "implemented",
+    "evidence": "R3_INTRINSIC_DEFENSE_EVIDENCE.json",
+    "scope": "Stack Formation, Plausible Denial, Consensus Pressure in native limited-feature preparation/use",
+    "fullReadinessQualified": false,
+    "defaultGameplayAdopted": false
   }
 }
