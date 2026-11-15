@@ -3,6 +3,7 @@ import {pcEffectResource} from './pc-resources.js';
 import {incomingDamageOutcome} from './incoming-damage.js';
 import {createHash} from 'node:crypto';
 import {createFeatureUsage} from './feature-usage.js';
+import {createFeatureConditions} from './feature-conditions.js';
 import {createTargetingState} from './targeting-state.js';
 import {createEncounterState} from './encounter-state.js';
 import {createRollStore} from './roll-store.js';
@@ -174,7 +175,9 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
   const targeting=rulesEnabled?createTargetingState({db,tx,encounter:encounters}):null;
   const featureUsage=rulesEnabled?createFeatureUsage({db,tx,encounter:encounters,targeting,readPcLife:pcLife.readPcLife,readAction:read}):null;
   const nativeRolls=rulesEnabled?createRollStore({db,transact:tx,...featureUsage.hooks}):null;
-  const rules=rulesEnabled?{...encounters,...targeting,...featureUsage.api,rolls:nativeRolls,fear:createFearReservations({db,tx}),...createActionRollSettlement({db,tx,readPcLife:pcLife.readPcLife,rollStore:nativeRolls})}:{};
+  const actionRolls=rulesEnabled?createActionRollSettlement({db,tx,readPcLife:pcLife.readPcLife,rollStore:nativeRolls}):null;
+  const featureConditions=rulesEnabled?createFeatureConditions({db,tx,featureUsage,rollStore:nativeRolls,actionRolls,readAction:read}):null;
+  const rules=rulesEnabled?{...encounters,...targeting,...featureUsage.api,...featureConditions.api,rolls:nativeRolls,fear:createFearReservations({db,tx,...featureConditions.hooks}),...actionRolls}:{};
   function prepareOwnerRollAction(input,{check}){
     if(!rulesEnabled)throw new Error('Integrated native rules store required');
     return tx(check,()=>{

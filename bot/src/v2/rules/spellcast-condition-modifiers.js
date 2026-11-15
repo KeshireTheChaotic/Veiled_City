@@ -51,3 +51,30 @@ export function createLegacySpellcastConditionModifiers({repository,catalog,adju
   previewMandatoryRefs:(s,a,locator)=>run(s,a,null,current=>modifiers.previewMandatoryRefs(s,a,current,locator))
  });
 }
+
+/** Shared current target-odds adapter. Actual native target identity and both
+ * ancestry-qualified condition stores supply the facts; no sheet string, model
+ * classification or unscoped target body can become an advantage source. */
+export function createNativeFeatureConditionModifiers({repository,catalog,adjudications,sourceAuthority,readActorSnapshot,actionStore,inspectTarget}){
+ if(typeof adjudications?.readTargetIdentity!=='function'||typeof actionStore?.readNativeNpcConditionWindow!=='function'||typeof inspectTarget!=='function')throw new TypeError('Native target identity and condition authorities required');
+ const legacy=createLegacySpellcastConditionModifiers({repository,catalog,adjudications,sourceAuthority,readActorSnapshot}),history=createHistoricalConditionReader(repository);
+ function targetOdds(source,a,actor,previewTarget=null){
+  if(sourceAuthority.revalidate(source)!==true||a.campaignId!==source.campaign||a.sceneId!==source.scene||a.sourceRef!==source.id||a.sourceRevision!==source.revision||!source.actors.includes(a.actorId))throw new Error('Current native target condition source required');
+  const current=readActorSnapshot(source.campaign,a.actorId);
+  if(current.actorId!==a.actorId||current.ownerUserId!==source.principal||current.status!=='active'||actor&&hash(actor)!==hash(current))throw new Error('Exact native target condition owner required');
+  const target=previewTarget===null?adjudications.readTargetIdentity(source.campaign,a.id):inspectTarget(source,previewTarget);
+  if(!target||target.campaignId!==source.campaign||target.sceneId!==source.scene||target.observerActorId!==a.actorId||typeof target.targetActorId!=='string')throw new Error('Source-owned target before condition inspection required');
+  const native=actionStore.readNativeNpcConditionWindow(source.campaign,target.targetActorId),historical=history.inspectNpcConditionWindow(source.campaign,target.targetActorId);
+  if(native?.complete!==true||native.family!=='native_npc_condition'||!Array.isArray(native.conditions)||native.conditions.some(r=>r.targetActorId!==target.targetActorId))throw new Error('Complete native target condition window required');
+  const sources=[...native.conditions.filter(r=>r.status==='active'&&r.condition==='Vulnerable').map(r=>({ref:r.id,fingerprint:hash(r)})),...historical.conditions.filter(r=>r.status==='active'&&r.data.cause.condition==='Vulnerable').map(r=>({ref:r.record_key,fingerprint:hash(r)}))].sort((x,y)=>x.ref.localeCompare(y.ref));
+  const fingerprint=hash({target:target.targetRef,targetRevision:target.revision,sources}),ref='target-condition-odds:'+hash([source.campaign,a.id,a.revision,target.targetActorId]);
+  if(sourceAuthority.revalidate(source)!==true||hash(readActorSnapshot(source.campaign,a.actorId))!==hash(current))throw new Error('Target condition source/owner changed');
+  return {refs:sources.length?[ref]:[],modifier:{id:ref,revision:fingerprint,stackKey:'target-vulnerable:'+a.id,kind:'advantage',amount:1,evidenceHash:fingerprint}};
+ }
+ return Object.freeze({
+  readMandatoryRefs(s,a,actor){return [...legacy.readMandatoryRefs(s,a,actor),...targetOdds(s,a,actor).refs];},
+  inspectModifier(s,a,ref,actor){if(!ref.startsWith('target-condition-odds:'))return legacy.inspectModifier(s,a,ref,actor);const v=targetOdds(s,a,actor);if(v.refs.length!==1||v.refs[0]!==ref)throw new Error('Current mandatory target condition modifier required');return v.modifier;},
+  previewMandatoryRefs(s,a,locator,{targetRef}={}){if(typeof targetRef!=='string')throw new Error('Native target reference for condition preview required');return [...legacy.previewMandatoryRefs(s,a,locator),...targetOdds(s,a,null,targetRef).refs];},
+  readHistoricalNpcConditionWindow:history.inspectNpcConditionWindow
+ });
+}

@@ -1,0 +1,640 @@
+{
+  "scope": "Static inventory of every v2/rules JavaScript module; not full mechanics parity qualification",
+  "modules": [
+    {
+      "path": "bot/src/v2/rules/action-roll-settlement.js",
+      "sha256": "911d43be16ab7cf66fe62b21896643cab3d584e73f5699d0b8c7cd3344a62805",
+      "lines": 47,
+      "exports": [
+        "createActionRollSettlement"
+      ],
+      "imports": [
+        "node:crypto"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/action-store.js",
+      "sha256": "7d2a01187f955fbe1155295dfd96c8e18e930e2f1e89dda88f99f4f02b4ef81e",
+      "lines": 201,
+      "exports": [
+        "openActionStore"
+      ],
+      "imports": [
+        "node:sqlite",
+        "./pc-resources.js",
+        "./incoming-damage.js",
+        "node:crypto",
+        "./feature-usage.js",
+        "./feature-conditions.js",
+        "./targeting-state.js",
+        "./encounter-state.js",
+        "./roll-store.js",
+        "./fear-reservations.js",
+        "./action-roll-settlement.js",
+        "./pc-life-state.js",
+        "./pc-bootstrap.js"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/adversary-catalog.js",
+      "sha256": "4dae36427f2ace8dd70f96b5f73abe02e9fa0ecf73d19e6c6282e5bff2365b8d",
+      "lines": 13,
+      "exports": [
+        "createAdversaryCatalog"
+      ],
+      "imports": [
+        "node:fs",
+        "node:crypto"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/blaze-costs.js",
+      "sha256": "64fa0b63ba0bfd67591d236f5ccdac0373afd5109c2508971deb18c8f6beb42f",
+      "lines": 41,
+      "exports": [
+        "createBlazeCosts"
+      ],
+      "imports": [
+        "node:crypto"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/blaze-of-glory.js",
+      "sha256": "e9c65201ef332958d9d68b576298dbd8c207870244048d12f30d2a6a157f61d0",
+      "lines": 89,
+      "exports": [
+        "createBlazeOfGlory"
+      ],
+      "imports": [
+        "node:crypto",
+        "./blaze-costs.js",
+        "./owner-receipt-source.js"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/combat.js",
+      "sha256": "c8cc7a397068df1be755444bc64c106ef1f017d952ac04e0d36961aa4335aa65",
+      "lines": 19,
+      "exports": [
+        "adversaryHpState",
+        "wouldMarkLastAdversaryHp",
+        "hpMarksForDamage"
+      ],
+      "imports": []
+    },
+    {
+      "path": "bot/src/v2/rules/committed-gm-decision.js",
+      "sha256": "d484fcc81f245bffaa46da1f54feca47a7f208a7b4271bfe501b0296bd65046e",
+      "lines": 23,
+      "exports": [
+        "inspectCommittedGmDecision"
+      ],
+      "imports": [
+        "node:crypto"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/condition-clear-history.js",
+      "sha256": "74e9e72ea24e2aba1928a627a1aabd1a5b82ce64b10f538b6336f09fbf4fe0c1",
+      "lines": 50,
+      "exports": [
+        "inspectNativeConditionClearAncestry"
+      ],
+      "imports": [
+        "node:crypto"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/condition-expiry-history.js",
+      "sha256": "ae200054c3971b83acba24510531bd153d26e90061d79a22a5c4533358e55ecf",
+      "lines": 19,
+      "exports": [
+        "inspectNativeConditionExpiryAncestry"
+      ],
+      "imports": [
+        "node:crypto"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/condition-history.js",
+      "sha256": "8f6e34011958d7e1184c1424e5e72c0094f41721b6d95900da2df0d93052c700",
+      "lines": 201,
+      "exports": [
+        "createHistoricalConditionReader"
+      ],
+      "imports": [
+        "node:crypto",
+        "./group-feature-history.js",
+        "./npc-condition-clear-history.js",
+        "./condition-clear-history.js",
+        "./condition-expiry-history.js",
+        "./group-feature-rules.js",
+        "./group-feature-outcomes.js"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/death-choice-evidence.js",
+      "sha256": "e8a38867419a840ff5831d5ff4b99de5edfb0a74e5de7389eab09d648b94b405",
+      "lines": 28,
+      "exports": [
+        "createDeathChoiceEvidence"
+      ],
+      "imports": [
+        "./dice.js",
+        "./pc-death-outcomes.js"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/death-decision-ingress.js",
+      "sha256": "1b2a7cb1a4ff57593ff3bcf295d0a50a4203e410494d933301e91f6c02cf4b33",
+      "lines": 56,
+      "exports": [
+        "createDeathDecisionIngress"
+      ],
+      "imports": [
+        "node:crypto",
+        "./pc-death-eligibility.js",
+        "./owner-receipt-source.js"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/dice.js",
+      "sha256": "6534195eb0441d0c9982616a5d79e71f5067ddc863883a4cabda17072b6c865c",
+      "lines": 58,
+      "exports": [
+        "d",
+        "dualityRoll",
+        "diceSpec",
+        "parseDice",
+        "gmD20Roll",
+        "gmAttackDamage"
+      ],
+      "imports": [
+        "node:crypto"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/domain-card-catalog.js",
+      "sha256": "8401262d3392c6beba4028af549cfa22d0228bcc405f7eb625d1ad8c3c5f55ce",
+      "lines": 32,
+      "exports": [
+        "createDomainCardCatalog"
+      ],
+      "imports": [
+        "node:fs",
+        "node:crypto"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/domain-feature-rules.js",
+      "sha256": "70b90903dddd8fad84dd1e0e6080ba69e7e04b71071ed4b2ec0335f156090eab",
+      "lines": 50,
+      "exports": [
+        "domainFeatureConditionPolicy",
+        "domainFeatureRule",
+        "domainFeatureOutcome",
+        "domainFeatureStakes"
+      ],
+      "imports": [
+        "node:crypto",
+        "./feature-roll-source.js"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/encounter-state.js",
+      "sha256": "13758d83920bba778819bfe111bb60f2acb95e84299784fab03f1d1d4bba326c",
+      "lines": 102,
+      "exports": [
+        "RANGE_BANDS",
+        "createEncounterState"
+      ],
+      "imports": [
+        "node:crypto"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/fear-opportunity-reader.js",
+      "sha256": "30f339ec85aa165c17ca202975b4a5660c9646104b32fa19cc95b0ec8002e4a9",
+      "lines": 14,
+      "exports": [
+        "createFearOpportunityReader"
+      ],
+      "imports": []
+    },
+    {
+      "path": "bot/src/v2/rules/fear-reservations.js",
+      "sha256": "b2b2db93ae50ab13f9d9dae9b4dcc4a2c7bccdaaf9e2c367a0c4c90c3bbb7c14",
+      "lines": 184,
+      "exports": [
+        "openFearReservations",
+        "createFearReservations"
+      ],
+      "imports": [
+        "node:sqlite",
+        "node:crypto",
+        "./pre-roll-fear.js",
+        "./dice.js"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/feature-conditions.js",
+      "sha256": "1d1b3b73ee8c954a2ed96446bccea13ce7ef1289d1ad3f3a9dc65143f89d3e8a",
+      "lines": 110,
+      "exports": [
+        "createFeatureConditions"
+      ],
+      "imports": [
+        "node:crypto",
+        "./domain-feature-rules.js"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/feature-cost-plan.js",
+      "sha256": "795c9276ad760dfa7c6ce41f68afd760290bb203c3d8583b2a9cfefd43856dde",
+      "lines": 19,
+      "exports": [
+        "featureCostPlan"
+      ],
+      "imports": [
+        "./native-resource-plan.js"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/feature-preparation.js",
+      "sha256": "9319a069b3215ca10f8c6217da6861172781c1352725b04402fa9ac679ec844a",
+      "lines": 55,
+      "exports": [
+        "createFeaturePreparation"
+      ],
+      "imports": [
+        "node:crypto",
+        "./domain-feature-rules.js",
+        "./encounter-state.js",
+        "./intrinsic-defense-difficulty.js"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/feature-roll-source.js",
+      "sha256": "57e74bc26fc6c35258327f035e2c1589cd7577021f3a0f5a8c58e48e8b665f4c",
+      "lines": 52,
+      "exports": [
+        "spellcastTraitSource",
+        "featureRollSource"
+      ],
+      "imports": [
+        "node:crypto"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/feature-usage.js",
+      "sha256": "f835f7aa0d4e49214598f094098815020f8262412bd16f8e0aaf4b81ecd5f8ea",
+      "lines": 72,
+      "exports": [
+        "createFeatureUsage"
+      ],
+      "imports": [
+        "node:crypto",
+        "./domain-feature-rules.js",
+        "./encounter-state.js",
+        "./intrinsic-defense-difficulty.js"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/group-feature-history.js",
+      "sha256": "f4a31a207253e4892fe4045adb2599e38a2cff28a9d2e672b99feb77c75b30c7",
+      "lines": 84,
+      "exports": [
+        "inspectGroupFeature"
+      ],
+      "imports": [
+        "node:crypto",
+        "./committed-gm-decision.js",
+        "./npc-reaction-proof.js",
+        "./npc-condition-clear-history.js",
+        "./group-feature-rules.js"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/group-feature-outcomes.js",
+      "sha256": "a6463168431ae9e5fcd39c432184d6417150e1d74f938064aac29a010f5afa5d",
+      "lines": 12,
+      "exports": [
+        "groupFeatureOutcome"
+      ],
+      "imports": [
+        "./group-feature-rules.js"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/group-feature-rules.js",
+      "sha256": "1b92fe5acec7264cd838aa85c4b24b612b474b6591f5f79acbc4fd0146989cdc",
+      "lines": 50,
+      "exports": [
+        "LANES",
+        "FLASH",
+        "REGENT",
+        "FOAM",
+        "groupFeatureEffects",
+        "groupFeaturePolicies",
+        "isGroupFeature",
+        "groupFeatureCostPlan",
+        "groupReactionRules",
+        "validateGroupFeatureProposal",
+        "groupNeedsChoice",
+        "groupReactionOptions",
+        "groupFeatureStakes"
+      ],
+      "imports": [
+        "./feature-cost-plan.js"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/hope-consent-ingress.js",
+      "sha256": "0808188c24a4fe54e1e614101c351b113ace07466a4fcdc1c0df0b6e22e221f8",
+      "lines": 24,
+      "exports": [
+        "createHopeConsentIngress"
+      ],
+      "imports": [
+        "node:crypto"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/hope-cost-authority.js",
+      "sha256": "35a0cda44c6e6a0f37e0f4334fe52913ef4d024a596f2adbf111a2ab732e3640",
+      "lines": 53,
+      "exports": [
+        "createAtomicHopeCostAuthority"
+      ],
+      "imports": []
+    },
+    {
+      "path": "bot/src/v2/rules/incoming-damage-authority.js",
+      "sha256": "fdd9d790430a5dae0dcbe13867978b8580c95bf018370311168ae5803cfd5ad7",
+      "lines": 29,
+      "exports": [
+        "createIncomingDamageAuthority"
+      ],
+      "imports": [
+        "node:crypto",
+        "./dice.js"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/incoming-damage.js",
+      "sha256": "2a6de00380953b768fc36b257167208c0b86c1a11b077053212045be1ffc0623",
+      "lines": 18,
+      "exports": [
+        "incomingDamageOutcome"
+      ],
+      "imports": []
+    },
+    {
+      "path": "bot/src/v2/rules/intrinsic-defense-difficulty.js",
+      "sha256": "db2f47f2a8f709df41b9732366509433aa480addd23c703fbee0bf8fb191b62c",
+      "lines": 98,
+      "exports": [
+        "readIntrinsicDefenseDifficulty",
+        "readTargetDefenseDifficulty"
+      ],
+      "imports": [
+        "node:crypto",
+        "./native-modifier-plan.js"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/native-modifier-plan.js",
+      "sha256": "1b88a72679bd9d037c2e72e95dda3355101c252a370d368a00fcbbe9a2d66a69",
+      "lines": 44,
+      "exports": [
+        "nativeModifierPlan",
+        "nativeFeatureModifierPlan"
+      ],
+      "imports": [
+        "node:fs",
+        "node:crypto"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/native-resource-plan.js",
+      "sha256": "031649fdd290bb64b6c1f54b4d4d4e29ef553ae3226005e8ce3c605ce52dfd53",
+      "lines": 13,
+      "exports": [
+        "nativeResourcePlan"
+      ],
+      "imports": []
+    },
+    {
+      "path": "bot/src/v2/rules/npc-condition-clear-history.js",
+      "sha256": "ff1765c620a164a5481abbd0089fc3f866cca296dce4b9e26b17a5d1b88b9bb7",
+      "lines": 49,
+      "exports": [
+        "inspectMixedConditionClear"
+      ],
+      "imports": [
+        "node:crypto",
+        "./committed-gm-decision.js"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/npc-reaction-proof.js",
+      "sha256": "8b7a0e3c07920e7fb7c1128b2ef3a3ed2e0274f6bd986d1306332c879cd85c8c",
+      "lines": 55,
+      "exports": [
+        "splitMixedReactionCohort",
+        "rollNativeNpcReaction",
+        "inspectNativeNpcReaction"
+      ],
+      "imports": [
+        "node:crypto",
+        "./dice.js"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/ordinary-roll-preparation.js",
+      "sha256": "b2b65b711fd354d42eed4592a519d2854bf64d511f41ed5ecc1e6e877e68a5d8",
+      "lines": 37,
+      "exports": [
+        "createOrdinaryRollPreparation"
+      ],
+      "imports": [
+        "node:crypto"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/owner-receipt-source.js",
+      "sha256": "340c4fcb525b453a32350d030180c90b5d8aed7f5a6d5505228165406dd9cfe1",
+      "lines": 15,
+      "exports": [
+        "inspectOwnerReceiptSource"
+      ],
+      "imports": []
+    },
+    {
+      "path": "bot/src/v2/rules/owner-roll-evidence.js",
+      "sha256": "65857218ebb2537e27034afc2b8a5232b2bba44a1aad346f61729e99b613f7b1",
+      "lines": 38,
+      "exports": [
+        "createOwnerRollEvidence"
+      ],
+      "imports": [
+        "./dice.js"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/pc-bootstrap.js",
+      "sha256": "538b4cfbb4d4ab900dc13c74b10b82864312b5fcffc47b0d5d08b3a542ea2a9f",
+      "lines": 24,
+      "exports": [
+        "createPcBootstrap"
+      ],
+      "imports": [
+        "node:crypto",
+        "./incoming-damage.js"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/pc-death-eligibility.js",
+      "sha256": "a1ac2ad0d248bb37e13c06ba9669c9268900c3fbe8b999022f5ab58eaa3d8dd8",
+      "lines": 9,
+      "exports": [
+        "assertDeathEligibility"
+      ],
+      "imports": [
+        "./pc-resources.js"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/pc-death-outcomes.js",
+      "sha256": "1a991c30a26572c759049b9d18510632eb379d306477cdb0430aba4d80ee486c",
+      "lines": 11,
+      "exports": [
+        "riskItAllOutcome",
+        "avoidDeathOutcome"
+      ],
+      "imports": [
+        "./pc-resources.js"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/pc-life-state.js",
+      "sha256": "412a4eb85b4fe7898477b0b133d8ef40857c3dbaa2759f1b6052e3c9b14975e5",
+      "lines": 109,
+      "exports": [
+        "createPcLifeState"
+      ],
+      "imports": [
+        "node:crypto",
+        "./dice.js",
+        "./pc-death-outcomes.js",
+        "./pc-death-eligibility.js",
+        "./blaze-of-glory.js",
+        "./owner-receipt-source.js"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/pc-resources.js",
+      "sha256": "5cc0f5300d87726d51cf00bf36a2da33d0aa855b90799a6c0c3c1a65f3df408c",
+      "lines": 15,
+      "exports": [
+        "hopeCap",
+        "pcEffectResource"
+      ],
+      "imports": []
+    },
+    {
+      "path": "bot/src/v2/rules/pre-roll-fear-coordinator.js",
+      "sha256": "fddc8405986742f269a99cf29c5a6e55ca14d36d52e52ba205558b7972648ead",
+      "lines": 85,
+      "exports": [
+        "createPreRollFearCoordinator"
+      ],
+      "imports": [
+        "node:crypto"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/pre-roll-fear.js",
+      "sha256": "a6849006b3a3eaca1c9460f6e77488352517c5d8d4aa7c101c648ef655bb8a98",
+      "lines": 16,
+      "exports": [
+        "preRollFearTerms"
+      ],
+      "imports": []
+    },
+    {
+      "path": "bot/src/v2/rules/roll-action-lifecycle.js",
+      "sha256": "c932f942d3453defe5d4b34edc9ac68ded8c57dc749e5abc248c4999ef9f7335",
+      "lines": 34,
+      "exports": [
+        "createRollActionLifecycle"
+      ],
+      "imports": []
+    },
+    {
+      "path": "bot/src/v2/rules/roll-adjudications.js",
+      "sha256": "f3ec49ef09d8041492652ed24f60b67681e4a462401d3b1dadeb73cd6ce483df",
+      "lines": 58,
+      "exports": [
+        "openRollAdjudications"
+      ],
+      "imports": [
+        "node:sqlite",
+        "node:crypto",
+        "./feature-roll-source.js"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/roll-store.js",
+      "sha256": "667e8c1ed17919c496172fa8577d4e59e62acc2c34d61bf11c635de2a98a8d2d",
+      "lines": 157,
+      "exports": [
+        "openRollStore",
+        "createRollStore"
+      ],
+      "imports": [
+        "node:crypto",
+        "node:sqlite",
+        "./dice.js"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/roll-terms.js",
+      "sha256": "2ba7b4791fe1f07c5e7c39463aaea5c8780895e17619face6d22831c6698e0a8",
+      "lines": 30,
+      "exports": [
+        "createRollTermsReader"
+      ],
+      "imports": [
+        "node:crypto"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/spellcast-condition-modifiers.js",
+      "sha256": "fa8ffdef808f206369bb644e2778c32d6889721dc7469aad57dbb2bcff851c8a",
+      "lines": 80,
+      "exports": [
+        "createSpellcastConditionModifiers",
+        "createLegacySpellcastConditionModifiers",
+        "createNativeFeatureConditionModifiers"
+      ],
+      "imports": [
+        "node:crypto",
+        "./feature-roll-source.js",
+        "./condition-history.js"
+      ]
+    },
+    {
+      "path": "bot/src/v2/rules/targeting-state.js",
+      "sha256": "c0b040a80f9f03a00350cf87cb0638eee9b7ab8f3fe315a130d56678dfe3c0f3",
+      "lines": 80,
+      "exports": [
+        "createTargetingState"
+      ],
+      "imports": [
+        "node:crypto",
+        "../publication-memory.js"
+      ]
+    }
+  ]
+}

@@ -55,9 +55,9 @@ export function createPreRollFearCoordinator({rollStore,fearStore,opportunityRea
   function ownerDefense(c,q,operation,{check,readCandidate,readEvidence}){
     return fearStore[operation](c,q,{check:heldAuthority(c,q,check),readCandidate:candidateReader(readCandidate),readEvidence:ownerEvidenceReader(readEvidence)});
   }
-  function rollIncoming(c,q,{check,readCandidate,readReview,readChoice,rng}){
+  function rollIncoming(c,q,{check,readCandidate,readReview,readChoice,rng,readAlliedActors}){
     const review=ownerEvidenceReader(readReview),choice=ownerEvidenceReader(readChoice);
-    return fearStore.rollIncoming(c,q,{check:heldAuthority(c,q,check),readCandidate:candidateReader(readCandidate),readDefense:(campaign,request)=>({review:review(campaign,request),choice:choice(campaign,request)}),rng});
+    return fearStore.rollIncoming(c,q,{check:heldAuthority(c,q,check),readCandidate:candidateReader(readCandidate),readDefense:(campaign,request)=>({review:review(campaign,request),choice:choice(campaign,request)}),rng,readAlliedActors});
   }
   function completeIncoming(c,q,{check,readDamage,readDeathEligibility,readDeathOutcome}){return fearStore.completeIncoming(c,q,{check:heldAuthority(c,q,check),readDamage,readDeathEligibility,readDeathOutcome});}
   function inspectContinuation(c,q){

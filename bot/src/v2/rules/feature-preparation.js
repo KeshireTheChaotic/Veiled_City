@@ -24,7 +24,7 @@ export function createFeaturePreparation({actionStore,modifiers,...options}){
   if(definition.rule.kind!=='domain_spellcast'||definition.rule.printedActivationCosts.length||definition.rule.limit.scope!=='actor_target_scene'||npc.hp.current<=0||RANGE_BANDS.indexOf(range.band)>RANGE_BANDS.indexOf(definition.rule.target.maximumRange))throw new Error('Implemented native feature prerequisites required');
   const defense=readTargetDefenseDifficulty(npc,{...options,encounter:actionStore});
   const a={id:'feature-proposal:'+hash([source.id,source.revision,actorId,locator.feature,locator.slot,locator.source_hash,parameters.target_ref,...(defense.evidence?[defense.evidence]:[]),...(defense.auraEvidence?[defense.auraEvidence]:[])]),revision:'1',campaignId:source.campaign,sceneId:source.scene,actorId,sourceRef:source.id,sourceRevision:source.revision,status:'accepted',difficulty:defense.difficulty,stakes:target.label+'\n'+domainFeatureStakes(catalog,{id:actorId,data:actor.data},locator),trait:definition.identity.trait,modifierRefs:[]};
-  a.modifierRefs=modifiers.previewMandatoryRefs(source,a,locator);
+  a.modifierRefs=modifiers.previewMandatoryRefs(source,a,locator,{targetRef:parameters.target_ref});
   if(!Array.isArray(a.modifierRefs)||a.modifierRefs.length>64||a.modifierRefs.some(r=>!id(r))||new Set(a.modifierRefs).size!==a.modifierRefs.length)throw new Error('Complete native compulsory modifier references required');
   owner(source,actorId);
   return {adjudication:a,locator,targetRef:parameters.target_ref,label:target.label,ruleHash:definition.ruleHash,intrinsicDefense:defense.evidence,...(defense.auraEvidence?{localMeshDefense:defense.auraEvidence}:{})};

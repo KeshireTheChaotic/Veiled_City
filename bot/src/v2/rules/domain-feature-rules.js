@@ -1,8 +1,22 @@
 import {createHash} from 'node:crypto';
 import {featureRollSource} from './feature-roll-source.js';
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
-const JINX='domain:hex:jinx';
-const jinxText='Make a Spellcast Roll against an adversary within Close range. On a success, they are **Vulnerable** until they succeed on an action against you or an ally. Once per target per scene.';
+// Source-verified definitions for the single-target Spellcast rule family.
+// Only native code can register definitions; unsupported mechanics still hold.
+const definitions=new Map([['domain:hex:jinx',freeze({
+ sourceHash:'237ac94aa6cbf6d23f72e954fdc0c958947d33dca427664295985b2a1b2829bd',
+ target:{kind:'adversary',maximumRange:'Close'},
+ limit:{scope:'actor_target_scene',uses:1,perTarget:true,perScene:true},
+ printedActivationCosts:[],recallCost:1,
+ success:{condition:'Vulnerable',duration:{until:'target_action_success_against_caster_or_ally'}},failure:{condition:null},
+ stakes:'On success, the target is Vulnerable until they succeed on an action against you or an ally. On failure, this feature applies no condition. This use is once per target per scene.'
+})]]);
+/** Immutable native rule data for historical validation; never model registration. */
+export function domainFeatureConditionPolicy(feature,sourceHash){
+ const policy=definitions.get(feature);
+ if(!policy||policy.sourceHash!==sourceHash)throw new Error('Implemented source-owned feature condition policy required');
+ return policy;
+}
 function freeze(value){if(value&&typeof value==='object'){Object.values(value).forEach(freeze);Object.freeze(value);}return value;}
 
 /** Source-owned baseline rules, not a permissive prose interpreter or activation authority.
@@ -10,12 +24,13 @@ function freeze(value){if(value&&typeof value==='object'){Object.values(value).f
  */
 export function domainFeatureRule(catalog,pc,locator){
   const identity=featureRollSource(catalog,pc,locator),source=catalog.findDomainCard(locator.feature),card=source?.card;
-  if(identity.feature!==JINX||source.feature!==JINX||source.source_hash!==identity.source_hash||hash(card)!==identity.source_hash||Object.keys(card).sort().join(',')!=='level,name,recall_cost,text,type'||card.level!==1||card.type!=='Spell'||card.recall_cost!==1||card.text!==jinxText)throw new Error('Native domain feature rule source unavailable or changed');
-  const rule={version:1,kind:'domain_spellcast',feature:JINX,sourceRef:source.source_ref,sourceHash:source.source_hash,
+  const policy=definitions.get(identity.feature);
+  if(!policy||policy.sourceHash!==identity.source_hash||source.feature!==identity.feature||source.source_hash!==identity.source_hash||hash(card)!==identity.source_hash)throw new Error('Native domain feature rule source unavailable or changed');
+  const rule={version:1,kind:'domain_spellcast',feature:identity.feature,sourceRef:source.source_ref,sourceHash:source.source_hash,
     roll:{family:'duality',classification:'spellcast',trait:identity.trait,difficultyFrom:'target_adversary'},
-    target:{kind:'adversary',maximumRange:'Close'},limit:{scope:'actor_target_scene',uses:1,perTarget:true,perScene:true},
-    printedActivationCosts:[],recallCost:1,
-    success:{condition:'Vulnerable',duration:{until:'target_action_success_against_caster_or_ally'}},failure:{condition:null},
+    target:policy.target,limit:policy.limit,
+    printedActivationCosts:policy.printedActivationCosts,recallCost:policy.recallCost,
+    success:policy.success,failure:policy.failure,
     requires:['current_owner_control','current_owned_active_card','current_target_identity_presence_range','current_target_difficulty','native_target_scene_usage','applicable_house_rules','complete_action_terms_owner_confirmation','current_native_execution_readiness']};
   return freeze({identity,rule,ruleHash:hash(rule),baselineOnly:true,activationAuthorized:false,effectsCommitted:false});
 }
@@ -30,6 +45,6 @@ export function domainFeatureOutcome(catalog,pc,locator,{success}={}){
 
 /** Exact intrinsic feature stakes, without unrelated GM consequences or PC choices. */
 export function domainFeatureStakes(catalog,pc,locator){
- domainFeatureRule(catalog,pc,locator);
- return 'On success, the target is Vulnerable until they succeed on an action against you or an ally. On failure, this feature applies no condition. This use is once per target per scene.';
+ const {rule}=domainFeatureRule(catalog,pc,locator);
+ return definitions.get(rule.feature).stakes;
 }

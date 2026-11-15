@@ -12,6 +12,12 @@ Owner clarification2026-11-14: narrative is autonomous and has no Human-GM revie
 
 
 
+## Native handler scope
+
+Before adding native execution code, check existing generic handlers and pure calculators in the rebuild and the source-linked migration inventory. Reuse or extend the smallest suitable mechanic family first. Feature, environment and adversary identities belong in source-verified content definitions, not separate handlers. A genuinely missing mechanic may justify a reusable family with native authority, consent, dice and consequence checks; it does not justify a handler for one named content entry. Record the existing candidate and the actual missing mechanic before implementation.
+
+Ordinary NPC portrayal and environmental fiction belong to the autonomous conversational GM. Use native operations for meaningful consequences and authority boundaries, preserving player control and audience privacy. Never replace legitimate mechanics with unrestricted state patches. Coverage rows for individual content entries are parity evidence, not instructions to build individual handlers.
+
 ## Coding rules
 * Do not over-engineer or over-complicate the solution. Keep YAGNI in mind at all times. I am not impressed by complex code that does simple tasks, I am impressed by simple, secure, code that does the tasks I need"
 

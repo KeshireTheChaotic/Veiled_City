@@ -14,8 +14,8 @@ export function openFearReservations(filename=':memory:'){
 }
 /** Same native Fear rules can share the authoritative action transaction. The
  * application owns schema/connection; this factory neither opens nor closes it. */
-export function createFearReservations({db,tx}){
-  if(typeof db?.prepare!=='function'||typeof tx!=='function')throw new TypeError('Native Fear connection and transaction required');
+export function createFearReservations({db,tx,captureIncomingConditions=()=>null,onIncomingRolled=()=>{}}){
+  if(typeof db?.prepare!=='function'||typeof tx!=='function'||typeof captureIncomingConditions!=='function'||typeof onIncomingRolled!=='function')throw new TypeError('Native Fear connection, transaction and outcome hooks required');
   const read=(c,q)=>decode(db.prepare('SELECT data FROM vk3_fear_reservations WHERE campaign=? AND request=?').get(c,q));
   const reserved=c=>db.prepare('SELECT data FROM vk3_fear_reservations WHERE campaign=?').all(c).map(decode).filter(r=>['awaiting_announcement','announced'].includes(r.status)).reduce((n,r)=>n+r.terms.baseCost,0);
   function initialize(campaign,amount,{check}){if(typeof campaign!=='string'||!campaign||!Number.isSafeInteger(amount)||amount<0||amount>12)throw new Error('Native Fear pool required');return tx(check,()=>{const old=db.prepare('SELECT amount FROM vk3_fear_pool WHERE campaign=?').get(campaign);if(old&&old.amount!==amount)throw new Error('Fear already initialized');if(!old)db.prepare('INSERT INTO vk3_fear_pool VALUES(?,?)').run(campaign,amount);return amount;});}
@@ -114,7 +114,7 @@ export function createFearReservations({db,tx}){
     if(hash(readCandidate(c,q))!==incoming.termsHash||JSON.stringify(readEvidence(c,q))!==JSON.stringify(evidence))throw new Error('Incoming defense authority changed');
     db.prepare('UPDATE vk3_fear_reservations SET data=? WHERE campaign=? AND request=?').run(JSON.stringify({...row,incoming:after}),c,q);return after;
   });}
-  function rollIncoming(c,q,{check,readCandidate,readDefense,rng=d}){
+  function rollIncoming(c,q,{check,readCandidate,readDefense,rng=d,readAlliedActors}){
     if(typeof check!=='function'||typeof readDefense!=='function'||typeof rng!=='function')throw new Error('Native reviewed incoming attack required');
     // The claim is committed separately from spending and dice. A killed or
     // revoked execution cannot become a fresh attack roll on the next retry.
@@ -128,14 +128,15 @@ export function createFearReservations({db,tx}){
       if(row.status!=='announced'||row.publication?.status!=='delivered'||incoming.status!=='ready'||typeof readCandidate!=='function'||hash(readCandidate(c,q))!==incoming.termsHash)throw new Error('Current ready native incoming attack required');
       const pool=db.prepare('SELECT amount FROM vk3_fear_pool WHERE campaign=?').get(c);
       if(!pool||!Number.isSafeInteger(pool.amount)||pool.amount<reserved(c)||pool.amount<1||pool.amount>12||row.terms.baseCost!==1||row.terms.printedFearCost!==0)throw new Error('Exact reserved campaign Fear required');
-      const drawAttempt={id:'gm-draw:'+hash([c,q,incoming.termsHash,incoming.review.id,choice.id]),status:'claimed',termsHash:incoming.termsHash,defenseHash:hash(defense),faces:[],effectsCommitted:false},after={...row,incoming:{...incoming,drawAttempt}};
+      const conditionContext=captureIncomingConditions(c,q,incoming.terms,readAlliedActors);
+      const drawAttempt={id:'gm-draw:'+hash([c,q,incoming.termsHash,incoming.review.id,choice.id]),status:'claimed',termsHash:incoming.termsHash,defenseHash:hash(defense),faces:[],effectsCommitted:false,...(conditionContext===null?{}:{conditionContext})},after={...row,incoming:{...incoming,drawAttempt}};
       if(hash(readCandidate(c,q))!==incoming.termsHash||hash(readDefense(c,q))!==hash(defense))throw new Error('Incoming execution authority changed');
       db.prepare('UPDATE vk3_fear_reservations SET data=? WHERE campaign=? AND request=?').run(JSON.stringify(after),c,q);
       return {row:after,defense};
     });
     if(plan.prior)return plan.prior;
     const faces=[],proof=plan.row.incoming;
-    const current=()=>{check();const r=read(c,q),a=r?.incoming?.drawAttempt;if(r?.incoming?.termsHash!==proof.termsHash||a?.id!==proof.drawAttempt.id||a.status!=='claimed'||hash(readCandidate(c,q))!==proof.termsHash||hash(readDefense(c,q))!==hash(plan.defense))throw new Error('Incoming execution authority changed');};
+    const current=()=>{check();const r=read(c,q),a=r?.incoming?.drawAttempt;if(r?.incoming?.termsHash!==proof.termsHash||a?.id!==proof.drawAttempt.id||a.status!=='claimed'||hash(a.conditionContext??null)!==hash(proof.drawAttempt.conditionContext??null)||hash(readCandidate(c,q))!==proof.termsHash||hash(readDefense(c,q))!==hash(plan.defense))throw new Error('Incoming execution authority changed');};
     function saveAttempt(status){const row=read(c,q);if(row?.incoming?.drawAttempt?.id===proof.drawAttempt.id&&row.incoming.drawAttempt.status==='claimed')db.prepare('UPDATE vk3_fear_reservations SET data=? WHERE campaign=? AND request=?').run(JSON.stringify({...row,incoming:{...row.incoming,drawAttempt:{...proof.drawAttempt,status,faces:[...faces]}}}),c,q);}
     try{return tx(current,()=>{
       const row=read(c,q),incoming=row.incoming,pool=db.prepare('SELECT amount FROM vk3_fear_pool WHERE campaign=?').get(c);
@@ -145,6 +146,7 @@ export function createFearReservations({db,tx}){
       const t=incoming.terms,roll=gmD20Roll({kind:'attack',modifier:t.attackBonus,difficulty:t.evasion,advantage:t.advantage,disadvantage:t.disadvantage},draw),damage=gmAttackDamage(roll,t.damageExpression,draw);
       const result={id:t.id+':roll',campaignId:c,requestRef:q,attackRef:t.id,decisionRef:t.decisionRef,termsHash:incoming.termsHash,reviewRef:incoming.review.id,choiceRef:incoming.choices.at(-1).id,fear:{before:pool.amount,after:pool.amount-1,amount:1},roll,damage,damageType:t.damageType,fearCommitted:true,hpEffectsCommitted:false};
       if(hash(readCandidate(c,q))!==incoming.termsHash||hash(readDefense(c,q))!==hash(plan.defense))throw new Error('Incoming execution authority changed');
+      onIncomingRolled(c,q,t,result,proof.drawAttempt.conditionContext??null);
       db.prepare('UPDATE vk3_fear_reservations SET data=? WHERE campaign=? AND request=?').run(JSON.stringify({...row,status:'executing',incoming:{...incoming,status:roll.success?'awaiting_armor':'missed',result},history:[...row.history,{status:'executing',resultRef:result.id}]}),c,q);return result;
     });}catch(error){try{tx(()=>{},()=>saveAttempt('held'));}catch{}throw error;}
     finally{if(read(c,q)?.incoming?.result)try{tx(()=>{},()=>saveAttempt('recorded'));}catch{}}

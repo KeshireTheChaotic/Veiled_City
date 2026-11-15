@@ -1,0 +1,39 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {join} from 'node:path';
+import {readFileSync} from 'node:fs';
+import {DatabaseSync} from 'node:sqlite';
+import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs';
+async function cast(t,faces=[12,1]){
+ const f=await nativeFeatureUseFixture(t),r=f.prepare({atomic:true});await f.publish(r.request);let draws=0;
+ const roll=f.rules.rolls.generateOwnerRoll('c',r.request.id,{interactionId:'condition-cast',ownerUserId:'u',bindingHash:'a'.repeat(64)},{check(){},rng(){return faces[draws++];}});
+ f.lifecycle.ownerRolled(f.source,r.request.id,roll.id);
+ f.rules.commitActionRoll({campaignId:'c',requestRef:r.request.id,rollRef:roll.id,expectedActionRevision:4,expectedHopeRevision:1,expectedLifeRevision:1},{sourceAuthority:f.options.sourceAuthority,ownerInspector:f.ownerInspector,rollStore:f.rules.rolls,readEncounter:(c,s)=>f.rules.readEncounter(c,s,f.options),check(){}});
+ return {f,r,roll,draws,input:{campaignId:'c',requestRef:r.request.id,rollRef:roll.id,expectedActionRevision:5}};
+}
+test('a committed successful native Jinx creates one durable source-bound condition and replay cannot spend or apply twice',async t=>{
+ const {f,r,input,draws}=await cast(t),file=join(f.f.directory,'actions.sqlite'),before=readFileSync(file),preview=f.rules.previewFeatureCondition(f.source,input,f.options);
+ assert.equal(draws,2);assert.equal(preview.conditionApplied,true);assert.deepEqual(readFileSync(file),before);assert.equal(f.rules.readNativeNpcConditionWindow('c','npc').conditions.length,0);
+ const result=f.rules.commitFeatureCondition(f.source,input,f.options),window=f.rules.readNativeNpcConditionWindow('c','npc');
+ assert.equal(result.featureEffectsCommitted,true);assert.equal(result.allActionConsequencesCommitted,false);assert.equal(result.publicationAuthority,false);assert.equal(window.conditions.length,1);assert.equal(window.conditions[0].condition,'Vulnerable');assert.equal(window.conditions[0].duration.until,'target_action_success_against_caster_or_ally');assert.equal(window.conditions[0].casterActorId,'pc');
+ assert.equal(f.rules.read('c',r.request.id).status,'awaiting_consequence');assert.equal(f.rules.readHope('c','pc').hope,4);
+ assert.deepEqual(f.rules.commitFeatureCondition(f.source,input,f.options),result);assert.equal(f.rules.readHope('c','pc').hope,4);
+ f.setActive(false);assert.deepEqual(f.rules.readNativeNpcConditionWindow('c','npc'),window);f.setActive(true);f.restart();assert.deepEqual(f.rules.readNativeNpcConditionWindow('c','npc'),window);assert.deepEqual(f.rules.commitFeatureCondition(f.source,input,f.options),result);
+});
+test('native failure applies no condition and supplied outcome fields or another source cannot override the dice',async t=>{
+ const {f,input}=await cast(t,[1,2]);
+ for(const changed of [{...input,success:true},{...input,condition:'Vulnerable'},{...input,rollRef:'invented'}])assert.throws(()=>f.rules.commitFeatureCondition(f.source,changed,f.options));
+ assert.throws(()=>f.rules.commitFeatureCondition({...f.source,principal:'other'},input,f.options));
+ const result=f.rules.commitFeatureCondition(f.source,input,f.options);assert.equal(result.condition,null);assert.equal(result.plan.condition,null);assert.equal(f.rules.readNativeNpcConditionWindow('c','npc').conditions.length,0);assert.equal(f.rules.readHope('c','pc').hope,3);
+});
+test('actual native target condition becomes compulsory advantage and corrupted condition ancestry is held',async t=>{
+ const {f,input}=await cast(t);assert.equal(f.rules.readNativeNpcConditionWindow('c','npc').conditions.length,0);f.rules.commitFeatureCondition(f.source,input,f.options);
+ // A new read-only plan is not another permitted use of this once-per-target
+ // feature. It qualifies the condition-odds reader before any new dice/effect.
+ const a={id:'odds-preview',revision:'1',campaignId:'c',sceneId:'s',actorId:'pc',sourceRef:f.source.id,sourceRevision:f.source.revision,status:'accepted',difficulty:10,stakes:'Read-only odds',trait:'Instinct',modifierRefs:[]},targetRef=f.rules.describeTargets(f.source,f.options).targets[0].target_ref;
+ a.modifierRefs=f.modifiers.previewMandatoryRefs(f.source,a,f.locator,{targetRef});assert.equal(a.modifierRefs.length,1);
+ f.adjudications.save(f.source,a,{check(){},spellcast:f.locator,targetRef});const actor=f.options.readActorSnapshot('c','pc'),modifier=f.modifiers.inspectModifier(f.source,a,a.modifierRefs[0],actor);assert.equal(modifier.kind,'advantage');assert.equal(modifier.amount,1);
+ assert.deepEqual(f.modifiers.readMandatoryRefs(f.source,a,actor),a.modifierRefs);assert.equal(JSON.stringify(modifier).includes('Vulnerable'),false);
+ const db=new DatabaseSync(join(f.f.directory,'actions.sqlite'));try{const row=db.prepare("SELECT source,data FROM vk3_action_events WHERE campaign='c' AND json_extract(data,'$.kind')='native_npc_condition'").get(),data=JSON.parse(row.data);data.condition='Invented';db.prepare("UPDATE vk3_action_events SET data=? WHERE campaign='c' AND source=?").run(JSON.stringify(data),row.source);}finally{db.close();}
+ assert.throws(()=>f.modifiers.readMandatoryRefs(f.source,a,actor),/ancestry/);assert.throws(()=>f.rules.readNativeNpcConditionWindow('c','npc'),/ancestry/);
+});

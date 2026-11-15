@@ -109,6 +109,12 @@ export function openLegacyReadOnlyRepository(filename){
       if(rows.length>256||rows.some(r=>r.actor_key!==actorId||r.subject_key!==actorId||typeof r.record_key!=='string'||!r.record_key||r.record_key.length>256)||new Set(rows.map(r=>r.record_key)).size!==rows.length)throw new Error('Complete native condition addressing/window requires reconciliation');
       return {complete:true,refs:rows.map(r=>r.record_key)};
     },
+    readNpcConditionRefs(guildId,actorId){
+      required(guildId,actorId);
+      const rows=db.prepare("SELECT record_key,actor_key,subject_key,data_json FROM city_records WHERE guild_id=? AND kind='native_mixed_condition' AND (actor_key=? OR subject_key=? OR json_extract(data_json,'$.target.key')=?) ORDER BY record_key LIMIT 257").all(guildId,actorId,actorId,actorId);
+      if(rows.length>256||rows.some(r=>{const d=JSON.parse(r.data_json);return r.actor_key!==actorId||r.subject_key!==null||d.target?.kind!=='npc'||d.target.key!==actorId||typeof r.record_key!=='string'||!r.record_key||r.record_key.length>256;})||new Set(rows.map(r=>r.record_key)).size!==rows.length)throw new Error('Complete native NPC condition addressing/window requires reconciliation');
+      return {complete:true,refs:rows.map(r=>r.record_key)};
+    },
     close:()=>db.close()
   });
 }

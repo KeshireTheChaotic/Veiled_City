@@ -26,7 +26,7 @@ test('targeted identity cannot fall back to an unconfigured reader or silently r
  assert.equal(withoutTarget.readRollIdentity('c',r.request.adjudicationRef).feature,f.locator.feature);assert.throws(()=>withoutTarget.readTargetIdentity('c',r.request.adjudicationRef),/target reader/);
  const db=new DatabaseSync(file);try{const row=db.prepare('SELECT roll_identity FROM vk3_roll_adjudications WHERE campaign=? AND id=?').get('c',r.request.adjudicationRef),data=JSON.parse(row.roll_identity);delete data.target;data.version=1;db.prepare('UPDATE vk3_roll_adjudications SET roll_identity=? WHERE campaign=? AND id=?').run(JSON.stringify(data),'c',r.request.adjudicationRef);}finally{db.close();}
  const before=readFileSync(file);assert.equal(f.adjudications.readTargetIdentity('c',r.request.adjudicationRef),null);assert.equal(f.adjudications.readRollIdentity('c',r.request.adjudicationRef).feature,f.locator.feature);
- assert.throws(()=>f.rules.bindFeatureUse(r.input,f.options),/old unbound terms/);assert.deepEqual(readFileSync(file),before);assert.equal(f.rules.readFeatureUseBinding('c',r.request.id),null);
+ assert.throws(()=>f.rules.bindFeatureUse(r.input,f.options),/Source-owned target before condition inspection required/);assert.deepEqual(readFileSync(file),before);assert.equal(f.rules.readFeatureUseBinding('c',r.request.id),null);
 });
 test('a changed stored target cannot inherit an otherwise valid card and trait identity',async t=>{
  const f=await nativeFeatureUseFixture(t),r=f.prepare(),db=new DatabaseSync(join(f.f.directory,'feature-adjudications.sqlite'));
