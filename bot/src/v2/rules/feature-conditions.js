@@ -92,6 +92,17 @@ export function createFeatureConditions({db,tx,featureUsage,rollStore,actionRoll
   });
   return {family:'native_condition_expiry',campaignId:c,sceneId:terms.sceneId,npcId:terms.npcId,requestRef:q,conditions};
  }
+ function revalidateIncomingConditions(c,terms,context,readAlliedActors){
+  if(context===null)return;
+  const proofs=new Map();
+  for(const {allyProof:claimed} of context.conditions){
+   if(!claimed)continue;
+   if(typeof readAlliedActors!=='function')throw new Error('Native caster ally context before incoming commit required');
+   const actor=claimed.actorId;
+   if(!proofs.has(actor))proofs.set(actor,allyProof(readAlliedActors(c,terms.sceneId,actor),c,terms.sceneId,actor));
+   if(hash(proofs.get(actor))!==hash(claimed))throw new Error('Caster ally source changed during incoming execution');
+  }
+ }
  // Called only inside the actual native incoming-roll transaction. The durable
  // pre-draw context names eligible existing conditions, so replay or an attack
  // claimed before a later curse cannot clear that later condition.
@@ -106,5 +117,5 @@ export function createFeatureConditions({db,tx,featureUsage,rollStore,actionRoll
    put(c,ref,clear);db.prepare('UPDATE vk3_action_events SET data=? WHERE campaign=? AND source=?').run(JSON.stringify({...row,status:'cleared',revision:2,clearRef:ref}),c,row.id);
   }
  }
- return Object.freeze({api:Object.freeze({commitFeatureCondition:(s,i,o)=>execute(s,i,o),previewFeatureCondition:(s,i,o)=>execute(s,i,o,true),readFeatureConditionConsequence:consequence,readNativeNpcConditionWindow:window}),hooks:Object.freeze({captureIncomingConditions,onIncomingRolled})});
+ return Object.freeze({api:Object.freeze({commitFeatureCondition:(s,i,o)=>execute(s,i,o),previewFeatureCondition:(s,i,o)=>execute(s,i,o,true),readFeatureConditionConsequence:consequence,readNativeNpcConditionWindow:window}),hooks:Object.freeze({captureIncomingConditions,revalidateIncomingConditions,onIncomingRolled})});
 }

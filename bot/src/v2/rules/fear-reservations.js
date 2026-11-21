@@ -14,8 +14,8 @@ export function openFearReservations(filename=':memory:'){
 }
 /** Same native Fear rules can share the authoritative action transaction. The
  * application owns schema/connection; this factory neither opens nor closes it. */
-export function createFearReservations({db,tx,captureIncomingConditions=()=>null,onIncomingRolled=()=>{}}){
-  if(typeof db?.prepare!=='function'||typeof tx!=='function'||typeof captureIncomingConditions!=='function'||typeof onIncomingRolled!=='function')throw new TypeError('Native Fear connection, transaction and outcome hooks required');
+export function createFearReservations({db,tx,captureIncomingConditions=()=>null,revalidateIncomingConditions=()=>{},onIncomingRolled=()=>{}}){
+  if(typeof db?.prepare!=='function'||typeof tx!=='function'||[captureIncomingConditions,revalidateIncomingConditions,onIncomingRolled].some(hook=>typeof hook!=='function'))throw new TypeError('Native Fear connection, transaction and outcome hooks required');
   const read=(c,q)=>decode(db.prepare('SELECT data FROM vk3_fear_reservations WHERE campaign=? AND request=?').get(c,q));
   const reserved=c=>db.prepare('SELECT data FROM vk3_fear_reservations WHERE campaign=?').all(c).map(decode).filter(r=>['awaiting_announcement','announced'].includes(r.status)).reduce((n,r)=>n+r.terms.baseCost,0);
   function initialize(campaign,amount,{check}){if(typeof campaign!=='string'||!campaign||!Number.isSafeInteger(amount)||amount<0||amount>12)throw new Error('Native Fear pool required');return tx(check,()=>{const old=db.prepare('SELECT amount FROM vk3_fear_pool WHERE campaign=?').get(campaign);if(old&&old.amount!==amount)throw new Error('Fear already initialized');if(!old)db.prepare('INSERT INTO vk3_fear_pool VALUES(?,?)').run(campaign,amount);return amount;});}
@@ -136,7 +136,12 @@ export function createFearReservations({db,tx,captureIncomingConditions=()=>null
     });
     if(plan.prior)return plan.prior;
     const faces=[],proof=plan.row.incoming;
-    const current=()=>{check();const r=read(c,q),a=r?.incoming?.drawAttempt;if(r?.incoming?.termsHash!==proof.termsHash||a?.id!==proof.drawAttempt.id||a.status!=='claimed'||hash(a.conditionContext??null)!==hash(proof.drawAttempt.conditionContext??null)||hash(readCandidate(c,q))!==proof.termsHash||hash(readDefense(c,q))!==hash(plan.defense))throw new Error('Incoming execution authority changed');};
+    const current=()=>{
+      check();
+      const r=read(c,q),a=r?.incoming?.drawAttempt;
+      if(r?.incoming?.termsHash!==proof.termsHash||a?.id!==proof.drawAttempt.id||a.status!=='claimed'||hash(a.conditionContext??null)!==hash(proof.drawAttempt.conditionContext??null)||hash(readCandidate(c,q))!==proof.termsHash||hash(readDefense(c,q))!==hash(plan.defense))throw new Error('Incoming execution authority changed');
+      revalidateIncomingConditions(c,proof.terms,proof.drawAttempt.conditionContext??null,readAlliedActors);
+    };
     function saveAttempt(status){const row=read(c,q);if(row?.incoming?.drawAttempt?.id===proof.drawAttempt.id&&row.incoming.drawAttempt.status==='claimed')db.prepare('UPDATE vk3_fear_reservations SET data=? WHERE campaign=? AND request=?').run(JSON.stringify({...row,incoming:{...row.incoming,drawAttempt:{...proof.drawAttempt,status,faces:[...faces]}}}),c,q);}
     try{return tx(current,()=>{
       const row=read(c,q),incoming=row.incoming,pool=db.prepare('SELECT amount FROM vk3_fear_pool WHERE campaign=?').get(c);

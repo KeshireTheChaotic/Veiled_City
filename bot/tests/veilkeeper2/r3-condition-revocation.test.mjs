@@ -28,6 +28,22 @@ test('native attack success against a verified non-ally preserves the condition;
  const contradictory=incomingAgainstCaster(f,'contradictory-context',{source:other});let reads=0,attempted=0;
  assert.throws(()=>contradictory.roll(()=>{attempted++;return 20;},(...args)=>({...negative(...args),revision:'snapshot-'+(++reads),actorRefs:reads%2?['pc2']:[]})),/ally source changed/);
  assert.equal(attempted,0);assert.equal(f.rules.fear.read('c','contradictory-context').incoming.drawAttempt,undefined);assert.deepEqual(f.rules.readNativeNpcConditionWindow('c','npc'),before);
+
+ // A native reader can lose its evidence after drawing. Roll back the attack
+ // and its effects while retaining the consumed entropy claim for recovery.
+ const revoked=incomingAgainstCaster(f,'revoked-context',{source:other});
+ let changed=false,revokedDraws=0;
+ const changing=(...args)=>({...negative(...args),revision:changed?'revoked':'confirmed',actorRefs:changed?[]:['pc2']});
+ assert.throws(()=>revoked.roll(sides=>{changed=true;revokedDraws++;return sides===20?20:4;},changing),/ally source changed during incoming execution/);
+ const held=f.rules.fear.read('c','revoked-context');
+ assert.equal(revokedDraws,2);
+ assert.equal(held.incoming.result,undefined);
+ assert.equal(held.incoming.drawAttempt.status,'held');
+ assert.deepEqual(f.rules.readNativeNpcConditionWindow('c','npc'),before);
+ assert.equal(f.rules.readPcDefenses('c','pc2').hp.current,0);
+ assert.equal(f.rules.fear.initialize('c',result.fear.after,{check:revoked.check}),result.fear.after);
+ assert.throws(()=>revoked.roll(()=>{revokedDraws++;return 20;},changing),/no reroll/);
+ assert.equal(revokedDraws,2);
  // These are controlled native-reader contexts rooted in actual transport
  // declarations. Semantic canonical/imported relationship reconciliation is
  // still a production adapter gate, not inferred by this test or the engine.

@@ -1,0 +1,29 @@
+{
+  "phase": "R3",
+  "phaseClosed": false,
+  "baseCommit": "e932b9a26c48eb0c8dddf1157cdb3a9c1eae49b9",
+  "tests": {
+    "files": 4,
+    "passed": 44,
+    "failed": 0,
+    "durationMs": 50744.1186,
+    "logSha256": "9c0d373dbf9e6676dafc56bbee4b2d9f89eaef2e51777d3cddf3f784e3804842"
+  },
+  "sourceAndTestSha256": {
+    "bot/src/v2/rules/fear-reservations.js": "3bb7cce81a919af9281eeaf49c540a04f3f7d01755b28a36c2e6d016b4af335d",
+    "bot/src/v2/rules/feature-conditions.js": "532b677c96e84adabf0b4ee365a5ab0b3a509a8112072e804b32f1c90d7271b7",
+    "bot/tests/veilkeeper2/r3-condition-revocation.test.mjs": "891e4f29a2d7c670a42070bf4d62dd4419cee4a4b115454ad9c28f5cbaa599af",
+    "bot/tests/veilkeeper2/r3-condition-expiry.test.mjs": "84fe63e7df7eeac0cbbc770336724536178c8e0eb8c8927c1b7fbef71283e434",
+    "bot/tests/veilkeeper2/r3-condition-ally-expiry.test.mjs": "fc344554899f60f82def7a71ab4247c43c5f5d4185ab0c0a0d067487acf83f1c",
+    "bot/tests/veilkeeper2/r3-fear-coordinator.test.mjs": "41b3896b91c843e8357526217d36dcff136edeb8ef1b79d2a67eaefd2a1fa3e7",
+    "bot/tests/veilkeeper2/helpers/native-condition-fixture.mjs": "5f9b42a36960d104466a908e733d481097582598da0da1bccd46e204c0ce1809",
+    "bot/tests/veilkeeper2/helpers/native-feature-use-fixture.mjs": "98ee1b428355a6af3e95f18e0ea821e67c86a37b7d35053a1d032388b616a912"
+  },
+  "verified": [
+    "Revocation after the native RNG call rolls back attack, Fear and condition expiry",
+    "Held entropy rejects replay draws",
+    "Late conditions stay outside the original claim"
+  ],
+  "schemaChanged": false,
+  "nextWork": "Compose whole-action completion against verified consequences and reaction windows. Production relationship authority remains required."
+}

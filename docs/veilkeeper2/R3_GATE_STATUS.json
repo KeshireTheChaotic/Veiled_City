@@ -1541,6 +1541,7 @@
     "damagePreview": true,
     "conditionRollbackChecks": true,
     "standardCandidateCompiler": true,
-    "productionControllersAdopted": false
+    "productionControllersAdopted": false,
+    "conditionCommitRevalidation": "R3_CONDITION_COMMIT_GUARD_EVIDENCE.json"
   }
 }
