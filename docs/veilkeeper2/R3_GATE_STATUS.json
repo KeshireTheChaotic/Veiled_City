@@ -1446,7 +1446,7 @@
       "baselineNativeHandler": null
     }
   ],
-  "latestImplementationSlice": "R3_NATIVE_ADOPTION_REPORT.md",
+  "latestImplementationSlice": "R3_NATIVE_COMBAT_PROGRESS.md",
   "featureExecutionModel": "Autonomous narrative/world authoring; shared native rule families validate actual mechanical consequences. Source coverage does not require one custom controller per NPC, environment or feature.",
   "scopeSimplificationReview": {
     "status": "complete",
@@ -1534,5 +1534,13 @@
     "refusesRollbackAfterNewState": true,
     "productionChanged": false,
     "fullCampaignCrossStoreAdoptionQualified": false
+  },
+  "incomingCombat": {
+    "status": "component_checks_passed",
+    "evidence": "R3_NATIVE_COMBAT_EVIDENCE.json",
+    "damagePreview": true,
+    "conditionRollbackChecks": true,
+    "standardCandidateCompiler": true,
+    "productionControllersAdopted": false
   }
 }

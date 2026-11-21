@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,rmSync} from 'node:fs';
+import {mkdtempSync,rmSync,readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve,sep} from 'node:path';
 import {openActionStore} from '../../src/v2/rules/action-store.js';
@@ -11,7 +11,7 @@ function fixture(t,{marked=0,damage=16,useArmor=true}={}){
   store.initializePcDefenses({campaignId:'c',actorId:'pc',ownerUserId:'u',controlRevision:'control:1',hp:{current:marked,max:6},armorSlots:{current:0,max:3}},{check});
   const attack={id:'attack',campaignId:'c',sceneId:'s',actorId:'pc',ownerUserId:'u',controlRevision:'control:1',resultRef:'roll',resultHash:'roll-hash',termsHash:'offer-hash',sourceRef:'attack-source',sourceRevision:'1',damage,major:8,severe:16,defenses:{resistance:'none',armorReduction:1,armorAllowed:true}};
   const choice={id:'armor-choice',kind:'incoming_armor_choice',campaignId:'c',sceneId:'s',attackRef:'attack',actorId:'pc',ownerUserId:'u',controlRevision:'control:1',resultRef:'roll',resultHash:'roll-hash',termsHash:'offer-hash',sourceRef:'owner-choice-source',sourceRevision:'1',useArmor};
-  return {get store(){return store;},reopen(){store.close();store=openActionStore(path);},attack,choice,input:{campaignId:'c',attackRef:'attack',expectedRevision:1},options:{check,readAttack:()=>attack,readArmorChoice:()=>choice}};
+  return {path,get store(){return store;},reopen(){store.close();store=openActionStore(path);},attack,choice,input:{campaignId:'c',attackRef:'attack',expectedRevision:1},options:{check,readAttack:()=>attack,readArmorChoice:()=>choice}};
 }
 test('native damage and owner Armor choice commit once with an immutable receipt across reopen',t=>{
   const f=fixture(t),result=f.store.commitIncomingDamage(f.input,f.options);f.reopen();
@@ -57,4 +57,22 @@ test('public, other-owner, stale or pre-review death evidence cannot select a mo
   f.store.recordIncomingDeathReview('c','attack',{...options,readEvidence:()=>deathEvidence(f)});
   for(const patch of [{sequence:1},{reviewRef:'other'},{move:'automatic_death'},{actorSnapshotHash:'b'.repeat(64)}])assert.throws(()=>f.store.recordIncomingDeathChoice('c','attack',{...options,readEvidence:()=>deathEvidence(f,'choice',patch)}));
   assert.equal(f.store.readIncomingDeathChoice('c','attack'),null);
+});
+
+
+test('incoming damage preview uses identical rules without changing bytes, Armor, HP, receipts or death eligibility',t=>{
+ for(const settings of [{marked:0,damage:16,useArmor:true},{marked:5,damage:8,useArmor:false}]){
+  const f=fixture(t,settings),before=readFileSync(f.path),state=f.store.readPcDefenses('c','pc'),preview=f.store.previewIncomingDamage(f.input,f.options);
+  assert.equal(preview.status,'preview');assert.equal(preview.effectsCommitted,false);assert.equal(preview.publicationAuthority,false);assert.equal(preview.outcome.effectsCommitted,false);assert.deepEqual(readFileSync(f.path),before);assert.deepEqual(f.store.readPcDefenses('c','pc'),state);assert.equal(f.store.readIncomingDamage('c','attack'),null);assert.equal(f.store.readIncomingDeath('c','attack'),null);
+  f.reopen();assert.deepEqual(f.store.readPcDefenses('c','pc'),state);const committed=f.store.commitIncomingDamage(f.input,f.options);assert.deepEqual(committed.after,preview.after);assert.deepEqual({...committed.outcome,effectsCommitted:false},preview.outcome);
+  const after=readFileSync(f.path),replay=f.store.previewIncomingDamage(f.input,f.options);assert.deepEqual(replay,{status:'already_committed',receiptRef:committed.id,effectsCommitted:false,publicationAuthority:false});assert.deepEqual(readFileSync(f.path),after);
+ }
+});
+
+test('preview rejects foreign, changing or stale native owner evidence without writing defenses',t=>{
+ const f=fixture(t),before=readFileSync(f.path);let reads=0;
+ assert.throws(()=>f.store.previewIncomingDamage(f.input,{...f.options,readArmorChoice:()=>({...f.choice,ownerUserId:'other'})}));
+ assert.throws(()=>f.store.previewIncomingDamage({...f.input,expectedRevision:2},f.options));
+ assert.throws(()=>f.store.previewIncomingDamage(f.input,{...f.options,readArmorChoice:()=>({...f.choice,sourceRevision:++reads===1?'1':'2'})}),/authority changed/);
+ assert.deepEqual(readFileSync(f.path),before);assert.equal(f.store.readIncomingDamage('c','attack'),null);
 });

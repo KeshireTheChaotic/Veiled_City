@@ -282,3 +282,11 @@ test('Blaze interruption stays pending until its saved approved final action act
   const approved=c.actions.approveIncomingBlaze('c','attack',options),critical=c.actions.createIncomingBlazeCritical('c','attack',options),proof={id:'terminal',revision:'1',campaignId:'c',sceneId:'s',actorId:'pc',ownerUserId:'u',controlRevision:'1',actionRef:action.id,actionRevision:action.revision,actionHash:c.hash(action),approvalRef:approved.id,approvalHash:c.hash(approved),criticalRef:critical.id,criticalHash:c.hash(critical),kind:action.kind,status:'resolved',receiptRef:'native-final',receiptHash:'d'.repeat(64),effectRef:null,effectHash:null,consentReceiptRef:null,consentReceiptHash:null,stateAfterHash:c.hash(c.actions.readPcLife('c','pc')),actorAfterHash:c.hash(c.snapshot())};
   action.status='resolved';c.actions.completeIncomingBlaze('c','attack',{...options,inspectTerminalAction:()=>proof});const completion=f.coordinator.completeIncoming('c','q',c.completion);assert.equal(completion.originalActionBlocked,true);assert.equal(c.actions.readPcLife('c','pc').life.status,'dead');assert.throws(()=>f.coordinator.resumeOriginalRoll('c','q',{check:f.check}),/recovery or a fresh owner declaration/);
 });
+
+
+test('native saved-hit authority previews only the private owner Armor choice and cannot redraw or apply damage',t=>{
+ const f=fixture(t),chain=damageChain(t,f),fear=f.fear.read('c','q'),defenses=chain.actions.readPcDefenses('c','pc'),preview=chain.authority.preview('c','q','armor');
+ assert.equal(preview.effectsCommitted,false);assert.equal(preview.outcome.hpMarks,1);assert.deepEqual(chain.actions.readPcDefenses('c','pc'),defenses);assert.deepEqual(f.fear.read('c','q'),fear);assert.equal(chain.actions.readIncomingDamage('c','attack'),null);
+ chain.choice.sourceRef='public';assert.throws(()=>chain.authority.preview('c','q','armor'),/private affected-owner/);chain.choice.sourceRef='armor-source';
+ chain.corrupt();assert.throws(()=>chain.authority.preview('c','q','armor'),/damage dice mismatch/);assert.deepEqual(chain.actions.readPcDefenses('c','pc'),defenses);
+});

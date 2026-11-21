@@ -21,9 +21,11 @@ export function createIncomingDamageAuthority({fearStore,actionStore,sourceAutho
     return {attack:{id:t.id,campaignId:c,sceneId:t.sceneId,actorId:t.actorId,ownerUserId:t.ownerUserId,controlRevision:t.controlRevision,resultRef:r.id,resultHash,termsHash:incoming.termsHash,sourceRef:t.sourceRef,sourceRevision:t.sourceRevision,damage:damage.total,major:t.major,severe:t.severe,defenses:{resistance:t.defenses.resistance,armorReduction:t.defenses.armorReduction,armorAllowed:t.defenses.armorAllowed}},
       choice:{id:choice.id,kind:choice.kind,campaignId:c,sceneId:t.sceneId,attackRef:t.id,actorId:t.actorId,ownerUserId:t.ownerUserId,controlRevision:t.controlRevision,resultRef:r.id,resultHash,termsHash:incoming.termsHash,sourceRef:choice.sourceRef,sourceRevision:choice.sourceRevision,useArmor:choice.useArmor}};
   }
-  function commit(c,q,choiceRef){
+  function execute(c,q,choiceRef,preview=false){
     const initial=evidence(c,q,choiceRef),fingerprint=hash(initial),prior=actionStore.readIncomingDamage(c,initial.attack.id),state=actionStore.readPcDefenses(c,initial.attack.actorId);
-    return actionStore.commitIncomingDamage({campaignId:c,attackRef:initial.attack.id,expectedRevision:prior?.request.expectedRevision??state?.revision},{readAttack:()=>evidence(c,q,choiceRef).attack,readArmorChoice:()=>evidence(c,q,choiceRef).choice,check(){if(hash(evidence(c,q,choiceRef))!==fingerprint)throw new Error('Incoming damage evidence changed');}});
+    const operation=preview?'previewIncomingDamage':'commitIncomingDamage';
+    if(typeof actionStore[operation]!=='function')throw new Error('Native incoming damage preview unavailable');
+    return actionStore[operation]({campaignId:c,attackRef:initial.attack.id,expectedRevision:prior?.request.expectedRevision??state?.revision},{readAttack:()=>evidence(c,q,choiceRef).attack,readArmorChoice:()=>evidence(c,q,choiceRef).choice,check(){if(hash(evidence(c,q,choiceRef))!==fingerprint)throw new Error('Incoming damage evidence changed');}});
   }
-  return Object.freeze({commit});
+  return Object.freeze({commit:(c,q,choiceRef)=>execute(c,q,choiceRef),preview:(c,q,choiceRef)=>execute(c,q,choiceRef,true)});
 }
