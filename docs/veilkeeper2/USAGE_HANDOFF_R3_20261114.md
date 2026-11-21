@@ -24,6 +24,12 @@ The affected run passed 617/617 tests across 82 files with 261 unchanged inputs.
 
 Incoming damage preview uses the same saved hit and private Armor evidence as commit. Condition revocation coverage verifies rollback of new effects while preserving preceding dice and resources. The standard attack compiler uses the encounter, pinned stat block and current PC defenses through the existing Fear coordinator. Production decision/access/defense readers and transport remain open. Remote tips were reverified on November 20 and match the audit observations above.
 
+## Native GM decision and interruption controller
+
+The durable GM decision and native interruption controller are verified. The affected run passed 618/618 across 83 files and the focused controller passed 1/1. See `R3_GM_INTERRUPTION_EVIDENCE.json`. Both test handles are terminal.
+
+The controller binds the saved independent NPC decision, actual owner roll and shared native attack compiler before Fear reservation and announcement. The controlled test demonstrates owner defense, native dice, Armor, damage and interruption completion while keeping the original roll held. Production evidence and delivery controllers still need composition. No new schema or production enablement.
+
 ## Remaining R3 scope
 
 1. Implement the source-owned consequence plan and atomic finalization/controller in `action_resolution`. Existing feature receipts still say `allActionConsequencesCommitted:false`; actions remain `awaiting_consequence`. Do not replace missing mechanics with an empty plan, arbitrary patch, self-certified ready flag or temporary ruling.

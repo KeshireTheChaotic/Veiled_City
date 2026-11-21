@@ -1542,6 +1542,8 @@
     "conditionRollbackChecks": true,
     "standardCandidateCompiler": true,
     "productionControllersAdopted": false,
-    "conditionCommitRevalidation": "R3_CONDITION_COMMIT_GUARD_EVIDENCE.json"
+    "conditionCommitRevalidation": "R3_CONDITION_COMMIT_GUARD_EVIDENCE.json",
+    "durableGmDecision": true,
+    "nativeInterruptionController": "R3_GM_INTERRUPTION_EVIDENCE.json"
   }
 }

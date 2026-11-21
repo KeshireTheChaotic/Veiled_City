@@ -1,0 +1,40 @@
+import {createFearOpportunityReader} from './fear-opportunity-reader.js';
+import {createPreRollFearCoordinator} from './pre-roll-fear-coordinator.js';
+import {createStandardAttackCandidateReader} from './standard-attack-candidate.js';
+
+/** Native application composition. Bind the attack compiler once so a caller
+ * cannot replace it with supplied attack numbers at a later stage. */
+export function createNativeFearInterruption({actionStore, authorities, readAttackContext, termReader, readAdjudication, readContinuationReview}) {
+  if (typeof actionStore?.inspectGmAttackDecision !== 'function') throw new TypeError('Integrated native GM decision store required');
+  const {readActor, readActorSnapshot, sourceAuthority} = authorities;
+  const rollStore = actionStore.rolls;
+  const fearStore = actionStore.fear;
+  const opportunityReader = createFearOpportunityReader({
+    sourceAuthority, rollStore, readActor,
+    inspectGmDecision: (campaign, request) => actionStore.inspectGmAttackDecision(campaign, request, authorities)
+  });
+  const readCandidate = createStandardAttackCandidateReader({
+    opportunityReader, encounter: actionStore, encounterOptions: authorities, readActorSnapshot, readAttackContext
+  });
+  const coordinator = createPreRollFearCoordinator({rollStore, fearStore, opportunityReader, sourceAuthority, readActor, termReader, readAdjudication, readContinuationReview});
+
+  function currentAttack(campaign, request, check) {
+    if (typeof check !== 'function') throw new TypeError('Native Fear authority required');
+    check();
+    const expected = JSON.stringify(readCandidate(campaign, request));
+    return () => {
+      check();
+      if (JSON.stringify(readCandidate(campaign, request)) !== expected) throw new Error('Native attack legality changed');
+    };
+  }
+
+  return Object.freeze({
+    ...coordinator,
+    reserve: (c, q, {check}) => coordinator.reserve(c, q, {check:currentAttack(c, q, check)}),
+    claimAnnouncement: (c, q, {check}) => coordinator.claimAnnouncement(c, q, {check:currentAttack(c, q, check)}),
+    prepareIncoming: (c, q, options) => coordinator.prepareIncoming(c, q, {...options, readCandidate}),
+    reviewIncoming: (c, q, options) => coordinator.reviewIncoming(c, q, {...options, readCandidate}),
+    recordIncomingDefense: (c, q, options) => coordinator.recordIncomingDefense(c, q, {...options, readCandidate}),
+    rollIncoming: (c, q, options) => coordinator.rollIncoming(c, q, {...options, readCandidate})
+  });
+}

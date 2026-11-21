@@ -7,17 +7,27 @@ import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs'
 
 test('shared compiler supplies real stat block and range to the native Fear coordinator', async t => {
   const f = await nativeFeatureUseFixture(t);
-  const q = 'compiled-attack';
-  const {sourceAuthority, gmSourceAuthority, readActor} = f.options;
+  const prepared = f.prepare({atomic:true});
+  const q = prepared.request.id;
+  const check = () => assert.equal(f.options.sourceAuthority.revalidate(f.source), true);
+  const gmAuthority = f.options.gmSourceAuthority;
+  const gm = gmAuthority.authenticate(gmAuthority.issueFrame({campaignId:'c',sceneId:'s',actorIds:['npc']}));
+  const decisionOptions = () => ({...f.options,check});
+  const refs = {campaignId:'c',requestRef:q,npcId:'npc'};
+  assert.throws(()=>f.rules.recordGmAttackDecision(gm,refs,decisionOptions()),/Delivered pending owner action/);
+  await f.publish(prepared.request);
+  assert.throws(()=>f.rules.recordGmAttackDecision(f.source,refs,decisionOptions()),/GM-private/);
+  assert.throws(()=>f.rules.recordGmAttackDecision(gm,{...refs,targetActorId:'pc'},decisionOptions()),/references/);
+  let checks=0;
+  assert.throws(()=>f.rules.recordGmAttackDecision(gm,refs,{...decisionOptions(),check(){if(++checks===2)throw new Error('Decision revoked before commit');}}),/Decision revoked/);
+  assert.throws(()=>f.rules.inspectGmAttackDecision('c',q,decisionOptions()),/Saved native/);
+  const decision=f.rules.recordGmAttackDecision(gm,refs,decisionOptions());
+  f.restart();
+  assert.deepEqual(f.rules.recordGmAttackDecision(gm,refs,decisionOptions()),decision);
   const {rolls, fear} = f.rules;
-  const check = () => assert.equal(sourceAuthority.revalidate(f.source), true);
-  rolls.createRequest({id:q,campaignId:'c',sceneId:'s',actorId:'pc',ownerUserId:'u',controlRevision:'1',noticeRef:q+':notice',stakes:'The guard hears.',difficulty:12,modifier:0,experience:0,advantage:0,disadvantage:0,sourceRef:f.source.id,sourceRevision:f.source.revision},{check});
-  rolls.acknowledgeDelivery('c',q,{messageId:q+':message',recipientIds:['u']},{check});
-  const gm = gmSourceAuthority.authenticate(gmSourceAuthority.issueFrame({campaignId:'c',sceneId:'s',actorIds:['npc']}));
-  const opportunityReader = createFearOpportunityReader({sourceAuthority,rollStore:rolls,readActor,inspectGmDecision(){
-    assert.equal(gmSourceAuthority.revalidate(gm),true);
-    return {id:q+':decision',status:'gm_action_ready',issuer:'native_gm_decision',campaignId:'c',sceneId:'s',requestRef:q,npcId:'npc',targetActorId:'pc',operation:'commit_adversary_attack',feature:'standard_attack',advantage:false,disadvantage:false,experienceRef:null,printedFearCost:0};
-  }});
+  const {sourceAuthority, readActor} = f.options;
+  const opportunityReader = createFearOpportunityReader({sourceAuthority,rollStore:rolls,readActor,
+    inspectGmDecision:(campaign,request)=>f.rules.inspectGmAttackDecision(campaign,request,decisionOptions())});
   const coordinator = createPreRollFearCoordinator({rollStore:rolls,fearStore:fear,opportunityReader,sourceAuthority});
   const reserved = coordinator.reserve('c',q,{check});
   const attempt = coordinator.claimAnnouncement('c',q,{check});
