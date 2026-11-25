@@ -7,6 +7,7 @@ import {createGmSourceAuthority} from './gm-source-authority.js';
 import {createNativeEncounterDirector} from './native-encounter-director.js';
 import {createNativeAttackContext} from './rules/native-attack-context.js';
 import {createNativeFearInterruption} from './rules/native-fear-interruption.js';
+import {createDiscordIncomingDefense} from './discord-incoming-defense.js';
 import {createDomainCardCatalog} from './rules/domain-card-catalog.js';
 import {createAdversaryCatalog} from './rules/adversary-catalog.js';
 import {openRollAdjudications} from './rules/roll-adjudications.js';
@@ -54,16 +55,17 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
   const readAttackContext=createNativeAttackContext({actionStore,authorities:options,repository});
   const fearInterruption=createNativeFearInterruption({actionStore,authorities:options,readAttackContext,termReader,readAdjudication:adjudications.read});
   const lifecycle=createRollActionLifecycle({sourceAuthority,preparation,rollStore,actionStore,ownerInspector});
-  function bind({wasObserved}){
+  function bind({wasObserved,interactionReceipts,sceneQueue,onError}){
    check();if(bound)throw new Error('Native roll service already bound');bound=true;
    // Client.user is unavailable until login. Build transport lazily on use.
+   const defense=createDiscordIncomingDefense({client,sceneStore,actionStore,authorities:options,coordinator:fearInterruption,knowledgeStore,decisionStore,interactionReceipts,wasObserved,sceneQueue,readGmRoleId,rng,clock,onError});
    let controller;
    function service(){check();if(!controller){
     const notices=createDiscordRollNotices({client,sceneStore,sourceAuthority,rollStore,preparation,readGmRoleId});
     choices=createDiscordOwnerRollChoices({client,sceneStore,sourceAuthority,rollStore,preparation,notices,decisionStore,clock,wasObserved,rebindRequest:(source,request)=>actionStore.inspectFeatureUseBinding(source.campaign,request.id,options)});
-    controller=createOwnerRollController({actionStore,sourceAuthority,preparation,lifecycle,ownerInspector,notices,choices,featureOptions:options,rng});
+    controller=createOwnerRollController({actionStore,sourceAuthority,preparation,lifecycle,ownerInspector,notices,choices,featureOptions:options,readContinuation:fearInterruption.inspectContinuation,rng});
    }return controller;}
-   return Object.freeze({controller:Object.freeze({publish:(...args)=>service().publish(...args),resolve:(...args)=>service().resolve(...args)}),close(){choices?.close();}});
+   return Object.freeze({defense,controller:Object.freeze({publish:(...args)=>service().publish(...args),resolve:(...args)=>service().resolve(...args)}),close(){defense.close();choices?.close();}});
   }
   // This runtime currently has no composed incoming attack/defense executor.
   // Do not ask the model to choose an unavailable operation: that would strand

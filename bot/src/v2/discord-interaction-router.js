@@ -1,5 +1,6 @@
 import {createDiscordRollCommands} from './discord-roll-commands.js';
 import {rollControlPrefix} from './discord-roll-control.js';
+import {incomingDefensePrefix} from './discord-incoming-defense.js';
 import {createDiscordCanonRequests} from './discord-canon-requests.js';
 import {createDiscordCostCommands} from './discord-cost-commands.js';
 import {createNativeCostWorkflow} from './native-cost-workflow.js';
@@ -26,7 +27,7 @@ export function createDiscordInteractionRouter({client,nativeDeath,nativeRoll=nu
     workflow=createNativeDeathWorkflow({...nativeDeath,client,onError});
     commands=createDiscordDeathCommands({...nativeDeath,client,workflow,readRoute:nativeDeath.readOwnerRoute,onError});
     if(nativeRoll){
-      rollService=nativeRoll.build({wasObserved:e=>observed.has(e)});
+      rollService=nativeRoll.build({wasObserved:e=>observed.has(e),interactionReceipts:nativeDeath.interactionReceipts,sceneQueue:nativeRoll.sceneQueue,onError});
       rollCommands=createDiscordRollCommands({...nativeRoll,client,controller:rollService.controller,sceneStore:nativeDeath.sceneStore,interactionReceipts:nativeDeath.interactionReceipts,wasObserved:e=>observed.has(e),onError});
     }
     if(nativeCharacterExports)characterExports=createDiscordCharacterExports({...nativeCharacterExports,client,interactionReceipts:nativeDeath.interactionReceipts,wasObserved:e=>observed.has(e),onError});
@@ -62,6 +63,7 @@ export function createDiscordInteractionRouter({client,nativeDeath,nativeRoll=nu
         if(gmSession&&gmSession.claimsRoute(event)){await gmSession.handle(event);return;}
         if(!closed)await handleOtherCommand(event,{signal:controller.signal});
       }else if(typeof event.customId==='string'){
+        if(event.customId.startsWith(incomingDefensePrefix)){if(rollService?.defense?.claimsRoute(event))await rollService.defense.handle(event,{signal:controller.signal});else await deny(event);return;}
         if(event.customId.startsWith(rollControlPrefix)){if(rollCommands?.claimsRoute(event))await rollCommands.handle(event,{signal:controller.signal});else await deny(event);return;}
         if(event.customId.startsWith('vk2cost:')&&nativeCost){if(!nativeCost.promptStore.readPrompt(event.customId))await deny(event);return;}
         if(event.customId.startsWith('vk2death:')){if(!nativeDeath.promptStore.readPrompt(event.customId))await deny(event);return;}
@@ -75,6 +77,6 @@ export function createDiscordInteractionRouter({client,nativeDeath,nativeRoll=nu
     const key=event.id,job=route(event);pending.set(key,job);void job.catch(error=>report(error,event,'routing')).finally(()=>pending.delete(key));
   };
   client.on('interactionCreate',listener);
-  return Object.freeze({costs,rolls:rollService?.controller??null,async drain(){await Promise.allSettled([...pending.values()]);await costs?.drain();return workflow.drain();},close(){if(closed)return;closed=true;controller.abort();client.off('interactionCreate',listener);rollCommands?.close();rollService?.close();canonRequests?.close();gmHookImports?.close();gmCharacterExports?.close();characterExports?.close();costCommands?.close();costs?.close();gmSession?.close();gmAuthority?.close();playerChannel?.close();attendance?.close();commands.close();workflow.close();}});
+  return Object.freeze({costs,rolls:rollService?.controller??null,fearDefense:rollService?.defense??null,async drain(){await Promise.allSettled([...pending.values()]);await costs?.drain();return workflow.drain();},close(){if(closed)return;closed=true;controller.abort();client.off('interactionCreate',listener);rollCommands?.close();rollService?.close();canonRequests?.close();gmHookImports?.close();gmCharacterExports?.close();characterExports?.close();costCommands?.close();costs?.close();gmSession?.close();gmAuthority?.close();playerChannel?.close();attendance?.close();commands.close();workflow.close();}});
 }
 

@@ -22,9 +22,9 @@ import {createOrdinaryRollPreparation} from '../../../src/v2/rules/ordinary-roll
 import {createOwnerRollEvidence} from '../../../src/v2/rules/owner-roll-evidence.js';
 import {createRollActionLifecycle} from '../../../src/v2/rules/roll-action-lifecycle.js';
 import {createDiscordRollNotices} from '../../../src/v2/discord-roll-notices.js';
-export async function nativeFeatureUseFixture(t,{profileRef='adversary:pale-court-thrall',readCampaignSnapshot,readWorldSnapshot,additionalNpcs=[],pairwiseRanges=[],extraPc=null,generate=null}={}){
+export async function nativeFeatureUseFixture(t,{profileRef='adversary:pale-court-thrall',readCampaignSnapshot,readWorldSnapshot,additionalNpcs=[],pairwiseRanges=[],extraPc=null,generate=null,armorMarked=3,hpMarked=0}={}){
  const extras=[];t.after(()=>{for(const s of extras.reverse())s.close();});const open=(factory,...args)=>{const s=factory(...args);extras.push(s);return s;},packets=[];
- const f=await nativeCostFixture(t,{nativeRulesStoreEnabled:true,initialCost:false,characterName:'Mira',extraCharacters:extraPc?[extraPc]:[],provider:{generate:async p=>{packets.push(p);return generate?generate(p):{text:'A tall figure waits beside the door.'};}}});
+ const f=await nativeCostFixture(t,{nativeRulesStoreEnabled:true,initialCost:false,characterName:'Mira',armorMarked,hpMarked,extraCharacters:extraPc?[extraPc]:[],provider:{generate:async p=>{packets.push(p);return generate?generate(p):{text:'A tall figure waits beside the door.'};}}});
  let active=true;const originalCharacter=f.repository.getCharacter;f.repository.getCharacter=id=>{const c=originalCharacter(id);c.data={...c.data,class:'Witch',subclass:'Moon',domains:['Hex'],domain_cards:[{name:'Jinx',active}],traits:{Instinct:2}};return c;};
  const registry=open(openSourceRegistry,join(f.directory,'sources.sqlite')),turns=open(openTurnStore,join(f.directory,'turns.sqlite')),catalog=Object.freeze({...createDomainCardCatalog(fileURLToPath(new URL('../../../../content/CARDS/domain_cards.json',import.meta.url))),...createAdversaryCatalog(fileURLToPath(new URL('../../../../content/GM_PRIVATE/ADVERSARIES/adversaries.json',import.meta.url)))});
  let canonical,owner,gm,preparation,lifecycle,ownerInspector,options;const actorIds=['npc',...additionalNpcs.map(n=>n.actorId)];
