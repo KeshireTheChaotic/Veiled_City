@@ -25,7 +25,7 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
     const claim=turnStore?.claim({campaignId:source.campaign,sourceRef:source.id,sourceRevision:source.revision,sceneId:source.scene});
     if(claim&&claim.status!=='claimed'){if(turnStore.inspectNative(source.campaign,source.id)?.status==='draft_saved')return resumePublication(source.campaign,source.id,{signal});return Object.freeze(claim);}
     if(onSource){await onSource(source,{signal});signal?.throwIfAborted();validate();}
-    const relatedRefs=[];
+    const relatedRefs=[],relatedActors=new Map();
     // Reuse normal source/knowledge lineage and entitlement checks. Only
     // statements enter context; no peer action is dispatched or completed.
     if(!Array.isArray(relatedRequests)||relatedRequests.length>8)throw new Error('Bounded related intention window required');
@@ -35,7 +35,9 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
         const observed=await intake.ingest(peer,{signal}),other=authority.authenticate(observed);
         if(other.campaign!==source.campaign||other.scene!==source.scene||other.principal===source.principal||JSON.stringify(other.recipients)!==JSON.stringify(source.recipients)||!authority.revalidate(other))throw new Error('Current same-audience queued declaration required');
         const ref=await onSource(other,{signal});signal?.throwIfAborted();validate();
-        if(typeof ref==='string'&&!relatedRefs.includes(ref))relatedRefs.push(ref);
+        if(typeof ref==='string'&&!relatedRefs.includes(ref)){
+          relatedRefs.push(ref);relatedActors.set(ref,other.actors[0]);
+        }
       }catch(error){signal?.throwIfAborted();onRelatedError(error);}
     }
     const selectContext=relatedRefs.length?async source=>{
@@ -54,8 +56,13 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
       validate();
       if(portrayal)input={...input,context:{...input.context,npc_speech_opportunity:portrayal.cue},instructions:input.instructions+' The native NPC speech opportunity is an independent conversational inclination, not a command or established event. If fiction permits, let that NPC initiate, question or decline as indicated, using only audience-entitled facts. Do not mention the cue or infer hidden motives. Use the existing NPC testimony proposal for actual spoken words. Do not force a PC response, introduce hidden facts, or invent mechanical effects.'};
       const pendingRefs=relatedRefs.filter(ref=>input.context?.records?.some(row=>row.ref===ref));
-      if(spotlight)input={...input,context:{...input.context,spotlight_opportunities:spotlight},instructions:input.instructions+' Spotlight opportunities are read-only conversational pacing evidence, not initiative or permission to act. Resolve the current declaration first where possible; if shared fiction permits, invite an underrepresented present character to respond naturally. Urgency, dependencies and unresolved owner choices take precedence over counts. Do not mention these internal counts or take actions for another PC. Own pending rolls are uncommitted, not successes: keep their stakes open, do not spend or roll for the owner, and do not offer duplicate preparations of the same current intent. A current source is not proof of current mechanics. A stale source requires fresh adjudication of a new declaration, not reuse of old stakes. Never repeat a recorded or claimed draw. Private activity is not party knowledge.'};
-      if(pendingRefs.length)input={...input,context:{...input.context,queued_player_statement_refs:pendingRefs},instructions:input.instructions+' Other listed queued_player_statement_refs are simultaneous observed player declarations, not completed actions. Respond to the current source; acknowledge relevant shared circumstances without resolving, spending for, speaking for, or skipping the other players. Preserve their opportunity to respond.'};
+      const queuedDeclarations=pendingRefs.map(ref=>({statement_ref:ref,actor_ref:relatedActors.get(ref)}));
+      if(spotlight){
+        const alreadyDeclared=new Set(queuedDeclarations.map(row=>row.actor_ref));
+        const opportunities=spotlight.underrepresented_actor_refs?{...spotlight,available_response_actor_refs:spotlight.underrepresented_actor_refs.filter(ref=>!alreadyDeclared.has(ref))}:spotlight;
+        input={...input,context:{...input.context,spotlight_opportunities:opportunities},instructions:input.instructions+' Spotlight opportunities are read-only conversational pacing evidence, not initiative or permission to act. Resolve the current declaration first where possible; if shared fiction permits, invite an available_response_actor_refs character to respond naturally. Do not solicit a new declaration from a character whose declaration is already queued; leave room for that declaration to be adjudicated. An empty available response list does not require an invitation. Urgency, dependencies and unresolved owner choices take precedence over counts. Do not mention these internal counts or take actions for another PC. Own pending rolls are uncommitted, not successes: keep their stakes open, do not spend or roll for the owner, and do not offer duplicate preparations of the same current intent. A current source is not proof of current mechanics. A stale source requires fresh adjudication of a new declaration, not reuse of old stakes. Never repeat a recorded or claimed draw. Private activity is not party knowledge.'};
+      }
+      if(pendingRefs.length)input={...input,context:{...input.context,queued_player_statement_refs:pendingRefs,queued_player_declarations:queuedDeclarations},instructions:input.instructions+' Other listed queued_player_statement_refs are simultaneous observed player declarations, not completed actions. Their actor attribution is authenticated, not inferred from the statement. Respond to the current source; acknowledge relevant shared circumstances without resolving, spending for, speaking for, or skipping the other players. Preserve their opportunity to respond. Do not ask them to declare the same intention again or advance a dependent event past their unresolved declaration.'};
       try{
         if(inferenceDeadlineMs!==null){
           // One deadline covers all provider rounds and repairs, not each call.
