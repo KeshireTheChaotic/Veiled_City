@@ -1,0 +1,62 @@
+[
+    {
+        "minMs":  38313,
+        "maxMs":  71923,
+        "file":  "conversation-nov25-default-holdout.json",
+        "profile":  "thinking",
+        "cases":  8,
+        "model":  "qwen3.5:27b",
+        "medianMs":  49979.5,
+        "sha256":  "c90847a133e8be2d9da00a702f017b43a17251a1c6c54c064545fcc2171c08ba"
+    },
+    {
+        "minMs":  2849,
+        "maxMs":  12653,
+        "file":  "native-conversation-nov25-9b-plain.json",
+        "profile":  "plain",
+        "cases":  4,
+        "model":  "qwen3.5:9b",
+        "medianMs":  3117,
+        "sha256":  "8d0d873aeeae9728c4a771579f6e1971e2285a7fecb28675205040b8580d6107"
+    },
+    {
+        "minMs":  1914,
+        "maxMs":  2349,
+        "file":  "conversation-nov25-9b-targeted.json",
+        "profile":  "plain",
+        "cases":  4,
+        "model":  "qwen3.5:9b",
+        "medianMs":  2195.5,
+        "sha256":  "2e7672f1c6ac8bf1b841f6e8e446eebca8b9546b648550c61c6249ee7e04c9d5"
+    },
+    {
+        "minMs":  6070,
+        "maxMs":  10841,
+        "file":  "native-conversation-nov25-9b-thinking.json",
+        "profile":  "thinking",
+        "cases":  4,
+        "model":  "qwen3.5:9b",
+        "medianMs":  8385,
+        "sha256":  "eaadfc3a3853917fdbddfa8c7f0e0838a8ade9955200defd9ae6e0551ed5f2a1"
+    },
+    {
+        "minMs":  4298,
+        "maxMs":  6231,
+        "file":  "conversation-nov25-9b-thinking-targeted.json",
+        "profile":  "thinking",
+        "cases":  4,
+        "model":  "qwen3.5:9b",
+        "medianMs":  5500.5,
+        "sha256":  "ef5d6df6511780c5247d2350c779b471c9844c089774464032735c3b78008fc5"
+    },
+    {
+        "minMs":  3324,
+        "maxMs":  13581,
+        "file":  "native-conversation-nov25-9b-ooc.json",
+        "profile":  "thinking",
+        "cases":  4,
+        "model":  "qwen3.5:9b",
+        "medianMs":  8587.5,
+        "sha256":  "7280c6f90e8f2d0c2d6a32c1387c56c17afb3b4cf1922e12bd5450fbc67bae93"
+    }
+]

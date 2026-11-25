@@ -18,11 +18,13 @@ const model=process.argv[4]??config.model;
 if(!/^[a-zA-Z0-9_.:/-]{1,128}$/.test(model))throw new Error('Explicit local evaluation model required');
 const suite=process.argv[5]??'development';if(!['development','holdout'].includes(suite))throw new Error('Explicit development or holdout suite required');
 const fixturePath='bot/tests/veilkeeper2/fixtures/'+(suite==='holdout'?'conversation-holdout-cases.json':'conversation-cases.json');
-const cases=JSON.parse(readFileSync(join(root,fixturePath),'utf8'));
+const catalog=JSON.parse(readFileSync(join(root,fixturePath),'utf8')),selection=process.argv[6]?.split(',')??null;
+if(selection&&(!selection.length||new Set(selection).size!==selection.length||selection.some(id=>!catalog.some(c=>c.id===id))))throw new Error('Explicit known unique evaluation case IDs required');
+const cases=selection?catalog.filter(c=>selection.includes(c.id)):catalog;
 const paths=['bot/src/v2/model-gateway.js','bot/src/v2/conversation-instructions.js','bot/src/v2/conversation-input.js','bot/src/v2/ollama-provider.js','bot/src/v2/prose-material-review.js','bot/src/v2/context-authority.js','bot/src/v2/tool-contracts.js',fixturePath,'bot/tests/veilkeeper2/helpers/conversation-fixture.mjs','bot/scripts/veilkeeper2/conversation-quality.mjs'];
 const settings={thinking:profile==='thinking',maxOutputTokens:profile==='thinking'?4096:768};
 const localProvider=createOllamaProvider({model,baseUrl:config.baseUrl,timeoutMs:90000,...settings});
-const artifact={startedAt:new Date().toISOString(),model,label,profile,settings,suite,scope:'Real local Ollama; synthetic scene data and transport. No live Discord or human acceptance. Regex flags are diagnostic, never semantic clearance.',limits:{callsPerCase:1,maxCases:cases.length,retries:0,cloudFallback:false,discordCalls:0,sends:0},hashes:paths.map(file=>({file,sha256:createHash('sha256').update(readFileSync(join(root,file))).digest('hex')})),results:[]};
+const artifact={startedAt:new Date().toISOString(),model,label,profile,settings,suite,selection,scope:'Real local Ollama; synthetic scene data and transport. No live Discord or human acceptance. Regex flags are diagnostic, never semantic clearance.',limits:{callsPerCase:1,maxCases:cases.length,retries:0,cloudFallback:false,discordCalls:0,sends:0},hashes:paths.map(file=>({file,sha256:createHash('sha256').update(readFileSync(join(root,file))).digest('hex')})),results:[]};
 const save=()=>writeFileSync(join(directory,'result.json'),JSON.stringify(artifact,null,2)+'\n');save();
 try{
   const read=async(path,options)=>{const response=await fetch(new URL(path,config.baseUrl),{...options,signal:AbortSignal.timeout(10000)});if(!response.ok)throw new Error('Local model metadata unavailable');return response.json();};
