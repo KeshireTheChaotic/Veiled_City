@@ -8,7 +8,7 @@ const key=q=>'gm-roll-consequence:'+hash(q);
 /** Native GM move, not an activation cost or arbitrary resource edit.
  * Stress overflow is a direct HP mark, not an attack. Excludes
  * additional affected owners until their reaction routes are qualified. */
-export function createGmRollConsequences({db,tx,rollStore,readAction,readPcLife,actionRolls,featureConditions,recordFinalHpEligibility}){
+export function createGmRollConsequences({db,tx,rollStore,readAction,readPcLife,actionRolls,featureConditions,recordFinalHpEligibility,readGroupReactionTrigger}){
  const read=(c,q)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,key(q)));
  function execute(gm,input,options,preview=false,move='mark_stress'){
   if(!input||Object.keys(input).sort().join(',')!=='campaignId,expectedActionRevision,expectedLifeRevision,requestRef,rollRef'||![input.campaignId,input.requestRef,input.rollRef].every(id)||![input.expectedActionRevision,input.expectedLifeRevision].every(v=>Number.isSafeInteger(v)&&v>=1)||typeof options?.check!=='function')throw new Error('Closed GM Stress consequence request required');
@@ -17,6 +17,7 @@ export function createGmRollConsequences({db,tx,rollStore,readAction,readPcLife,
   let evidence,committed;
   function ancestry(){
    options.check();
+   if(readGroupReactionTrigger(c,q))throw new Error('Native group reaction already owns this GM consequence opportunity');
    if(hash(input)!==signature||!gmSourceAuthority.revalidate(gm)||gm.campaign!==c||gmSourceAuthority.inspectControl(gm).kind!=='world')throw new Error('Current independent GM world authority required');
    const request=rollStore.readRequest(c,q),dice=rollStore.readResultForRequest(c,q),settlement=actionRolls.readActionRollSettlement(c,q),intrinsic=featureConditions.readFeatureConditionConsequence(c,q);
    const source=request&&sourceAuthority.inspectReference(request.sourceRef,request.sourceRevision),result=settlement?.evidence?.result;

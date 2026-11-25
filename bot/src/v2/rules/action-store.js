@@ -40,7 +40,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
     if(![campaignId,ownerUserId,sceneId,actorId].every(id))throw new Error('Native owner roll scope required');
     const rows=db.prepare("SELECT data FROM vk3_actions WHERE campaign=? AND json_extract(data,'$.ownerUserId')=? AND json_extract(data,'$.sceneId')=? AND json_extract(data,'$.actorId')=? AND json_extract(data,'$.kind')='ordinary_roll' AND json_extract(data,'$.status') IN ('pending','awaiting_notice','awaiting_player_roll','ready_to_resolve','awaiting_consequence') ORDER BY id LIMIT 33").all(campaignId,ownerUserId,sceneId,actorId).map(decode);
     if(rows.length>32)throw new Error('Native pending roll window requires curation');
-    return rows.map(r=>({id:r.id,sourceRef:r.sourceRef,sourceRevision:r.sourceRevision,status:r.status,holdStatus:nativeRolls?.readFearHold(campaignId,r.id)?.status??null,entropyStatus:nativeRolls?.readResultForRequest(campaignId,r.id)?'recorded':nativeRolls?.readDiceAttempt(campaignId,r.id)?.status??'not_claimed'}));
+    return rows.map(r=>({id:r.id,sourceRef:r.sourceRef,sourceRevision:r.sourceRevision,status:r.status==='awaiting_consequence'&&groupReactions?.readActiveGroupReactionTrigger(campaignId,r.id)?'awaiting_group_reactions':r.status,holdStatus:nativeRolls?.readFearHold(campaignId,r.id)?.status??null,entropyStatus:nativeRolls?.readResultForRequest(campaignId,r.id)?'recorded':nativeRolls?.readDiceAttempt(campaignId,r.id)?.status??'not_claimed'}));
   }
   function pendingCostMetadata(campaignId,ownerUserId,sceneId){
     if(![campaignId,ownerUserId,sceneId].every(id))throw new Error('Native owner cost scope required');
@@ -205,7 +205,8 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
       return nativeFear.readPool(c);
     });
   }
-  const rules=rulesEnabled?{...encounters,...targeting,...createGroupReactionPlans({db,tx,encounter:encounters,readPcLife:pcLife.readPcLife,readFearPool:nativeFear.readPool}),...featureUsage.api,...featureConditions.api,rolls:nativeRolls,fear:nativeFear,ensureCampaignFear,...actionRolls,...createGmRollConsequences({db,tx,rollStore:nativeRolls,readAction:read,readPcLife:pcLife.readPcLife,actionRolls,featureConditions:featureConditions.api,recordFinalHpEligibility}),...createGmAttackDecisions({db,tx,rollStore:nativeRolls,readAction:read,readFeatureUseBinding:featureUsage.api.readFeatureUseBinding}),...createFearContinuationReviews({db,tx,rollStore:nativeRolls,fearStore:nativeFear})}:{};
+  const groupReactions=rulesEnabled?createGroupReactionPlans({db,tx,encounter:encounters,readPcLife:pcLife.readPcLife,readFearPool:nativeFear.readPool,readAction:read,rollStore:nativeRolls,actionRolls,featureConditions:featureConditions.api}):null;
+  const rules=rulesEnabled?{...encounters,...targeting,...groupReactions,...featureUsage.api,...featureConditions.api,rolls:nativeRolls,fear:nativeFear,ensureCampaignFear,...actionRolls,...createGmRollConsequences({db,tx,rollStore:nativeRolls,readAction:read,readPcLife:pcLife.readPcLife,actionRolls,featureConditions:featureConditions.api,recordFinalHpEligibility,readGroupReactionTrigger:groupReactions.readActiveGroupReactionTrigger}),...createGmAttackDecisions({db,tx,rollStore:nativeRolls,readAction:read,readFeatureUseBinding:featureUsage.api.readFeatureUseBinding}),...createFearContinuationReviews({db,tx,rollStore:nativeRolls,fearStore:nativeFear})}:{};
   // A resolved death move changes the original action's fictional and native
   // lifecycle. Retire its old stakes, never roll on revoked authorization.
   // The original fear spend and damage remain committed.

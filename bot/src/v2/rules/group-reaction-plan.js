@@ -9,7 +9,7 @@ const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 const decode=r=>r?JSON.parse(r.data):null;
 // Native-private preparation only. A saved plan is neither an announced
 // opportunity nor permission to spend, draw, apply effects or publish.
-export function createGroupReactionPlans({db,tx,encounter,readPcLife,readFearPool}){
+export function createGroupReactionPlans({db,tx,encounter,readPcLife,readFearPool,readAction,rollStore,actionRolls,featureConditions}){
  const key=ref=>'group-reaction-plan:'+hash(ref);
  const read=(c,ref)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,key(ref)));
  function capture(r,o){
@@ -53,5 +53,63 @@ export function createGroupReactionPlans({db,tx,encounter,readPcLife,readFearPoo
    db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(request.campaignId,plan.id,JSON.stringify(plan));return plan;
   });
  }
- return Object.freeze({previewGroupReactionPlan:(r,o)=>execute(r,o,true),prepareGroupReactionPlan:(r,o)=>execute(r,o),readGroupReactionPlan:read});
+ // Bind a prepared plan to one actual unresolved post-roll GM move. This
+ // is not an additional spotlight or a pre-roll Fear interruption.
+ const triggerKey=q=>'group-reaction-trigger:'+hash(q);
+ const readTrigger=(c,q)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,triggerKey(q)));
+ function bindTrigger(input,o){
+  if(!input||Object.keys(input).sort().join(',')!=='campaignId,expectedActionRevision,planRef,requestRef,rollRef'||!['campaignId','planRef','requestRef','rollRef'].every(k=>id(input[k]))||!Number.isSafeInteger(input.expectedActionRevision)||input.expectedActionRevision<1||typeof o?.check!=='function')throw new Error('Closed native group reaction trigger required');
+  const r=structuredClone(input),signature=hash(r),c=r.campaignId,q=r.requestRef;
+  let bound;
+  function ancestry(){
+   o.check();if(hash(input)!==signature)throw new Error('Reaction trigger changed');
+   const plan=read(c,r.planRef);
+   if(plan?.kind!=='native_group_reaction_plan'||plan.campaignId!==c||plan.status!=='prepared'||plan.id!==key(r.planRef)||plan.request.id!==r.planRef)throw new Error('Saved native reaction plan required');
+   // No model-provided result or caller-supplied roll reader.
+   if(hash(capture(plan.request,o))!==hash(plan.frame))throw new Error('Prepared reaction cohort changed');
+   const a=readAction(c,q),request=rollStore.readRequest(c,q),dice=rollStore.readResultForRequest(c,q),settlement=actionRolls.readActionRollSettlement(c,q),intrinsic=featureConditions.readFeatureConditionConsequence(c,q),hold=rollStore.readFearHold(c,q);
+   const source=request&&o.sourceAuthority.inspectReference(request.sourceRef,request.sourceRevision),result=settlement?.evidence?.result;
+   if(!source||!o.sourceAuthority.revalidate(source)||source.campaign!==c||source.scene!==plan.sceneId||source.principal!==request.ownerUserId||source.recipients.length!==1||source.recipients[0]!==source.principal||!source.actors.includes(request.actorId)||o.sourceAuthority.inspectControl(source).role!=='owner'||request.sceneId!==plan.sceneId||!dice||dice.id!==r.rollRef||settlement?.request.rollRef!==dice.id||settlement.effectsCommitted!==true||settlement.consequencesCommitted!==false||intrinsic?.request.rollRef!==dice.id||intrinsic.featureEffectsCommitted!==true||intrinsic.allActionConsequencesCommitted!==false||intrinsic.sourceRef!==source.id||intrinsic.sourceRevision!==source.revision||intrinsic.actionAfter.status!=='awaiting_consequence'||intrinsic.actionAfter.revision!==r.expectedActionRevision||result?.id!==dice.id||typeof result.success!=='boolean'||!['Hope','Fear'].includes(result.duality)||result.success&&result.duality!=='Fear'||hold&&!['completed','cancelled'].includes(hold.status)||settlement.spotlight?.encounterId!==plan.frame.encounterId||!plan.frame.targets.some(t=>t.actorId===request.actorId))throw new Error('Current unresolved native GM reaction opportunity required');
+   const originHash=hash([plan,request,dice,settlement,intrinsic,source,hold]);
+   return {plan,a,intrinsic,originHash};
+  }
+  const check=()=>{const e=ancestry();if(bound&&(e.originHash!==bound.originHash||hash(e.a)!==hash(bound.actionAfter)||hash(readTrigger(c,q))!==hash(bound)))throw new Error('Native reaction trigger evidence changed');};
+  return tx(check,()=>{
+   const e=ancestry(),prior=readTrigger(c,q);
+   if(prior){if(readRetirement(c,q)||hash(prior.request)!==signature||prior.originHash!==e.originHash||hash(e.a)!==hash(prior.actionAfter))throw new Error('Immutable native reaction trigger conflict');bound=prior;return prior;}
+   if(hash(e.a)!==hash(e.intrinsic.actionAfter))throw new Error('GM consequence opportunity already consumed');
+   if(db.prepare("SELECT 1 FROM vk3_action_events WHERE campaign=? AND json_extract(data,'$.kind')='native_group_reaction_trigger' AND json_extract(data,'$.request.planRef')=? LIMIT 1").get(c,r.planRef))throw new Error('Reaction plan already bound to a GM move');
+   // Preserve the settled roll lifecycle for existing owner receipt recovery. The exclusive claim lives in the reaction event.
+   bound={id:triggerKey(q),kind:'native_group_reaction_trigger',campaignId:c,sceneId:e.plan.sceneId,request:r,originHash:e.originHash,planHash:hash(e.plan),encounterId:e.plan.frame.encounterId,npcId:e.plan.request.npcId,actionBefore:e.a,actionAfter:e.a,status:'awaiting_activation',effectsCommitted:false,publicationAuthority:false};
+   db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,bound.id,JSON.stringify(bound));return bound;
+  });
+ }
+
+ const retirementKey=q=>'group-reaction-retirement:'+hash(q);
+ const readRetirement=(c,q)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,retirementKey(q)));
+ function activeTrigger(c,q){
+  const trigger=readTrigger(c,q),retirement=readRetirement(c,q);
+  if(retirement&&(!trigger||retirement.kind!=='native_group_reaction_retirement'||retirement.id!==retirementKey(q)||retirement.campaignId!==c||retirement.requestRef!==q||retirement.triggerHash!==hash(trigger)||retirement.effectsCommitted!==false))throw new Error('Native group reaction retirement history requires reconciliation');
+  return retirement?null:trigger;
+ }
+ // A stale unactivated plan can be abandoned by the current independent GM
+ // without pretending the old roll failed or rolling it again.
+ function retireTrigger(gm,input,o){
+  if(!input||Object.keys(input).sort().join(',')!=='campaignId,requestRef,triggerRef'||!Object.values(input).every(id)||typeof o?.check!=='function')throw new Error('Closed native group reaction retirement required');
+  const r=structuredClone(input),signature=hash(r),c=r.campaignId,q=r.requestRef;let saved;
+  function inspect(){
+   o.check();const authority=o.gmSourceAuthority;
+   if(hash(input)!==signature||!authority.revalidate(gm)||gm.campaign!==c)throw new Error('Current GM retirement authority required');
+   const control=authority.inspectControl(gm),trigger=readTrigger(c,q);
+   if(control.role!=='ai_gm'||!trigger||trigger.id!==r.triggerRef||trigger.kind!=='native_group_reaction_trigger'||trigger.status!=='awaiting_activation'||trigger.effectsCommitted!==false||trigger.sceneId!==gm.scene||control.kind!=='world'&&(control.kind!=='independent_npc'||!control.actorIds.includes(trigger.npcId)))throw new Error('Current unactivated native reaction trigger required');
+   const prior=readRetirement(c,q);
+   if(prior){activeTrigger(c,q);if(prior.gmSourceRef!==gm.id||prior.gmSourceRevision!==gm.revision)throw new Error('Immutable native reaction retirement conflict');return prior;}
+   if(hash(readAction(c,q))!==hash(trigger.actionBefore))throw new Error('Original unresolved GM move required');
+   return {id:retirementKey(q),kind:'native_group_reaction_retirement',campaignId:c,sceneId:trigger.sceneId,requestRef:q,triggerHash:hash(trigger),gmSourceRef:gm.id,gmSourceRevision:gm.revision,status:'retired_before_activation',effectsCommitted:false,publicationAuthority:false};
+  }
+  const check=()=>{const current=inspect();if(saved&&hash(current)!==hash(saved))throw new Error('Native reaction retirement changed');};
+  return tx(check,()=>{saved=inspect();if(!readRetirement(c,q))db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,saved.id,JSON.stringify(saved));return saved;});
+ }
+
+ return Object.freeze({previewGroupReactionPlan:(r,o)=>execute(r,o,true),prepareGroupReactionPlan:(r,o)=>execute(r,o),readGroupReactionPlan:read,bindGroupReactionTrigger:bindTrigger,readGroupReactionTrigger:readTrigger,readActiveGroupReactionTrigger:activeTrigger,retireGroupReactionTrigger:retireTrigger,readGroupReactionRetirement:readRetirement});
 }
