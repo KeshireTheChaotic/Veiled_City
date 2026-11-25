@@ -4,12 +4,13 @@ import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs'
 import {createHash} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
 import {join} from 'node:path';
+import {createNativeAttackContext} from '../../src/v2/rules/native-attack-context.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
-async function fixture(t,{dice=[1,3],bad=false,fail=false,interrupt=null,gmMove="defer",stressMarked=0}={}){
+async function fixture(t,{dice=[1,3],bad=false,fail=false,interrupt=null,gmMove="defer",stressMarked=0,hpMarked=0}={}){
  let proposal,generated=0,draws=0,calls=0,gmCalls=0,packet;
- const f=await nativeFeatureUseFixture(t,{stressMarked,generate:async p=>{
+ const f=await nativeFeatureUseFixture(t,{stressMarked,hpMarked,generate:async p=>{
   if(p.context.purpose==='post_roll_gm_move'){
-   gmCalls++;assert.ok(!p.tools?.length);assert.deepEqual(p.context.options,stressMarked<5?['mark_stress','fiction_only','defer']:['fiction_only','defer']);
+   gmCalls++;assert.ok(!p.tools?.length);assert.deepEqual(p.context.options,['mark_stress','fiction_only','defer']);
    return {text:JSON.stringify({move:gmMove})};
   }
   if(p.context.purpose==='post_roll_consequence'){
@@ -115,11 +116,11 @@ test('autonomous GM Stress settles the partial success with Fear without negatin
  const count=root.sent.length;f.restart();root.client.emit('interactionCreate',x.choice);await root.root.drain();
  assert.deepEqual(root.errors,[]);assert.equal(x.gmCalls,1);assert.equal(x.draws,2);assert.equal(f.rules.readPcLife('c','pc').life.stress.current,1);assert.equal(root.sent.length,count);
 });
-test('last available Stress slot is not offered and no GM consequence is fabricated',async t=>{
+test('final Stress slot is marked and supplies Vulnerable without HP loss',async t=>{
  const x=await fixture(t,{gmMove:'mark_stress',stressMarked:5}),{f,root,q}=x;
  assert.deepEqual(root.errors,[]);assert.equal(x.gmCalls,1);assert.equal(x.draws,2);
- assert.equal(f.rules.readPcLife('c','pc').life.stress.current,5);assert.equal(f.rules.readGmRollConsequence('c',q),null);
- assert.equal(f.rules.read('c',q).status,'awaiting_consequence');assert.equal(x.packet.context.mechanicalConsequencesPending,true);
+ assert.equal(f.rules.readPcLife('c','pc').life.stress.current,6);assert.equal(f.rules.readGmRollConsequence('c',q).stressVulnerable,true);assert.equal(f.rules.readPcDefenses('c','pc').hp.current,0);
+ assert.equal(f.rules.read('c',q).status,'resolved');assert.equal(x.packet.context.mechanicalConsequencesPending,false);assert.equal(x.packet.context.committedGmConsequence.stressVulnerable,true);assert.match(root.replies.at(-1).content,/Vulnerable while Stress is full/);
 });
 test('unqualified model move is deferred without state writes',async t=>{
  const x=await fixture(t,{gmMove:'mark_hp'}),{f,root,q}=x;
@@ -161,4 +162,40 @@ test('confirmed publication recovers the uncommitted fiction completion without 
  root.errors.length=0;f.restart();root.client.emit('interactionCreate',x.choice);await root.root.drain();
  assert.deepEqual(root.errors,[]);assert.equal(f.rules.read('c',q).status,'resolved');assert.equal(f.rules.readGmRollConsequence('c',q).kind,'native_gm_roll_fiction');
  assert.equal(root.sent.length,x.before+1);assert.equal(x.calls,1);assert.equal(x.draws,2);assert.equal(x.gmCalls,1);
+});
+
+test('full Stress overflow marks exactly one HP without spending Armor or drawing another die',async t=>{
+ const x=await fixture(t,{gmMove:'mark_stress',stressMarked:6}),{f,root,q}=x;
+ assert.deepEqual(root.errors,[]);assert.equal(x.draws,2);assert.equal(x.gmCalls,1);
+ const r=f.rules.readGmRollConsequence('c',q),state=f.rules.readPcLife('c','pc');
+ assert.equal(r.stressMarked,0);assert.equal(r.hpMarked,1);assert.equal(r.stressVulnerable,true);assert.equal(r.deathChoiceRequired,false);
+ assert.equal(state.life.stress.current,6);assert.equal(state.defenses.hp.current,1);assert.deepEqual(r.before.defenses.armorSlots,r.after.defenses.armorSlots);
+ assert.equal(f.rules.read('c',q).status,'resolved');assert.equal(f.rules.readIncomingDamage('c',r.id).kind,'imposed_stress_overflow');assert.equal(f.rules.readIncomingDeath('c',r.id),null);
+ assert.match(root.replies.at(-1).content,/HP marked 1 \(Stress overflow\)/);
+ const count=root.sent.length;f.restart();root.client.emit('interactionCreate',x.choice);await root.root.drain();assert.deepEqual(root.errors,[]);assert.equal(x.draws,2);assert.equal(root.sent.length,count);assert.deepEqual(f.rules.readPcLife('c','pc'),state);
+});
+test('lethal Stress overflow creates a private owner death request and no automatic death decision',async t=>{
+ const x=await fixture(t,{gmMove:'mark_stress',stressMarked:6,hpMarked:5}),{f,root,q}=x;
+ assert.deepEqual(root.errors,[]);assert.equal(x.draws,2);
+ const r=f.rules.readGmRollConsequence('c',q),state=f.rules.readPcLife('c','pc'),eligibility=f.rules.readIncomingDeath('c',r.id);
+ assert.equal(r.deathChoiceRequired,true);assert.equal(state.defenses.hp.current,6);assert.equal(state.life.status,'active');assert.equal(state.life.deathState,null);
+ assert.equal(eligibility.id,r.deathRequestRef);assert.equal(eligibility.status,'awaiting_owner');assert.equal(f.rules.readIncomingDeathChoice('c',r.id),null);
+ assert.equal(x.packet.context.committedGmConsequence.deathChoiceRequired,true);assert.match(root.replies.at(-1).content,/Death move pending/);
+ // Explicit owner slash command uses the existing death workflow.
+ const event={id:'death-review-overflow',client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},commandName:'vc-player',options:{getSubcommand:()=> 'death-review',getString:()=>r.deathRequestRef},isChatInputCommand:()=>true,deferReply:async body=>root.replies.push({defer:body}),editReply:async body=>root.replies.push(body)};
+ root.client.emit('interactionCreate',event);await root.root.drain();
+ assert.deepEqual(root.errors,[]);assert.match(root.replies.at(-1).content,/private death controls are available/);
+ assert.equal(x.draws,2);assert.equal(f.rules.readIncomingDeathChoice('c',r.id),null);
+});
+
+test('a committed Critical clears full Stress and its derived Vulnerable attack modifier',async t=>{
+ const x=await fixture(t,{dice:[8,8],stressMarked:6}),{f,root,q}=x;
+ assert.deepEqual(root.errors,[]);assert.equal(x.gmCalls,0);assert.equal(x.draws,2);
+ assert.equal(f.rules.read('c',q).status,'resolved');assert.equal(f.rules.readPcLife('c','pc').life.stress.current,5);
+ const original=root.repository.getCharacter;
+ root.repository.getCharacter=id=>{const pc=original(id);pc.data={...pc.data,evasion:12,thresholds:{major:5,severe:10}};return pc;};
+ const gm=f.options.gmSourceAuthority.authenticate(f.options.gmSourceAuthority.issueFrame({campaignId:'c',sceneId:'s',actorIds:['npc']}));
+ f.rules.recordEncounterAttackAccess({campaignId:'c',sceneId:'s',id:'after-critical',sourceRef:gm.id,sourceRevision:gm.revision,npcId:'npc',actorId:'pc',availability:'available',expectedRevision:0},f.options);
+ const context=createNativeAttackContext({actionStore:f.rules,authorities:f.options,repository:f.conditions});
+ assert.equal(context({campaignId:'c',sceneId:'s',requestRef:'later-attack',attacker:f.rules.inspectEncounterNpc('c','s','npc',f.options),target:f.options.readActorSnapshot('c','pc'),range:f.rules.inspectEncounterRange('c','s','npc','pc',f.options),damageType:'physical'}).advantage,false);
 });

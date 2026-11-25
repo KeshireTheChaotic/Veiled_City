@@ -13,3 +13,19 @@ export function pcEffectResource(data,resourceName,amount){
   if(amount>0&&before+amount>max||amount<0&&['hope'].includes(resourceName)&&before+amount<0)fail('Insufficient resources or cost overflow.');
   return {before,max,after};
 }
+
+// SRD 2.0: full Stress supplies Vulnerable until at least one slot clears.
+export function stressVulnerable(stress){
+  if(!Number.isSafeInteger(stress?.current)||!Number.isSafeInteger(stress?.max)||stress.max<1||stress.current<0||stress.current>stress.max)fail('Verified Stress capacity required.');
+  return stress.current===stress.max;
+}
+
+// Imposed Stress is not a voluntary feature cost. At capacity, mark one HP
+// instead; no attack severity, resistance or Armor choice is involved.
+export function imposedStressOutcome({stress,hp}){
+  const full=stressVulnerable(stress);
+  if(!Number.isSafeInteger(hp?.max)||hp.max<1||hp.max>12||!Number.isSafeInteger(hp.current)||hp.current<0||hp.current>=hp.max)fail('Living PC with available HP required.');
+  const afterStress=full?{...stress}:{...stress,current:stress.current+1};
+  const afterHp=full?{...hp,current:hp.current+1}:{...hp};
+  return {stress:afterStress,hp:afterHp,stressMarked:full?0:1,hpMarked:full?1:0,stressVulnerable:stressVulnerable(afterStress),deathChoiceRequired:full&&afterHp.current===hp.max};
+}

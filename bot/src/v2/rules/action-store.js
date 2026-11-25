@@ -128,6 +128,13 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
     return tx(check,()=>{const row={...structuredClone(input),revision:1},old=readPcDefenses(input.campaignId,input.actorId);if(old){if(JSON.stringify(old)!==JSON.stringify(row))throw new Error('PC defenses already initialized');return old;}
       db.prepare('INSERT INTO vk3_pc_defenses VALUES(?,?,?)').run(input.campaignId,input.actorId,JSON.stringify(row));return row;});
   }
+  // Common final-HP cause registration; caller owns the enclosing transaction.
+  function recordFinalHpEligibility(c,ref,cause){
+    const a=cause.attack,state=readPcDefenses(c,a.actorId);
+    if(cause.outcome?.deathChoiceRequired!==true||cause.outcome.effectsCommitted!==true||a.campaignId!==c||!state||state.hp.current!==state.hp.max||hash(state)!==hash(cause.after))throw new Error('Committed native final-HP cause required');
+    const eligibility={id:'incoming-death:'+ref,status:'awaiting_owner',campaignId:c,sceneId:a.sceneId,actorId:a.actorId,ownerUserId:a.ownerUserId,controlRevision:a.controlRevision,causeRef:cause.id,sourceRef:a.sourceRef,sourceRevision:a.sourceRevision};
+    db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,eligibility.id,JSON.stringify(eligibility));return eligibility;
+  }
   function executeIncomingDamage(input,{check,readAttack,readArmorChoice},preview=false){
     if(!input||Object.keys(input).sort().join(',')!=='attackRef,campaignId,expectedRevision'||![input.campaignId,input.attackRef].every(id)||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<1||typeof readAttack!=='function'||typeof readArmorChoice!=='function')throw new Error('Closed native incoming damage operation required');
     return tx(check,()=>{
@@ -143,7 +150,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
       if(preview)return {status:'preview',attackRef:input.attackRef,actorId:attack.actorId,before:structuredClone(before),after:structuredClone(after),outcome:{...outcome,effectsCommitted:false},effectsCommitted:false,publicationAuthority:false};
       db.prepare('UPDATE vk3_pc_defenses SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(after),input.campaignId,attack.actorId);
       db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(input.campaignId,receipt.id,JSON.stringify(receipt));
-      if(outcome.deathChoiceRequired){const eligibility={id:`incoming-death:${input.attackRef}`,status:'awaiting_owner',campaignId:input.campaignId,sceneId:attack.sceneId,actorId:attack.actorId,ownerUserId:attack.ownerUserId,controlRevision:attack.controlRevision,causeRef:receipt.id,sourceRef:attack.sourceRef,sourceRevision:attack.sourceRevision};db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(input.campaignId,eligibility.id,JSON.stringify(eligibility));}
+      if(outcome.deathChoiceRequired)recordFinalHpEligibility(input.campaignId,input.attackRef,receipt);
       return receipt;
     });
   }
@@ -191,7 +198,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
       return nativeFear.readPool(c);
     });
   }
-  const rules=rulesEnabled?{...encounters,...targeting,...featureUsage.api,...featureConditions.api,rolls:nativeRolls,fear:nativeFear,ensureCampaignFear,...actionRolls,...createGmRollConsequences({db,tx,rollStore:nativeRolls,readAction:read,readPcLife:pcLife.readPcLife,actionRolls,featureConditions:featureConditions.api}),...createGmAttackDecisions({db,tx,rollStore:nativeRolls,readAction:read,readFeatureUseBinding:featureUsage.api.readFeatureUseBinding}),...createFearContinuationReviews({db,tx,rollStore:nativeRolls,fearStore:nativeFear})}:{};
+  const rules=rulesEnabled?{...encounters,...targeting,...featureUsage.api,...featureConditions.api,rolls:nativeRolls,fear:nativeFear,ensureCampaignFear,...actionRolls,...createGmRollConsequences({db,tx,rollStore:nativeRolls,readAction:read,readPcLife:pcLife.readPcLife,actionRolls,featureConditions:featureConditions.api,recordFinalHpEligibility}),...createGmAttackDecisions({db,tx,rollStore:nativeRolls,readAction:read,readFeatureUseBinding:featureUsage.api.readFeatureUseBinding}),...createFearContinuationReviews({db,tx,rollStore:nativeRolls,fearStore:nativeFear})}:{};
   function prepareOwnerRollAction(input,{check}){
     if(!rulesEnabled)throw new Error('Integrated native rules store required');
     return tx(check,()=>{

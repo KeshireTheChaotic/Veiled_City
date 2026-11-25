@@ -53,3 +53,12 @@ test('source-pinned capped passive counts only living same-profile nearby access
  x.setSpecial(true);assert.throws(()=>x.read()(x.input()),/special defenses/);
  assert.equal(f.rules.fear.readPool('c').amount,5);
 });
+
+test('authoritative full Stress supplies attack advantage; clearing Stress removes only that source',async t=>{
+ const f=await nativeFeatureUseFixture(t,{stressMarked:6}),x=setup(f);
+ x.record('npc');
+ assert.equal(x.read()(x.input()).advantage,true);
+ // A current canonical resource snapshot, not a sheet condition label, is
+ // the input used by the attack context. Pure threshold tested separately.
+ assert.equal(x.input().target.data.resources.stress.current,6);
+});

@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto';
 import {createHistoricalConditionReader} from './condition-history.js';
 import {nativeFeatureModifierPlan} from './native-modifier-plan.js';
 import {RANGE_BANDS} from './encounter-state.js';
+import {stressVulnerable} from './pc-resources.js';
 import {createPvpDamageDefense} from '../../frameworks/daggerheart/pvp-damage-defense.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const fail=message=>{throw new Error(message);};
@@ -44,7 +45,7 @@ export function createNativeAttackContext({actionStore,authorities,repository}){
    allies.push({ally,distance,sight,eligible:sight.availability==='available'});
   }
   const modifier=nativeFeatureModifierPlan(profile,policy.nearbySameProfile,{count:allies.filter(a=>a.eligible).length});
-  return {complete:true,targetAccessible:true,bonus:modifier.value,advantage:active.some(r=>r.data.cause.condition==='Vulnerable'),disadvantage:false,defenses:{...base},evidenceHash:hash({c,s,requestRef,npc,pc,range,access,conditions,historicalNpc,nativeNpc,allies,modifier})};
+  return {complete:true,targetAccessible:true,bonus:modifier.value,advantage:stressVulnerable(pc.data.resources.stress)||active.some(r=>r.data.cause.condition==='Vulnerable'),disadvantage:false,defenses:{...base},evidenceHash:hash({c,s,requestRef,npc,pc,range,access,conditions,historicalNpc,nativeNpc,allies,modifier})};
  }
  return input=>{
   const result=capture(input);

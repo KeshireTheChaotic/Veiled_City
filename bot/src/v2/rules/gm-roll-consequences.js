@@ -1,14 +1,14 @@
 import {createHash} from 'node:crypto';
-import {pcEffectResource} from './pc-resources.js';
+import {imposedStressOutcome} from './pc-resources.js';
 import {readDeliveredNarrative} from '../publication-memory.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 const decode=r=>r?JSON.parse(r.data):null;
 const key=q=>'gm-roll-consequence:'+hash(q);
 /** Native GM move, not an activation cost or arbitrary resource edit.
- * The base Stress family deliberately excludes last-slot/overflow and
+ * Stress overflow is a direct HP mark, not an attack. Excludes
  * additional affected owners until their reaction routes are qualified. */
-export function createGmRollConsequences({db,tx,rollStore,readAction,readPcLife,actionRolls,featureConditions}){
+export function createGmRollConsequences({db,tx,rollStore,readAction,readPcLife,actionRolls,featureConditions,recordFinalHpEligibility}){
  const read=(c,q)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,key(q)));
  function execute(gm,input,options,preview=false,move='mark_stress'){
   if(!input||Object.keys(input).sort().join(',')!=='campaignId,expectedActionRevision,expectedLifeRevision,requestRef,rollRef'||![input.campaignId,input.requestRef,input.rollRef].every(id)||![input.expectedActionRevision,input.expectedLifeRevision].every(v=>Number.isSafeInteger(v)&&v>=1)||typeof options?.check!=='function')throw new Error('Closed GM Stress consequence request required');
@@ -26,8 +26,8 @@ export function createGmRollConsequences({db,tx,rollStore,readAction,readPcLife,
   function inspect(){
    const base=ancestry(),a=readAction(c,q),state=readPcLife(c,a?.actorId),actor=readActor(c,a?.actorId),scene=readScene(c,gm.scene),life=state?.life;
    if(hash(a)!==hash(base.intrinsic.actionAfter)||!actor||actor.kind!=='pc'||actor.status!=='active'||actor.ownerUserId!==a.ownerUserId||actor.controllerUserId!==a.ownerUserId||actor.controlRole!=='owner'||actor.controlRevision!==base.request.controlRevision||actor.sceneId!==gm.scene||life?.status!=='active'||life.deathState!==null||life.controlRevision!==actor.controlRevision||life.ownerUserId!==actor.ownerUserId||life.revision!==r.expectedLifeRevision||hash(state)!==hash(base.settlement.after)||state.defenses.hp.current>=state.defenses.hp.max||scene?.status!=='active'||scene.participants.filter(p=>['present','late','guest'].includes(p.presence)).length!==1||!scene.participants.some(p=>p.actorId===a.actorId&&p.userId===a.ownerUserId&&['present','late','guest'].includes(p.presence)))throw new Error('Current solo owner base Stress consequence required');
-   const plan=move==='mark_stress'?pcEffectResource({resources:{stress:life.stress}},'stress',1):null;
-   if(plan&&plan.after>=plan.max)throw new Error('Last Stress slot requires additional native condition handling');
+   const plan=move==='mark_stress'?imposedStressOutcome({stress:life.stress,hp:state.defenses.hp}):null;
+
    return {...base,a,state,actor,scene,plan};
   }
   const candidate=e=>({kind:move,amount:move==='mark_stress'?1:0,request:r,actorId:e.a.actorId,originHash:hash([e.request,e.dice,e.settlement,e.intrinsic]),evidenceHash:hash(e),effectsCommitted:false});
@@ -57,10 +57,17 @@ export function createGmRollConsequences({db,tx,rollStore,readAction,readPcLife,
    evidence=inspect();const {a,state,plan,actor,...base}=evidence;
    if(preview)return candidate(evidence);
    if(move==='fiction_only')delivery=delivered(evidence);
-   const after=plan?{...state,life:{...state.life,stress:{...state.life.stress,current:plan.after},revision:state.life.revision+1}}:state,actionAfter={...a,status:'resolved',revision:a.revision+1,gmConsequenceRef:key(q)};
+   const after=plan?{...state,life:plan.stressMarked?{...state.life,stress:plan.stress,revision:state.life.revision+1}:state.life,defenses:plan.hpMarked?{...state.defenses,hp:plan.hp,revision:state.defenses.revision+1}:state.defenses}:state,actionAfter={...a,status:'resolved',revision:a.revision+1,gmConsequenceRef:key(q)};
    const origin={request:evidence.request,dice:evidence.dice,settlement:evidence.settlement,intrinsic:evidence.intrinsic,source:evidence.source,result:evidence.result};
-   committed={id:key(q),kind:plan?'native_gm_roll_stress':'native_gm_roll_fiction',campaignId:c,requestRef:q,actorId:a.actorId,ownerUserId:a.ownerUserId,sceneId:a.sceneId,gmSourceRef:gm.id,gmSourceRevision:gm.revision,request:r,originHash:hash(origin),before:state,after,actionBefore:a,actionAfter,stressMarked:plan?1:0,...(delivery?{delivery}:{}),effectsCommitted:true,allActionConsequencesCommitted:true,publicationAuthority:false};
-   if(plan)db.prepare('UPDATE vk3_pc_life SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(after.life),c,a.actorId);
+   committed={id:key(q),kind:plan?'native_gm_roll_stress':'native_gm_roll_fiction',campaignId:c,requestRef:q,actorId:a.actorId,ownerUserId:a.ownerUserId,sceneId:a.sceneId,gmSourceRef:gm.id,gmSourceRevision:gm.revision,request:r,originHash:hash(origin),before:state,after,actionBefore:a,actionAfter,stressMarked:plan?.stressMarked??0,...(plan?.stressVulnerable?{stressVulnerable:true}:{}),...(plan?.hpMarked?{hpMarked:1,deathChoiceRequired:plan.deathChoiceRequired}:{}),...(plan?.deathChoiceRequired?{deathRequestRef:"incoming-death:"+key(q)}:{}),...(delivery?{delivery}:{}),effectsCommitted:true,allActionConsequencesCommitted:true,publicationAuthority:false};
+   if(plan?.stressMarked)db.prepare('UPDATE vk3_pc_life SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(after.life),c,a.actorId);
+   if(plan?.hpMarked){
+    db.prepare('UPDATE vk3_pc_defenses SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(after.defenses),c,a.actorId);
+    // Historical death-cause contract: attack carries owner ancestry, not a hit.
+    const cause={id:'incoming-damage:'+key(q),kind:'imposed_stress_overflow',requestRef:q,gmConsequenceRef:committed.id,attack:{id:key(q),campaignId:c,sceneId:a.sceneId,actorId:a.actorId,ownerUserId:a.ownerUserId,controlRevision:state.life.controlRevision,sourceRef:evidence.source.id,sourceRevision:evidence.source.revision},before:state.defenses,after:after.defenses,outcome:{hpMarks:1,deathChoiceRequired:plan.deathChoiceRequired,effectsCommitted:true}};
+    db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,cause.id,JSON.stringify(cause));
+    if(plan.deathChoiceRequired)recordFinalHpEligibility(c,key(q),cause);
+   }
    db.prepare('UPDATE vk3_actions SET data=? WHERE campaign=? AND id=?').run(JSON.stringify(actionAfter),c,q);
    db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,committed.id,JSON.stringify(committed));
    return committed;
