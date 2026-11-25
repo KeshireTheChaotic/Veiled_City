@@ -40,6 +40,15 @@ async function fixture(t,{dice=[1,3],bad=false,fail=false,interrupt=null,gmMove=
   const sent=await send(body);if(f.turns.inspectNative('c',ref)?.status==='publishing')throw new Error('Consequence send response lost');return sent;
  };
  let faultDb;
+ if(['before_metacurrency','before_intrinsic'].includes(interrupt)){
+  faultDb=new DatabaseSync(join(root.directory,'actions.sqlite'));
+  const kind=interrupt==='before_metacurrency'?'action_roll_metacurrency':'native_feature_condition';
+  faultDb.exec("CREATE TRIGGER fixture_interrupt_fiction BEFORE INSERT ON vk3_action_events WHEN json_extract(NEW.data,'$.kind')='"+kind+"' BEGIN SELECT RAISE(ABORT,'Fixture interrupted native settlement'); END");
+ }
+ if(interrupt==='delivery_commit'){
+  faultDb=new DatabaseSync(join(root.directory,'turns.sqlite'));
+  faultDb.exec("CREATE TRIGGER fixture_interrupt_fiction BEFORE UPDATE ON vk2_turns WHEN NEW.source='"+ref+"' AND NEW.status='published' BEGIN SELECT RAISE(ABORT,'Fixture delivery commit interrupted'); END");
+ }
  if(interrupt==='before_draft'){
   faultDb=new DatabaseSync(join(root.directory,'turns.sqlite'));
   faultDb.exec("CREATE TRIGGER fixture_interrupt_fiction BEFORE INSERT ON vk2_turns WHEN NEW.source='"+ref+"' BEGIN SELECT RAISE(ABORT,'Fixture before consequence claim'); END");
@@ -57,7 +66,7 @@ async function fixture(t,{dice=[1,3],bad=false,fail=false,interrupt=null,gmMove=
   faultDb.exec("CREATE TRIGGER fixture_interrupt_fiction BEFORE INSERT ON vk3_action_events WHEN json_extract(NEW.data,'$.kind')='native_gm_roll_fiction' BEGIN SELECT RAISE(ABORT,'Fixture interruption after publication'); END");
  }
  const before=root.sent.length;
- try{root.client.emit('interactionCreate',choice);await root.root.drain();}
+ try{if(interrupt!=='skip_choice'){root.client.emit('interactionCreate',choice);await root.root.drain();}}
  finally{if(faultDb){faultDb.exec('DROP TRIGGER fixture_interrupt_fiction');faultDb.close();}}
  root.guild.channels.fetch=fetch;root.channel.send=send;
  return {f,root,q,choice,before,ref,get calls(){return calls;},get draws(){return draws;},get packet(){return packet;},get gmCalls(){return gmCalls;}};
@@ -222,4 +231,41 @@ for(const mode of ['before_draft','gm_commit','transport_commit'])test('cold rec
  assert.equal(f.rules.readPcLife('c','pc').life.stress.current,1);assert.equal(f.rules.fear.readPool('c').amount,6);assert.equal(f.rules.read('c',q).status,'resolved');
  assert.equal(f.turns.inspectNative('c',ref).status,'published');assert.equal(root.sent.length,count+1);
  f.restart();root.client.emit('interactionCreate',x.choice);await root.root.drain();assert.deepEqual(root.errors,[]);assert.equal(x.draws,2);assert.equal(x.gmCalls,1);assert.equal(x.calls,1);assert.equal(root.sent.length,count+1);
+});
+
+function reconcileEvent(x,id,over={}){
+ const {root,q}=x;
+ return {id,client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},createdTimestamp:30000,isChatInputCommand:()=>true,commandName:'vc-roll',options:{getSubcommand:()=> 'reconcile',getString:()=>q},deferReply:async body=>root.replies.push({defer:body}),editReply:async body=>root.replies.push(body),...over};
+}
+for(const mode of ['before_metacurrency','before_intrinsic','transport_commit'])test('explicit owner roll recovery after '+mode,async t=>{
+ const x=await fixture(t,{gmMove:'mark_stress',interrupt:mode}),{f,root,q,ref}=x;
+ assert.equal(x.draws,2);assert.equal(x.calls,0);assert.ok(root.errors.length);
+ assert.equal(f.rules.fear.readPool('c').amount,mode==='before_metacurrency'?5:6);
+ assert.equal(!!f.rules.readFeatureConditionConsequence('c',q),mode==='transport_commit');
+ const count=root.sent.length;root.errors.length=0;f.restart();
+ const e=reconcileEvent(x,'owner-reconcile');root.client.emit('interactionCreate',e);await root.root.drain();
+ assert.deepEqual(root.errors,[]);assert.equal(x.draws,2);assert.equal(x.gmCalls,1);assert.equal(x.calls,1);
+ assert.equal(f.rules.fear.readPool('c').amount,6);assert.equal(f.rules.readPcLife('c','pc').life.stress.current,1);
+ assert.equal(f.rules.read('c',q).status,'resolved');assert.equal(f.turns.inspectNative('c',ref).status,'published');assert.equal(root.sent.length,count+1);
+ assert.match(root.replies.at(-1).content,/Saved roll: Hope die 1 \| Fear die 3/);assert.match(root.replies.at(-1).content,/No dice were redrawn/);
+ const replies=root.replies.length;f.restart();root.client.emit('interactionCreate',e);await root.root.drain();assert.deepEqual(root.errors,[]);assert.equal(root.replies.length,replies);
+ root.client.emit('interactionCreate',reconcileEvent(x,'second-owner-reconcile'));await root.root.drain();assert.deepEqual(root.errors,[]);assert.equal(x.draws,2);assert.equal(x.gmCalls,1);assert.equal(x.calls,1);assert.equal(root.sent.length,count+1);
+});
+test('recovery is not a roll declaration and rejects another owner or changed live private audience',async t=>{
+ const x=await fixture(t,{interrupt:'skip_choice'}),{f,root,q}=x;
+ const count=root.sent.length;root.client.emit('interactionCreate',reconcileEvent(x,'unrolled-recovery'));await root.root.drain();
+ assert.deepEqual(root.errors,[]);assert.match(root.replies.at(-1).content,/No recoverable recorded roll/);assert.equal(x.draws,0);assert.equal(f.rules.rolls.readDiceAttempt('c',q),null);
+ root.client.emit('interactionCreate',reconcileEvent(x,'wrong-owner',{user:{id:'v',bot:false}}));await root.root.drain();assert.ok(root.errors.length);assert.equal(x.draws,0);
+ root.errors.length=0;root.members.set('v',{...root.members.get('u'),id:'v'});root.guild.memberCount=3;
+ root.client.emit('interactionCreate',reconcileEvent(x,'widened-audience'));await root.root.drain();assert.ok(root.errors.length);assert.equal(x.draws,0);assert.equal(root.sent.length,count);
+});
+
+test('explicit recovery reconciles exact recorded post-roll delivery and closes fiction without a second send',async t=>{
+ const x=await fixture(t,{gmMove:'fiction_only',interrupt:'delivery_commit'}),{f,root,q,ref}=x;
+ assert.equal(x.draws,2);assert.equal(x.gmCalls,1);assert.equal(x.calls,1);
+ assert.equal(f.turns.inspectNative('c',ref).status,'publication_uncertain');assert.equal(f.rules.read('c',q).status,'awaiting_consequence');
+ const count=root.sent.length;f.restart();root.client.emit('interactionCreate',reconcileEvent(x,'delivery-reconcile'));await root.root.drain();
+ assert.deepEqual(root.errors,[]);assert.equal(x.draws,2);assert.equal(x.gmCalls,1);assert.equal(x.calls,1);assert.equal(root.sent.length,count);
+ assert.equal(f.turns.inspectNative('c',ref).status,'published');assert.equal(f.rules.read('c',q).status,'resolved');
+ assert.equal(f.rules.readGmRollConsequence('c',q).kind,'native_gm_roll_fiction');assert.match(root.replies.at(-1).content,/Native action resolved/);
 });

@@ -8,7 +8,7 @@ export function splitPublication(text){
 /** One native outbox publisher. The runner issues unforgeable source-bound
  * grants; no Human-GM approval, narration tool or model-selected audience exists.
  */
-export function createAutonomousPublication({turns,sceneStore,audiences,resolveChannel,readGmRoleId=()=>null}){
+export function createAutonomousPublication({turns,sceneStore,audiences,resolveChannel,readGmRoleId=()=>null,readBotUserId=()=>null}){
  if(['preparePublication','refreshPublication','inspectSend','beginPublication','recordPublicationPart','finishPublication','uncertainPublication'].some(k=>typeof turns?.[k]!=='function')||typeof sceneStore?.readers?.readChannel!=='function'||typeof audiences?.read!=='function'||typeof resolveChannel!=='function')throw new TypeError('Native autonomous publication dependencies required');
  const pending=new Map(),controller=new AbortController();let closed=false;
  async function execute(id,{signal}={}){
@@ -25,5 +25,30 @@ export function createAutonomousPublication({turns,sceneStore,audiences,resolveC
   }catch(error){if(started){turns.uncertainPublication(grant,error?.message??'publication interrupted',observed);return {status:'publication_uncertain',sourceRef:initial.sourceRef,observedParts:observed.length};}throw error;}
  }
  async function publish(id,options={}){if(closed)throw new Error('Autonomous publisher closed');if(pending.has(id))return pending.get(id);const work=execute(id,options);pending.set(id,work);try{return await work;}finally{pending.delete(id);}}
- return Object.freeze({publish,async drain(){await Promise.allSettled([...pending.values()]);},close(){closed=true;controller.abort();}});
+ async function reconcile(campaignId,sourceRef,{signal}={}){
+  if(closed)throw new Error('Autonomous publisher closed');
+  if(typeof turns.inspectRecovery!=='function')return null;
+  const combined=signal?AbortSignal.any([controller.signal,signal]):controller.signal;
+  const initial=await turns.inspectRecovery(campaignId,sourceRef,{signal:combined});if(!initial)return null;
+  const {request,parts,source}=initial,bot=readBotUserId();
+  if(typeof bot!=='string'||!bot)throw new Error('Native bot identity required for readback');
+  const channel=await resolveChannel(campaignId,request.channelId);
+  if(channel?.guildId!==campaignId||channel.id!==request.channelId||typeof channel.messages?.fetch!=='function')throw new Error('Current narrative readback channel unavailable');
+  const verifyAudience=async()=>{
+   const live=await audiences.read(request,{signal:combined});
+   if(JSON.stringify([...live.channelRecord.recipientIds].sort())!==JSON.stringify([...source.recipients].sort()))throw new Error('Narrative recovery audience changed');
+   return live.fingerprint;
+  };
+  const before=await verifyAudience();
+  for(const part of parts){
+   combined.throwIfAborted();
+   const message=await channel.messages.fetch({message:part.messageId,force:true});
+   if(message?.id!==part.messageId||message.guildId!==campaignId||message.channelId!==request.channelId||message.author?.id!==bot||message.author.bot!==true||message.webhookId||message.system||message.content!==part.text)throw new Error('Exact recorded native narrative readback required');
+  }
+  const final=await turns.inspectRecovery(campaignId,sourceRef,{signal:combined});
+  if(!final||final.rowHash!==initial.rowHash||hash(final.parts)!==hash(parts)||hash(final.source)!==hash(source)||await verifyAudience()!==before)throw new Error('Narrative recovery evidence changed');
+  combined.throwIfAborted();final.commit();
+  return {status:initial.kind==='system_notice'?'published_notice':'published',sourceRef,messageIds:parts.map(p=>p.messageId),reconciled:true,knowledgeAcknowledged:false};
+ }
+ return Object.freeze({publish,reconcile,async drain(){await Promise.allSettled([...pending.values()]);},close(){closed=true;controller.abort();}});
 }

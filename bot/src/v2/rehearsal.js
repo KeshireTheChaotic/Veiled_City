@@ -9,8 +9,8 @@ import {createRecallPlanner} from './recall-planner.js';
 import {createPrivatePlanner} from './private-planner.js';
 
 /** Explicit no-send composition. Providers/readers are native dependencies, never model-supplied. */
-export function createRehearsal({readers,records,provider,selectContext=()=>[],rules=[],knowledge:knowledgeConfig=null,recall:recallConfig=null,planning=null,proseReview=null,actionAuthority=null}){
-  if(typeof selectContext!=='function')throw new TypeError('Native context selector required');
+export function createRehearsal({readers,records,provider,selectContext=()=>[],onContextError=()=>{},rules=[],knowledge:knowledgeConfig=null,recall:recallConfig=null,planning=null,proseReview=null,actionAuthority=null}){
+  if(typeof selectContext!=='function'||typeof onContextError!=='function')throw new TypeError('Native context selector required');
   const authority=createSourceAuthority(readers),journal=createMemoryJournal();
   const context=createContextAuthority({sourceAuthority:authority,records:records??knowledgeConfig?.store,readActor:readers.readActor});
   const recall=recallConfig?createRecallPlanner({...recallConfig,contextAuthority:context}):null;
@@ -59,7 +59,13 @@ export function createRehearsal({readers,records,provider,selectContext=()=>[],r
   async function respond(event,{signal}={}){
     const proof=authority.authenticate(event),handle=kernel.intake(event),source=journal.source(proof.id);
     let selection;
-    try{selection=recall?recall.select(source):await selectContext(source);}catch{selection=[];}
+    try{selection=recall?recall.select(source):await selectContext(source);}catch(error){
+      signal?.throwIfAborted();
+      // Degraded recall is not an empty world. Keep ordinary fiction moving,
+      // report only safe infrastructure metadata, and do not expose error text.
+      try{onContextError({code:'context_selection_failed',campaignId:source.campaign,sceneId:source.scene,sourceRef:source.id});}catch{}
+      selection=[];
+    }
     const references=Array.isArray(selection)?selection:selection.references,provenance=Array.isArray(selection)?[]:selection.provenance??[];
     const grant=context.issue(source,references,{provenance});
     const extraGrants=[];contextGrants=()=>[grant,...extraGrants];

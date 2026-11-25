@@ -13,9 +13,11 @@ export function rollInteractionRoute(e){
   }
   if(e.isChatInputCommand?.()!==true)return null;
   const group=e.commandName==='vc'?e.options.getSubcommandGroup(false):null;
-  if(!(e.commandName==='vc-roll'||e.commandName==='vc'&&group==='roll')||e.options.getSubcommand()!=='resolve')return null;
+  if(!(e.commandName==='vc-roll'||e.commandName==='vc'&&group==='roll'))return null;
+  const operation=e.options.getSubcommand();
+  if(!['resolve','reconcile'].includes(operation))return null;
   const ref=e.options.getString('request',true);
-  return {ref,button:false,identity:[e.commandName,group,'resolve',ref]};
+  return {ref,button:false,identity:[e.commandName,group,operation,ref]};
 }
 export function ownerRollComponents(request){
   return [{type:ComponentType.ActionRow,components:[{type:ComponentType.Button,style:ButtonStyle.Primary,custom_id:rollControlId(request.id),label:'Roll '+request.termProof.trait.name,disabled:false}]}];

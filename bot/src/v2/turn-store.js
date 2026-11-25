@@ -113,5 +113,30 @@ export function openTurnStore(filename=':memory:'){
     const row=db.prepare('SELECT source FROM vk2_turns WHERE campaign=? ORDER BY rowid DESC LIMIT 1').get(campaignId);
     return row?.source===source;
   }
-  return Object.freeze({claim,saveDraft,saveReview,recentDrafts,isLatestTurn,beginPublication,recordPublicationPart,finishPublication,markPublicationUncertain,inspectNative:read,close:()=>db.close()});
+  // Only already recorded send-response IDs may be reconciled. A missing
+  // ID cannot be supplied by a caller, guessed from text, or retried.
+  function recoveryParts(campaignId,source){
+    const row=read(campaignId,source),a=row?.data?.authorization,d=row?.data;
+    if(!['publishing','publication_uncertain'].includes(row?.status)||!Array.isArray(a?.parts)||!a.parts.length||a.parts.length>32||!Array.isArray(d.deliveredParts)||!Array.isArray(d.uncertain?.observedParts??[]))return null;
+    const refs=new Map();
+    for(const [i,p] of d.deliveredParts.entries()){
+      if(p.index!==i||i>=a.parts.length||p.textHash!==hash(a.parts[i])||!id(p.messageId))throw new Error('Native recorded delivery conflict');refs.set(i,p.messageId);
+    }
+    for(const p of d.uncertain?.observedParts??[]){
+      if(!Number.isSafeInteger(p.index)||p.index<0||p.index>=a.parts.length||!id(p.messageId)||refs.has(p.index)&&refs.get(p.index)!==p.messageId)throw new Error('Native observed delivery conflict');refs.set(p.index,p.messageId);
+    }
+    if(refs.size!==a.parts.length||new Set(refs.values()).size!==refs.size)return null;
+    return {rowHash:hash(row),parts:a.parts.map((text,index)=>({index,messageId:refs.get(index),textHash:hash(text)}))};
+  }
+  function reconcilePublication(campaignId,source,{expectedRowHash,parts,check}){
+    if(typeof check!=='function')throw new Error('Current native delivery proof required');
+    db.exec('BEGIN IMMEDIATE');try{
+      check();const row=read(campaignId,source),proof=recoveryParts(campaignId,source);
+      if(!proof||proof.rowHash!==expectedRowHash||hash(proof.parts)!==hash(parts))throw new Error('All exact recorded publication responses required');
+      const published={messageId:parts[0].messageId,messageIds:parts.map(p=>p.messageId)};
+      db.prepare("UPDATE vk2_turns SET status='published',data=? WHERE campaign=? AND source=?").run(JSON.stringify({...row.data,deliveredParts:parts,published,reconciliation:{kind:'exact_discord_readback',rowHash:expectedRowHash}}),campaignId,source);
+      check();db.exec('COMMIT');return 'published';
+    }catch(error){db.exec('ROLLBACK');throw error;}
+  }
+  return Object.freeze({claim,saveDraft,saveReview,recentDrafts,isLatestTurn,beginPublication,recordPublicationPart,finishPublication,markPublicationUncertain,recoveryParts,reconcilePublication,inspectNative:read,close:()=>db.close()});
 }

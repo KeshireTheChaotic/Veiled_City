@@ -94,17 +94,31 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
   /** Replay only a confirmed never-sent draft. No inference, human approval,
    * invented empty lineage or retry of publishing/uncertain/delivered rows.
    */
-  async function resumePublication(campaignId,sourceRef,{signal}={}){
+  async function savedPublication(campaignId,sourceRef,{signal,recovery=false}={}){
     const row=turnStore?.inspectNative(campaignId,sourceRef),draft=row?.data?.draft;
-    if(row?.status!=='draft_saved'||!draft||hash(draft)!==row.data.fingerprint||!Array.isArray(draft.contextDependencies)||!draft.contextDependencies.length||draft.contextDependencies.length>17||!Array.isArray(draft.receiptDependencies))throw new Error('Complete native never-sent publication lineage required');
+    if(!(recovery?['publishing','publication_uncertain'].includes(row?.status):row?.status==='draft_saved')||!draft||hash(draft)!==row.data.fingerprint||!Array.isArray(draft.contextDependencies)||!draft.contextDependencies.length||draft.contextDependencies.length>17||!Array.isArray(draft.receiptDependencies))throw new Error('Complete native never-sent publication lineage required');
     const authority=createAuthority(applicationOptions.readers),event=authority.eventForReference(sourceRef),channel=applicationOptions.readers.readChannel(campaignId,draft.delivery.channelId);
     if(event.campaignId!==campaignId||!channel||channel.sceneId!==draft.audience.scene||draft.audience.campaign!==campaignId||draft.audience.source_ref!==sourceRef)throw new Error('Saved narrative source scope changed');
     const request={guildId:campaignId,channelId:channel.id,messageId:event.messageId,userId:event.userId,actorId:event.actorId,sceneId:channel.sceneId,mode:channel.kind,ownerUserId:channel.ownerUserId??null,gmRoleId:readGmRoleId(campaignId),participantIds:channel.kind==='party'?channel.recipientIds:[]};
     await intake.ingest(request,{signal});const source=authority.inspectReference(sourceRef,row.revision),context=createContextAuthority({sourceAuthority:authority,records:applicationOptions.records??applicationOptions.knowledge?.store,readActor:applicationOptions.readers.readActor});
     const validate=()=>{if(!authority.revalidate(source)||source.revision!==draft.audience.revision||JSON.stringify(source.recipients)!==JSON.stringify(draft.audience.recipients))throw new Error('Saved narrative source authority revoked');for(const manifest of draft.contextDependencies)context.verifyDependencies(source,manifest);if(draft.receiptDependencies.length){if(typeof applicationOptions.actionAuthority?.verifyDependencies!=='function')throw new Error('Saved native receipt verifier unavailable');applicationOptions.actionAuthority.verifyDependencies(source,draft.receiptDependencies);}};
-    validate();const material=applicationOptions.proseReview??createProseMaterialReview(),savedReview=row.data.review?.value,text=savedReview?.segments?.map(s=>s.text).join('\n\n')??draft.text;
+    await refreshContext?.(source,draft.contextDependencies.flatMap(m=>m.records.map(r=>r.ref)),{signal});signal?.throwIfAborted();validate();
+    return {row,draft,request,source,validate};
+  }
+  async function resumePublication(campaignId,sourceRef,{signal}={}){
+    const {row,draft,request,source,validate}=await savedPublication(campaignId,sourceRef,{signal});
+    const material=applicationOptions.proseReview??createProseMaterialReview(),savedReview=row.data.review?.value,text=savedReview?.segments?.map(s=>s.text).join('\n\n')??draft.text;
     const app={inspectPublication(){validate();return structuredClone(draft);},reviewPublication(){validate();const segments=material.review(text,draft.audience,{receiptDependencies:draft.receiptDependencies});validate();return {id:draft.id,status:'requires_semantic_review',sent:false,knowledgeAcknowledged:false,candidateText:segments.filter(s=>s.status==='screened').map(s=>s.text).join('\n\n'),segments,heldCount:segments.filter(s=>s.status==='withheld').length,retiredCount:savedReview?.retiredCount??0};}};
     const claim={status:'claimed',campaignId,sourceRef,sourceRevision:row.revision,token:row.token};pending.set(draft.id,{app,id:draft.id,source,request,claim,validate,reviewSequence:row.data.review?.sequence??0});return Object.freeze({status:'resumed_never_sent',publication:{id:draft.id,sent:false},metrics:{modelCalls:0,traceId:draft.traceId}});
+  }
+  // Read-only recovery of a started publication. Never prepare a send grant.
+  async function inspectRecovery(campaignId,sourceRef,{signal}={}){
+    const proof=turnStore?.recoveryParts(campaignId,sourceRef);if(!proof)return null;
+    const {row,draft,request,source,validate}=await savedPublication(campaignId,sourceRef,{signal,recovery:true});
+    const a=row.data.authorization,review=row.data.review;
+    if(hash(row)!==proof.rowHash||a?.authority!=='native_ai_gm'||a.sourceRef!==sourceRef||a.sourceRevision!==source.revision||a.traceId!==draft.traceId||!['narrative','system_notice'].includes(a.kind)||a.reviewHash!==review?.fingerprint||hash(review?.value)!==a.reviewHash||a.textHash!==hash(a.parts.join(''))||a.kind==='narrative'&&(draft.operationalNotice===true||review.value.heldCount!==0||review.value.candidateText!==a.parts.join(''))||a.kind==='system_notice'&&a.parts.join('')!==failureNotice)throw new Error('Exact saved native publication authorization required');
+    const check=()=>{signal?.throwIfAborted();validate();};
+    return {request,source,kind:a.kind,parts:proof.parts.map((p,i)=>({...p,text:a.parts[i]})),rowHash:proof.rowHash,commit(){check();return turnStore.reconcilePublication(campaignId,sourceRef,{expectedRowHash:proof.rowHash,parts:proof.parts,check});}};
   }
   function inspectSend(grant){
     const state=grant&&publicationGrants.get(grant);if(!state)throw new Error('Issued autonomous publication grant required');const {entry,reviewHash,payload}=state;entry.validate();
@@ -128,5 +142,5 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
   function recordPublicationPart(grant,index,messageId){const p=inspectSend(grant);return turnStore.recordPublicationPart(p.campaignId,p.sourceRef,{index,messageId},{check:()=>inspectSend(grant)});}
   function finishPublication(grant){const p=inspectSend(grant),result=turnStore.finishPublication(p.campaignId,p.sourceRef,{check:()=>inspectSend(grant)});pending.delete(publicationGrants.get(grant).entry.id);publicationGrants.delete(grant);return result;}
   function uncertainPublication(grant,reason,observedParts=[]){const state=grant&&publicationGrants.get(grant);if(!state)throw new Error('Issued autonomous publication grant required');const result=turnStore.markPublicationUncertain(state.payload.campaignId,state.payload.sourceRef,reason,observedParts);pending.delete(state.entry.id);publicationGrants.delete(grant);return result;}
-  return Object.freeze({respond,resumePublication,inspectPublication,reviewPublication,repairPublication,preparePublication,refreshPublication,inspectSend,beginPublication,recordPublicationPart,finishPublication,uncertainPublication});
+  return Object.freeze({respond,resumePublication,inspectRecovery,inspectPublication,reviewPublication,repairPublication,preparePublication,refreshPublication,inspectSend,beginPublication,recordPublicationPart,finishPublication,uncertainPublication});
 }

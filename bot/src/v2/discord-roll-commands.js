@@ -17,28 +17,45 @@ export function createDiscordRollCommands({client,sceneStore,rollStore,controlle
   const r=rollStore.readRequest(e.guildId,q),ch=sceneStore.readers.readChannel(e.guildId,e.channelId),actor=r&&sceneStore.readers.readActor(e.guildId,r.actorId);
   if(!r||r.ownerUserId!==e.user.id||r.campaignId!==e.guildId||actor?.kind!=='pc'||actor.status!=='active'||actor.sceneId!==r.sceneId||actor.ownerUserId!==e.user.id||actor.controllerUserId!==e.user.id||actor.controlRole!=='owner'||actor.controlRevision!==r.controlRevision||ch?.kind!=='private'||ch.permissionsVerified!==true||ch.sceneId!==r.sceneId||ch.ownerUserId!==e.user.id||ch.recipientIds.length!==1||ch.recipientIds[0]!==e.user.id||!ch.writerIds.includes(e.user.id))throw new Error('Current private native roll owner required');
   if(route.button&&rollStore.readNoticePublication(e.guildId,q)?.response?.messageId!==e.message?.id)throw new Error('Exact native roll notice button required');
-  return {id:e.id,kind:'discord_command',campaignId:r.campaignId,sceneId:r.sceneId,actorId:r.actorId,principal:r.ownerUserId,channelId:ch.id,requestRef:q,commandHash:hash(route.button?['button','resolve',q,e.createdTimestamp]:[e.commandName,'resolve',q,e.createdTimestamp])};
+  return {id:e.id,kind:'discord_command',campaignId:r.campaignId,sceneId:r.sceneId,actorId:r.actorId,principal:r.ownerUserId,channelId:ch.id,requestRef:q,commandHash:hash(route.button?['button','resolve',q,e.createdTimestamp]:[e.commandName,route.identity[2],q,e.createdTimestamp])};
  }
  function report(error,event,stage){try{onError(error,{interactionId:event.id,stage:'native_roll_'+stage});}catch{}}
+ // Recover the original transport identity, not the new reconciliation command.
+ async function recover(b,current,signal){
+  const row=interactionReceipts.read(b.id);
+  if(!row||row.ack!=='deferred'||!['held','pending','committed'].includes(row.processing)||hash(row.binding)!==hash(b))return null;
+  current();
+  let proof=controller.recoverCommitted(b);
+  if(!proof&&typeof controller.resumeRecorded==='function'&&rollStore.readResultForRequest(b.campaignId,b.requestRef)?.interactionId===b.id){
+   await controller.resumeRecorded(b,{signal});current();proof=controller.recoverCommitted(b);
+  }
+  if(!proof)return null;
+  const {result,...receiptProof}=proof;
+  if(row.processing!=='committed'){
+   interactionReceipts.reconcile(b.id,{check:current,readEvidence:()=>{const next=controller.recoverCommitted(b);if(!next)throw new Error('Native recovery evidence unavailable');const {result:ignored,...evidence}=next;return evidence;}});
+  }else if(row.receipt?.id!==receiptProof.receipt.id||row.receipt?.hash!==receiptProof.receipt.hash)throw new Error('Committed native roll receipt conflict');
+  let gmConsequence=gmConsequences?await gmConsequences.settle(b.campaignId,b.requestRef,b.id,result,{signal,recoverOnly:true}):null;
+  const narrative=narration?await narration.narrate(b.campaignId,b.requestRef,b.id,{signal,recoverOnly:true}):null;
+  // Fiction-only completion commits after confirmed publication. Read the
+  // newly committed receipt without reopening the already claimed GM move.
+  if(!gmConsequence&&gmConsequences&&['published','fiction_reconciled'].includes(narrative?.status))gmConsequence=await gmConsequences.settle(b.campaignId,b.requestRef,b.id,result,{signal,recoverOnly:true});
+  return {result,gmConsequence,narrative};
+ }
+ function originalBinding(b){
+  const dice=rollStore.readResultForRequest(b.campaignId,b.requestRef),old=dice&&interactionReceipts.read(dice.interactionId)?.binding;
+  if(!old||old.kind!=='discord_command'||['campaignId','sceneId','actorId','principal','channelId','requestRef'].some(k=>old[k]!==b[k]))return null;
+  return old;
+ }
  async function handle(event,{signal}={}){
   if(!claimsRoute(event))return false;
   const binding=scope(event),signature=hash(binding),current=()=>{signal?.throwIfAborted();if(hash(scope(event))!==signature)throw new Error('Owner roll command scope changed');};
+  const reconciliation=rollInteractionRoute(event).identity[2]==='reconcile';
   const claim=interactionReceipts.claim(binding,{check:current});
   if(!claim.created){
-   if(narration&&typeof controller.recoverCommitted==='function')try{
-    await sceneQueue.enqueue(JSON.stringify([binding.campaignId,binding.sceneId]),async()=>{
-     current();
-     const proof=controller.recoverCommitted(binding);if(!proof)return;
-     const {result,...receiptProof}=proof,row=interactionReceipts.read(event.id);
-     if(row.processing!=='committed'){
-      if(row.ack!=='deferred'||!['held','pending'].includes(row.processing))return;
-      interactionReceipts.reconcile(event.id,{check:current,readEvidence:()=>{const next=controller.recoverCommitted(binding);if(!next)throw new Error('Native recovery evidence unavailable');const {result:ignored,...evidence}=next;return evidence;}});
-     }else if(row.receipt?.id!==receiptProof.receipt.id||row.receipt?.hash!==receiptProof.receipt.hash)throw new Error('Committed native roll receipt conflict');
-     if(gmConsequences)await gmConsequences.settle(binding.campaignId,binding.requestRef,event.id,result,{signal,recoverOnly:true});
-     return narration.narrate(binding.campaignId,binding.requestRef,event.id,{signal,recoverOnly:true});
-    });
+   if(!reconciliation&&narration&&typeof controller.recoverCommitted==='function')try{
+    await sceneQueue.enqueue(JSON.stringify([binding.campaignId,binding.sceneId]),async()=>{current();return recover(binding,current,signal);});
    }catch(error){report(error,event,'consequence_recovery');}
-   else if(narration&&claim.row.processing==='committed')try{
+   else if(!reconciliation&&narration&&claim.row.processing==='committed')try{
     await sceneQueue.enqueue(JSON.stringify([binding.campaignId,binding.sceneId]),async()=>{current();return narration.narrate(binding.campaignId,binding.requestRef,event.id,{signal,recoverOnly:true});});
    }catch(error){report(error,event,'consequence_recovery');}
    return {handled:true,status:'already_claimed'};
@@ -53,7 +70,19 @@ export function createDiscordRollCommands({client,sceneStore,rollStore,controlle
    if(event.deferred||event.replied||typeof event.deferReply!=='function'||typeof event.editReply!=='function')throw new Error('Unclaimed private roll acknowledgement required');
    await event.deferReply({flags:MessageFlags.Ephemeral});interactionReceipts.acknowledge(event.id,'deferred',{check:()=>{}});
    stage='effects';
-   return await sceneQueue.enqueue(JSON.stringify([binding.campaignId,binding.sceneId]),async()=>{current();const result=await controller.resolve(event,{signal});
+   return await sceneQueue.enqueue(JSON.stringify([binding.campaignId,binding.sceneId]),async()=>{current();
+   if(reconciliation){
+    if(typeof controller.refreshRecovery!=='function'||typeof controller.recoverCommitted!=='function')throw new Error('Native roll recovery unavailable');
+    await controller.refreshRecovery(binding,{signal});current();
+    const original=originalBinding(binding),recovered=original?await recover(original,current,signal):null;await controller.refreshRecovery(binding,{signal});
+    current();
+    const result=recovered?.result,r=result?.roll,gm=recovered?.gmConsequence;
+    const receipt={id:'native-roll-reconcile:'+event.id,hash:hash(recovered??{status:'no_recorded_outcome'})};
+    stage='receipt';interactionReceipts.complete(event.id,receipt,{check:current});
+    await reply(r?'Saved roll: Hope die '+r.hope+' | Fear die '+r.fear+'\nTotal '+r.total+' vs Difficulty '+r.difficulty+' — '+(r.duality==='Critical'?'Critical success':(r.success?'Success':'Failure')+' with '+r.duality)+'.\nNo dice were redrawn. '+(result.status==='resolved'||gm?.allActionConsequencesCommitted?'Native action resolved.':'Intrinsic effects settled; GM consequences may remain open.')+(gm?.deathRequestRef?'\nDeath move pending. Use /vc-player death-review request:'+gm.deathRequestRef+'.':''):'No recoverable recorded roll. No dice or effects were generated.');
+    return {handled:true,status:'committed'};
+   }
+   const result=await controller.resolve(event,{signal});
    stage='receipt';
    if(result.requestRef!==binding.requestRef||!id(result.rollRef)||!id(result.consequenceRef)||!['resolved','awaiting_consequence'].includes(result.status))throw new Error('Exact native roll outcome required');
    interactionReceipts.complete(event.id,{id:result.consequenceRef,hash:hash(result)},{check:()=>{}});
@@ -74,7 +103,7 @@ export function createDiscordRollCommands({client,sceneStore,rollStore,controlle
     const row=interactionReceipts.read(event.id);
     if(row.ack==='claimed')interactionReceipts.acknowledge(event.id,'uncertain',{check:()=>{}});
     const held=interactionReceipts.hold(event.id,stage,{check:()=>{}});
-    if(!closed&&!signal?.aborted&&held.ack==='deferred'&&held.reply==='not_started')await reply('This roll is held or needs reconciliation. Any confirmed dice and effects remain recorded; nothing was retried.');
+    if(!closed&&!signal?.aborted&&held.ack==='deferred'&&held.reply==='not_started')await reply('This roll is held or needs reconciliation. Any confirmed dice and effects remain recorded; nothing was retried. Use /vc-roll reconcile with the request reference.');
    }catch(replyError){report(replyError,event,'reply');}
    return {handled:true,status:'native_review_required'};
   }

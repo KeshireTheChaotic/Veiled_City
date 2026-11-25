@@ -17,7 +17,7 @@ export function createDiscordOwnerRollChoices({client,sceneStore,sourceAuthority
   const observed=new WeakSet();let closed=false;const observe=e=>{if(e&&typeof e==='object')observed.add(e);};if(!wasObserved)client.on('interactionCreate',observe);
   function declaration(e){
     if(closed||!(wasObserved?wasObserved(e):observed.has(e))||e.client!==client||e.user?.bot!==false||![e.id,e.guildId,e.channelId,e.user.id].every(id)||!Number.isSafeInteger(e.createdTimestamp)||clock()-e.createdTimestamp>300000||e.createdTimestamp>clock()+5000)throw new Error('Recent observed human roll command required');
-    const route=rollInteractionRoute(e);if(!route)throw new Error('Exact native owner resolve command required');
+    const route=rollInteractionRoute(e);if(!route||route.identity[2]!=='resolve')throw new Error('Exact native owner resolve command required');
     const requestRef=route.ref;if(!id(requestRef))throw new Error('Native owner roll request reference required');
     return {interactionId:e.id,campaignId:e.guildId,ownerUserId:e.user.id,channelId:e.channelId,requestRef,createdAt:e.createdTimestamp,commandHash:hash(route.identity),buttonMessageId:route.button?e.message?.id:null};
   }

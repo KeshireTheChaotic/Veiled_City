@@ -23,6 +23,8 @@ import {createNativeFeaturePreparationAuthority} from './native-feature-preparat
 import {createDiscordRollNotices} from './discord-roll-notices.js';
 import {createDiscordOwnerRollChoices} from './discord-owner-roll-choices.js';
 import {createOwnerRollController} from './rules/owner-roll-controller.js';
+import {createDiscordIntake} from './discord-intake.js';
+import {createDiscordMessageReader} from './discord-message-reader.js';
 
 /** Code-owned composition of the qualified condition feature family.
  * No simulated condition history, target, difficulty or dice input.
@@ -69,7 +71,21 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
     choices=createDiscordOwnerRollChoices({client,sceneStore,sourceAuthority,rollStore,preparation,notices,decisionStore,clock,wasObserved,rebindRequest:(source,request)=>actionStore.inspectFeatureUseBinding(source.campaign,request.id,options)});
     controller=createOwnerRollController({actionStore,sourceAuthority,preparation,lifecycle,ownerInspector,notices,choices,featureOptions:options,readContinuation:fearInterruption.inspectContinuation,rng});
    }return controller;}
-   return Object.freeze({defense,narration,gmConsequences,controller:Object.freeze({publish:(...args)=>service().publish(...args),resolve:(...args)=>service().resolve(...args),recoverCommitted:(...args)=>service().recoverCommitted(...args)}),close(){narration.close();defense.close();choices?.close();}});
+   const recoveryIntake=createDiscordIntake({sceneStore,messageReader:createDiscordMessageReader({client})});
+   async function refreshRecovery(b,{signal}={}){
+    check();const r=rollStore.readRequest(b.campaignId,b.requestRef),source=r&&sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision),origin=source&&sourceAuthority.eventForReference(source.id);
+    if(!source||source.principal!==b.principal||source.scene!==b.sceneId||source.campaign!==b.campaignId||source.recipients.length!==1||source.recipients[0]!==b.principal||!source.actors.includes(b.actorId)||sceneStore.readers.readMessage(b.campaignId,origin.messageId)?.channelId!==b.channelId)throw new Error('Exact private native recovery source required');
+    await recoveryIntake.ingest({guildId:b.campaignId,sceneId:b.sceneId,channelId:b.channelId,mode:'private',ownerUserId:b.principal,gmRoleId:readGmRoleId(b.campaignId),messageId:origin.messageId,userId:origin.userId,actorId:origin.actorId},{signal});
+    signal?.throwIfAborted();check();if(!sourceAuthority.revalidate(source))throw new Error('Native recovery source changed');
+   }
+   async function resumeRecorded(b,{signal}={}){
+    const r=rollStore.readRequest(b.campaignId,b.requestRef);
+    if(!r||!turnStore.isLatestTurn(b.campaignId,r.sourceRef)||turnStore.inspectNative(b.campaignId,r.sourceRef)?.status!=='published')throw new Error('Unfinished native roll no longer has current delivered stakes');
+    await refreshRecovery(b,{signal});
+    if(!turnStore.isLatestTurn(b.campaignId,r.sourceRef))throw new Error('Unfinished roll recovery is no longer current');
+    return service().resumeRecorded(b,{signal});
+   }
+   return Object.freeze({defense,narration,gmConsequences,controller:Object.freeze({publish:(...args)=>service().publish(...args),resolve:(...args)=>service().resolve(...args),recoverCommitted:(...args)=>service().recoverCommitted(...args),refreshRecovery,resumeRecorded}),close(){narration.close();defense.close();choices?.close();}});
   }
   // Only source-qualified candidates enter private GM arbitration. Keep the
   // selected operation durable before any native decision, hold or send.

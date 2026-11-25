@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {join} from 'node:path';
+import test from 'node:test';import assert from 'node:assert/strict';import {join} from 'node:path';import {DatabaseSync} from 'node:sqlite';
 import {PermissionsBitField} from 'discord.js';
 import {nativeCostFixture} from './helpers/native-cost-root-fixture.mjs';import {openTurnStore} from '../../src/v2/turn-store.js';import {buildNativeCommands} from '../../src/v2/command-definitions.js';import {gmCommandInput} from '../../src/v2/discord-gm-input.js';import {splitPublication} from '../../src/v2/autonomous-publication.js';
 async function fixture(t,{generate=()=>({text:'Rain taps against the glass.'}),sendFailure=false,publicationEnabled=true,inferenceDeadlineMs=120000}={}){
@@ -87,4 +87,22 @@ test('one inference deadline spans tool rounds, aborts a slow provider and still
  await f.dispatch();assert.equal(f.packets.length,2);assert.equal(f.packets[1].signal.aborted,true);
  assert.equal(f.sent.length,1);assert.match(f.sent[0].content,/couldn't finish/);
  assert.equal(f.publication(f.packets[0].context.source_ref).data.authorization.kind,'system_notice');
+});
+
+for(const fault of ['finish','part'])test('exact recorded Discord readback repairs interrupted publication '+fault+' without resending',async t=>{
+ const f=await fixture(t),db=new DatabaseSync(join(f.directory,'turns.sqlite'));
+ const when=fault==='finish'?"NEW.status='published'":"NEW.status='publishing' AND OLD.status='publishing' AND json_array_length(json_extract(NEW.data,'$.deliveredParts'))>0";
+ db.exec("CREATE TRIGGER fixture_readback BEFORE UPDATE ON vk2_turns WHEN "+when+" BEGIN SELECT RAISE(ABORT,'Injected delivery commit fault'); END");
+ try{await f.dispatch();}finally{db.exec('DROP TRIGGER fixture_readback');db.close();}
+ const ref=f.packets[0].context.source_ref;
+ assert.equal(f.publication(ref).status,'publication_uncertain');assert.equal(f.sent.length,1);assert.equal(f.packets.length,1);
+ const before=f.publication(ref);assert.equal(before.data.uncertain.observedParts.length,1);
+ const original=f.channel.messages.fetch;
+ f.channel.messages.fetch=async args=>{const msg=await original(args);return msg.id===f.sent[0].id?{...msg,content:'Edited content'}:msg;};
+ f.restart();await f.dispatch();assert.equal(f.publication(ref).status,'publication_uncertain');assert.equal(f.sent.length,1);assert.equal(f.packets.length,1);assert.ok(f.errors.length);
+ f.channel.messages.fetch=original;f.errors.length=0;await f.dispatch();
+ assert.deepEqual(f.errors,[]);assert.equal(f.publication(ref).status,'published');assert.equal(f.publication(ref).data.reconciliation.kind,'exact_discord_readback');
+ assert.equal(f.sent.length,1);assert.equal(f.packets.length,1);
+ const memory=f.root.knowledgeStore.candidateRefs('c','s').filter(r=>r.startsWith('gm-statement:'));assert.equal(memory.length,1);
+ f.restart();await f.dispatch();assert.deepEqual(f.errors,[]);assert.equal(f.sent.length,1);assert.equal(f.packets.length,1);assert.deepEqual(f.root.knowledgeStore.candidateRefs('c','s').filter(r=>r.startsWith('gm-statement:')),memory);
 });

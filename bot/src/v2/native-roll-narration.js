@@ -27,15 +27,16 @@ export function createNativeRollNarration({client,sceneStore,actionStore,sourceA
   const fictionRef='gm-stress-selection:'+hash([c,q])+':decision',selection=knowledgeStore.proposal(c,fictionRef),fiction=selection?.move==='fiction_only'?selection:null;
   const pendingFiction=fiction&&!actionStore.readGmRollConsequence(c,q);
   const recoverPublished=recoverOnly&&pendingFiction&&savedTurn?.status==='published'&&savedTurn.data.authorization.kind==='narrative';
+  const recoverStarted=recoverOnly&&['publishing','publication_uncertain'].includes(savedTurn?.status)&&!!turnStore.recoveryParts(c,sourceRef);
   // If no turn claim ever existed, the first inference can still start, but
   // only while the original preparation is the latest campaign turn. A
   // claimed/in-progress turn may have used inference and must never retry.
   if(recoverOnly&&!savedTurn&&!turnStore.isLatestTurn(c,request.sourceRef))return {status:'stale_consequence'};
-  if(recoverOnly&&savedTurn&&savedTurn.status!=='draft_saved'&&!recoverPublished){
+  if(recoverOnly&&savedTurn&&savedTurn.status!=='draft_saved'&&!recoverPublished&&!recoverStarted){
    if(savedTurn.status==='published'&&savedTurn.data.authorization.kind==='narrative')await onDelivered?.(c,sourceRef);
    return {status:savedTurn.status};
   }
-  if((savedTurn?.status==='draft_saved'||recoverPublished)&&!turnStore.isLatestTurn(c,sourceRef))return {status:'stale_consequence_draft'};
+  if((savedTurn?.status==='draft_saved'||recoverPublished||recoverStarted)&&!turnStore.isLatestTurn(c,sourceRef))return {status:'stale_consequence_draft'};
   const result=settlement.evidence.result,status=consequence.allActionConsequencesCommitted?'resolved':'awaiting_consequence';
   const projection={status,requestRef:q,rollRef:dice.id,roll:{hope:result.hope,fear:result.fear,total:result.total,duality:result.duality,difficulty:result.difficulty,success:result.success},resources:settlement.effects,consequenceRef:consequence.id,publicationAuthority:false};
   if(receipt.receipt.hash!==hash(projection)||receipt.binding.actorId!==request.actorId||receipt.binding.principal!==request.ownerUserId||receipt.binding.channelId!==choice.channelId||choice.sourceRef!==request.sourceRef||choice.sourceRevision!==request.sourceRevision)throw new Error('Exact committed roll projection required');
@@ -100,8 +101,13 @@ export function createNativeRollNarration({client,sceneStore,actionStore,sourceA
    if(hash(savedTurn.data.draft.receiptDependencies)!==hash(dependencies))throw new Error('Saved fiction consequence evidence changed');
    finishFiction();await onDelivered?.(c,sourceRef);return {status:'fiction_reconciled',sourceRef};
   }
-  const publisher=createAutonomousPublication({turns,sceneStore,audiences,readGmRoleId,resolveChannel:async(c,id)=>{const guild=await client.guilds.fetch({guild:c,force:true});return guild.channels.fetch(id,{force:true});}});
+  const publisher=createAutonomousPublication({turns,sceneStore,audiences,readGmRoleId,readBotUserId:()=>client.user?.id,resolveChannel:async(c,id)=>{const guild=await client.guilds.fetch({guild:c,force:true});return guild.channels.fetch(id,{force:true});}});
   try{
+   if(recoverStarted){
+    const delivered=await publisher.reconcile(c,sourceRef,{signal});
+    if(delivered?.status==='published'){finishFiction();await onDelivered?.(c,sourceRef);}
+    return delivered??{status:'publication_uncertain'};
+   }
    const turn=await turns.respond({...route,messageId:interactionId},{signal});
    if(!turn.publication)return {status:turn.status};
    const delivered=await publisher.publish(turn.publication.id,{signal});

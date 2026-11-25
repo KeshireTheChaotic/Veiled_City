@@ -24,7 +24,13 @@ export function createOwnerRollController({actionStore,sourceAuthority,preparati
   signal?.throwIfAborted();inspect(c,q);lifecycle.noticeDelivered(source,q);return delivery;
  }
  async function resolve(event,{signal}={}){
-  signal?.throwIfAborted();const choice=await choices.accept(event,{signal,canReadCommitted:r=>!!r&&!!actionStore.readFeatureConditionConsequence(r.campaignId,r.requestRef)}),c=choice.campaignId,q=choice.requestRef;
+  signal?.throwIfAborted();const choice=await choices.accept(event,{signal,canReadCommitted:r=>!!r&&!!actionStore.readFeatureConditionConsequence(r.campaignId,r.requestRef)});
+  return settleChoice(choice,{signal});
+ }
+ // A saved choice may be settled after a crash only if its dice already exist.
+ // No recovery call may enter the entropy branch.
+ async function settleChoice(choice,{signal,allowDraw=true}={}){
+  const c=choice.campaignId,q=choice.requestRef;
   if(choice.purpose!=='owner_roll_choice_evidence'||choice.decision!=='roll'||choice.executionAuthority!==false)throw new Error('Observed native owner choice required');
   const savedConsequence=actionStore.readFeatureConditionConsequence(c,q);
   const savedDice=rolls.readResultForRequest(c,q);
@@ -40,7 +46,7 @@ export function createOwnerRollController({actionStore,sourceAuthority,preparati
   const current=()=>{signal?.throwIfAborted();featureOptions.check();if(hash(choices.readRecorded(choice.interactionId))!==hash(choice)||!sourceAuthority.revalidate(initial.source))throw new Error('Native owner choice changed');};
   current();
   let dice=rolls.readResultForRequest(c,q);
-  if(!dice){
+  if(!dice){if(!allowDraw)throw new Error('No recorded native dice; recovery cannot roll');
    if(initial.action.status!=='awaiting_player_roll')throw new Error('Delivered owner roll lifecycle required');
    const check=()=>{
     current();const {request,binding}=inspect(c,q),hold=rolls.readFearHold(c,q);
@@ -86,5 +92,12 @@ export function createOwnerRollController({actionStore,sourceAuthority,preparati
   if(!sourceAuthority.revalidate(source))throw new Error('Native recovery source changed');
   return {kind:'native_roll_interaction_receipt',bindingHash:hash(b),campaignId:c,sceneId:b.sceneId,actorId:b.actorId,ownerUserId:b.principal,sourceRef:source.id,sourceRevision:source.revision,receipt:{id:result.consequenceRef,hash:hash(result)},result};
  }
- return Object.freeze({publish,resolve,recoverCommitted});
+ async function resumeRecorded(b,{signal}={}){
+  signal?.throwIfAborted();
+  const c=b.campaignId,q=b.requestRef,dice=rolls.readResultForRequest(c,q),choice=choices.readNative(b.id),settlement=actionStore.readActionRollSettlement(c,q);
+  if(!dice||!choice||dice.interactionId!==b.id||dice.interactionBindingHash!==choice.bindingHash||choice.campaignId!==c||choice.requestRef!==q||choice.actorId!==b.actorId||choice.sceneId!==b.sceneId||choice.ownerUserId!==b.principal||choice.channelId!==b.channelId||actionStore.readFeatureConditionConsequence(c,q))throw new Error('Exact recorded unfinished owner roll required');
+  if(settlement&&hash(actionStore.readPcLife(c,b.actorId))!==hash(settlement.after))throw new Error('Recorded owner settlement resources changed');
+  return settleChoice(choice,{signal,allowDraw:false});
+ }
+ return Object.freeze({publish,resolve,recoverCommitted,resumeRecorded});
 }

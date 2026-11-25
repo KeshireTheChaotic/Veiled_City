@@ -12,15 +12,15 @@ function fixture({failSelection=false,providerResult,knowledgeStore,recall,plann
   const channel={id:'ch',campaignId:'c',sceneId:'scene',revision:'1',kind:'party',permissionsVerified:true,recipientIds:['u'],writerIds:['u']};
   const actor={id:'pc',campaignId:'c',sceneId:'scene',status:'active',kind:'pc',ownerUserId:'u',controllerUserId:'u',controlRole:'owner',controlRevision:'1'};
   const sources=new Map(['rumor','secret'].map(ref=>[ref,{id:ref,revision:'1',contentHash:createHash('sha256').update(ref==='secret'?'GM-only culprit':'The clerk claims a tunnel exists.').digest('hex'),campaignId:'c',status:'active',kind:'testimony',scope:'scene',sceneId:'scene',sourceRefs:[],recipientIds:['u'],knownBy:[],visibility:ref==='secret'?'gm':'recipients',disclosure:'acknowledged'}]));
-  const requests=[],textReads=[];
+  const requests=[],textReads=[],diagnostics=[];
   const app=createRehearsal({readers:{readMessage:()=>message,readChannel:()=>channel,readActor:()=>actor,
     readScene:()=>({id:'scene',campaignId:'c',sessionId:'session',revision:'1',status:'active',participants:[{userId:'u',actorId:'pc',presence:'present'}]}),
     readSession:()=>({id:'session',campaignId:'c',revision:'1',status:'active'})},
     records:knowledgeStore?undefined:{metadata:(_c,ref)=>sources.get(ref),readText:(_c,ref,revision)=>{textReads.push(ref);return {revision,text:ref==='secret'?'GM-only culprit':'The clerk claims a tunnel exists.'};}},
     knowledge:knowledgeStore?{store:knowledgeStore,readEvidence:()=>null}:null,recall,planning,proseReview,
-    selectContext:()=>{if(failSelection)throw new Error('Optional memory unavailable');return ['rumor','secret'];},
+    onContextError:d=>diagnostics.push(d),selectContext:()=>{if(failSelection)throw new Error('Optional memory unavailable');return ['rumor','secret'];},
     provider:{generate:async request=>{requests.push(request);return providerResult?providerResult(request):{text:'“Mercer, interesting usually means trouble,” the clerk says.',usage:{inputTokens:42,outputTokens:12}};}}});
-  return {app,event,channel,actor,sources,requests,textReads};
+  return {app,event,channel,actor,sources,requests,textReads,diagnostics};
 }
 test('ordinary conversation reaches one scoped inference with no typed intent or action receipt',async()=>{
   const f=fixture(),result=await f.app.respond(f.event),output=f.app.inspectPublication(result.publication.id);
@@ -34,6 +34,8 @@ test('ordinary conversation reaches one scoped inference with no typed intent or
 test('optional retrieval failure keeps current utterance available without fabricating remembered facts',async()=>{
   const f=fixture({failSelection:true});await f.app.respond(f.event);
   assert.equal(f.requests.length,1);assert.deepEqual(f.requests[0].context.records,[]);assert.deepEqual(f.textReads,[]);
+  assert.equal(f.diagnostics.length,1);assert.equal(f.diagnostics[0].code,'context_selection_failed');assert.equal(f.diagnostics[0].campaignId,'c');assert.equal(f.diagnostics[0].sceneId,'scene');assert.ok(f.diagnostics[0].sourceRef.startsWith('source:'));assert.equal(JSON.stringify(f.diagnostics).includes('Optional memory unavailable'),false);
+  assert.equal(JSON.stringify(f.requests).includes('context_selection_failed'),false);
 });
 test('audience revocation during inference prevents queueing and later inspection',async()=>{
   let f;f=fixture({providerResult:()=>{f.channel.revision='2';return {text:'Draft'};}});
