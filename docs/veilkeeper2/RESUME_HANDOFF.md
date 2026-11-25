@@ -5,9 +5,9 @@ Updated 2026-11-25. Read [PRIORITY_ITEMS.md](PRIORITY_ITEMS.md) for the current 
 ## Exact checkpoint
 
 - Active worktree D:/Library/Development/Veiled_City_2/rebuild, branch rebuild/veilkeeper2-audience-first. Root is not Git; baseline is read-only. No self-merge or merge into codex/clean-ai-gm-2026-10.
-- Latest gameplay commit db208d63 : qualified fiction-only GM completion, 14/14 affected tests. Includes exact confirmed-publication recovery after failed native transaction. Prior 72ce65c4 one-Stress regression 40/40. Scope: R3_FICTION_CONSEQUENCE_REPORT.md and R3_GM_STRESS_CONSEQUENCE_REPORT.md.
+- Latest gameplay commit b04a6909 : imposed Stress capacity, Vulnerable, overflow HP and owner death review; 59/59 passing affected tests. Scope: R3_IMPOSED_STRESS_REPORT.md. Prior db208d63 fiction-only completion and confirmed publication recovery remain qualified.
 - Before editing check git status/log and staged files. Preserve unrelated README.md, bot/src/v2/rules/hope-consent-ingress.js (may be line-ending-only), untracked docs/veilkeeper2/R3_USAGE_PAUSE_20261115.json, and concurrent work. Do not reset, clean or stage unrelated files.
-- Next: P0-02 final Stress slot/Vulnerable and overflow HP/death, then recovery and spotlight work in the register. Close scoped slices only; R3 remains open.
+- Next: P0-05 committed owner outcomes/GM selections before saved consequence draft and mechanical prompt progression recovery, then spotlight/intentions. P0-02 broader rules and post-death continuation remain open. Close scoped slices only; R3 remains open.
 - Read AGENTS.md, four core specs and docs/AI_GM_AUTONOMY_SPEC.md before architecture changes. Owner direction: native runtime and implemented capabilities enabled by default, explicit opt-outs. No human GM narrative approval or fake mechanics.
 - Actual local model performance/live deployment remain unqualified. Tests use actual SQLite and packaged rules, mocked Discord/model. Do not rerun unchanged passing tests just for new evidence. Archive completed reports while retaining immutable referenced paths. Never retire legacy tests/handlers before qualified migration/replacement.
 
