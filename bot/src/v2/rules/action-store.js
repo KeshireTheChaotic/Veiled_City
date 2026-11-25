@@ -13,6 +13,7 @@ import {createActionRollSettlement} from './action-roll-settlement.js';
 import {createPcLifeState} from './pc-life-state.js';
 import {createPcBootstrap} from './pc-bootstrap.js';
 import {createGmAttackDecisions} from './gm-attack-decision.js';
+import {createFearContinuationReviews} from './fear-continuation-review.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const graphs={ordinary_roll:{pending:['awaiting_notice','cancelled'],awaiting_notice:['awaiting_player_roll','cancelled'],awaiting_player_roll:['ready_to_resolve','cancelled'],ready_to_resolve:['cancelled']},hope_cost:{pending:['awaiting_consent','cancelled'],awaiting_consent:['ready_to_commit','cancelled'],ready_to_commit:['cancelled']}};
 const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
@@ -171,7 +172,8 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
   const nativeRolls=rulesEnabled?createRollStore({db,transact:tx,...featureUsage.hooks}):null;
   const actionRolls=rulesEnabled?createActionRollSettlement({db,tx,readPcLife:pcLife.readPcLife,rollStore:nativeRolls}):null;
   const featureConditions=rulesEnabled?createFeatureConditions({db,tx,featureUsage,rollStore:nativeRolls,actionRolls,readAction:read}):null;
-  const rules=rulesEnabled?{...encounters,...targeting,...featureUsage.api,...featureConditions.api,rolls:nativeRolls,fear:createFearReservations({db,tx,...featureConditions.hooks}),...actionRolls,...createGmAttackDecisions({db,tx,rollStore:nativeRolls,readAction:read})}:{};
+  const nativeFear=rulesEnabled?createFearReservations({db,tx,...featureConditions.hooks}):null;
+  const rules=rulesEnabled?{...encounters,...targeting,...featureUsage.api,...featureConditions.api,rolls:nativeRolls,fear:nativeFear,...actionRolls,...createGmAttackDecisions({db,tx,rollStore:nativeRolls,readAction:read}),...createFearContinuationReviews({db,tx,rollStore:nativeRolls,fearStore:nativeFear})}:{};
   function prepareOwnerRollAction(input,{check}){
     if(!rulesEnabled)throw new Error('Integrated native rules store required');
     return tx(check,()=>{

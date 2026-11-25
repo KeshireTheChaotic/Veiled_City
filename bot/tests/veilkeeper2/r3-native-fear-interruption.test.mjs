@@ -12,16 +12,17 @@ test('native interruption binds the saved GM decision and checks access before i
   const q = request.id;
   const {gmSourceAuthority, sourceAuthority} = f.options;
   const gm = gmSourceAuthority.authenticate(gmSourceAuthority.issueFrame({campaignId:'c',sceneId:'s',actorIds:['npc']}));
-  const check = () => assert.equal(sourceAuthority.revalidate(f.source),true);
-  const authorities = {...f.options,check,readActorSnapshot(...args) {
+  const check = () => assert.equal(f.options.sourceAuthority.revalidate(f.source),true);
+  const authorities = () => ({...f.options,check,readActorSnapshot(...args) {
     const actor=f.options.readActorSnapshot(...args);
     return {...actor,data:{...actor.data,evasion:12,thresholds:{major:5,severe:10}}};
-  }};
-  f.rules.recordGmAttackDecision(gm,{campaignId:'c',requestRef:q,npcId:'npc'},authorities);
+  }});
+  f.rules.recordGmAttackDecision(gm,{campaignId:'c',requestRef:q,npcId:'npc'},authorities());
   let accessible=false;
-  const controller=createNativeFearInterruption({actionStore:f.rules,authorities,readAttackContext(){
+  const makeController=()=>createNativeFearInterruption({actionStore:f.rules,authorities:authorities(),termReader:f.termReader,readAdjudication:f.adjudications.read,readAttackContext(){
     return {complete:true,targetAccessible:accessible,evidenceHash:'c'.repeat(64),bonus:0,advantage:false,disadvantage:false,defenses:{sourceRef:'base',resistance:'none',armorReduction:1,armorAllowed:true}};
   }});
+  let controller=makeController();
   const substitute=()=>{throw new Error('The caller supplied an attack compiler');};
   assert.throws(()=>controller.reserve('c',q,{check,readCandidate:substitute}),/attack access/);
   assert.equal(f.rules.rolls.readFearHold('c',q),null);
@@ -64,4 +65,36 @@ test('native interruption binds the saved GM decision and checks access before i
   assert.equal(completion.originalActionBlocked,false);
   assert.equal(f.rules.rolls.readFearHold('c',q).status,'held');
   assert.equal(draws,2);
+  // The original qualified roll cannot resume on damage completion alone.
+  assert.throws(()=>controller.resumeOriginalRoll('c',q,{check}),/continuation review/i);
+  assert.equal(f.rules.rolls.readFearHold('c',q).status,'held');
+  assert.equal(f.rules.rolls.readDiceAttempt('c',q),null);
+  assert.throws(()=>controller.recordContinuationReview(f.source,'c',q),/GM|frame/i);
+  const continuation=controller.recordContinuationReview(gm,'c',q);
+  assert.equal(continuation.status,'accepted');
+  assert.deepEqual(controller.recordContinuationReview(gm,'c',q),continuation);
+  f.setActive(false);
+  assert.throws(()=>controller.resumeOriginalRoll('c',q,{check}));
+  assert.equal(f.rules.rolls.readFearHold('c',q).status,'held');
+  assert.equal(f.rules.rolls.readDiceAttempt('c',q),null);
+  f.setActive(true);
+
+  f.restart();
+  f.rules.inspectFeatureUseBinding('c',q,f.options);
+  controller=makeController();
+  const released=controller.resumeOriginalRoll('c',q,{check});
+  assert.equal(released.status,'completed');
+  assert.equal(released.continuation.qualified.reviewRef,continuation.id);
+  assert.deepEqual(controller.resumeOriginalRoll('c',q,{check}),released);
+
+  // Owner interaction supplies permission, while native entropy supplies faces.
+  const binding={interactionId:'resume-owner-roll',ownerUserId:'u',bindingHash:'a'.repeat(64)};
+  const drawOptions={check,readContinuation:controller.inspectContinuation,rng:sides=>{assert.equal(sides,12);return [8,4][draws++-2];}};
+  const roll=f.rules.rolls.generateOwnerRoll('c',q,binding,drawOptions);
+  assert.equal(roll.hope,8);
+  assert.equal(roll.fear,4);
+  assert.equal(draws,4);
+  assert.deepEqual(f.rules.rolls.generateOwnerRoll('c',q,binding,drawOptions),roll);
+  assert.equal(draws,4);
+  assert.throws(()=>controller.recordContinuationReview(f.options.gmSourceAuthority.inspectReference(gm.id,gm.revision),'c',q),/precede dice/i);
 });

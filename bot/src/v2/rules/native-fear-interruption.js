@@ -4,7 +4,7 @@ import {createStandardAttackCandidateReader} from './standard-attack-candidate.j
 
 /** Native application composition. Bind the attack compiler once so a caller
  * cannot replace it with supplied attack numbers at a later stage. */
-export function createNativeFearInterruption({actionStore, authorities, readAttackContext, termReader, readAdjudication, readContinuationReview}) {
+export function createNativeFearInterruption({actionStore, authorities, readAttackContext, termReader, readAdjudication}) {
   if (typeof actionStore?.inspectGmAttackDecision !== 'function') throw new TypeError('Integrated native GM decision store required');
   const {readActor, readActorSnapshot, sourceAuthority} = authorities;
   const rollStore = actionStore.rolls;
@@ -16,7 +16,22 @@ export function createNativeFearInterruption({actionStore, authorities, readAtta
   const readCandidate = createStandardAttackCandidateReader({
     opportunityReader, encounter: actionStore, encounterOptions: authorities, readActorSnapshot, readAttackContext
   });
-  const coordinator = createPreRollFearCoordinator({rollStore, fearStore, opportunityReader, sourceAuthority, readActor, termReader, readAdjudication, readContinuationReview});
+  // The canonical actor reader returns control metadata. Join the current
+  // sheet projection only inside the native continuation authority.
+  function readContinuationActor(campaign, actorId) {
+    const actor = readActor(campaign, actorId);
+    if (actor?.kind !== 'pc') return actor;
+    const snapshot = readActorSnapshot(campaign, actorId);
+    if (snapshot.actorId !== actor.id || snapshot.ownerUserId !== actor.ownerUserId ||
+        snapshot.controlRevision !== actor.controlRevision || snapshot.status !== actor.status) {
+      throw new Error('Native continuation actor changed');
+    }
+    return {...actor, data:snapshot.data};
+  }
+  const continuationOptions = {...authorities, readActor:readContinuationActor, termReader, readAdjudication};
+  const coordinator = createPreRollFearCoordinator({rollStore, fearStore, opportunityReader, sourceAuthority,
+    readActor:readContinuationActor, termReader, readAdjudication,
+    readContinuationReview:(campaign, request)=>actionStore.inspectFearContinuationReview(campaign, request, continuationOptions)});
 
   function currentAttack(campaign, request, check) {
     if (typeof check !== 'function') throw new TypeError('Native Fear authority required');
@@ -30,6 +45,7 @@ export function createNativeFearInterruption({actionStore, authorities, readAtta
 
   return Object.freeze({
     ...coordinator,
+    recordContinuationReview: (gm, c, q) => actionStore.recordFearContinuationReview(gm, c, q, continuationOptions),
     reserve: (c, q, {check}) => coordinator.reserve(c, q, {check:currentAttack(c, q, check)}),
     claimAnnouncement: (c, q, {check}) => coordinator.claimAnnouncement(c, q, {check:currentAttack(c, q, check)}),
     prepareIncoming: (c, q, options) => coordinator.prepareIncoming(c, q, {...options, readCandidate}),
