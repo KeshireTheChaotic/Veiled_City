@@ -3,11 +3,11 @@ const kind='feature.prepare',prefix='feature-preparation:';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 /** Internal family behind action_propose. No additional AI capability or
  * inference-time GM-private profile projection is installed here. */
-export function createNativeFeaturePreparationAuthority({sourceAuthority,compiler}){
- if(['revalidate','inspectControl'].some(k=>typeof sourceAuthority?.[k]!=='function')||['prepare','inspect'].some(k=>typeof compiler?.[k]!=='function'))throw new TypeError('Native feature preparation compiler required');
+export function createNativeFeaturePreparationAuthority({sourceAuthority,compiler,discover=()=>[]}){
+ if(['revalidate','inspectControl'].some(k=>typeof sourceAuthority?.[k]!=='function')||['prepare','inspect'].some(k=>typeof compiler?.[k]!=='function')||typeof discover!=='function')throw new TypeError('Native feature preparation compiler required');
  const current=source=>{if(sourceAuthority.revalidate(source)!==true)throw new Error('Native feature source changed');};
  function projection(p){const value={receipt_ref:prefix+p.requestRef,operation:'feature_preparation',status:p.status,source_ref:p.sourceRef,source_revision:p.sourceRevision,actor_ref:p.actorId,feature:p.feature,target_ref:p.targetRef,label:p.label,request_ref:p.requestRef,notice_ref:p.noticeRef,effects_committed:false,activation_authorized:false,disclosure:{recipient_ids:[],npc_knowledge:false}};return value;}
  function inspect(source,ref){current(source);if(typeof ref!=='string'||!ref.startsWith(prefix))throw new Error('Native feature preparation receipt required');const value=projection(compiler.inspect(source,sourceAuthority.inspectControl(source).actorId,ref.slice(prefix.length)));value.disclosure.recipient_ids=[source.principal];current(source);return Object.freeze({...value,receipt_hash:hash(value)});}
  function propose(source,input){current(source);if(input?.source_ref!==source.id||input.action?.kind!==kind||!source.actors.includes(input.actor_ref))throw new Error('Exact native feature proposal source required');const p=compiler.prepare(source,input.actor_ref,input.action.parameters);return inspect(source,prefix+p.requestRef);}
- return Object.freeze({supports:name=>name===kind,describe:()=>[{kind,version:'1'}],propose,inspect,context(source){current(source);return {status:'available',operations:[],effects_committed:false};}});
+ return Object.freeze({supports:name=>name===kind,describe:()=>[{kind,version:'1'}],propose,inspect,context(source){current(source);const operations=discover(source);current(source);return {status:'available',operations,effects_committed:false};}});
 }

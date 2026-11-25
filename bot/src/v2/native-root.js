@@ -1,4 +1,5 @@
 import {KeyedSerialQueue} from '../kernel/serial-queue.js';
+import {createNativeFeatureRolls} from './native-feature-rolls.js';
 import {createR3Scaffold} from './r3-scaffold.js';
 import {createGmSourceAuthority} from './gm-source-authority.js';
 import {createNativeTargetingAuthority} from './native-targeting-authority.js';
@@ -48,7 +49,7 @@ import {openPrivateHookStore} from './private-hook-store.js';
  * The caller supplies the client, the existing character/campaign repositories, an RNG and
  * the callbacks for commands/components the native router does not own.
  */
-export function createNativeRoot({client,directory,characterRepository,campaignRepository,rng,clock=()=>Date.now(),provider=null,inferenceDeadlineMs=120000,directorEnabled=false,publicationEnabled=true,privateImportsEnabled=false,nativeRulesStoreEnabled=false,nativeRollFactory=null,r3FamilyFactories={},gmImportFetch=fetch,allowedGuildIds=null,gmPolicy={},worldScopeReader=null,onDraft,handleOtherCommand,handleOtherComponent,onError}){
+export function createNativeRoot({client,directory,characterRepository,campaignRepository,rng,clock=()=>Date.now(),provider=null,inferenceDeadlineMs=120000,directorEnabled=false,publicationEnabled=true,privateImportsEnabled=false,nativeRulesStoreEnabled=false,nativeFeatureRollsEnabled=false,nativeRollFactory=null,r3FamilyFactories={},gmImportFetch=fetch,allowedGuildIds=null,gmPolicy={},worldScopeReader=null,onDraft,handleOtherCommand,handleOtherComponent,onError}){
   if(typeof directory!=='string'||!directory||typeof rng!=='function')throw new TypeError('Native store directory and RNG required');
   if(worldScopeReader!==null&&typeof worldScopeReader!=='function')throw new TypeError('Native world identity-scope reader required');
   if(worldScopeReader!==null&&!provider)throw new TypeError('World authoring requires a model provider');
@@ -57,6 +58,7 @@ export function createNativeRoot({client,directory,characterRepository,campaignR
   if(typeof privateImportsEnabled!=='boolean')throw new TypeError('Explicit native private import opt-in required');
   if(typeof nativeRulesStoreEnabled!=='boolean')throw new TypeError('Explicit integrated rules persistence opt-in required');
   if(nativeRollFactory!==null&&(typeof nativeRollFactory!=='function'||!nativeRulesStoreEnabled||!provider||!publicationEnabled))throw new Error('Native roll routing requires integrated rules, live publication and an explicit native composition factory');
+  if(typeof nativeFeatureRollsEnabled!=='boolean'||nativeFeatureRollsEnabled&&(!nativeRulesStoreEnabled||!provider||!publicationEnabled||nativeRollFactory!==null||Object.hasOwn(r3FamilyFactories,'rolls')))throw new Error('Native feature roll composition requires integrated rules and live publication without conflicting factories');
   const sceneQueue=new KeyedSerialQueue();
   validateR3Factories(r3FamilyFactories);
   if(Object.keys(r3FamilyFactories).length&&!nativeRulesStoreEnabled)throw new Error('Native family execution requires integrated rules persistence');
@@ -107,7 +109,9 @@ export function createNativeRoot({client,directory,characterRepository,campaignR
       gmSourceAuthority:createGmSourceAuthority({...sceneStore.readers,sourceRegistry:registry}),
       sourceAuthority:conversationAuthority,actionStore,narrativeSourceAuthority:conversationAuthority,narrativeStore:turnStore,...canonical.readers
     }):null;
-    const r3=createR3Scaffold({sourceAuthority:conversationAuthority,services:{actionStore,actorReaders:canonical,sceneReaders:sceneStore.readers,knowledgeStore},baseActions:baseNativeActions,factories:r3FamilyFactories,targetingAuthority});
+    const featureRolls=nativeFeatureRollsEnabled?open(createNativeFeatureRolls,{directory,client,sceneStore,actionStore,canonical,sourceAuthority:conversationAuthority,registry,turnStore,decisionStore,repository:characterRepository,readGmRoleId:c=>readPolicy(c).gmRoleId,rng,clock,provider,knowledgeStore,inferenceDeadlineMs}):null;
+    const factories=featureRolls?{...r3FamilyFactories,rolls:()=>featureRolls.registration}:r3FamilyFactories;
+    const r3=createR3Scaffold({sourceAuthority:conversationAuthority,services:{actionStore,actorReaders:canonical,sceneReaders:sceneStore.readers,knowledgeStore},baseActions:baseNativeActions,factories,targetingAuthority});
     const nativeActions=r3.actions;
     const readOwnerSession=createOwnerSessionReader({sceneStore,repository:characterRepository,readPolicy});
     const messageReader=createDiscordMessageReader({client}),intake=createDiscordIntake({messageReader,sceneStore});
@@ -116,7 +120,7 @@ export function createNativeRoot({client,directory,characterRepository,campaignR
       sceneStore.commitSnapshot({campaignId,principal:'native:observed-source-refresh',sourceRef:'observed-edit:'+fingerprint([campaignId,expectedMessage,observedMessage]),records:[{kind:'message',expectedRevision:Number(expectedMessage.revision),data:observedMessage}]},{check(){if(fingerprint(sceneStore.readers.readChannel(campaignId,channel.id))!==fingerprint(channel))throw new Error('Historical source scope changed');}});
     }}):null;
     router=createDiscordInteractionRouter({client,
-      nativeRoll:nativeRollFactory?{rollStore:actionStore.rolls,sceneQueue,build:({wasObserved})=>nativeRollFactory(Object.freeze({client,sceneStore,actionStore,sourceAuthority,conversationAuthority,canonical,registry,decisionStore,turnStore,readGmRoleId:c=>readPolicy(c).gmRoleId,rng,clock,wasObserved}))}:null,
+      nativeRoll:featureRolls?{rollStore:actionStore.rolls,sceneQueue,build:featureRolls.bind}:nativeRollFactory?{rollStore:actionStore.rolls,sceneQueue,build:({wasObserved})=>nativeRollFactory(Object.freeze({client,sceneStore,actionStore,sourceAuthority,conversationAuthority,canonical,registry,decisionStore,turnStore,readGmRoleId:c=>readPolicy(c).gmRoleId,rng,clock,wasObserved}))}:null,
       nativeGmHookImports:privateHookStore?{repository:characterRepository,readCharacter:canonical.readCharacterExport,hookStore:privateHookStore,fetchImpl:gmImportFetch}:null,
       nativeGmCharacterExports:['withValidationSnapshot','findExportCharacter','readGmCharacterExportFacets'].every(key=>typeof characterRepository[key]==='function')?{repository:characterRepository,readCharacter:canonical.readCharacterExport,hookStore:privateHookStore}:null,
       nativeCharacterExports:['withValidationSnapshot','playerFactsFor','playerExportRelationships'].every(key=>typeof characterRepository[key]==='function')?{repository:characterRepository,readCharacter:canonical.readCharacterExport}:null,
@@ -134,7 +138,7 @@ export function createNativeRoot({client,directory,characterRepository,campaignR
     director=provider?createSceneOpeningDirector({sceneStore,sourceRegistry:registry,store:knowledgeStore,provider,records:knowledgeRecords,recallStore,readHearingOpportunities:npcSpeech.readHearingOpportunities,allowedGuildIds,onError}):null;
     publisher=turns&&publicationEnabled?createAutonomousPublication({turns,sceneStore,audiences:createDiscordAudienceReader({client}),readGmRoleId:c=>readPolicy(c).gmRoleId,resolveChannel:async(c,id)=>{const guild=await client.guilds.fetch({guild:c,force:true});return guild.channels.fetch(id,{force:true});}}):null;
     observer=createDiscordMessageObserver({client,sceneStore,readOwnerSession,intake,turns,sceneQueue,allowedGuildIds,onDraft:async(result,request,{signal}={})=>{const delivery=publisher&&result.publication?await publisher.publish(result.publication.id,{signal}):null;if(delivery?.status==='published'){publicationMemory.capture(request.guildId,delivery.sourceRef);const speechRefs=npcSpeech.capture(request.guildId,delivery.sourceRef);
-      if(directorEnabled&&speechRefs.length)void director.considerHearing(request.guildId,request.sceneId,delivery.sourceRef,speechRefs).catch(error=>{try{onError?.(error,{stage:'native_npc_hearing_director'});}catch{}});}await onDraft?.({...result,...(delivery?{delivery}:{})},request);},onError});
+      if(directorEnabled&&speechRefs.length)void director.considerHearing(request.guildId,request.sceneId,delivery.sourceRef,speechRefs).catch(error=>{try{onError?.(error,{stage:'native_npc_hearing_director'});}catch{}});}if(featureRolls&&(delivery?.status==='published'||result.status==='awaiting_revalidation'&&result.sourceRef))await featureRolls.publishPrepared(request.guildId,delivery?.sourceRef??result.sourceRef,router.rolls,{signal});await onDraft?.({...result,...(delivery?{delivery}:{})},request);},onError});
     return Object.freeze({r3,router,rolls:router.rolls,costs:router.costs,turns,npcPlanning,director,world,publisher,rulings,npcSpeech,publicationMemory,knowledgeStore,recallStore,privateHookStore,readOwnerRoute:route,sceneStore,actionStore,async drain(){await observer.drain();await npcPlanning?.drain();const result=await router.drain();await director?.drain();await world?.drain();await publisher?.drain();return result;},close(){if(closed)return;closed=true;observer.close();publisher?.close();router.close();npcPlanning?.close();director?.close();world?.close();for(const store of opened.reverse())store.close();}});
   }catch(error){observer?.close();publisher?.close();router?.close();npcPlanning?.close();director?.close();world?.close();for(const store of opened.reverse())try{store.close();}catch{}throw error;}
 }

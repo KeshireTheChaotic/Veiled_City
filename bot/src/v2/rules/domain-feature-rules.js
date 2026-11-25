@@ -20,6 +20,15 @@ export function domainFeatureConditionPolicy(feature,sourceHash){
  if(!policy||policy.sourceHash!==sourceHash)throw new Error('Implemented source-owned feature condition policy required');
  return policy;
 }
+/** Only source-implemented, currently active owned cards are discoverable. */
+export function domainFeatureLocators(catalog,pc){
+ const result=[];
+ for(const [feature,policy] of definitions)for(const slot of ['base','multiclass']){
+  const locator={feature,slot,source_hash:policy.sourceHash};
+  try{domainFeatureRule(catalog,pc,locator);result.push(locator);}catch{}
+ }
+ return result;
+}
 function freeze(value){if(value&&typeof value==='object'){Object.values(value).forEach(freeze);Object.freeze(value);}return value;}
 
 /** Source-owned baseline rules, not a permissive prose interpreter or activation authority.
