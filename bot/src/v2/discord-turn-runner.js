@@ -8,7 +8,7 @@ const failureNotice="I couldn't finish that narration. Any confirmed dice or res
 /** Every turn owns its audience application. Durable publication grants are
  * native-only, refreshed and independent of Human-GM narrative approval.
  */
-export function createDiscordTurnRunner({intake,provider,applicationOptions,createApplication=createRehearsal,createAuthority=createSourceAuthority,turnStore=null,refreshContext=null,onSource=null,readGmRoleId=()=>null,operationalNotices=false,inferenceDeadlineMs=null}){
+export function createDiscordTurnRunner({intake,provider,applicationOptions,createApplication=createRehearsal,createAuthority=createSourceAuthority,turnStore=null,refreshContext=null,onSource=null,onRelatedError=()=>{},readGmRoleId=()=>null,operationalNotices=false,inferenceDeadlineMs=null}){
   if(typeof intake?.ingest!=='function'||typeof provider?.generate!=='function'||typeof createApplication!=='function')throw new TypeError('Native intake, provider and application required');
   if(refreshContext!==null&&typeof refreshContext!=='function')throw new TypeError('Native context refresh required');
   if(onSource!==null&&typeof onSource!=='function')throw new TypeError('Native source observer required');
@@ -17,16 +17,35 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
   const manifestRefs=p=>(p.contextDependencies??[]).flatMap(m=>m.records.map(r=>r.ref));
   const inputRefs=input=>[...new Set([...(input.context.records??[]).map(r=>r.ref),...(input.history??[]).flatMap(h=>(h.toolResults??[]).filter(t=>t.result?.source_ref===input.context.source_ref).flatMap(t=>(t.result.records??[]).map(r=>r.ref)))])];
   async function refreshPending(entry,signal){await intake.ingest(entry.request,{signal});entry.validate();if(refreshContext){const publication=entry.app.inspectPublication(entry.id);await refreshContext(entry.source,manifestRefs(publication),{signal});entry.validate();}}
-  async function respond(request,{signal}={}){
+  async function respond(request,{signal,relatedRequests=[]}={}){
     const nativeRequest=structuredClone(request),event=await intake.ingest(nativeRequest,{signal});
     const authority=createAuthority(applicationOptions?.readers),source=authority.authenticate(event);
     const validate=()=>{if(!authority.revalidate(source))throw new Error('Native turn source authority revoked');};
     const claim=turnStore?.claim({campaignId:source.campaign,sourceRef:source.id,sourceRevision:source.revision});
     if(claim&&claim.status!=='claimed'){if(turnStore.inspectNative(source.campaign,source.id)?.status==='draft_saved')return resumePublication(source.campaign,source.id,{signal});return Object.freeze(claim);}
     if(onSource){await onSource(source,{signal});signal?.throwIfAborted();validate();}
+    const relatedRefs=[];
+    // Reuse normal source/knowledge lineage and entitlement checks. Only
+    // statements enter context; no peer action is dispatched or completed.
+    if(!Array.isArray(relatedRequests)||relatedRequests.length>8)throw new Error('Bounded related intention window required');
+    if(nativeRequest.mode==='party'&&onSource)for(const peer of relatedRequests){
+      try{
+        if(peer?.mode!=='party'||peer.guildId!==nativeRequest.guildId||peer.channelId!==nativeRequest.channelId||peer.sceneId!==nativeRequest.sceneId||peer.userId===nativeRequest.userId||peer.messageId===nativeRequest.messageId||JSON.stringify([...peer.participantIds].sort())!==JSON.stringify([...nativeRequest.participantIds].sort()))continue;
+        const observed=await intake.ingest(peer,{signal}),other=authority.authenticate(observed);
+        if(other.campaign!==source.campaign||other.scene!==source.scene||other.principal===source.principal||JSON.stringify(other.recipients)!==JSON.stringify(source.recipients)||!authority.revalidate(other))throw new Error('Current same-audience queued declaration required');
+        const ref=await onSource(other,{signal});signal?.throwIfAborted();validate();
+        if(typeof ref==='string'&&!relatedRefs.includes(ref))relatedRefs.push(ref);
+      }catch(error){signal?.throwIfAborted();onRelatedError(error);}
+    }
+    const selectContext=relatedRefs.length?async source=>{
+      const selected=await applicationOptions?.selectContext?.(source)??[],refs=Array.isArray(selected)?selected:selected.references;
+      return {references:[...new Set([...relatedRefs,...refs])].slice(0,64),provenance:Array.isArray(selected)?[]:selected.provenance??[]};
+    }:applicationOptions?.selectContext;
     let generationFailed=false,deadline=null;const refresh=()=>intake.ingest(nativeRequest,{signal});
-    const app=createApplication({...applicationOptions,provider:{async generate(input){
+    const app=createApplication({...applicationOptions,...(relatedRefs.length?{selectContext}:{}),provider:{async generate(input){
       const refs=refreshContext?(typeof app.contextReferences==='function'?app.contextReferences():inputRefs(input)):[];await refresh();validate();await refreshContext?.(source,refs,{signal});validate();let result;
+      const pendingRefs=relatedRefs.filter(ref=>input.context?.records?.some(row=>row.ref===ref));
+      if(pendingRefs.length)input={...input,context:{...input.context,queued_player_statement_refs:pendingRefs},instructions:input.instructions+' Other listed queued_player_statement_refs are simultaneous observed player declarations, not completed actions. Respond to the current source; acknowledge relevant shared circumstances without resolving, spending for, speaking for, or skipping the other players. Preserve their opportunity to respond.'};
       try{
         if(inferenceDeadlineMs!==null){
           // One deadline covers all provider rounds and repairs, not each call.
