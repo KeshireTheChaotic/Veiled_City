@@ -1,0 +1,417 @@
+[
+    {
+        "old":  "docs/veilkeeper2/AUTONOMOUS_DISCORD_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/other/AUTONOMOUS_DISCORD_REPORT.md",
+        "sha256":  "dc8330ade77c8d6a539fd72db9164bb0f6d7ef36bc98c8a29e45a0f8bfedd318"
+    },
+    {
+        "old":  "docs/veilkeeper2/R2_DURABLE_RECALL_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R2/R2_DURABLE_RECALL_REPORT.md",
+        "sha256":  "3ca365cf49de73368462c25222ea7496c2b1ae2e1c8df96cd47dda8d21465233"
+    },
+    {
+        "old":  "docs/veilkeeper2/R2_PRIVATE_ACTOR_VIEW_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R2/R2_PRIVATE_ACTOR_VIEW_REPORT.md",
+        "sha256":  "b6974d375d68298cc8e4213b1ddcb03aeff94115bc26b590b1399e37b16ffb00"
+    },
+    {
+        "old":  "docs/veilkeeper2/R2_RECALL_PIN_LIFECYCLE_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R2/R2_RECALL_PIN_LIFECYCLE_REPORT.md",
+        "sha256":  "f3caca72fc3d9d75e41b0f5363a49ece594ad47a15e8057da4b9f04aae756284"
+    },
+    {
+        "old":  "docs/veilkeeper2/R2_RECEIPT_RECALL_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R2/R2_RECEIPT_RECALL_REPORT.md",
+        "sha256":  "cbe19ed30951a273e0ab49e0b81923ce99d0b3d75982c6afaab72a4c9f068f6e"
+    },
+    {
+        "old":  "docs/veilkeeper2/R2_STATEMENT_AUTHORSHIP_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R2/R2_STATEMENT_AUTHORSHIP_REPORT.md",
+        "sha256":  "69d5e374d655d61a30561b024a4e3688b4410207fa439a9ecb50e51503aff4ef"
+    },
+    {
+        "old":  "docs/veilkeeper2/R2_STATEMENT_CAPTURE_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R2/R2_STATEMENT_CAPTURE_REPORT.md",
+        "sha256":  "e514822d52e3c10ad25c0e341ed42a990b38ad7a0271d49c397f46aa0f0b2b5d"
+    },
+    {
+        "old":  "docs/veilkeeper2/R2_STATEMENT_LINEAGE_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R2/R2_STATEMENT_LINEAGE_REPORT.md",
+        "sha256":  "f23b0c605e984aa27f3178286134594c5e0ed1a0e09ccf9d73a460095c8ef0d1"
+    },
+    {
+        "old":  "docs/veilkeeper2/R2_STATEMENT_ORIGIN_REFRESH_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R2/R2_STATEMENT_ORIGIN_REFRESH_REPORT.md",
+        "sha256":  "a34e529fc2ff1fa4b0e8376afff281bc6184ea80f662190823f36d5e957dab45"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_ACTION_COMPLETION_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_ACTION_COMPLETION_REPORT.md",
+        "sha256":  "69c0213ea5a4515920e2f35498aeda5d9eb31d4e0ba611c10dc194b815178168"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_COMMITTED_GM_DECISION_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_COMMITTED_GM_DECISION_REPORT.md",
+        "sha256":  "1a8e181ace5237ad6b40db491430b572b6eca31af757237b140c3d10820a93e2"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_CONDITION_CLEAR_HISTORY_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_CONDITION_CLEAR_HISTORY_REPORT.md",
+        "sha256":  "ac2acbf3cb5095e8fd57fa6abbd4c0b10a68c97c38b45a9f4346801fb0f90628"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_CONDITION_EXPIRY_HISTORY_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_CONDITION_EXPIRY_HISTORY_REPORT.md",
+        "sha256":  "3daa470b641c163769ba5c8e6a1428b1ac140529b8b9a82f10759c9bf8f3bf8f"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_CONDITION_HISTORY_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_CONDITION_HISTORY_REPORT.md",
+        "sha256":  "4e66a1ab911126cb36a50962990e96430e918046e2a5d5210a1fcf1cdd3da042"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_DISCORD_DEATH_INGRESS_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_DISCORD_DEATH_INGRESS_REPORT.md",
+        "sha256":  "e1496e2e10929f43efb4240c5bedb9a00b2d1cac423f10c25b1b6f53d4d34362"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_DISCORD_DEATH_PUBLICATION_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_DISCORD_DEATH_PUBLICATION_REPORT.md",
+        "sha256":  "9439c3cf02d4d40132fc5db34909a6ae66ebfa35dd44dc48f28acb62a52b2eb1"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_DISCORD_RECOVERY_ALLOCATION_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_DISCORD_RECOVERY_ALLOCATION_REPORT.md",
+        "sha256":  "46a8026d8ef03709e19315f4e0e0b13bd1ee6ec1a1562c2e7dc88101cbde8a58"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_DISCORD_ROLL_NOTICES_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_DISCORD_ROLL_NOTICES_REPORT.md",
+        "sha256":  "4375202238928b2083fbfef58158e4b3786a1012d9c2b7a32452a1f95795057a"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_DISCORD_ROLL_ROUTING_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_DISCORD_ROLL_ROUTING_REPORT.md",
+        "sha256":  "095acadff1e59414bda8147636b96c2ac34ed78fe1bc10133824fafe1dab0c2f"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_DOMAIN_FEATURE_RULES_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_DOMAIN_FEATURE_RULES_REPORT.md",
+        "sha256":  "17d4169c9f440d375a0c1c83de85f1b5717cb9056caae431446858f31e639cf5"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_ENCOUNTER_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_ENCOUNTER_REPORT.md",
+        "sha256":  "4b8763149db4f330cb5d3f0bb51d7db624edf5ed019c8d1932142905ddfa96fc"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_FEATURE_PREPARATION_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_FEATURE_PREPARATION_REPORT.md",
+        "sha256":  "c71218c00a4b2442d48477764a270bd1b0dabaa413a986ea4d75b395cb9fa05c"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_FEATURE_ROLL_RUNTIME_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_FEATURE_ROLL_RUNTIME_REPORT.md",
+        "sha256":  "46d0a78dd4bed6984c176b88f96ec7bb6da1d0201b6aa91469d186731fc088b9"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_FEATURE_ROLL_SOURCE_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_FEATURE_ROLL_SOURCE_REPORT.md",
+        "sha256":  "8fa0b654c07d3ad57a40ac690a1bb367f3bfac8bf6135451ecb57dd69097cbdf"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_FEATURE_USAGE_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_FEATURE_USAGE_REPORT.md",
+        "sha256":  "55b6dba1ed388b39d6c304aed5af9cda733c1b42d911255122d5938ecd5a6512"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_GM_DIRECTOR_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_GM_DIRECTOR_REPORT.md",
+        "sha256":  "0e935542bc185bfd2ac32b94d544ff89a6ad3372f512e04e8e309f5b815591e8"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_GM_FRAME_COMPOSED_ROLL_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_GM_FRAME_COMPOSED_ROLL_REPORT.md",
+        "sha256":  "63672eb164ada93a5b1fbebaf185c919b31bc1e78ec5b12c52d09680611ddb2a"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_GROUP_FEATURE_HISTORY_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_GROUP_FEATURE_HISTORY_REPORT.md",
+        "sha256":  "4529f8e0c2dbea3d5ba2947a2a59b6d4aae12ffa3ff37043ab35ddf56cd3cdc9"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_GROUP_FEATURE_POLICY_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_GROUP_FEATURE_POLICY_REPORT.md",
+        "sha256":  "e90be34b9614103932d6ba9e8700288c4fcce476eefb79d8b2153a5e82fc13b4"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_INTRINSIC_DEFENSE_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_INTRINSIC_DEFENSE_REPORT.md",
+        "sha256":  "15b6643ceaa2b8d53e9cc1ea086c6af3bd694f14a19f9de47706dcae3613c3e6"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_LEGACY_CONDITION_SOURCE_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_LEGACY_CONDITION_SOURCE_REPORT.md",
+        "sha256":  "6f15a17e0d82dae0d7eace81fa5a00368df82402ac9068d3e0efef8cecc46fd3"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_NATIVE_ROLL_ARBITRATION_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_NATIVE_ROLL_ARBITRATION_REPORT.md",
+        "sha256":  "2da55f9d2abaef72a0dd77cb93d692b529e976b64e6d60cdf00beb6e26699f24"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_NATIVE_SPELLCAST_CONDITIONS_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_NATIVE_SPELLCAST_CONDITIONS_REPORT.md",
+        "sha256":  "676f41852fb8f446d252f71af3adab197da7d827673029e8607b332c0a88072e"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_NPC_ALLIANCES_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_NPC_ALLIANCES_REPORT.md",
+        "sha256":  "4f569f6f01cc978dba5f0f2aa1993c759ee3584716993e59f9271c2f5ad4b3df"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_NPC_REACTION_PROOF_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_NPC_REACTION_PROOF_REPORT.md",
+        "sha256":  "69b330ed54c9c760939cf8a38bacbf3b227c5210b2ca3a00e31f9307fb946244"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_OWNER_ROLL_CHOICES_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_OWNER_ROLL_CHOICES_REPORT.md",
+        "sha256":  "0690630d72cabbb9449c624a91251ae0d89b57612f2e4459579aad48adb64652"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_OWNER_ROLL_CONTROLLER_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_OWNER_ROLL_CONTROLLER_REPORT.md",
+        "sha256":  "34da319a0a52221286541b049aee8b768e107d82268406e085bde276bb180ed9"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_QUALIFIED_CONTINUATION_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_QUALIFIED_CONTINUATION_REPORT.md",
+        "sha256":  "9e38a93f648eea7373a0ba19421ca2fc5f1a17a185278a0f2349ee82416a8f76"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_QUALIFIED_FEAR_CONTINUATION_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_QUALIFIED_FEAR_CONTINUATION_REPORT.md",
+        "sha256":  "aa1ca014a04c47ece3600b79623877a7883ffb579c65ef0575d6ea116b872321"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_REVIEWED_PC_BOOTSTRAP_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_REVIEWED_PC_BOOTSTRAP_REPORT.md",
+        "sha256":  "11e7984eb0dc187827d833dc2d1ca957b7a3cce77c47f386bc05c1e4ed3098e2"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_ROLL_ADJUDICATIONS_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_ROLL_ADJUDICATIONS_REPORT.md",
+        "sha256":  "d5415358de408f1de2dcf860289d10300f3c9c767c9410b6aaba8f33069d2a4d"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_ROLL_IDENTITY_STORE_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_ROLL_IDENTITY_STORE_REPORT.md",
+        "sha256":  "6db8468446ed8b0d6eca2cd43054cc28e93810bb9600df715f551a9ae8bf2485"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_SAVED_ROLL_SOURCE_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_SAVED_ROLL_SOURCE_REPORT.md",
+        "sha256":  "ee63503d890097df470f04c6dea4d9d3248e313ab5131ed0912ea7f2896b1b29"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_SPELLCAST_CONDITION_MODIFIERS_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_SPELLCAST_CONDITION_MODIFIERS_REPORT.md",
+        "sha256":  "3a25767199f8610fe5d5fa014cd1be0244bd84210a7ed936a4205f5732c2c6dc"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_TARGETING_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_TARGETING_REPORT.md",
+        "sha256":  "50bf2a8737ce4bd8846991a6a3ff0bdd28de374a900c4f3c21bb4c2ee0272dec"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_TARGET_DISCOVERY_COMPOSITION_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_TARGET_DISCOVERY_COMPOSITION_REPORT.md",
+        "sha256":  "68c97e560f0e7573ab11157ec0c0dd29c7c1a1c3216563dd92df78aac4c619bc"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_TARGET_IDENTITY_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_TARGET_IDENTITY_REPORT.md",
+        "sha256":  "274fe1e7043a72fd518fe34931c4033abff42f2d043047fac4a6f22feec2361d"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_WORLD_AUTHORING_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_WORLD_AUTHORING_REPORT.md",
+        "sha256":  "43216b2e845688c9e93f6a7a1baace0fcd726dd2e013712765eb42ed62de8b11"
+    },
+    {
+        "old":  "docs/veilkeeper2/R3_WORLD_SOURCE_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R3/R3_WORLD_SOURCE_REPORT.md",
+        "sha256":  "aa8a90ea4c7e6640770b8e8363246e59e92e5aa08c48fc21ecfac7450322d28b"
+    },
+    {
+        "old":  "docs/veilkeeper2/R4_AUTHORSHIP_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R4/R4_AUTHORSHIP_REPORT.md",
+        "sha256":  "bc21fee17bbf6511587b4bc0001bf54c562b8049163f67b04f49267bbc6dfa2f"
+    },
+    {
+        "old":  "docs/veilkeeper2/R4_DURABLE_REPAIR_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R4/R4_DURABLE_REPAIR_REPORT.md",
+        "sha256":  "9c2de93f91c8d5a664550890bf433214cb153d1dcd5ee615271cbfb3cfb582c4"
+    },
+    {
+        "old":  "docs/veilkeeper2/R4_POLICY_WIRING_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R4/R4_POLICY_WIRING_REPORT.md",
+        "sha256":  "d1fb519732e398880a43e8fa9e4270b2286feaaf02d6c36f0790fe69efce5caa"
+    },
+    {
+        "old":  "docs/veilkeeper2/R4_SCENE_PROSE_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R4/R4_SCENE_PROSE_REPORT.md",
+        "sha256":  "f21695a54628e3e7cef66aa440c07006f560ca0ebb81db43a97cbcf8aa05895a"
+    },
+    {
+        "old":  "docs/veilkeeper2/R4_SEGMENT_REVIEW_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R4/R4_SEGMENT_REVIEW_REPORT.md",
+        "sha256":  "ffccfd76de4b2d5a02e4f76fa7c26f5b67460679ceea4748a57fb292044022d2"
+    },
+    {
+        "old":  "docs/veilkeeper2/R5_HEARING_DIRECTOR_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R5/R5_HEARING_DIRECTOR_REPORT.md",
+        "sha256":  "03952477be36b41ff18d64ff404e30adb16e2d519c617a18e8f1a541bdcff23d"
+    },
+    {
+        "old":  "docs/veilkeeper2/R6_CAMPAIGN_ADAPTERS_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R6/R6_CAMPAIGN_ADAPTERS_REPORT.md",
+        "sha256":  "8316dd3d785dc486a799e80a34c589d2012e68f9520ff3d8e7be18bad740b299"
+    },
+    {
+        "old":  "docs/veilkeeper2/R6_CANONICAL_ACTOR_READERS_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R6/R6_CANONICAL_ACTOR_READERS_REPORT.md",
+        "sha256":  "a8554cf8cd89f803e23ca84463074fdbe6764d863eb6df7c6c21866defc91078"
+    },
+    {
+        "old":  "docs/veilkeeper2/R6_CONVERSATION_LIFECYCLE_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R6/R6_CONVERSATION_LIFECYCLE_REPORT.md",
+        "sha256":  "f5eced12a33a1679f9abf7801fd2acb147180bb824dd7edd3db36778746c2710"
+    },
+    {
+        "old":  "docs/veilkeeper2/R6_DEATH_COMPONENT_DISPATCH_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R6/R6_DEATH_COMPONENT_DISPATCH_REPORT.md",
+        "sha256":  "021480a9bbc728384e1d266a2c021a73ff39aed862b54f8ae23a65494abaf3b2"
+    },
+    {
+        "old":  "docs/veilkeeper2/R6_DEATH_INTERACTION_RECONCILIATION_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R6/R6_DEATH_INTERACTION_RECONCILIATION_REPORT.md",
+        "sha256":  "0fac1118ca71c247037cc32cbbe62374e6abeb255075bd7907aa8f1b1fb65903"
+    },
+    {
+        "old":  "docs/veilkeeper2/R6_DRAFT_PUBLICATION_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R6/R6_DRAFT_PUBLICATION_REPORT.md",
+        "sha256":  "a2a9fb3f7a957d36a657aaf065be6a0d1b51f8dad77f1c3f5280b8d7ff6db364"
+    },
+    {
+        "old":  "docs/veilkeeper2/R6_DRAFT_SCOPE_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R6/R6_DRAFT_SCOPE_REPORT.md",
+        "sha256":  "10380888ad5a4dec435a9df08c1f9d9f60690a0224431a87fb698aad9479e559"
+    },
+    {
+        "old":  "docs/veilkeeper2/R6_EXCLUSIVE_INTERACTION_ROUTER_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R6/R6_EXCLUSIVE_INTERACTION_ROUTER_REPORT.md",
+        "sha256":  "5add83881a4abb387fed3fe41c8cdb80606bf5cf1e49e144c571b740ba974ced"
+    },
+    {
+        "old":  "docs/veilkeeper2/R6_GM_SESSION_COMMAND_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R6/R6_GM_SESSION_COMMAND_REPORT.md",
+        "sha256":  "4fb49dd637f308a7468058e20e62bfd8e9005be42acb3aae8152eaba673a3667"
+    },
+    {
+        "old":  "docs/veilkeeper2/R6_NATIVE_DEATH_WORKFLOW_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R6/R6_NATIVE_DEATH_WORKFLOW_REPORT.md",
+        "sha256":  "de81d9b84655108ba89fde4881d83d5e683f5c55b75219ba53419b799ff9c825"
+    },
+    {
+        "old":  "docs/veilkeeper2/R6_NATIVE_GM_AUTHORITY_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R6/R6_NATIVE_GM_AUTHORITY_REPORT.md",
+        "sha256":  "7876bda349d3af214041a47548136f193ee98966f73156c6704993a878633395"
+    },
+    {
+        "old":  "docs/veilkeeper2/R6_NATIVE_ROOT_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R6/R6_NATIVE_ROOT_REPORT.md",
+        "sha256":  "fd1747e3df8914c914e2d70378f1f825e91f23f4a1c642ac21982b6f61274d21"
+    },
+    {
+        "old":  "docs/veilkeeper2/R6_NATIVE_SESSION_SETUP_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R6/R6_NATIVE_SESSION_SETUP_REPORT.md",
+        "sha256":  "70c21b67e1fc32989dc303093f4df6ceeba740908a675212ca1676e8bdb0d937"
+    },
+    {
+        "old":  "docs/veilkeeper2/R6_OWNER_DEATH_COMMANDS_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R6/R6_OWNER_DEATH_COMMANDS_REPORT.md",
+        "sha256":  "4155a0dd462e6b02d749f7200079f4a502c88d21513335e2c4953abe76675b55"
+    },
+    {
+        "old":  "docs/veilkeeper2/R6_OWNER_PROMPT_REFRESH_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R6/R6_OWNER_PROMPT_REFRESH_REPORT.md",
+        "sha256":  "86027a5603a4cb16862211eb5722dc5ff28a02604cc7a706c2dcc2d8f39a390d"
+    },
+    {
+        "old":  "docs/veilkeeper2/R6_PRIVATE_CHANNEL_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R6/R6_PRIVATE_CHANNEL_REPORT.md",
+        "sha256":  "0b675d67ada0df9f7b88ed3f3243f0f0f02a2e37fae9eb29c6cc1920cc19e2fb"
+    },
+    {
+        "old":  "docs/veilkeeper2/R6_PRIVATE_IMPORT_RUNTIME_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R6/R6_PRIVATE_IMPORT_RUNTIME_REPORT.md",
+        "sha256":  "dc395b2db144bc6f6a2d60ab3efe83708183e39c926214159592c2ca8b6708ea"
+    },
+    {
+        "old":  "docs/veilkeeper2/R6_PRIVATE_NARRATIVE_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R6/R6_PRIVATE_NARRATIVE_REPORT.md",
+        "sha256":  "edf27417aa3a10e6fd1a818308b44c2d52d2f115a317339c0aa6e21f3cb8178c"
+    },
+    {
+        "old":  "docs/veilkeeper2/R6_SESSION_ATTENDANCE_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R6/R6_SESSION_ATTENDANCE_REPORT.md",
+        "sha256":  "3ba14db72e9470739578177d9cb684051bdfd1baa3d4ea2a9ca59870b0460d10"
+    },
+    {
+        "old":  "docs/veilkeeper2/R7_CONTEXT_LINEAGE_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R7/R7_CONTEXT_LINEAGE_REPORT.md",
+        "sha256":  "ddbceef552dac6af26a43d540adb3bdabdc20dc807ff9003e178f0d0d01e5625"
+    },
+    {
+        "old":  "docs/veilkeeper2/R7_COST_RECONCILIATION_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R7/R7_COST_RECONCILIATION_REPORT.md",
+        "sha256":  "946a5c56be3b1102806fa85d7a3f96fcb0c3b5edf6aadbe0c966935ce607bbf6"
+    },
+    {
+        "old":  "docs/veilkeeper2/R7_DRAFT_REFRESH_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R7/R7_DRAFT_REFRESH_REPORT.md",
+        "sha256":  "d07a14efbaf4650c3819f691421cf5d65b9f0ad0f68cc5e6053df4eb4ea0f82d"
+    },
+    {
+        "old":  "docs/veilkeeper2/R7_DRAFT_SOURCE_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R7/R7_DRAFT_SOURCE_REPORT.md",
+        "sha256":  "1ecfc44b559c34b3094e879ff96cf51997878a6bc5a58b1589679363488d09ba"
+    },
+    {
+        "old":  "docs/veilkeeper2/R7_ONLINE_RESTART_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R7/R7_ONLINE_RESTART_REPORT.md",
+        "sha256":  "902173b4823d127644c0ecc2e4c52d0451a8732e519fcab18c9cd93b680dec22"
+    },
+    {
+        "old":  "docs/veilkeeper2/R7_OPERATIONAL_FAILURE_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R7/R7_OPERATIONAL_FAILURE_REPORT.md",
+        "sha256":  "9bb59464bf3bc7bfa3f164208a72a43855da7d6deb077006a209cce54b92c06c"
+    },
+    {
+        "old":  "docs/veilkeeper2/R7_PROVIDER_OPERATION_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R7/R7_PROVIDER_OPERATION_REPORT.md",
+        "sha256":  "d5a7e2105d47d9a1e2a875ea88ef267e3ece1043be074cbbf09a5d4be50ddf6e"
+    },
+    {
+        "old":  "docs/veilkeeper2/R7_SEGMENT_REVIEW_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/R7/R7_SEGMENT_REVIEW_REPORT.md",
+        "sha256":  "6a292476e81d1654b64da35ff54cbf75ece9e75b84ac2a508847d466f9e0c965"
+    },
+    {
+        "old":  "docs/veilkeeper2/SCENE_NARRATIVE_ORDERING_REPORT.md",
+        "new":  "docs/veilkeeper2/archive/reports/other/SCENE_NARRATIVE_ORDERING_REPORT.md",
+        "sha256":  "e363e6761aa3570e3699d129c48f3308f3fc449a66445ae66b281de64793efe5"
+    }
+]

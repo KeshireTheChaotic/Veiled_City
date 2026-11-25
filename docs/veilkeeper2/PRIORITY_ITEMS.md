@@ -1,0 +1,74 @@
+# Veilkeeper 2 — Current priority register
+
+**Updated 2026-11-25. Read first when resuming.** Active checkout: D:/Library/Development/Veiled_City_2/rebuild; branch rebuild/veilkeeper2-audience-first. Gameplay checkpoint: 72ce65c4. R0–R2 closed; R3–R8 open. No production cutover.
+
+Complete = scoped implemented component with passing evidence; Partial = implemented pieces but unmet acceptance; Outstanding = no qualified integrated implementation. This is a backlog, not a claim of full SRD parity or live model quality.
+
+## Priority register
+
+| ID | Work item | Status | Remaining acceptance |
+|---|---|---|---|
+| P0-01 | Autonomous qualified Fear interruption | Complete (scoped) | Standard attack/base defense path only; broader coverage in P0-02. |
+| P0-02 | Generic native rules integration and GM consequences | Partial | Fiction-only GM completion; final-slot Stress/Vulnerable and overflow HP/death; post-death continuation, changed stakes, broader attacks/defenses/features, reactions, movement, equipment/economy, downtime/advancement, PvP/consent, full fixed-RNG parity. |
+| P0-03 | Scene execution serialization | Complete (scoped) | Shared scene queue for messages and native roll/defense/consequence workflows; not multi-intent arbitration. |
+| P0-04 | Concurrent player intention arbitration | Partial | Coordinate simultaneous declarations, action dependencies, unresolved opportunities and audience-specific outcomes; no fixed initiative or lost player opportunities. |
+| P0-05 | Durable turn failure recovery | Partial | Pre-draft and post-choice/pre-commit gaps; interrupted GM selections, Fear prompts and post-death progression; exact uncertain-delivery reconciliation, cross-store publication/memory repair, essential context diagnostics. |
+| P1-01 | Post-roll consequence narration | Complete (scoped) | Private supported owner-roll outcomes, memory, never-sent recovery; broader effects P0-02; quality P1-05. |
+| P1-02 | Autonomous NPC planning and execution | Partial | Execute qualified private plans using motives/beliefs/hearing; select meaningful actions and publish recipient-safe consequences; independent faction/world pressure and response opportunities. |
+| P1-03 | Provisional world invention and weighted persistence | Partial | Scene-opening protected identity scope and NPC registration integrated; in-turn invention, dynamic actor lifecycle, correction/retraction, weighted promotion and unstructured identity coverage. |
+| P1-04 | Intelligent spotlight management | Outstanding | Fiction-first selection, dependencies, fairness and urgency; use spotlight history, no fixed initiative, respect unresolved choices. |
+| P1-05 | Narrative quality qualification | Outstanding | Actual local model evaluation for grounded creative dialogue, agency, knowledge boundaries, continuity, multiplayer and latency. |
+| P2-01 | Provider budget and inference deadline | Complete (scoped) | Continuous local default, bounded remote, shared inference deadline; end-to-end latency P1-05. |
+| P2-02 | Completed-turn memory cleanup | Complete (scoped) | Terminal pending entries/grants retired; shadow/unsent retention and crash recovery P0-05. |
+| P2-03 | Documentation consolidation | Complete (2026-11-25 checkpoint) | Maintain this register and concise phase tracker; archive completed slices without changing evidence. |
+| P2-04 | Deployment and migration qualification | Partial | Populated legacy mappings, reviewed schema/manifest adoption, full gameplay snapshot/restore, global guild exclusion, Docker local-provider topology, command/setup/private multiplayer/late arrival/voice compatibility, independent release acceptance. |
+| P2-05 | Default-enabled runtime configuration | Complete | Explicit opt-outs, no feature opt-ins; activation is not deployment permission or unsupported mechanics authority. |
+
+**Totals: 7 complete scoped items, 6 partial, 2 outstanding.** Overall rebuild incomplete.
+
+## Next implementation sequence
+
+Recommended sequencing, not new owner mandates.
+
+1. P0-02: legitimate autonomous fiction-only GM completion: bind exact delivered consequence to verified branch, not unrestricted resolve or fabricated mechanics. Then final Stress slot/Vulnerable and overflow HP via existing condition/damage/death families, preserving defense/reaction choices. Test stale source, replay, final slot, failed publication and no unearned effects. Preserve ordinary one-call conversation.
+2. P0-05: recover committed dice/GM selection without saved consequence draft; death/Armor/defense progression and cross-store crash windows. Prefer deterministic reconciliation from durable evidence, no blind resend, redraw or duplicate spending. Improve essential context diagnostics.
+3. P0-04/P1-04: scene-level intention and spotlight arbitration; native actor eligibility, dependencies, fairness and response windows. Counts are one input, not a fixed turn order.
+4. P1-02: connect private plans to qualified actions or audience-scoped portrayal. Integrate motives/memories with qualified GM selection and independent world pressures; never copy GM-only context to recipients.
+5. P1-03: dynamic access/range, movement, identity lifecycle, in-turn invention and weighted persistence. Broaden rule families using actual SRD 2.0+house sources and parity inventory.
+6. P1-05/P2-04/R8: realistic model, privacy, multiplayer, fault, migration and release qualification. Only close whole phases on full acceptance.
+
+## Latest implementation checkpoints
+
+| Commit | Delivered | Evidence and limits |
+|---|---|---|
+| 72ce65c4 | GM-imposed one Stress after unresolved feature roll; atomic final action receipt | R3_GM_STRESS_CONSEQUENCE_REPORT.md; final 40/40 plus initial targeted 1/1. Acting PC, solo scene, excludes final slot/overflow, extra bounded GM call. |
+| f72296fd | Committed roll narration, scoped memory and never-sent recovery | R3_ROLL_NARRATION_REPORT.md; 45/45 executions. No action tools/effects; recovery only most recent campaign turn and same evidence. |
+| 36f1dd9d | Autonomous qualified Fear selection and dispatch | R3_AUTONOMOUS_FEAR_REPORT.md; 21/21 executions; one candidate family; pass if no legal attack or Fear. |
+| 776b276d | Private defense/Armor choices, damage and nonfatal continuation | R3_DISCORD_INCOMING_DEFENSE_REPORT.md; 46/46; death eligibility held, post-death continuation open. |
+| b2e3c086 | Directional NPC access and native attack context | R3_NATIVE_ATTACK_CONTEXT_REPORT.md; 51/51; Pale Court Thrall standard attack/Pack Pressure. Special defense/dynamic access gaps. |
+| 633be267 | Provisional NPC registration/protected identity scope | R3_WORLD_NPC_REGISTRATION_REPORT.md; 62 passing executions with overlap; structured identity coverage only. |
+| ca031243 / ece6201f | Native encounters/target contacts and contextual Roll buttons | R3_ENCOUNTER_RUNTIME_REPORT.md; observed owner command/button authority. |
+| f53913cc / 1e6043ec | Saved campaign Fear bootstrap; default-on native runtime | R3_DEFAULT_PLAY_READINESS.md; DEFAULT_RUNTIME.md; reviewed adoption still needed. |
+
+Other completed slices: 72cbcd2d qualified continuation; 744225e0 scene queue; f727a3f3 operational failure; c3f1e4ac target discovery; 136bbed5 provider deadline; a5d68442 intrinsic completion; a96dbc51 hearing Director; 4819891c owner controller; d537d6e8 GM pass; 37feba13 roll routing; 6c6316bb default feature composition. Find relocated reports in archive/README.md, or git show COMMIT:original/path. Historical reports do not override current status.
+
+## Source entrypoints (bot/src/v2/)
+
+| Area | Files |
+|---|---|
+| Host/options | native-root.js, native-start.js, runtime-options.js, native-feature-rolls.js |
+| GM consequences | rules/gm-roll-consequences.js, native-gm-roll-consequence.js, rules/action-store.js, rules/feature-conditions.js, rules/action-roll-settlement.js, rules/pc-resources.js, rules/pc-life-state.js |
+| Roll/Fear | rules/owner-roll-controller.js, rules/native-fear-interruption.js, rules/native-attack-context.js, rules/gm-attack-decision.js, rules/fear-reservations.js, discord-incoming-defense.js, discord-roll-commands.js, discord-owner-roll-choices.js |
+| Narration/recovery | native-roll-narration.js, discord-turn-runner.js, turn-store.js, autonomous-publication.js, publication-memory.js, rehearsal.js, interaction-receipts.js |
+| NPC/world | scene-store.js, native-encounter-director.js, world-authoring.js, world-identity-scope.js, world-knowledge.js, scene-opening-director.js, npc-private-context.js, npc-decision-planner.js, npc-speech-lineage.js, rules/encounter-state.js, rules/targeting-state.js |
+| Concurrency/audience | discord-message-observer.js, discord-interaction-router.js, discord-intake.js, discord-audience-reader.js, source-authority.js, gm-source-authority.js, canonical-actor-readers.js |
+
+Tests: bot/tests/veilkeeper2; helpers/native-feature-use-fixture.mjs and native-cost-root-fixture.mjs use actual SQLite, packaged rules, mocked SDK/inference. From bot: node --test tests/veilkeeper2/<file>.test.mjs. Some tooling/audit tests require repo root. Force-add ignored new tests by exact path. Only rerun changed/import-dependent tests. Latest exact command in R3_GM_STRESS_CONSEQUENCE_REPORT.md.
+
+## Non-negotiable constraints
+
+- Absolute player agency, independent creative/impartial GM, Daggerheart spotlight, native mechanics own effects/dice/modifiers/consent/resources. No human GM narrative approval. Unknown/conflicting rules receive temporary AI ruling and post-session reconciliation, never invented native implementation authority.
+- Distinguish truth, NPC belief, private GM context and recipient knowledge; only verified delivered fiction becomes scoped memory. Provisional invention is not canon. Protect identities and hidden hooks. Generic rule families, pinned content, no arbitrary patches or per-card handler proliferation.
+- Native defaults on; explicit opt-outs in DEFAULT_RUNTIME.md. Baseline read-only. No legacy merge, destructive migration, unauthorized production login/deploy or credential handling. Preserve unrelated files; exact phase-specific commits. No origin publication until actual major phase closure and authorized scope.
+- Actual 27B quality remains unqualified: prior median 60.477 s; invented clue 61.839 s; private memory timeout 90.026 s. Prior profile qwen3.5:27b, thinking=true, 4096 tokens, 90000 ms; preserve logs and distinguish new experiments. Latest integration tests use mocks.
+- R0–R2 closed (R2 577 distinct checks); R3–R8 open. R3_GATE_STATUS.json and R3_IMPLEMENTATION_AUDIT.json are historical gate/inventory evidence, not current readiness; full parity and removal obligations remain. No release/legacy retirement authorized.

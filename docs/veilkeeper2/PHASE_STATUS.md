@@ -1,19 +1,17 @@
-# Veilkeeper 2.0 phase status
+# Veilkeeper 2 — Phase status
 
-Updated 2026-11-25. Production deployment unchanged. Native rebuild defaults to enabled. Completed early gates do not qualify the remaining game or deployment.
+Updated 2026-11-25. Detailed backlog: [PRIORITY_ITEMS.md](PRIORITY_ITEMS.md). Resume: [RESUME_HANDOFF.md](RESUME_HANDOFF.md). Native default on; production unchanged.
 
-| Phase | Status | Evidence / remaining work |
+| Phase | Status | Closure / remaining gate |
 |---|---|---|
-| R0 | Complete | R0_PHASE_REPORT.md; exhaustive inventory/dispositions at pin and current upstream. Opaque contracts remain explicit adoption/removal blockers; zero deletions. |
-| R1 | Complete | R1_PHASE_REPORT.md; offline boot, authenticated/scoped composition, four generic capabilities, native registry, gateway and no-send outbox. |
-| R2 | Complete | R2_PHASE_REPORT.md / R2_PHASE_ACCEPTANCE.json; audience and private actor grants, source-backed historical cognition, weighted long-history recall, protected canon administration and safe exports.577 distinct checks; no live quality or release claim. |
-| R3 | In progress | R3_ATOMIC_ROLL_REPORT.md / R3_GATE_STATUS.json: source-bound durable dice, atomic metacurrency/fairness, autonomous Blaze issuer, default-enabled supported feature controller, campaign Fear bootstrap and autonomous registered-NPC encounter/contact setup implemented. See R3_ENCOUNTER_RUNTIME_REPORT.md and R3_WORLD_NPC_REGISTRATION_REPORT.md. Provisional independent NPCs can register at scene openings; Directional attack access and source-qualified standard attack context now compose with the native Fear controller (R3_NATIVE_ATTACK_CONTEXT_REPORT.md). Private owner defense/Armor transport, native damage, and eligible nonfatal roll continuation now compose with the default runtime (R3_DISCORD_INCOMING_DEFENSE_REPORT.md). Autonomous qualified standard-attack selection and dispatch now enabled by default (R3_AUTONOMOUS_FEAR_REPORT.md). Private committed-roll consequence narration, memory and exact never-sent draft recovery now composed (R3_ROLL_NARRATION_REPORT.md). Additional GM mechanical consequence settlement, post-death continuation, changed-stakes re-preparation, broader attack/defense coverage, dynamic actor lifecycle, other rule families and parity remain. |
-| R4 | Incomplete | Autonomous publication/repair, session ruling journal and committed owner-roll consequence narration implemented; sustained grounded human-quality conversation and independent evaluation remain. |
-| R5 | Incomplete | Default scene-opening provisional world authoring and independent NPC registration composed; see R3_WORLD_NPC_REGISTRATION_REPORT.md. Ordinary in-turn invention, NPC/faction consequences, response opportunities, world pressure and sustained continuity remain. |
-| R6 | Incomplete | Native roll routing and scene serialization integrated. Remaining commands/setup, concurrent intentions, late arrivals, private multiplayer, voice and human acceptance. |
-| R7 | Incomplete | Default-enabled startup, continuous local inference and verified auto-resume qualified with mocked transport; see DEFAULT_RUNTIME.md. Populated legacy migration, uncertain delivery reconciliation and full fault/performance acceptance remain. |
-| R8 | Incomplete | Independent parity/privacy/quality/migration/human release and separately authorized cutover. |
+| R0 | Complete | R0_PHASE_REPORT.md and R0_PHASE_ACCEPTANCE.json; inventory/dispositions. Opaque adoption/removal blockers remain; no baseline deletion. |
+| R1 | Complete | R1_PHASE_REPORT.md; offline boot, four generic capabilities, scoped authority, native registry/gateway/outbox. |
+| R2 | Complete | R2_PHASE_REPORT.md / R2_PHASE_ACCEPTANCE.json; 577 distinct checks; scoped memory/cognition, protected canon and exports. Not live quality/release. |
+| R3 | Open | Native rolls, metacurrency, supported feature controller, autonomous standard Fear attack/defense, intrinsic completion, post-roll narration and scoped GM Stress settlement composed. Fiction-only completion, Stress limits, death/changed stakes, broader rule coverage/parity and actor lifecycle remain. |
+| R4 | Open | Autonomous publication/repair and consequence narration exist; sustained grounded human-quality conversation, independent model evaluation and latency remain. |
+| R5 | Open | Provisional NPC registration and private planning on verified hearing; execution, faction pressure, in-turn invention, perception and continuity remain. |
+| R6 | Open | Roll transport/per-scene serialization exist; concurrent intentions, spotlight, remaining setup/commands, late entry, multiplayer, voice and human acceptance remain. |
+| R7 | Open | Default runtime, local inference, verified resume, failure notices and never-sent recovery exist; populated migration, uncertain delivery, cross-store recovery, global ownership/performance remain. |
+| R8 | Open | Independent parity/privacy/quality/migration/human release, legacy retirement, separately authorized cutover. |
 
-Current implementation details, constraints, evidence and next exact steps: RESUME_HANDOFF.md. Earlier slice reports are historical; their former whole-phase holds are superseded only by the specific completed phase gates above. Full R0–R8 objective remains active and incomplete.
-
-Owner autonomy clarification: ../AI_GM_AUTONOMY_SPEC.md. R4_AUTONOMY_REPORT.md supersedes former Human-GM narrative approval plans. Narrative is autonomous; mechanical consequences remain native.
+R3_GATE_STATUS.json / R3_IMPLEMENTATION_AUDIT.json and archived reports preserve earlier evidence and unqualified feature inventory; older opt-in/readiness statements are historical. Current gameplay checkpoint 72ce65c4, final GM Stress regression 40/40. No whole phase after R2 has closed.
