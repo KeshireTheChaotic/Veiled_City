@@ -1,6 +1,6 @@
 # Veilkeeper 2 — Current priority register
 
-**Updated 2026-11-25. Read first when resuming.** Active checkout: D:/Library/Development/Veiled_City_2/rebuild; branch rebuild/veilkeeper2-audience-first. Gameplay checkpoint: d9cbe1c9 (recovery 33174fe6; concurrent session carryover fd284148). R0–R2 closed; R3–R8 open. No production cutover.
+**Updated 2026-11-25. Read first when resuming.** Active checkout: D:/Library/Development/Veiled_City_2/rebuild; branch rebuild/veilkeeper2-audience-first. Gameplay checkpoint: a67ad389 (queued intentions d9cbe1c9; session carryover fd284148). R0–R2 closed; R3–R8 open. No production cutover.
 
 Complete = scoped implemented component with passing evidence; Partial = implemented pieces but unmet acceptance; Outstanding = no qualified integrated implementation. This is a backlog, not a claim of full SRD parity or live model quality.
 
@@ -12,7 +12,7 @@ Complete = scoped implemented component with passing evidence; Partial = impleme
 | P0-02 | Generic native rules integration and GM consequences | Partial | Fiction-only completion, final-slot Stress/Vulnerable, overflow HP and owner death eligibility qualified; remaining post-death continuation, changed stakes, broader attacks/defenses/features, reactions, movement, equipment/economy, downtime/advancement, PvP/consent, full fixed-RNG parity. |
 | P0-03 | Scene execution serialization | Complete (scoped) | Shared scene queue for messages and native roll/defense/consequence workflows; not multi-intent arbitration. |
 | P0-04 | Concurrent player intention arbitration | Partial | Same-audience queued declaration lookahead qualified; remaining multi-owner action dependencies, unresolved opportunity arbitration, spotlight/response windows and audience-specific mechanical outcomes. |
-| P0-05 | Durable turn failure recovery | Partial | Committed intrinsic outcome/transport receipt, saved GM Stress selection and unclaimed narration recovery qualified on observed replay. Remaining explicit owner recovery command, recorded dice before intrinsic completion, ambiguous inference claims, Fear/death prompt progression, exact uncertain delivery, cross-store repair, essential context diagnostics. |
+| P0-05 | Durable turn failure recovery | Partial | Explicit private owner recovery command, recorded dice settlement, committed receipt/GM selection/unclaimed narration recovery, complete recorded-response readback and sanitized context failure diagnostics qualified. Remaining ambiguous entropy/inference claims, missing delivery IDs, Fear/Armor/death prompt progression, historical perception and remaining cross-store repair. |
 | P1-01 | Post-roll consequence narration | Complete (scoped) | Private supported owner-roll outcomes, memory, never-sent recovery; broader effects P0-02; quality P1-05. |
 | P1-02 | Autonomous NPC planning and execution | Partial | Execute qualified private plans using motives/beliefs/hearing; select meaningful actions and publish recipient-safe consequences; independent faction/world pressure and response opportunities. |
 | P1-03 | Provisional world invention and weighted persistence | Partial | Scene-opening protected identity scope and NPC registration integrated; in-turn invention, dynamic actor lifecycle, correction/retraction, weighted promotion and unstructured identity coverage. |
@@ -31,7 +31,7 @@ Complete = scoped implemented component with passing evidence; Partial = impleme
 Recommended sequencing, not new owner mandates.
 
 1. P0-02 scoped consequence checkpoint complete: fiction-only completion, imposed Stress capacity and overflow/death eligibility qualified. Next execute P0-05 recovery below; return to P0-02 post-death continuation, broader defense/reaction and rule families after those recovery dependencies. Preserve ordinary one-call conversation.
-2. P0-05: explicit private owner recovery command; recorded dice before intrinsic settlement; interrupted death/Armor/defense progression and exact uncertain delivery. Prefer deterministic reconciliation from durable evidence, no blind resend, redraw or duplicate spending. Improve essential context diagnostics.
+2. P0-05/P0-02: explicit terminal closure or fresh-stakes preparation after resolved death evidence; interrupted Fear/Armor/defense prompt progression. Owner roll reconciliation, recorded dice settlement, complete recorded-response readback and sanitized context diagnostics now qualified. Remaining unknown delivery/entropy/inference claims must never blind resend, redraw or duplicate spending.
 3. P0-04/P1-04: build on qualified same-audience lookahead; integrate native multi-owner dependencies, action eligibility, spotlight arbitration, fairness and response windows. Counts are one input, not a fixed turn order.
 4. P1-02: connect private plans to qualified actions or audience-scoped portrayal. Integrate motives/memories with qualified GM selection and independent world pressures; never copy GM-only context to recipients.
 5. P1-03: dynamic access/range, movement, identity lifecycle, in-turn invention and weighted persistence. Broaden rule families using actual SRD 2.0+house sources and parity inventory.
@@ -41,6 +41,7 @@ Recommended sequencing, not new owner mandates.
 
 | Commit | Delivered | Evidence and limits |
 |---|---|---|
+| a67ad389 | Explicit owner reconciliation, recorded dice settlement, exact publication readback and context diagnostics | P0_05_OWNER_RECOVERY_READBACK_REPORT.md; 114 passing executions, 93 distinct. Unknown delivery IDs and ambiguous entropy remain held. |
 | d9cbe1c9 | Queued party statements as scoped unresolved context | P0_04_QUEUED_INTENTIONS_REPORT.md; 13/13 final scenarios across observer, runner and two-player integration. |
 | 33174fe6 | Committed roll and GM selection recovery | P0_05_COMMITTED_ROLL_RECOVERY_REPORT.md; 26 passing executions, 24 distinct; observed replay, no redraw. |
 | b04a6909 | Imposed Stress final slot, derived Vulnerable, direct HP overflow and death eligibility | R3_IMPOSED_STRESS_REPORT.md; 59/59. Supported solo-owner GM move; qualified attack context and actual Critical clearing; private death review, no automatic fate. |
