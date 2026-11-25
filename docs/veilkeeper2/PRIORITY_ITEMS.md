@@ -1,6 +1,6 @@
 # Veilkeeper 2 — Current priority register
 
-**Updated 2026-11-25. Read first when resuming.** Active checkout: D:/Library/Development/Veiled_City_2/rebuild; branch rebuild/veilkeeper2-audience-first. Gameplay checkpoint: a67ad389 (queued intentions d9cbe1c9; session carryover fd284148). R0–R2 closed; R3–R8 open. No production cutover.
+**Updated 2026-11-25. Read first when resuming.** Active checkout: D:/Library/Development/Veiled_City_2/rebuild; branch rebuild/veilkeeper2-audience-first. Gameplay checkpoint: 91fd5396 (recorded owner recovery a67ad389; queued intentions d9cbe1c9). R0–R2 closed; R3–R8 open. No production cutover.
 
 Complete = scoped implemented component with passing evidence; Partial = implemented pieces but unmet acceptance; Outstanding = no qualified integrated implementation. This is a backlog, not a claim of full SRD parity or live model quality.
 
@@ -9,10 +9,10 @@ Complete = scoped implemented component with passing evidence; Partial = impleme
 | ID | Work item | Status | Remaining acceptance |
 |---|---|---|---|
 | P0-01 | Autonomous qualified Fear interruption | Complete (scoped) | Standard attack/base defense path only; broader coverage in P0-02. |
-| P0-02 | Generic native rules integration and GM consequences | Partial | Fiction-only completion, final-slot Stress/Vulnerable, overflow HP and owner death eligibility qualified; remaining post-death continuation, changed stakes, broader attacks/defenses/features, reactions, movement, equipment/economy, downtime/advancement, PvP/consent, full fixed-RNG parity. |
-| P0-03 | Scene execution serialization | Complete (scoped) | Shared scene queue for messages and native roll/defense/consequence workflows; not multi-intent arbitration. |
+| P0-02 | Generic native rules integration and GM consequences | Partial | Fiction-only completion, final-slot Stress/Vulnerable, overflow HP, owner death eligibility and resolved-death obsolete action closure qualified; remaining nonfatal changed-stakes retirement/repreparation, Blaze final-action execution, broader attacks/defenses/features, reactions, movement, equipment/economy, downtime/advancement, PvP/consent, full fixed-RNG parity. |
+| P0-03 | Scene execution serialization | Complete (scoped) | Shared scene queue for messages and native roll/defense/death/consequence workflows; not multi-intent arbitration. |
 | P0-04 | Concurrent player intention arbitration | Partial | Same-audience queued declaration lookahead qualified; remaining multi-owner action dependencies, unresolved opportunity arbitration, spotlight/response windows and audience-specific mechanical outcomes. |
-| P0-05 | Durable turn failure recovery | Partial | Explicit private owner recovery command, recorded dice settlement, committed receipt/GM selection/unclaimed narration recovery, complete recorded-response readback and sanitized context failure diagnostics qualified. Remaining ambiguous entropy/inference claims, missing delivery IDs, Fear/Armor/death prompt progression, historical perception and remaining cross-store repair. |
+| P0-05 | Durable turn failure recovery | Partial | Explicit private owner recovery command, recorded dice settlement, committed receipt/GM selection/unclaimed narration recovery, complete recorded-response readback and sanitized context failure diagnostics qualified. Standard Fear/defense/Armor progression, orphan reservation, recorded hold receipt and resolved-death closure recovery qualified. Remaining ambiguous entropy/inference claims, missing delivery IDs, special mechanical/death feature progression, historical perception and remaining cross-store repair. |
 | P1-01 | Post-roll consequence narration | Complete (scoped) | Private supported owner-roll outcomes, memory, never-sent recovery; broader effects P0-02; quality P1-05. |
 | P1-02 | Autonomous NPC planning and execution | Partial | Execute qualified private plans using motives/beliefs/hearing; select meaningful actions and publish recipient-safe consequences; independent faction/world pressure and response opportunities. |
 | P1-03 | Provisional world invention and weighted persistence | Partial | Scene-opening protected identity scope and NPC registration integrated; in-turn invention, dynamic actor lifecycle, correction/retraction, weighted promotion and unstructured identity coverage. |
@@ -30,8 +30,8 @@ Complete = scoped implemented component with passing evidence; Partial = impleme
 
 Recommended sequencing, not new owner mandates.
 
-1. P0-02 scoped consequence checkpoint complete: fiction-only completion, imposed Stress capacity and overflow/death eligibility qualified. Next execute P0-05 recovery below; return to P0-02 post-death continuation, broader defense/reaction and rule families after those recovery dependencies. Preserve ordinary one-call conversation.
-2. P0-05/P0-02: explicit terminal closure or fresh-stakes preparation after resolved death evidence; interrupted Fear/Armor/defense prompt progression. Owner roll reconciliation, recorded dice settlement, complete recorded-response readback and sanitized context diagnostics now qualified. Remaining unknown delivery/entropy/inference claims must never blind resend, redraw or duplicate spending.
+1. P0-02 scoped consequence and resolved-death closure checkpoint complete. Remaining general changed-stakes retirement/repreparation, Blaze final action, broader defense/reaction and native rule families. Preserve ordinary one-call conversation.
+2. P0-05: supported standard incoming defense/Armor/Fear and resolved-death progression recovery now qualified. Remaining unknown delivery/entropy/inference claims and broader mechanical recovery must never blind resend, redraw or duplicate spending. Next prioritize P0-04/P1-04 and general changed-stakes closure.
 3. P0-04/P1-04: build on qualified same-audience lookahead; integrate native multi-owner dependencies, action eligibility, spotlight arbitration, fairness and response windows. Counts are one input, not a fixed turn order.
 4. P1-02: connect private plans to qualified actions or audience-scoped portrayal. Integrate motives/memories with qualified GM selection and independent world pressures; never copy GM-only context to recipients.
 5. P1-03: dynamic access/range, movement, identity lifecycle, in-turn invention and weighted persistence. Broaden rule families using actual SRD 2.0+house sources and parity inventory.
@@ -41,6 +41,7 @@ Recommended sequencing, not new owner mandates.
 
 | Commit | Delivered | Evidence and limits |
 |---|---|---|
+| 91fd5396 | Resolved-death action closure, scene-serialized death workflow, private recorded defense recovery | P0_02_05_DEATH_DEFENSE_PROGRESSION_REPORT.md; 229 passing executions, 221 distinct. No automatic fresh roll; supported native standard attack/base defense. |
 | a67ad389 | Explicit owner reconciliation, recorded dice settlement, exact publication readback and context diagnostics | P0_05_OWNER_RECOVERY_READBACK_REPORT.md; 114 passing executions, 93 distinct. Unknown delivery IDs and ambiguous entropy remain held. |
 | d9cbe1c9 | Queued party statements as scoped unresolved context | P0_04_QUEUED_INTENTIONS_REPORT.md; 13/13 final scenarios across observer, runner and two-player integration. |
 | 33174fe6 | Committed roll and GM selection recovery | P0_05_COMMITTED_ROLL_RECOVERY_REPORT.md; 26 passing executions, 24 distinct; observed replay, no redraw. |
