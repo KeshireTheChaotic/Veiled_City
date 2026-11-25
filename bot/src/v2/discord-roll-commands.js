@@ -25,7 +25,20 @@ export function createDiscordRollCommands({client,sceneStore,rollStore,controlle
   const binding=scope(event),signature=hash(binding),current=()=>{signal?.throwIfAborted();if(hash(scope(event))!==signature)throw new Error('Owner roll command scope changed');};
   const claim=interactionReceipts.claim(binding,{check:current});
   if(!claim.created){
-   if(narration&&claim.row.processing==='committed')try{
+   if(narration&&typeof controller.recoverCommitted==='function')try{
+    await sceneQueue.enqueue(JSON.stringify([binding.campaignId,binding.sceneId]),async()=>{
+     current();
+     const proof=controller.recoverCommitted(binding);if(!proof)return;
+     const {result,...receiptProof}=proof,row=interactionReceipts.read(event.id);
+     if(row.processing!=='committed'){
+      if(row.ack!=='deferred'||!['held','pending'].includes(row.processing))return;
+      interactionReceipts.reconcile(event.id,{check:current,readEvidence:()=>{const next=controller.recoverCommitted(binding);if(!next)throw new Error('Native recovery evidence unavailable');const {result:ignored,...evidence}=next;return evidence;}});
+     }else if(row.receipt?.id!==receiptProof.receipt.id||row.receipt?.hash!==receiptProof.receipt.hash)throw new Error('Committed native roll receipt conflict');
+     if(gmConsequences)await gmConsequences.settle(binding.campaignId,binding.requestRef,event.id,result,{signal,recoverOnly:true});
+     return narration.narrate(binding.campaignId,binding.requestRef,event.id,{signal,recoverOnly:true});
+    });
+   }catch(error){report(error,event,'consequence_recovery');}
+   else if(narration&&claim.row.processing==='committed')try{
     await sceneQueue.enqueue(JSON.stringify([binding.campaignId,binding.sceneId]),async()=>{current();return narration.narrate(binding.campaignId,binding.requestRef,event.id,{signal,recoverOnly:true});});
    }catch(error){report(error,event,'consequence_recovery');}
    return {handled:true,status:'already_claimed'};
@@ -45,14 +58,14 @@ export function createDiscordRollCommands({client,sceneStore,rollStore,controlle
    if(result.requestRef!==binding.requestRef||!id(result.rollRef)||!id(result.consequenceRef)||!['resolved','awaiting_consequence'].includes(result.status))throw new Error('Exact native roll outcome required');
    interactionReceipts.complete(event.id,{id:result.consequenceRef,hash:hash(result)},{check:()=>{}});
    current();
-   let gmConsequence=null;
-   if(gmConsequences)try{gmConsequence=await gmConsequences.settle(binding.campaignId,binding.requestRef,event.id,result,{signal});}catch(error){report(error,event,'gm_consequence');}
+   let gmConsequence=null,gmFailed=false;
+   if(gmConsequences)try{gmConsequence=await gmConsequences.settle(binding.campaignId,binding.requestRef,event.id,result,{signal});}catch(error){gmFailed=true;report(error,event,'gm_consequence');}
    current();
    const r=result.roll,changes=[result.resources.hopeGain?'Hope +'+result.resources.hopeGain:null,result.resources.fearGain?'Fear +'+result.resources.fearGain:null,result.resources.stressCleared?'Stress cleared '+result.resources.stressCleared:null,gmConsequence?.stressMarked?'Stress marked '+gmConsequence.stressMarked:null,gmConsequence?.hpMarked?'HP marked '+gmConsequence.hpMarked+' (Stress overflow)':null,gmConsequence?.stressVulnerable?'Vulnerable while Stress is full':null].filter(Boolean);
    await reply('Hope die '+r.hope+' | Fear die '+r.fear+'\nTotal '+r.total+' vs Difficulty '+r.difficulty+' — '+(r.duality==='Critical'?'Critical success':(r.success?'Success':'Failure')+' with '+r.duality)+'.'+(changes.length?'\n'+changes.join(' · '):'')+'\n'+(result.status==='resolved'||gmConsequence?.allActionConsequencesCommitted?'Native action resolved.':'Intrinsic effects settled; GM consequences remain open.')+(gmConsequence?.deathRequestRef?'\nDeath move pending. Use /vc-player death-review request:'+gmConsequence.deathRequestRef+'.':''));
    // Mechanical reply is already durable. A prose failure must not relabel
    // a committed roll as failed or encourage another dice attempt.
-   if(narration)try{await narration.narrate(binding.campaignId,binding.requestRef,event.id,{signal});}catch(error){report(error,event,'consequence_narration');}
+   if(narration&&!gmFailed)try{await narration.narrate(binding.campaignId,binding.requestRef,event.id,{signal});}catch(error){report(error,event,'consequence_narration');}
    return {handled:true,status:'committed'};
    });
   }catch(error){

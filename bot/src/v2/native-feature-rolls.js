@@ -69,7 +69,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
     choices=createDiscordOwnerRollChoices({client,sceneStore,sourceAuthority,rollStore,preparation,notices,decisionStore,clock,wasObserved,rebindRequest:(source,request)=>actionStore.inspectFeatureUseBinding(source.campaign,request.id,options)});
     controller=createOwnerRollController({actionStore,sourceAuthority,preparation,lifecycle,ownerInspector,notices,choices,featureOptions:options,readContinuation:fearInterruption.inspectContinuation,rng});
    }return controller;}
-   return Object.freeze({defense,narration,gmConsequences,controller:Object.freeze({publish:(...args)=>service().publish(...args),resolve:(...args)=>service().resolve(...args)}),close(){narration.close();defense.close();choices?.close();}});
+   return Object.freeze({defense,narration,gmConsequences,controller:Object.freeze({publish:(...args)=>service().publish(...args),resolve:(...args)=>service().resolve(...args),recoverCommitted:(...args)=>service().recoverCommitted(...args)}),close(){narration.close();defense.close();choices?.close();}});
   }
   // Only source-qualified candidates enter private GM arbitration. Keep the
   // selected operation durable before any native decision, hold or send.

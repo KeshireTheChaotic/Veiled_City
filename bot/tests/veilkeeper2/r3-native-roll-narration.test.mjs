@@ -40,6 +40,18 @@ async function fixture(t,{dice=[1,3],bad=false,fail=false,interrupt=null,gmMove=
   const sent=await send(body);if(f.turns.inspectNative('c',ref)?.status==='publishing')throw new Error('Consequence send response lost');return sent;
  };
  let faultDb;
+ if(interrupt==='before_draft'){
+  faultDb=new DatabaseSync(join(root.directory,'turns.sqlite'));
+  faultDb.exec("CREATE TRIGGER fixture_interrupt_fiction BEFORE INSERT ON vk2_turns WHEN NEW.source='"+ref+"' BEGIN SELECT RAISE(ABORT,'Fixture before consequence claim'); END");
+ }
+ if(interrupt==='gm_commit'){
+  faultDb=new DatabaseSync(join(root.directory,'actions.sqlite'));
+  faultDb.exec("CREATE TRIGGER fixture_interrupt_fiction BEFORE INSERT ON vk3_action_events WHEN json_extract(NEW.data,'$.kind')='native_gm_roll_stress' BEGIN SELECT RAISE(ABORT,'Fixture GM consequence commit'); END");
+ }
+ if(interrupt==='transport_commit'){
+  faultDb=new DatabaseSync(join(root.directory,'interactions.sqlite'));
+  faultDb.exec("CREATE TRIGGER fixture_interrupt_fiction BEFORE UPDATE ON vk3_native_interactions WHEN NEW.id='roll-consequence' AND json_extract(NEW.data,'$.processing')='committed' BEGIN SELECT RAISE(ABORT,'Fixture transport receipt commit'); END");
+ }
  if(interrupt==='after_publish'){
   faultDb=new DatabaseSync(join(root.directory,'actions.sqlite'));
   faultDb.exec("CREATE TRIGGER fixture_interrupt_fiction BEFORE INSERT ON vk3_action_events WHEN json_extract(NEW.data,'$.kind')='native_gm_roll_fiction' BEGIN SELECT RAISE(ABORT,'Fixture interruption after publication'); END");
@@ -198,4 +210,16 @@ test('a committed Critical clears full Stress and its derived Vulnerable attack 
  f.rules.recordEncounterAttackAccess({campaignId:'c',sceneId:'s',id:'after-critical',sourceRef:gm.id,sourceRevision:gm.revision,npcId:'npc',actorId:'pc',availability:'available',expectedRevision:0},f.options);
  const context=createNativeAttackContext({actionStore:f.rules,authorities:f.options,repository:f.conditions});
  assert.equal(context({campaignId:'c',sceneId:'s',requestRef:'later-attack',attacker:f.rules.inspectEncounterNpc('c','s','npc',f.options),target:f.options.readActorSnapshot('c','pc'),range:f.rules.inspectEncounterRange('c','s','npc','pc',f.options),damageType:'physical'}).advantage,false);
+});
+
+for(const mode of ['before_draft','gm_commit','transport_commit'])test('cold recovery of committed owner roll: '+mode,async t=>{
+ const x=await fixture(t,{gmMove:'mark_stress',interrupt:mode}),{f,root,q,ref}=x;
+ assert.equal(x.draws,2);assert.equal(x.calls,0);assert.equal(f.turns.inspectNative('c',ref),null);
+ assert.equal(f.rules.readPcLife('c','pc').life.stress.current,mode==='before_draft'?1:0);
+ assert.ok(root.errors.length);
+ const count=root.sent.length;root.errors.length=0;f.restart();root.client.emit('interactionCreate',x.choice);await root.root.drain();
+ assert.deepEqual(root.errors,[]);assert.equal(x.draws,2);assert.equal(x.gmCalls,1);assert.equal(x.calls,1);
+ assert.equal(f.rules.readPcLife('c','pc').life.stress.current,1);assert.equal(f.rules.fear.readPool('c').amount,6);assert.equal(f.rules.read('c',q).status,'resolved');
+ assert.equal(f.turns.inspectNative('c',ref).status,'published');assert.equal(root.sent.length,count+1);
+ f.restart();root.client.emit('interactionCreate',x.choice);await root.root.drain();assert.deepEqual(root.errors,[]);assert.equal(x.draws,2);assert.equal(x.gmCalls,1);assert.equal(x.calls,1);assert.equal(root.sent.length,count+1);
 });

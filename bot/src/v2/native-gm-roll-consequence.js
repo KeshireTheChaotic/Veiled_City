@@ -6,7 +6,7 @@ const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 export function createNativeGmRollConsequence({client,sceneStore,actionStore,authorities,knowledgeStore,turnStore,provider,readGmRoleId,inferenceDeadlineMs,interactionReceipts}){
  const intake=createDiscordIntake({sceneStore,messageReader:createDiscordMessageReader({client})});
  const {sourceAuthority,gmSourceAuthority}=authorities,rolls=actionStore.rolls;
- async function settle(c,q,interactionId,result,{signal}={}){
+ async function settle(c,q,interactionId,result,{signal,recoverOnly=false}={}){
   if(result.status!=='awaiting_consequence')return null;
   const request=rolls.readRequest(c,q),action=actionStore.read(c,q),intrinsic=actionStore.readFeatureConditionConsequence(c,q),settlement=actionStore.readActionRollSettlement(c,q),dice=rolls.readResultForRequest(c,q),receipt=interactionReceipts.read(interactionId);
   if(!request||!intrinsic||!settlement||dice?.interactionId!==interactionId||dice.id!==result.rollRef||intrinsic.id!==result.consequenceRef||receipt?.processing!=='committed'||receipt.receipt?.hash!==hash(result)||receipt.binding.requestRef!==q||receipt.binding.principal!==request.ownerUserId||receipt.binding.actorId!==request.actorId)throw new Error('Exact committed owner result required for GM consequence');
@@ -15,14 +15,24 @@ export function createNativeGmRollConsequence({client,sceneStore,actionStore,aut
   if(turn?.status!=='published'||!turn.data.draft.receiptDependencies?.some(d=>d.receiptRef==='feature-preparation:'+q))return null;
   const source=sourceAuthority.inspectReference(request.sourceRef,request.sourceRevision),event=sourceAuthority.eventForReference(source.id),narration=readDeliveredNarrative(turnStore,c,source.id),route={guildId:c,sceneId:source.scene,channelId:receipt.binding.channelId,mode:'private',ownerUserId:source.principal,gmRoleId:readGmRoleId(c)};
   if(narration.delivery.channelId!==route.channelId||narration.delivery.mode!=='private'||source.recipients.length!==1||source.recipients[0]!==source.principal)return null;
-  const gm=gmSourceAuthority.authenticate(gmSourceAuthority.issueWorldFrame({campaignId:c,sceneId:source.scene}));
-  const current=()=>{signal?.throwIfAborted();authorities.check();if(!sourceAuthority.revalidate(source)||!gmSourceAuthority.revalidate(gm)||hash(interactionReceipts.read(interactionId)?.receipt)!==hash(receipt.receipt)||hash(readDeliveredNarrative(turnStore,c,source.id))!==hash(narration))throw new Error('Current native post-roll consequence required');};
+  const ref='gm-stress-selection:'+hash([c,q]),op=knowledgeStore.proposal(c,ref),saved=knowledgeStore.proposal(c,ref+':decision');
+  // Never redo an ambiguous inference or apply an old move after a newer turn.
+  if(recoverOnly&&!turnStore.isLatestTurn(c,source.id))return null;
+  if(op&&(!saved||saved.move!=='mark_stress'))return null;
+  const gm=op?gmSourceAuthority.inspectReference(op.gmSourceRef,op.gmSourceRevision):gmSourceAuthority.authenticate(gmSourceAuthority.issueWorldFrame({campaignId:c,sceneId:source.scene}));
+  const current=()=>{signal?.throwIfAborted();authorities.check();if(recoverOnly&&!turnStore.isLatestTurn(c,source.id))throw new Error("GM consequence recovery is no longer current");if(!sourceAuthority.revalidate(source)||!gmSourceAuthority.revalidate(gm)||hash(interactionReceipts.read(interactionId)?.receipt)!==hash(receipt.receipt)||hash(readDeliveredNarrative(turnStore,c,source.id))!==hash(narration))throw new Error('Current native post-roll consequence required');};
   const opts={...authorities,check:current},input={campaignId:c,requestRef:q,rollRef:dice.id,expectedActionRevision:action.revision,expectedLifeRevision:actionStore.readPcLife(c,action.actorId).life.revision};
+  if(recoverOnly){await intake.ingest({...route,messageId:event.messageId,userId:event.userId,actorId:event.actorId},{signal});current();}
   let candidate,fiction;
-  try{fiction=actionStore.previewGmFictionConsequence(gm,input,opts);}catch{return null;}
+  try{fiction=actionStore.previewGmFictionConsequence(gm,input,opts);}catch(error){if(op)throw error;return null;}
   try{candidate=actionStore.previewGmStressConsequence(gm,input,opts);}catch{}
   const moves=[...(candidate?['mark_stress']:[]),'fiction_only','defer'];
-  const ref='gm-stress-selection:'+hash([c,q]);
+  if(op){
+   if(!candidate||op.kind!=='native_gm_consequence_opportunity'||op.requestRef!==q||op.sourceRef!==source.id||op.sourceRevision!==source.revision||op.candidateHash!==hash(candidate)||saved.kind!=='native_gm_consequence_selection'||saved.requestRef!==q||saved.candidateHash!==op.candidateHash||saved.executionAuthority!==false)throw new Error('Saved GM consequence selection requires reconciliation');
+   await intake.ingest({...route,messageId:event.messageId,userId:event.userId,actorId:event.actorId},{signal});current();
+   if(hash(actionStore.previewGmStressConsequence(gm,input,opts))!==op.candidateHash)throw new Error('Saved GM consequence evidence changed');
+   return actionStore.commitGmStressConsequence(gm,input,opts);
+  }
   if(!knowledgeStore.propose({id:ref,campaignId:c,kind:'native_gm_consequence_opportunity',requestRef:q,candidateHash:candidate?hash(candidate):null,fictionHash:hash(fiction),sourceRef:source.id,sourceRevision:source.revision,gmSourceRef:gm.id,gmSourceRevision:gm.revision,executionAuthority:false},{claim:true,check:current}).created)return null;
   const timeout=AbortSignal.timeout(inferenceDeadlineMs??120000),combined=signal?AbortSignal.any([signal,timeout]):timeout;
   let selection='defer';

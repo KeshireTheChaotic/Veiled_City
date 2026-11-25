@@ -74,5 +74,17 @@ export function createOwnerRollController({actionStore,sourceAuthority,preparati
  function projection(q,dice,settlement,consequence,result){
   return Object.freeze({status:consequence.allActionConsequencesCommitted?'resolved':'awaiting_consequence',requestRef:q,rollRef:dice.id,roll:{hope:result.hope,fear:result.fear,total:result.total,duality:result.duality,difficulty:result.difficulty,success:result.success},resources:settlement.effects,consequenceRef:consequence.id,publicationAuthority:false});
  }
- return Object.freeze({publish,resolve});
+ // Historical read of a fully committed intrinsic outcome. Never enters
+ // resolve(), which can claim entropy, and never re-evaluates historical odds.
+ function recoverCommitted(b){
+  const c=b.campaignId,q=b.requestRef,choice=choices.readRecorded(b.id),dice=rolls.readResultForRequest(c,q),settlement=actionStore.readActionRollSettlement(c,q),consequence=actionStore.readFeatureConditionConsequence(c,q),request=rolls.readRequest(c,q),action=actionStore.read(c,q);
+  if(!choice||!dice||!settlement||!consequence||!request)return null;
+  const source=sourceAuthority.inspectReference(choice.sourceRef,choice.sourceRevision),gm=actionStore.readGmRollConsequence?.(c,q);
+  if(choice.campaignId!==c||choice.requestRef!==q||choice.interactionId!==b.id||choice.actorId!==b.actorId||choice.ownerUserId!==b.principal||choice.sceneId!==b.sceneId||choice.channelId!==b.channelId||request.sourceRef!==source.id||request.sourceRevision!==source.revision||source.campaign!==c||source.scene!==b.sceneId||source.principal!==b.principal||source.recipients.length!==1||source.recipients[0]!==b.principal||!source.actors.includes(b.actorId)||dice.interactionId!==b.id||dice.interactionBindingHash!==choice.bindingHash||settlement.request.rollRef!==dice.id||settlement.evidence.result.id!==dice.id||consequence.request.rollRef!==dice.id||consequence.featureEffectsCommitted!==true||settlement.effectsCommitted!==true||hash(action)!==hash(gm?.actionAfter??consequence.actionAfter)||gm&&hash(gm.actionBefore)!==hash(consequence.actionAfter))throw new Error('Exact committed native owner roll recovery required');
+  featureOptions.check();
+  const result=projection(q,dice,settlement,consequence,settlement.evidence.result);
+  if(!sourceAuthority.revalidate(source))throw new Error('Native recovery source changed');
+  return {kind:'native_roll_interaction_receipt',bindingHash:hash(b),campaignId:c,sceneId:b.sceneId,actorId:b.actorId,ownerUserId:b.principal,sourceRef:source.id,sourceRevision:source.revision,receipt:{id:result.consequenceRef,hash:hash(result)},result};
+ }
+ return Object.freeze({publish,resolve,recoverCommitted});
 }
