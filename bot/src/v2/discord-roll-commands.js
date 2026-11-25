@@ -6,7 +6,7 @@ const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 
 /** The existing exclusive router owns SDK observation. This adapter only
  * acknowledges and projects committed owner-safe receipts; no independent dice. */
-export function createDiscordRollCommands({client,sceneStore,rollStore,controller,interactionReceipts,wasObserved,sceneQueue,onError=()=>{}}){
+export function createDiscordRollCommands({client,sceneStore,rollStore,controller,interactionReceipts,wasObserved,sceneQueue,narration=null,onError=()=>{}}){
  if(typeof wasObserved!=='function'||typeof sceneStore?.readers?.readChannel!=='function'||typeof rollStore?.readRequest!=='function'||typeof controller?.resolve!=='function'||typeof sceneQueue?.enqueue!=='function'||['claim','read','acknowledge','complete','hold','claimReply','finishReply'].some(k=>typeof interactionReceipts?.[k]!=='function'))throw new TypeError('Complete native roll command dependencies required');
  let closed=false;
  function claimsRoute(e){try{return !!rollInteractionRoute(e);}catch{return false;}}
@@ -24,7 +24,12 @@ export function createDiscordRollCommands({client,sceneStore,rollStore,controlle
   if(!claimsRoute(event))return false;
   const binding=scope(event),signature=hash(binding),current=()=>{signal?.throwIfAborted();if(hash(scope(event))!==signature)throw new Error('Owner roll command scope changed');};
   const claim=interactionReceipts.claim(binding,{check:current});
-  if(!claim.created)return {handled:true,status:'already_claimed'};
+  if(!claim.created){
+   if(narration&&claim.row.processing==='committed')try{
+    await sceneQueue.enqueue(JSON.stringify([binding.campaignId,binding.sceneId]),async()=>{current();return narration.narrate(binding.campaignId,binding.requestRef,event.id,{signal,recoverOnly:true});});
+   }catch(error){report(error,event,'consequence_recovery');}
+   return {handled:true,status:'already_claimed'};
+  }
   let stage='defer';
   async function reply(content){
    interactionReceipts.claimReply(event.id,{check:()=>{}});
@@ -35,14 +40,18 @@ export function createDiscordRollCommands({client,sceneStore,rollStore,controlle
    if(event.deferred||event.replied||typeof event.deferReply!=='function'||typeof event.editReply!=='function')throw new Error('Unclaimed private roll acknowledgement required');
    await event.deferReply({flags:MessageFlags.Ephemeral});interactionReceipts.acknowledge(event.id,'deferred',{check:()=>{}});
    stage='effects';
-   const result=await sceneQueue.enqueue(JSON.stringify([binding.campaignId,binding.sceneId]),async()=>{current();return controller.resolve(event,{signal});});
+   return await sceneQueue.enqueue(JSON.stringify([binding.campaignId,binding.sceneId]),async()=>{current();const result=await controller.resolve(event,{signal});
    stage='receipt';
    if(result.requestRef!==binding.requestRef||!id(result.rollRef)||!id(result.consequenceRef)||!['resolved','awaiting_consequence'].includes(result.status))throw new Error('Exact native roll outcome required');
    interactionReceipts.complete(event.id,{id:result.consequenceRef,hash:hash(result)},{check:()=>{}});
    current();
    const r=result.roll,changes=[result.resources.hopeGain?'Hope +'+result.resources.hopeGain:null,result.resources.fearGain?'Fear +'+result.resources.fearGain:null,result.resources.stressCleared?'Stress cleared '+result.resources.stressCleared:null].filter(Boolean);
    await reply('Hope die '+r.hope+' | Fear die '+r.fear+'\nTotal '+r.total+' vs Difficulty '+r.difficulty+' — '+(r.duality==='Critical'?'Critical success':(r.success?'Success':'Failure')+' with '+r.duality)+'.'+(changes.length?'\n'+changes.join(' · '):'')+'\n'+(result.status==='resolved'?'Native action resolved.':'Intrinsic effects settled; GM consequences remain open.'));
+   // Mechanical reply is already durable. A prose failure must not relabel
+   // a committed roll as failed or encourage another dice attempt.
+   if(narration)try{await narration.narrate(binding.campaignId,binding.requestRef,event.id,{signal});}catch(error){report(error,event,'consequence_narration');}
    return {handled:true,status:'committed'};
+   });
   }catch(error){
    report(error,event,stage);
    try{

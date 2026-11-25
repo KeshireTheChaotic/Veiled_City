@@ -8,6 +8,7 @@ import {createNativeEncounterDirector} from './native-encounter-director.js';
 import {createNativeAttackContext} from './rules/native-attack-context.js';
 import {createNativeFearInterruption} from './rules/native-fear-interruption.js';
 import {createDiscordIncomingDefense} from './discord-incoming-defense.js';
+import {createNativeRollNarration} from './native-roll-narration.js';
 import {createDomainCardCatalog} from './rules/domain-card-catalog.js';
 import {createAdversaryCatalog} from './rules/adversary-catalog.js';
 import {openRollAdjudications} from './rules/roll-adjudications.js';
@@ -25,7 +26,7 @@ import {createOwnerRollController} from './rules/owner-roll-controller.js';
 /** Code-owned composition of the qualified condition feature family.
  * No simulated condition history, target, difficulty or dice input.
  * Requires an existing native encounter and delivered target contact. */
-export function createNativeFeatureRolls({directory,client,sceneStore,actionStore,canonical,sourceAuthority,registry,turnStore,decisionStore,repository,campaignRepository,readGmRoleId,rng,clock,knowledgeStore,provider,inferenceDeadlineMs}){
+export function createNativeFeatureRolls({directory,client,sceneStore,actionStore,canonical,sourceAuthority,registry,turnStore,decisionStore,repository,campaignRepository,readGmRoleId,rng,clock,knowledgeStore,provider,inferenceDeadlineMs,onRollNarrative}){
  const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
  const catalog=Object.freeze({...createDomainCardCatalog(fileURLToPath(new URL('../../../content/CARDS/domain_cards.json',import.meta.url))),...createAdversaryCatalog(fileURLToPath(new URL('../../../content/GM_PRIVATE/ADVERSARIES/adversaries.json',import.meta.url)))});
  const gmSourceAuthority=createGmSourceAuthority({...sceneStore.readers,sourceRegistry:registry}),rollStore=actionStore.rolls;
@@ -59,13 +60,14 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
    check();if(bound)throw new Error('Native roll service already bound');bound=true;
    // Client.user is unavailable until login. Build transport lazily on use.
    defense=createDiscordIncomingDefense({client,sceneStore,actionStore,authorities:options,coordinator:fearInterruption,knowledgeStore,decisionStore,interactionReceipts,wasObserved,sceneQueue,readGmRoleId,rng,clock,onError});
+   const narration=createNativeRollNarration({client,sceneStore,actionStore,sourceAuthority,readers:{...canonical.readers,readActor:canonical.readConversationActor,sourceRegistry:registry},repository,turnStore,knowledgeStore,decisionStore,interactionReceipts,provider,readGmRoleId,inferenceDeadlineMs,onDelivered:onRollNarrative});
    let controller;
    function service(){check();if(!controller){
     const notices=createDiscordRollNotices({client,sceneStore,sourceAuthority,rollStore,preparation,readGmRoleId});
     choices=createDiscordOwnerRollChoices({client,sceneStore,sourceAuthority,rollStore,preparation,notices,decisionStore,clock,wasObserved,rebindRequest:(source,request)=>actionStore.inspectFeatureUseBinding(source.campaign,request.id,options)});
     controller=createOwnerRollController({actionStore,sourceAuthority,preparation,lifecycle,ownerInspector,notices,choices,featureOptions:options,readContinuation:fearInterruption.inspectContinuation,rng});
    }return controller;}
-   return Object.freeze({defense,controller:Object.freeze({publish:(...args)=>service().publish(...args),resolve:(...args)=>service().resolve(...args)}),close(){defense.close();choices?.close();}});
+   return Object.freeze({defense,narration,controller:Object.freeze({publish:(...args)=>service().publish(...args),resolve:(...args)=>service().resolve(...args)}),close(){narration.close();defense.close();choices?.close();}});
   }
   // Only source-qualified candidates enter private GM arbitration. Keep the
   // selected operation durable before any native decision, hold or send.

@@ -106,5 +106,12 @@ export function openTurnStore(filename=':memory:'){
     }catch(error){db.exec('ROLLBACK');throw error;}
   }
   const markPublicationUncertain=(campaignId,source,reason,observedParts=[])=>{if(!Array.isArray(observedParts)||observedParts.length>32||observedParts.some(p=>!Number.isSafeInteger(p.index)||p.index<0||!id(p.messageId)))throw new Error('Bounded observed publication receipts required');return settle(campaignId,source,'publication_uncertain',{uncertain:{reason:String(reason).slice(0,200),observedParts:structuredClone(observedParts)}});};
-  return Object.freeze({claim,saveDraft,saveReview,recentDrafts,beginPublication,recordPublicationPart,finishPublication,markPublicationUncertain,inspectNative:read,close:()=>db.close()});
+    // A never-sent consequence may only be resumed before any newer native
+  // turn in its campaign. Unknown/in-progress turns also block recovery.
+  function isLatestTurn(campaignId,source){
+    if(![campaignId,source].every(id))throw new Error('Native turn references required');
+    const row=db.prepare('SELECT source FROM vk2_turns WHERE campaign=? ORDER BY rowid DESC LIMIT 1').get(campaignId);
+    return row?.source===source;
+  }
+  return Object.freeze({claim,saveDraft,saveReview,recentDrafts,isLatestTurn,beginPublication,recordPublicationPart,finishPublication,markPublicationUncertain,inspectNative:read,close:()=>db.close()});
 }

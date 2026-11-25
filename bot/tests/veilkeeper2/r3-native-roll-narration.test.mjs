@@ -1,0 +1,89 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs';
+import {createHash} from 'node:crypto';
+const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
+async function fixture(t,{dice=[1,3],bad=false,fail=false,interrupt=null}={}){
+ let proposal,generated=0,draws=0,calls=0,packet;
+ const f=await nativeFeatureUseFixture(t,{generate:async p=>{
+  if(p.context.purpose==='post_roll_consequence'){
+   calls++;packet=p;assert.ok(!p.tools?.length);
+   if(fail)throw new Error('Provider unavailable');
+   if(bad)return {text:'You decide to run. You take 99 damage.'};
+   return {text:p.context.outcome.success?'The figure falters under the hex. A second shadow stretches across the doorway.':'The hex gutters out. The figure bares its teeth, blocking the doorway.'};
+  }
+  if(!proposal)return {text:'A tall figure waits beside the door.'};
+  if(!generated++)return {toolCalls:[{id:'prepare',name:'action_propose',arguments:proposal}]};
+  return {text:'The figure turns toward you. The attempt remains unresolved.'};
+ }});
+ const root=f.f;for(const [key,value] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,key)&&key!=='close')root.repository[key]=value;
+ const source=await f.authoredSource('pc','I cast Jinx on the figure.'),event=f.options.sourceAuthority.eventForReference(source.id),message={id:event.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:source.text,webhookId:null,system:false};
+ root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=()=>dice[draws++];f.restart();
+ const target=f.rules.describeTargets(source,f.options).targets[0];
+ proposal={source_ref:source.id,actor_ref:'pc',expected_revision:source.revision,action:{kind:'feature.prepare',parameters:{...f.locator,target_ref:target.target_ref}}};
+ root.client.emit('messageCreate',message);await root.root.drain();assert.deepEqual(root.errors,[]);
+ const dep=f.turns.inspectNative('c',source.id).data.draft.receiptDependencies.find(d=>d.receiptRef.startsWith('feature-preparation:')),q=dep.receiptRef.slice('feature-preparation:'.length),notice=root.sent.at(-1);notice.createdTimestamp=10000;
+ const choice={id:'roll-consequence',client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},message:notice,customId:'vk2roll:'+q,isButton:()=>true,createdTimestamp:20000,deferReply:async body=>root.replies.push({defer:body}),editReply:async body=>root.replies.push(body)};
+ const ref='source:'+hash(['c',choice.id,'pc']),fetch=root.guild.channels.fetch,send=root.channel.send;
+ if(interrupt==='never_sent')root.guild.channels.fetch=async (...args)=>{
+  if(f.turns.inspectNative('c',ref)?.status==='draft_saved')throw new Error('Publication route temporarily unavailable');
+  return fetch(...args);
+ };
+ if(interrupt==='uncertain')root.channel.send=async body=>{
+  const sent=await send(body);if(f.turns.inspectNative('c',ref)?.status==='publishing')throw new Error('Consequence send response lost');return sent;
+ };
+ const before=root.sent.length;root.client.emit('interactionCreate',choice);await root.root.drain();
+ root.guild.channels.fetch=fetch;root.channel.send=send;
+ return {f,root,q,choice,before,ref,get calls(){return calls;},get draws(){return draws;},get packet(){return packet;}};
+}
+test('failure produces private consequence narration from committed dice, without new effects or duplicate inference',async t=>{
+ const x=await fixture(t),{f,root,q,ref}=x;
+ assert.deepEqual(root.errors,[]);assert.equal(x.calls,1);assert.equal(x.draws,2);
+ assert.equal(x.packet.context.outcome.success,false);assert.equal(x.packet.context.outcome.duality,'Fear');assert.equal(x.packet.context.mechanicalConsequencesPending,true);
+ assert.ok(!JSON.stringify(x.packet.context).includes('PRIVATE_NPC_CANARY'));assert.ok(!JSON.stringify(x.packet.context).includes('cost-hook-canary'));
+ assert.equal(root.sent.length,x.before+1);assert.match(root.sent.at(-1).content,/hex gutters out/);
+ assert.equal(f.rules.read('c',q).status,'awaiting_consequence');assert.equal(f.rules.fear.readPool('c').amount,6);assert.equal(f.rules.readNativeNpcConditionWindow('c','npc').conditions.length,0);
+ const row=f.turns.inspectNative('c',ref);assert.equal(row.status,'published');assert.equal(row.data.draft.receiptDependencies[0].receiptRef,'post-roll:'+q);
+ assert.equal(root.root.sceneStore.readers.readMessage('c',x.choice.id).origin,'discord_component');
+ const memory=root.root.knowledgeStore.candidateRefs('c','s').map(r=>root.root.knowledgeStore.metadata('c',r)).filter(r=>r.origin?.sourceRef===ref);
+ assert.equal(memory.length,1);assert.deepEqual(memory[0].recipientIds,['u']);assert.equal(memory[0].origin.kind,'native_gm_statement');
+ const count=root.sent.length;f.restart();root.client.emit('interactionCreate',x.choice);await root.root.drain();assert.equal(x.draws,2);assert.equal(x.calls,1);assert.equal(root.sent.length,count);
+});
+test('success with Fear narrates the committed intrinsic effect while preserving unresolved mechanics',async t=>{
+ const x=await fixture(t,{dice:[9,12]}),{f,root,q}=x;
+ assert.deepEqual(root.errors,[]);assert.equal(x.packet.context.outcome.success,true);assert.equal(x.packet.context.outcome.duality,'Fear');assert.equal(x.packet.context.committedIntrinsicEffect.condition,'Vulnerable');assert.equal(root.sent.length,x.before+1);assert.match(root.sent.at(-1).content,/falters under the hex/);
+ assert.equal(f.rules.read('c',q).status,'awaiting_consequence');assert.equal(f.rules.readNativeNpcConditionWindow('c','npc').conditions.length,1);
+});
+test('unsupported mechanical prose and PC agency are withheld, leaving committed outcome intact',async t=>{
+ const x=await fixture(t,{bad:true}),{f,root,q,ref}=x;
+ assert.deepEqual(root.errors,[]);assert.equal(x.draws,2);assert.equal(f.rules.fear.readPool('c').amount,6);
+ assert.equal(root.sent.length,x.before+1);assert.doesNotMatch(root.sent.at(-1).content,/99 damage|decide to run/);
+ assert.equal(f.turns.inspectNative('c',ref).data.authorization.kind,'system_notice');assert.equal(f.rules.read('c',q).status,'awaiting_consequence');
+});
+test('provider failure publishes only an operational notice and never rolls again',async t=>{
+ const x=await fixture(t,{fail:true}),{f,root,q,ref}=x;assert.deepEqual(root.errors,[]);assert.equal(x.calls,1);assert.equal(x.draws,2);
+ assert.equal(f.turns.inspectNative('c',ref).data.authorization.kind,'system_notice');assert.equal(f.rules.fear.readPool('c').amount,6);assert.equal(f.rules.read('c',q).status,'awaiting_consequence');
+});
+
+test('never-sent consequence resumes exact saved draft after restart, without inference or dice',async t=>{
+ const x=await fixture(t,{interrupt:'never_sent'}),{f,root,q,ref}=x;
+ assert.equal(f.turns.inspectNative('c',ref).status,'draft_saved');assert.equal(x.calls,1);assert.equal(x.draws,2);assert.equal(root.sent.length,x.before);
+ assert.match(root.errors.at(-1).message,/temporarily unavailable/);
+ assert.equal(f.rules.fear.readPool('c').amount,6);
+ root.errors.length=0;f.restart();root.client.emit('interactionCreate',x.choice);await root.root.drain();
+ assert.deepEqual(root.errors,[]);assert.equal(f.turns.inspectNative('c',ref).status,'published');assert.equal(x.calls,1);assert.equal(x.draws,2);
+ assert.equal(root.sent.length,x.before+1);assert.match(root.sent.at(-1).content,/hex gutters out/);assert.equal(f.rules.read('c',q).status,'awaiting_consequence');
+});
+test('never-sent consequence is held if a newer campaign turn has started',async t=>{
+ const x=await fixture(t,{interrupt:'never_sent'}),{f,root,ref}=x;
+ assert.equal(f.turns.inspectNative('c',ref).status,'draft_saved');
+ f.turns.claim({campaignId:'c',sourceRef:'later-turn',sourceRevision:'1'});
+ root.errors.length=0;f.restart();root.client.emit('interactionCreate',x.choice);await root.root.drain();
+ assert.deepEqual(root.errors,[]);assert.equal(f.turns.inspectNative('c',ref).status,'draft_saved');assert.equal(x.calls,1);assert.equal(x.draws,2);assert.equal(root.sent.length,x.before);
+});
+test('uncertain consequence send is not resent after restart',async t=>{
+ const x=await fixture(t,{interrupt:'uncertain'}),{f,root,ref}=x;
+ assert.equal(f.turns.inspectNative('c',ref).status,'publication_uncertain');assert.equal(root.sent.length,x.before+1);
+ f.restart();root.client.emit('interactionCreate',x.choice);await root.root.drain();
+ assert.deepEqual(root.errors,[]);assert.equal(f.turns.inspectNative('c',ref).status,'publication_uncertain');assert.equal(root.sent.length,x.before+1);assert.equal(x.calls,1);assert.equal(x.draws,2);
+});
