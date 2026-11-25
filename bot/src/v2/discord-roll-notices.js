@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+import {ownerRollComponents,hasOwnerRollControl} from './discord-roll-control.js';
 import {createDiscordAudienceReader} from './discord-audience-reader.js';
 import {createDiscordMessageReader} from './discord-message-reader.js';
 import {createDiscordIntake} from './discord-intake.js';
@@ -8,12 +9,12 @@ const normalize=request=>({...request,status:'awaiting_notice'});
 const odds=r=>({modifier:r.modifier,experience:r.experience,advantage:r.advantage,disadvantage:r.disadvantage});
 
 /** Fixed native terms only. Never announces an action, successful roll or paid cost. */
-export function ownerRollNoticeContent(request,{legacy=false}={}){
+export function ownerRollNoticeContent(request,{legacy=false,previous=false}={}){
   const trait=request?.termProof?.trait?.name;
   if(typeof trait!=='string'||!trait||!Number.isSafeInteger(request.difficulty)||request.difficulty<0||typeof request.stakes!=='string'||!request.stakes.trim()||!Object.values(odds(request)).every(Number.isSafeInteger))throw new Error('Qualified native roll notice terms required');
   const contextual=request.advantage>request.disadvantage?' Advantage applies.':request.disadvantage>request.advantage?' Disadvantage applies.':'';
   const content=`${trait} roll, Difficulty ${request.difficulty}. Modifier ${request.modifier>=0?'+':''}${request.modifier}${request.experience?`, Experience +${request.experience}`:''}.${contextual}\nStakes: ${request.stakes}\nAwaiting your choice to roll; nothing has been resolved.`;
-  const text=legacy?content:content+'\nUse /vc-roll resolve with request: '+request.id;
+  const text=legacy?content:previous?content+'\nUse /vc-roll resolve with request: '+request.id:content+'\nSelect the Roll button when ready.';
   if(text.length>1900)throw new Error('Native roll stakes need a shorter reviewed notice');return text;
 }
 
@@ -31,7 +32,8 @@ export function createDiscordRollNotices({client,sceneStore,sourceAuthority,roll
     if(event.userId!==source.principal||event.actorId!==r.actorId||!message||!['discord_message',undefined].includes(message.origin)||channel?.campaignId!==source.campaign||channel.sceneId!==source.scene||channel.permissionsVerified!==true||!equal([...channel.recipientIds].sort(),[...source.recipients].sort()))throw new Error('Original authored roll audience required');
     const route={guildId:source.campaign,channelId:channel.id,sceneId:source.scene,mode:channel.kind,ownerUserId:channel.ownerUserId??null,gmRoleId:readGmRoleId(source.campaign),participantIds:channel.kind==='party'?[...channel.recipientIds]:[]};
     const saved=rollStore.readNoticePublication(source.campaign,ref),modern=ownerRollNoticeContent(r);
-    const content=saved?.payloadHash===hash(ownerRollNoticeContent(r,{legacy:true}))?ownerRollNoticeContent(r,{legacy:true}):modern;
+    const prior=[ownerRollNoticeContent(r,{legacy:true}),ownerRollNoticeContent(r,{previous:true})].find(text=>saved?.payloadHash===hash(text));
+    const content=prior??modern;
     return {request:normalize(r),event,route,content};
   }
   async function refresh(source,ref,signal){
@@ -43,7 +45,7 @@ export function createDiscordRollNotices({client,sceneStore,sourceAuthority,roll
     if(!equal([...audience.channelRecord.recipientIds].sort(),[...source.recipients].sort()))throw new Error('Live roll audience changed');return audience;
   }
   async function channelFor(state){const guild=await client.guilds.fetch({guild:state.route.guildId,force:true}),channel=await guild.channels.fetch(state.route.channelId,{force:true});if(guild.id!==state.route.guildId||channel?.guildId!==state.route.guildId||channel.id!==state.route.channelId||typeof channel.send!=='function'||typeof channel.messages?.fetch!=='function')throw new Error('Native roll notice channel unavailable');return channel;}
-  function confirmMessage(message,state,response){if(message?.id!==response.messageId||message.guildId!==state.route.guildId||message.channelId!==state.route.channelId||message.author?.id!==client.user.id||message.author.bot!==true||message.webhookId||message.system||message.content!==state.content)throw new Error('Exact native roll notice readback required');}
+  function confirmMessage(message,state,response){if(message?.id!==response.messageId||message.guildId!==state.route.guildId||message.channelId!==state.route.channelId||message.author?.id!==client.user.id||message.author.bot!==true||message.webhookId||message.system||message.content!==state.content||(state.content===ownerRollNoticeContent(state.request)&&!hasOwnerRollControl(message,state.request)))throw new Error('Exact native roll notice readback required');}
   function acknowledge(source,ref,state,publication,current){
     return rollStore.acknowledgeDelivery(source.campaign,ref,{messageId:publication.response.messageId,recipientIds:publication.recipientIds,publicationRef:publication.id,termHash:state.request.termProof.hash,odds:odds(state.request)},{check:current});
   }
@@ -55,7 +57,7 @@ export function createDiscordRollNotices({client,sceneStore,sourceAuthority,roll
     const publication=rollStore.claimNotice(c,ref,{channelId:state.route.channelId,recipientIds:source.recipients,payloadHash:hash(state.content),audienceFingerprint:before.fingerprint},{check:current});
     try{
       const channel=await channelFor(state),ready=await live(source,state,signal);current();if(ready.fingerprint!==before.fingerprint)throw new Error('Native roll audience changed before send');
-      const sent=await channel.send({content:state.content,allowedMentions:{parse:[]},nonce:hash(publication.id).slice(0,24),enforceNonce:true});
+      const sent=await channel.send({content:state.content,components:ownerRollComponents(state.request),allowedMentions:{parse:[]},nonce:hash(publication.id).slice(0,24),enforceNonce:true});
       // Transport bookkeeping retains the response even if scope changed during send.
       const response={attemptId:publication.id,campaignId:c,requestRef:ref,channelId:state.route.channelId,messageId:sent?.id};
       rollStore.recordNoticeResponse(c,ref,publication.id,response,{check(){if(rollStore.readNoticePublication(c,ref)?.id!==publication.id)throw new Error('Native roll attempt changed');}});

@@ -51,3 +51,17 @@ test('persisted Fear hold blocks native RNG before drawing and accepts no caller
 test('owner choice cannot predate a later notice edit even when the visible body matches',async t=>{
   const f=await fixture(t);f.sent[0].editedTimestamp=25000;await assert.rejects(()=>f.accept(f.event()),/follow exact delivered stakes/);assert.equal(f.decisions.get('choice'),null);assert.equal(f.rolls.readResultForRequest('g',f.request.id),null);
 });
+
+test('contextual button binds the observed owner to the exact delivered roll notice',async t=>{
+  const f=await fixture(t),notice=f.sent[0],customId=notice.components[0].components[0].custom_id;
+  assert.equal(customId,'vk2roll:'+f.request.id);
+  assert.doesNotMatch(notice.content,/\/vc-roll/);
+  const button=(id,over={})=>f.event(id,{isChatInputCommand:()=>false,isButton:()=>true,customId,message:{id:notice.id},options:undefined,...over});
+  for(const e of [button('foreign',{user:{id:'other',bot:false}}),button('wrong-message',{message:{id:'other'}}),button('wrong-request',{customId:'vk2roll:other'})]){
+    await assert.rejects(()=>f.accept(e));assert.equal(f.decisions.get(e.id),null);
+  }
+  const event=button('button-choice'),choice=await f.accept(event);
+  assert.equal(choice.requestRef,f.request.id);assert.equal(choice.noticeMessageId,notice.id);
+  f.reopenChoices();assert.deepEqual(await f.accept(event),choice);
+  assert.equal(f.rolls.readResultForRequest('g',f.request.id),null);
+});

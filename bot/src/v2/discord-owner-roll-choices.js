@@ -1,5 +1,6 @@
 import {createHash} from 'node:crypto';
 import {ownerRollNoticeContent} from './discord-roll-notices.js';
+import {rollInteractionRoute,hasOwnerRollControl} from './discord-roll-control.js';
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const normalize=r=>({...r,status:'awaiting_notice'});
 const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
@@ -15,11 +16,10 @@ export function createDiscordOwnerRollChoices({client,sceneStore,sourceAuthority
   if(wasObserved!==null&&typeof wasObserved!=='function')throw new TypeError('Native interaction observer required');
   const observed=new WeakSet();let closed=false;const observe=e=>{if(e&&typeof e==='object')observed.add(e);};if(!wasObserved)client.on('interactionCreate',observe);
   function declaration(e){
-    if(closed||!(wasObserved?wasObserved(e):observed.has(e))||e.client!==client||e.user?.bot!==false||e.isChatInputCommand?.()!==true||![e.id,e.guildId,e.channelId,e.user.id].every(id)||!Number.isSafeInteger(e.createdTimestamp)||clock()-e.createdTimestamp>300000||e.createdTimestamp>clock()+5000)throw new Error('Recent observed human roll command required');
-    const group=e.commandName==='vc'?e.options.getSubcommandGroup(false):null;
-    if(!(e.commandName==='vc-roll'||e.commandName==='vc'&&group==='roll')||e.options.getSubcommand()!=='resolve')throw new Error('Exact native owner resolve command required');
-    const requestRef=e.options.getString('request',true);if(!id(requestRef))throw new Error('Native owner roll request reference required');
-    return {interactionId:e.id,campaignId:e.guildId,ownerUserId:e.user.id,channelId:e.channelId,requestRef,createdAt:e.createdTimestamp,commandHash:hash([e.commandName,group,'resolve',requestRef])};
+    if(closed||!(wasObserved?wasObserved(e):observed.has(e))||e.client!==client||e.user?.bot!==false||![e.id,e.guildId,e.channelId,e.user.id].every(id)||!Number.isSafeInteger(e.createdTimestamp)||clock()-e.createdTimestamp>300000||e.createdTimestamp>clock()+5000)throw new Error('Recent observed human roll command required');
+    const route=rollInteractionRoute(e);if(!route)throw new Error('Exact native owner resolve command required');
+    const requestRef=route.ref;if(!id(requestRef))throw new Error('Native owner roll request reference required');
+    return {interactionId:e.id,campaignId:e.guildId,ownerUserId:e.user.id,channelId:e.channelId,requestRef,createdAt:e.createdTimestamp,commandHash:hash(route.identity),buttonMessageId:route.button?e.message?.id:null};
   }
   function scope(c,ref,owner,channelId,{allowRolled=false}={}){
     const saved=rollStore.readRequest(c,ref);if(!saved)throw new Error('Saved native owner roll request required');
@@ -30,7 +30,7 @@ export function createDiscordOwnerRollChoices({client,sceneStore,sourceAuthority
   }
   function readRecorded(ref){
     if(closed)return null;const envelope=decisionStore.readCommand(ref);if(!envelope)return null;
-    const r=envelope.record;if(r.interactionId!==ref||![hash(['vc-roll',null,'resolve',r.requestRef]),hash(['vc','roll','resolve',r.requestRef])].includes(envelope.commandHash))throw new Error('Saved roll interaction identity conflict');
+    const r=envelope.record;if(r.interactionId!==ref||![hash(['vc-roll',null,'resolve',r.requestRef]),hash(['vc','roll','resolve',r.requestRef]),hash(['button',null,'resolve',r.requestRef])].includes(envelope.commandHash))throw new Error('Saved roll interaction identity conflict');
     const sequence=decisionStore.sequenceFor(ref);if(!Number.isSafeInteger(sequence)||sequence<1)throw new Error('Native roll observation sequence required');
     return Object.freeze({...r,commandHash:envelope.commandHash,bindingHash:hash(envelope),sequence,purpose:'owner_roll_choice_evidence',executionAuthority:false,effectsCommitted:false});
   }
@@ -42,7 +42,8 @@ export function createDiscordOwnerRollChoices({client,sceneStore,sourceAuthority
   }
   function noticeVersion(message,first,d){
     const revision=message?.editedTimestamp??message?.createdTimestamp;
-    if(message?.id!==first.notice.messageId||message.guildId!==d.campaignId||message.channelId!==d.channelId||message.author?.id!==client.user?.id||message.author.bot!==true||message.webhookId||message.system||(![ownerRollNoticeContent(first.request),ownerRollNoticeContent(first.request,{legacy:true})].includes(message.content)||hash(message.content)!==first.publication.payloadHash)||!Number.isSafeInteger(message.createdTimestamp)||!Number.isSafeInteger(revision)||revision<message.createdTimestamp||d.createdAt<revision)throw new Error('Owner roll choice must follow exact delivered stakes');
+    if(d.buttonMessageId!==null&&(d.buttonMessageId!==first.notice.messageId||!hasOwnerRollControl(message,first.request)))throw new Error('Exact delivered owner roll button required');
+    if(message?.id!==first.notice.messageId||message.guildId!==d.campaignId||message.channelId!==d.channelId||message.author?.id!==client.user?.id||message.author.bot!==true||message.webhookId||message.system||(![ownerRollNoticeContent(first.request),ownerRollNoticeContent(first.request,{legacy:true}),ownerRollNoticeContent(first.request,{previous:true})].includes(message.content)||hash(message.content)!==first.publication.payloadHash)||!Number.isSafeInteger(message.createdTimestamp)||!Number.isSafeInteger(revision)||revision<message.createdTimestamp||d.createdAt<revision)throw new Error('Owner roll choice must follow exact delivered stakes');
     return {createdAt:message.createdTimestamp,revisionAt:revision};
   }
   // A completed mechanical receipt may change the very odds that preceded it.
@@ -55,7 +56,7 @@ export function createDiscordOwnerRollChoices({client,sceneStore,sourceAuthority
   }
   async function accept(e,{signal,canReadCommitted=null}={}){
     signal?.throwIfAborted();const d=declaration(e),old=decisionStore.get(d.interactionId);
-    if(old){if(old.commandHash!==d.commandHash||['campaignId','ownerUserId','channelId','requestRef','createdAt'].some(k=>old.record?.[k]!==d[k]))throw new Error('Native owner roll replay conflict');const recorded=readRecorded(d.interactionId);return canReadCommitted?.(recorded)===true?readCommittedChoice(d.interactionId):readNative(d.interactionId);}
+    if(old){if((d.buttonMessageId!==null&&d.buttonMessageId!==old.record?.noticeMessageId)||old.commandHash!==d.commandHash||['campaignId','ownerUserId','channelId','requestRef','createdAt'].some(k=>old.record?.[k]!==d[k]))throw new Error('Native owner roll replay conflict');const recorded=readRecorded(d.interactionId);return canReadCommitted?.(recorded)===true?readCommittedChoice(d.interactionId):readNative(d.interactionId);}
     const first=scope(d.campaignId,d.requestRef,d.ownerUserId,d.channelId),fingerprint=hash(first);
     await notices.reconcile(first.source,d.requestRef,{signal});signal?.throwIfAborted();
     const guild=await client.guilds.fetch({guild:d.campaignId,force:true}),channel=await guild.channels.fetch(d.channelId,{force:true});

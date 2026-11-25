@@ -52,7 +52,7 @@ test('durable pre-roll pass requires native GM provenance and excludes a competi
  assert.throws(()=>y.pass(),/Pending native Fear arbitration/);assert.equal(y.draws,0);
 });
 
-test('opt-in native root routes the observed roll through private durable transport receipts exactly once',async t=>{
+test('native root routes the contextual roll button through private durable transport receipts exactly once',async t=>{
  const f=await nativeFeatureUseFixture(t),r=f.prepare({atomic:true});let draws=0;
  const event={id:'route-choice',client:f.f.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},createdTimestamp:20000,isChatInputCommand:()=>true,commandName:'vc-roll',options:{getSubcommand:()=> 'resolve',getString:()=>r.request.id},deferReply:async body=>f.f.replies.push({defer:body}),editReply:async body=>f.f.replies.push(body)};
  const listeners=f.f.client.listenerCount('interactionCreate');
@@ -71,6 +71,7 @@ test('opt-in native root routes the observed roll through private durable transp
  };
  f.restart();assert.equal(f.f.client.listenerCount('interactionCreate'),listeners);
  await f.f.root.rolls.publish('c',r.request.id);f.f.sent.at(-1).createdTimestamp=10000;
+ Object.assign(event,{isChatInputCommand:()=>false,isButton:()=>true,customId:'vk2roll:'+r.request.id,message:{id:f.f.sent.at(-1).id},options:undefined});
  const gm=f.options.gmSourceAuthority,source=gm.authenticate(gm.issueWorldFrame({campaignId:'c',sceneId:'s'}));
  f.rules.recordGmRollPass(source,{campaignId:'c',requestRef:r.request.id},f.options);
  const message={id:'queued-narration',guildId:'c',channelId:'private',author:{id:'u',bot:false},content:'I watch the door.',webhookId:null,system:false},fetch=f.f.channel.messages.fetch;

@@ -1,4 +1,5 @@
 import {createDiscordRollCommands} from './discord-roll-commands.js';
+import {rollControlPrefix} from './discord-roll-control.js';
 import {createDiscordCanonRequests} from './discord-canon-requests.js';
 import {createDiscordCostCommands} from './discord-cost-commands.js';
 import {createNativeCostWorkflow} from './native-cost-workflow.js';
@@ -61,6 +62,7 @@ export function createDiscordInteractionRouter({client,nativeDeath,nativeRoll=nu
         if(gmSession&&gmSession.claimsRoute(event)){await gmSession.handle(event);return;}
         if(!closed)await handleOtherCommand(event,{signal:controller.signal});
       }else if(typeof event.customId==='string'){
+        if(event.customId.startsWith(rollControlPrefix)){if(rollCommands?.claimsRoute(event))await rollCommands.handle(event,{signal:controller.signal});else await deny(event);return;}
         if(event.customId.startsWith('vk2cost:')&&nativeCost){if(!nativeCost.promptStore.readPrompt(event.customId))await deny(event);return;}
         if(event.customId.startsWith('vk2death:')){if(!nativeDeath.promptStore.readPrompt(event.customId))await deny(event);return;}
         if(!closed)await handleOtherComponent(event,{signal:controller.signal});

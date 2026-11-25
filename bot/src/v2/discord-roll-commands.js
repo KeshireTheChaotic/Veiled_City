@@ -1,5 +1,6 @@
 import {createHash} from 'node:crypto';
 import {MessageFlags} from 'discord.js';
+import {rollInteractionRoute} from './discord-roll-control.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 
@@ -8,14 +9,15 @@ const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 export function createDiscordRollCommands({client,sceneStore,rollStore,controller,interactionReceipts,wasObserved,sceneQueue,onError=()=>{}}){
  if(typeof wasObserved!=='function'||typeof sceneStore?.readers?.readChannel!=='function'||typeof rollStore?.readRequest!=='function'||typeof controller?.resolve!=='function'||typeof sceneQueue?.enqueue!=='function'||['claim','read','acknowledge','complete','hold','claimReply','finishReply'].some(k=>typeof interactionReceipts?.[k]!=='function'))throw new TypeError('Complete native roll command dependencies required');
  let closed=false;
- function claimsRoute(e){try{return e.isChatInputCommand?.()===true&&(e.commandName==='vc-roll'||e.commandName==='vc'&&e.options.getSubcommandGroup(false)==='roll')&&e.options.getSubcommand()==='resolve';}catch{return false;}}
+ function claimsRoute(e){try{return !!rollInteractionRoute(e);}catch{return false;}}
  function scope(e){
   if(closed||!wasObserved(e)||e.client!==client||e.user?.bot!==false||!claimsRoute(e)||![e.id,e.guildId,e.channelId,e.user.id].every(id))throw new Error('Observed native roll command required');
-  const q=e.options.getString('request',true);
+  const route=rollInteractionRoute(e),q=route.ref;
   if(!id(q))throw new Error('Native request reference required');
   const r=rollStore.readRequest(e.guildId,q),ch=sceneStore.readers.readChannel(e.guildId,e.channelId),actor=r&&sceneStore.readers.readActor(e.guildId,r.actorId);
   if(!r||r.ownerUserId!==e.user.id||r.campaignId!==e.guildId||actor?.kind!=='pc'||actor.status!=='active'||actor.sceneId!==r.sceneId||actor.ownerUserId!==e.user.id||actor.controllerUserId!==e.user.id||actor.controlRole!=='owner'||actor.controlRevision!==r.controlRevision||ch?.kind!=='private'||ch.permissionsVerified!==true||ch.sceneId!==r.sceneId||ch.ownerUserId!==e.user.id||ch.recipientIds.length!==1||ch.recipientIds[0]!==e.user.id||!ch.writerIds.includes(e.user.id))throw new Error('Current private native roll owner required');
-  return {id:e.id,kind:'discord_command',campaignId:r.campaignId,sceneId:r.sceneId,actorId:r.actorId,principal:r.ownerUserId,channelId:ch.id,requestRef:q,commandHash:hash([e.commandName,'resolve',q,e.createdTimestamp])};
+  if(route.button&&rollStore.readNoticePublication(e.guildId,q)?.response?.messageId!==e.message?.id)throw new Error('Exact native roll notice button required');
+  return {id:e.id,kind:'discord_command',campaignId:r.campaignId,sceneId:r.sceneId,actorId:r.actorId,principal:r.ownerUserId,channelId:ch.id,requestRef:q,commandHash:hash(route.button?['button','resolve',q,e.createdTimestamp]:[e.commandName,'resolve',q,e.createdTimestamp])};
  }
  function report(error,event,stage){try{onError(error,{interactionId:event.id,stage:'native_roll_'+stage});}catch{}}
  async function handle(event,{signal}={}){

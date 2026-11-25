@@ -36,3 +36,10 @@ test('request inspection binds all printed stakes/Difficulty and native identity
 test('concurrent publication calls share one durable attempt and one actual transport send',async t=>{
   const f=fixture(t),results=await Promise.allSettled([f.publisher().publish(f.source,f.request.id),f.publisher().publish(f.source,f.request.id)]);assert.equal(results.filter(r=>r.status==='fulfilled').length,1);assert.equal(results.filter(r=>r.status==='rejected').length,1);assert.equal(f.sent.length,1);assert.equal(f.rolls.readNoticePublication('g',f.request.id).status,'delivered');assert.equal(f.rolls.readDelivery('g',f.request.noticeRef).messageId,'notice-1');
 });
+
+test('missing or altered contextual control cannot count as delivered native roll notice',async t=>{
+  for(const change of [m=>{m.components=[];},m=>{m.components[0].components[0].custom_id='vk2roll:other';}]){
+    const f=fixture(t);f.onSend(change);await assert.rejects(()=>f.publisher().publish(f.source,f.request.id),/readback/);
+    assert.equal(f.rolls.readDelivery('g',f.request.noticeRef),null);
+  }
+});
