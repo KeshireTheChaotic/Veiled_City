@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {readDeliveredNarrative} from './publication-memory.js';
 import {domainFeatureLocators} from './rules/domain-feature-rules.js';
 import {createGmSourceAuthority} from './gm-source-authority.js';
+import {createNativeEncounterDirector} from './native-encounter-director.js';
 import {createDomainCardCatalog} from './rules/domain-card-catalog.js';
 import {createAdversaryCatalog} from './rules/adversary-catalog.js';
 import {openRollAdjudications} from './rules/roll-adjudications.js';
@@ -21,7 +22,7 @@ import {createOwnerRollController} from './rules/owner-roll-controller.js';
 /** Code-owned composition of the qualified condition feature family.
  * No simulated condition history, target, difficulty or dice input.
  * Requires an existing native encounter and delivered target contact. */
-export function createNativeFeatureRolls({directory,client,sceneStore,actionStore,canonical,sourceAuthority,registry,turnStore,decisionStore,repository,campaignRepository,readGmRoleId,rng,clock,knowledgeStore}){
+export function createNativeFeatureRolls({directory,client,sceneStore,actionStore,canonical,sourceAuthority,registry,turnStore,decisionStore,repository,campaignRepository,readGmRoleId,rng,clock,knowledgeStore,provider,inferenceDeadlineMs}){
  const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
  const catalog=Object.freeze({...createDomainCardCatalog(fileURLToPath(new URL('../../../content/CARDS/domain_cards.json',import.meta.url))),...createAdversaryCatalog(fileURLToPath(new URL('../../../content/GM_PRIVATE/ADVERSARIES/adversaries.json',import.meta.url)))});
  const gmSourceAuthority=createGmSourceAuthority({...sceneStore.readers,sourceRegistry:registry}),rollStore=actionStore.rolls;
@@ -47,6 +48,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
    // and source-owned terms; no costly speculative preparation per target.
    return locators.flatMap(locator=>targets.map(target=>({source_ref:source.id,actor_ref:actor.actorId,action:{kind:'feature.prepare',parameters:{...locator,target_ref:target.target_ref}}})));
   }});
+  const encounterDirector=createNativeEncounterDirector({sceneStore,actionStore,sourceAuthority,gmSourceAuthority,turnStore,knowledgeStore,catalog,readActor:canonical.readActor,provider,inferenceDeadlineMs});
   const lifecycle=createRollActionLifecycle({sourceAuthority,preparation,rollStore,actionStore,ownerInspector});
   function bind({wasObserved}){
    check();if(bound)throw new Error('Native roll service already bound');bound=true;
@@ -107,6 +109,6 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
    }
    return results;
   }
-  return Object.freeze({registration:{authority,receiptPrefix:'feature-preparation:'},bind,publishPrepared,close(){if(closed)return;closed=true;choices?.close();adjudications.close();}});
+  return Object.freeze({registration:{authority,receiptPrefix:'feature-preparation:'},bind,publishPrepared,encounterDirector,close(){if(closed)return;closed=true;choices?.close();adjudications.close();}});
  }catch(error){adjudications.close();throw error;}
 }

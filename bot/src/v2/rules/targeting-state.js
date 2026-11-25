@@ -76,5 +76,12 @@ export function createTargetingState({db,tx,encounter}){
   const targets=[];for(const {ref}of refs){try{const t=inspectTarget(source,ref,options);targets.push({target_ref:ref,label:t.label});}catch{}}
   owner(source,options);return Object.freeze({status:'available',targets:Object.freeze(targets.map(Object.freeze)),effects_committed:false});
  }
- return Object.freeze({recordTargeting:(input,options)=>execute(input,options),previewTargeting:(input,options)=>execute(input,options,true),inspectTarget,describeTargets,readTargetingAdjudication(c,ref){if(!id(ref)||!ref.startsWith('target-adjudication:'))throw new Error('Native targeting receipt namespace required');return event(c,ref);}});
+ // Internal head read for independent adjudication. No model-facing metadata.
+ function readTargetingHead(c,s,opening,observer,target){
+  if(![c,s,opening,observer,target].every(id))throw new Error('Native targeting head scope required');
+  const row=event(c,headKey(s,opening,observer,target));
+  if(row&&(row.kind!=='native_targeting_adjudication'||row.campaignId!==c||row.sceneId!==s||row.openingRevision!==opening||row.observerActorId!==observer||row.targetActorId!==target||!Number.isSafeInteger(row.revision)||row.revision<1||hash(event(c,row.id))!==hash(row)))throw new Error('Native targeting history requires reconciliation');
+  return row;
+ }
+ return Object.freeze({readTargetingHead,recordTargeting:(input,options)=>execute(input,options),previewTargeting:(input,options)=>execute(input,options,true),inspectTarget,describeTargets,readTargetingAdjudication(c,ref){if(!id(ref)||!ref.startsWith('target-adjudication:'))throw new Error('Native targeting receipt namespace required');return event(c,ref);}});
 }
