@@ -96,9 +96,9 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
  }
  // Host entrypoint requires an existing authoritative GM attack decision.
  // Autonomous selection is intentionally separate from this transport.
- async function begin(c,q,{signal}={}){
+ async function begin(c,q,{signal,expectedCandidateHash=null}={}){
   const r=rolls.readRequest(c,q);if(!r)throw new Error('Native interrupted request required');
-  const current=()=>{check();signal?.throwIfAborted();sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision);};
+  const current=()=>{check();signal?.throwIfAborted();sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision);if(expectedCandidateHash!==null&&hash(coordinator.readCandidate(c,q))!==expectedCandidateHash)throw new Error("Selected native attack changed before defense dispatch");};
   const source=sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision),ch=sceneStore.ownerPrivateChannel(c,r.sceneId,r.ownerUserId),event=sourceAuthority.eventForReference(source.id);
   if(!ch)throw new Error('Native incoming owner route required');
   await intake.ingest({guildId:c,channelId:ch.id,sceneId:r.sceneId,ownerUserId:r.ownerUserId,gmRoleId:readGmRoleId(c),mode:'private',messageId:event.messageId,userId:event.userId,actorId:event.actorId},{signal});current();

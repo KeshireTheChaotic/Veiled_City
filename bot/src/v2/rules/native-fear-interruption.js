@@ -16,6 +16,13 @@ export function createNativeFearInterruption({actionStore, authorities, readAtta
   const readCandidate = createStandardAttackCandidateReader({
     opportunityReader, encounter: actionStore, encounterOptions: authorities, readActorSnapshot, readAttackContext
   });
+  // Compile a prospective decision through exactly the same native readers.
+  // This is a private preflight, not an attack or Fear reservation.
+  function previewAttack(gm,c,q,npcId){
+    const reader=createFearOpportunityReader({sourceAuthority,rollStore,readActor,
+      inspectGmDecision:(campaign,request)=>actionStore.previewGmAttackDecision(gm,{campaignId:campaign,requestRef:request,npcId},authorities)});
+    return createStandardAttackCandidateReader({opportunityReader:reader,encounter:actionStore,encounterOptions:authorities,readActorSnapshot,readAttackContext})(c,q);
+  }
   // The canonical actor reader returns control metadata. Join the current
   // sheet projection only inside the native continuation authority.
   function readContinuationActor(campaign, actorId) {
@@ -44,7 +51,7 @@ export function createNativeFearInterruption({actionStore, authorities, readAtta
   }
 
   return Object.freeze({
-    ...coordinator,
+    ...coordinator,previewAttack,readCandidate,
     recordContinuationReview: (gm, c, q) => actionStore.recordFearContinuationReview(gm, c, q, continuationOptions),
     reserve: (c, q, {check}) => coordinator.reserve(c, q, {check:currentAttack(c, q, check)}),
     claimAnnouncement: (c, q, {check}) => coordinator.claimAnnouncement(c, q, {check:currentAttack(c, q, check)}),

@@ -142,5 +142,12 @@ export function createGmAttackDecisions({db, tx, rollStore, readAction, readFeat
     if(hash(capturePass(source,c,q,options))!==hash(prior)||hash(readPass(c,q))!==hash(prior))throw new Error('Current immutable native GM roll arbitration required');
     return prior;
   }
-  return Object.freeze({recordGmAttackDecision:record,inspectGmAttackDecision:inspect,recordGmRollPass,inspectGmRollPass});
+  function preview(source,input,options){
+    if(!input||Object.keys(input).sort().join(',')!=='campaignId,npcId,requestRef'||!Object.values(input).every(id))throw new Error('Exact native GM attack decision references required');
+    if(readPass(input.campaignId,input.requestRef)||read(input.campaignId,input.requestRef)||rollStore.readFearHold(input.campaignId,input.requestRef))throw new Error('Existing pre-roll arbitration requires its saved route');
+    const decision=capture(source,input,options);
+    if(hash(capture(source,input,options))!==hash(decision))throw new Error('Native GM attack evidence changed');
+    return decision;
+  }
+  return Object.freeze({previewGmAttackDecision:preview,recordGmAttackDecision:record,inspectGmAttackDecision:inspect,recordGmRollPass,inspectGmRollPass});
 }
