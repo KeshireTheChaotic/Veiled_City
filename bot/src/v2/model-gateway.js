@@ -1,6 +1,6 @@
 import {performance} from 'node:perf_hooks';
 import {GENERIC_TOOL_CONTRACTS} from './tool-contracts.js';
-import {GM_CONVERSATION_INSTRUCTIONS} from './conversation-instructions.js';
+import {gmConversationInstructions} from './conversation-instructions.js';
 
 const fail=code=>Object.assign(new Error(code),{code});
 
@@ -55,7 +55,7 @@ export function createModelGateway({contextAuthority,provider,clock=()=>performa
     const packet=contextAuthority.inspect(grant),started=clock();
     if(packet.visibility==='npc_private'||packet.visibility==='gm_private')throw fail('private_context_is_not_audience_context');
     const validate=()=>{signal?.throwIfAborted();contextAuthority.inspect(grant);validateContext();};
-    const {text,modelCalls,toolCalls,usage}=await runModelConversation({provider,instructions:GM_CONVERSATION_INSTRUCTIONS,packet,capabilities,validate,signal});
+    const {text,modelCalls,toolCalls,usage}=await runModelConversation({provider,instructions:gmConversationInstructions(packet),packet,capabilities,validate,signal});
     const draft=Object.freeze(Object.create(null));
     drafts.set(draft,Object.freeze({grant,text,traceId:packet.trace_id,modelCalls,toolCalls,validateContext,elapsedMs:Math.max(0,clock()-started),usage:Object.freeze(usage)}));
     return draft;

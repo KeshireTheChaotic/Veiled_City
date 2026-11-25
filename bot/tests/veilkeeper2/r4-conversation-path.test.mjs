@@ -38,11 +38,11 @@ test('source revocation still rejects a fluent conversation draft',async()=>{
 const review=createProseMaterialReview({readControlledNames:()=>['Mira','Rook'],readIndependentSpeakers:()=>['Iona','Venn']});
 const audience={campaign:'c',scene:'s',recipients:['u']};
 test('observed unsupported PC and proxy blocking and emotion are held; harmless siblings survive',async()=>{
-  for(const text of ['You crouch to eye level with the puddle.','You kneel beside the puddle.','You stand back up.','You step forward, crossing your arms.','Mira leans over the counter.','Rook nods.','Mira looks at the door.','You are frustrated.']){
+  for(const text of ['You crouch to eye level with the puddle.','You kneel beside the puddle.','You stand back up.','You step forward, crossing your arms.','Mira leans over the counter.','Rook nods.','Mira looks at the door.','You see your breath as you look around.','Mira, who has been watching the scene, just shrugged and said, "That is not a fact."','Mira then quietly says, "Yes."','Mira shivers slightly, pulling her collar up.','Mira scans the crowd.','You are frustrated.']){
     const result=review.review(text+'\n\nRain taps the glass.',audience);
     assert.equal(result[0].status,'withheld',text);assert.equal(result[1].status,'screened',text);
   }
-  for(const text of ['You hear rain against the roof.','You stand outside the closed workshop.','If you kneel, the angle may be better.','Would you step closer?','Iona leans against the desk.'])assert.equal(review.review(text,audience)[0].status,'screened',text);
+  for(const text of ['You hear rain against the roof.','You stand outside the closed workshop.','If you kneel, the angle may be better.','If you look around, the door is visible.','Would you step closer?','Iona leans against the desk.','Mira, who is outside, can hear rain.','Iona, who has been watching the scene, just shrugged.'])assert.equal(review.review(text,audience)[0].status,'screened',text);
 });
 
 test('an independent NPC can make a false allegation with either speech attribution order',()=>{
@@ -64,5 +64,14 @@ test('conversation instructions distinguish human response opportunities and uns
  assert.match(prompt,/Do not answer on their behalf or let another NPC monopolize/);
  assert.match(prompt,/without inventing consequential policies, numerical deadlines, access requirements, permissions or outcomes as established facts/);
  assert.match(prompt,/Ordinary atmosphere and characterization remain freely inventive/);
+ assert.match(prompt,/A missing record is not evidence of absence/);
+ assert.match(prompt,/Do not advance the scene or add in-character events in an OOC response/);
  assert.equal(f.requests.length,1);
+});
+
+test('explicit OOC presentation instruction is scoped to the current message and does not add an inference call',async()=>{
+ for(const [utterance,ooc] of [['OOC: Please keep my code private.',true],['I ask about the OOC sign.',false],['"OOC: Please stop," says Iona.',false]]){
+  const f=conversationFixture({...cases[0],utterance},{generate:async()=>({text:'Understood.'})});await f.app.respond(f.event);
+  assert.equal(f.requests.length,1);assert.equal(f.requests[0].instructions.includes('The current player message is explicitly out of character.'),ooc);assert.equal(f.requests[0].context.utterance,utterance);
+ }
 });
