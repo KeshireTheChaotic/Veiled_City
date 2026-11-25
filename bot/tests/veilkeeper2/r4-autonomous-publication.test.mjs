@@ -46,3 +46,30 @@ test('an independent NPC may address or make an attributed allegation about a PC
 test('changed live audiences and closed scenes cannot authorize a saved narrative or a forged native grant',async t=>{
  for(const change of [f=>{f.members.set('outsider',{id:'outsider',permissions:new PermissionsBitField(0n),roles:{cache:new Map()}});f.guild.memberCount=3;},f=>{const {revision,authorityRevision,participantRevisions,...scene}=f.root.sceneStore.readers.readScene('c','s');f.root.sceneStore.commitSnapshot({campaignId:'c',principal:'gm',sourceRef:'closed-before-send',records:[{kind:'scene',expectedRevision:Number(revision),data:{...scene,status:'closed'}}]},{check(){}});}]){const f=await fixture(t),turn=await f.root.turns.respond({guildId:'c',channelId:'private',sceneId:'s',messageId:f.message.id,userId:'u',actorId:'pc',mode:'private',ownerUserId:'u',gmRoleId:'gm'});assert.throws(()=>f.root.turns.inspectSend({}),/Issued autonomous/);change(f);await assert.rejects(f.root.publisher.publish(turn.publication.id));assert.equal(f.sent.length,0);assert.equal(f.packets.length,1);}
 });
+
+test('provider failure produces one audience-scoped operational notice and no fictional memory',async t=>{
+ const f=await fixture(t,{generate:()=>{throw new Error('private provider details');}});
+ await f.dispatch();
+ assert.equal(f.packets.length,1);assert.equal(f.sent.length,1);assert.match(f.sent[0].content,/couldn't finish/);
+ assert.doesNotMatch(f.sent[0].content,/private provider details/);
+ const source=f.packets[0].context.source_ref,row=f.publication(source);
+ assert.equal(row.status,'published');assert.equal(row.data.draft.operationalNotice,true);assert.equal(row.data.authorization.kind,'system_notice');
+ assert.equal(f.root.knowledgeStore.candidateRefs('c','s').length,1);
+ await assert.rejects(f.root.turns.inspectPublication(row.data.draft.id),/not available/);
+ f.restart();await f.dispatch();assert.equal(f.sent.length,1);assert.equal(f.packets.length,1);
+});
+
+test('provider failure after tool dispatch never repeats the tool and retains an operational notice',async t=>{
+ const f=await fixture(t,{generate:(request,n)=>{if(n===1)return {toolCalls:[{id:'read',name:'context_read',arguments:{topic:'conversation'}}]};throw new Error('timeout');}});
+ await f.dispatch();assert.equal(f.packets.length,2);assert.equal(f.sent.length,1);
+ const row=f.publication(f.packets[0].context.source_ref);assert.equal(row.data.authorization.kind,'system_notice');
+ await f.dispatch();assert.equal(f.packets.length,2);assert.equal(f.sent.length,1);
+});
+
+test('never-sent provider failure notice resumes after restart without becoming narrative',async t=>{
+ const f=await fixture(t,{generate:()=>{throw new Error('timeout');}});
+ await f.root.turns.respond({guildId:'c',channelId:'private',sceneId:'s',messageId:f.message.id,userId:'u',actorId:'pc',mode:'private',ownerUserId:'u',gmRoleId:'gm'});
+ assert.equal(f.sent.length,0);assert.equal(f.packets.length,1);f.restart();await f.dispatch();
+ assert.equal(f.sent.length,1);assert.equal(f.packets.length,1);
+ assert.equal(f.publication(f.packets[0].context.source_ref).data.authorization.kind,'system_notice');
+});

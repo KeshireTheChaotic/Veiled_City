@@ -139,3 +139,22 @@ test('natural consequence speech can discover and execute a native proposal with
     return {text:'You spent 2 Hope.'};
   }}}),turn=await app.respond(f.event('choice'));assert.equal(calls,3);assert.equal(turn.metrics.toolCalls,2);assert.equal(f.actions.readHope('c','pc').hope,1);assert.equal(app.reviewPublication(turn.publication.id).heldCount,0);assert.equal(app.inspectPublication(turn.publication.id).sent,false);
 });
+
+test('provider timeout after an actual native Hope commitment publishes only a durable operational notice',async t=>{
+  const {createDiscordTurnRunner}=await import('../../src/v2/discord-turn-runner.js'),{openTurnStore}=await import('../../src/v2/turn-store.js');
+  const f=fixture(t),store=openTurnStore();t.after(()=>store.close());let calls=0;
+  const request={...f.event('choice'),channelId:'private',mode:'private'};
+  const runner=createDiscordTurnRunner({intake:{ingest:async()=>f.event('choice')},operationalNotices:true,turnStore:store,
+    applicationOptions:{readers:f.readers,records:{metadata:()=>null,readText:()=>null},actionAuthority:f.native},
+    provider:{generate:async input=>{calls++;if(calls===1)return {toolCalls:[{id:'commit',name:'action_propose',arguments:f.proposal}]};assert.equal(input.history[0].toolResults[0].result.effects_committed,true);throw new Error('timeout');}}});
+  const turn=await runner.respond(request),row=store.inspectNative('c',f.choice.id);
+  assert.equal(f.actions.readHope('c','pc').hope,1);
+  assert.equal(row.data.draft.operationalNotice,true);
+  assert.equal(row.data.draft.receiptDependencies.length,1);
+  const {grant}=await runner.preparePublication(turn.publication.id),payload=runner.inspectSend(grant);
+  assert.equal(payload.kind,'system_notice');assert.match(payload.text,/confirmed dice or resource results still stand/);
+  runner.beginPublication(grant,[payload.text]);runner.recordPublicationPart(grant,0,'delivered');runner.finishPublication(grant);
+  assert.equal((await runner.respond(request)).status,'awaiting_revalidation');
+  assert.equal(calls,2);assert.equal(f.actions.readHope('c','pc').revision,2);
+  await assert.rejects(runner.inspectPublication(turn.publication.id),/not available/);
+});

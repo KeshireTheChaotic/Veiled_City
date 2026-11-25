@@ -8,7 +8,7 @@ const failureNotice="I couldn't finish that narration. Any confirmed dice or res
 /** Every turn owns its audience application. Durable publication grants are
  * native-only, refreshed and independent of Human-GM narrative approval.
  */
-export function createDiscordTurnRunner({intake,provider,applicationOptions,createApplication=createRehearsal,createAuthority=createSourceAuthority,turnStore=null,refreshContext=null,onSource=null,readGmRoleId=()=>null}){
+export function createDiscordTurnRunner({intake,provider,applicationOptions,createApplication=createRehearsal,createAuthority=createSourceAuthority,turnStore=null,refreshContext=null,onSource=null,readGmRoleId=()=>null,operationalNotices=false}){
   if(typeof intake?.ingest!=='function'||typeof provider?.generate!=='function'||typeof createApplication!=='function')throw new TypeError('Native intake, provider and application required');
   if(refreshContext!==null&&typeof refreshContext!=='function')throw new TypeError('Native context refresh required');
   if(onSource!==null&&typeof onSource!=='function')throw new TypeError('Native source observer required');
@@ -23,13 +23,19 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
     const claim=turnStore?.claim({campaignId:source.campaign,sourceRef:source.id,sourceRevision:source.revision});
     if(claim&&claim.status!=='claimed'){if(turnStore.inspectNative(source.campaign,source.id)?.status==='draft_saved')return resumePublication(source.campaign,source.id,{signal});return Object.freeze(claim);}
     if(onSource){await onSource(source,{signal});signal?.throwIfAborted();validate();}
-    const refresh=()=>intake.ingest(nativeRequest,{signal});
+    let generationFailed=false;const refresh=()=>intake.ingest(nativeRequest,{signal});
     const app=createApplication({...applicationOptions,provider:{async generate(input){
-      const refs=refreshContext?(typeof app.contextReferences==='function'?app.contextReferences():inputRefs(input)):[];await refresh();validate();await refreshContext?.(source,refs,{signal});validate();const result=await provider.generate(input);await refresh();validate();await refreshContext?.(source,refs,{signal});validate();return result;
+      const refs=refreshContext?(typeof app.contextReferences==='function'?app.contextReferences():inputRefs(input)):[];await refresh();validate();await refreshContext?.(source,refs,{signal});validate();let result;
+      try{result=await provider.generate(input);}catch(error){
+        if(!operationalNotices||!claim||input.context?.repair||signal?.aborted||input.signal?.aborted)throw error;
+        generationFailed=true;result={text:failureNotice};
+      }
+      await refresh();validate();await refreshContext?.(source,refs,{signal});validate();return result;
     }}});
     const result=await app.respond(event,{signal});
     await refresh();const publication=app.inspectPublication(result.publication.id);
-    if(claim)turnStore.saveDraft(claim,{...publication,delivery:{channelId:nativeRequest.channelId,messageId:nativeRequest.messageId,mode:nativeRequest.mode}},{check:()=>{validate();app.inspectPublication(result.publication.id);}});
+    if(generationFailed&&publication.text!==failureNotice)throw new Error('Exact native operational notice required');
+    if(claim)turnStore.saveDraft(claim,{...publication,...(generationFailed?{operationalNotice:true}:{}),delivery:{channelId:nativeRequest.channelId,messageId:nativeRequest.messageId,mode:nativeRequest.mode}},{check:()=>{validate();app.inspectPublication(result.publication.id);}});
     pending.set(result.publication.id,{app,id:result.publication.id,source,request:nativeRequest,claim,validate,reviewSequence:0});return result;
   }
   async function inspectPublication(id,{signal}={}){
@@ -84,7 +90,8 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
     while(review.heldCount&&repairCalls<2&&typeof entry.app.proposeRepairPublication==='function'){
       const segment=review.segments.find(s=>s.status==='withheld');repairCalls++;try{const replacement=await entry.app.proposeRepairPublication(id,segment.id,{signal});await repairPublication(id,segment.id,replacement,{signal});review=await reviewPublication(id,{signal});}catch{signal?.throwIfAborted();break;}
     }
-    const kind=review.heldCount||!review.candidateText.trim()?'system_notice':'narrative';
+    const saved=turnStore.inspectNative(entry.source.campaign,entry.source.id);
+    const kind=saved?.data?.draft?.operationalNotice===true||review.heldCount||!review.candidateText.trim()?'system_notice':'narrative';
     const draft=entry.app.inspectPublication(id),row=turnStore.inspectNative(entry.source.campaign,entry.source.id);
     if(row?.status!=='draft_saved'||!entry.claim||draft.audience.source_ref!==entry.source.id)throw new Error('Fresh saved native publication required');
     const payload={kind,repairCalls,campaignId:entry.source.campaign,sceneId:entry.source.scene,sourceRef:entry.source.id,sourceRevision:entry.source.revision,traceId:draft.traceId,text:kind==='system_notice'?failureNotice:review.candidateText,audience:draft.audience,delivery:draft.delivery??row.data.draft.delivery,draftFingerprint:row.data.fingerprint,reviewHash:hash(review)},grant=Object.freeze(Object.create(null));publicationGrants.set(grant,{entry,reviewHash:hash(review),payload});inspectSend(grant);return {status:'ready',grant};
@@ -92,7 +99,7 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
   async function refreshPublication(grant,{signal}={}){const state=grant&&publicationGrants.get(grant);if(!state)throw new Error('Issued autonomous publication grant required');await refreshPending(state.entry,signal);return inspectSend(grant);}
   function beginPublication(grant,parts){const p=inspectSend(grant);if(!Array.isArray(parts)||parts.join('')!==p.text)throw new Error('Exact native publication text required');publicationGrants.get(grant).parts=structuredClone(parts);return turnStore.beginPublication(p.campaignId,p.sourceRef,{expectedFingerprint:p.draftFingerprint,authorization:{authority:'native_ai_gm',kind:p.kind,sourceRef:p.sourceRef,sourceRevision:p.sourceRevision,traceId:p.traceId,reviewHash:p.reviewHash,textHash:hash(p.text),parts},check:()=>inspectSend(grant)});}
   function recordPublicationPart(grant,index,messageId){const p=inspectSend(grant);return turnStore.recordPublicationPart(p.campaignId,p.sourceRef,{index,messageId},{check:()=>inspectSend(grant)});}
-  function finishPublication(grant){const p=inspectSend(grant);return turnStore.finishPublication(p.campaignId,p.sourceRef,{check:()=>inspectSend(grant)});}
-  function uncertainPublication(grant,reason,observedParts=[]){const state=grant&&publicationGrants.get(grant);if(!state)throw new Error('Issued autonomous publication grant required');return turnStore.markPublicationUncertain(state.payload.campaignId,state.payload.sourceRef,reason,observedParts);}
+  function finishPublication(grant){const p=inspectSend(grant),result=turnStore.finishPublication(p.campaignId,p.sourceRef,{check:()=>inspectSend(grant)});pending.delete(publicationGrants.get(grant).entry.id);publicationGrants.delete(grant);return result;}
+  function uncertainPublication(grant,reason,observedParts=[]){const state=grant&&publicationGrants.get(grant);if(!state)throw new Error('Issued autonomous publication grant required');const result=turnStore.markPublicationUncertain(state.payload.campaignId,state.payload.sourceRef,reason,observedParts);pending.delete(state.entry.id);publicationGrants.delete(grant);return result;}
   return Object.freeze({respond,resumePublication,inspectPublication,reviewPublication,repairPublication,preparePublication,refreshPublication,inspectSend,beginPublication,recordPublicationPart,finishPublication,uncertainPublication});
 }
