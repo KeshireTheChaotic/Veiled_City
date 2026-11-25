@@ -21,7 +21,7 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
     const nativeRequest=structuredClone(request),event=await intake.ingest(nativeRequest,{signal});
     const authority=createAuthority(applicationOptions?.readers),source=authority.authenticate(event);
     const validate=()=>{if(!authority.revalidate(source))throw new Error('Native turn source authority revoked');};
-    const claim=turnStore?.claim({campaignId:source.campaign,sourceRef:source.id,sourceRevision:source.revision});
+    const claim=turnStore?.claim({campaignId:source.campaign,sourceRef:source.id,sourceRevision:source.revision,sceneId:source.scene});
     if(claim&&claim.status!=='claimed'){if(turnStore.inspectNative(source.campaign,source.id)?.status==='draft_saved')return resumePublication(source.campaign,source.id,{signal});return Object.freeze(claim);}
     if(onSource){await onSource(source,{signal});signal?.throwIfAborted();validate();}
     const relatedRefs=[];

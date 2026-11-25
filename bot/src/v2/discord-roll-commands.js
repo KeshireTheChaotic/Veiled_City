@@ -71,6 +71,12 @@ export function createDiscordRollCommands({client,sceneStore,rollStore,controlle
    await event.deferReply({flags:MessageFlags.Ephemeral});interactionReceipts.acknowledge(event.id,'deferred',{check:()=>{}});
    stage='effects';
    return await sceneQueue.enqueue(JSON.stringify([binding.campaignId,binding.sceneId]),async()=>{current();
+   if(operation==='withdraw'){
+    if(typeof controller.withdraw!=='function')throw new Error('Native roll withdrawal unavailable');
+    const result=await controller.withdraw(binding,{signal});current();
+    stage='receipt';interactionReceipts.complete(event.id,{id:result.id,hash:hash(result)},{check:current});
+    await reply('Your unrolled action is withdrawn. Any committed Fear, damage and other consequences remain. Declare a fresh action if you wish.');return {handled:true,status:'committed'};
+   }
    if(operation==='defense-reconcile'){
     if(typeof defense?.recoverProgress!=='function')throw new Error('Native incoming recovery unavailable');
     const result=await defense.recoverProgress(binding,{signal});current();
@@ -109,7 +115,7 @@ export function createDiscordRollCommands({client,sceneStore,rollStore,controlle
     const row=interactionReceipts.read(event.id);
     if(row.ack==='claimed')interactionReceipts.acknowledge(event.id,'uncertain',{check:()=>{}});
     const held=interactionReceipts.hold(event.id,stage,{check:()=>{}});
-    if(!closed&&!signal?.aborted&&held.ack==='deferred'&&held.reply==='not_started')await reply('This roll is held or needs reconciliation. Any confirmed dice and effects remain recorded; nothing was retried. Use /vc-roll '+(rollStore.readFearHold?.(binding.campaignId,binding.requestRef)?.status==='held'?'defense-reconcile':'reconcile')+' request:'+binding.requestRef);
+    if(!closed&&!signal?.aborted&&held.ack==='deferred'&&held.reply==='not_started')await reply('This roll is held or needs reconciliation. Any confirmed dice and effects remain recorded; nothing was retried. Use /vc-roll '+(rollStore.readFearHold?.(binding.campaignId,binding.requestRef)?.status==='held'?'defense-reconcile':'reconcile')+' request:'+binding.requestRef+'. If no owner dice were claimed and any incoming attack is complete, /vc-roll withdraw request:'+binding.requestRef+' can retire the obsolete action.');
    }catch(replyError){report(replyError,event,'reply');}
    return {handled:true,status:'native_review_required'};
   }

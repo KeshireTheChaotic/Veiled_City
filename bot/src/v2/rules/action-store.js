@@ -183,7 +183,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
   const encounters=rulesEnabled?createEncounterState({db,tx}):null;
   const targeting=rulesEnabled?createTargetingState({db,tx,encounter:encounters}):null;
   const featureUsage=rulesEnabled?createFeatureUsage({db,tx,encounter:encounters,targeting,readPcLife:pcLife.readPcLife,readAction:read}):null;
-  const nativeRolls=rulesEnabled?createRollStore({db,transact:tx,...featureUsage.hooks}):null;
+  const nativeRolls=rulesEnabled?createRollStore({db,transact:tx,...featureUsage.hooks,checkUncancelled:(c,q)=>{if(read(c,q)?.status==='cancelled')throw new Error('Native action is cancelled; no roll or notice permitted');}}):null;
   const actionRolls=rulesEnabled?createActionRollSettlement({db,tx,readPcLife:pcLife.readPcLife,rollStore:nativeRolls}):null;
   const featureConditions=rulesEnabled?createFeatureConditions({db,tx,featureUsage,rollStore:nativeRolls,actionRolls,readAction:read}):null;
   const nativeFear=rulesEnabled?createFearReservations({db,tx,...featureConditions.hooks}):null;
@@ -232,6 +232,32 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
       db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,key,JSON.stringify(receipt));return receipt;
     });
   }
+  // Withdrawal is a new owner decision, not permission to rewrite the
+  // old declaration or undo any committed incoming attack.
+  function withdrawOwnerRoll(c,q,owner,{check}){
+    if(!rulesEnabled||![c,q,owner.actorId,owner.ownerUserId,owner.sceneId,owner.controlRevision,owner.interactionId].every(id)||typeof check!=='function')throw new Error('Observed native owner withdrawal required');
+    return tx(check,()=>{
+      const a=read(c,q),r=nativeRolls.readRequest(c,q),hold=nativeRolls.readFearHold(c,q),reservation=nativeFear.read(c,q),key='owner-roll-withdrawal:'+hash([c,q]);
+      if(!a||!r||a.kind!=='ordinary_roll'||a.actorId!==owner.actorId||a.ownerUserId!==owner.ownerUserId||a.sceneId!==owner.sceneId||r.actorId!==a.actorId||r.ownerUserId!==a.ownerUserId||r.sceneId!==a.sceneId||r.controlRevision!==owner.controlRevision||r.sourceRef!==a.sourceRef||r.sourceRevision!==a.sourceRevision)throw new Error('Exact native owned roll required');
+      const prior=decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,key));
+      if(prior){
+        if(hash(prior.actionAfter)!==hash(a)||hash(prior.holdAfter)!==hash(hold)||hash(prior.reservation)!==hash(reservation))throw new Error('Immutable withdrawal conflict');
+        return prior;
+      }
+      if(!['pending','awaiting_notice','awaiting_player_roll'].includes(a.status)||a.effectsCommitted!==false||nativeRolls.readDiceAttempt(c,q)||nativeRolls.readResultForRequest(c,q)||featureUsage.api.readFeatureUseClaim(c,q)||actionRolls.readActionRollSettlement(c,q))throw new Error('Only an unrolled action without a claimed outcome can be withdrawn');
+      // An announced, executing or ambiguous Fear interruption is independent
+      // GM authority. The owner cannot cancel its consequences by withdrawal.
+      if(reservation&&!['completed','cancelled'].includes(reservation.status))throw new Error('Incoming interruption must resolve before withdrawal');
+      if(hold&&(!reservation||!['held','completed','cancelled'].includes(hold.status)||reservation.terms?.decisionRef!==hold.decisionRef))throw new Error('Exact terminal interruption required before withdrawal');
+      if(reservation&&!hold)throw new Error('Native interruption hold missing');
+      if(reservation?.status==='completed'&&(!reservation.completion||reservation.completion.originalActionBlocked!==false))throw new Error('Death or interruption closure requires its native workflow');
+      const after=transition({campaignId:c,actionId:q,expectedRevision:a.revision,sourceRef:key+':cancel',to:'cancelled'},{check}).after;
+      const holdAfter=hold?{...hold,status:'terminated',terminationRef:key}:null;
+      if(holdAfter)db.prepare('UPDATE vk3_roll_fear_holds SET data=? WHERE campaign=? AND request=?').run(JSON.stringify(holdAfter),c,q);
+      const receipt={id:key,kind:'native_owner_roll_withdrawal',campaignId:c,requestRef:q,owner:structuredClone(owner),actionAfter:after,holdAfter,reservation,effectsCommitted:false};
+      db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,key,JSON.stringify(receipt));return receipt;
+    });
+  }
   function prepareOwnerRollAction(input,{check}){
     if(!rulesEnabled)throw new Error('Integrated native rules store required');
     return tx(check,()=>{
@@ -247,7 +273,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
     const check=()=>{options.check();if(hash([request,useInput])!==signature)throw new Error('Feature preparation changed');const source=options.sourceAuthority.inspectReference(request.sourceRef,request.sourceRevision),preview=options.preparation.previewRequest(source,request.actorId,{adjudication_ref:request.adjudicationRef});if(hash({...preview,status:'awaiting_notice'})!==hash({...request,status:'awaiting_notice'}))throw new Error('Current native feature preparation terms required');};
     return tx(check,()=>{const saved=prepareOwnerRollAction(request,{check}),binding=featureUsage.api.bindFeatureUse(useInput,options);return {request:saved,binding};});
   }
-  return Object.freeze({...rules,...(rulesEnabled?{prepareOwnerRollAction,prepareFeatureOwnerRollAction,closeDeathInterruptedAction}:{}),...pcLife,...createPcBootstrap({db,tx}),create,transition,read,readyActionMetadata,pendingRollMetadata,pendingCostMetadata,acceptedConsentRefs,initializeHope,readHope,commitHopeCost,registerHopeTerms,recordHopeConsent,readActionTerms,readConsent,readConsentsForAction:(c,ref)=>db.prepare("SELECT data FROM vk3_cost_consents WHERE campaign=? AND json_extract(data,'$.actionRef')=? LIMIT 2").all(c,ref).map(decode),initializePcDefenses,readPcDefenses,commitIncomingDamage:(input,options)=>executeIncomingDamage(input,options),previewIncomingDamage:(input,options)=>executeIncomingDamage(input,options,true),readIncomingDamage:damageEvent,
+  return Object.freeze({...rules,...(rulesEnabled?{prepareOwnerRollAction,prepareFeatureOwnerRollAction,closeDeathInterruptedAction,withdrawOwnerRoll}:{}),...pcLife,...createPcBootstrap({db,tx}),create,transition,read,readyActionMetadata,pendingRollMetadata,pendingCostMetadata,acceptedConsentRefs,initializeHope,readHope,commitHopeCost,registerHopeTerms,recordHopeConsent,readActionTerms,readConsent,readConsentsForAction:(c,ref)=>db.prepare("SELECT data FROM vk3_cost_consents WHERE campaign=? AND json_extract(data,'$.actionRef')=? LIMIT 2").all(c,ref).map(decode),initializePcDefenses,readPcDefenses,commitIncomingDamage:(input,options)=>executeIncomingDamage(input,options),previewIncomingDamage:(input,options)=>executeIncomingDamage(input,options,true),readIncomingDamage:damageEvent,
     recordIncomingDeathReview:(c,a,options)=>recordDeathEvidence(c,a,'review',options),recordIncomingDeathChoice:(c,a,options)=>recordDeathEvidence(c,a,'choice',options),
     readIncomingDeathReview:(c,a)=>deathEvent(c,a,'review'),readIncomingDeathChoice:(c,a)=>deathEvent(c,a,'choice'),
     readIncomingDeath:(c,a)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,`incoming-death:${a}`)),

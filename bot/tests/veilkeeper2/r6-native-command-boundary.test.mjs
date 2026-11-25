@@ -9,7 +9,7 @@ test('native overlay retains every baseline declaration except its explicitly ad
   const base=legacy(),native=buildNativeCommands(),gm=new Set(['session-reopen','register-character','rebind-character','bootstrap-preview','bootstrap-review','canon-review']),player=new Set(['death-review','death-refresh','death-reconcile','cost-reconcile','canon-propose']);
   assert.deepEqual(validateCommandSchema(native),[]);assert.equal(native.length,base.length);
   for(const command of native){
-    if(command.name==='vc-roll')command.options=command.options.filter(s=>!['resolve','reconcile','defense-reconcile'].includes(s.name));
+    if(command.name==='vc-roll')command.options=command.options.filter(s=>!['resolve','reconcile','defense-reconcile','withdraw'].includes(s.name));
     if(command.name==='vc-session')for(const sub of command.options)if(['absent','leave'].includes(sub.name))sub.options=sub.options.filter(o=>o.name!=='character');
     if(command.name==='vc-gm')command.options=command.options.filter(s=>!gm.has(s.name));
     if(command.name==='vc-player')command.options=command.options.filter(s=>!player.has(s.name));

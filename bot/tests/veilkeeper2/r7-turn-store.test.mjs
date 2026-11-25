@@ -34,3 +34,21 @@ test('publication requires a current native validation plan and complete durable
     s.beginPublication('c','b',{expectedFingerprint:b.fp,authorization:b.authorization,check:ok});assert.equal(s.markPublicationUncertain('c','b','timeout'),'publication_uncertain');assert.throws(()=>s.beginPublication('c','b',{expectedFingerprint:b.fp,authorization:b.authorization,check:ok}),/current saved draft/);
   }finally{s.close();}
 });
+test('known independent scene claims do not invalidate recovery, same scene and legacy unknown claims still do',()=>{
+ const s=openTurnStore();try{
+  const a=s.claim({...source,sceneId:'a'});
+  assert.equal(s.isLatestTurn('c','m','a'),true);
+  s.claim({...source,sourceRef:'independent',sceneId:'b'});
+  assert.equal(s.isLatestTurn('c','m','a'),true);
+  assert.equal(s.isLatestTurn('c','m'),false);
+  assert.equal(s.isLatestTurn('c','m','b'),false);
+  assert.throws(()=>s.claim({...source,sceneId:'b'}),/scene conflict/);
+  assert.throws(()=>s.saveDraft(a,{...draft,audience:{scene:'b'}},{check(){}}),/mismatch/);
+  s.saveDraft(a,{...draft,audience:{scene:'a'}},{check(){}});
+  assert.equal(s.isLatestTurn('c','m','a'),true);
+  s.claim({...source,sourceRef:'later-same',sceneId:'a'});
+  assert.equal(s.isLatestTurn('c','m','a'),false);
+  s.claim({...source,sourceRef:'old-unknown'});
+  assert.equal(s.isLatestTurn('c','later-same','a'),false);
+ }finally{s.close();}
+});

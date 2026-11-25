@@ -145,7 +145,7 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
     actionStore.recordGmRollPass(gm,{campaignId:c,requestRef:q},{...authorities,check:current});
    }
    return {status:'completed',completion,content:'Interruption resolved. Your original roll is available; use its Roll button when ready.'};
-  }catch(error){report(error,null,'continuation');return {status:'continuation_held',completion,content:'Interruption resolved. The original roll needs current GM adjudication before it can continue. Use /vc-roll defense-reconcile request:'+q+' to check recorded progression.'};}
+  }catch(error){report(error,null,'continuation');return {status:'continuation_held',completion,content:'Interruption resolved. The original roll needs current GM adjudication before it can continue. Use /vc-roll defense-reconcile request:'+q+' to check recorded progression, or /vc-roll withdraw request:'+q+' to abandon the unrolled action and declare anew.'};}
  }
  async function recoverChoice(c,q,ref,{signal,current}){
   const decision=readNative(ref),state=scope(c,q),transport=interactionReceipts.read(ref),b=transport?.binding;
@@ -171,6 +171,7 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
  // Resume recorded choices, never invent a new one or repeat an RNG claim.
  async function recoverProgress(binding,{signal}={}){
   const c=binding.campaignId,q=binding.requestRef;
+  if(actionStore.read(c,q)?.status==='cancelled')return {status:'cancelled',content:'Your original action is closed. No new roll or interruption will be generated.'};
   if(!fear.read(c,q)){
    const hold=rolls.readFearHold(c,q),r=rolls.readRequest(c,q);
    if(hold?.status!=='held')return {status:'no_interruption',content:'No recorded incoming interruption to recover.'};

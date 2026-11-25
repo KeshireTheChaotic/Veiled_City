@@ -243,6 +243,7 @@ for(const mode of ['before_metacurrency','before_intrinsic','transport_commit'])
  assert.equal(f.rules.fear.readPool('c').amount,mode==='before_metacurrency'?5:6);
  assert.equal(!!f.rules.readFeatureConditionConsequence('c',q),mode==='transport_commit');
  const count=root.sent.length;root.errors.length=0;f.restart();
+ if(mode==='before_metacurrency')f.turns.claim({campaignId:'c',sourceRef:'independent-scene-claim',sourceRevision:'1',sceneId:'another-scene'});
  const e=reconcileEvent(x,'owner-reconcile');root.client.emit('interactionCreate',e);await root.root.drain();
  assert.deepEqual(root.errors,[]);assert.equal(x.draws,2);assert.equal(x.gmCalls,1);assert.equal(x.calls,1);
  assert.equal(f.rules.fear.readPool('c').amount,6);assert.equal(f.rules.readPcLife('c','pc').life.stress.current,1);
@@ -264,6 +265,7 @@ test('explicit recovery reconciles exact recorded post-roll delivery and closes 
  const x=await fixture(t,{gmMove:'fiction_only',interrupt:'delivery_commit'}),{f,root,q,ref}=x;
  assert.equal(x.draws,2);assert.equal(x.gmCalls,1);assert.equal(x.calls,1);
  assert.equal(f.turns.inspectNative('c',ref).status,'publication_uncertain');assert.equal(f.rules.read('c',q).status,'awaiting_consequence');
+ f.turns.claim({campaignId:'c',sourceRef:'independent-after-send',sourceRevision:'1',sceneId:'another-scene'});
  const count=root.sent.length;f.restart();root.client.emit('interactionCreate',reconcileEvent(x,'delivery-reconcile'));await root.root.drain();
  assert.deepEqual(root.errors,[]);assert.equal(x.draws,2);assert.equal(x.gmCalls,1);assert.equal(x.calls,1);assert.equal(root.sent.length,count);
  assert.equal(f.turns.inspectNative('c',ref).status,'published');assert.equal(f.rules.read('c',q).status,'resolved');

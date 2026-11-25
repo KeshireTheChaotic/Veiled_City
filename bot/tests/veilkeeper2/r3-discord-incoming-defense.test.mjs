@@ -267,3 +267,55 @@ test('recovered owner can declare fresh feature stakes and resolve a new native 
  await root.root.drain();assert.deepEqual(root.errors,[]);assert.equal(x.draws,6);assert.equal(f.rules.read('c',next).status,'resolved');assert.equal(f.rules.read('c',q).status,'cancelled');
  assert.equal(f.rules.readPcLife('c','pc').life.deathState.status,'recovered');assert.equal(f.rules.readFeatureConditionConsequence('c',next).allActionConsequencesCommitted,true);
 });
+
+async function withdrawRoll(x,id,over={}){
+ const {root,q}=x,e={id,client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},commandName:'vc-roll',options:{getSubcommand:()=> 'withdraw',getString:()=>q},isChatInputCommand:()=>true,createdTimestamp:30000,deferReply:async body=>root.replies.push({defer:body}),editReply:async body=>root.replies.push(body),...over};
+ root.client.emit('interactionCreate',e);await root.root.drain();return e;
+}
+test('private owner can withdraw obsolete unrolled feature after card revocation and old control cannot roll',async t=>{
+ const x=await fixture(t),{f,root,q}=x;
+ f.setActive(false);
+ await withdrawRoll(x,'wrong-withdraw',{user:{id:'v',bot:false}});assert.ok(root.errors.length);assert.equal(f.rules.read('c',q).status,'awaiting_player_roll');
+ root.errors.length=0;const count=root.sent.length;const choice=await withdrawRoll(x,'withdraw-stale');
+ assert.deepEqual(root.errors,[]);assert.equal(f.rules.read('c',q).status,'cancelled');assert.equal(f.rules.readFeatureUseClaim('c',q),null);assert.equal(x.draws,0);assert.equal(root.sent.length,count);
+ assert.match(root.replies.at(-1).content,/unrolled action is withdrawn/);
+ f.setActive(true);f.restart();root.client.emit('interactionCreate',choice);await root.root.drain();assert.deepEqual(root.errors,[]);
+ assert.throws(()=>f.rules.rolls.generateOwnerRoll('c',q,{interactionId:'old',ownerUserId:'u',bindingHash:'a'.repeat(64)},{check(){},rng(){throw new Error('Unexpected entropy');}}),/cancelled/);
+ await withdrawRoll(x,'withdraw-again');assert.deepEqual(root.errors,[]);assert.equal(x.draws,0);assert.equal(root.sent.length,count);
+});
+test('withdrawal never bypasses an unresolved incoming attack and preserves completed damage and Fear',async t=>{
+ const x=await fixture(t),{f,root,q}=x;await root.root.fearDefense.begin('c',q);
+ await withdrawRoll(x,'withdraw-before-review');assert.ok(root.errors.length);assert.equal(x.row.status,'announced');assert.equal(f.rules.read('c',q).status,'awaiting_player_roll');
+ root.errors.length=0;await x.press(x.last,'review','review');await x.press(x.last,'confirm','confirm');assert.equal(x.draws,2);
+ await withdrawRoll(x,'withdraw-before-armor');assert.ok(root.errors.length);assert.equal(x.row.status,'executing');assert.equal(f.rules.readPcDefenses('c','pc').hp.current,0);
+ root.errors.length=0;await x.press(x.last,'armor','armor');assert.deepEqual(root.errors,[]);assert.equal(x.row.status,'completed');
+ const resources=f.rules.readPcLife('c','pc'),fear=f.rules.fear.readPool('c'),completion=x.row.completion,count=root.sent.length;
+ // Changed feature eligibility must not prevent retirement.
+ f.setActive(false);await withdrawRoll(x,'withdraw-after-armor');assert.deepEqual(root.errors,[]);
+ assert.equal(f.rules.read('c',q).status,'cancelled');assert.equal(f.rules.rolls.readFearHold('c',q).status,'terminated');assert.deepEqual(x.row.completion,completion);
+ assert.deepEqual(f.rules.readPcLife('c','pc'),resources);assert.deepEqual(f.rules.fear.readPool('c'),fear);assert.equal(fear.amount,4);assert.equal(x.draws,2);
+ f.restart();await withdrawRoll(x,'withdraw-after-restart');assert.deepEqual(root.errors,[]);assert.equal(root.sent.length,count);
+});
+test('owner withdrawal respects current live audience and rolls back on closure receipt failure',async t=>{
+ const x=await fixture(t),{f,root,q}=x;
+ root.members.set('v',{...root.members.get('u'),id:'v'});root.guild.memberCount=root.members.size;
+ const perm=root.channel.permissionsFor;root.channel.permissionsFor=()=>perm('u');
+ await withdrawRoll(x,'widened-withdraw');assert.ok(root.errors.length);assert.equal(f.rules.read('c',q).status,'awaiting_player_roll');
+ root.members.delete('v');root.guild.memberCount=root.members.size;root.channel.permissionsFor=perm;root.errors.length=0;
+ await fault(x,'vk3_action_events',"json_extract(NEW.data,'$.kind')='native_owner_roll_withdrawal'",()=>withdrawRoll(x,'fault-withdraw'),'INSERT');
+ assert.ok(root.errors.length);assert.equal(f.rules.read('c',q).status,'awaiting_player_roll');assert.equal(x.draws,0);
+ root.errors.length=0;f.restart();await withdrawRoll(x,'retry-withdraw');assert.deepEqual(root.errors,[]);assert.equal(f.rules.read('c',q).status,'cancelled');assert.equal(x.draws,0);
+});
+
+test('private withdrawal refuses claimed or recorded owner entropy without discarding the result',async t=>{
+ for(const fail of [true,false]){
+  const x=await fixture(t),{f,root,q}=x;
+  let draws=0;
+  const generate=()=>f.rules.rolls.generateOwnerRoll('c',q,{interactionId:'old-owner',ownerUserId:'u',bindingHash:'a'.repeat(64)},{check(){f.rules.inspectFeatureUseBinding('c',q,f.options);},rng(){draws++;if(fail)throw new Error('Ambiguous owner entropy');return 8;}});
+  if(fail)assert.throws(generate,/Ambiguous owner entropy/);else generate();
+  const attempt=f.rules.rolls.readDiceAttempt('c',q),result=f.rules.rolls.readResultForRequest('c',q),claim=f.rules.readFeatureUseClaim('c',q);
+  assert.ok(attempt);assert.ok(claim);assert.equal(draws,fail?1:2);
+  await withdrawRoll(x,'withdraw-claimed-'+fail);assert.ok(root.errors.length);
+  assert.equal(f.rules.read('c',q).status,'awaiting_player_roll');assert.deepEqual(f.rules.rolls.readDiceAttempt('c',q),attempt);assert.deepEqual(f.rules.rolls.readResultForRequest('c',q),result);assert.deepEqual(f.rules.readFeatureUseClaim('c',q),claim);
+ }
+});

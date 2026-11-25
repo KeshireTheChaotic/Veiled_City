@@ -29,14 +29,14 @@ export function createNativeRollNarration({client,sceneStore,actionStore,sourceA
   const recoverPublished=recoverOnly&&pendingFiction&&savedTurn?.status==='published'&&savedTurn.data.authorization.kind==='narrative';
   const recoverStarted=recoverOnly&&['publishing','publication_uncertain'].includes(savedTurn?.status)&&!!turnStore.recoveryParts(c,sourceRef);
   // If no turn claim ever existed, the first inference can still start, but
-  // only while the original preparation is the latest campaign turn. A
+  // only while the original preparation is the latest turn in the originating scene. A
   // claimed/in-progress turn may have used inference and must never retry.
-  if(recoverOnly&&!savedTurn&&!turnStore.isLatestTurn(c,request.sourceRef))return {status:'stale_consequence'};
+  if(recoverOnly&&!savedTurn&&!turnStore.isLatestTurn(c,request.sourceRef,request.sceneId))return {status:'stale_consequence'};
   if(recoverOnly&&savedTurn&&savedTurn.status!=='draft_saved'&&!recoverPublished&&!recoverStarted){
    if(savedTurn.status==='published'&&savedTurn.data.authorization.kind==='narrative')await onDelivered?.(c,sourceRef);
    return {status:savedTurn.status};
   }
-  if((savedTurn?.status==='draft_saved'||recoverPublished||recoverStarted)&&!turnStore.isLatestTurn(c,sourceRef))return {status:'stale_consequence_draft'};
+  if((savedTurn?.status==='draft_saved'||recoverPublished||recoverStarted)&&!turnStore.isLatestTurn(c,sourceRef,request.sceneId))return {status:'stale_consequence_draft'};
   const result=settlement.evidence.result,status=consequence.allActionConsequencesCommitted?'resolved':'awaiting_consequence';
   const projection={status,requestRef:q,rollRef:dice.id,roll:{hope:result.hope,fear:result.fear,total:result.total,duality:result.duality,difficulty:result.difficulty,success:result.success},resources:settlement.effects,consequenceRef:consequence.id,publicationAuthority:false};
   if(receipt.receipt.hash!==hash(projection)||receipt.binding.actorId!==request.actorId||receipt.binding.principal!==request.ownerUserId||receipt.binding.channelId!==choice.channelId||choice.sourceRef!==request.sourceRef||choice.sourceRevision!==request.sourceRevision)throw new Error('Exact committed roll projection required');
@@ -57,7 +57,7 @@ export function createNativeRollNarration({client,sceneStore,actionStore,sourceA
   const sceneFingerprint=hash(sceneFrame());
   const evidenceHash=hash([request,dice,settlement,consequence,env,receipt.receipt,prior,sceneFingerprint,...(gmConsequence?[gmConsequence]:[])]);
   function current(){
-   signal?.throwIfAborted();if(recoverOnly&&!turnStore.isLatestTurn(c,sourceRef)&&!turnStore.isLatestTurn(c,request.sourceRef))throw new Error("Consequence recovery is no longer current");if(closed||!sourceAuthority.revalidate(original)||hash(actionStore.read(c,q))!==hash(actionAfter)||hash([rolls.readRequest(c,q),rolls.readResultForRequest(c,q),actionStore.readActionRollSettlement(c,q),actionStore.readFeatureConditionConsequence(c,q),decisionStore.readCommand(interactionId),interactionReceipts.read(interactionId)?.receipt,readDeliveredNarrative(turnStore,c,request.sourceRef),hash(sceneFrame()),...(gmConsequence?[actionStore.readGmRollConsequence(c,q)]:[])])!==evidenceHash||savedTurn?.status==="draft_saved"&&!turnStore.isLatestTurn(c,sourceRef))throw new Error('Native roll consequence authority changed');
+   signal?.throwIfAborted();if(recoverOnly&&!turnStore.isLatestTurn(c,sourceRef,request.sceneId)&&!turnStore.isLatestTurn(c,request.sourceRef,request.sceneId))throw new Error("Consequence recovery is no longer current");if(closed||!sourceAuthority.revalidate(original)||hash(actionStore.read(c,q))!==hash(actionAfter)||hash([rolls.readRequest(c,q),rolls.readResultForRequest(c,q),actionStore.readActionRollSettlement(c,q),actionStore.readFeatureConditionConsequence(c,q),decisionStore.readCommand(interactionId),interactionReceipts.read(interactionId)?.receipt,readDeliveredNarrative(turnStore,c,request.sourceRef),hash(sceneFrame()),...(gmConsequence?[actionStore.readGmRollConsequence(c,q)]:[])])!==evidenceHash||savedTurn?.status==="draft_saved"&&!turnStore.isLatestTurn(c,sourceRef,request.sceneId))throw new Error('Native roll consequence authority changed');
    const channel=sceneStore.ownerPrivateChannel(c,request.sceneId,request.ownerUserId);
    if(channel?.id!==route.channelId||channel.permissionsVerified!==true||channel.recipientIds.length!==1||channel.recipientIds[0]!==request.ownerUserId)throw new Error('Current private consequence audience required');
   }

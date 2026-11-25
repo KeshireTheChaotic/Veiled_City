@@ -12,11 +12,11 @@ export function openTurnStore(filename=':memory:'){
     db.exec('PRAGMA busy_timeout=5000; CREATE TABLE IF NOT EXISTS vk2_turns(campaign TEXT,source TEXT,revision TEXT,token TEXT,status TEXT,data TEXT,PRIMARY KEY(campaign,source))');
   }catch(e){db.close();throw e;}
   function read(campaign,source){const r=db.prepare('SELECT * FROM vk2_turns WHERE campaign=? AND source=?').get(campaign,source);return r?{...r,data:r.data?JSON.parse(r.data):null}:null;}
-  function claim({campaignId,sourceRef,sourceRevision}){
-    if(![campaignId,sourceRef,sourceRevision].every(id))throw new Error('Native turn source required');
+  function claim({campaignId,sourceRef,sourceRevision,sceneId=null}){
+    if(![campaignId,sourceRef,sourceRevision].every(id)||sceneId!==null&&!id(sceneId))throw new Error('Native turn source required');
     const token=randomUUID();
-    const result=db.prepare("INSERT OR IGNORE INTO vk2_turns VALUES(?,?,?,?,'in_progress',NULL)").run(campaignId,sourceRef,sourceRevision,token);
-    const row=read(campaignId,sourceRef);if(row.revision!==sourceRevision)throw new Error('Turn source revision conflict');
+    const result=db.prepare("INSERT OR IGNORE INTO vk2_turns VALUES(?,?,?,?,'in_progress',?)").run(campaignId,sourceRef,sourceRevision,token,sceneId===null?null:JSON.stringify({sceneId}));
+    const row=read(campaignId,sourceRef);if(row.revision!==sourceRevision)throw new Error('Turn source revision conflict');const savedScene=row.data?.draft?.audience?.scene??row.data?.sceneId;if(sceneId!==null&&savedScene&&savedScene!==sceneId)throw new Error('Turn scene conflict');
     return Object.freeze(result.changes?{status:'claimed',campaignId,sourceRef,sourceRevision,token}:{status:row.status==='in_progress'?'requires_reconciliation':'awaiting_revalidation',campaignId,sourceRef,sourceRevision});
   }
   function saveDraft(claim,draft,{check}){
@@ -25,7 +25,7 @@ export function openTurnStore(filename=':memory:'){
     const value=JSON.parse(JSON.stringify(draft)),fingerprint=hash(value);
     db.exec('BEGIN IMMEDIATE');try{
       check();const row=read(claim.campaignId,claim.sourceRef);
-      if(!row||row.token!==claim.token||row.revision!==claim.sourceRevision)throw new Error('Native turn claim mismatch');
+      if(!row||row.token!==claim.token||row.revision!==claim.sourceRevision||row.data?.sceneId&&row.data.sceneId!==value.audience?.scene)throw new Error('Native turn claim mismatch');
       if(row.status==='draft_saved'){
         if(row.data.fingerprint!==fingerprint)throw new Error('Immutable turn draft conflict');
       }else if(row.status==='in_progress')db.prepare("UPDATE vk2_turns SET status='draft_saved',data=? WHERE campaign=? AND source=?").run(JSON.stringify({fingerprint,draft:value}),claim.campaignId,claim.sourceRef);
@@ -114,8 +114,15 @@ export function openTurnStore(filename=':memory:'){
     if(![campaignId,sceneId,channelId].every(id)||!Number.isSafeInteger(limit)||limit<1||limit>64)throw new Error('Bounded party spotlight scope required');
     return db.prepare("SELECT source FROM vk2_turns WHERE campaign=? AND status='published' AND json_extract(data,'$.authorization.kind')='narrative' AND json_extract(data,'$.draft.audience.scene')=? AND json_extract(data,'$.draft.delivery.channelId')=? AND json_extract(data,'$.draft.delivery.mode')='party' ORDER BY rowid DESC LIMIT ?").all(campaignId,sceneId,channelId,limit).map(r=>r.source);
   }
-  function isLatestTurn(campaignId,source){
-    if(![campaignId,source].every(id))throw new Error('Native turn references required');
+  function isLatestTurn(campaignId,source,sceneId=null){
+    if(![campaignId,source].every(id)||sceneId!==null&&!id(sceneId))throw new Error('Native turn references required');
+    if(sceneId!==null){
+      const origin=read(campaignId,source),scope=origin?.data?.draft?.audience?.scene??origin?.data?.sceneId;
+      if(scope!==sceneId)return false;
+      // Unknown legacy scope remains a conservative barrier.
+      const row=db.prepare("SELECT source FROM vk2_turns WHERE campaign=? AND (COALESCE(json_extract(data,'$.draft.audience.scene'),json_extract(data,'$.sceneId'))=? OR COALESCE(json_extract(data,'$.draft.audience.scene'),json_extract(data,'$.sceneId')) IS NULL) ORDER BY rowid DESC LIMIT 1").get(campaignId,sceneId);
+      return row?.source===source;
+    }
     const row=db.prepare('SELECT source FROM vk2_turns WHERE campaign=? ORDER BY rowid DESC LIMIT 1').get(campaignId);
     return row?.source===source;
   }

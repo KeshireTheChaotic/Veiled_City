@@ -17,10 +17,10 @@ export function createNativeGmRollConsequence({client,sceneStore,actionStore,aut
   if(narration.delivery.channelId!==route.channelId||narration.delivery.mode!=='private'||source.recipients.length!==1||source.recipients[0]!==source.principal)return null;
   const ref='gm-stress-selection:'+hash([c,q]),op=knowledgeStore.proposal(c,ref),saved=knowledgeStore.proposal(c,ref+':decision');
   // Never redo an ambiguous inference or apply an old move after a newer turn.
-  if(recoverOnly&&!turnStore.isLatestTurn(c,source.id))return null;
+  if(recoverOnly&&!turnStore.isLatestTurn(c,source.id,source.scene))return null;
   if(op&&(!saved||saved.move!=='mark_stress'))return null;
   const gm=op?gmSourceAuthority.inspectReference(op.gmSourceRef,op.gmSourceRevision):gmSourceAuthority.authenticate(gmSourceAuthority.issueWorldFrame({campaignId:c,sceneId:source.scene}));
-  const current=()=>{signal?.throwIfAborted();authorities.check();if(recoverOnly&&!turnStore.isLatestTurn(c,source.id))throw new Error("GM consequence recovery is no longer current");if(!sourceAuthority.revalidate(source)||!gmSourceAuthority.revalidate(gm)||hash(interactionReceipts.read(interactionId)?.receipt)!==hash(receipt.receipt)||hash(readDeliveredNarrative(turnStore,c,source.id))!==hash(narration))throw new Error('Current native post-roll consequence required');};
+  const current=()=>{signal?.throwIfAborted();authorities.check();if(recoverOnly&&!turnStore.isLatestTurn(c,source.id,source.scene))throw new Error("GM consequence recovery is no longer current");if(!sourceAuthority.revalidate(source)||!gmSourceAuthority.revalidate(gm)||hash(interactionReceipts.read(interactionId)?.receipt)!==hash(receipt.receipt)||hash(readDeliveredNarrative(turnStore,c,source.id))!==hash(narration))throw new Error('Current native post-roll consequence required');};
   const opts={...authorities,check:current},input={campaignId:c,requestRef:q,rollRef:dice.id,expectedActionRevision:action.revision,expectedLifeRevision:actionStore.readPcLife(c,action.actorId).life.revision};
   if(recoverOnly){await intake.ingest({...route,messageId:event.messageId,userId:event.userId,actorId:event.actorId},{signal});current();}
   let candidate,fiction;

@@ -25,6 +25,7 @@ import {createDiscordOwnerRollChoices} from './discord-owner-roll-choices.js';
 import {createOwnerRollController} from './rules/owner-roll-controller.js';
 import {createDiscordIntake} from './discord-intake.js';
 import {createDiscordMessageReader} from './discord-message-reader.js';
+import {createDiscordAudienceReader} from './discord-audience-reader.js';
 
 /** Code-owned composition of the qualified condition feature family.
  * No simulated condition history, target, difficulty or dice input.
@@ -78,14 +79,29 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
     await recoveryIntake.ingest({guildId:b.campaignId,sceneId:b.sceneId,channelId:b.channelId,mode:'private',ownerUserId:b.principal,gmRoleId:readGmRoleId(b.campaignId),messageId:origin.messageId,userId:origin.userId,actorId:origin.actorId},{signal});
     signal?.throwIfAborted();check();if(!sourceAuthority.revalidate(source))throw new Error('Native recovery source changed');
    }
-   async function resumeRecorded(b,{signal}={}){
+   const withdrawalAudiences=createDiscordAudienceReader({client});
+    async function withdraw(b,{signal}={}){
+     const c=b.campaignId,q=b.requestRef,r=rollStore.readRequest(c,q);
+     const scope=()=>{
+      check();signal?.throwIfAborted();
+      const a=canonical.readConversationActor(c,b.actorId),s=sceneStore.readers.readScene(c,b.sceneId),ch=sceneStore.ownerPrivateChannel(c,b.sceneId,b.principal);
+      if(!r||r.actorId!==b.actorId||r.ownerUserId!==b.principal||r.sceneId!==b.sceneId||a?.kind!=='pc'||a.status!=='active'||a.controlRole!=='owner'||a.controllerUserId!==b.principal||a.ownerUserId!==b.principal||a.controlRevision!==r.controlRevision||a.sceneId!==b.sceneId||s?.status!=='active'||!s.participants.some(p=>p.actorId===b.actorId&&p.userId===b.principal&&['present','late','guest'].includes(p.presence))||ch?.id!==b.channelId||ch.recipientIds.length!==1||ch.recipientIds[0]!==b.principal||!ch.writerIds.includes(b.principal))throw new Error('Current private withdrawal owner required');
+      return hash([a,s,ch,rollStore.readRequest(c,q)]);
+     };
+     const signature=scope(),route={guildId:c,sceneId:b.sceneId,channelId:b.channelId,ownerUserId:b.principal,gmRoleId:readGmRoleId(c),mode:'private'};
+     const first=await withdrawalAudiences.read(route,{signal}),second=await withdrawalAudiences.read(route,{signal});
+     const current=()=>{if(scope()!==signature||first.fingerprint!==second.fingerprint)throw new Error('Withdrawal audience or control changed');};
+     current();
+     return actionStore.withdrawOwnerRoll(c,q,{actorId:b.actorId,ownerUserId:b.principal,sceneId:b.sceneId,controlRevision:r.controlRevision,interactionId:b.id},{check:current});
+    }
+    async function resumeRecorded(b,{signal}={}){
     const r=rollStore.readRequest(b.campaignId,b.requestRef);
-    if(!r||!turnStore.isLatestTurn(b.campaignId,r.sourceRef)||turnStore.inspectNative(b.campaignId,r.sourceRef)?.status!=='published')throw new Error('Unfinished native roll no longer has current delivered stakes');
+    if(!r||!turnStore.isLatestTurn(b.campaignId,r.sourceRef,r.sceneId)||turnStore.inspectNative(b.campaignId,r.sourceRef)?.status!=='published')throw new Error('Unfinished native roll no longer has current delivered stakes');
     await refreshRecovery(b,{signal});
-    if(!turnStore.isLatestTurn(b.campaignId,r.sourceRef))throw new Error('Unfinished roll recovery is no longer current');
+    if(!turnStore.isLatestTurn(b.campaignId,r.sourceRef,r.sceneId))throw new Error('Unfinished roll recovery is no longer current');
     return service().resumeRecorded(b,{signal});
    }
-   return Object.freeze({defense,narration,gmConsequences,controller:Object.freeze({publish:(...args)=>service().publish(...args),resolve:(...args)=>service().resolve(...args),recoverCommitted:(...args)=>service().recoverCommitted(...args),refreshRecovery,resumeRecorded}),close(){narration.close();defense.close();choices?.close();}});
+   return Object.freeze({defense,narration,gmConsequences,controller:Object.freeze({publish:(...args)=>service().publish(...args),resolve:(...args)=>service().resolve(...args),recoverCommitted:(...args)=>service().recoverCommitted(...args),refreshRecovery,resumeRecorded,withdraw}),close(){narration.close();defense.close();choices?.close();}});
   }
   // Only source-qualified candidates enter private GM arbitration. Keep the
   // selected operation durable before any native decision, hold or send.
