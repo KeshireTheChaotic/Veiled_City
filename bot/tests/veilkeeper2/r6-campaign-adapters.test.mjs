@@ -16,7 +16,12 @@ test('policy reader is closed: configured role only, no administrator fallback, 
 test('owner reader resolves one registered PC in the single active session',t=>{
   const scenes=store(t),read=createOwnerSessionReader({sceneStore:scenes,repository,readPolicy:createCampaignGmPolicyReader({repository})});
   assert.deepEqual(read('c','u','Mira'),{campaignId:'c',ownerUserId:'u',actorId:'pc',sessionId:'sess',sceneId:'sc',gmRoleId:'gm'});assert.equal(read('c','u','pc').actorId,'pc');
-  assert.equal(read('c','u',''),null);assert.equal(read('c','u','Oren'),null);assert.equal(read('c','other','Mira'),null);assert.equal(read('c','u','Nobody'),null);
+  assert.equal(read('c','u','').actorId,'pc','an unregistered reserve character does not make the owner ambiguous');assert.equal(read('c','u','Oren'),null);assert.equal(read('c','other','Mira'),null);assert.equal(read('c','u','Nobody'),null);
+});
+test('owner reader refuses two characters registered in the active session without a query',t=>{
+  const scenes=store(t);scenes.commitSnapshot({campaignId:'c',principal:'gm',sourceRef:'fx2',records:[{kind:'actor',expectedRevision:null,data:{id:'pc2',campaignId:'c',sceneId:'sc',kind:'pc',status:'active',ownerUserId:'u',controllerUserId:'u',controlRole:'owner'}}]},{check:()=>{}});
+  const read=createOwnerSessionReader({sceneStore:scenes,repository,readPolicy:createCampaignGmPolicyReader({repository})});
+  assert.equal(read('c','u',''),null);assert.equal(read('c','u','Oren').actorId,'pc2');
 });
 test('owner reader refuses when no session is active',t=>{
   const scenes=store(t,{session:'ended'});assert.equal(createOwnerSessionReader({sceneStore:scenes,repository,readPolicy:createCampaignGmPolicyReader({repository})})('c','u','Mira'),null);

@@ -19,7 +19,8 @@ export function createNativePrivateChannelRegistration({sceneStore,readOwnerSess
     const first=await audienceReader.read(request,{signal}),second=await audienceReader.read(request,{signal});current();
     if(first.fingerprint!==second.fingerprint)throw new Error('Discord audience changed during registration');
     const existing=sceneStore.readers.readChannel(c,channelId);
-    if(existing&&(existing.sceneId!==initial.scene.id||existing.kind!=='private'||existing.ownerUserId!==u))throw new Error('Channel is bound to another scene or owner; review needed');
+    // The owner's channel from a scene closed by an ended session moves to the current scene.
+    if(existing&&(existing.kind!=='private'||existing.ownerUserId!==u||existing.sceneId!==initial.scene.id&&sceneStore.readers.readScene(c,existing.sceneId)?.status!=='closed'))throw new Error('Channel is bound to another scene or owner; review needed');
     return sceneStore.commitSnapshot({campaignId:c,principal:u,sourceRef,records:[{kind:'channel',data:first.channelRecord,expectedRevision:existing?Number(existing.revision):null}]},{check:current});
   }
   return Object.freeze({scope,register});

@@ -34,3 +34,9 @@ test('a user without a registered character, a bot, or an unobserved event canno
   assert.equal((await f.service.handle(f.event())).status,'native_review_required');
   assert.equal(f.store.readers.readChannel('c','123456'),null);assert.match(f.errors.join('|'),/Current owned character|authority changed/);
 });
+test('the owner reuses their channel from a closed scene; another owner\'s channel or a live scene stays bound',async t=>{
+  const f=fixture(t),bind=(ref,channel,sceneId,status,owner='u')=>f.store.commitSnapshot({campaignId:'c',principal:'gm',sourceRef:ref,records:[{kind:'scene',expectedRevision:null,data:{id:sceneId,campaignId:'c',sessionId:'old-sess',status,participants:[]}},{kind:'channel',expectedRevision:null,data:{id:channel,campaignId:'c',sceneId,kind:'private',permissionsVerified:true,recipientIds:[owner],writerIds:[owner],ownerUserId:owner}}]},{check:()=>{}});
+  bind('old','111111','old-scene','closed');assert.equal((await f.service.handle(f.event({id:'m1',channelId:'111111'}))).status,'committed',f.errors.join('|'));assert.equal(f.store.readers.readChannel('c','111111').sceneId,'s');
+  bind('live','222222','live-scene','active');assert.equal((await f.service.handle(f.event({id:'m2',channelId:'222222'}))).status,'native_review_required');assert.equal(f.store.readers.readChannel('c','222222').sceneId,'live-scene');
+  bind('theirs','333333','their-scene','closed','v');assert.equal((await f.service.handle(f.event({id:'m3',channelId:'333333'}))).status,'native_review_required');assert.equal(f.store.readers.readChannel('c','333333').ownerUserId,'v');
+});

@@ -97,3 +97,12 @@ test('a /vc-roll command carrying GM operation JSON is not claimed by the GM ser
   const f=fixture(t,{withBootstrap:true}),e={...f.event,commandName:'vc-roll',options:{getSubcommand:()=> 'effect',getSubcommandGroup:()=>null,getString:()=>JSON.stringify({op:'pc-register',actor:'pc3'})}};f.client.emit('interactionCreate',e);
   assert.equal(f.service.claimsRoute(e),false);assert.equal(await f.service.handle(e),false);assert.equal(f.sceneStore.readers.readActor('c','pc3'),null);
 });
+test('a PC registered in an ended session is carried into the next session once',async t=>{
+  const f=fixture(t,{withBootstrap:true});await f.service.handle(f.event);assert.equal((await f.service.handle(roll(f,'n1',{op:'pc-register',actor:'pc3'}))).status,'committed',f.errors.join('|'));
+  assert.equal((await f.service.handle(endEvent(f,'n2'))).status,'committed',f.errors.join('|'));
+  const next={...f.event,id:'n3',deferred:false};next.deferReply=async()=>{next.deferred=true;};next.editReply=async()=>{};f.client.emit('interactionCreate',next);assert.equal((await f.service.handle(next)).status,'committed',f.errors.join('|'));
+  const sid=f.sceneStore.activeSessions('c')[0].id,before=f.sceneStore.readers.readActor('c','pc3');
+  assert.equal((await f.service.handle(roll(f,'n4',{op:'pc-register',actor:'pc3'}))).status,'committed',f.errors.join('|'));
+  const after=f.sceneStore.readers.readActor('c','pc3');assert.equal(after.sceneId,`${sid}:opening`);assert.equal(after.ownerUserId,'u3');assert.notEqual(after.controlRevision,before.controlRevision);
+  assert.equal((await f.service.handle(roll(f,'n5',{op:'pc-register',actor:'pc3'}))).status,'native_review_required','a live registration in the current scene is not replaced');assert.equal(f.sceneStore.readers.readActor('c','pc3').revision,after.revision);
+});
