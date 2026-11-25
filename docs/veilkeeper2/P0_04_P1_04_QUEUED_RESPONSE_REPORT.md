@@ -1,0 +1,7 @@
+# P0-04/P1-04 - Queued declaration response opportunities (scoped complete)
+
+Gameplay commit: 64aa205b. Existing authenticated same-audience queued statements, source registry, context dependencies and conversational spotlight history are reused. The current turn now receives actor attribution for included queued statements and advisory available response actors excluding already queued declarations. The GM is instructed not to solicit duplicate declarations or advance a dependent event past an unresolved peer declaration. Every peer still receives its own turn; no initiative, extra inference, mechanical execution, or private-audience data is introduced. Counts remain advisory; fiction and unresolved choices take precedence.
+
+Validation: 4/4 native multiplayer integration cases (r6-concurrent-intentions), including positive invitation, already queued exclusion, subsequent turn, edited source invalidation, private activity isolation and cold history. 45/45 affected regression cases in r1-discord-chain, r1-discord-turn-runner, r3-native-action-authority, r7-context-lineage, r7-draft-source-publication, r7-source-bound-repair and r6-conversation-lifecycle. 49 distinct passing tests. Actual SQLite/native integration with synthetic transport and mocked inference; no live-model semantic acceptance. git diff --check passed.
+
+Limits: advisory model context, not a deterministic multi-owner mechanical dependency gate. Actual fiction-first arbitration, shared reactions and robust response windows remain open. No change to the default provider or production.
