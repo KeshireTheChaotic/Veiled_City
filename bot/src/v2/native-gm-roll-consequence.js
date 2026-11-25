@@ -18,23 +18,25 @@ export function createNativeGmRollConsequence({client,sceneStore,actionStore,aut
   const gm=gmSourceAuthority.authenticate(gmSourceAuthority.issueWorldFrame({campaignId:c,sceneId:source.scene}));
   const current=()=>{signal?.throwIfAborted();authorities.check();if(!sourceAuthority.revalidate(source)||!gmSourceAuthority.revalidate(gm)||hash(interactionReceipts.read(interactionId)?.receipt)!==hash(receipt.receipt)||hash(readDeliveredNarrative(turnStore,c,source.id))!==hash(narration))throw new Error('Current native post-roll consequence required');};
   const opts={...authorities,check:current},input={campaignId:c,requestRef:q,rollRef:dice.id,expectedActionRevision:action.revision,expectedLifeRevision:actionStore.readPcLife(c,action.actorId).life.revision};
-  let candidate;
-  try{candidate=actionStore.previewGmStressConsequence(gm,input,opts);}catch{return null;}
+  let candidate,fiction;
+  try{fiction=actionStore.previewGmFictionConsequence(gm,input,opts);}catch{return null;}
+  try{candidate=actionStore.previewGmStressConsequence(gm,input,opts);}catch{}
+  const moves=[...(candidate?['mark_stress']:[]),'fiction_only','defer'];
   const ref='gm-stress-selection:'+hash([c,q]);
-  if(!knowledgeStore.propose({id:ref,campaignId:c,kind:'native_gm_consequence_opportunity',requestRef:q,candidateHash:hash(candidate),sourceRef:source.id,sourceRevision:source.revision,gmSourceRef:gm.id,gmSourceRevision:gm.revision,executionAuthority:false},{claim:true,check:current}).created)return null;
+  if(!knowledgeStore.propose({id:ref,campaignId:c,kind:'native_gm_consequence_opportunity',requestRef:q,candidateHash:candidate?hash(candidate):null,fictionHash:hash(fiction),sourceRef:source.id,sourceRevision:source.revision,gmSourceRef:gm.id,gmSourceRevision:gm.revision,executionAuthority:false},{claim:true,check:current}).created)return null;
   const timeout=AbortSignal.timeout(inferenceDeadlineMs??120000),combined=signal?AbortSignal.any([signal,timeout]):timeout;
   let selection='defer';
   try{
-   const response=await provider.generate({instructions:'Independently adjudicate the next GM move after the committed roll. The only qualified mechanical option here is imposing exactly one Stress on the acting PC as a consequence, not as a voluntary ability cost. Choose this only if proportionate to the established fiction and outcome. Preserve successful intrinsic effects; failure with Hope should be less severe than failure with Fear. If a different move is more appropriate or a Stress consequence would not fit, defer mechanical settlement to narration. Do not invent another action or resource effect. Return only {"move":"mark_stress"} or {"move":"defer"}.',context:{visibility:'gm_private',purpose:'post_roll_gm_move',declaration:source.text,previousNarration:narration.text,stakes:request.stakes,outcome:result.roll,options:['mark_stress','defer']},signal:combined});
+   const response=await provider.generate({instructions:'Independently adjudicate the next GM move after the committed roll. The only qualified mechanical option here is imposing exactly one Stress on the acting PC as a consequence, not as a voluntary ability cost. Choose this only if proportionate to the established fiction and outcome. Preserve successful intrinsic effects; failure with Hope should be less severe than failure with Fear. If a concrete fictional setback, complication, revelation or NPC reaction alone completes the GM move without a mechanical effect or unresolved mandatory choice, choose fiction_only. Choose defer if another mechanical move is required or the proper outcome is uncertain. Only choose a listed move. Do not invent another action or resource effect. Return only a JSON object with one key move and a listed value.',context:{visibility:'gm_private',purpose:'post_roll_gm_move',declaration:source.text,previousNarration:narration.text,stakes:request.stakes,outcome:result.roll,options:moves},signal:combined});
    combined.throwIfAborted();const value=JSON.parse(response.text);
-   if(!response.toolCalls?.length&&Object.keys(value).join(',')==='move'&&value.move==='mark_stress')selection=value.move;
+   if(!response.toolCalls?.length&&Object.keys(value).join(',')==='move'&&moves.includes(value.move))selection=value.move;
   }catch{signal?.throwIfAborted();}
   await intake.ingest({...route,messageId:event.messageId,userId:event.userId,actorId:event.actorId},{signal});current();
-  if(selection==='mark_stress'){
-   let fresh;try{fresh=actionStore.previewGmStressConsequence(gm,input,opts);}catch{}
-   if(!fresh||hash(fresh)!==hash(candidate))selection='defer';
+  if(selection!=='defer'){
+   let fresh;try{fresh=selection==='mark_stress'?actionStore.previewGmStressConsequence(gm,input,opts):actionStore.previewGmFictionConsequence(gm,input,opts);}catch{}
+   if(!fresh||hash(fresh)!==hash(selection==='mark_stress'?candidate:fiction))selection='defer';
   }
-  knowledgeStore.propose({id:ref+':decision',campaignId:c,kind:'native_gm_consequence_selection',requestRef:q,move:selection,candidateHash:hash(candidate),executionAuthority:false},{check:current});
+  knowledgeStore.propose({id:ref+':decision',campaignId:c,kind:'native_gm_consequence_selection',requestRef:q,move:selection,candidateHash:selection==='fiction_only'?hash(fiction):candidate?hash(candidate):null,executionAuthority:false},{check:current});
   return selection==='mark_stress'?actionStore.commitGmStressConsequence(gm,input,opts):null;
  }
  return Object.freeze({settle});

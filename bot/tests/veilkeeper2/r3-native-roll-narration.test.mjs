@@ -2,12 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs';
 import {createHash} from 'node:crypto';
+import {DatabaseSync} from 'node:sqlite';
+import {join} from 'node:path';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 async function fixture(t,{dice=[1,3],bad=false,fail=false,interrupt=null,gmMove="defer",stressMarked=0}={}){
  let proposal,generated=0,draws=0,calls=0,gmCalls=0,packet;
  const f=await nativeFeatureUseFixture(t,{stressMarked,generate:async p=>{
   if(p.context.purpose==='post_roll_gm_move'){
-   gmCalls++;assert.ok(!p.tools?.length);assert.deepEqual(p.context.options,['mark_stress','defer']);
+   gmCalls++;assert.ok(!p.tools?.length);assert.deepEqual(p.context.options,stressMarked<5?['mark_stress','fiction_only','defer']:['fiction_only','defer']);
    return {text:JSON.stringify({move:gmMove})};
   }
   if(p.context.purpose==='post_roll_consequence'){
@@ -36,7 +38,14 @@ async function fixture(t,{dice=[1,3],bad=false,fail=false,interrupt=null,gmMove=
  if(interrupt==='uncertain')root.channel.send=async body=>{
   const sent=await send(body);if(f.turns.inspectNative('c',ref)?.status==='publishing')throw new Error('Consequence send response lost');return sent;
  };
- const before=root.sent.length;root.client.emit('interactionCreate',choice);await root.root.drain();
+ let faultDb;
+ if(interrupt==='after_publish'){
+  faultDb=new DatabaseSync(join(root.directory,'actions.sqlite'));
+  faultDb.exec("CREATE TRIGGER fixture_interrupt_fiction BEFORE INSERT ON vk3_action_events WHEN json_extract(NEW.data,'$.kind')='native_gm_roll_fiction' BEGIN SELECT RAISE(ABORT,'Fixture interruption after publication'); END");
+ }
+ const before=root.sent.length;
+ try{root.client.emit('interactionCreate',choice);await root.root.drain();}
+ finally{if(faultDb){faultDb.exec('DROP TRIGGER fixture_interrupt_fiction');faultDb.close();}}
  root.guild.channels.fetch=fetch;root.channel.send=send;
  return {f,root,q,choice,before,ref,get calls(){return calls;},get draws(){return draws;},get packet(){return packet;},get gmCalls(){return gmCalls;}};
 }
@@ -108,7 +117,7 @@ test('autonomous GM Stress settles the partial success with Fear without negatin
 });
 test('last available Stress slot is not offered and no GM consequence is fabricated',async t=>{
  const x=await fixture(t,{gmMove:'mark_stress',stressMarked:5}),{f,root,q}=x;
- assert.deepEqual(root.errors,[]);assert.equal(x.gmCalls,0);assert.equal(x.draws,2);
+ assert.deepEqual(root.errors,[]);assert.equal(x.gmCalls,1);assert.equal(x.draws,2);
  assert.equal(f.rules.readPcLife('c','pc').life.stress.current,5);assert.equal(f.rules.readGmRollConsequence('c',q),null);
  assert.equal(f.rules.read('c',q).status,'awaiting_consequence');assert.equal(x.packet.context.mechanicalConsequencesPending,true);
 });
@@ -116,4 +125,40 @@ test('unqualified model move is deferred without state writes',async t=>{
  const x=await fixture(t,{gmMove:'mark_hp'}),{f,root,q}=x;
  assert.deepEqual(root.errors,[]);assert.equal(x.gmCalls,1);assert.equal(f.rules.readPcLife('c','pc').life.stress.current,0);
  assert.equal(f.rules.readGmRollConsequence('c',q),null);assert.equal(f.rules.read('c',q).status,'awaiting_consequence');
+});
+
+test('fiction-only GM move completes a failed roll after private delivery without marking resources',async t=>{
+ const x=await fixture(t,{gmMove:'fiction_only'}),{f,root,q,ref}=x;
+ assert.deepEqual(root.errors,[]);assert.equal(x.gmCalls,1);assert.equal(x.calls,1);assert.equal(x.draws,2);
+ const r=f.rules.readGmRollConsequence('c',q);
+ assert.equal(r.kind,'native_gm_roll_fiction');assert.deepEqual(r.before,r.after);assert.equal(r.stressMarked,0);assert.equal(r.delivery.sourceRef,ref);assert.equal(f.rules.read('c',q).status,'resolved');
+ assert.equal(x.packet.context.fictionOnlyGmMove,true);assert.equal(x.packet.context.mechanicalConsequencesPending,false);assert.equal(f.rules.fear.readPool('c').amount,6);
+ assert.equal(f.rules.readPcLife('c','pc').life.stress.current,0);assert.equal(f.rules.readNativeNpcConditionWindow('c','npc').conditions.length,0);
+ const count=root.sent.length;f.restart();root.client.emit('interactionCreate',x.choice);await root.root.drain();assert.deepEqual(root.errors,[]);assert.equal(x.draws,2);assert.equal(root.sent.length,count);assert.deepEqual(f.rules.readGmRollConsequence('c',q),r);
+});
+test('fiction-only move remains open until never-sent consequence is recovered',async t=>{
+ const x=await fixture(t,{gmMove:'fiction_only',interrupt:'never_sent',dice:[9,12],stressMarked:5}),{f,root,q,ref}=x;
+ assert.equal(f.turns.inspectNative('c',ref).status,'draft_saved');assert.equal(f.rules.readGmRollConsequence('c',q),null);assert.equal(f.rules.read('c',q).status,'awaiting_consequence');
+ assert.equal(f.rules.readNativeNpcConditionWindow('c','npc').conditions.length,1);
+ root.errors.length=0;f.restart();root.client.emit('interactionCreate',x.choice);await root.root.drain();
+ assert.deepEqual(root.errors,[]);assert.equal(f.turns.inspectNative('c',ref).status,'published');assert.equal(f.rules.read('c',q).status,'resolved');assert.equal(f.rules.readPcLife('c','pc').life.stress.current,5);assert.equal(x.draws,2);assert.equal(x.calls,1);assert.equal(x.gmCalls,1);
+});
+test('fiction-only move cannot complete on operational notice or uncertain delivery',async t=>{
+ for(const config of [{bad:true},{interrupt:'uncertain'}]){
+  const x=await fixture(t,{gmMove:'fiction_only',...config}),{f,root,q,ref}=x;
+  assert.equal(f.rules.readGmRollConsequence('c',q),null);assert.equal(f.rules.read('c',q).status,'awaiting_consequence');
+  const row=f.turns.inspectNative('c',ref);
+  assert.ok(row.status==='publication_uncertain'||row.data.authorization.kind==='system_notice');
+  const count=root.sent.length;f.restart();root.client.emit('interactionCreate',x.choice);await root.root.drain();assert.equal(root.sent.length,count);assert.equal(x.draws,2);assert.equal(f.rules.readGmRollConsequence('c',q),null);
+ }
+});
+
+test('confirmed publication recovers the uncommitted fiction completion without resending',async t=>{
+ const x=await fixture(t,{gmMove:'fiction_only',interrupt:'after_publish'}),{f,root,q,ref}=x;
+ assert.equal(f.turns.inspectNative('c',ref).status,'published');assert.equal(f.rules.readGmRollConsequence('c',q),null);assert.equal(f.rules.read('c',q).status,'awaiting_consequence');
+ assert.match(root.errors.at(-1).message,/Fixture interruption after publication/);
+ assert.equal(root.sent.length,x.before+1);assert.equal(x.calls,1);assert.equal(x.draws,2);
+ root.errors.length=0;f.restart();root.client.emit('interactionCreate',x.choice);await root.root.drain();
+ assert.deepEqual(root.errors,[]);assert.equal(f.rules.read('c',q).status,'resolved');assert.equal(f.rules.readGmRollConsequence('c',q).kind,'native_gm_roll_fiction');
+ assert.equal(root.sent.length,x.before+1);assert.equal(x.calls,1);assert.equal(x.draws,2);assert.equal(x.gmCalls,1);
 });

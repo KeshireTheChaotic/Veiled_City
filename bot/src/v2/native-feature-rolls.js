@@ -62,7 +62,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
    // Client.user is unavailable until login. Build transport lazily on use.
    defense=createDiscordIncomingDefense({client,sceneStore,actionStore,authorities:options,coordinator:fearInterruption,knowledgeStore,decisionStore,interactionReceipts,wasObserved,sceneQueue,readGmRoleId,rng,clock,onError});
    const gmConsequences=createNativeGmRollConsequence({client,sceneStore,actionStore,authorities:options,knowledgeStore,turnStore,provider,readGmRoleId,inferenceDeadlineMs,interactionReceipts});
-   const narration=createNativeRollNarration({client,sceneStore,actionStore,sourceAuthority,readers:{...canonical.readers,readActor:canonical.readConversationActor,sourceRegistry:registry},repository,turnStore,knowledgeStore,decisionStore,interactionReceipts,provider,readGmRoleId,inferenceDeadlineMs,onDelivered:onRollNarrative});
+   const narration=createNativeRollNarration({client,sceneStore,actionStore,sourceAuthority,readers:{...canonical.readers,readActor:canonical.readConversationActor,sourceRegistry:registry},repository,turnStore,knowledgeStore,decisionStore,interactionReceipts,provider,readGmRoleId,inferenceDeadlineMs,onDelivered:onRollNarrative,authorities:options});
    let controller;
    function service(){check();if(!controller){
     const notices=createDiscordRollNotices({client,sceneStore,sourceAuthority,rollStore,preparation,readGmRoleId});
