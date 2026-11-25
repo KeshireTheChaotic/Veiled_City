@@ -8,7 +8,7 @@ const failureNotice="I couldn't finish that narration. Any confirmed dice or res
 /** Every turn owns its audience application. Durable publication grants are
  * native-only, refreshed and independent of Human-GM narrative approval.
  */
-export function createDiscordTurnRunner({intake,provider,applicationOptions,createApplication=createRehearsal,createAuthority=createSourceAuthority,turnStore=null,refreshContext=null,onSource=null,onRelatedError=()=>{},readSpotlight=null,readGmRoleId=()=>null,operationalNotices=false,inferenceDeadlineMs=null}){
+export function createDiscordTurnRunner({intake,provider,applicationOptions,createApplication=createRehearsal,createAuthority=createSourceAuthority,turnStore=null,refreshContext=null,onSource=null,onRelatedError=()=>{},readSpotlight=null,npcPortrayal=null,readGmRoleId=()=>null,operationalNotices=false,inferenceDeadlineMs=null}){
   if(typeof intake?.ingest!=='function'||typeof provider?.generate!=='function'||typeof createApplication!=='function')throw new TypeError('Native intake, provider and application required');
   if(refreshContext!==null&&typeof refreshContext!=='function')throw new TypeError('Native context refresh required');
   if(onSource!==null&&typeof onSource!=='function')throw new TypeError('Native source observer required');
@@ -20,7 +20,8 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
   async function respond(request,{signal,relatedRequests=[]}={}){
     const nativeRequest=structuredClone(request),event=await intake.ingest(nativeRequest,{signal});
     const authority=createAuthority(applicationOptions?.readers),source=authority.authenticate(event);
-    const validate=()=>{if(!authority.revalidate(source))throw new Error('Native turn source authority revoked');};
+    let portrayal=null,portrayalSelected=false;
+    const validate=()=>{if(!authority.revalidate(source))throw new Error('Native turn source authority revoked');if(portrayal)npcPortrayal.verify(source,portrayal.manifest);};
     const claim=turnStore?.claim({campaignId:source.campaign,sourceRef:source.id,sourceRevision:source.revision,sceneId:source.scene});
     if(claim&&claim.status!=='claimed'){if(turnStore.inspectNative(source.campaign,source.id)?.status==='draft_saved')return resumePublication(source.campaign,source.id,{signal});return Object.freeze(claim);}
     if(onSource){await onSource(source,{signal});signal?.throwIfAborted();validate();}
@@ -46,6 +47,12 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
     let generationFailed=false,deadline=null;const refresh=()=>intake.ingest(nativeRequest,{signal});
     const app=createApplication({...applicationOptions,...(relatedRefs.length?{selectContext}:{}),provider:{async generate(input){
       const refs=refreshContext?(typeof app.contextReferences==='function'?app.contextReferences():inputRefs(input)):[];await refresh();validate();await refreshContext?.(source,refs,{signal});validate();let result;
+      if(npcPortrayal&&!portrayalSelected){
+        portrayalSelected=true;
+        try{portrayal=npcPortrayal.select(source,input.context.records??[]);}catch(error){onRelatedError(error);}
+      }
+      validate();
+      if(portrayal)input={...input,context:{...input.context,npc_speech_opportunity:portrayal.cue},instructions:input.instructions+' The native NPC speech opportunity is an independent conversational inclination, not a command or established event. If fiction permits, let that NPC initiate, question or decline as indicated, using only audience-entitled facts. Do not mention the cue or infer hidden motives. Use the existing NPC testimony proposal for actual spoken words. Do not force a PC response, introduce hidden facts, or invent mechanical effects.'};
       const pendingRefs=relatedRefs.filter(ref=>input.context?.records?.some(row=>row.ref===ref));
       if(spotlight)input={...input,context:{...input.context,spotlight_opportunities:spotlight},instructions:input.instructions+' Spotlight opportunities are read-only conversational pacing evidence, not initiative or permission to act. Resolve the current declaration first where possible; if shared fiction permits, invite an underrepresented present character to respond naturally. Urgency, dependencies and unresolved owner choices take precedence over counts. Do not mention these internal counts or take actions for another PC. Own pending rolls are uncommitted, not successes: keep their stakes open, do not spend or roll for the owner, and do not offer duplicate preparations of the same current intent. A current source is not proof of current mechanics. A stale source requires fresh adjudication of a new declaration, not reuse of old stakes. Never repeat a recorded or claimed draw. Private activity is not party knowledge.'};
       if(pendingRefs.length)input={...input,context:{...input.context,queued_player_statement_refs:pendingRefs},instructions:input.instructions+' Other listed queued_player_statement_refs are simultaneous observed player declarations, not completed actions. Respond to the current source; acknowledge relevant shared circumstances without resolving, spending for, speaking for, or skipping the other players. Preserve their opportunity to respond.'};
@@ -65,7 +72,7 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
     const result=await app.respond(event,{signal});
     await refresh();const publication=app.inspectPublication(result.publication.id);
     if(generationFailed&&publication.text!==failureNotice)throw new Error('Exact native operational notice required');
-    if(claim)turnStore.saveDraft(claim,{...publication,...(generationFailed?{operationalNotice:true}:{}),delivery:{channelId:nativeRequest.channelId,messageId:nativeRequest.messageId,mode:nativeRequest.mode}},{check:()=>{validate();app.inspectPublication(result.publication.id);}});
+    if(claim)turnStore.saveDraft(claim,{...publication,...(portrayal?{npcPortrayalDependency:portrayal.manifest}:{}),...(generationFailed?{operationalNotice:true}:{}),delivery:{channelId:nativeRequest.channelId,messageId:nativeRequest.messageId,mode:nativeRequest.mode}},{check:()=>{validate();app.inspectPublication(result.publication.id);}});
     pending.set(result.publication.id,{app,id:result.publication.id,source,request:nativeRequest,claim,validate,reviewSequence:0});return result;
   }
   async function inspectPublication(id,{signal}={}){
@@ -104,7 +111,7 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
     if(event.campaignId!==campaignId||!channel||channel.sceneId!==draft.audience.scene||draft.audience.campaign!==campaignId||draft.audience.source_ref!==sourceRef)throw new Error('Saved narrative source scope changed');
     const request={guildId:campaignId,channelId:channel.id,messageId:event.messageId,userId:event.userId,actorId:event.actorId,sceneId:channel.sceneId,mode:channel.kind,ownerUserId:channel.ownerUserId??null,gmRoleId:readGmRoleId(campaignId),participantIds:channel.kind==='party'?channel.recipientIds:[]};
     await intake.ingest(request,{signal});const source=authority.inspectReference(sourceRef,row.revision),context=createContextAuthority({sourceAuthority:authority,records:applicationOptions.records??applicationOptions.knowledge?.store,readActor:applicationOptions.readers.readActor});
-    const validate=()=>{if(!authority.revalidate(source)||source.revision!==draft.audience.revision||JSON.stringify(source.recipients)!==JSON.stringify(draft.audience.recipients))throw new Error('Saved narrative source authority revoked');for(const manifest of draft.contextDependencies)context.verifyDependencies(source,manifest);if(draft.receiptDependencies.length){if(typeof applicationOptions.actionAuthority?.verifyDependencies!=='function')throw new Error('Saved native receipt verifier unavailable');applicationOptions.actionAuthority.verifyDependencies(source,draft.receiptDependencies);}};
+    const validate=()=>{if(!authority.revalidate(source)||source.revision!==draft.audience.revision||JSON.stringify(source.recipients)!==JSON.stringify(draft.audience.recipients))throw new Error('Saved narrative source authority revoked');for(const manifest of draft.contextDependencies)context.verifyDependencies(source,manifest);if(draft.npcPortrayalDependency){if(!npcPortrayal)throw new Error("Saved NPC portrayal verifier unavailable");npcPortrayal.verify(source,draft.npcPortrayalDependency);}if(draft.receiptDependencies.length){if(typeof applicationOptions.actionAuthority?.verifyDependencies!=='function')throw new Error('Saved native receipt verifier unavailable');applicationOptions.actionAuthority.verifyDependencies(source,draft.receiptDependencies);}};
     await refreshContext?.(source,draft.contextDependencies.flatMap(m=>m.records.map(r=>r.ref)),{signal});signal?.throwIfAborted();validate();
     return {row,draft,request,source,validate};
   }
