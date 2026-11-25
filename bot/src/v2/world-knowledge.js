@@ -21,7 +21,11 @@ export function createWorldKnowledgeAuthority({store,sourceAuthority,readScope})
   const world=store.worldRecordRefs(source.campaign).filter(ref=>ref!==skip).map(ref=>{const row=store.metadata(source.campaign,ref);if(!validate(row))throw new Error('World history ancestry requires reconciliation');return row;});
   return {native,world};
  }
- function entities(frame){return [...frame.native.entities,...frame.world.filter(r=>r.kind==='identity').map(r=>({id:r.subjectRef,type:r.attributes.type,name:r.attributes.name,parentRef:r.attributes.parent_ref,status:r.status==='active'?'active':'reserved',sceneId:r.authoredSceneId,recordRef:r.id,recordRevision:r.revision,persistence:r.persistence??'provisional',controllerUserId:null,ownerUserId:null,proxyAuthorized:false}))];}
+ function entities(frame){
+  const projections=new Map(frame.native.entities.filter(e=>e.worldIdentityRef).map(e=>[e.id,e]));
+  const identities=frame.world.filter(r=>r.kind==='identity');
+  for(const [ref,e] of projections){const row=identities.find(r=>r.subjectRef===ref);if(row&&(row.id!==e.worldIdentityRef||row.attributes.name!==e.name||row.attributes.type!=='npc'||!['npc','proxy'].includes(e.type)))throw new Error('World identity projection requires reconciliation');}
+  return [...frame.native.entities,...identities.filter(r=>!projections.has(r.subjectRef)).map(r=>({id:r.subjectRef,type:r.attributes.type,name:r.attributes.name,parentRef:r.attributes.parent_ref,status:r.status==='active'?'active':'reserved',sceneId:r.authoredSceneId,recordRef:r.id,recordRevision:r.revision,persistence:r.persistence??'provisional',controllerUserId:null,ownerUserId:null,proxyAuthorized:false}))];}
  function compile(source,input){
   current(source);
   if(!exact(input,['source_ref','kind','claim','subject_ref','record'],['evidence_refs'])||input.source_ref!==source.id||!['identity','relationship','observation','goal'].includes(input.kind)||typeof input.claim!=='string'||!input.claim.trim()||input.claim.length>8000||!id(input.subject_ref)||input.evidence_refs!==undefined&&(!Array.isArray(input.evidence_refs)||input.evidence_refs.length)||!exact(input.record,['key','attributes'],['expected_revision','status'])||!id(input.record.key)||input.record.expected_revision!==undefined&&!/^[1-9][0-9]*$/.test(input.record.expected_revision)||input.record.status!==undefined&&!['active','retracted'].includes(input.record.status))throw new Error('Closed ordinary world record required; beliefs/facts/canon need their separate evidence');
@@ -83,5 +87,28 @@ export function createWorldKnowledgeAuthority({store,sourceAuthority,readScope})
   if(hash(scope(source,null))!==signature||hash([...sourceAuthority.humanControlledActors(source)])!==hash([...humans]))throw new Error('Native world snapshot changed');current(source);
   return Object.freeze(result);
  }
- return Object.freeze({propose,inspect,page,snapshot,validate,knownOrigin:(row,actorId)=>validate(row)&&row.knownBy.includes(actorId)});
+ function registerSceneNpcs(source,sceneStore){
+  current(source);const frame=scope(source,null);
+  const rows=frame.world.filter(r=>r.kind==='identity'&&r.status==='active'&&r.persistence==='provisional'&&r.attributes.type==='npc'&&r.attributes.parent_ref===source.scene);
+  if(rows.length>32)throw new Error('Provisional scene NPC roster requires curation');
+  const receipts=[];
+  for(const row of rows){
+   const data={id:row.subjectRef,campaignId:source.campaign,sceneId:source.scene,kind:'npc',status:'active',controllerUserId:null,name:row.attributes.name,worldIdentityRef:row.id};
+   const existing=sceneStore.readers.readActor(source.campaign,row.subjectRef);
+   if(existing){
+    if(existing.worldIdentityRef!==row.id||existing.name!==data.name||existing.kind!=='npc')throw new Error('Provisional NPC identity conflicts with registered actor');
+    continue; // Never reopen or reclaim a closed/proxied actor.
+   }
+   const check=()=>{
+    current(source);if(hash(store.metadata(source.campaign,row.id))!==hash(row)||!validate(row))throw new Error('Provisional world identity changed');
+    const latest=scope(source,null);
+    if(latest.native.entities.some(e=>(e.id===data.id||normalize(e.name)===normalize(data.name))&&!(e.id===data.id&&e.worldIdentityRef===row.id&&e.name===data.name)))throw new Error('Provisional NPC conflicts with current identity reservation');
+   };
+   const reservation=frame.native.entities.find(e=>e.id===data.id||normalize(e.name)===normalize(data.name));
+   if(reservation)throw new Error('Provisional NPC conflicts with current identity reservation');
+   receipts.push(sceneStore.commitSnapshot({campaignId:source.campaign,principal:source.principal,sourceRef:'world-npc-registration:'+hash([source.campaign,row.id,row.revision]),records:[{kind:'actor',expectedRevision:null,data}]},{check}));
+  }
+  return receipts;
+ }
+ return Object.freeze({propose,inspect,page,snapshot,validate,registerSceneNpcs,knownOrigin:(row,actorId)=>validate(row)&&row.knownBy.includes(actorId)});
 }

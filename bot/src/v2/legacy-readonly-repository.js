@@ -1,4 +1,4 @@
-﻿import {DatabaseSync} from 'node:sqlite';
+import {DatabaseSync} from 'node:sqlite';
 import {createLegacyGmExportReader} from './legacy-gm-export-readers.js';
 /** Existing legacy rows for native identity and condition-ancestry validation.
  * Opens read-only, never creating/migrating tables or granting inference access.
@@ -25,6 +25,34 @@ export function openLegacyReadOnlyRepository(filename){
       if(rows.length>1)throw new Error('One exact campaign character export selection required');return parse(rows[0]);
     },
     getCharacter:id=>parse(character.get(id)),
+    // Structured identity reservations only; private bodies are not loaded.
+    readWorldIdentityReservations(guildId){
+      required(guildId);
+      const queries=[
+        ['pc','SELECT id AS key,name FROM characters WHERE guild_id=?'],
+        ['npc','SELECT npc_key AS key,display_name AS name FROM npc_profiles WHERE guild_id=?'],
+        ['reference','SELECT entity_key AS key,display_name AS name FROM reference_entries WHERE guild_id=?'],
+        ['proxy','SELECT DISTINCT npc_key AS key,npc_name AS name FROM npc_proxies WHERE guild_id=?'],
+        ['simulation','SELECT entity_key AS key,entity_key AS name FROM simulation_entities WHERE guild_id=?'],
+        ['district','SELECT location_key AS key,location_key AS name FROM district_locations WHERE guild_id=?'],
+        ['combatant','SELECT id AS key,base_name AS name FROM encounter_combatants WHERE guild_id=?'],
+        ['canon','SELECT DISTINCT canon_key AS key,canon_key AS name FROM canon_events WHERE guild_id=?'],
+        ['canon-proposal','SELECT DISTINCT canon_key AS key,canon_key AS name FROM canon_proposals WHERE guild_id=?'],
+        ['seed','SELECT DISTINCT entry_key AS key,entry_key AS name FROM seed_catalog WHERE guild_id=?'],
+        ['fact','SELECT DISTINCT fact_key AS key,fact_key AS name FROM facts WHERE guild_id=?'],
+        ['city-subject',"SELECT DISTINCT subject_key AS key,subject_key AS name FROM city_records WHERE guild_id=? AND subject_key IS NOT NULL AND subject_key<>''"],
+        ['city-actor',"SELECT DISTINCT actor_key AS key,actor_key AS name FROM city_records WHERE guild_id=? AND actor_key<>''"],
+        ['city-location',"SELECT DISTINCT location_key AS key,location_key AS name FROM city_records WHERE guild_id=? AND location_key<>''"],
+        ['relationship-from',"SELECT DISTINCT from_key AS key,CASE WHEN from_label='' THEN from_key ELSE from_label END AS name FROM relationships WHERE guild_id=?"],
+        ['relationship-to',"SELECT DISTINCT to_key AS key,CASE WHEN to_label='' THEN to_key ELSE to_label END AS name FROM relationships WHERE guild_id=?"]
+      ];
+      const rows=[];
+      for(const [kind,sql] of queries){
+        for(const row of db.prepare(sql+' ORDER BY key,name LIMIT 16385').all(guildId))rows.push({kind,...row});
+        if(rows.length>16384)throw new Error('Complete legacy identity reservations require curation');
+      }
+      return rows;
+    },
     getCampaign:guildId=>campaign.get(guildId)??null,
     getSession(guildId,sessionId){
       required(guildId,sessionId);return db.prepare('SELECT * FROM sessions WHERE guild_id=? AND id=?').get(guildId,sessionId)??null;

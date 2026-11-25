@@ -5,6 +5,7 @@ import {createGmSourceAuthority} from './gm-source-authority.js';
 import {createNativeTargetingAuthority} from './native-targeting-authority.js';
 import {validateR3Factories} from './rules/r3-family-contracts.js';
 import {createWorldAuthoring} from './world-authoring.js';
+import {createWorldIdentityScope} from './world-identity-scope.js';
 import {createHash} from 'node:crypto';
 import {createPublicationMemory} from './publication-memory.js';
 import {createCanonKnowledgeEvidence} from './canon-knowledge-evidence.js';
@@ -43,7 +44,7 @@ import {createSceneOpeningDirector} from './scene-opening-director.js';
 import {createAutonomousPublication} from './autonomous-publication.js';
 import {createDiscordAudienceReader} from './discord-audience-reader.js';
 import {createProvisionalRulings} from './provisional-rulings.js';
-import {openPrivateHookStore} from './private-hook-store.js';
+import {openPrivateHookStore,readPrivateWorldIdentityReservations} from './private-hook-store.js';
 /** Composes the dedicated native stores, adapters and exclusive interaction router.
  * `directory` must be a new directory for these stores, never a production database.
  * The caller supplies the client, the existing character/campaign repositories, an RNG and
@@ -134,7 +135,8 @@ export function createNativeRoot({client,directory,characterRepository,campaignR
     // Model knowledge proposals are retained privately; native establishment has no evidence adapter yet.
     const turns=provider?createDiscordTurnRunner({intake,provider,turnStore,operationalNotices:true,inferenceDeadlineMs,readGmRoleId:c=>readPolicy(c).gmRoleId,onSource:source=>{const statement=statementLineage.capture(source),ref=statementReference(source);knowledgeStore.append({campaignId:source.campaign,id:ref,expectedRevision:null,evidenceRef:ref,...statement});if(!conversationAuthority.revalidate(source))throw new Error('Statement source changed during capture');},refreshContext:(source,refs,options)=>originRefresh.refresh(source,refs,options),applicationOptions:{readers:conversationReaders,proseReview:createSceneProseReview({sceneStore,characterRepository,authorizeMaterial:candidate=>nativeActions.authorizeMaterial(candidate)}),records:knowledgeRecords,knowledge:{store:knowledgeStore,readEvidence:(campaign,ref)=>canonEvidence?.readEvidence(campaign,ref)??null,testimonyAuthor:npcSpeech},selectContext:selectKnowledge,actionAuthority:nativeActions}}):null;
     npcPlanning=provider?createNpcPlanningService({intake,provider,store:knowledgeStore,recallStore,sourceAuthority:conversationAuthority,contextAuthority:createNpcPrivateContext({sourceAuthority:conversationAuthority,records:knowledgeRecords,readActor:conversationReaders.readActor}),allowedGuildIds}):null;
-    world=provider&&worldScopeReader?createWorldAuthoring({sceneStore,sourceRegistry:registry,store:knowledgeStore,readScope:worldScopeReader,provider,allowedGuildIds,onError}):null;
+    const builtInWorldScope=provider&&typeof characterRepository.readWorldIdentityReservations==='function'?createWorldIdentityScope({sceneStore,repository:characterRepository,privateHookStore:privateHookStore??{worldIdentityReservations:c=>readPrivateWorldIdentityReservations(join(directory,'private-hooks.sqlite'),c)}}):null;
+    world=provider&&(worldScopeReader||builtInWorldScope)?createWorldAuthoring({sceneStore,sourceRegistry:registry,store:knowledgeStore,readScope:worldScopeReader??builtInWorldScope,provider,allowedGuildIds,onError,registerNpcs:!worldScopeReader,inferenceDeadlineMs}):null;
     director=provider?createSceneOpeningDirector({sceneStore,sourceRegistry:registry,store:knowledgeStore,provider,records:knowledgeRecords,recallStore,readHearingOpportunities:npcSpeech.readHearingOpportunities,allowedGuildIds,onError}):null;
     publisher=turns&&publicationEnabled?createAutonomousPublication({turns,sceneStore,audiences:createDiscordAudienceReader({client}),readGmRoleId:c=>readPolicy(c).gmRoleId,resolveChannel:async(c,id)=>{const guild=await client.guilds.fetch({guild:c,force:true});return guild.channels.fetch(id,{force:true});}}):null;
     observer=createDiscordMessageObserver({client,sceneStore,readOwnerSession,intake,turns,sceneQueue,allowedGuildIds,onDraft:async(result,request,{signal}={})=>{const delivery=publisher&&result.publication?await publisher.publish(result.publication.id,{signal}):null;if(delivery?.status==='published'){publicationMemory.capture(request.guildId,delivery.sourceRef);const speechRefs=npcSpeech.capture(request.guildId,delivery.sourceRef);

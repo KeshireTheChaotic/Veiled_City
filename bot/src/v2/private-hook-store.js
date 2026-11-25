@@ -1,8 +1,20 @@
-import {DatabaseSync} from 'node:sqlite';
+import {existsSync} from 'node:fs'; import {DatabaseSync} from 'node:sqlite';
 import {createHash} from 'node:crypto';
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const decode=row=>row?JSON.parse(row.data):null;
 const key=(h,i)=>String(h.key||h.title||`imported-${i}`).trim().toLowerCase().replace(/[^a-z0-9._-]+/g,'-').replace(/^-+|-+$/g,'')||`imported-${i}`;
+
+function worldIdentityReservations(db,campaign){
+  const rows=db.prepare("SELECT key AS key,key AS name FROM vk2_canon_heads WHERE campaign=? UNION SELECT json_extract(data,'$.canon_key'),json_extract(data,'$.canon_key') FROM vk2_hook_canon WHERE campaign=? UNION SELECT json_extract(r.data,'$.from_key'),COALESCE(NULLIF(json_extract(r.data,'$.from_label'),''),json_extract(r.data,'$.from_key')) FROM vk2_relationship_history r JOIN vk2_relationship_heads h USING(campaign,id,revision) WHERE r.campaign=? UNION SELECT json_extract(r.data,'$.to_key'),COALESCE(NULLIF(json_extract(r.data,'$.to_label'),''),json_extract(r.data,'$.to_key')) FROM vk2_relationship_history r JOIN vk2_relationship_heads h USING(campaign,id,revision) WHERE r.campaign=? ORDER BY key,name LIMIT 16385").all(campaign,campaign,campaign,campaign);
+  if(rows.length>16384)throw new Error('Complete private identity reservations require curation');
+  return rows.map(r=>({kind:'private-reservation',...r}));
+}
+// Import opt-out does not remove protected reservations from existing data.
+export function readPrivateWorldIdentityReservations(filename,campaign){
+  if(!existsSync(filename))return [];
+  const db=new DatabaseSync(filename,{readOnly:true});
+  try{return worldIdentityReservations(db,campaign);}finally{db.close();}
+}
 
 /** Dedicated private imports and human-reviewed canon. Native code only; no publication grant. */
 export function openPrivateHookStore(filename=':memory:'){
@@ -124,7 +136,7 @@ export function openPrivateHookStore(filename=':memory:'){
       check();db.exec('COMMIT');return receipt;
     }catch(error){db.exec('ROLLBACK');throw error;}
   }
-  return Object.freeze({commitImport,proposeCanon,listCharacterGmHooks,reviewCanon,currentCanon,readNarrative,narrativeHistory:(campaign,character)=>db.prepare('SELECT data FROM vk2_private_narratives WHERE campaign=? AND character=? ORDER BY revision').all(campaign,character).map(decode),
+  return Object.freeze({worldIdentityReservations:campaign=>worldIdentityReservations(db,campaign),commitImport,proposeCanon,listCharacterGmHooks,reviewCanon,currentCanon,readNarrative,narrativeHistory:(campaign,character)=>db.prepare('SELECT data FROM vk2_private_narratives WHERE campaign=? AND character=? ORDER BY revision').all(campaign,character).map(decode),
     readPlanningRecord(campaign,ref){
       // Only current committed rows. Proposals and historical versions are excluded.
       const hook=decode(db.prepare("SELECT r.data FROM vk2_hook_history r JOIN vk2_hook_heads h USING(campaign,character,key,revision) WHERE r.campaign=? AND json_extract(r.data,'$.id')=?").get(campaign,ref));
