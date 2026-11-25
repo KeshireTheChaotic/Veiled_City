@@ -11,3 +11,19 @@ export function createNativeFeaturePreparationAuthority({sourceAuthority,compile
  function propose(source,input){current(source);if(input?.source_ref!==source.id||input.action?.kind!==kind||!source.actors.includes(input.actor_ref))throw new Error('Exact native feature proposal source required');const p=compiler.prepare(source,input.actor_ref,input.action.parameters);return inspect(source,prefix+p.requestRef);}
  return Object.freeze({supports:name=>name===kind,describe:()=>[{kind,version:'1'}],propose,inspect,context(source){current(source);const operations=discover(source);current(source);return {status:'available',operations,effects_committed:false};}});
 }
+
+// Replacement notices inherit the original delivered proposal, never a new
+// model action. Verify the bounded immutable native replacement chain.
+export function deliveredFeaturePreparation(actionStore,turnStore,c,q){
+ const request=actionStore.rolls.readRequest(c,q),turn=request&&turnStore.inspectNative(c,request.sourceRef);
+ if(turn?.status!=='published'||turn.revision!==request.sourceRevision||turn.data.authorization?.kind!=='narrative')return false;
+ const dependencies=turn.data.draft.receiptDependencies??[];
+ let ref=q,depth=0,expectedRoot=null;
+ while(depth<=16){
+  if(dependencies.some(d=>d.receiptRef===prefix+ref))return expectedRoot===null||expectedRoot===ref;
+  const row=actionStore.readFeatureRollPredecessor?.(c,ref);
+  if(!row||row.newRequestRef!==ref||row.sourceRef!==request.sourceRef||row.sourceRevision!==request.sourceRevision||row.actorId!==request.actorId||row.ownerUserId!==request.ownerUserId||row.sceneId!==request.sceneId||row.effectsCommitted!==false||expectedRoot!==null&&row.rootRequestRef!==expectedRoot)return false;
+  expectedRoot=row.rootRequestRef;ref=row.oldRequestRef;depth++;
+ }
+ return false;
+}

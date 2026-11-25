@@ -303,6 +303,55 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
       db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,key,JSON.stringify(receipt));return receipt;
     });
   }
+  // Changed printed terms are a new preparation, not an edit of the old
+  // owner notice or authorization to roll. Retire and create atomically.
+  const replacementKey=q=>'feature-roll-replacement:'+hash(q),predecessorKey=q=>'feature-roll-predecessor:'+hash(q);
+  const actionEvent=(c,key)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,key));
+  function readFeatureRollPredecessor(c,q){
+    const row=actionEvent(c,predecessorKey(q));
+    if(!row)return null;
+    const pointer=actionEvent(c,replacementKey(row.oldRequestRef));
+    if(row.kind!=='native_feature_roll_replacement'||row.campaignId!==c||row.newRequestRef!==q||pointer?.receiptRef!==row.id||pointer.receiptHash!==hash(row)||pointer.newRequestRef!==q||row.id!==predecessorKey(q)||hash(featureUsage.api.readFeatureUseBinding(c,q))!==row.newBindingHash||hash(featureUsage.api.readFeatureUseBinding(c,row.oldRequestRef))!==row.oldBindingHash||hash(read(c,row.oldRequestRef))!==hash(row.oldActionAfter))throw new Error('Exact native replacement history required');
+    return row;
+  }
+  function readFeatureRollReplacement(c,q){
+    const pointer=actionEvent(c,replacementKey(q));
+    if(!pointer)return null;
+    const row=readFeatureRollPredecessor(c,pointer.newRequestRef);
+    if(row?.oldRequestRef!==q)throw new Error('Exact native replacement pointer required');
+    return row;
+  }
+  function replaceFeatureOwnerRollAction(renewal,request,useInput,options){
+    if(!rulesEnabled||!renewal||Object.keys(renewal).sort().join(',')!=='interactionId,oldRequestRef'||!Object.values(renewal).every(id)||typeof options?.check!=='function')throw new Error('Exact native roll replacement required');
+    const c=request.campaignId,q=renewal.oldRequestRef;
+    let receipt=null,initial=null;
+    function capture(){
+      const old=nativeRolls.readRequest(c,q),a=read(c,q),b=featureUsage.api.readFeatureUseBinding(c,q),notice=old&&nativeRolls.readDelivery(c,old.noticeRef);
+      if(!old||!a||!b||q===request.id||a.kind!=='ordinary_roll'||a.effectsCommitted!==false||!['actorId','ownerUserId','sceneId','sourceRef','sourceRevision'].every(k=>old[k]===request[k]&&a[k]===old[k]&&b[k]===old[k])||old.controlRevision!==request.controlRevision||b.controlRevision!==old.controlRevision||b.requestHash!==hash({...old,status:'awaiting_notice'})||hash(b.input.locator)!==hash(useInput.locator)||b.input.targetRef!==useInput.targetRef||notice?.status!=='delivered'||notice.termHash!==old.termProof?.hash||nativeRolls.readDiceAttempt(c,q)||nativeRolls.readResultForRequest(c,q)||featureUsage.api.readFeatureUseClaim(c,q)||actionRolls.readActionRollSettlement(c,q)||nativeRolls.readFearHold(c,q)||nativeFear.read(c,q))throw new Error('Current exact unrolled feature without interruption required');
+      if(!['difficulty','stakes','modifier','experience','advantage','disadvantage'].some(k=>old[k]!==request[k]))throw new Error('No changed printed roll terms to replace');
+      return {old,a,b,notice};
+    }
+    const current=()=>{
+      options.check();
+      const now=capture();
+      if(receipt){
+        if(hash(now.a)!==hash(receipt.oldActionAfter)||hash(read(c,request.id))!==hash(receipt.newAction)||hash(featureUsage.api.readFeatureUseBinding(c,request.id))!==receipt.newBindingHash||hash(readFeatureRollReplacement(c,q))!==hash(receipt))throw new Error('Native replacement changed during commit');
+      }else if(initial&&(hash(now)!==hash(initial)||now.a.status!=='awaiting_player_roll'))throw new Error('Native original roll changed');
+    };
+    return tx(current,()=>{
+      initial=capture();
+      if(initial.a.status!=='awaiting_player_roll'||initial.old.status!=='awaiting_player_roll'||readFeatureRollReplacement(c,q)||read(c,request.id)||nativeRolls.readRequest(c,request.id))throw new Error('Only a current delivered unrolled request may be replaced');
+      const pass=rules.inspectGmRollPass(c,q,options),previous=readFeatureRollPredecessor(c,q),depth=(previous?.depth??0)+1;
+      if(depth>16)throw new Error('Native roll replacement history requires curation');
+      const saved=prepareFeatureOwnerRollAction(request,useInput,options);
+      if(saved.binding.targetActorId!==initial.b.targetActorId||saved.binding.feature!==initial.b.feature||saved.binding.ruleHash!==initial.b.ruleHash||saved.binding.identityHash!==initial.b.identityHash)throw new Error('Replacement cannot change feature or target');
+      const oldActionAfter=transition({campaignId:c,actionId:q,expectedRevision:initial.a.revision,sourceRef:replacementKey(q)+':cancel',to:'cancelled'},{check:options.check}).after;
+      receipt={id:predecessorKey(request.id),kind:'native_feature_roll_replacement',campaignId:c,sceneId:request.sceneId,actorId:request.actorId,ownerUserId:request.ownerUserId,sourceRef:request.sourceRef,sourceRevision:request.sourceRevision,interactionId:renewal.interactionId,oldRequestRef:q,newRequestRef:request.id,rootRequestRef:previous?.rootRequestRef??q,depth,oldBindingHash:hash(initial.b),newBindingHash:hash(saved.binding),priorPass:pass,oldActionAfter,newAction:read(c,request.id),effectsCommitted:false};
+      db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,receipt.id,JSON.stringify(receipt));
+      db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,replacementKey(q),JSON.stringify({receiptRef:receipt.id,receiptHash:hash(receipt),newRequestRef:request.id}));
+      return saved;
+    });
+  }
   function prepareOwnerRollAction(input,{check}){
     if(!rulesEnabled)throw new Error('Integrated native rules store required');
     return tx(check,()=>{
@@ -318,7 +367,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
     const check=()=>{options.check();if(hash([request,useInput])!==signature)throw new Error('Feature preparation changed');const source=options.sourceAuthority.inspectReference(request.sourceRef,request.sourceRevision),preview=options.preparation.previewRequest(source,request.actorId,{adjudication_ref:request.adjudicationRef});if(hash({...preview,status:'awaiting_notice'})!==hash({...request,status:'awaiting_notice'}))throw new Error('Current native feature preparation terms required');};
     return tx(check,()=>{const saved=prepareOwnerRollAction(request,{check}),binding=featureUsage.api.bindFeatureUse(useInput,options);return {request:saved,binding};});
   }
-  return Object.freeze({...rules,...(rulesEnabled?{prepareOwnerRollAction,prepareFeatureOwnerRollAction,closeDeathInterruptedAction,withdrawOwnerRoll,cancelRevokedFearAttack}:{}),...pcLife,...createPcBootstrap({db,tx}),create,transition,read,readyActionMetadata,pendingRollMetadata,pendingCostMetadata,acceptedConsentRefs,initializeHope,readHope,commitHopeCost,registerHopeTerms,recordHopeConsent,readActionTerms,readConsent,readConsentsForAction:(c,ref)=>db.prepare("SELECT data FROM vk3_cost_consents WHERE campaign=? AND json_extract(data,'$.actionRef')=? LIMIT 2").all(c,ref).map(decode),initializePcDefenses,readPcDefenses,commitIncomingDamage:(input,options)=>executeIncomingDamage(input,options),previewIncomingDamage:(input,options)=>executeIncomingDamage(input,options,true),readIncomingDamage:damageEvent,
+  return Object.freeze({...rules,...(rulesEnabled?{prepareOwnerRollAction,prepareFeatureOwnerRollAction,replaceFeatureOwnerRollAction,readFeatureRollReplacement,readFeatureRollPredecessor,closeDeathInterruptedAction,withdrawOwnerRoll,cancelRevokedFearAttack}:{}),...pcLife,...createPcBootstrap({db,tx}),create,transition,read,readyActionMetadata,pendingRollMetadata,pendingCostMetadata,acceptedConsentRefs,initializeHope,readHope,commitHopeCost,registerHopeTerms,recordHopeConsent,readActionTerms,readConsent,readConsentsForAction:(c,ref)=>db.prepare("SELECT data FROM vk3_cost_consents WHERE campaign=? AND json_extract(data,'$.actionRef')=? LIMIT 2").all(c,ref).map(decode),initializePcDefenses,readPcDefenses,commitIncomingDamage:(input,options)=>executeIncomingDamage(input,options),previewIncomingDamage:(input,options)=>executeIncomingDamage(input,options,true),readIncomingDamage:damageEvent,
     recordIncomingDeathReview:(c,a,options)=>recordDeathEvidence(c,a,'review',options),recordIncomingDeathChoice:(c,a,options)=>recordDeathEvidence(c,a,'choice',options),
     readIncomingDeathReview:(c,a)=>deathEvent(c,a,'review'),readIncomingDeathChoice:(c,a)=>deathEvent(c,a,'choice'),
     readIncomingDeath:(c,a)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,`incoming-death:${a}`)),

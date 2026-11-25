@@ -19,8 +19,9 @@ import {createOrdinaryRollPreparation} from './rules/ordinary-roll-preparation.j
 import {createOwnerRollEvidence} from './rules/owner-roll-evidence.js';
 import {createRollActionLifecycle} from './rules/roll-action-lifecycle.js';
 import {createFeaturePreparation} from './rules/feature-preparation.js';
-import {createNativeFeaturePreparationAuthority} from './native-feature-preparation-authority.js';
-import {createDiscordRollNotices} from './discord-roll-notices.js';
+import {createNativeFeaturePreparationAuthority,deliveredFeaturePreparation} from './native-feature-preparation-authority.js';
+import {createDiscordRollNotices,ownerRollNoticeContent} from './discord-roll-notices.js';
+import {hasOwnerRollControl,rollInteractionRoute} from './discord-roll-control.js';
 import {createDiscordOwnerRollChoices} from './discord-owner-roll-choices.js';
 import {createOwnerRollController} from './rules/owner-roll-controller.js';
 import {createDiscordIntake} from './discord-intake.js';
@@ -94,6 +95,60 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
      current();
      return actionStore.withdrawOwnerRoll(c,q,{actorId:b.actorId,ownerUserId:b.principal,sceneId:b.sceneId,controlRevision:r.controlRevision,interactionId:b.id},{check:current});
     }
+    async function renewStale(b,{signal,event=null,recoveryOnly=false}={}){
+     const c=b.campaignId,q=b.requestRef,r=rollStore.readRequest(c,q),a=actionStore.read(c,q);
+     let saved=actionStore.readFeatureRollReplacement(c,q);
+     if(!r||!a||!saved&&(recoveryOnly||a.status!=='awaiting_player_roll'||rollStore.readDiceAttempt(c,q)||rollStore.readResultForRequest(c,q)||rollStore.readFearHold(c,q)||actionStore.fear.read(c,q)))return null;
+     if(!saved){
+      try{actionStore.inspectFeatureUseBinding(c,q,options);return null;}catch{/* Only a freshly compiled change to printed terms can retire this request. */}
+     }
+     await refreshRecovery(b,{signal});
+     const source=sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision),binding=actionStore.readFeatureUseBinding(c,q),delivery=rollStore.readDelivery(c,r.noticeRef),publication=rollStore.readNoticePublication(c,q);
+     if(!binding||binding.requestHash!==hash({...r,status:'awaiting_notice'})||!deliveredFeaturePreparation(actionStore,turnStore,c,q)||delivery?.status!=='delivered'||delivery.channelId!==b.channelId||delivery.termHash!==r.termProof?.hash||publication?.status!=='delivered'||publication.response?.messageId!==delivery.messageId||publication.id!==delivery.publicationRef||publication.payloadHash!==delivery.payloadHash||hash(delivery.recipientIds)!==hash([b.principal]))throw new Error('Exact original delivered preparation and stakes required for renewal');
+     const prior=readDeliveredNarrative(turnStore,c,source.id);
+     if(prior.delivery.channelId!==b.channelId||prior.delivery.mode!=='private'||hash(prior.audience.recipients)!==hash([b.principal]))throw new Error('Private original preparation required for renewal');
+     const route={guildId:c,sceneId:b.sceneId,channelId:b.channelId,ownerUserId:b.principal,gmRoleId:readGmRoleId(c),mode:'private'};
+     const audience=await withdrawalAudiences.read(route,{signal});
+     if(audience.fingerprint!==publication.audienceFingerprint)throw new Error('Original roll audience changed');
+     const guild=await client.guilds.fetch({guild:c,force:true}),channel=await guild.channels.fetch(b.channelId,{force:true});
+     if(guild.id!==c||channel?.id!==b.channelId||channel.guildId!==c)throw new Error('Exact private roll notice route required');
+     const notice=await channel.messages.fetch({message:delivery.messageId,force:true}),modern=ownerRollNoticeContent(r),text=[modern,ownerRollNoticeContent(r,{legacy:true}),ownerRollNoticeContent(r,{previous:true})].find(t=>hash(t)===publication.payloadHash);
+     const noticeRevision=notice?.editedTimestamp??notice?.createdTimestamp;
+     if(!Number.isSafeInteger(notice?.createdTimestamp)||!Number.isSafeInteger(noticeRevision)||noticeRevision<notice.createdTimestamp||!text||notice?.id!==delivery.messageId||notice.guildId!==c||notice.channelId!==b.channelId||notice.author?.id!==client.user.id||notice.author.bot!==true||notice.webhookId||notice.system||notice.content!==text||text===modern&&!hasOwnerRollControl(notice,r))throw new Error('Exact historical roll notice required');
+     if(!recoveryOnly&&(!event||!wasObserved(event)||event.id!==b.id||event.client!==client||rollInteractionRoute(event)?.ref!==q||!Number.isSafeInteger(event.createdTimestamp)||clock()-event.createdTimestamp>300000||event.createdTimestamp>clock()+5000||event.createdTimestamp<noticeRevision))throw new Error('Current observed owner choice required for changed stakes');
+     const fresh=await withdrawalAudiences.read(route,{signal});
+     const confirmed=await channel.messages.fetch({message:delivery.messageId,force:true});
+     if(confirmed?.id!==notice.id||confirmed.guildId!==c||confirmed.channelId!==b.channelId||confirmed.author?.id!==client.user.id||confirmed.author.bot!==true||confirmed.webhookId||confirmed.system||confirmed.content!==text||confirmed.createdTimestamp!==notice.createdTimestamp||(confirmed.editedTimestamp??confirmed.createdTimestamp)!==noticeRevision||text===modern&&!hasOwnerRollControl(confirmed,r))throw new Error('Historical roll notice changed during renewal');
+     await refreshRecovery(b,{signal});
+     const transport=interactionReceipts.read(b.id);
+     const current=()=>{
+      check();signal?.throwIfAborted();
+      if(!sourceAuthority.revalidate(source)||fresh.fingerprint!==audience.fingerprint||hash(readDeliveredNarrative(turnStore,c,source.id))!==hash(prior)||hash(rollStore.readRequest(c,q))!==hash(r)||hash(actionStore.readFeatureUseBinding(c,q))!==hash(binding)||hash(rollStore.readDelivery(c,r.noticeRef))!==hash(delivery)||hash(rollStore.readNoticePublication(c,q))!==hash(publication)||transport?.ack!=='deferred'||transport.processing!=='pending'||hash(transport.binding)!==hash(b)||hash(interactionReceipts.read(b.id))!==hash(transport))throw new Error('Changed stakes owner authority changed');
+     };
+     current();
+     if(!saved){
+      // Re-use the same feature/target declaration, never a player action
+      // guessed from the failed click. No second GM interruption is created.
+      compiler.prepare(source,r.actorId,{...binding.input.locator,target_ref:binding.input.targetRef},{oldRequestRef:q,interactionId:b.id},current);
+      saved=actionStore.readFeatureRollReplacement(c,q);
+     }
+     if(!saved||saved.oldRequestRef!==q||saved.ownerUserId!==b.principal||saved.actorId!==b.actorId||saved.sceneId!==b.sceneId||saved.sourceRef!==r.sourceRef||saved.sourceRevision!==r.sourceRevision)throw new Error('Exact replacement receipt required');
+     const next=saved.newRequestRef,state=actionStore.read(c,next);
+     if(['awaiting_notice','awaiting_player_roll'].includes(state?.status)&&!rollStore.readDiceAttempt(c,next)){
+      current();actionStore.inspectFeatureUseBinding(c,next,options);
+      // Existing response-ID reconciliation is reused; an unknown send
+      // cannot be repeated by pressing the old control or reconciling.
+      if(state.status==='awaiting_notice')await service().publish(c,next,{signal});
+      current();
+      try{actionStore.inspectGmRollPass(c,next,options);}catch(error){
+       if(error.message!=='Saved native GM roll arbitration required')throw error;
+       const gm=gmSourceAuthority.authenticate(gmSourceAuthority.issueWorldFrame({campaignId:c,sceneId:b.sceneId}));
+       actionStore.recordGmRollPass(gm,{campaignId:c,requestRef:next},{...options,check:current});
+      }
+      return {status:'replacement_ready',requestRef:q,newRequestRef:next,receiptRef:saved.id,content:'The terms of your original attempt changed. Updated stakes and a new Roll control are available in your private channel. No dice were rolled; choose whether to roll under the new terms.'};
+     }
+     return {status:'replacement_recorded',requestRef:q,newRequestRef:next,receiptRef:saved.id,content:'The old roll was replaced. Its original control cannot roll again. Any recorded outcome or later replacement remains authoritative.'};
+    }
     async function resumeRecorded(b,{signal}={}){
     const r=rollStore.readRequest(b.campaignId,b.requestRef);
     if(!r||!turnStore.isLatestTurn(b.campaignId,r.sourceRef,r.sceneId)||turnStore.inspectNative(b.campaignId,r.sourceRef)?.status!=='published')throw new Error('Unfinished native roll no longer has current delivered stakes');
@@ -101,7 +156,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
     if(!turnStore.isLatestTurn(b.campaignId,r.sourceRef,r.sceneId))throw new Error('Unfinished roll recovery is no longer current');
     return service().resumeRecorded(b,{signal});
    }
-   return Object.freeze({defense,narration,gmConsequences,controller:Object.freeze({publish:(...args)=>service().publish(...args),resolve:(...args)=>service().resolve(...args),recoverCommitted:(...args)=>service().recoverCommitted(...args),refreshRecovery,resumeRecorded,withdraw}),close(){narration.close();defense.close();choices?.close();}});
+   return Object.freeze({defense,narration,gmConsequences,controller:Object.freeze({publish:(...args)=>service().publish(...args),resolve:(...args)=>service().resolve(...args),recoverCommitted:(...args)=>service().recoverCommitted(...args),refreshRecovery,resumeRecorded,withdraw,renewStale}),close(){narration.close();defense.close();choices?.close();}});
   }
   // Only source-qualified candidates enter private GM arbitration. Keep the
   // selected operation durable before any native decision, hold or send.

@@ -83,6 +83,13 @@ export function createDiscordRollCommands({client,sceneStore,rollStore,controlle
     stage='receipt';interactionReceipts.complete(event.id,{id:'native-defense-reconcile:'+event.id,hash:hash(result)},{check:current});
     await reply(result.content);return {handled:true,status:'committed'};
    }
+   if(typeof controller.renewStale==='function'&&(operation==='resolve'||operation==='reconcile')){
+    const renewed=await controller.renewStale(binding,{signal,event,recoveryOnly:reconciliation});current();
+    if(renewed){
+     stage='receipt';interactionReceipts.complete(event.id,{id:renewed.receiptRef,hash:hash(renewed)},{check:current});
+     await reply(renewed.content);return {handled:true,status:'committed'};
+    }
+   }
    if(reconciliation){
     if(typeof controller.refreshRecovery!=='function'||typeof controller.recoverCommitted!=='function')throw new Error('Native roll recovery unavailable');
     await controller.refreshRecovery(binding,{signal});current();

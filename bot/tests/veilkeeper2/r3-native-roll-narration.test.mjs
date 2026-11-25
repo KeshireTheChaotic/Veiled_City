@@ -325,3 +325,76 @@ test('shared target changes invalidate only dependent pending odds before the se
  const next=f.rules.rolls.readRequest('c',prepared.requestRef);assert.notEqual(next.id,peerRequest.id);assert.equal(next.advantage,1);
  assert.equal(f.rules.read('c',next.id).status,'awaiting_notice');assert.equal(x.draws,2);
 });
+
+function changeTrait(root,value){
+ const original=root.repository.getCharacter;
+ root.repository.getCharacter=id=>{const pc=original(id);pc.data={...pc.data,traits:{...pc.data.traits,Instinct:value}};return pc;};
+}
+test('clicking an obsolete delivered feature roll atomically replaces printed odds and requires a fresh roll choice',async t=>{
+ const x=await fixture(t,{interrupt:'skip_choice',dice:[8,8]}),{f,root,q,choice}=x;
+ const old=f.rules.rolls.readRequest('c',q),life=f.rules.readPcLife('c','pc'),pool=f.rules.fear.readPool('c'),count=root.sent.length;
+ changeTrait(root,3);root.client.emit('interactionCreate',choice);await root.root.drain();
+ assert.deepEqual(root.errors,[]);assert.equal(x.draws,0);assert.equal(x.calls,0);assert.equal(x.gmCalls,0);
+ const receipt=f.rules.readFeatureRollReplacement('c',q),next=receipt.newRequestRef,r=f.rules.rolls.readRequest('c',next);
+ assert.equal(f.rules.read('c',q).status,'cancelled');assert.deepEqual(f.rules.rolls.readRequest('c',q),old);
+ assert.equal(r.modifier,3);assert.equal(r.difficulty,old.difficulty);assert.equal(r.sourceRef,old.sourceRef);
+ assert.equal(f.rules.read('c',next).status,'awaiting_player_roll');assert.equal(f.rules.inspectGmRollPass('c',next,f.options).status,'ready');
+ assert.deepEqual(f.rules.readPcLife('c','pc'),life);assert.deepEqual(f.rules.fear.readPool('c'),pool);assert.equal(root.sent.length,count+1);
+ const notice=root.sent.at(-1);notice.createdTimestamp=10000;assert.match(notice.content,/Modifier \+3/);
+ f.restart();root.client.emit('interactionCreate',reconcileEvent(x,'renewal-recovery'));await root.root.drain();
+ assert.deepEqual(root.errors,[]);assert.equal(root.sent.length,count+1);assert.equal(x.draws,0);
+ root.client.emit('interactionCreate',{...choice,id:'old-control-repeat'});await root.root.drain();assert.deepEqual(root.errors,[]);assert.equal(root.sent.length,count+1);assert.equal(x.draws,0);
+ root.client.emit('interactionCreate',{...choice,id:'fresh-choice',message:notice,customId:'vk2roll:'+next});await root.root.drain();
+ assert.deepEqual(root.errors,[]);assert.equal(x.draws,2);assert.equal(x.calls,1);assert.equal(f.rules.read('c',next).status,'resolved');
+ assert.equal(f.rules.rolls.readDiceAttempt('c',q),null);assert.equal(f.rules.readNativeNpcConditionWindow('c','npc').conditions.length,1);
+});
+test('replacement receipt failure rolls back both retirement and new action; a later choice can retry without dice',async t=>{
+ const x=await fixture(t,{interrupt:'skip_choice'}),{f,root,q,choice}=x;
+ changeTrait(root,3);const old=f.rules.read('c',q),count=root.sent.length,db=new DatabaseSync(join(root.directory,'actions.sqlite'));
+ try{
+  db.exec("CREATE TRIGGER fault_feature_replacement BEFORE INSERT ON vk3_action_events WHEN json_extract(NEW.data,'$.kind')='native_feature_roll_replacement' BEGIN SELECT RAISE(ABORT,'replacement fault'); END;");
+  root.client.emit('interactionCreate',choice);await root.root.drain();assert.ok(root.errors.length);
+  assert.deepEqual(f.rules.read('c',q),old);assert.equal(f.rules.readFeatureRollReplacement('c',q),null);
+  assert.equal(f.rules.pendingRollMetadata('c','u','s','pc').length,1);assert.equal(root.sent.length,count);assert.equal(x.draws,0);
+ }finally{db.exec('DROP TRIGGER fault_feature_replacement');db.close();}
+ f.restart();root.errors.length=0;root.client.emit('interactionCreate',{...choice,id:'renewal-retry'});await root.root.drain();
+ assert.deepEqual(root.errors,[]);assert.equal(f.rules.read('c',q).status,'cancelled');assert.equal(root.sent.length,count+1);assert.equal(x.draws,0);
+});
+
+test('replacement notice and GM pass recover after a committed replacement with no repeated send or inference',async t=>{
+ const x=await fixture(t,{interrupt:'skip_choice',dice:[8,8]}),{f,root,q,choice}=x;
+ changeTrait(root,3);const count=root.sent.length,db=new DatabaseSync(join(root.directory,'actions.sqlite'));
+ try{
+  db.exec("CREATE TRIGGER fault_replacement_pass BEFORE INSERT ON vk3_action_events WHEN json_extract(NEW.data,'$.kind')='native_gm_roll_pass' BEGIN SELECT RAISE(ABORT,'replacement pass fault'); END;");
+  root.client.emit('interactionCreate',choice);await root.root.drain();assert.ok(root.errors.length);
+  const receipt=f.rules.readFeatureRollReplacement('c',q),next=receipt.newRequestRef;
+  assert.equal(f.rules.read('c',q).status,'cancelled');assert.equal(f.rules.read('c',next).status,'awaiting_player_roll');
+  assert.equal(root.sent.length,count+1);assert.equal(x.draws,0);
+  assert.throws(()=>f.rules.inspectGmRollPass('c',next,f.options),/Saved native GM roll arbitration required/);
+ }finally{db.exec('DROP TRIGGER fault_replacement_pass');db.close();}
+ const receipt=f.rules.readFeatureRollReplacement('c',q),next=receipt.newRequestRef,notice=root.sent.at(-1);notice.createdTimestamp=10000;
+ f.restart();root.errors.length=0;root.client.emit('interactionCreate',reconcileEvent(x,'recover-renewal-pass'));await root.root.drain();
+ assert.deepEqual(root.errors,[]);assert.equal(root.sent.length,count+1);assert.equal(x.draws,0);
+ assert.equal(f.rules.inspectGmRollPass('c',next,f.options).status,'ready');
+ // The new control can itself become obsolete. The original chain stays
+ // intact, with the same feature identity and root declaration.
+ changeTrait(root,4);root.client.emit('interactionCreate',{...choice,id:'second-renewal',message:notice,customId:'vk2roll:'+next});await root.root.drain();
+ assert.deepEqual(root.errors,[]);const successor=f.rules.readFeatureRollReplacement('c',next),last=successor.newRequestRef;
+ assert.equal(successor.rootRequestRef,q);assert.equal(successor.depth,2);assert.deepEqual(f.rules.readFeatureRollReplacement('c',q),receipt);
+ assert.equal(f.rules.read('c',next).status,'cancelled');assert.equal(f.rules.rolls.readRequest('c',last).modifier,4);
+ assert.equal(root.sent.length,count+2);assert.equal(x.draws,0);
+ const finalNotice=root.sent.at(-1);finalNotice.createdTimestamp=10000;
+ root.client.emit('interactionCreate',{...choice,id:'confirmed-latest',message:finalNotice,customId:'vk2roll:'+last});await root.root.drain();
+ assert.deepEqual(root.errors,[]);assert.equal(x.draws,2);assert.equal(x.calls,1);assert.equal(f.rules.read('c',last).status,'resolved');
+});
+test('changed stakes renewal cannot use altered delivered notice or a widened private audience',async t=>{
+ const x=await fixture(t,{interrupt:'skip_choice'}),{f,root,q,choice}=x;
+ changeTrait(root,3);const count=root.sent.length,original=choice.message.content;
+ choice.message.content='Altered notice';
+ root.client.emit('interactionCreate',choice);await root.root.drain();assert.ok(root.errors.length);
+ assert.equal(f.rules.readFeatureRollReplacement('c',q),null);assert.equal(x.draws,0);assert.equal(root.sent.length,count);
+ choice.message.content=original;root.errors.length=0;
+ root.members.set('v',{...root.members.get('u'),id:'v'});root.guild.memberCount=3;
+ root.client.emit('interactionCreate',{...choice,id:'widened-renewal'});await root.root.drain();assert.ok(root.errors.length);
+ assert.equal(f.rules.read('c',q).status,'awaiting_player_roll');assert.equal(f.rules.readFeatureRollReplacement('c',q),null);assert.equal(x.draws,0);assert.equal(root.sent.length,count);
+});

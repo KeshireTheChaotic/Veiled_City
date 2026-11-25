@@ -1,5 +1,6 @@
 import {createHash} from 'node:crypto';
 import {readDeliveredNarrative} from './publication-memory.js';
+import {deliveredFeaturePreparation} from './native-feature-preparation-authority.js';
 import {createDiscordIntake} from './discord-intake.js';
 import {createDiscordMessageReader} from './discord-message-reader.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
@@ -12,7 +13,7 @@ export function createNativeGmRollConsequence({client,sceneStore,actionStore,aut
   if(!request||!intrinsic||!settlement||dice?.interactionId!==interactionId||dice.id!==result.rollRef||intrinsic.id!==result.consequenceRef||receipt?.processing!=='committed'||receipt.receipt?.hash!==hash(result)||receipt.binding.requestRef!==q||receipt.binding.principal!==request.ownerUserId||receipt.binding.actorId!==request.actorId)throw new Error('Exact committed owner result required for GM consequence');
   const prior=actionStore.readGmRollConsequence(c,q);if(prior)return prior;
   const turn=turnStore.inspectNative(c,request.sourceRef);
-  if(turn?.status!=='published'||!turn.data.draft.receiptDependencies?.some(d=>d.receiptRef==='feature-preparation:'+q))return null;
+  if(turn?.status!=='published'||!deliveredFeaturePreparation(actionStore,turnStore,c,q))return null;
   const source=sourceAuthority.inspectReference(request.sourceRef,request.sourceRevision),event=sourceAuthority.eventForReference(source.id),narration=readDeliveredNarrative(turnStore,c,source.id),route={guildId:c,sceneId:source.scene,channelId:receipt.binding.channelId,mode:'private',ownerUserId:source.principal,gmRoleId:readGmRoleId(c)};
   if(narration.delivery.channelId!==route.channelId||narration.delivery.mode!=='private'||source.recipients.length!==1||source.recipients[0]!==source.principal)return null;
   const ref='gm-stress-selection:'+hash([c,q]),op=knowledgeStore.proposal(c,ref),saved=knowledgeStore.proposal(c,ref+':decision');

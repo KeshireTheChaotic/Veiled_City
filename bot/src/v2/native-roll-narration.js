@@ -7,6 +7,7 @@ import {createDiscordIntake} from './discord-intake.js';
 import {createDiscordMessageReader} from './discord-message-reader.js';
 import {createSceneProseReview} from './scene-prose-review.js';
 import {readDeliveredNarrative} from './publication-memory.js';
+import {deliveredFeaturePreparation} from './native-feature-preparation-authority.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 
 /** A separate, read-only narrative turn rooted in the observed Roll choice.
@@ -43,7 +44,7 @@ export function createNativeRollNarration({client,sceneStore,actionStore,sourceA
   // Historical fixture/manual preparations without a delivered narrative
   // dependency are not an authorization to generate a new fictional outcome.
   const priorRow=turnStore.inspectNative(c,request.sourceRef);
-  if(priorRow?.status!=='published'||!priorRow.data.draft.receiptDependencies?.some(d=>d.receiptRef==='feature-preparation:'+q))return {status:'no_delivered_preparation'};
+  if(priorRow?.status!=='published'||!deliveredFeaturePreparation(actionStore,turnStore,c,q))return {status:'no_delivered_preparation'};
   const prior=readDeliveredNarrative(turnStore,c,request.sourceRef),original=sourceAuthority.inspectReference(request.sourceRef,request.sourceRevision);
   if(original.principal!==request.ownerUserId||original.recipients.length!==1||original.recipients[0]!==request.ownerUserId||prior.audience.recipients.length!==1||prior.audience.recipients[0]!==request.ownerUserId||prior.delivery.channelId!==choice.channelId||prior.delivery.mode!=='private')throw new Error('Exact private roll narrative ancestry required');
   const route={guildId:c,sceneId:request.sceneId,channelId:choice.channelId,ownerUserId:request.ownerUserId,gmRoleId:readGmRoleId(c),mode:'private'};
