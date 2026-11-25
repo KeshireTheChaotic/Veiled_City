@@ -38,3 +38,36 @@ test('invalid family or persistence configuration is rejected before creating st
  const actorReaders=createCanonicalActorReaders({sceneStore:f.root.sceneStore,actionStore:f.root.actionStore,characterRepository:f.repository});
  assert.throws(()=>createR3Scaffold({sourceAuthority:{revalidate:()=>true},services:{actionStore:f.root.actionStore,actorReaders},baseActions:f.root.r3.actions,factories:{rolls:()=>{calls++;}}}),/dependencies unavailable/);assert.equal(calls,0);
 });
+
+test('native root discovers only entitled target labels through the four tools and retains their receipt lineage',async t=>{
+ let discover=false,packet;
+ const f=await nativeFeatureUseFixture(t,{generate:p=>{
+   if(!discover)return {text:'A tall figure waits beside the door.'};
+   if(!p.history.length)return {toolCalls:[{id:'targets',name:'context_read',arguments:{topic:'targets'}}]};
+   packet=p.history[0].toolResults[0].result;return {text:'The figure remains beside the door.'};
+ }});
+ discover=true;
+ const request={guildId:'c',channelId:'private',sceneId:'s',messageId:'attempt',userId:'u',actorId:'pc',mode:'private',ownerUserId:'u',gmRoleId:'gm'};
+ const turn=await f.f.root.turns.respond(request);
+ assert.equal(packet.status,'available');assert.equal(packet.targets.length,1);assert.equal(packet.targets[0].label,'A tall figure waits beside the door.');
+ assert.equal(JSON.stringify(packet).includes('PRIVATE_NPC_CANARY'),false);
+ assert.equal(f.f.root.r3.actions.supports('feature.prepare'),false);
+ const draft=await f.f.root.turns.inspectPublication(turn.publication.id);
+ assert.equal(draft.receiptDependencies.length,1);assert.equal(draft.receiptDependencies[0].receiptRef,packet.targets[0].target_ref);
+ f.rotateContact();
+ await assert.rejects(f.f.root.turns.inspectPublication(turn.publication.id),/target|receipt|authority/i);
+ assert.equal(f.rules.rolls.readDiceAttempt('c',packet.targets[0].target_ref),null);
+});
+
+test('target lookup revocation during inference prevents publication even when the original source is unchanged',async t=>{
+ let discover=false,f;
+ f=await nativeFeatureUseFixture(t,{generate:p=>{
+   if(!discover)return {text:'A tall figure waits beside the door.'};
+   if(!p.history.length)return {toolCalls:[{id:'targets',name:'context_read',arguments:{topic:'targets'}}]};
+   assert.equal(p.history[0].toolResults[0].result.targets.length,1);f.rotateContact();
+   return {text:'The figure waits.'};
+ }});
+ discover=true;
+ await assert.rejects(f.f.root.turns.respond({guildId:'c',channelId:'private',sceneId:'s',messageId:'attempt',userId:'u',actorId:'pc',mode:'private',ownerUserId:'u',gmRoleId:'gm'}));
+ assert.equal(f.f.sent.length,1);
+});

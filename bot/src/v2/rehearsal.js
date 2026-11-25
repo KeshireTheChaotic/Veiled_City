@@ -26,7 +26,22 @@ export function createRehearsal({readers,records,provider,selectContext=()=>[],r
     }
     return result;
   }
-  const nativeActions=actionAuthority?{...(typeof actionAuthority.context==='function'?{context:source=>actionAuthority.context(source)}:{}),supports:kind=>actionAuthority.supports(kind),describe:()=>actionAuthority.describe(),propose:(source,input)=>rememberReceipt(source,actionAuthority.propose(source,input)),inspect:(source,ref)=>rememberReceipt(source,actionAuthority.inspect(source,ref))}:null;
+  function scopedTargets(source){
+    const packet=actionAuthority.targets(source);
+    if(packet?.status!=='available'||packet.effects_committed!==false||!Array.isArray(packet.targets))throw new Error('Native target discovery required');
+    const seen=receiptReads.get(JSON.stringify([source.id,source.revision]))??new Map();
+    const unique=new Set([...seen.keys(),...packet.targets.map(t=>t.target_ref)]);
+    if(unique.size>16)throw new Error('Native target receipt window requires curation');
+    // Bind every disclosed label to its current native receipt before exposing it.
+    const receipts=packet.targets.map(target=>{
+      const receipt=actionAuthority.inspect(source,target.target_ref);
+      if(receipt.receipt_ref!==target.target_ref||receipt.operation!=='target_contact'||receipt.label!==target.label||receipt.effects_committed!==false)throw new Error('Current target receipt required');
+      return receipt;
+    });
+    for(const receipt of receipts)rememberReceipt(source,receipt);
+    return packet;
+  }
+  const nativeActions=actionAuthority?{...(typeof actionAuthority.context==='function'?{context:source=>actionAuthority.context(source)}:{}),...(typeof actionAuthority.targets==='function'?{targets:scopedTargets}:{}),supports:kind=>actionAuthority.supports(kind),describe:()=>actionAuthority.describe(),propose:(source,input)=>rememberReceipt(source,actionAuthority.propose(source,input)),inspect:(source,ref)=>rememberReceipt(source,actionAuthority.inspect(source,ref))}:null;
   function receiptDependencies(source){
     const result=[];
     for(const [receiptRef,receiptHash] of receiptReads.get(JSON.stringify([source.id,source.revision]))??[]){if(actionAuthority.inspect(source,receiptRef).receipt_hash!==receiptHash)throw new Error('Native receipt dependency changed');result.push({receiptRef,receiptHash});}

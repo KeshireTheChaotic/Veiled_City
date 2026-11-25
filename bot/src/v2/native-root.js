@@ -1,4 +1,6 @@
 import {createR3Scaffold} from './r3-scaffold.js';
+import {createGmSourceAuthority} from './gm-source-authority.js';
+import {createNativeTargetingAuthority} from './native-targeting-authority.js';
 import {validateR3Factories} from './rules/r3-family-contracts.js';
 import {createWorldAuthoring} from './world-authoring.js';
 import {createHash} from 'node:crypto';
@@ -98,7 +100,11 @@ export function createNativeRoot({client,directory,characterRepository,campaignR
     const receiptRecall=recallStore?createReceiptRecall({sourceAuthority:conversationAuthority,statementLineage,knowledgeStore,recallStore,inspectReceipt:(source,ref)=>nativeActions.inspect(source,ref)}):null;
     const rulings=knowledgeStore?createProvisionalRulings({store:knowledgeStore,sourceAuthority:conversationAuthority,readScene:sceneStore.readers.readScene,readSession:sceneStore.readers.readSession}):null;
     const baseNativeActions=createNativeActionAuthority({sourceAuthority:conversationAuthority,readActor:canonical.readActor,actionStore,rulings,requestConsent:(source,ref)=>router.costs.request(source,ref),onCommittedReceipt:receiptRecall?(source,receipt)=>receiptRecall.record(source,receipt):null,onRecallError:error=>onError?.(error,{stage:'native_receipt_recall'})});
-    const r3=createR3Scaffold({sourceAuthority:conversationAuthority,services:{actionStore,actorReaders:canonical,sceneReaders:sceneStore.readers,knowledgeStore},baseActions:baseNativeActions,factories:r3FamilyFactories});
+    const targetingAuthority=nativeRulesStoreEnabled&&turnStore?createNativeTargetingAuthority({
+      gmSourceAuthority:createGmSourceAuthority({...sceneStore.readers,sourceRegistry:registry}),
+      sourceAuthority:conversationAuthority,actionStore,narrativeSourceAuthority:conversationAuthority,narrativeStore:turnStore,...canonical.readers
+    }):null;
+    const r3=createR3Scaffold({sourceAuthority:conversationAuthority,services:{actionStore,actorReaders:canonical,sceneReaders:sceneStore.readers,knowledgeStore},baseActions:baseNativeActions,factories:r3FamilyFactories,targetingAuthority});
     const nativeActions=r3.actions;
     const readOwnerSession=createOwnerSessionReader({sceneStore,repository:characterRepository,readPolicy});
     const messageReader=createDiscordMessageReader({client}),intake=createDiscordIntake({messageReader,sceneStore});

@@ -6,7 +6,7 @@ const port=(services,path)=>path.split('.').reduce((value,key)=>value&&Object.ha
 /** Native composition only. Missing families are never advertised as actions.
  * Factories are application code, not model/user payloads or state patches.
  * Readiness describes wiring; it never grants execution or closes an R3 gate. */
-export function createR3Scaffold({sourceAuthority,services,baseActions,factories={}}){
+export function createR3Scaffold({sourceAuthority,services,baseActions,factories={},targetingAuthority=null}){
  validateR3Factories(factories);
  if(typeof sourceAuthority?.revalidate!=='function'||typeof services?.actionStore?.read!=='function'||typeof services?.actorReaders?.readActor!=='function'||!baseActions)throw new TypeError('Native R3 source, store, actor readers and existing action authority required');
  services=Object.freeze({...services});
@@ -21,6 +21,11 @@ export function createR3Scaffold({sourceAuthority,services,baseActions,factories
   if(!Array.isArray(rules)||!rules.length)throw new Error('Unimplemented families must remain unregistered');
   for(const rule of rules)if(!/^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$/.test(rule.kind))throw new Error('Generic mechanic operation kind required; content identities are rule data');
   registrations.push(binding);
+ }
+ // Read-only perception is not an executable family or readiness grant.
+ if(targetingAuthority!==null){
+  if(typeof targetingAuthority.targets!=='function'||typeof targetingAuthority.inspect!=='function'||typeof targetingAuthority.describe!=='function'||targetingAuthority.describe().length!==0)throw new Error('Read-only native targeting authority required');
+  registrations.push({authority:targetingAuthority,receiptPrefix:'target:'});
  }
  const actions=registrations.length?Object.freeze({...baseActions,...createNativeActionDispatcher({sourceAuthority,authorities:[{authority:baseActions},...registrations]})}):baseActions;
  function readiness(){return {stage:'scaffolding',phaseClosed:false,executionGrant:false,families:R3_FAMILIES.map(row=>({id:row.id,role:row.role,registered:registered.has(row.id),availablePorts:row.ports.filter(path=>typeof port(services,path)==='function'),missingPorts:row.ports.filter(path=>typeof port(services,path)!=='function'),remaining:[...row.remaining],qualification:'pending'}))};}
