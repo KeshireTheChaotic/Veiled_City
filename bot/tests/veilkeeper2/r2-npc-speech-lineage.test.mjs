@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {nativeCostFixture} from './helpers/native-cost-root-fixture.mjs';
-async function fixture(t,{text='Ilex says, "The parcel is harmless."',sendFailure=false,publicationEnabled=true,extra=[],author=true,directorEnabled=false}={}){
- const packets=[],f=await nativeCostFixture(t,{characterName:'Mira',publicationEnabled,sendFailure,directorEnabled,provider:{generate:async p=>{packets.push(p);const quote=/^Ilex (?:says|asks|replies|whispers|shouts),? ["“]([^"”]+)["”]$/.exec(text)?.[1];if(author&&quote&&!p.history?.length&&!p.context.repair&&p.context.portrayal?.kind!=='independent_npc')return {toolCalls:[{id:'authored-speech',name:'knowledge_propose',arguments:{source_ref:p.context.source_ref,kind:'testimony',claim:quote,subject_ref:'clerk'}}]};return {text};}}});
+async function fixture(t,{text='Ilex says, "The parcel is harmless."',sendFailure=false,publicationEnabled=true,extra=[],author=true,directorEnabled=false,failPlanning=false}={}){
+ const packets=[],f=await nativeCostFixture(t,{characterName:'Mira',publicationEnabled,sendFailure,directorEnabled,provider:{generate:async p=>{packets.push(p);if(failPlanning&&p.context.visibility==='npc_private')throw new Error('Private planner unavailable');const quote=/^Ilex (?:says|asks|replies|whispers|shouts),? ["“]([^"”]+)["”]$/.exec(text)?.[1];if(author&&quote&&!p.history?.length&&!p.context.repair&&p.context.portrayal?.kind!=='independent_npc')return {toolCalls:[{id:'authored-speech',name:'knowledge_propose',arguments:{source_ref:p.context.source_ref,kind:'testimony',claim:quote,subject_ref:'clerk'}}]};return {text};}}});
  f.root.sceneStore.commitSnapshot({campaignId:'c',principal:'gm',sourceRef:'speakers',records:[{id:'clerk',name:'Ilex'},{id:'guard',name:'Venn'},...extra].map(a=>({kind:'actor',expectedRevision:null,data:{...a,campaignId:'c',sceneId:'s',kind:'npc',status:'active',controllerUserId:null}}))},{check(){}});
  const message={id:'speech',guildId:'c',channelId:'private',author:{id:'u',bot:false},content:'Good evening.',webhookId:null,system:false},read=f.channel.messages.fetch;f.channel.messages.fetch=async o=>o.message===message.id?message:read(o);
  const dispatch=async()=>{f.client.emit('messageCreate',message);await f.root.drain();},refs=()=>f.root.knowledgeStore.npcKnownRefs('c','s','clerk');return {...f,get root(){return f.root;},packets,message,dispatch,refs};
@@ -48,3 +48,45 @@ test('historical listener memory survives original recall retraction and restart
 
 
 test('anonymous native observers retain attributed speech at the actual fictional tick without acquiring identity or truth',async t=>{const f=await fixture(t,{extra:[{id:'anonymous-observer'}]});senses(f);f.root.sceneStore.commitSnapshot({campaignId:'c',principal:'gm',sourceRef:'anonymous-perception',records:[{kind:'perception',expectedRevision:null,data:{id:'anonymous-observer',campaignId:'c',sceneId:'s',actorRevision:f.root.sceneStore.readers.readActor('c','anonymous-observer').controlRevision,auditoryZone:'counter',presence:'present',canHear:true,canSpeak:false}}]},{check(){}});f.root.recallStore.advance({campaignId:'c',id:'fictional-opportunity',expectedTick:0,tick:7},{check(){}});await f.dispatch();assert.deepEqual(f.errors,[]);const [ref]=f.root.knowledgeStore.npcKnownRefs('c','s','anonymous-observer'),row=f.root.knowledgeStore.metadata('c',ref),event=f.root.knowledgeStore.proposal('c',row.origin.eventRef);assert.equal(event.fictionalTick,7);assert.equal(event.truthAuthority,false);assert.deepEqual(row.knownBy,['anonymous-observer']);assert.equal(f.root.npcSpeech.validate(row),true);});
+
+test('verified NPC hearing autonomously schedules one scoped listener decision after delivery',async t=>{
+ const f=await fixture(t,{directorEnabled:true});senses(f);await f.dispatch();
+ assert.deepEqual(f.errors,[]);assert.equal(f.sent.length,1);assert.equal(f.packets.length,3);
+ const p=f.packets.at(-1).context;assert.equal(p.visibility,'npc_private');assert.equal(p.actor_ref,'guard');assert.equal(p.utterance,'');
+ const heard=f.root.knowledgeStore.npcKnownRefs('c','s','guard').find(r=>r.startsWith('npc-heard:'));
+ assert.ok(p.records.some(r=>r.ref===heard&&r.kind==='testimony'&&r.text==='The parcel is harmless.'));
+ assert.equal(f.root.knowledgeStore.npcPlanRefs('c','s','guard').length,1);
+ assert.equal(f.root.knowledgeStore.npcPlanRefs('c','s','clerk').length,0);
+ const source=f.packets[0].context.source_ref,refs=f.refs();
+ f.restart();await f.dispatch();const replay=await f.root.director.considerHearing('c','s',source,refs);
+ assert.equal(replay.attempts,0);assert.equal(f.packets.length,3);assert.equal(f.sent.length,1);
+ assert.equal(f.root.knowledgeStore.candidateRefs('c','s').includes(heard),false);
+});
+
+test('co-presence without native hearing does not trigger a listener plan or add an inference call',async t=>{
+ const f=await fixture(t,{directorEnabled:true});senses(f,{zone:'other-room'});await f.dispatch();
+ assert.deepEqual(f.errors,[]);assert.equal(f.packets.length,2);assert.equal(f.sent.length,1);
+ assert.deepEqual(f.root.knowledgeStore.npcPlanRefs('c','s','guard'),[]);
+ await assert.rejects(()=>f.root.director.considerHearing('c','s',f.packets[0].context.source_ref,['npc-speech:invented']),/Verified native delivered speech/);
+});
+
+test('only one eligible listener is considered per delivered narrative, including concurrent duplicate requests',async t=>{
+ const f=await fixture(t,{directorEnabled:true,extra:[{id:'z-observer',name:'Observer'}]});senses(f);
+ f.root.sceneStore.commitSnapshot({campaignId:'c',principal:'gm',sourceRef:'third-perception',records:[{kind:'perception',expectedRevision:null,data:{id:'z-observer',campaignId:'c',sceneId:'s',actorRevision:f.root.sceneStore.readers.readActor('c','z-observer').controlRevision,auditoryZone:'counter',presence:'present',canHear:true,canSpeak:false}}]},{check(){}});
+ await f.dispatch();const source=f.packets[0].context.source_ref,refs=f.refs();
+ const results=await Promise.all([f.root.director.considerHearing('c','s',source,refs),f.root.director.considerHearing('c','s',source,refs)]);
+ assert.equal(f.packets.length,3);assert.ok(results.every(r=>r.attempts===0));assert.equal(f.root.knowledgeStore.npcPlanRefs('c','s','guard').length,1);
+ assert.equal(f.root.knowledgeStore.npcPlanRefs('c','s','z-observer').length,0);
+});
+
+test('listener planning failure leaves delivered testimony intact and is not retried after restart',async t=>{
+ const f=await fixture(t,{directorEnabled:true,failPlanning:true});senses(f);await f.dispatch();
+ assert.equal(f.sent.length,1);assert.equal(f.packets.length,3);
+ const heard=f.root.knowledgeStore.npcKnownRefs('c','s','guard').find(r=>r.startsWith('npc-heard:'));
+ assert.equal(f.root.npcSpeech.validate(f.root.knowledgeStore.metadata('c',heard)),true);
+ assert.equal(f.root.knowledgeStore.npcPlanRefs('c','s','guard').length,0);
+ assert.equal(f.errors.length,1);assert.equal(f.errors[0].stage,'native_scene_director');
+ const source=f.packets[0].context.source_ref,refs=f.refs();f.restart();
+ const replay=await f.root.director.considerHearing('c','s',source,refs);assert.equal(replay.attempts,0);
+ assert.equal(f.packets.length,3);assert.equal(f.sent.length,1);
+});

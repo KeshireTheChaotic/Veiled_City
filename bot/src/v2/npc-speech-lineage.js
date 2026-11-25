@@ -48,5 +48,23 @@ export function createNpcSpeechLineage({turnStore,store,sceneStore,sourceRegistr
  function describe(row,source){if(!entitled(row,source))throw new Error('Entitled historical NPC speech required');const e=eventFor(row);return {kind:'npc_statement',speaker_ref:e.speaker.id};}
  function knownOrigin(row,actorId){const e=eventFor(row),heard=heardEvent(row);return !!e&&e.speaker.id===actorId||!!heard&&heard.hearing.listener===actorId;}
  function describeKnown(row,actorId){if(!knownOrigin(row,actorId))throw new Error('Known native utterance required');return {kind:'npc_statement',speaker_ref:(eventFor(row)??heardEvent(row).speech).speaker.id};}
- return Object.freeze({propose,capture,validate,entitled,describe,knownOrigin,describeKnown});
+ // A new decision opportunity needs a verified delivered quote and a real
+ // native hearing record. Co-presence and text in a player message do not qualify.
+ function readHearingOpportunities(campaign,sceneId,source,refs){
+  if(!Array.isArray(refs)||refs.length>256||new Set(refs).size!==refs.length||refs.some(r=>typeof r!=='string'||!r.startsWith('npc-speech:')))throw new Error('Native delivered speech references required');
+  const proof=delivered(campaign,source),current=sourceAuthority.inspectReference(source,proof.revision);
+  if(current.campaign!==campaign||current.scene!==sceneId||proof.audience.scene!==sceneId)throw new Error('Current delivered speech scene required');
+  const opportunities=[];
+  for(const ref of refs){
+   const row=store.metadata(campaign,ref),event=row&&eventFor(row);
+   if(row?.status!=='active'||!event||event.sourceRef!==source||event.sceneId!==sceneId)throw new Error('Verified native delivered speech required');
+   for(const {actor} of event.listeners){
+    const heardRef='npc-heard:'+hash([event.id,actor.id]),heard=store.metadata(campaign,heardRef),origin=heard&&heardEvent(heard);
+    if(heard?.status==='active'&&origin?.hearing.listener===actor.id&&origin.speech.id===ref)opportunities.push({actorId:actor.id,ref:heardRef});
+   }
+  }
+  if(!sourceAuthority.revalidate(current))throw new Error('Delivered speech opportunity changed');
+  return opportunities.sort((a,b)=>a.actorId.localeCompare(b.actorId)||a.ref.localeCompare(b.ref));
+ }
+ return Object.freeze({propose,capture,validate,entitled,describe,knownOrigin,describeKnown,readHearingOpportunities});
 }

@@ -1,0 +1,7 @@
+# R5 — Verified hearing-triggered independent NPC planning
+
+Completed a live native root integration slice. With the existing Director opt-in enabled, a confirmed published NPC quote and ancestry-qualified native hearing can trigger a private decision by one independent listener. A scene-keyed queue serializes Director opportunities. The durable publication-scoped claim prevents a duplicate event or cold replay from selecting another listener. The existing least-considered actor priority and private recall selection focus the verified heard testimony; no extra model call for ordinary conversation or mere co-presence. The optional private planning occurs after delivery, without delaying the publication callback for inference. Failure preserves delivered testimony and never resends or advances fictional time.
+
+Validation: 33/33 across NPC speech lineage, opening Director, native planning and private cognition (15.29 s), plus hearing-planner failure 1/1 (0.87 s); 34 total passed, no failures. Covers current source, forged refs, actual hearing, isolated context, multiple listeners, restart, no unearned perception and failure. Mocked Discord/provider and real native SQLite.
+
+Remaining: plans are private unexecuted intentions, not autonomous action or speech execution. The next component needs audience-safe NPC action/portrayal consumption, event/scene opportunity coordination, and native consequence routing. Faction autonomy and provisional world scope still open. Director is still opt-in. No production deployment or baseline change.
