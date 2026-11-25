@@ -10,6 +10,10 @@ test('same-audience queued party declarations enter scoped context but each reta
  const first=packets[0].context,ref=first.queued_player_statement_refs[0];
  assert.equal(first.utterance,'I listen at the door.');assert.equal(first.queued_player_statement_refs.length,1);
  assert.deepEqual(first.queued_player_declarations,[{statement_ref:ref,actor_ref:'pc2'}]);
+ assert.equal(first.current_speaker_actor_ref,'pc');
+ assert.equal(packets[1].context.current_speaker_actor_ref,'pc2');
+ assert.equal(packets[2].context.current_speaker_actor_ref,'pc2');
+ assert.match(packets[0].instructions,/second-person address refers to that character, not a queued peer/);
  assert.deepEqual(first.spotlight_opportunities.underrepresented_actor_refs,['pc2']);
  assert.deepEqual(first.spotlight_opportunities.available_response_actor_refs,[]);
  assert.match(packets[0].instructions,/Do not solicit a new declaration from a character whose declaration is already queued/);

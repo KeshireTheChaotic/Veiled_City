@@ -26,14 +26,17 @@ export function createProseMaterialReview({readControlledNames=()=>[],readIndepe
     const feelings=new RegExp(`\\b${subject}\\s+(?:feel(?:s)?|felt|believe(?:s|d)?|realiz(?:e[sd]?|ed))\\s+(?:that\\b|loyal|love|trust|afraid|terrified|certain|compelled|obliged|grateful)`,'i');
     // Observed failures: invented PC blocking, gestures and emotions in otherwise ordinary dialogue.
     // This is deliberately targeted screening; it is not semantic clearance of unflagged prose.
-    const movement=new RegExp(`\\b${actionSubject}(?:crouch(?:es|ed)?|lean(?:s|ed)?|kneel(?:s|ed)?|knelt|step(?:s|ped)?|walk(?:s|ed)?|nod(?:s|ded)?|smil(?:e[sd]?|ed)|smirk(?:s|ed)?|shrug(?:s|ged)?|shiver(?:s|ed)?|scan(?:s|ned)?|laugh(?:s|ed)?|touch(?:es|ed)?|pull(?:s|ed)?|push(?:es|ed)?|reach(?:es|ed)?|sit(?:s)?\\s+down|sat\\s+down|stand(?:s)?\\s+(?:back\\s+)?up|stood\\s+(?:back\\s+)?up|cross(?:es|ed)?\\s+(?:your|their|his|her)\\s+arms|look(?:s|ed)?\\s+(?:at|toward|away|around)|turn(?:s|ed)?\\s+(?:back|toward|to))\\b`,'i');
+    const movement=new RegExp(`\\b${actionSubject}(?:crouch(?:es|ed)?|lean(?:s|ed)?|kneel(?:s|ed)?|knelt|step(?:s|ped)?|walk(?:s|ed)?|nod(?:s|ded)?|smil(?:e[sd]?|ed)|smirk(?:s|ed)?|shrug(?:s|ged)?|shiver(?:s|ed)?|scan(?:s|ned)?|laugh(?:s|ed)?|touch(?:es|ed)?|pull(?:s|ed)?|push(?:es|ed)?|reach(?:es|ed)?|sit(?:s)?\\s+down|sat\\s+down|stand(?:s)?\\s+(?:(?:back\\s+)?up|there|still|in place)|stood\\s+(?:(?:back\\s+)?up|there|still|in place)|cross(?:es|ed)?\\s+(?:your|their|his|her)\\s+arms|look(?:s|ed)?\\s+(?:at|toward|away|around)|turn(?:s|ed)?\\s+(?:back|toward|to))\\b`,'i');
+    // Contracted and progressive voluntary actions are still PC actions.
+    // Keep sensory observations ("you are hearing...") outside this list.
+    const progressive=new RegExp(`\\b${subject}(?:\\s+(?:am|is|are|was|were)|['’](?:s|re))\\s+(?:(?:just|then|quietly|slowly|quickly)\\s+){0,2}(?:looking\\s+(?:at|toward|away|around)|waiting\\s+for|turning\\s+(?:back|toward|to)|nodding|shrugging|stepping|walking|standing\\s+(?:there|still|in place)|reaching|touching|agreeing|accepting|speaking|opening)\\b`,'i');
     const emotion=new RegExp(`\\b${subject}\\s+(?:are|is|was|were)\\s+(?:nervous|frustrated|afraid|terrified|relieved|grateful|loyal|in\\s+love|determined)\\b`,'i');
     const mechanics=/\b(?:(?:gain|gains|gained|lose|loses|lost|spend|spends|spent|restore|restores|restored|mark|marks|marked|clear|clears|cleared)\s+\d+\s+(?:Hope|Fear|Stress|HP|hit points?|armor|gold|coins?)|(?:take|takes|took|deal|deals|dealt)\s+\d+\s+(?:points? of\s+)?damage|(?:roll|rolls|rolled)\s+(?:a\s+)?\d+\s+(?:with\s+)?(?:Hope|Fear)|(?:dice|roll result)\s+(?:show|shows|is|was)\s+\d+)\b/i;
     return Object.freeze(text.split(/\n[\t ]*\n+/).filter(t=>t.trim()).map((body,index)=>{
       // Leave unmatched quotes visible to screening; never grant an exemption from an opening quote.
       const narration=body.replace(/"[^"\n]*"|“[^”\n]*”/g,(match,offset)=>attribution?.test(body.slice(0,offset))||trailingAttribution?.test(body.slice(offset+match.length))?' '.repeat(match.length):match);
       const candidates=[];
-      for(const [kind,pattern] of [['pc_agency',agency],['pc_agency',movement],['pc_inner_state',feelings],['pc_inner_state',emotion],['mechanical_result',mechanics]]){
+      for(const [kind,pattern] of [['pc_agency',agency],['pc_agency',movement],['pc_agency',progressive],['pc_inner_state',feelings],['pc_inner_state',emotion],['mechanical_result',mechanics]]){
         for(const match of narration.matchAll(new RegExp(pattern.source,'gi'))){
           const before=narration.slice(0,match.index);
           if(kind==='pc_agency'&&/(?:if|unless|whether|when|once|do|did|would|could|should|will|can|may|might)\s+$/i.test(before))continue;

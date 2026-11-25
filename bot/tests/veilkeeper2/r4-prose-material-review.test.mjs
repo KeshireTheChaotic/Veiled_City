@@ -69,3 +69,12 @@ test('failed or asynchronous native repair commits cannot replace a candidate',(
   assert.throws(()=>f.q.repair(f.id,held.id,'The clerk waits.',{commit:()=>Promise.reject(new Error('async storage failure'))}),/Synchronous/);assert.deepEqual(f.q.review(f.id),before);
   assert.throws(()=>f.q.repair(f.id,held.id,held.text),/current withheld/);
 });
+
+test('contracted progressive PC actions are held without blocking sensory perception or independent NPC speech',()=>{
+  for(const text of ["Mercer's looking at you now, waiting for your answer.","Rook is quietly reaching for the latch.","You're walking to the door.","Mercer’s turning toward the clerk.","You are waiting for a reply.","You stand there, hands still at your sides.","Mercer is standing still."]){
+    const r=policy().review(text,audience)[0];assert.equal(r.status,'withheld',text);assert.ok(r.issues.some(i=>i.kind==='pc_agency'),text);
+  }
+  for(const text of ["The clerk is looking at you.","You're hearing a low hum.","The clerk says, \"Mercer's looking at me.\"","If you're looking at the door, the hinges are visible."]){
+    assert.equal(policy().review(text,audience)[0].status,'screened',text);
+  }
+});
