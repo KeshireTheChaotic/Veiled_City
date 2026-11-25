@@ -35,3 +35,35 @@ test('with a turn runner the observer produces a withheld draft through it and r
   for(const id of ['m1','boom']){client.emit('messageCreate',{id,guildId:'c',channelId:'ch',author:{id:'u',bot:false},webhookId:null,system:false});await observer.drain();}
   assert.deepEqual(drafts,[['draft-m1','pc']]);assert.deepEqual(errors,['provider budget exhausted']);
 });
+
+test('same-scene public/private requests wait for publication, unrelated scenes remain independent, and failures release the queue',async t=>{
+  const client=new EventEmitter(),events=[],errors=[];
+  const channels={party:{id:'party',sceneId:'s',kind:'party',recipientIds:['u','v']},priv:{id:'priv',sceneId:'s',kind:'private',ownerUserId:'v'},other:{id:'other',sceneId:'elsewhere',kind:'party',recipientIds:['w']}};
+  const routes={u:{actorId:'pc',sceneId:'s',ownerUserId:'u'},v:{actorId:'pc2',sceneId:'s',ownerUserId:'v'},w:{actorId:'pc3',sceneId:'elsewhere',ownerUserId:'w'}};
+  let release,publicationStarted;const hold=new Promise(resolve=>release=resolve),started=new Promise(resolve=>publicationStarted=resolve);
+  const observer=createDiscordMessageObserver({client,sceneStore:{readers:{readChannel:(_,id)=>channels[id]}},readOwnerSession:(_,user)=>routes[user],
+    intake:{ingest:async()=>assert.fail('turn runner owns intake')},
+    turns:{respond:async req=>{events.push('respond:'+req.messageId);if(req.messageId==='bad')throw new Error('failed turn');return req;}},
+    onDraft:async (_,req)=>{events.push('publish:'+req.messageId);if(req.messageId==='first'){publicationStarted();await hold;}events.push('done:'+req.messageId);},onError:e=>errors.push(e.message)});
+  t.after(()=>{release();observer.close();});
+  const emit=(id,channelId,user)=>client.emit('messageCreate',{id,guildId:'c',channelId,author:{id:user,bot:false}});
+  emit('first','party','u');await started;
+  emit('bad','priv','v');emit('next','party','u');emit('independent','other','w');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(events,['respond:first','publish:first','respond:independent','publish:independent','done:independent']);
+  release();await observer.drain();
+  assert.deepEqual(events,['respond:first','publish:first','respond:independent','publish:independent','done:independent','done:first','respond:bad','respond:next','publish:next','done:next']);
+  assert.deepEqual(errors,['failed turn']);
+});
+
+test('queued turns recheck the original scope without reassigning the player',async t=>{
+  const client=new EventEmitter(),calls=[],errors=[];
+  let route={sceneId:'s',actorId:'pc',ownerUserId:'u'},release,start;
+  const hold=new Promise(resolve=>release=resolve),started=new Promise(resolve=>start=resolve);
+  const observer=createDiscordMessageObserver({client,sceneStore:{readers:{readChannel:()=>({sceneId:'s',kind:'party',recipientIds:['u']})}},readOwnerSession:()=>route,
+    intake:{ingest:async req=>{calls.push(req.actorId);if(req.messageId==='first'){start();await hold;}}},onError:e=>errors.push(e.message)});
+  t.after(()=>{release();observer.close();});
+  const emit=id=>client.emit('messageCreate',{id,guildId:'c',channelId:'ch',author:{id:'u',bot:false}});
+  emit('first');await started;emit('queued');route={...route,actorId:'replacement'};release();await observer.drain();
+  assert.deepEqual(calls,['pc']);assert.deepEqual(errors,['Queued message scope changed']);
+});
