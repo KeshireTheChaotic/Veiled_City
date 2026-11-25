@@ -3,10 +3,10 @@
 ## High-priority project direction
 
 These four specifications are the core values of the project and override any other documentation when there are conflicts.
-[Audience-First Specification](AUDIENCE_FIRST_SPEC.md). 
-[Creative-First Specification](CREATIVE_FIRST_SPEC.md).
-[Agency-Preserving Specification](AGENCY_PRESERVING_SPEC.md).
-[Weighted-Lore Specification](WEIGHTED_LORE_FRAMEWORK.md).
+[Audience-First Specification](docs/AUDIENCE_FIRST_SPEC.md).
+[Creative-First Specification](docs/CREATIVE_FIRST_SPEC.md).
+[Agency-Preserving Specification](docs/AGENCY_PRESERVING_SPEC.md).
+[Weighted-Lore Specification](docs/WEIGHTED_LORE_FRAMEWORK.md).
 
 Owner clarification2026-11-14: narrative is autonomous and has no Human-GM review/approval options. Unknown or conflicting Daggerheart mechanics receive a temporary AI-GM ruling and post-session reconciliation. See [AI-GM Autonomy](docs/AI_GM_AUTONOMY_SPEC.md); preserve native consequences, player ownership and audience privacy.
 
