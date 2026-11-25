@@ -5,7 +5,7 @@ const confirmations={death_review:'Your risk review is saved. Choose your death 
 /** Opt-in native listener. No natural-language routing, inference or fate dice.
  * A claimed interaction is never automatically processed or replied to again.
  */
-export function createDiscordDeathDispatcher({client,promptStore,decisionReader,choiceSources,ingress,receipts,onError=()=>{},onCommitted=async()=>{}}){
+export function createDiscordDeathDispatcher({client,promptStore,decisionReader,choiceSources,ingress,receipts,onError=()=>{},onCommitted=async()=>{},sceneQueue=null}){
   if(typeof client?.on!=='function'||typeof client?.off!=='function'||typeof promptStore?.readPrompt!=='function'||typeof decisionReader?.accept!=='function'||typeof choiceSources?.ingest!=='function'||typeof ingress?.record!=='function'||typeof receipts?.claim!=='function'||typeof onError!=='function'||typeof onCommitted!=='function')throw new TypeError('Native death dispatch dependencies required');
   const pending=new Set(),controller=new AbortController();let closed=false;
   const report=(error,interactionId,stage)=>{try{onError(error,{interactionId,stage});}catch{}};
@@ -18,15 +18,18 @@ export function createDiscordDeathDispatcher({client,promptStore,decisionReader,
       current();const claim=receipts.claim(binding,{check:current});if(!claim.created)return claim.row;claimed=true;
       if(event.deferred||event.replied||typeof event.deferReply!=='function'||typeof event.editReply!=='function')throw new Error('Unclaimed native private acknowledgement required');
       await event.deferReply({flags:MessageFlags.Ephemeral});receipts.acknowledge(binding.id,'deferred',{check:bookkeeping});current();
-      stage='decision';const decision=await decisionReader.accept(event,{signal:controller.signal});current();
+      const execute=async()=>{
+      current();stage='decision';const decision=await decisionReader.accept(event,{signal:controller.signal});current();
       stage='source';const source=await choiceSources.ingest(binding.id,{signal:controller.signal});current();
       stage='effects';const receipt=ingress.record(source);stage='receipt';
       const evidence=decision.purpose==='death_allocation'?receipt?.allocation?.evidence:receipt?.evidence;
       if(!Object.hasOwn(confirmations,decision.purpose)||evidence?.id!==binding.id||evidence.sourceRef!==source.id||evidence.sourceRevision!==source.revision||evidence.actorId!==binding.actorId||evidence.campaignId!==binding.campaignId||evidence.sceneId!==binding.sceneId||evidence.ownerUserId!==binding.principal||evidence.requestRef!==decision.requestRef||typeof receipt?.id!=='string'||!receipt.id)throw new Error('Exact native owner interaction outcome required');
       receipts.complete(binding.id,{id:receipt.id,hash:hash(receipt)},{check:bookkeeping});
-      current();stage='progression';await onCommitted({decision:structuredClone(decision),source:structuredClone(source),receipt:structuredClone(receipt)},{signal:controller.signal});
+      current();stage='progression';const progression=await onCommitted({decision:structuredClone(decision),source:structuredClone(source),receipt:structuredClone(receipt)},{signal:controller.signal});
       current();receipts.claimReply(binding.id,{check:current});
-      try{await event.editReply({content:confirmations[decision.purpose],allowedMentions:{parse:[]}});receipts.finishReply(binding.id,'delivered',{check:bookkeeping});}catch(error){receipts.finishReply(binding.id,'uncertain',{check:bookkeeping});report(error,binding.id,'reply');}
+      try{await event.editReply({content:progression??confirmations[decision.purpose],allowedMentions:{parse:[]}});receipts.finishReply(binding.id,'delivered',{check:bookkeeping});}catch(error){receipts.finishReply(binding.id,'uncertain',{check:bookkeeping});report(error,binding.id,'reply');}
+      };
+      if(sceneQueue)await sceneQueue.enqueue(JSON.stringify([binding.campaignId,binding.sceneId]),execute);else await execute();
     }catch(error){
       report(error,binding.id,closed?'closed':stage);
       if(!claimed)return null;

@@ -24,11 +24,11 @@ export function createDiscordInteractionRouter({client,nativeDeath,nativeRoll=nu
   let workflow,costs,costCommands,rollCommands,rollService,commands,attendance,playerChannel,gmAuthority,gmSession,characterExports,gmCharacterExports,gmHookImports,canonRequests,closed=false;const pending=new Map(),denials=new Set(),observed=new WeakSet(),controller=new AbortController();
   const report=(error,event,stage)=>{try{onError(error,{interactionId:event?.id??null,stage});}catch{}};
   try{
-    workflow=createNativeDeathWorkflow({...nativeDeath,client,onError});
-    commands=createDiscordDeathCommands({...nativeDeath,client,workflow,readRoute:nativeDeath.readOwnerRoute,onError});
+    workflow=createNativeDeathWorkflow({...nativeDeath,client,onError,sceneQueue:nativeDeath.sceneQueue??nativeRoll?.sceneQueue??null});
+    commands=createDiscordDeathCommands({...nativeDeath,client,workflow,readRoute:nativeDeath.readOwnerRoute,onError,sceneQueue:nativeDeath.sceneQueue??nativeRoll?.sceneQueue??null});
     if(nativeRoll){
       rollService=nativeRoll.build({wasObserved:e=>observed.has(e),interactionReceipts:nativeDeath.interactionReceipts,sceneQueue:nativeRoll.sceneQueue,onError});
-      rollCommands=createDiscordRollCommands({...nativeRoll,client,controller:rollService.controller,narration:rollService.narration,gmConsequences:rollService.gmConsequences,sceneStore:nativeDeath.sceneStore,interactionReceipts:nativeDeath.interactionReceipts,wasObserved:e=>observed.has(e),onError});
+      rollCommands=createDiscordRollCommands({...nativeRoll,client,controller:rollService.controller,defense:rollService.defense,narration:rollService.narration,gmConsequences:rollService.gmConsequences,sceneStore:nativeDeath.sceneStore,interactionReceipts:nativeDeath.interactionReceipts,wasObserved:e=>observed.has(e),onError});
     }
     if(nativeCharacterExports)characterExports=createDiscordCharacterExports({...nativeCharacterExports,client,interactionReceipts:nativeDeath.interactionReceipts,wasObserved:e=>observed.has(e),onError});
     if(nativeCost){costs=createNativeCostWorkflow({...nativeCost,client,allowedGuildIds,onError});costCommands=createDiscordCostCommands({...nativeCost,client,workflow:costs,onError});}

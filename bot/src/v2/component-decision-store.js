@@ -11,5 +11,9 @@ export function openComponentDecisionStore(filename=':memory:'){
   }
   function putCommand(envelope){validateCommand(envelope);const ref=envelope.record.interactionId,data=JSON.stringify(envelope);db.prepare('INSERT OR IGNORE INTO vk3_component_decisions VALUES(?,?)').run(ref,data);if(JSON.stringify(get(ref))!==data)throw new Error('Immutable observed decision conflict');return get(ref);}
   function readCommand(ref){const row=get(ref);return row?.record?.kind==='owner_roll_choice'?validateCommand(row):null;}
-  return Object.freeze({get,put,putCommand,readCommand,sequenceFor(id){const row=db.prepare('SELECT rowid AS sequence FROM vk3_component_decisions WHERE id=?').get(id);return row?.sequence??null;},close:()=>db.close()});
+  return Object.freeze({get,put,putCommand,readCommand,incomingChoiceRefs(c,q,promptRef){
+    if(![c,q,promptRef].every(v=>typeof v==='string'&&v.length>0&&v.length<=256))throw new Error('Exact native incoming prompt scope required');
+    const rows=db.prepare("SELECT id FROM vk3_component_decisions WHERE json_extract(data,'$.record.kind')='native_incoming_owner_choice' AND json_extract(data,'$.record.campaignId')=? AND json_extract(data,'$.record.requestRef')=? AND json_extract(data,'$.record.promptRef')=? ORDER BY rowid LIMIT 33").all(c,q,promptRef);
+    if(rows.length>32)throw new Error('Incoming owner decision history requires reconciliation');return rows.map(r=>r.id);
+  },sequenceFor(id){const row=db.prepare('SELECT rowid AS sequence FROM vk3_component_decisions WHERE id=?').get(id);return row?.sequence??null;},close:()=>db.close()});
 }

@@ -8,7 +8,7 @@ const normalized=value=>JSON.stringify(Object.fromEntries(Object.entries(value).
  * handle and consume handled routes. Observation alone never runs a command.
  * Existing legacy requests/operations pass through until their own migration.
  */
-export function createDiscordDeathCommands({client,workflow,actionStore,sceneStore,readActorSnapshot,readRoute,interactionReceipts,onError=()=>{}}){
+export function createDiscordDeathCommands({client,workflow,actionStore,sceneStore,readActorSnapshot,readRoute,interactionReceipts,onError=()=>{},sceneQueue=null}){
   if(typeof client?.on!=='function'||typeof client?.off!=='function'||typeof workflow?.present!=='function'||typeof workflow?.reconcile!=='function'||typeof sceneStore?.readers?.readActor!=='function'||typeof readActorSnapshot!=='function'||typeof readRoute!=='function'||typeof interactionReceipts?.claim!=='function')throw new TypeError('Native owner command dependencies required');
   const audiences=createDiscordAudienceReader({client}),observed=new WeakSet(),pending=new Map(),controller=new AbortController();let closed=false;
   const observer=event=>{if(event&&typeof event==='object')observed.add(event);};client.on('interactionCreate',observer);
@@ -43,13 +43,16 @@ export function createDiscordDeathCommands({client,workflow,actionStore,sceneSto
     try{
       if(event.deferred||event.replied||typeof event.deferReply!=='function'||typeof event.editReply!=='function')throw new Error('Unclaimed native private command acknowledgement required');
       await event.deferReply({flags:MessageFlags.Ephemeral});interactionReceipts.acknowledge(event.id,'deferred',{check:bookkeeping});current();stage='decision';
-      const audience=await audiences.read({guildId:scope.campaignId,channelId:event.channelId,sceneId:scope.sceneId,mode:scope.channel.kind,ownerUserId:scope.channel.ownerUserId??null,gmRoleId:scope.route.gmRoleId??null,participantIds:scope.channel.kind==='party'?scope.channel.recipientIds:[]},{signal:controller.signal});current();
+      const execute=async()=>{
+      current();const audience=await audiences.read({guildId:scope.campaignId,channelId:event.channelId,sceneId:scope.sceneId,mode:scope.channel.kind,ownerUserId:scope.channel.ownerUserId??null,gmRoleId:scope.route.gmRoleId??null,participantIds:scope.channel.kind==='party'?scope.channel.recipientIds:[]},{signal:controller.signal});current();
       const {revision,...nativeChannel}=scope.channel;if(normalized(nativeChannel)!==normalized(audience.channelRecord))throw new Error('Native command audience requires reconciliation');
       stage='effects';const result=parsed.input.op==='death-review'?await workflow.present(scope.campaignId,parsed.input.request.slice('incoming-death:'.length),{check:current,signal:controller.signal}):parsed.input.op==='death-refresh'?await workflow.refresh(scope.campaignId,parsed.input.request.slice('incoming-death:'.length),parsed.input.prompt,{check:current,interactionId:event.id,signal:controller.signal}):workflow.reconcile(parsed.input.interaction,{check:current});
       stage='receipt';interactionReceipts.complete(event.id,{id:`native-command:${event.id}`,hash:hash(result)},{check:bookkeeping});current();interactionReceipts.claimReply(event.id,{check:current});
-      const content=parsed.input.op==='death-reconcile'?'Your saved native receipt was checked. No effects or replies were replayed.':result.status==='presented'?'Your private death controls are available.':result.status==='native_review_required'?'Native review is required before these controls can continue.':'Your saved death request has no further move or recovery choice here.';
+      const content=parsed.input.op==='death-reconcile'?'Your saved native receipt was checked. No effects or replies were replayed.':result.status==='presented'?'Your private death controls are available.':result.status==='native_review_required'?'Native review is required before these controls can continue.':result.closure?(result.closure.requiresFreshDeclaration?'Your death move is resolved. The original roll is no longer valid. Declare your next action when ready.':'Your death move is resolved. The interrupted action is closed without a roll.'):'Your saved death request has no further move or recovery choice here.';
       try{await event.editReply({content,allowedMentions:{parse:[]}});interactionReceipts.finishReply(event.id,'delivered',{check:bookkeeping});}catch(error){interactionReceipts.finishReply(event.id,'uncertain',{check:bookkeeping});report(error,event.id,'reply');}
       return {handled:true,status:'committed'};
+      };
+      return sceneQueue?await sceneQueue.enqueue(JSON.stringify([scope.campaignId,scope.sceneId]),execute):await execute();
     }catch(error){
       report(error,event.id,stage);try{
         const old=interactionReceipts.read(event.id);if(old.ack==='claimed')interactionReceipts.acknowledge(event.id,'uncertain',{check:bookkeeping});const held=interactionReceipts.hold(event.id,closed?'closed':stage,{check:bookkeeping});

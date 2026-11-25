@@ -199,6 +199,33 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
     });
   }
   const rules=rulesEnabled?{...encounters,...targeting,...featureUsage.api,...featureConditions.api,rolls:nativeRolls,fear:nativeFear,ensureCampaignFear,...actionRolls,...createGmRollConsequences({db,tx,rollStore:nativeRolls,readAction:read,readPcLife:pcLife.readPcLife,actionRolls,featureConditions:featureConditions.api,recordFinalHpEligibility}),...createGmAttackDecisions({db,tx,rollStore:nativeRolls,readAction:read,readFeatureUseBinding:featureUsage.api.readFeatureUseBinding}),...createFearContinuationReviews({db,tx,rollStore:nativeRolls,fearStore:nativeFear})}:{};
+  // A resolved death move changes the original action's fictional and native
+  // lifecycle. Retire its old stakes, never roll on revoked authorization.
+  // The original fear spend and damage remain committed.
+  function closeDeathInterruptedAction(c,attackRef,{check}){
+    if(!rulesEnabled||![c,attackRef].every(id)||typeof check!=='function')throw new Error('Native death interruption authority required');
+    return tx(check,()=>{
+      const rows=db.prepare("SELECT request FROM vk3_fear_reservations WHERE campaign=? AND json_extract(data,'$.incoming.terms.id')=? LIMIT 2").all(c,attackRef);
+      if(!rows.length)return null;
+      if(rows.length!==1)throw new Error('Ambiguous interrupted death cause');
+      const q=rows[0].request,row=nativeFear.read(c,q),r=nativeRolls.readRequest(c,q),a=read(c,q),hold=nativeRolls.readFearHold(c,q),death=pcLife.readIncomingDeathOutcome(c,attackRef);
+      if(!death||death.status!=='resolved')return null;
+      const key='death-interrupted-action:'+hash([c,q]),prior=decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,key));
+      const t=row?.incoming?.terms;
+      if(!r||!a||!t||!hold||hold.decisionRef!==t.decisionRef||t.id!==attackRef||t.campaignId!==c||t.actorId!==a.actorId||t.ownerUserId!==a.ownerUserId||t.sceneId!==a.sceneId||r.actorId!==a.actorId||r.ownerUserId!==a.ownerUserId||r.sceneId!==a.sceneId||r.sourceRef!==a.sourceRef||r.sourceRevision!==a.sourceRevision||r.controlRevision!==t.controlRevision||death.after?.life?.actorId!==a.actorId||death.after.life.ownerUserId!==a.ownerUserId||death.after.life.controlRevision!==t.controlRevision||nativeRolls.readDiceAttempt(c,q)||nativeRolls.readResultForRequest(c,q))throw new Error('Exact unrolled death-interrupted action required');
+      if(prior){
+        if(prior.deathHash!==hash(death)||hash(prior.actionAfter)!==hash(a)||hold.status!=='terminated'||hold.terminationRef!==key||hash(row.completion)!==prior.completionHash)throw new Error('Immutable death interruption closure conflict');
+        return prior;
+      }
+      if(a.kind!=='ordinary_roll'||a.status!=='awaiting_player_roll'||a.effectsCommitted!==false||hold.status!=='held')throw new Error('Current held unrolled action required');
+      const completion=nativeFear.completeIncoming(c,q,{check,readDamage:damageEvent,readDeathEligibility:(campaign,ref)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(campaign,'incoming-death:'+ref)),readDeathOutcome:pcLife.readIncomingDeathOutcome});
+      if(completion.deathOutcomeRef!==death.id||completion.deathOutcomeHash!==hash(death))throw new Error('Exact resolved death completion required');
+      const transitionReceipt=transition({campaignId:c,actionId:q,expectedRevision:a.revision,sourceRef:key+':cancel',to:'cancelled'},{check});
+      const receipt={id:key,kind:'native_death_interrupted_action_closure',campaignId:c,requestRef:q,attackRef,actorId:a.actorId,ownerUserId:a.ownerUserId,sceneId:a.sceneId,deathHash:hash(death),completionHash:hash(completion),deathStatus:death.after.life.deathState.status,actionAfter:transitionReceipt.after,requiresFreshDeclaration:completion.originalActionBlocked===false,effectsCommitted:false};
+      db.prepare('UPDATE vk3_roll_fear_holds SET data=? WHERE campaign=? AND request=?').run(JSON.stringify({...hold,status:'terminated',completion,terminationRef:key}),c,q);
+      db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,key,JSON.stringify(receipt));return receipt;
+    });
+  }
   function prepareOwnerRollAction(input,{check}){
     if(!rulesEnabled)throw new Error('Integrated native rules store required');
     return tx(check,()=>{
@@ -214,7 +241,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
     const check=()=>{options.check();if(hash([request,useInput])!==signature)throw new Error('Feature preparation changed');const source=options.sourceAuthority.inspectReference(request.sourceRef,request.sourceRevision),preview=options.preparation.previewRequest(source,request.actorId,{adjudication_ref:request.adjudicationRef});if(hash({...preview,status:'awaiting_notice'})!==hash({...request,status:'awaiting_notice'}))throw new Error('Current native feature preparation terms required');};
     return tx(check,()=>{const saved=prepareOwnerRollAction(request,{check}),binding=featureUsage.api.bindFeatureUse(useInput,options);return {request:saved,binding};});
   }
-  return Object.freeze({...rules,...(rulesEnabled?{prepareOwnerRollAction,prepareFeatureOwnerRollAction}:{}),...pcLife,...createPcBootstrap({db,tx}),create,transition,read,readyActionMetadata,pendingCostMetadata,acceptedConsentRefs,initializeHope,readHope,commitHopeCost,registerHopeTerms,recordHopeConsent,readActionTerms,readConsent,readConsentsForAction:(c,ref)=>db.prepare("SELECT data FROM vk3_cost_consents WHERE campaign=? AND json_extract(data,'$.actionRef')=? LIMIT 2").all(c,ref).map(decode),initializePcDefenses,readPcDefenses,commitIncomingDamage:(input,options)=>executeIncomingDamage(input,options),previewIncomingDamage:(input,options)=>executeIncomingDamage(input,options,true),readIncomingDamage:damageEvent,
+  return Object.freeze({...rules,...(rulesEnabled?{prepareOwnerRollAction,prepareFeatureOwnerRollAction,closeDeathInterruptedAction}:{}),...pcLife,...createPcBootstrap({db,tx}),create,transition,read,readyActionMetadata,pendingCostMetadata,acceptedConsentRefs,initializeHope,readHope,commitHopeCost,registerHopeTerms,recordHopeConsent,readActionTerms,readConsent,readConsentsForAction:(c,ref)=>db.prepare("SELECT data FROM vk3_cost_consents WHERE campaign=? AND json_extract(data,'$.actionRef')=? LIMIT 2").all(c,ref).map(decode),initializePcDefenses,readPcDefenses,commitIncomingDamage:(input,options)=>executeIncomingDamage(input,options),previewIncomingDamage:(input,options)=>executeIncomingDamage(input,options,true),readIncomingDamage:damageEvent,
     recordIncomingDeathReview:(c,a,options)=>recordDeathEvidence(c,a,'review',options),recordIncomingDeathChoice:(c,a,options)=>recordDeathEvidence(c,a,'choice',options),
     readIncomingDeathReview:(c,a)=>deathEvent(c,a,'review'),readIncomingDeathChoice:(c,a)=>deathEvent(c,a,'choice'),
     readIncomingDeath:(c,a)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,`incoming-death:${a}`)),

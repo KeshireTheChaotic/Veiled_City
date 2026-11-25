@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {join} from 'node:path';
 import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs';
 
-async function fixture(t,{hit=true,armorMarked=0,hpMarked=0}={}){
+async function fixture(t,{hit=true,armorMarked=0,hpMarked=0,deathDice=null,failAttackDraw=false}={}){
  const f=await nativeFeatureUseFixture(t,{armorMarked,hpMarked}),root=f.f,original=root.repository.getCharacter;
  root.repository.getCharacter=id=>{const pc=original(id);pc.data={...pc.data,evasion:12,thresholds:{major:5,severe:10}};return pc;};
  for(const [key,value] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,key)&&key!=='close')root.repository[key]=value;
@@ -11,7 +13,7 @@ async function fixture(t,{hit=true,armorMarked=0,hpMarked=0}={}){
  const gm=f.options.gmSourceAuthority.authenticate(f.options.gmSourceAuthority.issueFrame({campaignId:'c',sceneId:'s',actorIds:['npc']}));
  f.rules.recordEncounterAttackAccess({campaignId:'c',sceneId:'s',id:'incoming-access',sourceRef:gm.id,sourceRevision:gm.revision,npcId:'npc',actorId:'pc',availability:'available',expectedRevision:0},f.options);
 
- let draws=0;root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=sides=>{draws++;return sides===20?(hit?12:1):sides===6?4:draws%2===0?1:12;};
+ let draws=0;root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=sides=>{draws++;if(failAttackDraw&&draws===1)throw new Error("Injected attack entropy fault");if(deathDice&&draws>2)return deathDice[draws-3];return sides===20?(hit?12:1):sides===6?4:draws%2===0?1:12;};
  f.restart();f.rules.inspectFeatureUseBinding('c',q,f.options);await root.root.rolls.publish('c',q);const rollNotice=root.sent.at(-1);rollNotice.createdTimestamp=10000;
  const currentGm=f.options.gmSourceAuthority.authenticate(f.options.gmSourceAuthority.issueFrame({campaignId:'c',sceneId:'s',actorIds:['npc']}));f.rules.recordGmAttackDecision(currentGm,{campaignId:'c',requestRef:q,npcId:'npc'},f.options);
  function event(message,decision,id,over={}){
@@ -91,4 +93,129 @@ test('lost incoming prompt response retains the interruption without resending o
  const count=root.sent.length;f.restart();
  await assert.rejects(root.root.fearDefense.begin('c',x.q),/no resend/);
  assert.equal(root.sent.length,count);assert.equal(x.draws,0);
+});
+
+async function fatalReview(x,id='death-request'){
+ const {root,q}=x;
+ const ref=x.row.incoming.terms.id;
+ const e={id,client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},commandName:'vc-player',options:{getSubcommand:()=> 'death-review',getString:()=> 'incoming-death:'+ref},isChatInputCommand:()=>true,deferReply:async body=>root.replies.push({defer:body}),editReply:async body=>root.replies.push(body)};
+ root.client.emit('interactionCreate',e);await root.root.drain();return e;
+}
+async function deathClick(x,label,id){
+ const {root}=x,message=x.last,button=message.components.flatMap(r=>r.components).find(b=>b.label===label);
+ assert.ok(button,'Expected '+label);
+ const e={id,client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},message,customId:button.custom_id,isButton:()=>true,createdTimestamp:20000,deferReply:async body=>root.replies.push({defer:body}),editReply:async body=>root.replies.push(body)};
+ root.client.emit('interactionCreate',e);await root.root.drain();return e;
+}
+async function fatal(t,deathDice){
+ const x=await fixture(t,{hpMarked:5,deathDice});await x.root.root.fearDefense.begin('c',x.q);
+ await x.press(x.last,'review','review');await x.press(x.last,'confirm','confirm');await x.press(x.last,'noarmor','fatal');
+ assert.deepEqual(x.root.errors,[]);assert.equal(x.draws,2);
+ await fatalReview(x);assert.deepEqual(x.root.errors,[]);
+ await deathClick(x,'I reviewed these risks','death-reviewed');assert.deepEqual(x.root.errors,[]);return x;
+}
+for(const [move,dice,status] of [['Risk It All',[8,8],'recovered'],['Risk It All',[1,12],'dead'],['Avoid Death',[12],'unconscious']])test('resolved '+status+' death closes the obsolete action and Fear hold without owner entropy',async t=>{
+ const x=await fatal(t,dice),{f,root,q}=x;
+ const event=await deathClick(x,move,'death-chosen');assert.deepEqual(root.errors,[]);
+ const ref=x.row.incoming.terms.id,outcome=f.rules.readIncomingDeathOutcome('c',ref);
+ assert.equal(outcome.after.life.deathState.status,status);assert.equal(outcome.status,'resolved');
+ assert.equal(f.rules.read('c',q).status,'cancelled');assert.equal(x.row.status,'completed');assert.equal(f.rules.rolls.readFearHold('c',q).status,'terminated');
+ assert.equal(f.rules.rolls.readResultForRequest('c',q),null);assert.equal(f.rules.fear.readPool('c').amount,4);assert.equal(f.rules.fear.readPool('c').reserved,0);
+ assert.equal(x.draws,2+dice.length);assert.match(root.replies.at(-1).content,/original roll is no longer valid|interrupted action is closed/);
+ const state=f.rules.readPcLife('c','pc'),count=root.sent.length;
+ root.restart();root.client.emit('interactionCreate',event);await root.root.drain();assert.equal(x.draws,2+dice.length);assert.deepEqual(f.rules.readPcLife('c','pc'),state);
+ assert.equal(root.sent.length,count);assert.equal(f.rules.closeDeathInterruptedAction('c',ref,{check(){}}).deathStatus,status);
+});
+test('death closure rolls back on storage failure and explicit owner review repairs it after restart',async t=>{
+ const x=await fatal(t,[8,8]),{f,root,q}=x,ref=x.row.incoming.terms.id;
+ const db=new DatabaseSync(join(root.directory,'actions.sqlite'));
+ db.exec("CREATE TRIGGER fixture_death_closure BEFORE INSERT ON vk3_action_events WHEN json_extract(NEW.data,'$.kind')='native_death_interrupted_action_closure' BEGIN SELECT RAISE(ABORT,'Injected closure fault'); END");
+ try{await deathClick(x,'Risk It All','death-chosen');}finally{db.exec('DROP TRIGGER fixture_death_closure');db.close();}
+ assert.equal(x.draws,4);assert.equal(f.rules.readIncomingDeathOutcome('c',ref).status,'resolved');assert.equal(f.rules.read('c',q).status,'awaiting_player_roll');assert.equal(f.rules.rolls.readFearHold('c',q).status,'held');assert.equal(x.row.status,'executing');
+ assert.match(root.errors.at(-1).message,/Injected closure fault/);
+ const count=root.sent.length;root.errors.length=0;f.restart();await fatalReview(x,'reconcile-death');
+ assert.deepEqual(root.errors,[]);assert.equal(x.draws,4);assert.equal(root.sent.length,count);
+ assert.equal(f.rules.read('c',q).status,'cancelled');assert.equal(x.row.status,'completed');assert.equal(f.rules.rolls.readFearHold('c',q).status,'terminated');
+});
+
+test('Hope death recovery allocation remains owner-controlled and only then retires the interrupted action',async t=>{
+ const x=await fatal(t,[5,1]),{f,root,q}=x,ref=x.row.incoming.terms.id;
+ await deathClick(x,'Risk It All','death-hope');assert.deepEqual(root.errors,[]);
+ assert.equal(f.rules.readIncomingDeathOutcome('c',ref).status,'awaiting_allocation');assert.equal(f.rules.read('c',q).status,'awaiting_player_roll');assert.equal(x.row.status,'executing');
+ await deathClick(x,'Clear 5 HP, 0 Stress','death-allocation');assert.deepEqual(root.errors,[]);
+ assert.equal(f.rules.readIncomingDeathOutcome('c',ref).after.life.deathState.status,'recovered');assert.equal(f.rules.read('c',q).status,'cancelled');
+ assert.equal(f.rules.rolls.readFearHold('c',q).status,'terminated');assert.equal(x.draws,4);
+});
+
+async function defenseReconcile(x,id,over={}){
+ const {root,q}=x,e={id,client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},commandName:'vc-roll',options:{getSubcommand:()=> 'defense-reconcile',getString:()=>q},isChatInputCommand:()=>true,createdTimestamp:30000,deferReply:async body=>root.replies.push({defer:body}),editReply:async body=>root.replies.push(body),...over};
+ root.client.emit('interactionCreate',e);await root.root.drain();return e;
+}
+async function fault(x,table,when,operation,verb='UPDATE'){
+ const db=new DatabaseSync(join(x.root.directory,'actions.sqlite'));
+ db.exec("CREATE TRIGGER fixture_defense_recovery BEFORE "+verb+" ON "+table+" WHEN "+when+" BEGIN SELECT RAISE(ABORT,'Injected defense progression fault'); END");
+ try{await operation();}finally{db.exec('DROP TRIGGER fixture_defense_recovery');db.close();}
+}
+test('private defense recovery restores a missing next prompt from the saved review',async t=>{
+ const x=await fixture(t),{f,root,q}=x;await root.root.fearDefense.begin('c',q);
+ const fetch=root.guild.channels.fetch,review=x.last;
+ root.guild.channels.fetch=async(...args)=>{if(x.row.incoming.review)throw new Error('Injected route fault before defense prompt');return fetch(...args);};
+ try{await x.press(review,'review','review');}finally{root.guild.channels.fetch=fetch;}
+ assert.ok(root.errors.length);assert.equal(x.row.incoming.review.id,'review');assert.equal(x.draws,0);
+ const count=root.sent.length;root.errors.length=0;f.restart();
+ await defenseReconcile(x,'foreign-recovery',{user:{id:'other',bot:false}});assert.ok(root.errors.length);assert.equal(root.sent.length,count);
+ root.errors.length=0;await defenseReconcile(x,'restore-prompt');assert.deepEqual(root.errors,[]);assert.equal(root.sent.length,count+1);
+ assert.match(x.last.content,/Confirm ordinary defenses/);assert.equal(x.draws,0);assert.equal(f.rules.fear.readPool('c').reserved,1);
+ await defenseReconcile(x,'repeat-restore');assert.deepEqual(root.errors,[]);assert.equal(root.sent.length,count+1);assert.equal(x.draws,0);
+});
+test('private defense recovery commits the exact saved review when its transaction was interrupted',async t=>{
+ const x=await fixture(t),{f,root,q}=x;await root.root.fearDefense.begin('c',q);
+ await fault(x,'vk3_fear_reservations',"json_extract(NEW.data,'$.incoming.review.id')='review'",()=>x.press(x.last,'review','review'));
+ assert.ok(root.errors.length);assert.equal(x.row.incoming.review,undefined);assert.equal(x.draws,0);
+ const count=root.sent.length;root.errors.length=0;f.restart();await defenseReconcile(x,'resume-review');
+ assert.deepEqual(root.errors,[]);assert.equal(x.row.incoming.review.id,'review');assert.equal(root.sent.length,count+1);assert.equal(x.draws,0);
+});
+test('recorded defense confirmation resumes only its first GM draw after pre-claim failure',async t=>{
+ const x=await fixture(t),{f,root,q}=x;await root.root.fearDefense.begin('c',q);await x.press(x.last,'review','review');
+ await fault(x,'vk3_fear_reservations',"json_extract(NEW.data,'$.incoming.drawAttempt.status')='claimed'",()=>x.press(x.last,'confirm','confirm'));
+ assert.ok(root.errors.length);assert.equal(x.row.incoming.status,'ready');assert.equal(x.row.incoming.drawAttempt,undefined);assert.equal(x.draws,0);
+ root.errors.length=0;f.restart();await defenseReconcile(x,'resume-confirm');
+ assert.deepEqual(root.errors,[]);assert.equal(x.draws,2);assert.equal(f.rules.fear.readPool('c').amount,4);assert.match(x.last.content,/Choose whether to mark/);
+ const count=root.sent.length;await defenseReconcile(x,'repeat-confirm-recovery');assert.deepEqual(root.errors,[]);assert.equal(root.sent.length,count);assert.equal(x.draws,2);
+});
+test('uncertain claimed GM entropy stays held on private recovery',async t=>{
+ const x=await fixture(t,{failAttackDraw:true}),{f,root,q}=x;await root.root.fearDefense.begin('c',q);await x.press(x.last,'review','review');
+ await x.press(x.last,'confirm','confirm');assert.ok(root.errors.length);assert.equal(x.draws,1);assert.equal(x.row.incoming.drawAttempt.status,'held');
+ root.errors.length=0;const count=root.sent.length;f.restart();await defenseReconcile(x,'held-entropy');
+ assert.deepEqual(root.errors,[]);assert.equal(x.draws,1);assert.equal(root.sent.length,count);assert.match(root.replies.at(-1).content,/uncertain outcome/);assert.equal(f.rules.fear.readPool('c').amount,5);
+});
+for(const [mode,table,when,verb] of [['damage','vk3_action_events',"json_extract(NEW.data,'$.kind')='incoming_damage'",'INSERT'],['completion','vk3_fear_reservations',"json_extract(NEW.data,'$.status')='completed'",'UPDATE'],['pass','vk3_action_events',"json_extract(NEW.data,'$.kind')='native_gm_roll_pass'",'INSERT']])test('private recovery repairs interrupted Armor '+mode+' without repeating damage or Fear',async t=>{
+ const x=await fixture(t),{f,root,q}=x;await root.root.fearDefense.begin('c',q);await x.press(x.last,'review','review');await x.press(x.last,'confirm','confirm');
+ await fault(x,table,when,()=>x.press(x.last,'armor','armor'),verb);
+ assert.ok(root.errors.length);assert.equal(x.draws,2);assert.equal(f.rules.fear.readPool('c').amount,4);assert.equal(f.rules.readPcDefenses('c','pc').hp.current,mode==='damage'?0:1);
+ root.errors.length=0;const count=root.sent.length;f.restart();await defenseReconcile(x,'resume-armor');
+ assert.deepEqual(root.errors,[]);assert.equal(x.draws,2);assert.equal(f.rules.fear.readPool('c').amount,4);assert.equal(f.rules.readPcDefenses('c','pc').hp.current,1);assert.equal(f.rules.readPcDefenses('c','pc').armorSlots.current,1);
+ assert.equal(x.row.status,'completed');assert.equal(f.rules.rolls.readFearHold('c',q).status,'completed');assert.ok(f.rules.inspectGmRollPass('c',q,f.options));assert.equal(root.sent.length,count);
+ assert.match(root.replies.at(-1).content,/original roll is available/);
+ await defenseReconcile(x,'repeat-armor');assert.deepEqual(root.errors,[]);assert.equal(x.draws,2);assert.equal(f.rules.readPcDefenses('c','pc').hp.current,1);assert.equal(root.sent.length,count);
+});
+
+test('private defense recovery restores the exact orphaned Fear hold after reservation failure',async t=>{
+ const x=await fixture(t),{f,root,q}=x;
+ await fault(x,'vk3_fear_reservations','1',async()=>assert.rejects(root.root.fearDefense.begin('c',q),/Injected defense progression fault/),'INSERT');
+ assert.equal(f.rules.rolls.readFearHold('c',q).status,'held');assert.equal(x.row,null);assert.equal(x.draws,0);assert.equal(f.rules.fear.readPool('c').reserved,0);
+ const count=root.sent.length;f.restart();await defenseReconcile(x,'resume-reservation');
+ assert.deepEqual(root.errors,[]);assert.equal(x.row.status,'announced');assert.equal(f.rules.fear.readPool('c').reserved,1);assert.equal(f.rules.fear.readPool('c').amount,5);
+ assert.equal(x.draws,0);assert.equal(root.sent.length,count+2);
+ await defenseReconcile(x,'repeat-reservation');assert.deepEqual(root.errors,[]);assert.equal(root.sent.length,count+2);
+});
+test('private defense recovery repairs a recorded hold receipt without replacing the owner decision',async t=>{
+ const x=await fixture(t),{f,root,q}=x;await root.root.fearDefense.begin('c',q);await x.press(x.last,'review','review');
+ const db=new DatabaseSync(join(root.directory,'interactions.sqlite'));
+ db.exec("CREATE TRIGGER fixture_hold_receipt BEFORE UPDATE ON vk3_native_interactions WHEN NEW.id='owner-hold' AND json_extract(NEW.data,'$.processing')='committed' BEGIN SELECT RAISE(ABORT,'Injected hold receipt fault'); END");
+ try{await x.press(x.last,'hold','owner-hold');}finally{db.exec('DROP TRIGGER fixture_hold_receipt');db.close();}
+ assert.ok(root.errors.length);assert.equal(x.row.incoming.status,'hold_for_owner');assert.equal(x.draws,0);
+ root.errors.length=0;const count=root.sent.length;f.restart();await defenseReconcile(x,'resume-hold-receipt');
+ assert.deepEqual(root.errors,[]);assert.equal(x.row.incoming.status,'hold_for_owner');assert.equal(x.row.incoming.choices.length,1);assert.equal(x.draws,0);assert.equal(root.sent.length,count);
+ const receipts=new DatabaseSync(join(root.directory,'interactions.sqlite'));try{const r=JSON.parse(receipts.prepare("SELECT data FROM vk3_native_interactions WHERE id='owner-hold'").get().data);assert.equal(r.processing,'committed');assert.equal(r.reconciliation.kind,'native_incoming_interaction_receipt');}finally{receipts.close();}
 });

@@ -11,7 +11,7 @@ const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex
 /** Native composition only. No model capabilities, legacy routing or database
  * bootstrap. Callers supply already authenticated native stores/rule readers.
  */
-export function createNativeDeathWorkflow({client,actionStore,sceneStore,sourceAuthority,readActorSnapshot,readRoute,promptStore,decisionStore,interactionReceipts,clock=()=>Date.now(),rng,onError=()=>{}}){
+export function createNativeDeathWorkflow({client,actionStore,sceneStore,sourceAuthority,readActorSnapshot,readRoute,promptStore,decisionStore,interactionReceipts,clock=()=>Date.now(),rng,onError=()=>{},sceneQueue=null}){
   if(typeof promptStore?.ensure!=='function'||typeof actionStore?.resolveIncomingDeath!=='function'||typeof readRoute!=='function'||typeof clock!=='function'||rng!==undefined&&typeof rng!=='function')throw new TypeError('Native death workflow dependencies required');
   let closed=false,choiceSources;const controller=new AbortController();
   const ingress=createDeathDecisionIngress({actionStore,sourceAuthority,readActorSnapshot,readDecision:ref=>choiceSources.readDecision(ref)});
@@ -27,7 +27,10 @@ export function createNativeDeathWorkflow({client,actionStore,sceneStore,sourceA
     const current=()=>{workSignal.throwIfAborted();if(closed)throw new Error('Native death workflow closed');check();};current();
     let outcome=actionStore.readIncomingDeathOutcome(campaignId,attackRef);
     if(!outcome&&actionStore.readIncomingDeathChoice(campaignId,attackRef))outcome=actionStore.resolveIncomingDeath(campaignId,attackRef,{check:current,sourceAuthority,readActorSnapshot,...(rng?{rng}:{})});
-    if(outcome&&outcome.status!=='awaiting_allocation')return {status:outcome.status,requestRef:outcome.requestRef};
+    if(outcome&&outcome.status!=='awaiting_allocation'){
+      const closure=outcome.status==='resolved'&&actionStore.closeDeathInterruptedAction? actionStore.closeDeathInterruptedAction(campaignId,attackRef,{check:current}):null;
+      return {status:outcome.status,requestRef:outcome.requestRef,...(closure?{closure:{requestRef:closure.requestRef,deathStatus:closure.deathStatus,requiresFreshDeclaration:closure.requiresFreshDeclaration}}:{})};
+    }
     const purpose=outcome?'death_allocation':actionStore.readIncomingDeathReview(campaignId,attackRef)?'death_choice':'death_review';
     const terms=ingress.readTerms(campaignId,`incoming-death:${attackRef}`,purpose),route=structuredClone(readRoute(campaignId,attackRef));
     if(route?.guildId!==campaignId||route.sceneId!==terms.sceneId||route.ownerUserId!==terms.ownerUserId||typeof route.channelId!=='string'||!route.channelId)throw new Error('Exact native owner death workflow route required');
@@ -51,10 +54,11 @@ export function createNativeDeathWorkflow({client,actionStore,sceneStore,sourceA
     promptStore.refresh(promptRef,{terms,channelId:route.channelId,expiresAt:clock()+600000},{check:()=>{approval();},readApproval:approval});
     return present(campaignId,attackRef,{check:()=>{approval();},signal});
   }
-  const dispatcher=createDiscordDeathDispatcher({client,promptStore,decisionReader:decisions,choiceSources,ingress,receipts:interactionReceipts,onError,async onCommitted({decision,source},{signal}){
+  const dispatcher=createDiscordDeathDispatcher({client,promptStore,decisionReader:decisions,choiceSources,ingress,receipts:interactionReceipts,onError,sceneQueue,async onCommitted({decision,source},{signal}){
     const attackRef=decision.requestRef.slice('incoming-death:'.length),scope={campaignId:decision.campaignId,sceneId:decision.sceneId,actorId:decision.actorId,ownerUserId:decision.principal};
     const check=()=>{controller.signal.throwIfAborted();signal.throwIfAborted();inspectOwnerReceiptSource(sourceAuthority,{sourceRef:source.id,sourceRevision:source.revision},scope,{privateAudience:true});};check();
     const next=await present(decision.campaignId,attackRef,{check,signal});if(next.status==='native_review_required')throw new Error('Native death prompt progression requires reconciliation');
+    return next.closure? (next.closure.requiresFreshDeclaration?'Your death move is resolved. The original roll is no longer valid. Declare your next action when ready.':'Your death move is resolved. The interrupted action is closed without a roll.'):null;
   }});
   return Object.freeze({present,refresh,reconcile(ref,{check}={}){if(typeof check!=='function')throw new Error('Native reconciliation caller authorization required');return reconciliation.reconcile(ref,{check:()=>{controller.signal.throwIfAborted();if(closed)throw new Error('Native death workflow closed');check();}});},drain:()=>dispatcher.drain(),close(){if(closed)return;closed=true;controller.abort();dispatcher.close();decisions.close();}});
 }

@@ -68,7 +68,7 @@ export function createRollStore({db,transact,checkNativeFeature=()=>{},beforeNat
     const current=()=>{check();if(continuation&&JSON.stringify(readContinuation(c,q))!==JSON.stringify(continuation))throw new Error('Original action continuation changed');};
     return transact(current,()=>{
     const r=request(c,q);if(!r||!event(c,q,'notice')||input.ownerUserId!==r.ownerUserId||typeof input.id!=='string'||!input.id||![input.hope,input.fear].every(v=>Number.isInteger(v)&&v>=1&&v<=12))throw new Error('Delivered request and authenticated owner dice required');
-    if(fearHold(c,q)?.status==='held'&&!event(c,q,'roll'))throw new Error('Native Fear interruption holds this owner roll');
+    if(['held','terminated'].includes(fearHold(c,q)?.status)&&!event(c,q,'roll'))throw new Error('Native Fear interruption holds this owner roll');
     if(diceAttempt(c,q)&&!event(c,q,'roll'))throw new Error('Native dice attempt requires reconciliation; no reroll');
     const hold=fearHold(c,q);if(hold?.status==='completed'&&!event(c,q,'roll')){
       if(typeof readContinuation!=='function')throw new Error('Current native original-action continuation required');continuation=hold.continuation;
@@ -92,8 +92,8 @@ export function createRollStore({db,transact,checkNativeFeature=()=>{},beforeNat
       if(prior){if(!prior.interactionId||!prior.interactionBindingHash||prior.requestHash!==hash(r)||prior.deliveryHash!==hash(notice))throw new Error('Saved owner dice need reconciliation; no reroll');return {prior};}
       if(diceAttempt(c,q))throw new Error('Native dice attempt requires reconciliation; no reroll');
       const hold=fearHold(c,q);
-      if(hold&&(hold.campaignId!==c||hold.requestRef!==q||!id(hold.decisionRef)||!['held','cancelled','completed'].includes(hold.status)))throw new Error('Native Fear state requires reconciliation');
-      if(hold?.status==='held')throw new Error('Native Fear interruption holds this owner roll');
+      if(hold&&(hold.campaignId!==c||hold.requestRef!==q||!id(hold.decisionRef)||!['held','cancelled','completed','terminated'].includes(hold.status)))throw new Error('Native Fear state requires reconciliation');
+      if(hold?.status==='terminated')throw new Error('Death interruption terminated these original stakes; a fresh owner declaration is required');if(hold?.status==='held')throw new Error('Native Fear interruption holds this owner roll');
       if(hold?.status==='completed'){
         if(typeof readContinuation!=='function')throw new Error('Current native original-action continuation required');continuation=hold.continuation;
         if(!continuation||JSON.stringify(readContinuation(c,q))!==JSON.stringify(continuation))throw new Error('Original action continuation changed');
@@ -132,7 +132,7 @@ export function createRollStore({db,transact,checkNativeFeature=()=>{},beforeNat
     const row={campaignId:c,requestRef:q,decisionRef,status:'held'};db.prepare('INSERT INTO vk3_roll_fear_holds VALUES(?,?,?)').run(c,q,JSON.stringify(row));return row;
   });}
   function releaseCancelledFear(c,q,{readCancellation,check}){return transact(check,()=>{
-    const row=fearHold(c,q);if(!row)throw new Error('Native Fear hold required');if(row.status==='cancelled')return row;
+    const row=fearHold(c,q);if(!row)throw new Error('Native Fear hold required');if(row.status==='cancelled')return row;if(row.status!=='held')throw new Error('Only an active Fear hold can be cancelled');
     if(typeof readCancellation!=='function')throw new Error('Native Fear cancellation proof required');
     const proof=structuredClone(readCancellation(c,q));
     if(proof?.status!=='cancelled'||proof.terms?.campaignId!==c||proof.terms.requestRef!==q||proof.terms.decisionRef!==row.decisionRef)throw new Error('Exact cancelled Fear reservation required');

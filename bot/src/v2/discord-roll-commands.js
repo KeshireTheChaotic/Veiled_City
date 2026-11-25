@@ -6,7 +6,7 @@ const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 
 /** The existing exclusive router owns SDK observation. This adapter only
  * acknowledges and projects committed owner-safe receipts; no independent dice. */
-export function createDiscordRollCommands({client,sceneStore,rollStore,controller,interactionReceipts,wasObserved,sceneQueue,narration=null,gmConsequences=null,onError=()=>{}}){
+export function createDiscordRollCommands({client,sceneStore,rollStore,controller,interactionReceipts,wasObserved,sceneQueue,narration=null,gmConsequences=null,defense=null,onError=()=>{}}){
  if(typeof wasObserved!=='function'||typeof sceneStore?.readers?.readChannel!=='function'||typeof rollStore?.readRequest!=='function'||typeof controller?.resolve!=='function'||typeof sceneQueue?.enqueue!=='function'||['claim','read','acknowledge','complete','hold','claimReply','finishReply'].some(k=>typeof interactionReceipts?.[k]!=='function'))throw new TypeError('Complete native roll command dependencies required');
  let closed=false;
  function claimsRoute(e){try{return !!rollInteractionRoute(e);}catch{return false;}}
@@ -49,7 +49,7 @@ export function createDiscordRollCommands({client,sceneStore,rollStore,controlle
  async function handle(event,{signal}={}){
   if(!claimsRoute(event))return false;
   const binding=scope(event),signature=hash(binding),current=()=>{signal?.throwIfAborted();if(hash(scope(event))!==signature)throw new Error('Owner roll command scope changed');};
-  const reconciliation=rollInteractionRoute(event).identity[2]==='reconcile';
+  const operation=rollInteractionRoute(event).identity[2],reconciliation=operation!=='resolve';
   const claim=interactionReceipts.claim(binding,{check:current});
   if(!claim.created){
    if(!reconciliation&&narration&&typeof controller.recoverCommitted==='function')try{
@@ -71,6 +71,12 @@ export function createDiscordRollCommands({client,sceneStore,rollStore,controlle
    await event.deferReply({flags:MessageFlags.Ephemeral});interactionReceipts.acknowledge(event.id,'deferred',{check:()=>{}});
    stage='effects';
    return await sceneQueue.enqueue(JSON.stringify([binding.campaignId,binding.sceneId]),async()=>{current();
+   if(operation==='defense-reconcile'){
+    if(typeof defense?.recoverProgress!=='function')throw new Error('Native incoming recovery unavailable');
+    const result=await defense.recoverProgress(binding,{signal});current();
+    stage='receipt';interactionReceipts.complete(event.id,{id:'native-defense-reconcile:'+event.id,hash:hash(result)},{check:current});
+    await reply(result.content);return {handled:true,status:'committed'};
+   }
    if(reconciliation){
     if(typeof controller.refreshRecovery!=='function'||typeof controller.recoverCommitted!=='function')throw new Error('Native roll recovery unavailable');
     await controller.refreshRecovery(binding,{signal});current();
@@ -103,7 +109,7 @@ export function createDiscordRollCommands({client,sceneStore,rollStore,controlle
     const row=interactionReceipts.read(event.id);
     if(row.ack==='claimed')interactionReceipts.acknowledge(event.id,'uncertain',{check:()=>{}});
     const held=interactionReceipts.hold(event.id,stage,{check:()=>{}});
-    if(!closed&&!signal?.aborted&&held.ack==='deferred'&&held.reply==='not_started')await reply('This roll is held or needs reconciliation. Any confirmed dice and effects remain recorded; nothing was retried. Use /vc-roll reconcile with the request reference.');
+    if(!closed&&!signal?.aborted&&held.ack==='deferred'&&held.reply==='not_started')await reply('This roll is held or needs reconciliation. Any confirmed dice and effects remain recorded; nothing was retried. Use /vc-roll '+(rollStore.readFearHold?.(binding.campaignId,binding.requestRef)?.status==='held'?'defense-reconcile':'reconcile')+' request:'+binding.requestRef);
    }catch(replyError){report(replyError,event,'reply');}
    return {handled:true,status:'native_review_required'};
   }

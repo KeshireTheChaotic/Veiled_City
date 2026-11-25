@@ -84,9 +84,10 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
    save({id:row.id+':delivered',campaignId:c,kind:'native_incoming_prompt_delivery',responseHash:hash(response)},{check:current});
    return {status:'presented',phase,messageId:response.messageId};
   }
-  if(!save(row,{check:current,claim:true}).created)throw new Error('Native incoming prompt already claimed');
+
   const channel=await channelFor(state.route),fresh=await audiences.read(state.route,{signal});current();
   if(fresh.fingerprint!==audience.fingerprint||typeof channel.send!=='function')throw new Error('Incoming prompt audience changed before send');
+  if(!save(row,{check:current,claim:true}).created)throw new Error('Native incoming prompt already claimed');
   const sent=await channel.send({...row.payload,allowedMentions:{parse:[]},nonce:hash(row.id).slice(0,24),enforceNonce:true});
   if(!id(sent?.id))throw new Error('Incoming prompt response unavailable');
   const response={id:row.id+':response',campaignId:c,kind:'native_incoming_prompt_response',messageId:sent.id,promptHash:hash(row),audienceFingerprint:audience.fingerprint};
@@ -130,14 +131,123 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
  function finish(c,q,current){
   const row=fear.read(c,q),i=row.incoming;
   if(i.result.roll.success&&actionStore.readIncomingDamage(c,i.terms.id)?.outcome.deathChoiceRequired)return {status:'death_pending',content:'Damage committed. Your death move is pending. Use /vc-player death-review request:incoming-death:'+i.terms.id+'. Your original action remains held.'};
-  const completion=coordinator.completeIncoming(c,q,{check:current,readDamage:actionStore.readIncomingDamage,readDeathEligibility:actionStore.readIncomingDeath,readDeathOutcome:actionStore.readIncomingDeathOutcome});
+  const completion=row.status==='completed'?row.completion:coordinator.completeIncoming(c,q,{check:current,readDamage:actionStore.readIncomingDamage,readDeathEligibility:actionStore.readIncomingDeath,readDeathOutcome:actionStore.readIncomingDeathOutcome});
   try{
    const gm=gmSourceAuthority.authenticate(gmSourceAuthority.issueWorldFrame({campaignId:c,sceneId:i.terms.sceneId}));
    actionStore.inspectFeatureUseBinding(c,q,authorities);
-   coordinator.recordContinuationReview(gm,c,q);coordinator.resumeOriginalRoll(c,q,{check:current});
-   actionStore.recordGmRollPass(gm,{campaignId:c,requestRef:q},{...authorities,check:current});
+   try{coordinator.inspectContinuation(c,q);}catch(error){
+    if(error.message!=='Saved native continuation review required')throw error;
+    coordinator.recordContinuationReview(gm,c,q);
+   }
+   coordinator.resumeOriginalRoll(c,q,{check:current});
+   try{actionStore.inspectGmRollPass(c,q,authorities);}catch(error){
+    if(error.message!=='Saved native GM roll arbitration required')throw error;
+    actionStore.recordGmRollPass(gm,{campaignId:c,requestRef:q},{...authorities,check:current});
+   }
    return {status:'completed',completion,content:'Interruption resolved. Your original roll is available; use its Roll button when ready.'};
-  }catch(error){report(error,null,'continuation');return {status:'continuation_held',completion,content:'Interruption resolved. The original roll needs fresh GM adjudication before it can continue.'};}
+  }catch(error){report(error,null,'continuation');return {status:'continuation_held',completion,content:'Interruption resolved. The original roll needs current GM adjudication before it can continue. Use /vc-roll defense-reconcile request:'+q+' to check recorded progression.'};}
+ }
+ async function recoverChoice(c,q,ref,{signal,current}){
+  const decision=readNative(ref),state=scope(c,q),transport=interactionReceipts.read(ref),b=transport?.binding;
+  if(!decision||decision.requestRef!==q||decision.campaignId!==c||decision.sceneId!==state.r.sceneId||decision.actorId!==state.r.actorId||decision.principal!==state.r.ownerUserId||decision.channelId!==state.route.channelId||transport?.ack!=='deferred'||!['pending','held','committed'].includes(transport.processing)||b?.id!==ref||b.campaignId!==c||b.sceneId!==decision.sceneId||b.actorId!==decision.actorId||b.principal!==decision.principal||b.channelId!==decision.channelId||b.messageId!==decision.messageId||b.promptRef!==decision.promptRef||b.tokenHash!==hash(decisionStore.get(ref).customId)||transport.bindingHash!==hash(b))throw new Error('Exact recorded incoming owner choice required');
+  const {p,response}=readDelivered(c,decision.promptRef.slice('incoming-prompt:'.length));
+  await verify(p,response,state,signal);await sources.ingest(ref,{signal});await verify(p,response,scope(c,q),signal);current();
+  const proof=evidence(ref);
+  const recheck=()=>{current();if(hash(evidence(ref))!==hash(proof)||hash(interactionReceipts.read(ref)?.binding)!==hash(b))throw new Error('Recorded incoming choice changed');};
+  return {decision,p,proof,recheck,transport};
+ }
+ function reconcileChoice(c,q,ref,outcome,current){
+  const t=interactionReceipts.read(ref);
+  if(t?.processing==='committed')return;
+  const readProof=()=>{
+   const p=evidence(ref),row=fear.read(c,q),i=row?.incoming,d=actionStore.readIncomingDamage(c,i?.terms.id);
+   const canonical=p.kind==='incoming_armor_choice'?d?.ownerChoice.id===ref?d:null:p.kind==='incoming_defense_choice'&&p.decision==='confirm_base_defenses'?i?.result?.choiceRef===ref?i.result:null:p.kind==='incoming_defense_choice'?i?.choices.at(-1)?.id===ref?i:null:i?.review?.id===ref&&!i.choices.length?i:null;
+   if(!canonical||hash(canonical)!==hash(outcome))throw new Error('Exact saved native incoming outcome required');
+   return {kind:'native_incoming_interaction_receipt',bindingHash:t.bindingHash,campaignId:c,sceneId:p.sceneId,actorId:p.actorId,ownerUserId:p.ownerUserId,sourceRef:p.sourceRef,sourceRevision:p.sourceRevision,receipt:{id:'incoming-choice:'+hash(ref),hash:hash(canonical)}};
+  };
+  interactionReceipts.reconcile(ref,{check:current,readEvidence:readProof});
+ }
+ // Called from the private, serialized owner reconciliation command.
+ // Resume recorded choices, never invent a new one or repeat an RNG claim.
+ async function recoverProgress(binding,{signal}={}){
+  const c=binding.campaignId,q=binding.requestRef;
+  if(!fear.read(c,q)){
+   const hold=rolls.readFearHold(c,q),r=rolls.readRequest(c,q);
+   if(hold?.status!=='held')return {status:'no_interruption',content:'No recorded incoming interruption to recover.'};
+   const ch=r&&sceneStore.ownerPrivateChannel(c,r.sceneId,r.ownerUserId);
+   if(!r||r.actorId!==binding.actorId||r.sceneId!==binding.sceneId||r.ownerUserId!==binding.principal||ch?.id!==binding.channelId||rolls.readDiceAttempt(c,q)||rolls.readResultForRequest(c,q))throw new Error('Exact private unreserved Fear hold required');
+   const decision=actionStore.inspectGmAttackDecision(c,q,authorities);
+   if(decision.id!==hold.decisionRef)throw new Error('Saved Fear hold and GM decision differ');
+   const next=await begin(c,q,{signal});return {...next,content:'The saved incoming interruption is restored. No dice were redrawn.'};
+  }
+  if(rolls.readResultForRequest(c,q))return {status:'owner_rolled',content:'Your original roll is already recorded. Use /vc-roll reconcile for that result.'};
+  let state=await refresh(scope(c,q),signal);
+  const identity=s=>[s.r.campaignId,s.r.sceneId,s.r.actorId,s.r.ownerUserId,s.route.channelId,s.source.id,s.source.revision];
+  if(hash(identity(state).slice(0,5))!==hash([c,binding.sceneId,binding.actorId,binding.principal,binding.channelId]))throw new Error('Current private incoming recovery owner required');
+  const expected=hash(identity(state)),current=()=>{signal?.throwIfAborted();if(hash(identity(scope(c,q)))!==expected)throw new Error('Incoming recovery scope changed');};
+  await audiences.read(state.route,{signal});current();
+  if(state.row.status==='awaiting_announcement'||state.row.status==='announced'&&!state.row.incoming){
+   const next=await begin(c,q,{signal});return {...next,content:'Incoming interruption controls restored or verified. No dice redrawn.'};
+  }
+  let i=state.row.incoming;
+  if(!i)return {status:'no_interruption',content:'No pending incoming interruption.'};
+  if(i.result){
+   const confirmation=interactionReceipts.read(i.result.choiceRef);
+   if(confirmation&&confirmation.processing!=='committed'){
+    await recoverChoice(c,q,i.result.choiceRef,{signal,current});
+    reconcileChoice(c,q,i.result.choiceRef,i.result,current);
+   }
+   if(!i.result.roll.success||actionStore.readIncomingDamage(c,i.terms.id)){
+    const receipt=actionStore.readIncomingDamage(c,i.terms.id);
+    // Repair exact original component bookkeeping where available.
+    const ref=receipt?.ownerChoice?.id??i.result.choiceRef,outcome=receipt??i.result;
+    const saved=interactionReceipts.read(ref);
+    if(saved&&saved.processing!=='committed'){
+     await recoverChoice(c,q,ref,{signal,current});
+     reconcileChoice(c,q,ref,outcome,current);
+    }
+    return finish(c,q,current);
+   }
+  }
+  if(i.status==='ready'&&!i.result){
+   if(i.drawAttempt)return {status:'held_entropy',content:'The recorded GM dice attempt has an uncertain outcome. It remains held; no dice were redrawn.'};
+   const ref=i.choices.at(-1)?.id,accepted=await recoverChoice(c,q,ref,{signal,current});
+   if(accepted.proof.decision!=='confirm_base_defenses'||hash(accepted.proof)!==hash(i.choices.at(-1)))throw new Error('Exact recorded defense confirmation required');
+   const result=coordinator.rollIncoming(c,q,{check:accepted.recheck,readReview:()=>evidence(i.review.id),readChoice:()=>evidence(ref),rng});
+   reconcileChoice(c,q,ref,result,current);
+   if(!result.roll.success)return finish(c,q,current);
+   const next=await present(c,q,{signal});return {...next,content:'Your recorded defense confirmation was applied. The first GM attack roll is saved; choose Armor using the private controls.'};
+  }
+  const phase=stage(state);
+  if(!phase)return {status:'no_pending_defense',content:'No pending incoming defense controls.'};
+  // If the owner already clicked before an interrupted commit, that exact
+  // observed decision is the only eligible recovery. Multiple unresolved
+  // choices are intentionally held rather than choosing one for the owner.
+  const promptRef='incoming-prompt:'+promptKey(c,q,phase),refs=decisionStore.incomingChoiceRefs(c,q,promptRef).filter(ref=>ref!==i.review?.id&&!i.choices?.some(choice=>choice.id===ref));
+  if(refs.length>1)throw new Error('Multiple uncommitted incoming owner choices require reconciliation');
+  if(refs.length){
+   const ref=refs[0],accepted=await recoverChoice(c,q,ref,{signal,current});
+   if(hash({...promptFor(scope(c,q),phase),audienceFingerprint:accepted.p.audienceFingerprint})!==hash(accepted.p))throw new Error('Recorded incoming choice stakes changed');
+   let outcome;
+   if(phase==='review')outcome=coordinator.reviewIncoming(c,q,{check:accepted.recheck,readEvidence:()=>evidence(ref)});
+   else if(phase==='defense'){
+    outcome=coordinator.recordIncomingDefense(c,q,{check:accepted.recheck,readEvidence:()=>evidence(ref)});
+    if(accepted.proof.decision==='confirm_base_defenses'){
+     outcome=coordinator.rollIncoming(c,q,{check:accepted.recheck,readReview:()=>evidence(i.review.id),readChoice:()=>evidence(ref),rng});
+     reconcileChoice(c,q,ref,outcome,current);
+     if(!outcome.roll.success)return finish(c,q,current);
+     const next=await present(c,q,{signal});return {...next,content:'Your recorded defense confirmation was applied. The first GM attack roll is saved; choose Armor using the private controls.'};
+    }
+   }else{outcome=damage.commit(c,q,ref);reconcileChoice(c,q,ref,outcome,current);return finish(c,q,current);}
+   reconcileChoice(c,q,ref,outcome,current);
+  }else if(phase==='defense'&&i.review){
+   const last=i.choices.at(-1),ref=last?.decision==='withhold_defense'?last.id:!last?i.review.id:null;
+   if(ref&&interactionReceipts.read(ref)?.processing!=='committed'){
+    await recoverChoice(c,q,ref,{signal,current});reconcileChoice(c,q,ref,i,current);
+   }
+  }
+  const next=await present(c,q,{signal});
+  return {...next,content:'Your current incoming defense controls are available. No dice were redrawn and no new choice was made.'};
  }
  function bindingFor(e){
   if(closed||!wasObserved(e)||e.client!==client||e.user?.bot!==false||e.isButton?.()!==true||![e.id,e.guildId,e.channelId,e.user.id,e.message?.id].every(id))throw new Error('Observed native incoming owner control required');
@@ -188,10 +298,10 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   }catch(error){
    report(error,e,step);try{
     const row=interactionReceipts.read(e.id);if(row.ack==='claimed')interactionReceipts.acknowledge(e.id,'uncertain',{check:()=>{}});
-    const held=interactionReceipts.hold(e.id,step,{check:()=>{}});if(!closed&&!signal?.aborted&&held.ack==='deferred'&&held.reply==='not_started')await reply('This incoming action needs reconciliation. Confirmed dice and resources remain recorded; nothing was retried.');
+    const held=interactionReceipts.hold(e.id,step,{check:()=>{}});if(!closed&&!signal?.aborted&&held.ack==='deferred'&&held.reply==='not_started')await reply('This incoming action needs reconciliation. Confirmed dice and resources remain recorded; nothing was retried. Use /vc-roll defense-reconcile request:'+readDelivered(e.guildId,parse(e)[1]).p.requestRef);
    }catch(error){report(error,e,'receipt');}
    return {handled:true,status:'native_review_required'};
   }
  }
- return Object.freeze({begin,present,handle,claimsRoute:e=>!!parse(e),close(){closed=true;}});
+ return Object.freeze({begin,present,recoverProgress,handle,claimsRoute:e=>!!parse(e),close(){closed=true;}});
 }
