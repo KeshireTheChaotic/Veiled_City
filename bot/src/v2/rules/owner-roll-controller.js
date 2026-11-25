@@ -1,0 +1,78 @@
+import {createHash} from 'node:crypto';
+import {domainFeatureCompletionPlan} from './domain-feature-rules.js';
+const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
+
+/** Native application controller for the existing source-owned condition family.
+ * The host supplies current pre-roll arbitration, not the model or owner.
+ * No command registration or default runtime readiness grant is implied. */
+export function createOwnerRollController({actionStore,sourceAuthority,preparation,lifecycle,ownerInspector,notices,choices,featureOptions,readPreRollDecision,readContinuation,rng}){
+ const rolls=actionStore?.rolls;
+ if(!rolls||['read','readPcLife','inspectFeatureUseBinding','commitActionRoll','readActionRollSettlement','resolveFeatureAction','commitFeatureCondition','readFeatureConditionConsequence'].some(k=>typeof actionStore[k]!=='function')||
+ ['inspectReference','revalidate'].some(k=>typeof sourceAuthority?.[k]!=='function')||typeof preparation?.inspectRequest!=='function'||['noticeDelivered','ownerRolled'].some(k=>typeof lifecycle?.[k]!=='function')||typeof ownerInspector?.inspect!=='function'||['publish','reconcile'].some(k=>typeof notices?.[k]!=='function')||['accept','readNative','readRecorded'].some(k=>typeof choices?.[k]!=='function')||typeof featureOptions?.check!=='function'||typeof readPreRollDecision!=='function'||typeof rng!=='function')throw new TypeError('Complete native owner-roll controller dependencies required');
+ function inspect(c,q){
+  const r=rolls.readRequest(c,q),a=actionStore.read(c,q);
+  if(!r||a?.kind!=='ordinary_roll'||a.actorId!==r.actorId||a.ownerUserId!==r.ownerUserId||a.sceneId!==r.sceneId||a.sourceRef!==r.sourceRef||a.sourceRevision!==r.sourceRevision)throw new Error('Current native feature roll lifecycle required');
+  const source=sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision);
+  if(source.campaign!==c||source.scene!==r.sceneId||source.principal!==r.ownerUserId||source.recipients.length!==1||source.recipients[0]!==source.principal||!source.actors.includes(r.actorId))throw new Error('Private native roll owner required');
+  const request=preparation.inspectRequest(source,q),binding=actionStore.inspectFeatureUseBinding(c,q,featureOptions);
+  return {source,request,binding,action:a};
+ }
+ async function publish(c,q,{signal}={}){
+  signal?.throwIfAborted();const {source,action}=inspect(c,q);
+  if(!['awaiting_notice','awaiting_player_roll'].includes(action.status)||rolls.readResultForRequest(c,q))throw new Error('Current unrolled feature required');
+  const delivery=rolls.readNoticePublication(c,q)?await notices.reconcile(source,q,{signal}):await notices.publish(source,q,{signal});
+  signal?.throwIfAborted();inspect(c,q);lifecycle.noticeDelivered(source,q);return delivery;
+ }
+ async function resolve(event,{signal}={}){
+  signal?.throwIfAborted();const choice=await choices.accept(event,{signal,canReadCommitted:r=>!!r&&!!actionStore.readFeatureConditionConsequence(r.campaignId,r.requestRef)}),c=choice.campaignId,q=choice.requestRef;
+  if(choice.purpose!=='owner_roll_choice_evidence'||choice.decision!=='roll'||choice.executionAuthority!==false)throw new Error('Observed native owner choice required');
+  const savedConsequence=actionStore.readFeatureConditionConsequence(c,q);
+  const savedDice=rolls.readResultForRequest(c,q);
+  if(savedConsequence){
+   const source=sourceAuthority.inspectReference(choice.sourceRef,choice.sourceRevision),settlement=actionStore.readActionRollSettlement(c,q),action=actionStore.read(c,q);
+   const check=()=>{signal?.throwIfAborted();featureOptions.check();if(hash(choices.readRecorded(choice.interactionId))!==hash(choice)||!sourceAuthority.revalidate(source))throw new Error('Native owner choice changed');};
+   check();
+   if(!savedDice||savedDice.interactionId!==choice.interactionId||savedDice.interactionBindingHash!==choice.bindingHash||settlement?.request.rollRef!==savedDice.id||settlement.evidence.result.id!==savedDice.id||savedConsequence.request.rollRef!==savedDice.id||hash(action)!==hash(savedConsequence.actionAfter))throw new Error('Native committed action replay requires reconciliation');
+   const options={...featureOptions,check},receipt=savedConsequence.allActionConsequencesCommitted===true?actionStore.resolveFeatureAction(source,savedConsequence.request,options):actionStore.commitFeatureCondition(source,savedConsequence.request,options);
+   return projection(q,savedDice,settlement,receipt,settlement.evidence.result);
+  }
+  let initial=inspect(c,q),decision=null;
+  const current=()=>{signal?.throwIfAborted();featureOptions.check();if(hash(choices.readRecorded(choice.interactionId))!==hash(choice)||!sourceAuthority.revalidate(initial.source))throw new Error('Native owner choice changed');};
+  current();
+  let dice=rolls.readResultForRequest(c,q);
+  if(!dice){
+   if(initial.action.status!=='awaiting_player_roll')throw new Error('Delivered owner roll lifecycle required');
+   const check=()=>{
+    current();const {request,binding}=inspect(c,q),hold=rolls.readFearHold(c,q);
+    if(hold?.status==='held')throw new Error('Native Fear interruption holds this owner roll');
+    const next=readPreRollDecision(c,q);
+    if(next?.campaignId!==c||next.requestRef!==q||next.sourceRef!==request.sourceRef||next.sourceRevision!==request.sourceRevision||next.termHash!==request.termProof.hash||next.bindingHash!==hash(binding)||next.status!=='ready'||typeof next.id!=='string'||!next.id||hold?.status==='completed'&&typeof readContinuation!=='function')throw new Error('Current source-bound native GM roll arbitration required');
+    if(decision&&hash(decision)!==hash(next))throw new Error('Native pre-roll arbitration changed');
+    decision=structuredClone(next);
+   };
+   check();
+   dice=rolls.generateOwnerRoll(c,q,{interactionId:choice.interactionId,ownerUserId:choice.ownerUserId,bindingHash:choice.bindingHash},{check,rng,readContinuation});
+  }
+  current();initial=inspect(c,q);
+  if(dice.interactionId!==choice.interactionId||dice.interactionBindingHash!==choice.bindingHash)throw new Error('Another owner choice already generated these dice');
+  const {source,binding}=initial,result=ownerInspector.inspect(source,{requestRef:q,rollRef:dice.id});
+  if(initial.action.status==='awaiting_player_roll')lifecycle.ownerRolled(source,q,dice.id);
+  current();
+  const action=actionStore.read(c,q),life=actionStore.readPcLife(c,action.actorId);
+  const existing=actionStore.readActionRollSettlement(c,q);
+  const settlement=actionStore.commitActionRoll(existing?.request??{campaignId:c,requestRef:q,rollRef:dice.id,expectedActionRevision:action.revision,expectedHopeRevision:life.hope.revision,expectedLifeRevision:life.life.revision},{sourceAuthority,ownerInspector,rollStore:rolls,readEncounter:(campaign,scene)=>actionStore.readEncounter(campaign,scene,featureOptions),check:current});
+  if(settlement.request.rollRef!==dice.id||hash(settlement.evidence.result)!==hash(result))throw new Error('Native settlement requires reconciliation');
+  let consequence=actionStore.readFeatureConditionConsequence(c,q);
+  const input=consequence?.request??{campaignId:c,requestRef:q,rollRef:dice.id,expectedActionRevision:actionStore.read(c,q).revision};
+  let complete=false;
+  try{domainFeatureCompletionPlan(binding.feature,binding.input.locator.source_hash,result);complete=true;}catch{}
+  const options={...featureOptions,check:current};
+  consequence=consequence?.allActionConsequencesCommitted===true||complete&&!consequence?actionStore.resolveFeatureAction(source,input,options):actionStore.commitFeatureCondition(source,input,options);
+  current();
+  return projection(q,dice,settlement,consequence,result);
+ }
+ function projection(q,dice,settlement,consequence,result){
+  return Object.freeze({status:consequence.allActionConsequencesCommitted?'resolved':'awaiting_consequence',requestRef:q,rollRef:dice.id,roll:{hope:result.hope,fear:result.fear,total:result.total,duality:result.duality,difficulty:result.difficulty,success:result.success},resources:settlement.effects,consequenceRef:consequence.id,publicationAuthority:false});
+ }
+ return Object.freeze({publish,resolve});
+}
