@@ -5,10 +5,12 @@ import {createHash} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
 import {join} from 'node:path';
 import {createNativeAttackContext} from '../../src/v2/rules/native-attack-context.js';
+import {createFeaturePreparation} from '../../src/v2/rules/feature-preparation.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
-async function fixture(t,{dice=[1,3],bad=false,fail=false,interrupt=null,gmMove="defer",stressMarked=0,hpMarked=0}={}){
- let proposal,generated=0,draws=0,calls=0,gmCalls=0,packet;
- const f=await nativeFeatureUseFixture(t,{stressMarked,hpMarked,generate:async p=>{
+async function fixture(t,{dice=[1,3],bad=false,fail=false,interrupt=null,gmMove="defer",stressMarked=0,hpMarked=0,multiplayer=false}={}){
+ let proposal,generated=0,draws=0,calls=0,gmCalls=0,packet,peerBefore;
+ const extraPc=multiplayer?{id:'pc2',guild_id:'c',owner_user_id:'u2',status:'active',name:'Other Owner',data:{level:2,resources:{hp:{current:0,max:6},armor:{current:3,max:3},stress:{current:0,max:6},hope:3,hope_max:6},gm_private:'PEER_PRIVATE_CANARY'}}:null;
+ const f=await nativeFeatureUseFixture(t,{stressMarked,hpMarked,extraPc,pairwiseRanges:multiplayer?[{first:"pc2",second:"npc",band:"Close"}]:[],generate:async p=>{
   if(p.context.purpose==='post_roll_gm_move'){
    gmCalls++;assert.ok(!p.tools?.length);assert.deepEqual(p.context.options,['mark_stress','fiction_only','defer']);
    return {text:JSON.stringify({move:gmMove})};
@@ -24,6 +26,11 @@ async function fixture(t,{dice=[1,3],bad=false,fail=false,interrupt=null,gmMove=
   return {text:'The figure turns toward you. The attempt remains unresolved.'};
  }});
  const root=f.f;for(const [key,value] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,key)&&key!=='close')root.repository[key]=value;
+ let peerRequest=null;
+ if(multiplayer){
+  const peer=await f.observeExtraPc(),prepared=createFeaturePreparation({actionStore:f.rules,modifiers:f.modifiers,...f.options}).prepare(peer.source,'pc2',{...f.locator,target_ref:peer.contact.targetRef});
+  peerRequest=f.rules.rolls.readRequest('c',prepared.requestRef);await f.publish(peerRequest,peer.source);
+ }
  const source=await f.authoredSource('pc','I cast Jinx on the figure.'),event=f.options.sourceAuthority.eventForReference(source.id),message={id:event.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:source.text,webhookId:null,system:false};
  root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=()=>dice[draws++];f.restart();
  const target=f.rules.describeTargets(source,f.options).targets[0];
@@ -65,11 +72,16 @@ async function fixture(t,{dice=[1,3],bad=false,fail=false,interrupt=null,gmMove=
   faultDb=new DatabaseSync(join(root.directory,'actions.sqlite'));
   faultDb.exec("CREATE TRIGGER fixture_interrupt_fiction BEFORE INSERT ON vk3_action_events WHEN json_extract(NEW.data,'$.kind')='native_gm_roll_fiction' BEGIN SELECT RAISE(ABORT,'Fixture interruption after publication'); END");
  }
+ if(multiplayer){
+
+
+  peerBefore={life:f.rules.readPcLife('c','pc2'),hope:f.rules.readHope('c','pc2'),action:f.rules.read('c',peerRequest.id),request:f.rules.rolls.readRequest('c',peerRequest.id)};
+ }
  const before=root.sent.length;
  try{if(interrupt!=='skip_choice'){root.client.emit('interactionCreate',choice);await root.root.drain();}}
  finally{if(faultDb){faultDb.exec('DROP TRIGGER fixture_interrupt_fiction');faultDb.close();}}
  root.guild.channels.fetch=fetch;root.channel.send=send;
- return {f,root,q,choice,before,ref,get calls(){return calls;},get draws(){return draws;},get packet(){return packet;},get gmCalls(){return gmCalls;}};
+ return {f,root,q,choice,before,ref,peerBefore,peerRequest,get calls(){return calls;},get draws(){return draws;},get packet(){return packet;},get gmCalls(){return gmCalls;}};
 }
 test('failure produces private consequence narration from committed dice, without new effects or duplicate inference',async t=>{
  const x=await fixture(t),{f,root,q,ref}=x;
@@ -270,4 +282,46 @@ test('explicit recovery reconciles exact recorded post-roll delivery and closes 
  assert.deepEqual(root.errors,[]);assert.equal(x.draws,2);assert.equal(x.gmCalls,1);assert.equal(x.calls,1);assert.equal(root.sent.length,count);
  assert.equal(f.turns.inspectNative('c',ref).status,'published');assert.equal(f.rules.read('c',q).status,'resolved');
  assert.equal(f.rules.readGmRollConsequence('c',q).kind,'native_gm_roll_fiction');assert.match(root.replies.at(-1).content,/Native action resolved/);
+});
+
+for(const move of ['mark_stress','fiction_only'])test('multiplayer private '+move+' preserves peer resources and unresolved intent',async t=>{
+ const x=await fixture(t,{multiplayer:true,gmMove:move}),{f,root,q,ref,peerBefore}=x;
+ assert.deepEqual(root.errors,[]);assert.equal(x.gmCalls,1);assert.equal(x.calls,1);assert.equal(x.draws,2);
+ const receipt=f.rules.readGmRollConsequence('c',q);assert.equal(receipt.kind,move==='mark_stress'?'native_gm_roll_stress':'native_gm_roll_fiction');assert.equal(receipt.actorId,'pc');
+ assert.equal(f.rules.read('c',q).status,'resolved');assert.equal(f.rules.readPcLife('c','pc').life.stress.current,move==='mark_stress'?1:0);
+ assert.deepEqual({life:f.rules.readPcLife('c','pc2'),hope:f.rules.readHope('c','pc2'),action:f.rules.read('c',x.peerRequest.id),request:f.rules.rolls.readRequest('c',x.peerRequest.id)},peerBefore);
+ assert.equal(f.rules.rolls.readDiceAttempt('c',x.peerRequest.id),null);
+ assert.equal(root.sent.length,x.before+1);assert.equal(root.sent.at(-1).channelId,'private');
+ assert.ok(!JSON.stringify(x.packet).includes('PEER_PENDING_CANARY'));assert.ok(!JSON.stringify(x.packet).includes('PEER_PRIVATE_CANARY'));assert.ok(!JSON.stringify(x.packet).includes(x.peerRequest.id));
+ const memory=root.root.knowledgeStore.candidateRefs('c','s').map(r=>root.root.knowledgeStore.metadata('c',r)).filter(r=>r.origin?.sourceRef===ref);
+ assert.equal(memory.length,1);assert.deepEqual(memory[0].recipientIds,['u']);
+ const count=root.sent.length;f.restart();root.client.emit('interactionCreate',x.choice);await root.root.drain();
+ assert.deepEqual(root.errors,[]);assert.equal(x.gmCalls,1);assert.equal(x.calls,1);assert.equal(x.draws,2);assert.equal(root.sent.length,count);
+ assert.deepEqual(f.rules.readGmRollConsequence('c',q),receipt);assert.deepEqual(f.rules.read('c',x.peerRequest.id),peerBefore.action);
+});
+test('multiplayer lethal Stress overflow routes death only to the affected owner',async t=>{
+ const x=await fixture(t,{multiplayer:true,gmMove:'mark_stress',stressMarked:6,hpMarked:5}),{f,root,q,peerBefore}=x;
+ assert.deepEqual(root.errors,[]);assert.equal(x.draws,2);const receipt=f.rules.readGmRollConsequence('c',q);
+ assert.equal(receipt.deathChoiceRequired,true);assert.equal(f.rules.readPcDefenses('c','pc').hp.current,6);assert.equal(f.rules.read('c',q).status,'resolved');
+ const death=f.rules.readIncomingDeath('c',receipt.deathRequestRef.slice('incoming-death:'.length));assert.equal(death.actorId,'pc');assert.equal(death.ownerUserId,'u');
+ assert.deepEqual(f.rules.readPcLife('c','pc2'),peerBefore.life);assert.deepEqual(f.rules.read('c',x.peerRequest.id),peerBefore.action);
+ assert.match(root.replies.at(-1).content,/Death move pending/);assert.equal(root.sent.at(-1).channelId,'private');
+});
+
+test('shared target changes invalidate only dependent pending odds before the second owner rolls',async t=>{
+ const x=await fixture(t,{multiplayer:true,gmMove:'mark_stress',dice:[9,12]}),{f,root,q,peerBefore,peerRequest}=x;
+ assert.deepEqual(root.errors,[]);assert.equal(f.rules.read('c',q).status,'resolved');assert.equal(x.draws,2);
+ assert.equal(f.rules.readNativeNpcConditionWindow('c','npc').conditions[0].condition,'Vulnerable');
+ assert.equal(peerRequest.advantage,0);
+ assert.deepEqual(f.rules.read('c',peerRequest.id),peerBefore.action);
+ assert.throws(()=>f.rules.inspectFeatureUseBinding('c',peerRequest.id,f.options),/modifier|term|odds|condition/i);
+ const event={...reconcileEvent({...x,q:peerRequest.id},'peer-withdraw',{user:{id:'u2',bot:false},channelId:'private-pc2'}),options:{getSubcommand:()=> 'withdraw',getString:()=>peerRequest.id}};
+ root.client.emit('interactionCreate',event);await root.root.drain();
+ assert.deepEqual(root.errors,[]);assert.equal(x.draws,2);assert.equal(f.rules.read('c',peerRequest.id).status,'cancelled');assert.equal(f.rules.rolls.readDiceAttempt('c',peerRequest.id),null);
+ assert.deepEqual(f.rules.readPcLife('c','pc2'),peerBefore.life);assert.deepEqual(f.rules.readHope('c','pc2'),peerBefore.hope);
+ const fresh=await f.authoredSource('pc2','I cast Jinx again with the new opening.');
+ const target=f.rules.describeTargets(fresh,f.options).targets[0];
+ const prepared=createFeaturePreparation({actionStore:f.rules,modifiers:f.modifiers,...f.options}).prepare(fresh,'pc2',{...f.locator,target_ref:target.target_ref});
+ const next=f.rules.rolls.readRequest('c',prepared.requestRef);assert.notEqual(next.id,peerRequest.id);assert.equal(next.advantage,1);
+ assert.equal(f.rules.read('c',next.id).status,'awaiting_notice');assert.equal(x.draws,2);
 });
