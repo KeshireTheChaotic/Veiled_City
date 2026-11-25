@@ -3,14 +3,20 @@ import {createHash} from 'node:crypto';
 const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const id = value => typeof value === 'string' && value.length > 0 && value.length <= 256;
 const key = requestRef => 'gm-attack-decision:' + hash(requestRef);
+const passKey = requestRef => 'gm-roll-pass:' + hash(requestRef);
 
 /** A native GM selects the independent attacker. The delivered owner request
  * supplies the target. Fear, attack legality, defenses and dice remain with
  * their existing controllers. This is an internal authority, not an AI tool. */
-export function createGmAttackDecisions({db, tx, rollStore, readAction}) {
+export function createGmAttackDecisions({db, tx, rollStore, readAction, readFeatureUseBinding}) {
   const read = (campaignId, requestRef) => {
     const row = db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(campaignId, key(requestRef));
     return row ? JSON.parse(row.data) : null;
+  };
+
+  const readPass=(c,q)=>{
+    const row=db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,passKey(q));
+    return row?JSON.parse(row.data):null;
   };
 
   function capture(source, input, options) {
@@ -72,6 +78,7 @@ export function createGmAttackDecisions({db, tx, rollStore, readAction}) {
     const request = structuredClone(input);
     let decision;
     const current = () => {
+      if(readPass(request.campaignId,request.requestRef))throw new Error('Native pre-roll arbitration already passed');
       const captured = capture(source, request, options);
       if (decision && hash(captured) !== hash(decision)) throw new Error('Native GM attack evidence changed');
       decision = captured;
@@ -99,5 +106,41 @@ export function createGmAttackDecisions({db, tx, rollStore, readAction}) {
     return decision;
   }
 
-  return Object.freeze({recordGmAttackDecision: record, inspectGmAttackDecision: inspect});
+  // A pass is independent AI-GM arbitration of the delivered request, not
+  // permission supplied by the owner or a model-selected number. It excludes
+  // competing attacks and does not resolve any mechanical effects.
+  function capturePass(source,c,q,options){
+    const {gmSourceAuthority,sourceAuthority,readActor,check}=options??{};
+    if(typeof check!=='function'||typeof readActor!=='function'||typeof readFeatureUseBinding!=='function'||typeof gmSourceAuthority?.inspectControl!=='function'||typeof sourceAuthority?.inspectReference!=='function')throw new TypeError('Native independent roll arbitration readers required');
+    check();
+    if(gmSourceAuthority.revalidate(source)!==true||source.campaign!==c||source.recipients?.length!==1||source.recipients[0]!==source.principal||source.actors?.length!==0)throw new Error('Current GM-private world frame required for pre-roll arbitration');
+    const control=gmSourceAuthority.inspectControl(source);
+    if(control.role!=='ai_gm'||control.kind!=='world'||control.actorIds.length!==0)throw new Error('Independent native GM world frame required');
+    const request=rollStore.readRequest(c,q),action=readAction(c,q),notice=request&&rollStore.readDelivery(c,request.noticeRef),binding=readFeatureUseBinding(c,q),hold=rollStore.readFearHold(c,q);
+    if(!request||request.campaignId!==c||request.sceneId!==source.scene||request.status!=='awaiting_player_roll'||notice?.status!=='delivered'||notice.requestRef!==q||notice.termHash!==request.termProof?.hash||!request.termProof||action?.kind!=='ordinary_roll'||action.status!=='awaiting_player_roll'||action.actorId!==request.actorId||action.sourceRef!==request.sourceRef||action.sourceRevision!==request.sourceRevision||binding?.requestRef!==q||binding.sourceRef!==request.sourceRef||binding.sourceRevision!==request.sourceRevision||binding.actorId!==request.actorId||binding.ownerUserId!==request.ownerUserId)throw new Error('Delivered current feature roll before native arbitration required');
+    if(hold&&!['cancelled','completed'].includes(hold.status)||!hold&&read(c,q))throw new Error('Pending native Fear arbitration blocks the owner roll');
+    const owner=sourceAuthority.inspectReference(request.sourceRef,request.sourceRevision),actor=readActor(c,request.actorId);
+    if(owner.campaign!==c||owner.scene!==source.scene||owner.principal!==request.ownerUserId||!owner.actors.includes(request.actorId)||owner.recipients.length!==1||owner.recipients[0]!==owner.principal||actor?.kind!=='pc'||actor.status!=='active'||actor.ownerUserId!==owner.principal||actor.controllerUserId!==owner.principal||actor.controlRole!=='owner'||actor.controlRevision!==request.controlRevision||actor.sceneId!==source.scene)throw new Error('Current native owner scope required for GM arbitration');
+    return {id:passKey(q),kind:'native_gm_roll_pass',status:'ready',campaignId:c,sceneId:source.scene,requestRef:q,sourceRef:request.sourceRef,sourceRevision:request.sourceRevision,termHash:request.termProof.hash,bindingHash:hash(binding),gmSourceRef:source.id,gmSourceRevision:source.revision,evidenceHash:hash([request,action,notice,hold,actor.controlRevision])};
+  }
+  function recordGmRollPass(source,input,options){
+    if(!input||Object.keys(input).sort().join(',')!=='campaignId,requestRef'||!Object.values(input).every(id))throw new Error('Exact native pre-roll pass references required');
+    const {campaignId:c,requestRef:q}=input;let saved;
+    const current=()=>{
+      if(rollStore.readDiceAttempt(c,q)||rollStore.readResultForRequest(c,q))throw new Error('GM arbitration must precede native entropy');
+      const next=capturePass(source,c,q,options);
+      if(saved&&hash(next)!==hash(saved))throw new Error('Native pre-roll pass evidence changed');saved=next;
+    };
+    return tx(current,()=>{
+      const prior=readPass(c,q);if(prior){if(hash(prior)!==hash(saved))throw new Error('Immutable native pre-roll pass conflict');return prior;}
+      db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,saved.id,JSON.stringify(saved));return saved;
+    });
+  }
+  function inspectGmRollPass(c,q,options){
+    const prior=readPass(c,q);if(!prior)throw new Error('Saved native GM roll arbitration required');
+    const source=options.gmSourceAuthority.inspectReference(prior.gmSourceRef,prior.gmSourceRevision);
+    if(hash(capturePass(source,c,q,options))!==hash(prior)||hash(readPass(c,q))!==hash(prior))throw new Error('Current immutable native GM roll arbitration required');
+    return prior;
+  }
+  return Object.freeze({recordGmAttackDecision:record,inspectGmAttackDecision:inspect,recordGmRollPass,inspectGmRollPass});
 }

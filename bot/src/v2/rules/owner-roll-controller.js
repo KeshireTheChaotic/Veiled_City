@@ -5,10 +5,10 @@ const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 /** Native application controller for the existing source-owned condition family.
  * The host supplies current pre-roll arbitration, not the model or owner.
  * No command registration or default runtime readiness grant is implied. */
-export function createOwnerRollController({actionStore,sourceAuthority,preparation,lifecycle,ownerInspector,notices,choices,featureOptions,readPreRollDecision,readContinuation,rng}){
+export function createOwnerRollController({actionStore,sourceAuthority,preparation,lifecycle,ownerInspector,notices,choices,featureOptions,readContinuation,rng}){
  const rolls=actionStore?.rolls;
- if(!rolls||['read','readPcLife','inspectFeatureUseBinding','commitActionRoll','readActionRollSettlement','resolveFeatureAction','commitFeatureCondition','readFeatureConditionConsequence'].some(k=>typeof actionStore[k]!=='function')||
- ['inspectReference','revalidate'].some(k=>typeof sourceAuthority?.[k]!=='function')||typeof preparation?.inspectRequest!=='function'||['noticeDelivered','ownerRolled'].some(k=>typeof lifecycle?.[k]!=='function')||typeof ownerInspector?.inspect!=='function'||['publish','reconcile'].some(k=>typeof notices?.[k]!=='function')||['accept','readNative','readRecorded'].some(k=>typeof choices?.[k]!=='function')||typeof featureOptions?.check!=='function'||typeof readPreRollDecision!=='function'||typeof rng!=='function')throw new TypeError('Complete native owner-roll controller dependencies required');
+ if(!rolls||['read','readPcLife','inspectFeatureUseBinding','commitActionRoll','readActionRollSettlement','resolveFeatureAction','commitFeatureCondition','readFeatureConditionConsequence','inspectGmRollPass'].some(k=>typeof actionStore[k]!=='function')||
+ ['inspectReference','revalidate'].some(k=>typeof sourceAuthority?.[k]!=='function')||typeof preparation?.inspectRequest!=='function'||['noticeDelivered','ownerRolled'].some(k=>typeof lifecycle?.[k]!=='function')||typeof ownerInspector?.inspect!=='function'||['publish','reconcile'].some(k=>typeof notices?.[k]!=='function')||['accept','readNative','readRecorded'].some(k=>typeof choices?.[k]!=='function')||typeof featureOptions?.check!=='function'||typeof rng!=='function')throw new TypeError('Complete native owner-roll controller dependencies required');
  function inspect(c,q){
   const r=rolls.readRequest(c,q),a=actionStore.read(c,q);
   if(!r||a?.kind!=='ordinary_roll'||a.actorId!==r.actorId||a.ownerUserId!==r.ownerUserId||a.sceneId!==r.sceneId||a.sourceRef!==r.sourceRef||a.sourceRevision!==r.sourceRevision)throw new Error('Current native feature roll lifecycle required');
@@ -45,7 +45,7 @@ export function createOwnerRollController({actionStore,sourceAuthority,preparati
    const check=()=>{
     current();const {request,binding}=inspect(c,q),hold=rolls.readFearHold(c,q);
     if(hold?.status==='held')throw new Error('Native Fear interruption holds this owner roll');
-    const next=readPreRollDecision(c,q);
+    const next=actionStore.inspectGmRollPass(c,q,featureOptions);
     if(next?.campaignId!==c||next.requestRef!==q||next.sourceRef!==request.sourceRef||next.sourceRevision!==request.sourceRevision||next.termHash!==request.termProof.hash||next.bindingHash!==hash(binding)||next.status!=='ready'||typeof next.id!=='string'||!next.id||hold?.status==='completed'&&typeof readContinuation!=='function')throw new Error('Current source-bound native GM roll arbitration required');
     if(decision&&hash(decision)!==hash(next))throw new Error('Native pre-roll arbitration changed');
     decision=structuredClone(next);

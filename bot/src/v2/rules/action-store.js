@@ -173,7 +173,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
   const actionRolls=rulesEnabled?createActionRollSettlement({db,tx,readPcLife:pcLife.readPcLife,rollStore:nativeRolls}):null;
   const featureConditions=rulesEnabled?createFeatureConditions({db,tx,featureUsage,rollStore:nativeRolls,actionRolls,readAction:read}):null;
   const nativeFear=rulesEnabled?createFearReservations({db,tx,...featureConditions.hooks}):null;
-  const rules=rulesEnabled?{...encounters,...targeting,...featureUsage.api,...featureConditions.api,rolls:nativeRolls,fear:nativeFear,...actionRolls,...createGmAttackDecisions({db,tx,rollStore:nativeRolls,readAction:read}),...createFearContinuationReviews({db,tx,rollStore:nativeRolls,fearStore:nativeFear})}:{};
+  const rules=rulesEnabled?{...encounters,...targeting,...featureUsage.api,...featureConditions.api,rolls:nativeRolls,fear:nativeFear,...actionRolls,...createGmAttackDecisions({db,tx,rollStore:nativeRolls,readAction:read,readFeatureUseBinding:featureUsage.api.readFeatureUseBinding}),...createFearContinuationReviews({db,tx,rollStore:nativeRolls,fearStore:nativeFear})}:{};
   function prepareOwnerRollAction(input,{check}){
     if(!rulesEnabled)throw new Error('Integrated native rules store required');
     return tx(check,()=>{
