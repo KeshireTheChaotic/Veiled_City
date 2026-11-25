@@ -30,10 +30,18 @@ export function createNativeEncounterDirector({sceneStore,actionStore,sourceAuth
    const active=actionStore.readEncounter(c,source.scene,encounterOptions);
    const npcs=sceneStore.sceneNpcRefs(c,source.scene).map(id=>readers.readActor(c,id)).filter(a=>independent(a)&&(!active||active.actorIds.includes(a.id)));
    if(npcs.length>32)throw new Error('Encounter adjudication roster requires curation');
-   const candidates=npcs.filter(a=>!actionStore.readTargetingHead(c,source.scene,opening,observer,a.id));
-   const humans=current.participants.filter(p=>p.presence==='present').map(p=>readers.readActor(c,p.actorId));
+   const heads=npcs.map(a=>({actorId:a.id,head:actionStore.readTargetingHead(c,source.scene,opening,observer,a.id)}));
+   const candidates=npcs.filter(a=>{
+    const h=heads.find(v=>v.actorId===a.id).head;
+    if(!h)return true;
+    // Explicit withdrawal is not an implicit new sighting. Only an available
+    // contact whose current authority has expired may be refreshed here.
+    if(h.availability!=='available')return false;
+    try{actionStore.inspectTarget(source,h.targetRef,targetOptions);return false;}catch{return true;}
+   });
+   const humans=current.participants.filter(p=>['present','late','guest'].includes(p.presence)).map(p=>readers.readActor(c,p.actorId));
    const profiles=active?[]:catalog.listAdversaries();
-   return {active,npcs,candidates,humans,profiles};
+   return {active,npcs,candidates,heads,humans,profiles};
   }
   // Do not turn normal conversation into mandatory mechanical migration.
   // The raw roster gate avoids canonical sheet reads in NPC-free scenes.
@@ -92,7 +100,8 @@ export function createNativeEncounterDirector({sceneStore,actionStore,sourceAuth
   const committed=[];
   for(const contact of contacts){
    stable();
-   const request={campaignId:c,id:'contact:'+hash([attempt,observer,contact.actorId]),sceneId:source.scene,sourceRef:gm.id,sourceRevision:gm.revision,observerActorId:observer,targetActorId:contact.actorId,sense:'sight',availability:'available',description:contact.description,expectedRevision:0};
+   const request={campaignId:c,id:'contact:'+hash([attempt,observer,contact.actorId]),sceneId:source.scene,sourceRef:gm.id,sourceRevision:gm.revision,observerActorId:observer,targetActorId:contact.actorId,sense:'sight',availability:'available',description:contact.description,expectedRevision:initial.heads.find(h=>h.actorId===contact.actorId).head?.revision??0};
+   if(hash(actionStore.readTargetingHead(c,source.scene,opening,observer,contact.actorId))!==hash(initial.heads.find(h=>h.actorId===contact.actorId).head))throw new Error('Native target head changed during adjudication');
    committed.push(actionStore.recordTargeting(request,{...targetOptions,check:stable}).id);
   }
   knowledgeStore.propose({id:attempt+':result',campaignId:c,kind:'native_encounter_adjudication_result',sourceRef:ref,sourceRevision:proof.revision,encounterRef:encounter?.id??initial.active?.id??null,contactRefs:committed,accessRefs,status:'settled',publicationAuthority:false},{check:stable});

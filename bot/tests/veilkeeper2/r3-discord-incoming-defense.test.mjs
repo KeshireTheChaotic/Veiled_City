@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {join} from 'node:path';
+import {createHash} from 'node:crypto';
+import {createCanonicalActorReaders} from '../../src/v2/canonical-actor-readers.js';
+import {createSourceAuthority} from '../../src/v2/source-authority.js';
 import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs';
 
 async function fixture(t,{hit=true,armorMarked=0,hpMarked=0,deathDice=null,failAttackDraw=false}={}){
@@ -218,4 +221,49 @@ test('private defense recovery repairs a recorded hold receipt without replacing
  root.errors.length=0;const count=root.sent.length;f.restart();await defenseReconcile(x,'resume-hold-receipt');
  assert.deepEqual(root.errors,[]);assert.equal(x.row.incoming.status,'hold_for_owner');assert.equal(x.row.incoming.choices.length,1);assert.equal(x.draws,0);assert.equal(root.sent.length,count);
  const receipts=new DatabaseSync(join(root.directory,'interactions.sqlite'));try{const r=JSON.parse(receipts.prepare("SELECT data FROM vk3_native_interactions WHERE id='owner-hold'").get().data);assert.equal(r.processing,'committed');assert.equal(r.reconciliation.kind,'native_incoming_interaction_receipt');}finally{receipts.close();}
+});
+
+test('recovered owner can declare fresh feature stakes and resolve a new native roll after death',async t=>{
+ const x=await fatal(t,[8,8,8,4]),{f,root,q}=x;
+ await deathClick(x,'Risk It All','death-recovered');assert.deepEqual(root.errors,[]);
+ assert.equal(f.rules.read('c',q).status,'cancelled');assert.equal(x.draws,4);
+ let proposal=null,proposed=false;
+ root.rootOptions.provider={generate:async p=>{
+  if(p.context.purpose==='fear_arbitration')return {text:'{"npcId":null}'};
+  if(p.context.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[{"actorId":"npc","label":"A tall figure"}]}'};
+  if(p.context.purpose==='post_roll_consequence')return {text:'The figure staggers as the hex takes hold.'};
+  if(proposal&&!proposed){proposed=true;return {toolCalls:[{id:'fresh-feature',name:'action_propose',arguments:proposal}]};}
+  return {text:'A tall figure waits beside the door.'};
+ }};
+ f.restart();
+ const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
+ const canonical=createCanonicalActorReaders({sceneStore:root.root.sceneStore,actionStore:f.rules,characterRepository:root.repository}),authority=createSourceAuthority({...canonical.readers,readActor:canonical.readConversationActor,sourceRegistry:f.registry});
+ async function observe(id,content){
+  const m={id,guildId:'c',channelId:'private',author:{id:'u',bot:false},content,webhookId:null,system:false},fetch=root.channel.messages.fetch;
+  root.channel.messages.fetch=async args=>args.message===id?m:fetch(args);
+  root.client.emit('messageCreate',m);await root.root.drain();assert.deepEqual(root.errors,[]);
+  const ref='source:'+hash(['c',id,'pc']),row=f.turns.inspectNative('c',ref);assert.equal(row.status,'published');
+  return authority.inspectReference(ref,row.revision);
+ }
+ const look=await observe('fresh-look','I look toward the door again.');
+ const contact=f.rules.readTargetingHead('c','s','1','pc','npc');
+ assert.equal(contact.revision,2);assert.equal(contact.label.reference.sourceRef,look.id);
+ // Ingest the new owner declaration before constructing exact proposal scope.
+ const m={id:'fresh-jinx',guildId:'c',channelId:'private',author:{id:'u',bot:false},content:'I cast Jinx at the figure.',webhookId:null,system:false},fetch=root.channel.messages.fetch;
+ root.channel.messages.fetch=async args=>args.message===m.id?m:fetch(args);
+ // The provider receives the authenticated source revision, not a player-supplied one.
+ root.rootOptions.provider.generate=async p=>{
+  if(p.context.purpose==='fear_arbitration')return {text:'{"npcId":null}'};
+  if(p.context.purpose==='post_roll_consequence')return {text:'The figure staggers as the hex takes hold.'};
+  if(p.context.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
+  if(!proposed){proposed=true;return {toolCalls:[{id:'fresh-feature',name:'action_propose',arguments:{source_ref:p.context.source_ref,actor_ref:'pc',expected_revision:authority.authenticate({campaignId:'c',messageId:m.id,userId:'u',actorId:'pc'}).revision,action:{kind:'feature.prepare',parameters:{...f.locator,target_ref:contact.targetRef}}}}]};}
+  return {text:'The figure turns toward you. The attempt remains unresolved.'};
+ };
+ root.client.emit('messageCreate',m);await root.root.drain();assert.deepEqual(root.errors,[]);
+ const ref='source:'+hash(['c',m.id,'pc']),draft=f.turns.inspectNative('c',ref).data.draft,dep=draft.receiptDependencies.find(d=>d.receiptRef.startsWith('feature-preparation:'));
+ assert.ok(dep,'Fresh action must be prepared');const next=dep.receiptRef.slice('feature-preparation:'.length);assert.notEqual(next,q);assert.equal(f.rules.read('c',next).status,'awaiting_player_roll');
+ const notice=root.sent.at(-1);notice.createdTimestamp=10000;
+ root.client.emit('interactionCreate',{id:'fresh-roll',client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},message:notice,customId:'vk2roll:'+next,isButton:()=>true,createdTimestamp:20000,deferReply:async body=>root.replies.push({defer:body}),editReply:async body=>root.replies.push(body)});
+ await root.root.drain();assert.deepEqual(root.errors,[]);assert.equal(x.draws,6);assert.equal(f.rules.read('c',next).status,'resolved');assert.equal(f.rules.read('c',q).status,'cancelled');
+ assert.equal(f.rules.readPcLife('c','pc').life.deathState.status,'recovered');assert.equal(f.rules.readFeatureConditionConsequence('c',next).allActionConsequencesCommitted,true);
 });

@@ -29,3 +29,9 @@ export function imposedStressOutcome({stress,hp}){
   const afterHp=full?{...hp,current:hp.current+1}:{...hp};
   return {stress:afterStress,hp:afterHp,stressMarked:full?0:1,hpMarked:full?1:0,stressVulnerable:stressVulnerable(afterStress),deathChoiceRequired:full&&afterHp.current===hp.max};
 }
+
+// A resolved recovery retains death ancestry for audit. It is not a pending
+// death move. Other lifecycle states remain barred from ordinary actions.
+export function ordinaryPcLifeReady(life){
+  return life?.status==='active'&&(life.deathState===null||life.deathState?.status==='recovered');
+}

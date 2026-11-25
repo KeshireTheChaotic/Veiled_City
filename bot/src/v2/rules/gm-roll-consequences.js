@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-import {imposedStressOutcome} from './pc-resources.js';
+import {imposedStressOutcome,ordinaryPcLifeReady} from './pc-resources.js';
 import {readDeliveredNarrative} from '../publication-memory.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
@@ -25,7 +25,7 @@ export function createGmRollConsequences({db,tx,rollStore,readAction,readPcLife,
   }
   function inspect(){
    const base=ancestry(),a=readAction(c,q),state=readPcLife(c,a?.actorId),actor=readActor(c,a?.actorId),scene=readScene(c,gm.scene),life=state?.life;
-   if(hash(a)!==hash(base.intrinsic.actionAfter)||!actor||actor.kind!=='pc'||actor.status!=='active'||actor.ownerUserId!==a.ownerUserId||actor.controllerUserId!==a.ownerUserId||actor.controlRole!=='owner'||actor.controlRevision!==base.request.controlRevision||actor.sceneId!==gm.scene||life?.status!=='active'||life.deathState!==null||life.controlRevision!==actor.controlRevision||life.ownerUserId!==actor.ownerUserId||life.revision!==r.expectedLifeRevision||hash(state)!==hash(base.settlement.after)||state.defenses.hp.current>=state.defenses.hp.max||scene?.status!=='active'||scene.participants.filter(p=>['present','late','guest'].includes(p.presence)).length!==1||!scene.participants.some(p=>p.actorId===a.actorId&&p.userId===a.ownerUserId&&['present','late','guest'].includes(p.presence)))throw new Error('Current solo owner base Stress consequence required');
+   if(hash(a)!==hash(base.intrinsic.actionAfter)||!actor||actor.kind!=='pc'||actor.status!=='active'||actor.ownerUserId!==a.ownerUserId||actor.controllerUserId!==a.ownerUserId||actor.controlRole!=='owner'||actor.controlRevision!==base.request.controlRevision||actor.sceneId!==gm.scene||!ordinaryPcLifeReady(life)||life.controlRevision!==actor.controlRevision||life.ownerUserId!==actor.ownerUserId||life.revision!==r.expectedLifeRevision||hash(state)!==hash(base.settlement.after)||state.defenses.hp.current>=state.defenses.hp.max||scene?.status!=='active'||scene.participants.filter(p=>['present','late','guest'].includes(p.presence)).length!==1||!scene.participants.some(p=>p.actorId===a.actorId&&p.userId===a.ownerUserId&&['present','late','guest'].includes(p.presence)))throw new Error('Current solo owner base Stress consequence required');
    const plan=move==='mark_stress'?imposedStressOutcome({stress:life.stress,hp:state.defenses.hp}):null;
 
    return {...base,a,state,actor,scene,plan};
