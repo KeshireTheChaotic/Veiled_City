@@ -9,7 +9,7 @@ import {createCanonicalActorReaders} from '../../src/v2/canonical-actor-readers.
 import {createSourceAuthority} from '../../src/v2/source-authority.js';
 import {openSourceRegistry} from '../../src/v2/source-registry.js';
 const narration='A tall figure waits beside the door.';
-const valid={npcs:[{actorId:'npc',profileRef:'adversary:pale-court-thrall'}],ranges:[{first:'pc',second:'npc',band:'Close'}],contacts:[{actorId:'npc',label:'A tall figure'}]};
+const valid={attackAccess:[{actorId:'npc',availability:'available'}],npcs:[{actorId:'npc',profileRef:'adversary:pale-court-thrall'}],ranges:[{first:'pc',second:'npc',band:'Close'}],contacts:[{actorId:'npc',label:'A tall figure'}]};
 async function fixture(t,plan=valid,{withNpc=true,sendFailure=false,editDuringAdjudication=false}={}){
  let privateCalls=0,publicCalls=0,lastSource,packet,repository,registry,latestMessage; t.after(()=>{registry?.close();repository?.close();});
  const f=await nativeCostFixture(t,{nativeRulesStoreEnabled:true,initialCost:false,characterName:'Mira',sendFailure,provider:{generate:async p=>{
@@ -39,6 +39,7 @@ test('delivered narration drives native encounter initialization and entitled co
  const encounter=f.root.actionStore.readEncounterOpening('c','s','1');
  assert.equal(encounter.npcs[0].profileRef,'adversary:pale-court-thrall');assert.equal(encounter.npcs[0].difficulty,10);assert.deepEqual(encounter.npcs[0].hp,{current:1,max:1});
  assert.equal(encounter.ranges[0].band,'Close');
+ const access=f.root.actionStore.readEncounterAttackAccessHead('c','s','1','npc','pc');assert.equal(access.availability,'available');assert.equal(access.publicationAuthority,false);
  const head=f.root.actionStore.readTargetingHead('c','s','1','pc','npc');assert.equal(head.label.text,'A tall figure');assert.equal(head.npcKnowledge,false);
  const targets=f.root.r3.actions.targets(x.source()).targets;assert.deepEqual(targets,[{target_ref:head.targetRef,label:'A tall figure'}]);
  assert.deepEqual(f.root.actionStore.readPcLife('c','pc'),pc);

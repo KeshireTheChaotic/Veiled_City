@@ -96,7 +96,49 @@ export function createEncounterState({db,tx}){
   if(matches.length!==1||!RANGE_BANDS.includes(matches[0].band))throw new Error('Current explicit native range required; membership is insufficient');
   return Object.freeze({encounterId:frame.row.id,campaignId:c,sceneId:s,...matches[0],authority:frame.row.rangeAuthority});
  }
+ // Directional, independently adjudicated access is deliberately separate
+ // from PC target visibility and from symmetric distance.
+ const accessKey=(s,opening,npc,pc)=>'attack-access-head:'+hash([s,opening,npc,pc]);
+ const accessEvent=(c,ref)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,ref));
+ function accessFrame(c,s,npc,pc,options){
+  const frame=currentScope(c,s,options),attacker=frame?.row.npcs.find(n=>n.actorId===npc),target=frame?.row.humans.find(a=>a.actorId===pc),owner=options.readActor(c,pc);
+  if(!frame||!attacker||!target||owner?.kind!=='pc'||owner.controlRole!=='owner'||owner.ownerUserId!==owner.controllerUserId||![npc,pc].every(id=>frame.actors.some(a=>a.id===id)))throw new Error('Current independent attacker and owned encounter PC required');
+  const range=inspectEncounterRange(c,s,npc,pc,options);
+  return {encounterId:frame.row.id,opening:frame.row.openingRevision,attackerControlRevision:attacker.controlRevision,targetControlRevision:target.controlRevision,targetAttendanceRevision:frame.scene.participantRevisions?.[pc]??frame.scene.revision,range};
+ }
+ function readAccessHead(c,s,opening,npc,pc){
+  const row=accessEvent(c,accessKey(s,opening,npc,pc));
+  if(row&&(row.kind!=='native_encounter_attack_access'||row.campaignId!==c||row.sceneId!==s||row.openingRevision!==opening||row.npcId!==npc||row.actorId!==pc||!Number.isSafeInteger(row.revision)||row.revision<1||!['available','unavailable'].includes(row.availability)||hash(accessEvent(c,row.id))!==hash(row)))throw new Error('Native attack access history requires reconciliation');
+  return row;
+ }
+ function recordEncounterAttackAccess(input,options){
+  if(!exact(input,'actorId,availability,campaignId,expectedRevision,id,npcId,sceneId,sourceRef,sourceRevision')||!['actorId','campaignId','id','npcId','sceneId','sourceRef','sourceRevision'].every(k=>id(input[k]))||!['available','unavailable'].includes(input.availability)||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<0||input.expectedRevision>=Number.MAX_SAFE_INTEGER||typeof options?.check!=='function')throw new Error('Closed native attack access adjudication required');
+  const r=structuredClone(input),signature=hash(r),ref='attack-access:'+hash([r.campaignId,r.id]),authority=options.gmSourceAuthority;
+  function capture(){
+   options.check();
+   const source=authority.inspectReference(r.sourceRef,r.sourceRevision),control=authority.inspectControl(source);
+   if(hash(input)!==signature||!authority.revalidate(source)||source.campaign!==r.campaignId||source.scene!==r.sceneId||control.role!=='ai_gm'||control.kind!=='independent_npc'||!control.actorIds.includes(r.npcId))throw new Error('Current independent native attack access authority required');
+   return accessFrame(r.campaignId,r.sceneId,r.npcId,r.actorId,options);
+  }
+  const before=capture(),check=()=>{if(hash(capture())!==hash(before))throw new Error('Native attack access frame changed');};
+  return tx(check,()=>{
+   const prior=accessEvent(r.campaignId,ref);if(prior){if(hash(prior.request)!==signature||hash(prior.frame)!==hash(before))throw new Error('Immutable native attack access conflict');return prior;}
+   const old=readAccessHead(r.campaignId,r.sceneId,before.opening,r.npcId,r.actorId);
+   if((old?.revision??0)!==r.expectedRevision)throw new Error('Native attack access revision conflict');
+   const row={id:ref,kind:'native_encounter_attack_access',campaignId:r.campaignId,sceneId:r.sceneId,openingRevision:before.opening,npcId:r.npcId,actorId:r.actorId,availability:r.availability,revision:r.expectedRevision+1,request:r,frame:before,publicationAuthority:false,actionOpportunity:false};
+   db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(r.campaignId,ref,JSON.stringify(row));
+   db.prepare('INSERT OR REPLACE INTO vk3_action_events VALUES(?,?,?)').run(r.campaignId,accessKey(r.sceneId,before.opening,r.npcId,r.actorId),JSON.stringify(row));
+   return row;
+  });
+ }
+ function inspectEncounterAttackAccess(c,s,npc,pc,options){
+  const frame=accessFrame(c,s,npc,pc,options),row=readAccessHead(c,s,frame.opening,npc,pc);
+  if(!row||hash(row.frame)!==hash(frame))throw new Error('Current directional native attack access required');
+  const origin=options.gmSourceAuthority.inspectRecordedOrigin(row.request.sourceRef,row.request.sourceRevision);
+  if(origin.role!=='ai_gm'||origin.campaignId!==c||origin.sceneId!==s||!origin.actorIds.includes(npc)||hash(accessFrame(c,s,npc,pc,options))!==hash(frame)||hash(readAccessHead(c,s,frame.opening,npc,pc))!==hash(row))throw new Error('Native attack access authority changed');
+  return row;
+ }
  // Native-private readers only; no audience, target entitlement or generic AI
  // state_inspect adapter is minted by these internal mechanics operations.
- return Object.freeze({initializeEncounter:(input,options)=>execute(input,options),previewEncounter:(input,options)=>execute(input,options,true),readEncounterOpening:read,readEncounter,inspectEncounterNpc,inspectEncounterRange});
+ return Object.freeze({initializeEncounter:(input,options)=>execute(input,options),previewEncounter:(input,options)=>execute(input,options,true),readEncounterOpening:read,readEncounter,inspectEncounterNpc,inspectEncounterRange,recordEncounterAttackAccess,inspectEncounterAttackAccess,readEncounterAttackAccessHead:readAccessHead});
 }
