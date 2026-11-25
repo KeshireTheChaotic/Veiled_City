@@ -8,6 +8,9 @@ const definitions=new Map([['domain:hex:jinx',freeze({
  target:{kind:'adversary',maximumRange:'Close'},
  limit:{scope:'actor_target_scene',uses:1,perTarget:true,perScene:true},
  printedActivationCosts:[],recallCost:1,
+ // All intrinsic consequences of an uncomplicated success are known; Fear and
+ // failed rolls may require an independent GM consequence and stay open.
+ completion:{success:true,duality:['Hope','Critical'],effects:['condition']},
  success:{condition:'Vulnerable',duration:{until:'target_action_success_against_caster_or_ally'}},failure:{condition:null},
  stakes:'On success, the target is Vulnerable until they succeed on an action against you or an ally. On failure, this feature applies no condition. This use is once per target per scene.'
 })]]);
@@ -47,4 +50,12 @@ export function domainFeatureOutcome(catalog,pc,locator,{success}={}){
 export function domainFeatureStakes(catalog,pc,locator){
  const {rule}=domainFeatureRule(catalog,pc,locator);
  return definitions.get(rule.feature).stakes;
+}
+
+/** Closed source-owned completion contract for this generic effect family.
+ * Missing policy, failure, or Fear is not proof that the action is complete. */
+export function domainFeatureCompletionPlan(feature,sourceHash,result){
+ const policy=domainFeatureConditionPolicy(feature,sourceHash),contract=policy.completion;
+ if(!contract||result?.success!==contract.success||!contract.duality.includes(result.duality)||JSON.stringify(contract.effects)!=='["condition"]')throw new Error('Source-owned complete consequence plan unavailable; GM consequence may remain');
+ return freeze({version:1,feature,sourceHash,success:result.success,duality:result.duality,effects:[...contract.effects]});
 }

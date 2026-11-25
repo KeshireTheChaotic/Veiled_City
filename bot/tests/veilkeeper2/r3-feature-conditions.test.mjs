@@ -37,3 +37,42 @@ test('actual native target condition becomes compulsory advantage and corrupted 
  const db=new DatabaseSync(join(f.f.directory,'actions.sqlite'));try{const row=db.prepare("SELECT source,data FROM vk3_action_events WHERE campaign='c' AND json_extract(data,'$.kind')='native_npc_condition'").get(),data=JSON.parse(row.data);data.condition='Invented';db.prepare("UPDATE vk3_action_events SET data=? WHERE campaign='c' AND source=?").run(JSON.stringify(data),row.source);}finally{db.close();}
  assert.throws(()=>f.modifiers.readMandatoryRefs(f.source,a,actor),/ancestry/);assert.throws(()=>f.rules.readNativeNpcConditionWindow('c','npc'),/ancestry/);
 });
+
+test('source-complete successful action settles condition and final action state atomically and survives cold replay',async t=>{
+ const {f,r,input}=await cast(t),file=join(f.f.directory,'actions.sqlite'),before=readFileSync(file);
+ const plan=f.rules.previewFeatureActionResolution(f.source,input,f.options);
+ assert.deepEqual(plan.completionPlan.effects,['condition']);assert.equal(plan.allActionConsequencesCommitted,false);assert.deepEqual(readFileSync(file),before);
+ const result=f.rules.resolveFeatureAction(f.source,input,f.options);
+ assert.equal(result.allActionConsequencesCommitted,true);assert.equal(result.actionAfter.status,'resolved');assert.equal(result.publicationAuthority,false);
+ assert.equal(f.rules.read('c',r.request.id).status,'resolved');assert.equal(f.rules.readNativeNpcConditionWindow('c','npc').conditions.length,1);
+ assert.equal(f.rules.readHope('c','pc').hope,4);assert.deepEqual(f.rules.resolveFeatureAction(f.source,input,f.options),result);
+ f.restart();assert.deepEqual(f.rules.resolveFeatureAction(f.source,input,f.options),result);assert.equal(f.rules.readHope('c','pc').hope,4);
+});
+
+test('success with Fear cannot self-certify a complete action, but native partial condition remains available',async t=>{
+ const {f,r,input}=await cast(t,[5,12]),file=join(f.f.directory,'actions.sqlite'),before=readFileSync(file);
+ assert.throws(()=>f.rules.resolveFeatureAction(f.source,input,f.options),/complete consequence plan unavailable/);
+ assert.deepEqual(readFileSync(file),before);assert.equal(f.rules.read('c',r.request.id).status,'awaiting_consequence');
+ const partial=f.rules.commitFeatureCondition(f.source,input,f.options);assert.equal(partial.condition.condition,'Vulnerable');assert.equal(partial.allActionConsequencesCommitted,false);
+});
+
+test('failure with Hope remains unresolved and a partial receipt cannot be promoted to complete',async t=>{
+ const {f,r,input}=await cast(t,[2,1]);assert.throws(()=>f.rules.resolveFeatureAction(f.source,input,f.options),/complete consequence plan unavailable/);
+ assert.equal(f.rules.read('c',r.request.id).status,'awaiting_consequence');
+ const success=await cast(t);success.f.rules.commitFeatureCondition(success.f.source,success.input,success.f.options);
+ assert.throws(()=>success.f.rules.resolveFeatureAction(success.f.source,success.input,success.f.options),/partial consequence cannot be promoted/);
+});
+
+test('finalization revocation rolls back condition and resolved state while retaining prior native roll settlement',async t=>{
+ const {f,r,input}=await cast(t),before=f.rules.read('c',r.request.id),hope=f.rules.readHope('c','pc');
+ assert.throws(()=>f.rules.resolveFeatureAction(f.source,input,{...f.options,check(){if(f.rules.read('c',r.request.id).status==='resolved')throw new Error('revoked finalization');}}),/revoked finalization/);
+ assert.deepEqual(f.rules.read('c',r.request.id),before);assert.deepEqual(f.rules.readHope('c','pc'),hope);
+ assert.equal(f.rules.readNativeNpcConditionWindow('c','npc').conditions.length,0);assert.equal(f.rules.readFeatureConditionConsequence('c',r.request.id),null);
+});
+
+test('critical action resolution applies the source-defined condition exactly once, not attack damage',async t=>{
+ const {f,r,input}=await cast(t,[6,6]),receipt=f.rules.resolveFeatureAction(f.source,input,f.options);
+ assert.equal(receipt.completionPlan.duality,'Critical');assert.equal(receipt.actionAfter.status,'resolved');
+ assert.deepEqual(receipt.completionPlan.effects,['condition']);assert.equal(f.rules.readNativeNpcConditionWindow('c','npc').conditions.length,1);
+ assert.equal(f.rules.readHope('c','pc').hope,4);assert.deepEqual(f.rules.resolveFeatureAction(f.source,input,f.options),receipt);
+});

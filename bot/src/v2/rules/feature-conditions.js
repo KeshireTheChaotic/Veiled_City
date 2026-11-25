@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-import {domainFeatureOutcome,domainFeatureConditionPolicy} from './domain-feature-rules.js';
+import {domainFeatureOutcome,domainFeatureConditionPolicy,domainFeatureCompletionPlan} from './domain-feature-rules.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 const decode=r=>r?JSON.parse(r.data):null;
@@ -51,7 +51,7 @@ export function createFeatureConditions({db,tx,featureUsage,rollStore,actionRoll
   if(w?.family!=='native_mixed_condition'||w.complete!==true||!Array.isArray(w.conditions)||w.conditions.length!==w.refs?.length||w.conditions.some(r=>r.actor_key!==actor||r.data?.target?.kind!=='npc'||r.data.target.key!==actor))throw new Error('Complete ancestry-qualified historical NPC conditions required');
   return w;
  }
- function execute(source,input,options,preview=false){
+ function execute(source,input,options,preview=false,complete=false){
   if(!input||Object.keys(input).sort().join(',')!=='campaignId,expectedActionRevision,requestRef,rollRef'||![input.campaignId,input.requestRef,input.rollRef].every(id)||!Number.isSafeInteger(input.expectedActionRevision)||input.expectedActionRevision<1)throw new Error('Closed native feature consequence request required');
   const request=structuredClone(input),signature=hash(request);sourceCheck(source,request,options);
   let evidence,applied=false,committedReceipt=null;
@@ -64,22 +64,33 @@ export function createFeatureConditions({db,tx,featureUsage,rollStore,actionRoll
    const plan=domainFeatureOutcome(options.catalog,{id:b.actorId,data:actor.data},b.input.locator,{success:result.success}),historical=externalWindow(request.campaignId,b.targetActorId,options),native=window(request.campaignId,b.targetActorId),target=options.adjudications.readTargetIdentity(request.campaignId,o.request.adjudicationRef);
    if(plan.ruleHash!==b.ruleHash||target?.targetActorId!==b.targetActorId)throw new Error('Implemented source-owned feature condition policy required');
    const already=historical.conditions.some(r=>r.status==='active'&&r.data.cause.condition===plan.condition)||native.conditions.some(r=>r.status==='active'&&r.condition===plan.condition);
-   return {o,b,a,actor,target,plan,historical,native,already};
+   const hold=rollStore.readFearHold(request.campaignId,request.requestRef);
+   let completion=null;
+   if(complete){
+    if(hold?.status==='held')throw new Error('Pending Fear interruption prevents action completion');
+    completion=domainFeatureCompletionPlan(b.feature,b.input.locator.source_hash,result);
+   }
+   return {o,b,a,actor,target,plan,historical,native,already,hold,completion};
   }
   function current(){
    sourceCheck(source,request,options);if(hash(input)!==signature)throw new Error('Feature consequence input changed');
    if(!evidence)return;
    if(!applied){if(hash(inspect())!==hash(evidence))throw new Error('Native feature consequence evidence changed');}
-   else if(hash(original(request.campaignId,request.requestRef))!==hash(evidence.o)||hash(options.readActorSnapshot(request.campaignId,evidence.b.actorId))!==hash(evidence.actor)||hash(options.adjudications.readTargetIdentity(request.campaignId,evidence.o.request.adjudicationRef))!==hash(evidence.target)||hash(externalWindow(request.campaignId,evidence.b.targetActorId,options))!==hash(evidence.historical)||hash(consequence(request.campaignId,request.requestRef))!==hash(committedReceipt)||hash(readAction(request.campaignId,request.requestRef))!==hash(committedReceipt.actionAfter)||committedReceipt.condition&&hash(event(request.campaignId,committedReceipt.condition.id))!==hash(committedReceipt.condition))throw new Error('Native feature source changed during effect');
+   else if(hash(rollStore.readFearHold(request.campaignId,request.requestRef))!==hash(evidence.hold)||hash(original(request.campaignId,request.requestRef))!==hash(evidence.o)||hash(options.readActorSnapshot(request.campaignId,evidence.b.actorId))!==hash(evidence.actor)||hash(options.adjudications.readTargetIdentity(request.campaignId,evidence.o.request.adjudicationRef))!==hash(evidence.target)||hash(externalWindow(request.campaignId,evidence.b.targetActorId,options))!==hash(evidence.historical)||hash(consequence(request.campaignId,request.requestRef))!==hash(committedReceipt)||hash(readAction(request.campaignId,request.requestRef))!==hash(committedReceipt.actionAfter)||committedReceipt.condition&&hash(event(request.campaignId,committedReceipt.condition.id))!==hash(committedReceipt.condition))throw new Error('Native feature source changed during effect');
   }
   return tx(current,()=>{
    const prior=consequence(request.campaignId,request.requestRef);
-   if(prior){if(hash(prior.request)!==signature||prior.sourceRef!==source.id||prior.sourceRevision!==source.revision||prior.originHash!==hash(original(request.campaignId,request.requestRef)))throw new Error('Immutable feature consequence replay conflict');if(prior.condition)inspectCondition(request.campaignId,prior.condition.id);return preview?{status:'already_committed',receiptRef:prior.id,effectsCommitted:false}:prior;}
-   evidence=inspect();const {b,a,plan,already}=evidence,receiptRef=consequenceKey(request.requestRef);
+   if(prior){if(hash(prior.request)!==signature||prior.sourceRef!==source.id||prior.sourceRevision!==source.revision||prior.originHash!==hash(original(request.campaignId,request.requestRef)))throw new Error('Immutable feature consequence replay conflict');if(prior.condition)inspectCondition(request.campaignId,prior.condition.id);
+    if(complete){
+     const o=original(request.campaignId,request.requestRef),expected=domainFeatureCompletionPlan(prior.feature,prior.sourceHash,o.settlement.evidence.result);
+     if(prior.allActionConsequencesCommitted!==true||hash(prior.completionPlan)!==hash(expected)||prior.actionAfter?.status!=='resolved'||hash(readAction(request.campaignId,request.requestRef))!==hash(prior.actionAfter))throw new Error('Complete native action receipt required; partial consequence cannot be promoted');
+    }
+    return preview?{status:'already_committed',receiptRef:prior.id,effectsCommitted:false}:prior;}
+   evidence=inspect();const {b,a,plan,already,completion}=evidence,receiptRef=consequenceKey(request.requestRef);
    const condition=plan.condition&&!already?{id:'npc-condition:'+hash([request.campaignId,request.requestRef,b.targetActorId,plan.condition]),kind:'native_npc_condition',campaignId:request.campaignId,originSceneId:b.sceneId,targetActorId:b.targetActorId,casterActorId:b.actorId,condition:plan.condition,duration:plan.duration,status:'active',revision:1,consequenceRef:receiptRef}:null;
-   if(preview)return {status:'preview',requestRef:request.requestRef,plan,conditionApplied:!!condition,alreadyPresent:already,effectsCommitted:false,publicationAuthority:false};
-   current();const after={...a,revision:a.revision+1,featureConsequenceRef:receiptRef};
-   const r={id:receiptRef,kind:'native_feature_condition',campaignId:request.campaignId,requestRef:request.requestRef,sourceRef:source.id,sourceRevision:source.revision,feature:b.feature,sourceHash:b.input.locator.source_hash,request,originHash:hash(evidence.o),plan,condition,alreadyPresent:already,actionAfter:after,featureEffectsCommitted:true,allActionConsequencesCommitted:false,publicationAuthority:false};
+   if(preview)return {status:'preview',requestRef:request.requestRef,plan,conditionApplied:!!condition,alreadyPresent:already,...(complete?{completionPlan:completion,allActionConsequencesCommitted:false}:{}),effectsCommitted:false,publicationAuthority:false};
+   current();const after={...a,revision:a.revision+1,featureConsequenceRef:receiptRef,...(complete?{status:'resolved'}:{})};
+   const r={id:receiptRef,kind:'native_feature_condition',campaignId:request.campaignId,requestRef:request.requestRef,sourceRef:source.id,sourceRevision:source.revision,feature:b.feature,sourceHash:b.input.locator.source_hash,request,originHash:hash(evidence.o),plan,condition,alreadyPresent:already,actionAfter:after,featureEffectsCommitted:true,allActionConsequencesCommitted:complete,...(complete?{completionPlan:completion}:{}),publicationAuthority:false};
    if(condition)put(request.campaignId,condition.id,condition);put(request.campaignId,receiptRef,r);db.prepare('UPDATE vk3_actions SET data=? WHERE campaign=? AND id=?').run(JSON.stringify(after),request.campaignId,request.requestRef);committedReceipt=r;applied=true;return r;
   });
  }
@@ -117,5 +128,5 @@ export function createFeatureConditions({db,tx,featureUsage,rollStore,actionRoll
    put(c,ref,clear);db.prepare('UPDATE vk3_action_events SET data=? WHERE campaign=? AND source=?').run(JSON.stringify({...row,status:'cleared',revision:2,clearRef:ref}),c,row.id);
   }
  }
- return Object.freeze({api:Object.freeze({commitFeatureCondition:(s,i,o)=>execute(s,i,o),previewFeatureCondition:(s,i,o)=>execute(s,i,o,true),readFeatureConditionConsequence:consequence,readNativeNpcConditionWindow:window}),hooks:Object.freeze({captureIncomingConditions,revalidateIncomingConditions,onIncomingRolled})});
+ return Object.freeze({api:Object.freeze({commitFeatureCondition:(s,i,o)=>execute(s,i,o),previewFeatureCondition:(s,i,o)=>execute(s,i,o,true),resolveFeatureAction:(s,i,o)=>execute(s,i,o,false,true),previewFeatureActionResolution:(s,i,o)=>execute(s,i,o,true,true),readFeatureConditionConsequence:consequence,readNativeNpcConditionWindow:window}),hooks:Object.freeze({captureIncomingConditions,revalidateIncomingConditions,onIncomingRolled})});
 }
