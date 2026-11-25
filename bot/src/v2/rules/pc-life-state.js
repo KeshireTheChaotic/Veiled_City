@@ -91,8 +91,11 @@ export function createPcLifeState({db,tx,readPcDefenses,readHope,damageEvent,dea
     const e=structuredClone(readEvidence(c,a)),owner=choice.evidence;
     if(!e||Object.keys(e).sort().join(',')!=='actorId,campaignId,controlRevision,hp,id,kind,outcomeHash,ownerUserId,requestRef,sceneId,sequence,sourceRef,sourceRevision,stress'||e.kind!=='incoming_death_allocation'||e.campaignId!==c||e.sceneId!==owner.sceneId||e.actorId!==owner.actorId||e.ownerUserId!==owner.ownerUserId||e.controlRevision!==owner.controlRevision||e.requestRef!==initial.requestRef||e.outcomeHash!==hash(initial)||!['id','sourceRef','sourceRevision'].every(k=>id(e[k]))||!Number.isSafeInteger(e.sequence)||e.sequence<=owner.sequence)throw new Error('Exact native affected-owner recovery allocation required');
     const inspect=()=>{
-      const p=sourceAuthority.inspectReference(cause.attack.sourceRef,cause.attack.sourceRevision);if(p.campaign!==c||p.scene!==e.sceneId||p.principal!==e.ownerUserId||!p.actors.includes(e.actorId))throw new Error('Current recovery cause ancestry required');
-      for(const source of [review?.evidence,owner,e]){if(!source)throw new Error('Saved private death review required');const p=sourceAuthority.inspectReference(source.sourceRef,source.sourceRevision);if(p.campaign!==c||p.scene!==e.sceneId||p.principal!==e.ownerUserId||!p.actors.includes(e.actorId)||p.recipients?.length!==1||p.recipients[0]!==e.ownerUserId)throw new Error('Current private owner recovery source required');}
+      const scope={campaignId:c,sceneId:e.sceneId,actorId:e.actorId,ownerUserId:e.ownerUserId};
+      inspectOwnerReceiptSource(sourceAuthority,cause.attack,scope);
+      for(const source of [review?.evidence,owner]){if(!source)throw new Error('Saved private death review required');inspectOwnerReceiptSource(sourceAuthority,source,scope,{privateAudience:true});}
+      if(deathEvent(c,a,'allocation'))inspectOwnerReceiptSource(sourceAuthority,e,scope,{privateAudience:true});
+      else{const p=sourceAuthority.inspectReference(e.sourceRef,e.sourceRevision);if(p.campaign!==c||p.scene!==e.sceneId||p.principal!==e.ownerUserId||!p.actors.includes(e.actorId)||p.recipients?.length!==1||p.recipients[0]!==e.ownerUserId)throw new Error('Current private owner recovery source required');}
     };inspect();
     const actor=structuredClone(readActorSnapshot(c,e.actorId));if(actor?.actorId!==e.actorId||actor.ownerUserId!==e.ownerUserId||actor.controlRevision!==e.controlRevision)throw new Error('Current recovery owner required');
     const prior=deathEvent(c,a,'allocation');if(prior){if(JSON.stringify(prior.evidence)!==JSON.stringify(e))throw new Error('Immutable recovery allocation replay conflict');return outcome(c,a);}

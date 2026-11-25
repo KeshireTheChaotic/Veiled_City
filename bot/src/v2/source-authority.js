@@ -15,7 +15,7 @@ export function createSourceAuthority({readMessage,readSession,readScene,readAct
   const issued=new Map();
   if(sourceRegistry!==null&&(typeof sourceRegistry.get!=='function'||typeof sourceRegistry.put!=='function'))throw new TypeError('Native source registry required');
   const getIssued=id=>issued.get(id)??sourceRegistry?.get(id);
-  function inspect(event,{receiptOnly=false}={}){
+  function inspect(event,{receiptOnly=false,historicalEpoch=null}={}){
     if(!event||Object.keys(event).sort().join(',')!=='actorId,campaignId,messageId,userId'
       ||!Object.values(event).every(nonempty))fail();
     const message=readMessage(event.campaignId,event.messageId);
@@ -48,17 +48,21 @@ export function createSourceAuthority({readMessage,readSession,readScene,readAct
     // attendance does not revoke this owner; own leave/rejoin never resurrects it.
     const sceneAuthorityRevision=lifecycle===attendance?lifecycle:`${lifecycle}:${attendance}`;
     const recipients=[...channel.recipientIds].sort();
+    // Reconstruct only the immutable lifecycle portion of an already issued
+    // receipt. Every other ownership, attendance, source and audience field
+    // is still read from the current native authority.
+    const epoch=receiptOnly&&historicalEpoch!==null?historicalEpoch.value:actor.conversationRevision;
     const revision=digest([message.revision,channel.id,channel.revision,channel.kind,recipients,[...channel.writerIds].sort(),
       channel.ownerUserId??null,scene.id,sceneAuthorityRevision,session.id,session.revision,actor.id,actor.kind,actor.controlRole,
-      actor.controllerUserId,actor.ownerUserId??null,actor.controlRevision,actor.delegationRef??null,assignment[0].presence,...(actor.conversationRevision===undefined?[]:[nonempty(actor.conversationRevision)?actor.conversationRevision:fail()])]);
+      actor.controllerUserId,actor.ownerUserId??null,actor.controlRevision,actor.delegationRef??null,assignment[0].presence,...(epoch===undefined?[]:[nonempty(epoch)?epoch:fail()])]);
     const proof={id:`source:${digest([event.campaignId,event.messageId,event.actorId])}`,principal:event.userId,
       campaign:event.campaignId,scene:scene.id,revision,actors:[actor.id],recipients,text:message.text};
-    return {proof,control:{actorId:actor.id,role:actor.controlRole,kind:actor.kind,delegationRef:actor.delegationRef??null}};
+    return {proof,conversationRevision:epoch,control:{actorId:actor.id,role:actor.controlRole,kind:actor.kind,delegationRef:actor.delegationRef??null}};
   }
   function authenticate(event){
-    const {proof,control}=inspect(event),prior=getIssued(proof.id);
+    const {proof,control,conversationRevision}=inspect(event),prior=getIssued(proof.id);
     if(prior&&prior.fingerprint!==digest(proof))fail();
-    if(!prior){const entry={event:structuredClone(event),fingerprint:digest(proof),control:Object.freeze(control)};sourceRegistry?.put(proof.id,entry);issued.set(proof.id,entry);}
+    if(!prior){const entry={event:structuredClone(event),fingerprint:digest(proof),control:Object.freeze(control),...(conversationRevision===undefined?{}:{conversationRevision})};sourceRegistry?.put(proof.id,entry);issued.set(proof.id,entry);}
     return structuredClone(proof);
   }
   function revalidate(source){
@@ -79,7 +83,12 @@ export function createSourceAuthority({readMessage,readSession,readScene,readAct
     // native policy, never model/player JSON. No text or actionable proof returns.
     if(!scope||Object.keys(scope).sort().join(',')!=='actorId,campaignId,ownerUserId,sceneId'||!Object.values(scope).every(nonempty))fail();
     const prior=getIssued(ref);if(!prior||prior.event.campaignId!==scope.campaignId||prior.event.actorId!==scope.actorId||prior.event.userId!==scope.ownerUserId)fail();
-    const {proof}=inspect(prior.event,{receiptOnly:true});
+    let {proof}=inspect(prior.event,{receiptOnly:true});
+    if(proof.revision!==revision||digest(proof)!==prior.fingerprint){
+      // Older registry rows without an epoch can only recover if the exact
+      // originally issued fingerprint verifies with no lifecycle suffix.
+      ({proof}=inspect(prior.event,{receiptOnly:true,historicalEpoch:{value:prior.conversationRevision}}));
+    }
     if(proof.revision!==revision||proof.scene!==scope.sceneId||digest(proof)!==prior.fingerprint)fail();
     return Object.freeze({purpose:'owner_receipt_read',sourceRef:ref,sourceRevision:revision,...scope,recipientIds:Object.freeze([...proof.recipients])});
   },inspectControl(source){

@@ -77,7 +77,7 @@ test('recovery budget caps at marked slots and does not force an owner to clear 
 test('invalid amounts, old outcomes, public sources and stale native frames cannot allocate recovery',t=>{
   const f=fixture(t),faces=[5,1];f.store.resolveIncomingDeath('c','attack',{...f.options,rng:()=>faces.shift()});const e=allocation(f,3,2);
   for(const patch of [{hp:-1},{hp:7},{hp:2},{stress:4},{outcomeHash:'wrong'},{sequence:2}])assert.throws(()=>f.store.allocateIncomingDeathRecovery('c','attack',{...f.options,readEvidence:()=>({...e,...patch})}));
-  assert.throws(()=>f.store.allocateIncomingDeathRecovery('c','attack',{...f.options,sourceAuthority:{inspectReference:()=>({campaign:'c',scene:'s',principal:'u',actors:['pc'],recipients:['u','other']})},readEvidence:()=>e}),/private owner/);
+  assert.throws(()=>f.store.allocateIncomingDeathRecovery('c','attack',{...f.options,sourceAuthority:{inspectReference:()=>({campaign:'c',scene:'s',principal:'u',actors:['pc'],recipients:['u','other']})},readEvidence:()=>e}),/Exact entitled owner receipt source required/);
   f.features.push('New owned feature');assert.throws(()=>f.store.allocateIncomingDeathRecovery('c','attack',{...f.options,readEvidence:()=>e}),/compare-and-set is stale/);assert.equal(f.store.readPcLife('c','pc').defenses.hp.current,6);
 });
 test('final recovery authorization rollback retains pending outcome and both marked pools',t=>{

@@ -17,9 +17,11 @@ export function createBlazeOfGlory({db,tx,readPcLife,rawOutcome,deathEvent,damag
     const actor=readActorSnapshot(c,e.actorId),state=readPcLife(c,e.actorId);
     if(actor?.actorId!==e.actorId||actor.ownerUserId!==e.ownerUserId||actor.controlRevision!==e.controlRevision||!terminal&&(hash(actor)!==hash(initial.actorAfter)||hash(state)!==hash(initial.after)))throw new Error('Current native Blaze actor snapshot required');
     const receiptOnly=terminal&&Boolean(deathEvent(c,a,'blaze-final')),scope={campaignId:c,sceneId:e.sceneId,actorId:e.actorId,ownerUserId:e.ownerUserId};
-    if(receiptOnly)inspectOwnerReceiptSource(sourceAuthority,cause.attack,scope);
-    else{const original=sourceAuthority.inspectReference(cause.attack.sourceRef,cause.attack.sourceRevision);if(original.campaign!==c||original.scene!==e.sceneId||original.principal!==e.ownerUserId||!original.actors.includes(e.actorId))throw new Error('Current native Blaze cause ancestry required');}
-    for(const source of [review.evidence,e]){if(receiptOnly)inspectOwnerReceiptSource(sourceAuthority,source,scope,{privateAudience:true});else{const p=sourceAuthority.inspectReference(source.sourceRef,source.sourceRevision);if(p.campaign!==c||p.scene!==e.sceneId||p.principal!==e.ownerUserId||!p.actors.includes(e.actorId)||p.recipients?.length!==1||p.recipients[0]!==e.ownerUserId)throw new Error('Private owner Blaze selection source required');}}
+    // The committed death choice is historical evidence, not a renewed
+    // action grant. Only the new independently declared final action must
+    // retain live control authority before terminal completion.
+    inspectOwnerReceiptSource(sourceAuthority,cause.attack,scope);
+    for(const source of [review.evidence,e])inspectOwnerReceiptSource(sourceAuthority,source,scope,{privateAudience:true});
     const actual=structuredClone(readOwnerAction(c,actionRef));
     if(!actual||!(terminal?['accepted','resolved']:['accepted']).includes(actual.status))throw new Error('Current native final action stage required');
     const raw={...actual,status:'accepted'};
