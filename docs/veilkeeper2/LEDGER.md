@@ -1,6 +1,6 @@
 # Veilkeeper 2 — Current ledger
 
-Updated 2026-11-25. R0–R2 complete; R3–R8 open. Gameplay checkpoint 25416f3d; production unchanged.
+Updated 2026-11-25. R0–R2 complete; R3–R8 open. Gameplay checkpoint fda914de; local evaluation 0b5cdcd8; production unchanged.
 
 - [Priority register](PRIORITY_ITEMS.md): canonical execution backlog, scoped closures, source entrypoints and recommended sequence.
 - [Resume handoff](RESUME_HANDOFF.md): worktree, operating constraints and next exact work.

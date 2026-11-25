@@ -1,6 +1,6 @@
 # Veilkeeper 2 — Current priority register
 
-**Updated 2026-11-25. Read first when resuming.** Active checkout: D:/Library/Development/Veiled_City_2/rebuild; branch rebuild/veilkeeper2-audience-first. Gameplay checkpoint: 25416f3d (world registration recovery 18598f3b; NPC motivations 9d08e190; portrayal 12c8f22e). R0–R2 closed; R3–R8 open. No production cutover.
+**Updated 2026-11-25. Read first when resuming.** Active checkout: D:/Library/Development/Veiled_City_2/rebuild; branch rebuild/veilkeeper2-audience-first. Gameplay checkpoint: fda914de (local evaluation evidence 0b5cdcd8; NPC recovery 25416f3d). R0–R2 closed; R3–R8 open. No production cutover.
 
 Complete = scoped implemented component with passing evidence; Partial = implemented pieces but unmet acceptance; Outstanding = no qualified integrated implementation. This is a backlog, not a claim of full SRD parity or live model quality.
 
@@ -16,15 +16,15 @@ Complete = scoped implemented component with passing evidence; Partial = impleme
 | P1-01 | Post-roll consequence narration | Complete (scoped) | Private supported owner-roll outcomes, memory, never-sent recovery; broader effects P0-02; quality P1-05. |
 | P1-02 | Autonomous NPC planning and execution | Partial | NPC-owned goals, ordered scene-opening cognition, bounded planning and one-shot audience-safe speech initiative with recorded-speech recovery qualified. Remaining native mechanical plan execution, independent faction/world pressure, introductions, broader perception and response opportunities. |
 | P1-03 | Provisional world invention and weighted persistence | Partial | Scene-opening protected identity scope, recoverable NPC registration, NPC-owned motivations and stale available contact refresh integrated; in-turn invention, dynamic actor lifecycle/range/access, explicit withdrawal/reacquisition, correction/retraction, weighted promotion and unstructured identity coverage. |
-| P1-04 | Intelligent spotlight management | Partial | Durable scoped addressed-turn history and private pending mechanical choices supplied to autonomous GM without fixed initiative. Remaining model qualification of fiction-first selection, dependencies, urgency and response windows. |
-| P1-05 | Narrative quality qualification | Outstanding | Actual local model evaluation for grounded creative dialogue, agency, knowledge boundaries, continuity, multiplayer and latency. |
+| P1-04 | Intelligent spotlight management | Partial | Durable scoped addressed-turn history and private pending mechanical choices supplied to autonomous GM without fixed initiative. Actual local two-owner spotlight context and response-window prompt corrections exercised. Remaining robust fiction-first selection, dependencies, urgency and response windows; Sal interjection observed. |
+| P1-05 | Narrative quality qualification | Partial | 28 actual local one-call cases, native two-owner privacy/continuity and targeted agency/OOC corrections qualified. Default 27B median 50s; 9B thinking candidate ~8.6s native, still semantic failures. Independent unseen multi-turn, native mechanical/NPC-plan and live quality/performance acceptance remain. |
 | P2-01 | Provider budget and inference deadline | Complete (scoped) | Continuous local default, bounded remote, shared inference deadline; end-to-end latency P1-05. |
 | P2-02 | Completed-turn memory cleanup | Complete (scoped) | Terminal pending entries/grants retired; shadow/unsent retention and crash recovery P0-05. |
 | P2-03 | Documentation consolidation | Complete (2026-11-25 checkpoint) | Maintain this register and concise phase tracker; archive completed slices without changing evidence. |
 | P2-04 | Deployment and migration qualification | Partial | Populated legacy mappings, reviewed schema/manifest adoption, full gameplay snapshot/restore, global guild exclusion, Docker local-provider topology, command/setup/private multiplayer/late arrival/voice compatibility, independent release acceptance. |
 | P2-05 | Default-enabled runtime configuration | Complete | Explicit opt-outs, no feature opt-ins; activation is not deployment permission or unsupported mechanics authority. |
 
-**Totals: 7 complete scoped items, 7 partial, 1 outstanding.** Overall rebuild incomplete.
+**Totals: 7 complete scoped items, 8 partial, 0 outstanding.** Overall rebuild incomplete.
 
 ## Next implementation sequence
 
@@ -41,6 +41,8 @@ Recommended sequencing, not new owner mandates.
 
 | Commit | Delivered | Evidence and limits |
 |---|---|---|
+| 0b5cdcd8 | Real local-model qualification (28 cases, six immutable artifacts) | P1_04_05_LOCAL_MODEL_QUALIFICATION_REPORT.md; 27B baseline and 9B profiles, no default switch. |
+| fda914de | Targeted agency and explicit OOC corrections | 503f1bf9 prior grounding/response windows; 165 passing executions, 43 distinct. |
 | 25416f3d | Historical recorded NPC portrayal recovery and superseded intention invalidation | P0_05_P1_02_PORTRAYAL_RECOVERY_REPORT.md; 74/74. |
 | 18598f3b | Accepted world identity registration recovery, no repeat inference | P0_05_P1_03_WORLD_REGISTRATION_RECOVERY_REPORT.md; 14/14. |
 | 9d08e190 | NPC-owned motivations, ordered opening cognition and Director deadline | P1_02_03_NPC_MOTIVATION_REPORT.md; 69/69. |
@@ -86,5 +88,5 @@ Tests: bot/tests/veilkeeper2; helpers/native-feature-use-fixture.mjs and native-
 - Absolute player agency, independent creative/impartial GM, Daggerheart spotlight, native mechanics own effects/dice/modifiers/consent/resources. No human GM narrative approval. Unknown/conflicting rules receive temporary AI ruling and post-session reconciliation, never invented native implementation authority.
 - Distinguish truth, NPC belief, private GM context and recipient knowledge; only verified delivered fiction becomes scoped memory. Provisional invention is not canon. Protect identities and hidden hooks. Generic rule families, pinned content, no arbitrary patches or per-card handler proliferation.
 - Native defaults on; explicit opt-outs in DEFAULT_RUNTIME.md. Baseline read-only. No legacy merge, destructive migration, unauthorized production login/deploy or credential handling. Preserve unrelated files; exact phase-specific commits. No origin publication until actual major phase closure and authorized scope.
-- Actual 27B quality remains unqualified: prior median 60.477 s; invented clue 61.839 s; private memory timeout 90.026 s. Prior profile qwen3.5:27b, thinking=true, 4096 tokens, 90000 ms; preserve logs and distinguish new experiments. Latest integration tests use mocks.
+- Actual local evaluation is authorized. Latest 27B thinking baseline median 49.9795s; 9B thinking final native median 8.5875s with remaining semantic failures. Model config unchanged. Six raw artifacts and report retained. Deterministic regressions use mocks; local quality evaluations use real inference with synthetic transport. Prior logs remain historical.
 - R0–R2 closed (R2 577 distinct checks); R3–R8 open. R3_GATE_STATUS.json and R3_IMPLEMENTATION_AUDIT.json are historical gate/inventory evidence, not current readiness; full parity and removal obligations remain. No release/legacy retirement authorized.
