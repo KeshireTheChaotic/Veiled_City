@@ -20,3 +20,17 @@ test('human proxy reservations and closed scenes cannot drive private independen
 test('an optional Director failure cannot roll back committed scene setup or manufacture a public reply',async t=>{
  const f=await nativeCostFixture(t,{directorEnabled:true,provider:{generate:async()=>{throw new Error('offline optional planner');}}});prepare(f);change(f,'scene','s',{status:'closed'},'close');const receipt=change(f,'scene','s',{status:'active'},'reopen');await f.root.drain();assert.equal(receipt.status,'recorded');assert.equal(f.root.sceneStore.readers.readScene('c','s').status,'active');assert.equal(f.sent.length,0);assert.equal(f.replies.length,0);assert.deepEqual(f.root.knowledgeStore.npcPlanRefs('c','s','clerk'),[]);assert.equal((await f.root.director.considerScene('c','s')).attempts,0);
 });
+
+test('autonomous private NPC planning respects the configured inference deadline without retry',async t=>{
+ let calls=0;
+ const f=await nativeCostFixture(t,{inferenceDeadlineMs:20,provider:{generate:async p=>{
+  calls++;
+  return new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>resolve({text:'Too late.'}),200);
+   p.signal.addEventListener('abort',()=>{clearTimeout(timer);reject(p.signal.reason);},{once:true});
+  });
+ }}});
+ prepare(f);
+ const first=await f.root.director.considerScene('c','s');assert.equal(first.results[0].status,'private_planning_held');assert.equal(calls,1);assert.deepEqual(f.root.knowledgeStore.npcPlanRefs('c','s','clerk'),[]);assert.equal(f.sent.length,0);
+ f.restart();await f.root.director.considerScene('c','s');assert.equal(calls,1);
+});

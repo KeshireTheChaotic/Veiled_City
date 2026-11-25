@@ -36,5 +36,5 @@ export function createWorldAuthoring({sceneStore,sourceRegistry,store,readScope,
    }catch(error){try{onError(error,{stage:'native_world_authoring',campaignId:campaign,sceneId});}catch{}return {status:'private_authoring_held',attemptRef:o.id,publicationAuthority:false};}
   })();pending.add(job);return job.finally(()=>pending.delete(job));
  }
- return Object.freeze({considerScene,async drain(){await Promise.allSettled([...pending]);},close(){if(closed)return;closed=true;controller.abort();}});
+ return Object.freeze({considerScene,knownOrigin:knowledge.knownOrigin,async drain(){await Promise.allSettled([...pending]);},close(){if(closed)return;closed=true;controller.abort();}});
 }

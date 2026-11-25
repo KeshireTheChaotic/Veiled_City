@@ -2,7 +2,7 @@ import {createHash,randomUUID} from 'node:crypto';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const id=v=>typeof v==='string'&&v.trim().length>0&&v.length<=256;
 const exact=(v,required,optional=[])=>v&&typeof v==='object'&&!Array.isArray(v)&&required.every(k=>Object.hasOwn(v,k))&&Object.keys(v).every(k=>required.includes(k)||optional.includes(k));
-const independent=e=>e?.type==='npc'&&e.status==='active'&&e.controllerUserId===null&&e.ownerUserId==null&&e.proxyAuthorized!==true;
+const independent=e=>e?.type==='npc'&&e.status==='active'&&e.controllerUserId===null&&e.ownerUserId==null&&e.controlRole==null&&e.delegationRef==null&&e.proxyAuthorized!==true;
 const relations=new Set(['trust','fear','hostility','affection','respect','family','ally','rival','contact','suspicion','protective','other']);
 const normalize=s=>s.normalize('NFKC').trim().toLocaleLowerCase('en-US');
 /** Independent ordinary world records in the existing knowledge history. This is
@@ -41,7 +41,15 @@ export function createWorldKnowledgeAuthority({store,sourceAuthority,readScope})
     if(!exact(a,['target_ref','type'])||!relations.has(a.type)||a.target_ref===input.subject_ref||!allowedNpc(subject[0])||target.length!==1||!allowedNpc(target[0]))throw new Error('Directional independent NPC relationship required; no PC/proxy or reciprocal commitment');
     attributes={target_ref:a.target_ref,type:a.type};
    }else{
-    if(!exact(a,[])||input.kind==='goal'&&!allowedNpc(subject[0])||input.kind==='observation'&&subject[0].type!=='location'&&!allowedNpc(subject[0]))throw new Error('Ordinary observation or independent NPC goal required');attributes={};
+    if(input.kind==='goal'){
+     if(!exact(a,[],['actor_owned'])||Object.hasOwn(a,'actor_owned')&&a.actor_owned!==true||!allowedNpc(subject[0]))throw new Error('Ordinary observation or independent NPC goal required');
+     // A goal can be a GM-only seed or this NPC's own motivation. Neither
+     // form establishes the factual premises of the goal as knowledge.
+     attributes=a.actor_owned===true?{actor_owned:true}:{};
+     if(attributes.actor_owned)knownBy=[input.subject_ref];
+    }else{
+     if(!exact(a,[])||subject[0].type!=='location'&&!allowedNpc(subject[0]))throw new Error('Ordinary observation or independent NPC goal required');attributes={};
+    }
    }
   }
   if(prior&&(prior.worldAuthority!=='independent_gm'||prior.kind!==input.kind||prior.subjectRef!==input.subject_ref||prior.kind==='relationship'&&prior.attributes.target_ref!==attributes.target_ref))throw new Error('World correction cannot replace another record or epistemic kind');
@@ -110,5 +118,5 @@ export function createWorldKnowledgeAuthority({store,sourceAuthority,readScope})
   }
   return receipts;
  }
- return Object.freeze({propose,inspect,page,snapshot,validate,registerSceneNpcs,knownOrigin:(row,actorId)=>validate(row)&&row.knownBy.includes(actorId)});
+ return Object.freeze({propose,inspect,page,snapshot,validate,registerSceneNpcs,knownOrigin:(row,actorId)=>row?.status==='active'&&row.kind==='goal'&&row.attributes?.actor_owned===true&&row.subjectRef===actorId&&JSON.stringify(row.knownBy)===JSON.stringify([actorId])&&validate(row)});
 }

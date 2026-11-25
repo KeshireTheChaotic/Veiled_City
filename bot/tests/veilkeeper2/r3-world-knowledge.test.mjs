@@ -74,3 +74,17 @@ test('world index pages stay bounded and cursors bind issuer, source and the exa
  while(current.next_cursor){current=tools.context_read({topic:'knowledge',focus:'world:index',cursor:current.next_cursor});assert.ok(current.entities.length<=64);for(const entity of current.entities){assert.equal(seen.has(entity.id),false);seen.add(entity.id);}}assert.equal(seen.size,140);assert.deepEqual(f.store.worldRecordRefs('c'),[]);
  const other=createWorldKnowledgeAuthority({store:f.store,sourceAuthority:f.authority,readScope});assert.throws(()=>other.page(f.source,{focus:'world:index',cursor:first.next_cursor}),/unavailable/);assert.equal(tools.context_read({topic:'knowledge',focus:'world:index',cursor:'forged'}).code,'context_not_available');revision='2';assert.equal(tools.context_read({topic:'knowledge',focus:'world:index',cursor:first.next_cursor}).code,'context_not_available');assert.equal(tools.context_read({topic:'knowledge',focus:'world:index'}).entities.length,64);
 });
+
+test('an explicitly actor-owned goal is known only as the independent subject NPC motivation',async t=>{
+ const {createNpcPrivateContext}=await import('../../src/v2/npc-private-context.js');const f=fixture(t);
+ const result=f.world.propose(f.source,f.input('goal','owned-goal','a',{actor_owned:true},'Ilex wants to protect the depot.'));
+ const row=f.store.metadata('c',result.knowledge_ref);assert.deepEqual(row.knownBy,['a']);assert.equal(row.visibility,'gm');assert.equal(row.actorKnowledgeAuthority,false);assert.equal(row.mechanicalAuthority,false);assert.equal(row.canonAuthority,false);
+ assert.equal(f.world.knownOrigin(row,'a'),true);assert.equal(f.world.knownOrigin(row,'b'),false);
+ assert.equal(f.world.knownOrigin({...row,knownBy:['a','b']},'a'),false);
+ assert.equal(f.world.knownOrigin({...row,status:'retracted'},'a'),false);
+ const context=createNpcPrivateContext({sourceAuthority:f.authority,records:{...f.store,validateNpcOrigin:f.world.knownOrigin,describeNpcOrigin:()=>({kind:'gm_authored_goal'})},readActor:f.scenes.readers.readActor});
+ const a=context.inspect(context.issue(f.source,[row.id],{actorId:'a'}));assert.equal(a.records[0].kind,'goal');assert.equal(a.records[0].text,'Ilex wants to protect the depot.');assert.deepEqual(context.inspect(context.issue(f.source,[row.id],{actorId:'b'})).records,[]);
+ assert.deepEqual(f.store.candidateRefs('c','s'),[]);assert.deepEqual(f.store.npcKnownRefs('c','s','a'),[row.id]);
+ for(const subject of ['pc','proxy'])assert.throws(()=>f.world.propose(f.source,f.input('goal','forged-'+subject,subject,{actor_owned:true})),/independent NPC goal/);
+ assert.throws(()=>f.world.propose(f.source,f.input('goal','false-goal','a',{actor_owned:false})),/independent NPC goal/);
+});
