@@ -56,3 +56,13 @@ test('punctuation in actual actor names is literal, never a regex expression or 
   assert.equal(named.review('Iona (Desk) says, "Mira [West] agreed."',audience)[0].status,'screened');
   assert.equal(named.review('RookWhatever says, "Mira [West] agreed."',audience)[0].status,'withheld');
 });
+
+test('conversation instructions distinguish human response opportunities and unsupported practical policy from ordinary invention',async()=>{
+ const f=conversationFixture(cases[0],{generate:async()=>({text:'Rain taps the glass.'})});await f.app.respond(f.event);
+ const prompt=f.requests[0].instructions;
+ assert.match(prompt,/leave that character.s reply open/);
+ assert.match(prompt,/Do not answer on their behalf or let another NPC monopolize/);
+ assert.match(prompt,/without inventing consequential policies, numerical deadlines, access requirements, permissions or outcomes as established facts/);
+ assert.match(prompt,/Ordinary atmosphere and characterization remain freely inventive/);
+ assert.equal(f.requests.length,1);
+});
