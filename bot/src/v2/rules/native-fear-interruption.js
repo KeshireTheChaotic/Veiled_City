@@ -56,6 +56,7 @@ export function createNativeFearInterruption({actionStore, authorities, readAtta
     reserve: (c, q, {check}) => coordinator.reserve(c, q, {check:currentAttack(c, q, check)}),
     claimAnnouncement: (c, q, {check}) => coordinator.claimAnnouncement(c, q, {check:currentAttack(c, q, check)}),
     prepareIncoming: (c, q, options) => coordinator.prepareIncoming(c, q, {...options, readCandidate}),
+    refreshIncoming: (c, q, options) => coordinator.refreshIncoming(c, q, {...options, readCandidate}),
     reviewIncoming: (c, q, options) => coordinator.reviewIncoming(c, q, {...options, readCandidate}),
     recordIncomingDefense: (c, q, options) => coordinator.recordIncomingDefense(c, q, {...options, readCandidate}),
     rollIncoming: (c, q, options) => coordinator.rollIncoming(c, q, {...options, readCandidate})

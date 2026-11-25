@@ -234,6 +234,51 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
   }
   // Withdrawal is a new owner decision, not permission to rewrite the
   // old declaration or undo any committed incoming attack.
+  // Native GM revocation of an attack that is no longer accessible. This is
+  // not owner cancellation of a valid threat or a refund of spent Fear.
+  function cancelRevokedFearAttack(gm,c,q,options){
+    if(!rulesEnabled||![c,q].every(id)||typeof options?.check!=='function')throw new Error('Native GM revoked attack recovery required');
+    const {gmSourceAuthority,readActor,readScene}=options,key='gm-revoked-fear:'+hash([c,q]);
+    function capture(){
+      options.check();
+      if(!gmSourceAuthority.revalidate(gm)||gm.campaign!==c||gmSourceAuthority.inspectControl(gm).kind!=='world')throw new Error('Current independent GM recovery frame required');
+      const r=nativeRolls.readRequest(c,q),a=read(c,q),actor=r&&readActor(c,r.actorId),scene=readScene(c,gm.scene),row=nativeFear.read(c,q),hold=nativeRolls.readFearHold(c,q),t=row?.terms;
+      if(!r||!a||a.kind!=='ordinary_roll'||a.status!=='awaiting_player_roll'||a.effectsCommitted!==false||a.actorId!==r.actorId||a.ownerUserId!==r.ownerUserId||a.sceneId!==gm.scene||r.sceneId!==gm.scene||a.sourceRef!==r.sourceRef||a.sourceRevision!==r.sourceRevision||actor?.kind!=='pc'||actor.status!=='active'||actor.ownerUserId!==r.ownerUserId||actor.controllerUserId!==r.ownerUserId||actor.controlRole!=='owner'||actor.controlRevision!==r.controlRevision||actor.sceneId!==r.sceneId||scene?.status!=='active'||!scene.participants.some(p=>p.actorId===r.actorId&&p.userId===r.ownerUserId&&['present','late','guest'].includes(p.presence))||!t||t.campaignId!==c||t.requestRef!==q||t.sceneId!==r.sceneId||t.actorId!==r.actorId||t.ownerUserId!==r.ownerUserId||t.controlRevision!==r.controlRevision||t.baseCost!==1||t.printedFearCost!==0||hash(t)!==row.bindingHash||hold?.decisionRef!==t.decisionRef||hold.campaignId!==c||hold.requestRef!==q||nativeRolls.readDiceAttempt(c,q)||nativeRolls.readResultForRequest(c,q)||featureUsage.api.readFeatureUseClaim(c,q)||actionRolls.readActionRollSettlement(c,q))throw new Error('Exact current unrolled affected owner and Fear ancestry required');
+      return {r,a,row,hold,t};
+    }
+    let initial,receipt;
+    const current=()=>{
+      const now=capture();
+      if(receipt){
+        if(hash(decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,key)))!==hash(receipt)||hash(now.row)!==hash(receipt.reservationAfter)||hash(now.hold)!==hash(receipt.holdAfter)||hash(now.a)!==hash(receipt.action)||hash(nativeFear.readPool(c))!==hash(receipt.poolAfter))throw new Error('Revoked attack closure changed');
+      }else if(initial&&hash(now)!==hash(initial))throw new Error('Revoked attack recovery evidence changed');
+      if(initial){
+        const access=encounters.inspectEncounterAttackAccess(c,now.r.sceneId,now.t.npcId,now.r.actorId,options);
+        if(hash(access)!==hash(initialAccess))throw new Error('Attack access changed during recovery');
+      }
+    };
+    let initialAccess;
+    return tx(current,()=>{
+      const before=capture(),{r,a,row,hold,t}=before,prior=decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,key));
+      if(prior){
+        if(prior.kind!=='native_gm_revoked_fear_attack'||hash(row)!==hash(prior.reservationAfter)||hash(hold)!==hash(prior.holdAfter)||hash(a)!==hash(prior.action))throw new Error('Immutable revoked attack recovery conflict');
+        return prior;
+      }
+      if(row.status!=='announced'||hold.status!=='held'||row.publication?.status!=='delivered'||row.publication.attemptCount!==1||row.notice?.status!=='delivered'||row.notice.bindingHash!==row.bindingHash||row.notice.attemptId!==row.publication.attemptId||row.notice.messageId!==row.publication.messageId||row.notice.actorId!==r.actorId||row.notice.npcId!==t.npcId||hash(row.notice.recipientIds)!==hash([r.ownerUserId])||row.incoming?.drawAttempt||row.incoming?.result||row.incoming?.effectsCommitted!==undefined&&row.incoming.effectsCommitted!==false||row.completion||row.incoming&&(hash(row.incoming.terms)!==row.incoming.termsHash||row.incoming.terms.requestRef!==q||row.incoming.terms.actorId!==r.actorId||row.incoming.terms.npcId!==t.npcId||row.incoming.terms.decisionRef!==t.decisionRef||row.incoming.terms.campaignId!==c||row.incoming.terms.sceneId!==r.sceneId||row.incoming.terms.sourceRef!==r.sourceRef||row.incoming.terms.sourceRevision!==r.sourceRevision||damageEvent(c,row.incoming.terms.id)||db.prepare('SELECT 1 FROM vk3_action_events WHERE campaign=? AND source=?').get(c,'incoming-death:'+row.incoming.terms.id)))throw new Error('Only delivered unexecuted GM interruption may be revoked');
+      initialAccess=encounters.inspectEncounterAttackAccess(c,r.sceneId,t.npcId,r.actorId,options);
+      if(initialAccess.availability!=='unavailable')throw new Error('Explicit current GM attack access revocation required');
+      initial=before;current();
+      const poolBefore=nativeFear.readPool(c),reservationAfter={...row,status:'cancelled',recoveryKind:'revoked_attack_access',revocationRef:key,history:[...row.history,{status:'cancelled',revocationRef:key}]},holdAfter={...hold,status:'cancelled'};
+      db.prepare('UPDATE vk3_fear_reservations SET data=? WHERE campaign=? AND request=?').run(JSON.stringify(reservationAfter),c,q);
+      db.prepare('UPDATE vk3_roll_fear_holds SET data=? WHERE campaign=? AND request=?').run(JSON.stringify(holdAfter),c,q);
+      const poolAfter=nativeFear.readPool(c);
+      if(poolBefore.amount!==poolAfter.amount||poolBefore.reserved-poolAfter.reserved!==1)throw new Error('Revocation may release only unspent Fear');
+      receipt={id:key,kind:'native_gm_revoked_fear_attack',campaignId:c,requestRef:q,gmSourceRef:gm.id,gmSourceRevision:gm.revision,access:initialAccess,action:a,reservationBefore:row,reservationAfter,holdBefore:hold,holdAfter,poolBefore,poolAfter,effectsCommitted:false};
+      db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,key,JSON.stringify(receipt));
+      return receipt;
+    });
+  }
+
   function withdrawOwnerRoll(c,q,owner,{check}){
     if(!rulesEnabled||![c,q,owner.actorId,owner.ownerUserId,owner.sceneId,owner.controlRevision,owner.interactionId].every(id)||typeof check!=='function')throw new Error('Observed native owner withdrawal required');
     return tx(check,()=>{
@@ -273,7 +318,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
     const check=()=>{options.check();if(hash([request,useInput])!==signature)throw new Error('Feature preparation changed');const source=options.sourceAuthority.inspectReference(request.sourceRef,request.sourceRevision),preview=options.preparation.previewRequest(source,request.actorId,{adjudication_ref:request.adjudicationRef});if(hash({...preview,status:'awaiting_notice'})!==hash({...request,status:'awaiting_notice'}))throw new Error('Current native feature preparation terms required');};
     return tx(check,()=>{const saved=prepareOwnerRollAction(request,{check}),binding=featureUsage.api.bindFeatureUse(useInput,options);return {request:saved,binding};});
   }
-  return Object.freeze({...rules,...(rulesEnabled?{prepareOwnerRollAction,prepareFeatureOwnerRollAction,closeDeathInterruptedAction,withdrawOwnerRoll}:{}),...pcLife,...createPcBootstrap({db,tx}),create,transition,read,readyActionMetadata,pendingRollMetadata,pendingCostMetadata,acceptedConsentRefs,initializeHope,readHope,commitHopeCost,registerHopeTerms,recordHopeConsent,readActionTerms,readConsent,readConsentsForAction:(c,ref)=>db.prepare("SELECT data FROM vk3_cost_consents WHERE campaign=? AND json_extract(data,'$.actionRef')=? LIMIT 2").all(c,ref).map(decode),initializePcDefenses,readPcDefenses,commitIncomingDamage:(input,options)=>executeIncomingDamage(input,options),previewIncomingDamage:(input,options)=>executeIncomingDamage(input,options,true),readIncomingDamage:damageEvent,
+  return Object.freeze({...rules,...(rulesEnabled?{prepareOwnerRollAction,prepareFeatureOwnerRollAction,closeDeathInterruptedAction,withdrawOwnerRoll,cancelRevokedFearAttack}:{}),...pcLife,...createPcBootstrap({db,tx}),create,transition,read,readyActionMetadata,pendingRollMetadata,pendingCostMetadata,acceptedConsentRefs,initializeHope,readHope,commitHopeCost,registerHopeTerms,recordHopeConsent,readActionTerms,readConsent,readConsentsForAction:(c,ref)=>db.prepare("SELECT data FROM vk3_cost_consents WHERE campaign=? AND json_extract(data,'$.actionRef')=? LIMIT 2").all(c,ref).map(decode),initializePcDefenses,readPcDefenses,commitIncomingDamage:(input,options)=>executeIncomingDamage(input,options),previewIncomingDamage:(input,options)=>executeIncomingDamage(input,options,true),readIncomingDamage:damageEvent,
     recordIncomingDeathReview:(c,a,options)=>recordDeathEvidence(c,a,'review',options),recordIncomingDeathChoice:(c,a,options)=>recordDeathEvidence(c,a,'choice',options),
     readIncomingDeathReview:(c,a)=>deathEvent(c,a,'review'),readIncomingDeathChoice:(c,a)=>deathEvent(c,a,'choice'),
     readIncomingDeath:(c,a)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,`incoming-death:${a}`)),

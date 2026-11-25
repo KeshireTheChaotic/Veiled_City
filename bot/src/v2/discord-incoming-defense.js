@@ -11,7 +11,7 @@ const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 export const incomingDefensePrefix='vk2def:';
 const parse=e=>/^vk2def:([a-f0-9]{64}):(review|confirm|hold|armor|noarmor)$/.exec(e?.customId??'');
-const promptKey=(c,q,stage)=>hash([c,q,stage]);
+const promptKey=(c,q,stage,revision=1)=>hash(revision===1?[c,q,stage]:[c,q,stage,revision]);
 const choices={review:[['review','Review incoming attack']],defense:[['confirm','Confirm base defenses'],['hold','Hold for another defense']],armor:[['armor','Mark 1 Armor Slot'],['noarmor','Take damage without Armor']]};
 
 /** Exclusive-router component adapter. Native terms, not model prose, define
@@ -45,11 +45,11 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   return null;
  }
  function promptFor(state,phase){
-  const {r,row,route}=state,i=row.incoming,key=promptKey(r.campaignId,r.id,phase);
+  const {r,row,route}=state,i=row.incoming,key=promptKey(r.campaignId,r.id,phase,i?.offerRevision);
   if(!i||hash(i.terms)!==i.termsHash||stage(state)!==phase)throw new Error('Current native incoming defense phase required');
   const armor=phase==='armor'?actionStore.readPcDefenses(r.campaignId,r.actorId):null;
   const allowed=phase==='armor'?choices.armor.filter(([v])=>v!=='armor'||i.terms.defenses.armorAllowed&&armor.armorSlots.current<armor.armorSlots.max&&i.result.damage.total>0):choices[phase];
-  const content=phase==='review'?'An NPC is making an incoming '+i.terms.damageType+' attack. Your Evasion is '+i.terms.evasion+'. Review your defensive options before the GM rolls.':
+  const content=phase==='review'?(i.offerRevision?'Incoming attack terms changed. Review the new terms. ':'')+'An NPC is making an incoming '+i.terms.damageType+' attack. Your Evasion is '+i.terms.evasion+'. Review your defensive options before the GM rolls.':
     phase==='defense'?'Confirm ordinary defenses, or hold if you have another applicable defense. No attack dice or Fear have been spent yet.':
     'Incoming attack: '+i.result.roll.total+' vs Evasion '+i.terms.evasion+'. Damage '+i.result.damage.total+' '+i.terms.damageType+'. Choose whether to mark one available Armor Slot to reduce severity.';
   const payload={content,components:[{type:1,components:allowed.map(([v,label])=>({type:2,style:v==='hold'||v==='noarmor'?2:1,label,custom_id:incomingDefensePrefix+key+':'+v}))}]};
@@ -169,7 +169,7 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
  }
  // Called from the private, serialized owner reconciliation command.
  // Resume recorded choices, never invent a new one or repeat an RNG claim.
- async function recoverProgress(binding,{signal}={}){
+ async function recoverProgress(binding,{signal,staleOnly=false}={}){
   const c=binding.campaignId,q=binding.requestRef;
   if(actionStore.read(c,q)?.status==='cancelled')return {status:'cancelled',content:'Your original action is closed. No new roll or interruption will be generated.'};
   if(!fear.read(c,q)){
@@ -182,16 +182,57 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
    const next=await begin(c,q,{signal});return {...next,content:'The saved incoming interruption is restored. No dice were redrawn.'};
   }
   if(rolls.readResultForRequest(c,q))return {status:'owner_rolled',content:'Your original roll is already recorded. Use /vc-roll reconcile for that result.'};
+  // Revocation is GM authority over an unexecuted attack, not renewed
+  // authority over the historical declaration. Use current owner scope and
+  // explicit access evidence even if that old declaration is no longer valid.
+  const saved=fear.read(c,q);
+  const revoked=saved.status==='cancelled'&&saved.recoveryKind==='revoked_attack_access';
+  let access=null;
+  if(saved.status==='announced'&&!saved.incoming?.drawAttempt&&!saved.incoming?.result){
+   try{access=actionStore.inspectEncounterAttackAccess(c,saved.terms.sceneId,saved.terms.npcId,saved.terms.actorId,authorities);}catch{}
+  }
+  if(revoked||access?.availability==='unavailable'){
+   const ownerScope=()=>{
+    check();signal?.throwIfAborted();
+    const r=rolls.readRequest(c,q),a=r&&readActor(c,r.actorId),s=r&&sceneStore.readers.readScene(c,r.sceneId),ch=r&&sceneStore.ownerPrivateChannel(c,r.sceneId,r.ownerUserId);
+    if(!r||r.actorId!==binding.actorId||r.sceneId!==binding.sceneId||r.ownerUserId!==binding.principal||a?.kind!=='pc'||a.status!=='active'||a.ownerUserId!==r.ownerUserId||a.controllerUserId!==r.ownerUserId||a.controlRole!=='owner'||a.controlRevision!==r.controlRevision||a.sceneId!==r.sceneId||s?.status!=='active'||!s.participants.some(p=>p.actorId===r.actorId&&p.userId===r.ownerUserId&&['present','late','guest'].includes(p.presence))||ch?.id!==binding.channelId||ch.permissionsVerified!==true||ch.recipientIds.length!==1||ch.recipientIds[0]!==r.ownerUserId||!ch.writerIds.includes(r.ownerUserId)||rolls.readDelivery(c,r.noticeRef)?.channelId!==ch.id)throw new Error('Current private affected owner recovery required');
+    return hash([r,a,s,ch]);
+   };
+   const expected=ownerScope(),route={guildId:c,sceneId:binding.sceneId,channelId:binding.channelId,ownerUserId:binding.principal,gmRoleId:readGmRoleId(c),mode:'private'};
+   const first=await audiences.read(route,{signal}),second=await audiences.read(route,{signal});
+   const current=()=>{if(ownerScope()!==expected||first.fingerprint!==second.fingerprint)throw new Error('Revoked attack recovery owner or audience changed');};
+   current();
+   const gm=gmSourceAuthority.authenticate(gmSourceAuthority.issueWorldFrame({campaignId:c,sceneId:binding.sceneId}));
+   actionStore.cancelRevokedFearAttack(gm,c,q,{...authorities,check:current});
+   try{
+    await refresh(scope(c,q),signal);current();
+    actionStore.inspectFeatureUseBinding(c,q,authorities);
+    try{actionStore.inspectGmRollPass(c,q,authorities);}catch(error){
+     if(error.message!=='Saved native GM roll arbitration required')throw error;
+     actionStore.recordGmRollPass(gm,{campaignId:c,requestRef:q},{...authorities,check:current});
+    }
+    return {status:'revoked_attack_recovered',content:'The GM attack can no longer reach you. The interruption is cancelled; reserved Fear was released without spending or rolling. Your original roll is available.'};
+   }catch(error){report(error,null,'revoked_continuation');return {status:'revoked_attack_stale_action',content:'The GM attack can no longer reach you. No Fear was spent or dice rolled. The original terms need fresh adjudication. Use /vc-roll withdraw request:'+q+' and declare anew.'};}
+  }
   let state=await refresh(scope(c,q),signal);
   const identity=s=>[s.r.campaignId,s.r.sceneId,s.r.actorId,s.r.ownerUserId,s.route.channelId,s.source.id,s.source.revision];
   if(hash(identity(state).slice(0,5))!==hash([c,binding.sceneId,binding.actorId,binding.principal,binding.channelId]))throw new Error('Current private incoming recovery owner required');
   const expected=hash(identity(state)),current=()=>{signal?.throwIfAborted();if(hash(identity(scope(c,q)))!==expected)throw new Error('Incoming recovery scope changed');};
   await audiences.read(state.route,{signal});current();
+
   if(state.row.status==='awaiting_announcement'||state.row.status==='announced'&&!state.row.incoming){
    const next=await begin(c,q,{signal});return {...next,content:'Incoming interruption controls restored or verified. No dice redrawn.'};
   }
   let i=state.row.incoming;
+  if(state.row.status==='announced'&&i&&!i.drawAttempt&&!i.result){
+   const candidate=coordinator.readCandidate(c,q);current();
+   if(hash(candidate)!==i.termsHash){
+    coordinator.refreshIncoming(c,q,{check:current});
+    const next=await present(c,q,{signal});return {...next,content:'The GM attack terms changed. Review the new private defense controls before any dice. Prior defense choices remain recorded but do not authorize these new terms. No additional Fear was reserved.'};
+   }
+  }
   if(!i)return {status:'no_interruption',content:'No pending incoming interruption.'};
+  if(staleOnly)return {status:'current_terms',content:'The attack terms changed during recovery. Review the current controls again. No defense choice was made and no dice were rolled.'};
   if(i.result){
    const confirmation=interactionReceipts.read(i.result.choiceRef);
    if(confirmation&&confirmation.processing!=='committed'){
@@ -224,7 +265,7 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   // If the owner already clicked before an interrupted commit, that exact
   // observed decision is the only eligible recovery. Multiple unresolved
   // choices are intentionally held rather than choosing one for the owner.
-  const promptRef='incoming-prompt:'+promptKey(c,q,phase),refs=decisionStore.incomingChoiceRefs(c,q,promptRef).filter(ref=>ref!==i.review?.id&&!i.choices?.some(choice=>choice.id===ref));
+  const promptRef='incoming-prompt:'+promptKey(c,q,phase,i.offerRevision),refs=decisionStore.incomingChoiceRefs(c,q,promptRef).filter(ref=>ref!==i.review?.id&&!i.choices?.some(choice=>choice.id===ref));
   if(refs.length>1)throw new Error('Multiple uncommitted incoming owner choices require reconciliation');
   if(refs.length){
    const ref=refs[0],accepted=await recoverChoice(c,q,ref,{signal,current});
@@ -274,6 +315,23 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
     const state=await refresh(scope(c,q),signal),expected=promptFor(state,p.phase);
     if(hash({...expected,audienceFingerprint:p.audienceFingerprint})!==hash(p))throw new Error('Incoming control no longer current');
     await verify(p,response,state,signal);current();
+    // A click against current but mechanically stale terms is a recovery
+    // opportunity, not acceptance of a revised attack. Do not store it as a
+    // defense choice or execute dice. Only affirmative revocation or an
+    // independently compiled different candidate can supersede the offer.
+    if(state.row.status==='announced'&&!state.row.incoming?.drawAttempt&&!state.row.incoming?.result){
+     let changed=false;
+     try{changed=hash(coordinator.readCandidate(c,q))!==state.row.incoming.termsHash;}catch(error){
+      const access=actionStore.inspectEncounterAttackAccess(c,state.r.sceneId,state.row.terms.npcId,state.r.actorId,authorities);
+      if(access.availability!=='unavailable')throw error;
+      changed=true;
+     }
+     if(changed){
+      const recovery=await recoverProgress({...binding,requestRef:q},{signal,staleOnly:true});current();
+      interactionReceipts.complete(e.id,{id:'incoming-stale-control:'+hash(e.id),hash:hash(recovery)},{check:current});step='receipt';
+      await reply(recovery.content);return {handled:true,status:'committed'};
+     }
+    }
     const record={kind:'native_incoming_owner_choice',interactionId:e.id,campaignId:c,sceneId:p.sceneId,actorId:p.actorId,principal:p.ownerUserId,channelId:p.channelId,messageId:response.messageId,promptRef:p.id,requestRef:q,termsHash:p.termsHash,resultHash:p.resultHash,decision:m[2],purpose:({review:'incoming_defense_review',defense:'incoming_defense_choice',armor:'incoming_armor_choice'})[p.phase],audienceFingerprint:p.audienceFingerprint,audienceGmRoleId:p.gmRoleId};
     decisionStore.put({record,customId:e.customId});await sources.ingest(e.id,{signal});await verify(p,response,scope(c,q),signal);current();
     if(hash({...promptFor(scope(c,q),p.phase),audienceFingerprint:p.audienceFingerprint})!==hash(p))throw new Error('Incoming prompt changed before commit');

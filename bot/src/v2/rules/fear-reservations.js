@@ -82,7 +82,7 @@ export function createFearReservations({db,tx,captureIncomingConditions=()=>null
     if(JSON.stringify(readHold(c,q))!==JSON.stringify(hold)||JSON.stringify(readReview(c,q))!==JSON.stringify(review)||JSON.stringify(readPublication(c,q))!==JSON.stringify(publication))throw new Error('Orphan recovery evidence changed');
     db.prepare('INSERT INTO vk3_fear_reservations VALUES(?,?,?)').run(c,q,JSON.stringify(row));return row;
   });}
-  function prepareIncoming(c,q,{check,readCandidate}){return tx(check,()=>{
+  function prepareIncoming(c,q,{check,readCandidate},refresh=false){return tx(check,()=>{
     const row=read(c,q);if(row?.status!=='announced'||row.publication?.status!=='delivered'||typeof readCandidate!=='function')throw new Error('Acknowledged native Fear announcement required before incoming offer');
     const candidate=structuredClone(readCandidate(c,q)),t=row.terms;
     const strings=['id','campaignId','sceneId','requestRef','decisionRef','actorId','ownerUserId','controlRevision','npcId','sourceRef','sourceRevision','targetRevision','encounterRevision','statblockRevision','ruleFingerprint','damageExpression','damageType'];
@@ -92,10 +92,18 @@ export function createFearReservations({db,tx,captureIncomingConditions=()=>null
       ||typeof candidate.advantage!=='boolean'||typeof candidate.disadvantage!=='boolean'||candidate.advantage&&candidate.disadvantage
       ||!candidate.defenses||Object.keys(candidate.defenses).sort().join(',')!=='armorAllowed,armorReduction,resistance,sourceRef'||!['none','half','immune'].includes(candidate.defenses.resistance)||![1,2].includes(candidate.defenses.armorReduction)||typeof candidate.defenses.armorAllowed!=='boolean'||typeof candidate.defenses.sourceRef!=='string'||!candidate.defenses.sourceRef)throw new Error('Exact inspected native incoming attack candidate required');
     diceSpec(candidate.damageExpression);
-    const fingerprint=hash(candidate);if(row.incoming){if(row.incoming.termsHash!==fingerprint)throw new Error('Immutable incoming offer conflict');return row.incoming;}
-    const incoming={terms:candidate,termsHash:fingerprint,status:'awaiting_defense',effectsCommitted:false};
+    const fingerprint=hash(candidate),old=row.incoming;
+    if(old?.termsHash===fingerprint)return old;
+    let superseded=row.supersededOffers??[],revision=1;
+    if(old){
+      if(!refresh)throw new Error('Immutable incoming offer conflict');
+      if(!['awaiting_defense','hold_for_owner','ready'].includes(old.status)||old.drawAttempt||old.result||old.effectsCommitted!==false||row.completion||hash(old.terms)!==old.termsHash||!['id','campaignId','sceneId','requestRef','decisionRef','actorId','ownerUserId','controlRevision','npcId','sourceRef','sourceRevision'].every(k=>old.terms[k]===candidate[k])||!Array.isArray(superseded)||superseded.length>=16||old.offerRevision!==undefined&&old.offerRevision!==superseded.length+1)throw new Error('Only an unexecuted exact incoming offer can be superseded');
+      revision=superseded.length+2;
+      superseded=[...superseded,{offer:old,offerHash:hash(old),replacedBy:fingerprint}];
+    }else if(refresh)throw new Error('Existing native incoming offer required');
+    const incoming={terms:candidate,termsHash:fingerprint,status:'awaiting_defense',effectsCommitted:false,...(old?{offerRevision:revision}:{})};
     if(hash(readCandidate(c,q))!==fingerprint)throw new Error('Incoming candidate changed');
-    db.prepare('UPDATE vk3_fear_reservations SET data=? WHERE campaign=? AND request=?').run(JSON.stringify({...row,incoming}),c,q);return incoming;
+    db.prepare('UPDATE vk3_fear_reservations SET data=? WHERE campaign=? AND request=?').run(JSON.stringify({...row,incoming,...(old?{supersededOffers:superseded,history:[...row.history,{status:'offer_superseded',offerRevision:revision,priorTermsHash:old.termsHash,termsHash:fingerprint}]}:{})}),c,q);return incoming;
   });}
   function incomingDefense(c,q,mode,{check,readCandidate,readEvidence}){return tx(check,()=>{
     const row=read(c,q),incoming=row?.incoming;
@@ -201,7 +209,7 @@ export function createFearReservations({db,tx,captureIncomingConditions=()=>null
     const completion={campaignId:c,requestRef:q,decisionRef:t.decisionRef,resultRef:r.id,damageRef:damage?.id??null,damageHash:damage?hash(damage):null,deathOutcomeRef:death?.id??null,deathOutcomeHash:death?hash(death):null,originalActionBlocked,requiresOriginalActionReview:true};
     db.prepare('UPDATE vk3_fear_reservations SET data=? WHERE campaign=? AND request=?').run(JSON.stringify({...row,status:'completed',incoming:{...incoming,status:r.roll.success?'resolved':'missed'},completion,history:[...row.history,{status:'completed',resultRef:r.id}]}),c,q);return completion;
   });}
-  return Object.freeze({initialize,reserve,claimAnnouncement,markAnnouncementUncertain,recordAnnouncementResponse,acknowledge,cancel,recoverUnreserved,prepareIncoming,rollIncoming,completeIncoming,
+  return Object.freeze({initialize,reserve,claimAnnouncement,markAnnouncementUncertain,recordAnnouncementResponse,acknowledge,cancel,recoverUnreserved,prepareIncoming,refreshIncoming:(c,q,options)=>prepareIncoming(c,q,options,true),rollIncoming,completeIncoming,
     reviewIncoming:(c,q,options)=>incomingDefense(c,q,'review',options),recordIncomingDefense:(c,q,options)=>incomingDefense(c,q,'choice',options),
     read,readPublication:(c,q)=>read(c,q)?.publication??null,reserved,readPool});
 }

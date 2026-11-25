@@ -319,3 +319,98 @@ test('private withdrawal refuses claimed or recorded owner entropy without disca
   assert.equal(f.rules.read('c',q).status,'awaiting_player_roll');assert.deepEqual(f.rules.rolls.readDiceAttempt('c',q),attempt);assert.deepEqual(f.rules.rolls.readResultForRequest('c',q),result);assert.deepEqual(f.rules.readFeatureUseClaim('c',q),claim);
  }
 });
+
+function revokeIncomingAccess(x,availability='unavailable',expectedRevision=1){
+ const {f}=x,gm=f.options.gmSourceAuthority.authenticate(f.options.gmSourceAuthority.issueFrame({campaignId:'c',sceneId:'s',actorIds:['npc']}));
+ return f.rules.recordEncounterAttackAccess({campaignId:'c',sceneId:'s',id:'recovery-access-'+expectedRevision,sourceRef:gm.id,sourceRevision:gm.revision,npcId:'npc',actorId:'pc',availability,expectedRevision},f.options);
+}
+test('explicitly revoked announced attack releases unspent Fear and resumes the unchanged original owner roll once',async t=>{
+ const x=await fixture(t),{f,root,q}=x;await root.root.fearDefense.begin('c',q);await x.press(x.last,'review','review');
+ const old=x.last,before=f.rules.readPcLife('c','pc');revokeIncomingAccess(x);
+ await defenseReconcile(x,'revoked-recovery');assert.deepEqual(root.errors,[]);assert.equal(x.draws,0);
+ assert.equal(x.row.status,'cancelled');assert.equal(x.row.recoveryKind,'revoked_attack_access');assert.equal(x.row.notice.status,'delivered');
+ assert.equal(f.rules.rolls.readFearHold('c',q).status,'cancelled');assert.deepEqual(f.rules.fear.readPool('c'),{amount:5,reserved:0,available:5});
+ assert.deepEqual(f.rules.readPcLife('c','pc'),before);assert.equal(f.rules.read('c',q).status,'awaiting_player_roll');
+ assert.equal(f.rules.inspectGmRollPass('c',q,f.options).status,'ready');assert.match(root.replies.at(-1).content,/original roll is available/);
+ const cancelled=x.row,count=root.sent.length;f.restart();await defenseReconcile(x,'revoked-recovery-again');
+ assert.deepEqual(root.errors,[]);assert.deepEqual(x.row,cancelled);assert.equal(root.sent.length,count);
+ await x.press(old,'confirm','obsolete-defense');assert.equal(x.draws,0);assert.deepEqual(x.row,cancelled);
+ root.errors.length=0;
+ root.client.emit('interactionCreate',{id:'owner-after-revocation',client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},message:x.rollNotice,customId:'vk2roll:'+q,isButton:()=>true,createdTimestamp:20000,deferReply:async body=>root.replies.push({defer:body}),editReply:async body=>root.replies.push(body)});
+ await root.root.drain();assert.deepEqual(root.errors,[]);assert.equal(x.draws,2);assert.equal(f.rules.read('c',q).status,'resolved');
+ assert.equal(f.rules.fear.readPool('c').amount,5);
+});
+test('revoked attack recovery is atomic and does not authorize a stale original feature',async t=>{
+ const x=await fixture(t),{f,root,q}=x;await root.root.fearDefense.begin('c',q);
+ const before=x.row,hold=f.rules.rolls.readFearHold('c',q);revokeIncomingAccess(x);
+ await fault(x,'vk3_action_events',"json_extract(NEW.data,'$.kind')='native_gm_revoked_fear_attack'",()=>defenseReconcile(x,'revocation-fault'),'INSERT');
+ assert.ok(root.errors.length);assert.deepEqual(x.row,before);assert.deepEqual(f.rules.rolls.readFearHold('c',q),hold);assert.equal(f.rules.fear.readPool('c').reserved,1);assert.equal(x.draws,0);
+ f.setActive(false);root.errors.length=0;f.restart();await defenseReconcile(x,'revocation-stale');
+ assert.equal(x.row.status,'cancelled');assert.equal(x.draws,0);assert.equal(f.rules.fear.readPool('c').reserved,0);assert.match(root.replies.at(-1).content,/fresh adjudication/);
+ assert.throws(()=>f.rules.inspectGmRollPass('c',q,f.options),/Saved native/);
+ root.errors.length=0;await withdrawRoll(x,'withdraw-after-revocation');assert.deepEqual(root.errors,[]);assert.equal(f.rules.read('c',q).status,'cancelled');
+});
+test('revoked access cannot abandon an ambiguous claimed GM draw or a committed hit',async t=>{
+ for(const failAttackDraw of [true,false]){
+  const x=await fixture(t,{failAttackDraw}),{f,root,q}=x;await root.root.fearDefense.begin('c',q);await x.press(x.last,'review','review');await x.press(x.last,'confirm','confirm');
+  const before=x.row,pool=f.rules.fear.readPool('c'),hold=f.rules.rolls.readFearHold('c',q),draws=x.draws;revokeIncomingAccess(x);root.errors.length=0;
+  await defenseReconcile(x,'revocation-after-draw-'+failAttackDraw);
+  assert.deepEqual(x.row,before);assert.deepEqual(f.rules.fear.readPool('c'),pool);assert.deepEqual(f.rules.rolls.readFearHold('c',q),hold);assert.equal(x.draws,draws);
+  if(failAttackDraw)assert.match(root.replies.at(-1).content,/uncertain outcome/);
+  else {assert.equal(x.row.status,'executing');await x.press(x.last,'armor','armor-after-revocation');assert.deepEqual(root.errors,[]);assert.equal(f.rules.readPcDefenses('c','pc').hp.current,1);assert.equal(x.draws,draws);}
+ }
+});
+
+test('revoked announced attack can close after actual owner source edit without restoring obsolete stakes',async t=>{
+ const x=await fixture(t),{f,root,q}=x;await root.root.fearDefense.begin('c',q);revokeIncomingAccess(x);
+ const request=f.rules.rolls.readRequest('c',q),original=f.options.sourceAuthority.eventForReference(request.sourceRef),fetch=root.channel.messages.fetch;
+ root.channel.messages.fetch=async args=>{const m=await fetch(args);return args.message===original.messageId?{...m,content:'I reconsider the original attempt.',editedTimestamp:31000}:m;};
+ await defenseReconcile(x,'revocation-edited-source');assert.equal(x.row.status,'cancelled');assert.equal(x.draws,0);assert.equal(f.rules.fear.readPool('c').reserved,0);
+ assert.match(root.replies.at(-1).content,/fresh adjudication/);assert.throws(()=>f.options.sourceAuthority.inspectReference(request.sourceRef,request.sourceRevision),/authenticated/);
+ root.errors.length=0;await withdrawRoll(x,'withdraw-edited-source');assert.deepEqual(root.errors,[]);assert.equal(f.rules.read('c',q).status,'cancelled');
+});
+
+test('changed valid incoming attack terms supersede old review and require a new private defense choice',async t=>{
+ const x=await fixture(t),{f,root,q}=x;await root.root.fearDefense.begin('c',q);
+ await x.press(x.last,'review','old-reviewed');const oldControl=x.last,oldOffer=x.row.incoming,notice=x.row.notice,pool=f.rules.fear.readPool('c');
+ const original=root.repository.getCharacter;root.repository.getCharacter=id=>{const pc=original(id);pc.data={...pc.data,evasion:13};return pc;};
+ await defenseReconcile(x,'refresh-attack');assert.deepEqual(root.errors,[]);assert.equal(x.draws,0);
+ assert.equal(x.row.incoming.offerRevision,2);assert.equal(x.row.incoming.terms.evasion,13);assert.equal(x.row.incoming.review,undefined);
+ assert.deepEqual(x.row.supersededOffers[0].offer,oldOffer);assert.deepEqual(x.row.notice,notice);assert.deepEqual(f.rules.fear.readPool('c'),pool);
+ const newReview=x.last;assert.match(newReview.content,/terms changed.*Evasion is 13/);assert.notEqual(newReview.id,oldControl.id);
+ await x.press(oldControl,'confirm','old-confirm');assert.equal(x.draws,0);assert.equal(x.row.incoming.review,undefined);root.errors.length=0;
+ const count=root.sent.length;f.restart();await defenseReconcile(x,'refresh-after-restart');
+ assert.deepEqual(root.errors,[]);assert.equal(root.sent.length,count);assert.equal(x.last.id,newReview.id);
+ await x.press(newReview,'review','new-reviewed');await x.press(x.last,'confirm','new-confirm');
+ assert.deepEqual(root.errors,[]);assert.equal(x.draws,2);assert.equal(x.row.incoming.result.roll.difficulty,13);assert.equal(x.row.incoming.result.reviewRef,'new-reviewed');
+ assert.equal(f.rules.fear.readPool('c').amount,4);await x.press(x.last,'armor','new-armor');
+ assert.deepEqual(root.errors,[]);assert.equal(x.row.status,'completed');assert.equal(f.rules.readPcDefenses('c','pc').hp.current,1);
+});
+test('changed incoming terms never reuse a previously confirmed defense when first draw was not claimed',async t=>{
+ const x=await fixture(t),{f,root,q}=x;await root.root.fearDefense.begin('c',q);await x.press(x.last,'review','old-review');
+ await fault(x,'vk3_fear_reservations',"json_extract(NEW.data,'$.incoming.drawAttempt.status')='claimed'",()=>x.press(x.last,'confirm','old-confirm'));
+ assert.ok(root.errors.length);assert.equal(x.row.incoming.status,'ready');assert.equal(x.draws,0);const old=x.row.incoming;
+ revokeIncomingAccess(x,'available');root.errors.length=0;
+ await defenseReconcile(x,'refresh-confirmed');assert.deepEqual(root.errors,[]);assert.equal(x.draws,0);assert.equal(x.row.incoming.status,'awaiting_defense');
+ assert.deepEqual(x.row.supersededOffers[0].offer,old);assert.equal(x.row.incoming.review,undefined);
+ assert.equal(f.rules.fear.readPool('c').reserved,1);
+ const before=root.sent.length;f.restart();await defenseReconcile(x,'resume-refreshed');
+ assert.deepEqual(root.errors,[]);assert.equal(root.sent.length,before);assert.equal(x.draws,0);
+});
+
+test('clicking current but mechanically stale defense control automatically presents new review instead of claiming dice',async t=>{
+ const x=await fixture(t),{f,root,q}=x;await root.root.fearDefense.begin('c',q);await x.press(x.last,'review','prior-review');
+ const control=x.last,prior=x.row.incoming,original=root.repository.getCharacter;
+ root.repository.getCharacter=id=>{const pc=original(id);pc.data={...pc.data,evasion:13};return pc;};
+ await x.press(control,'confirm','stale-click');assert.deepEqual(root.errors,[]);assert.equal(x.draws,0);
+ assert.equal(x.row.incoming.offerRevision,2);assert.equal(x.row.incoming.terms.evasion,13);assert.equal(x.row.incoming.review,undefined);assert.deepEqual(x.row.supersededOffers[0].offer,prior);
+ assert.match(root.replies.at(-1).content,/Review the new private defense controls/);
+ assert.match(x.last.content,/Evasion is 13/);assert.equal(f.rules.fear.readPool('c').reserved,1);
+});
+test('clicking revoked attack review cancels the obsolete interruption without claiming a defense or rolling',async t=>{
+ const x=await fixture(t),{f,root,q}=x;await root.root.fearDefense.begin('c',q);
+ const old=x.last;revokeIncomingAccess(x);await x.press(old,'review','revoked-click');
+ assert.deepEqual(root.errors,[]);assert.equal(x.draws,0);assert.equal(x.row.status,'cancelled');assert.equal(x.row.incoming.review,undefined);
+ assert.equal(f.rules.inspectGmRollPass('c',q,f.options).status,'ready');assert.equal(f.rules.fear.readPool('c').reserved,0);
+ assert.match(root.replies.at(-1).content,/original roll is available/);
+});

@@ -42,6 +42,9 @@ export function createPreRollFearCoordinator({rollStore,fearStore,opportunityRea
   function prepareIncoming(c,q,{check,readCandidate}){
     return fearStore.prepareIncoming(c,q,{check:heldAuthority(c,q,check),readCandidate:candidateReader(readCandidate)});
   }
+  function refreshIncoming(c,q,{check,readCandidate}){
+    return fearStore.refreshIncoming(c,q,{check:heldAuthority(c,q,check),readCandidate:candidateReader(readCandidate)});
+  }
   function ownerEvidenceReader(readEvidence){
     if(typeof sourceAuthority?.inspectReference!=='function'||typeof readEvidence!=='function')throw new Error('Native owner source and defense evidence readers required');
     return (campaign,request)=>{
@@ -80,6 +83,6 @@ export function createPreRollFearCoordinator({rollStore,fearStore,opportunityRea
     return {campaignId:c,sceneId:request.sceneId,requestRef:q,decisionRef:row.terms.decisionRef,actorId:actor.id,ownerUserId:actor.ownerUserId,controlRevision:actor.controlRevision,actorRevision:actor.revision,sourceRef:request.sourceRef,sourceRevision:request.sourceRevision,adjudicationRef:a.id,adjudicationRevision:a.revision,ruleFingerprint:qualified?qualified.ruleFingerprint:a.ruleFingerprint,...(qualified?{qualified}:{}),completionHash:hash(row.completion),status:'ready'};
   }
   function resumeOriginalRoll(c,q,{check}){return rollStore.releaseCompletedFear(c,q,{check,readCompletion:(campaign,request)=>{const row=fearStore.read(campaign,request);if(row?.status!=='completed')throw new Error('Completed native interruption required');return row.completion;},readContinuation:inspectContinuation});}
-  return Object.freeze({reserve,cancel,recoverUnreserved,claimAnnouncement,acknowledgeAnnouncement,markAnnouncementUncertain,recordAnnouncementResponse,prepareIncoming,rollIncoming,completeIncoming,inspectContinuation,resumeOriginalRoll,
+  return Object.freeze({reserve,cancel,recoverUnreserved,claimAnnouncement,acknowledgeAnnouncement,markAnnouncementUncertain,recordAnnouncementResponse,prepareIncoming,refreshIncoming,rollIncoming,completeIncoming,inspectContinuation,resumeOriginalRoll,
     reviewIncoming:(c,q,options)=>ownerDefense(c,q,'reviewIncoming',options),recordIncomingDefense:(c,q,options)=>ownerDefense(c,q,'recordIncomingDefense',options)});
 }
