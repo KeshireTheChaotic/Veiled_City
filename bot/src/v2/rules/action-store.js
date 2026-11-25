@@ -10,6 +10,7 @@ import {createEncounterState} from './encounter-state.js';
 import {createRollStore} from './roll-store.js';
 import {createFearReservations} from './fear-reservations.js';
 import {createActionRollSettlement} from './action-roll-settlement.js';
+import {createGmRollConsequences} from './gm-roll-consequences.js';
 import {createPcLifeState} from './pc-life-state.js';
 import {createPcBootstrap} from './pc-bootstrap.js';
 import {createGmAttackDecisions} from './gm-attack-decision.js';
@@ -190,7 +191,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
       return nativeFear.readPool(c);
     });
   }
-  const rules=rulesEnabled?{...encounters,...targeting,...featureUsage.api,...featureConditions.api,rolls:nativeRolls,fear:nativeFear,ensureCampaignFear,...actionRolls,...createGmAttackDecisions({db,tx,rollStore:nativeRolls,readAction:read,readFeatureUseBinding:featureUsage.api.readFeatureUseBinding}),...createFearContinuationReviews({db,tx,rollStore:nativeRolls,fearStore:nativeFear})}:{};
+  const rules=rulesEnabled?{...encounters,...targeting,...featureUsage.api,...featureConditions.api,rolls:nativeRolls,fear:nativeFear,ensureCampaignFear,...actionRolls,...createGmRollConsequences({db,tx,rollStore:nativeRolls,readAction:read,readPcLife:pcLife.readPcLife,actionRolls,featureConditions:featureConditions.api}),...createGmAttackDecisions({db,tx,rollStore:nativeRolls,readAction:read,readFeatureUseBinding:featureUsage.api.readFeatureUseBinding}),...createFearContinuationReviews({db,tx,rollStore:nativeRolls,fearStore:nativeFear})}:{};
   function prepareOwnerRollAction(input,{check}){
     if(!rulesEnabled)throw new Error('Integrated native rules store required');
     return tx(check,()=>{

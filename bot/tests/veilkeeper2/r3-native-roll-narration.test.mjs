@@ -3,9 +3,13 @@ import assert from 'node:assert/strict';
 import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs';
 import {createHash} from 'node:crypto';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
-async function fixture(t,{dice=[1,3],bad=false,fail=false,interrupt=null}={}){
- let proposal,generated=0,draws=0,calls=0,packet;
- const f=await nativeFeatureUseFixture(t,{generate:async p=>{
+async function fixture(t,{dice=[1,3],bad=false,fail=false,interrupt=null,gmMove="defer",stressMarked=0}={}){
+ let proposal,generated=0,draws=0,calls=0,gmCalls=0,packet;
+ const f=await nativeFeatureUseFixture(t,{stressMarked,generate:async p=>{
+  if(p.context.purpose==='post_roll_gm_move'){
+   gmCalls++;assert.ok(!p.tools?.length);assert.deepEqual(p.context.options,['mark_stress','defer']);
+   return {text:JSON.stringify({move:gmMove})};
+  }
   if(p.context.purpose==='post_roll_consequence'){
    calls++;packet=p;assert.ok(!p.tools?.length);
    if(fail)throw new Error('Provider unavailable');
@@ -34,7 +38,7 @@ async function fixture(t,{dice=[1,3],bad=false,fail=false,interrupt=null}={}){
  };
  const before=root.sent.length;root.client.emit('interactionCreate',choice);await root.root.drain();
  root.guild.channels.fetch=fetch;root.channel.send=send;
- return {f,root,q,choice,before,ref,get calls(){return calls;},get draws(){return draws;},get packet(){return packet;}};
+ return {f,root,q,choice,before,ref,get calls(){return calls;},get draws(){return draws;},get packet(){return packet;},get gmCalls(){return gmCalls;}};
 }
 test('failure produces private consequence narration from committed dice, without new effects or duplicate inference',async t=>{
  const x=await fixture(t),{f,root,q,ref}=x;
@@ -86,4 +90,30 @@ test('uncertain consequence send is not resent after restart',async t=>{
  assert.equal(f.turns.inspectNative('c',ref).status,'publication_uncertain');assert.equal(root.sent.length,x.before+1);
  f.restart();root.client.emit('interactionCreate',x.choice);await root.root.drain();
  assert.deepEqual(root.errors,[]);assert.equal(f.turns.inspectNative('c',ref).status,'publication_uncertain');assert.equal(root.sent.length,x.before+1);assert.equal(x.calls,1);assert.equal(x.draws,2);
+});
+
+test('autonomous GM Stress settles the partial success with Fear without negating the intrinsic effect',async t=>{
+ const x=await fixture(t,{dice:[9,12],gmMove:'mark_stress'}),{f,root,q,ref}=x;
+ assert.deepEqual(root.errors,[]);assert.equal(x.gmCalls,1);assert.equal(x.calls,1);assert.equal(x.draws,2);
+ assert.equal(f.rules.readPcLife('c','pc').life.stress.current,1);assert.equal(f.rules.fear.readPool('c').amount,6);
+ assert.equal(f.rules.readNativeNpcConditionWindow('c','npc').conditions.length,1);
+ const receipt=f.rules.readGmRollConsequence('c',q);
+ assert.equal(receipt.stressMarked,1);assert.equal(receipt.allActionConsequencesCommitted,true);
+ assert.equal(f.rules.read('c',q).status,'resolved');assert.equal(f.rules.readFeatureConditionConsequence('c',q).allActionConsequencesCommitted,false);
+ assert.equal(x.packet.context.outcome.success,true);assert.equal(x.packet.context.mechanicalConsequencesPending,false);assert.deepEqual(x.packet.context.committedGmConsequence,{stressMarked:1});
+ assert.match(root.replies.at(-1).content,/Stress marked 1/);assert.match(root.replies.at(-1).content,/Native action resolved/);
+ assert.equal(f.turns.inspectNative('c',ref).status,'published');
+ const count=root.sent.length;f.restart();root.client.emit('interactionCreate',x.choice);await root.root.drain();
+ assert.deepEqual(root.errors,[]);assert.equal(x.gmCalls,1);assert.equal(x.draws,2);assert.equal(f.rules.readPcLife('c','pc').life.stress.current,1);assert.equal(root.sent.length,count);
+});
+test('last available Stress slot is not offered and no GM consequence is fabricated',async t=>{
+ const x=await fixture(t,{gmMove:'mark_stress',stressMarked:5}),{f,root,q}=x;
+ assert.deepEqual(root.errors,[]);assert.equal(x.gmCalls,0);assert.equal(x.draws,2);
+ assert.equal(f.rules.readPcLife('c','pc').life.stress.current,5);assert.equal(f.rules.readGmRollConsequence('c',q),null);
+ assert.equal(f.rules.read('c',q).status,'awaiting_consequence');assert.equal(x.packet.context.mechanicalConsequencesPending,true);
+});
+test('unqualified model move is deferred without state writes',async t=>{
+ const x=await fixture(t,{gmMove:'mark_hp'}),{f,root,q}=x;
+ assert.deepEqual(root.errors,[]);assert.equal(x.gmCalls,1);assert.equal(f.rules.readPcLife('c','pc').life.stress.current,0);
+ assert.equal(f.rules.readGmRollConsequence('c',q),null);assert.equal(f.rules.read('c',q).status,'awaiting_consequence');
 });

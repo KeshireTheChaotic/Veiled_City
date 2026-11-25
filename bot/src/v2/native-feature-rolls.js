@@ -9,6 +9,7 @@ import {createNativeAttackContext} from './rules/native-attack-context.js';
 import {createNativeFearInterruption} from './rules/native-fear-interruption.js';
 import {createDiscordIncomingDefense} from './discord-incoming-defense.js';
 import {createNativeRollNarration} from './native-roll-narration.js';
+import {createNativeGmRollConsequence} from './native-gm-roll-consequence.js';
 import {createDomainCardCatalog} from './rules/domain-card-catalog.js';
 import {createAdversaryCatalog} from './rules/adversary-catalog.js';
 import {openRollAdjudications} from './rules/roll-adjudications.js';
@@ -60,6 +61,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
    check();if(bound)throw new Error('Native roll service already bound');bound=true;
    // Client.user is unavailable until login. Build transport lazily on use.
    defense=createDiscordIncomingDefense({client,sceneStore,actionStore,authorities:options,coordinator:fearInterruption,knowledgeStore,decisionStore,interactionReceipts,wasObserved,sceneQueue,readGmRoleId,rng,clock,onError});
+   const gmConsequences=createNativeGmRollConsequence({client,sceneStore,actionStore,authorities:options,knowledgeStore,turnStore,provider,readGmRoleId,inferenceDeadlineMs,interactionReceipts});
    const narration=createNativeRollNarration({client,sceneStore,actionStore,sourceAuthority,readers:{...canonical.readers,readActor:canonical.readConversationActor,sourceRegistry:registry},repository,turnStore,knowledgeStore,decisionStore,interactionReceipts,provider,readGmRoleId,inferenceDeadlineMs,onDelivered:onRollNarrative});
    let controller;
    function service(){check();if(!controller){
@@ -67,7 +69,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
     choices=createDiscordOwnerRollChoices({client,sceneStore,sourceAuthority,rollStore,preparation,notices,decisionStore,clock,wasObserved,rebindRequest:(source,request)=>actionStore.inspectFeatureUseBinding(source.campaign,request.id,options)});
     controller=createOwnerRollController({actionStore,sourceAuthority,preparation,lifecycle,ownerInspector,notices,choices,featureOptions:options,readContinuation:fearInterruption.inspectContinuation,rng});
    }return controller;}
-   return Object.freeze({defense,narration,controller:Object.freeze({publish:(...args)=>service().publish(...args),resolve:(...args)=>service().resolve(...args)}),close(){narration.close();defense.close();choices?.close();}});
+   return Object.freeze({defense,narration,gmConsequences,controller:Object.freeze({publish:(...args)=>service().publish(...args),resolve:(...args)=>service().resolve(...args)}),close(){narration.close();defense.close();choices?.close();}});
   }
   // Only source-qualified candidates enter private GM arbitration. Keep the
   // selected operation durable before any native decision, hold or send.
