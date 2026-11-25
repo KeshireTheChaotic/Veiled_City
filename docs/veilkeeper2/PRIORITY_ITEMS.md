@@ -1,6 +1,6 @@
 # Veilkeeper 2 — Current priority register
 
-**Updated 2026-11-25. Read first when resuming.** Active checkout: D:/Library/Development/Veiled_City_2/rebuild; branch rebuild/veilkeeper2-audience-first. Gameplay checkpoint: 72ce65c4. R0–R2 closed; R3–R8 open. No production cutover.
+**Updated 2026-11-25. Read first when resuming.** Active checkout: D:/Library/Development/Veiled_City_2/rebuild; branch rebuild/veilkeeper2-audience-first. Gameplay checkpoint: db208d63. R0–R2 closed; R3–R8 open. No production cutover.
 
 Complete = scoped implemented component with passing evidence; Partial = implemented pieces but unmet acceptance; Outstanding = no qualified integrated implementation. This is a backlog, not a claim of full SRD parity or live model quality.
 
@@ -9,7 +9,7 @@ Complete = scoped implemented component with passing evidence; Partial = impleme
 | ID | Work item | Status | Remaining acceptance |
 |---|---|---|---|
 | P0-01 | Autonomous qualified Fear interruption | Complete (scoped) | Standard attack/base defense path only; broader coverage in P0-02. |
-| P0-02 | Generic native rules integration and GM consequences | Partial | Fiction-only GM completion; final-slot Stress/Vulnerable and overflow HP/death; post-death continuation, changed stakes, broader attacks/defenses/features, reactions, movement, equipment/economy, downtime/advancement, PvP/consent, full fixed-RNG parity. |
+| P0-02 | Generic native rules integration and GM consequences | Partial | Fiction-only completion qualified; remaining final-slot Stress/Vulnerable and overflow HP/death; post-death continuation, changed stakes, broader attacks/defenses/features, reactions, movement, equipment/economy, downtime/advancement, PvP/consent, full fixed-RNG parity. |
 | P0-03 | Scene execution serialization | Complete (scoped) | Shared scene queue for messages and native roll/defense/consequence workflows; not multi-intent arbitration. |
 | P0-04 | Concurrent player intention arbitration | Partial | Coordinate simultaneous declarations, action dependencies, unresolved opportunities and audience-specific outcomes; no fixed initiative or lost player opportunities. |
 | P0-05 | Durable turn failure recovery | Partial | Pre-draft and post-choice/pre-commit gaps; interrupted GM selections, Fear prompts and post-death progression; exact uncertain-delivery reconciliation, cross-store publication/memory repair, essential context diagnostics. |
@@ -30,7 +30,7 @@ Complete = scoped implemented component with passing evidence; Partial = impleme
 
 Recommended sequencing, not new owner mandates.
 
-1. P0-02: legitimate autonomous fiction-only GM completion: bind exact delivered consequence to verified branch, not unrestricted resolve or fabricated mechanics. Then final Stress slot/Vulnerable and overflow HP via existing condition/damage/death families, preserving defense/reaction choices. Test stale source, replay, final slot, failed publication and no unearned effects. Preserve ordinary one-call conversation.
+1. P0-02: final Stress slot/Vulnerable and overflow HP via existing condition/damage/death families, preserving defense/reaction choices. Fiction-only completion now qualified for the supported solo branch. Test stale source, replay, final slot, failed publication and no unearned effects. Preserve ordinary one-call conversation.
 2. P0-05: recover committed dice/GM selection without saved consequence draft; death/Armor/defense progression and cross-store crash windows. Prefer deterministic reconciliation from durable evidence, no blind resend, redraw or duplicate spending. Improve essential context diagnostics.
 3. P0-04/P1-04: scene-level intention and spotlight arbitration; native actor eligibility, dependencies, fairness and response windows. Counts are one input, not a fixed turn order.
 4. P1-02: connect private plans to qualified actions or audience-scoped portrayal. Integrate motives/memories with qualified GM selection and independent world pressures; never copy GM-only context to recipients.
@@ -41,6 +41,7 @@ Recommended sequencing, not new owner mandates.
 
 | Commit | Delivered | Evidence and limits |
 |---|---|---|
+| db208d63 | Fiction-only GM consequence completion and delivery-to-settlement replay | R3_FICTION_CONSEQUENCE_REPORT.md; 14/14 affected tests. Solo owner, exact published private narrative, no resource changes; no closure on uncertain delivery or operational notice. |
 | 72ce65c4 | GM-imposed one Stress after unresolved feature roll; atomic final action receipt | R3_GM_STRESS_CONSEQUENCE_REPORT.md; final 40/40 plus initial targeted 1/1. Acting PC, solo scene, excludes final slot/overflow, extra bounded GM call. |
 | f72296fd | Committed roll narration, scoped memory and never-sent recovery | R3_ROLL_NARRATION_REPORT.md; 45/45 executions. No action tools/effects; recovery only most recent campaign turn and same evidence. |
 | 36f1dd9d | Autonomous qualified Fear selection and dispatch | R3_AUTONOMOUS_FEAR_REPORT.md; 21/21 executions; one candidate family; pass if no legal attack or Fear. |
@@ -63,7 +64,7 @@ Other completed slices: 72cbcd2d qualified continuation; 744225e0 scene queue; f
 | NPC/world | scene-store.js, native-encounter-director.js, world-authoring.js, world-identity-scope.js, world-knowledge.js, scene-opening-director.js, npc-private-context.js, npc-decision-planner.js, npc-speech-lineage.js, rules/encounter-state.js, rules/targeting-state.js |
 | Concurrency/audience | discord-message-observer.js, discord-interaction-router.js, discord-intake.js, discord-audience-reader.js, source-authority.js, gm-source-authority.js, canonical-actor-readers.js |
 
-Tests: bot/tests/veilkeeper2; helpers/native-feature-use-fixture.mjs and native-cost-root-fixture.mjs use actual SQLite, packaged rules, mocked SDK/inference. From bot: node --test tests/veilkeeper2/<file>.test.mjs. Some tooling/audit tests require repo root. Force-add ignored new tests by exact path. Only rerun changed/import-dependent tests. Latest exact command in R3_GM_STRESS_CONSEQUENCE_REPORT.md.
+Tests: bot/tests/veilkeeper2; helpers/native-feature-use-fixture.mjs and native-cost-root-fixture.mjs use actual SQLite, packaged rules, mocked SDK/inference. From bot: node --test tests/veilkeeper2/<file>.test.mjs. Some tooling/audit tests require repo root. Force-add ignored new tests by exact path. Only rerun changed/import-dependent tests. Latest affected tests in R3_FICTION_CONSEQUENCE_REPORT.md; previous base Stress command in R3_GM_STRESS_CONSEQUENCE_REPORT.md.
 
 ## Non-negotiable constraints
 
