@@ -103,6 +103,17 @@ export function createFeatureConditions({db,tx,featureUsage,rollStore,actionRoll
   });
   return {family:'native_condition_expiry',campaignId:c,sceneId:terms.sceneId,npcId:terms.npcId,requestRef:q,conditions};
  }
+ function verifyIncomingConditionOutcome(c,q,terms,result,context){
+  if(context===null)return;
+  if(context.requestRef!==q||context.npcId!==terms.npcId||context.sceneId!==terms.sceneId||context.campaignId!==c)throw new Error('Exact incoming condition outcome context required');
+  for(const edge of context.conditions){
+   const row=inspectCondition(c,edge.ref);
+   if(result.roll.success&&edge.eligible){
+    const clear=event(c,row.clearRef);
+    if(row.status!=='cleared'||clear?.requestRef!==q||clear.conditionHash!==edge.fingerprint||clear.resultHash!==hash(result))throw new Error('Exact committed native condition expiry required');
+   }else if(hash(row)!==edge.fingerprint)throw new Error('Unexpired native condition changed during attack');
+  }
+ }
  function revalidateIncomingConditions(c,terms,context,readAlliedActors){
   if(context===null)return;
   const proofs=new Map();
@@ -128,5 +139,5 @@ export function createFeatureConditions({db,tx,featureUsage,rollStore,actionRoll
    put(c,ref,clear);db.prepare('UPDATE vk3_action_events SET data=? WHERE campaign=? AND source=?').run(JSON.stringify({...row,status:'cleared',revision:2,clearRef:ref}),c,row.id);
   }
  }
- return Object.freeze({api:Object.freeze({commitFeatureCondition:(s,i,o)=>execute(s,i,o),previewFeatureCondition:(s,i,o)=>execute(s,i,o,true),resolveFeatureAction:(s,i,o)=>execute(s,i,o,false,true),previewFeatureActionResolution:(s,i,o)=>execute(s,i,o,true,true),readFeatureConditionConsequence:consequence,readNativeNpcConditionWindow:window}),hooks:Object.freeze({captureIncomingConditions,revalidateIncomingConditions,onIncomingRolled})});
+ return Object.freeze({api:Object.freeze({commitFeatureCondition:(s,i,o)=>execute(s,i,o),previewFeatureCondition:(s,i,o)=>execute(s,i,o,true),resolveFeatureAction:(s,i,o)=>execute(s,i,o,false,true),previewFeatureActionResolution:(s,i,o)=>execute(s,i,o,true,true),readFeatureConditionConsequence:consequence,readNativeNpcConditionWindow:window,previewIncomingConditionContext:captureIncomingConditions}),hooks:Object.freeze({captureIncomingConditions,revalidateIncomingConditions,onIncomingRolled,verifyIncomingConditionOutcome})});
 }

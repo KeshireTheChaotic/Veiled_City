@@ -49,7 +49,7 @@ export function createStandardAttackCandidateReader({opportunityReader, encounte
     const {major, severe} = thresholds ?? {};
     const hp = resources?.hp;
     if (target?.actorId !== owner.id || target.ownerUserId !== owner.ownerUserId || target.status !== 'active' ||
-        target.controlRevision !== owner.controlRevision || deathState != null ||
+        target.controlRevision !== owner.controlRevision || (deathState != null && deathState.status !== 'recovered') ||
         ![evasion, major, severe, hp?.current, hp?.max].every(Number.isSafeInteger) ||
         evasion < 1 || major < 1 || severe < major || hp.current < 0 || hp.current >= hp.max) {
       throw new Error('Current attackable PC with native Evasion and thresholds required');

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs';
+import {nativeConditionFixture} from './helpers/native-condition-fixture.mjs';
+import {createFeaturePreparation} from '../../src/v2/rules/feature-preparation.js';
 import {createNativeAttackContext} from '../../src/v2/rules/native-attack-context.js';
 import {createNativeFearInterruption} from '../../src/v2/rules/native-fear-interruption.js';
 
@@ -61,4 +63,38 @@ test('authoritative full Stress supplies attack advantage; clearing Stress remov
  // A current canonical resource snapshot, not a sheet condition label, is
  // the input used by the attack context. Pure threshold tested separately.
  assert.equal(x.input().target.data.resources.stress.current,6);
+});
+
+test('ally-dependent condition expiry is preflighted before a native GM decision reserves Fear',async t=>{
+ const extraPc={id:'pc2',guild_id:'c',owner_user_id:'u2',status:'active',name:'Mira2',data:{level:2,resources:{hp:{current:0,max:6},armor:{current:3,max:3},stress:{current:0,max:6},hope:3,hope_max:6}}};
+ const {f}=await nativeConditionFixture(t,{fixtureOptions:{extraPc,pairwiseRanges:[{first:'pc2',second:'npc',band:'Close'}]}}),x=setup(f);
+ const peer=await f.observeExtraPc();
+ const gm=x.gm();
+ f.rules.recordEncounterAttackAccess({campaignId:'c',sceneId:'s',id:'peer-access',sourceRef:gm.id,sourceRevision:gm.revision,npcId:'npc',actorId:'pc2',availability:'available',expectedRevision:0},f.options);
+ const prepared=createFeaturePreparation({actionStore:f.rules,modifiers:f.modifiers,...f.options}).prepare(peer.source,'pc2',{...f.locator,target_ref:peer.contact.targetRef});
+ const q=prepared.requestRef;await f.publish(f.rules.rolls.readRequest('c',q),peer.source);
+ const coordinator=createNativeFearInterruption({actionStore:f.rules,authorities:f.options,readAttackContext:x.read(),termReader:f.termReader,readAdjudication:f.adjudications.read});
+ const before=f.rules.fear.readPool('c');
+ assert.throws(()=>coordinator.previewAttack(gm,'c',q,'npc'),/ally context/);
+ assert.deepEqual(f.rules.fear.readPool('c'),before);assert.equal(f.rules.fear.read('c',q),null);assert.equal(f.rules.rolls.readFearHold('c',q),null);
+ assert.equal(f.rules.rolls.readDiceAttempt('c',q),null);
+});
+test('actual standard attack compiler commits a successful curse-expiring attack without invalidating its own preflight',async t=>{
+ const {f}=await nativeConditionFixture(t,{fixtureOptions:{additionalNpcs:[{actorId:'npc2',profileRef}],pairwiseRanges:[{first:'pc',second:'npc2',band:'Close'}]}}),x=setup(f);
+ const contact=f.observeTarget('npc2'),source=await f.authoredSource('pc','I cast Jinx on the other figure.');
+ const prepared=createFeaturePreparation({actionStore:f.rules,modifiers:f.modifiers,...f.options}).prepare(source,'pc',{...f.locator,target_ref:contact.targetRef});
+ const q=prepared.requestRef;await f.publish(f.rules.rolls.readRequest('c',q),source);x.record('npc');
+ const gm=x.gm(),coordinator=createNativeFearInterruption({actionStore:f.rules,authorities:f.options,readAttackContext:x.read(),termReader:f.termReader,readAdjudication:f.adjudications.read});
+ const before=f.rules.readNativeNpcConditionWindow('c','npc');assert.equal(before.conditions[0].status,'active');
+ coordinator.previewAttack(gm,'c',q,'npc');f.rules.recordGmAttackDecision(gm,{campaignId:'c',requestRef:q,npcId:'npc'},f.options);
+ const check=()=>assert.ok(f.options.sourceAuthority.revalidate(source));
+ const reservation=coordinator.reserve('c',q,{check}),attempt=coordinator.claimAnnouncement('c',q,{check});
+ coordinator.acknowledgeAnnouncement('c',q,{check,readNotice:()=>({attemptId:attempt.attemptId,status:'delivered',kind:'pre_roll_fear',requestRef:q,bindingHash:reservation.bindingHash,baseCost:1,printedFearCost:0,npcId:'npc',actorId:'pc',recipientIds:['u'],messageId:'curse-fear-notice'})});
+ const offer=coordinator.prepareIncoming('c',q,{check}),review={id:'curse-review',kind:'incoming_defense_review',campaignId:'c',sceneId:'s',attackRef:offer.terms.id,termsHash:offer.termsHash,ownerUserId:'u',actorId:'pc',controlRevision:'1',sourceRef:source.id,sourceRevision:source.revision,sequence:1},choice={...review,id:'curse-confirm',kind:'incoming_defense_choice',sequence:2,reviewRef:review.id,decision:'confirm_base_defenses'};
+ coordinator.reviewIncoming('c',q,{check,readEvidence:()=>review});coordinator.recordIncomingDefense('c',q,{check,readEvidence:()=>choice});
+ let draws=0;const options={check,readReview:()=>review,readChoice:()=>choice,rng:sides=>{draws++;return sides===20?20:4;}};
+ const result=coordinator.rollIncoming('c',q,options);
+ assert.equal(result.roll.success,true);assert.equal(draws,2);assert.equal(f.rules.fear.readPool('c').amount,4);
+ const after=f.rules.readNativeNpcConditionWindow('c','npc');assert.equal(after.conditions[0].status,'cleared');assert.equal(after.conditions[0].id,before.conditions[0].id);
+ assert.deepEqual(coordinator.rollIncoming('c',q,options),result);assert.equal(draws,2);assert.equal(f.rules.fear.readPool('c').amount,4);
 });

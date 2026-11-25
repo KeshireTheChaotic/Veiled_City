@@ -33,16 +33,23 @@ test('shared compiler supplies real stat block and range to the native Fear coor
   const attempt = coordinator.claimAnnouncement('c',q,{check});
   coordinator.acknowledgeAnnouncement('c',q,{check,readNotice:()=>({attemptId:attempt.attemptId,status:'delivered',kind:'pre_roll_fear',requestRef:q,bindingHash:reserved.bindingHash,baseCost:1,printedFearCost:0,npcId:'npc',actorId:'pc',recipientIds:['u'],messageId:q+':fear-notice'})});
 
-  let accessible = false;
+  let accessible = false,deathState=null;
   const readCandidate = createStandardAttackCandidateReader({opportunityReader,encounter:f.rules,encounterOptions:f.options,readActorSnapshot(...args){
     const actor = f.options.readActorSnapshot(...args);
-    return {...actor,data:{...actor.data,evasion:12,thresholds:{major:5,severe:10}}};
+    return {...actor,data:{...actor.data,evasion:12,thresholds:{major:5,severe:10},death_state:deathState}};
   },readAttackContext(){
     return {complete:true,targetAccessible:accessible,evidenceHash:'c'.repeat(64),bonus:0,advantage:false,disadvantage:false,defenses:{sourceRef:'base',resistance:'none',armorReduction:1,armorAllowed:true}};
   }});
   assert.throws(()=>coordinator.prepareIncoming('c',q,{check,readCandidate}),/attack access/);
   assert.equal(fear.read('c',q).incoming,undefined);
   accessible = true;
+  // The compiler must distinguish historical recovery from pending death.
+  deathState={request:'previous-death',status:'recovered'};
+  assert.equal(readCandidate('c',q).actorId,'pc');
+  for(const status of ['unconscious','blaze_pending','dead','allocate_recovery']){
+    deathState={request:'previous-death',status};assert.throws(()=>readCandidate('c',q),/attackable PC/);
+  }
+  deathState=null;
   const offer = coordinator.prepareIncoming('c',q,{check,readCandidate});
   assert.equal(offer.terms.attackBonus,2);
   assert.equal(offer.terms.damageExpression,'1d6+2');

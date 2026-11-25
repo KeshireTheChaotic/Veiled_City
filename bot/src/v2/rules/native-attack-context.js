@@ -28,6 +28,11 @@ export function createNativeAttackContext({actionStore,authorities,repository}){
   if(conditions.complete!==true||historicalNpc.complete!==true||nativeNpc.complete!==true)fail('Complete native attack condition windows required');
   if(historicalNpc.conditions.some(r=>r.status==='active'))fail('Historical NPC attack conditions require native execution review');
   if(nativeNpc.conditions.some(r=>r.status==='active'&&r.condition!=='Vulnerable'))fail('Unmapped native attacker conditions require review');
+  // The production composition has no complete PC ally relationship reader
+  // yet. Reuse the real expiry preflight rather than reserve Fear for an
+  // attack whose outcome cannot be settled. Never infer allies from presence.
+  if(typeof actionStore.previewIncomingConditionContext!=='function')fail('Native condition expiry preflight unavailable');
+  actionStore.previewIncomingConditionContext(c,requestRef,{sceneId:s,npcId:npc.actorId,actorId:pc.actorId});
   const active=conditions.conditions.filter(r=>r.status==='active');
   if(active.some(r=>!['Vulnerable','Restrained'].includes(r.data.cause.condition)))fail('Unmapped active PC attack conditions require review');
   // Existing pure baseline defense guard refuses owned resistance, immunity,
