@@ -4,11 +4,12 @@ import {SESSION_ASSEMBLIES} from './session-occasions.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 const ids=v=>Array.isArray(v)&&v.length<=256&&v.every(id)&&new Set(v).size===v.length;
-const fields={perception:['id','campaignId','sceneId','actorRevision','auditoryZone','presence','canHear','canSpeak'],message:['id','campaignId','userId','channelId','deleted','text','origin'],channel:['id','campaignId','sceneId','kind','permissionsVerified','recipientIds','writerIds','ownerUserId'],
+const fields={allyRoster:['id','campaignId','sceneId','actorId','ownerUserId','interactionId','channelId','frameHash','actorRefs'],perception:['id','campaignId','sceneId','actorRevision','auditoryZone','presence','canHear','canSpeak'],message:['id','campaignId','userId','channelId','deleted','text','origin'],channel:['id','campaignId','sceneId','kind','permissionsVerified','recipientIds','writerIds','ownerUserId'],
   scene:['id','campaignId','sessionId','status','participants'],session:['id','campaignId','status','title','assembly','setup'],actor:['id','campaignId','sceneId','status','kind','ownerUserId','controllerUserId','controlRole','proxyAuthorized','delegationRef','name','worldIdentityRef']};
 const decode=r=>r?JSON.parse(r.data):null;
 function valid(kind,d){
   if(!d||typeof d!=='object'||Array.isArray(d)||!fields[kind]||Object.keys(d).some(k=>!fields[kind].includes(k))||!id(d.id)||!id(d.campaignId))return false;
+  if(kind==='allyRoster')return [d.sceneId,d.actorId,d.ownerUserId,d.interactionId,d.channelId].every(id)&&/^[a-f0-9]{64}$/.test(d.frameHash)&&ids(d.actorRefs)&&!d.actorRefs.includes(d.actorId);
   if(kind==='perception')return id(d.sceneId)&&id(d.actorRevision)&&id(d.auditoryZone)&&['present','absent'].includes(d.presence)&&typeof d.canHear==='boolean'&&typeof d.canSpeak==='boolean';
   if(kind==='message')return id(d.userId)&&id(d.channelId)&&typeof d.deleted==='boolean'&&typeof d.text==='string'&&d.text.length<=16000&&(d.origin===undefined||['discord_message','discord_component'].includes(d.origin));
   if(kind==='channel')return id(d.sceneId)&&['party','private'].includes(d.kind)&&typeof d.permissionsVerified==='boolean'&&ids(d.recipientIds)&&ids(d.writerIds)&&(d.ownerUserId==null||id(d.ownerUserId));
@@ -62,8 +63,8 @@ export function openSceneStore(filename=':memory:',{onCommitted}={}){
       if(onCommitted)try{const result=onCommitted(structuredClone(receipt));if(result&&typeof result.then==='function')Promise.resolve(result).catch(()=>{});}catch{}return receipt;
     }catch(e){db.exec('ROLLBACK');throw e;}
   }
-  const readers=Object.freeze({readPerception:(c,id)=>read('perception',c,id),readMessage:(c,id)=>read('message',c,id),readChannel:(c,id)=>read('channel',c,id),readScene:(c,id)=>read('scene',c,id),readSession:(c,id)=>read('session',c,id),readActor:(c,id)=>read('actor',c,id)});
-  return Object.freeze({readers,commitSnapshot,worldIdentityRows(campaign){
+  const readers=Object.freeze({readAllyRoster:(c,id)=>read('allyRoster',c,id),readPerception:(c,id)=>read('perception',c,id),readMessage:(c,id)=>read('message',c,id),readChannel:(c,id)=>read('channel',c,id),readScene:(c,id)=>read('scene',c,id),readSession:(c,id)=>read('session',c,id),readActor:(c,id)=>read('actor',c,id)});
+  return Object.freeze({readers,commitSnapshot,readReceipt:(c,ref)=>decode(db.prepare('SELECT data FROM vk2_scene_receipts WHERE campaign=? AND source=?').get(c,ref)),worldIdentityRows(campaign){
     const rows=db.prepare("SELECT r.kind,r.data FROM vk2_scene_history r JOIN vk2_scene_heads h USING(campaign,kind,id,revision) WHERE r.campaign=? AND r.kind IN ('actor','scene') ORDER BY r.kind,r.id LIMIT 16385").all(campaign);
     if(rows.length>16384)throw new Error('Complete native identity scope requires curation');
     return rows.map(r=>({kind:r.kind,data:decode(r)}));

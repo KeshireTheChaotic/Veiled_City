@@ -30,7 +30,7 @@ import {createDiscordAudienceReader} from './discord-audience-reader.js';
 /** Code-owned composition of the qualified condition feature family.
  * No simulated condition history, target, difficulty or dice input.
  * Requires an existing native encounter and delivered target contact. */
-export function createNativeFeatureRolls({directory,client,sceneStore,actionStore,canonical,sourceAuthority,registry,turnStore,decisionStore,repository,campaignRepository,readGmRoleId,rng,clock,knowledgeStore,provider,inferenceDeadlineMs,onRollNarrative}){
+export function createNativeFeatureRolls({directory,client,sceneStore,actionStore,canonical,sourceAuthority,registry,turnStore,decisionStore,readAlliedActors,repository,campaignRepository,readGmRoleId,rng,clock,knowledgeStore,provider,inferenceDeadlineMs,onRollNarrative}){
  const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
  const catalog=Object.freeze({...createDomainCardCatalog(fileURLToPath(new URL('../../../content/CARDS/domain_cards.json',import.meta.url))),...createAdversaryCatalog(fileURLToPath(new URL('../../../content/GM_PRIVATE/ADVERSARIES/adversaries.json',import.meta.url)))});
  const gmSourceAuthority=createGmSourceAuthority({...sceneStore.readers,sourceRegistry:registry}),rollStore=actionStore.rolls;
@@ -43,7 +43,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
   const termReader=createRollTermsReader({readActorSnapshot:canonical.readActorSnapshot,...modifiers});
   const preparation=createOrdinaryRollPreparation({sourceAuthority,readActor:canonical.readActor,readAdjudication:adjudications.read,rollStore,termReader});
   const ownerInspector=createOwnerRollEvidence({sourceAuthority,readActor:canonical.readActor,readRequest:rollStore.readRequest,readRoll:rollStore.readRoll,readDelivery:rollStore.readDelivery,readAdjudication:adjudications.read,termReader});
-  options=Object.freeze({...canonical.readers,sourceAuthority,gmSourceAuthority,narrativeSourceAuthority:sourceAuthority,narrativeStore:turnStore,catalog,adjudications,preparation,ownerInspector,readActorSnapshot:canonical.readActorSnapshot,readHistoricalNpcConditionWindow:modifiers.readHistoricalNpcConditionWindow,
+  options=Object.freeze({...canonical.readers,sourceAuthority,gmSourceAuthority,narrativeSourceAuthority:sourceAuthority,narrativeStore:turnStore,readAlliedActors,catalog,adjudications,preparation,ownerInspector,readActorSnapshot:canonical.readActorSnapshot,readHistoricalNpcConditionWindow:modifiers.readHistoricalNpcConditionWindow,
    readCampaignSnapshot(c){const row=campaignRepository.getCampaign(c);if(row?.guild_id!==c||!Number.isSafeInteger(row.veil_exposure)||row.veil_exposure<0||row.veil_exposure>6)throw new Error('Current saved campaign Veil Exposure required');return {campaignId:c,revision:hash([c,row.veil_exposure]),veilExposure:row.veil_exposure};},check});
   const compiler=createFeaturePreparation({actionStore,modifiers,...options}),authority=createNativeFeaturePreparationAuthority({sourceAuthority,compiler,discover(source){
    if(source.recipients.length!==1||source.recipients[0]!==source.principal)return [];

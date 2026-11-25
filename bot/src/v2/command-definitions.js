@@ -16,7 +16,7 @@ export function buildNativeCommands({featureRollsEnabled=true}={}){
   const player=command('vc-player'),privateIndex=player.options.findIndex(s=>s.name==='private-channel');
   if(privateIndex<0)throw new Error('Missing baseline owner private-channel command');
   player.options.splice(privateIndex+1,0,
-    sub('death-review',"Privately review your character's death choice for a pending incoming attack",string('request','Death request id from the prompt (incoming-death:...)')),
+    sub('allies','Declare your complete current scene ally roster privately',string('actors','Comma-separated character IDs, or none'),string('character','Your owned character, if needed',false)),sub('death-review',"Privately review your character's death choice for a pending incoming attack",string('request','Death request id from the prompt (incoming-death:...)')),
     sub('death-refresh','Replace your expired death-choice controls; saved choices are kept',string('request','Death request id from the prompt (incoming-death:...)'),string('prompt','Prompt id of the expired controls')),
     sub('death-reconcile','Check the saved outcome of a death-choice click that showed no confirmation',string('interaction','Interaction id of that click')),
     sub('cost-reconcile','Check a saved cost decision after an uncertain confirmation',string('interaction','Saved interaction id; defaults to your only unresolved cost in this channel',false)));

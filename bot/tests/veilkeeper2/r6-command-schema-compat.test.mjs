@@ -27,3 +27,7 @@ test('every native GM operation is a typed /vc-gm subcommand and /vc-roll stays 
 test('owner cost reconciliation has an optional bounded typed reference and leaves dice commands unchanged',()=>{
  const cost=sub(byName('vc-player'),'cost-reconcile');assert.ok(cost);assert.equal(cost.options.length,1);const reference=stringOption(cost,'interaction');assert.ok(reference);assert.equal(reference.required,false);assert.equal(sub(byName('vc-roll'),'cost-reconcile'),undefined);
 });
+
+test('complete owner ally context is a typed private player command, not a dice operation',()=>{
+ const s=sub(byName('vc-player'),'allies');assert.equal(stringOption(s,'actors').required,true);assert.equal(stringOption(s,'character').required,false);assert.equal(sub(byName('vc-roll'),'allies'),undefined);
+});

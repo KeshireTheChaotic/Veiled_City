@@ -59,6 +59,6 @@ export function createNativeFearInterruption({actionStore, authorities, readAtta
     refreshIncoming: (c, q, options) => coordinator.refreshIncoming(c, q, {...options, readCandidate}),
     reviewIncoming: (c, q, options) => coordinator.reviewIncoming(c, q, {...options, readCandidate}),
     recordIncomingDefense: (c, q, options) => coordinator.recordIncomingDefense(c, q, {...options, readCandidate}),
-    rollIncoming: (c, q, options) => coordinator.rollIncoming(c, q, {...options, readCandidate})
+    rollIncoming: (c, q, options) => coordinator.rollIncoming(c, q, {...options, readCandidate,readAlliedActors:authorities.readAlliedActors})
   });
 }
