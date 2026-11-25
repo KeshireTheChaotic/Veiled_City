@@ -8,7 +8,7 @@ const failureNotice="I couldn't finish that narration. Any confirmed dice or res
 /** Every turn owns its audience application. Durable publication grants are
  * native-only, refreshed and independent of Human-GM narrative approval.
  */
-export function createDiscordTurnRunner({intake,provider,applicationOptions,createApplication=createRehearsal,createAuthority=createSourceAuthority,turnStore=null,refreshContext=null,onSource=null,onRelatedError=()=>{},readGmRoleId=()=>null,operationalNotices=false,inferenceDeadlineMs=null}){
+export function createDiscordTurnRunner({intake,provider,applicationOptions,createApplication=createRehearsal,createAuthority=createSourceAuthority,turnStore=null,refreshContext=null,onSource=null,onRelatedError=()=>{},readSpotlight=null,readGmRoleId=()=>null,operationalNotices=false,inferenceDeadlineMs=null}){
   if(typeof intake?.ingest!=='function'||typeof provider?.generate!=='function'||typeof createApplication!=='function')throw new TypeError('Native intake, provider and application required');
   if(refreshContext!==null&&typeof refreshContext!=='function')throw new TypeError('Native context refresh required');
   if(onSource!==null&&typeof onSource!=='function')throw new TypeError('Native source observer required');
@@ -41,10 +41,13 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
       const selected=await applicationOptions?.selectContext?.(source)??[],refs=Array.isArray(selected)?selected:selected.references;
       return {references:[...new Set([...relatedRefs,...refs])].slice(0,64),provenance:Array.isArray(selected)?[]:selected.provenance??[]};
     }:applicationOptions?.selectContext;
+    let spotlight=null;
+    if(readSpotlight)try{spotlight=readSpotlight(source,nativeRequest);}catch(error){onRelatedError(error);}
     let generationFailed=false,deadline=null;const refresh=()=>intake.ingest(nativeRequest,{signal});
     const app=createApplication({...applicationOptions,...(relatedRefs.length?{selectContext}:{}),provider:{async generate(input){
       const refs=refreshContext?(typeof app.contextReferences==='function'?app.contextReferences():inputRefs(input)):[];await refresh();validate();await refreshContext?.(source,refs,{signal});validate();let result;
       const pendingRefs=relatedRefs.filter(ref=>input.context?.records?.some(row=>row.ref===ref));
+      if(spotlight)input={...input,context:{...input.context,spotlight_opportunities:spotlight},instructions:input.instructions+' Spotlight opportunities are read-only conversational pacing evidence, not initiative or permission to act. Resolve the current declaration first where possible; if shared fiction permits, invite an underrepresented present character to respond naturally. Urgency, dependencies and unresolved owner choices take precedence over counts. Do not mention these internal counts or take actions for another PC. Own pending rolls are uncommitted, not successes: keep their stakes open, do not spend or roll for the owner, and do not offer duplicate preparations of the same current intent. A current source is not proof of current mechanics. A stale source requires fresh adjudication of a new declaration, not reuse of old stakes. Never repeat a recorded or claimed draw. Private activity is not party knowledge.'};
       if(pendingRefs.length)input={...input,context:{...input.context,queued_player_statement_refs:pendingRefs},instructions:input.instructions+' Other listed queued_player_statement_refs are simultaneous observed player declarations, not completed actions. Respond to the current source; acknowledge relevant shared circumstances without resolving, spending for, speaking for, or skipping the other players. Preserve their opportunity to respond.'};
       try{
         if(inferenceDeadlineMs!==null){

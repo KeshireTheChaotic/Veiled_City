@@ -57,3 +57,36 @@ test('edited queued statement revokes the dependent earlier publication rather t
  assert.notEqual(turns.inspectNative('c',packets[0].context.source_ref).status,'published');
  assert.ok(f.errors.length);
 });
+
+test('party spotlight uses only confirmed same-channel narration and invites less-addressed owners without imposing initiative',async t=>{
+ const {f,packets,emit}=await fixture(t);
+ emit('a','party','u','I listen.');await f.root.drain();
+ emit('b','party','u','I ask about the noise.');await f.root.drain();
+ emit('secret-count','priv-v','v','PRIVATE-FAIRNESS-CANARY');await f.root.drain();
+ f.restart();
+ emit('c','party','u','I wait for an answer.');await f.root.drain();
+ assert.deepEqual(f.errors,[]);
+ const context=packets.at(-1).context.spotlight_opportunities;
+ assert.equal(context.current_actor_ref,'pc');assert.equal(context.visible_history_turns,2);assert.equal(context.advisory_only,true);
+ assert.equal(context.participants.find(p=>p.actor_ref==='pc').recent_addressed_turns,2);
+ assert.equal(context.participants.find(p=>p.actor_ref==='pc2').recent_addressed_turns,0);
+ assert.deepEqual(context.underrepresented_actor_refs,['pc2']);
+ assert.ok(!JSON.stringify(packets.at(-1)).includes('PRIVATE-FAIRNESS-CANARY'));
+ assert.equal(f.sent.length,4);
+ emit('d','party','v','I answer.');await f.root.drain();
+ assert.deepEqual(f.errors,[]);assert.equal(packets.at(-1).context.utterance,'I answer.');assert.equal(packets.at(-1).context.spotlight_opportunities.current_actor_ref,'pc2');
+});
+test('pending mechanical choices are disclosed only to their exact owner private audience',async t=>{
+ const {f,packets,emit}=await fixture(t);
+ const pending='PRIVATE-PENDING-ROLL-CANARY';
+ f.root.actionStore.create({id:pending,campaignId:'c',sceneId:'s',actorId:'pc2',ownerUserId:'v',sourceRef:'private-preparation',sourceRevision:'1',kind:'ordinary_roll'},{check(){}});
+ emit('private-status','priv-v','v','What remains unresolved?');await f.root.drain();
+ assert.deepEqual(f.errors,[]);
+ const p=packets.at(-1).context.spotlight_opportunities.own_pending_rolls[0];
+ assert.equal(p.request_ref,pending);assert.equal(p.status,'pending');assert.equal(p.source_current,false);assert.equal(p.entropy_status,'not_claimed');
+ emit('public-status','party','v','I look around.');await f.root.drain();
+ emit('other-owner','party','u','I look around too.');await f.root.drain();
+ assert.deepEqual(f.errors,[]);
+ assert.ok(!JSON.stringify(packets.slice(1)).includes(pending));
+ assert.equal(f.root.actionStore.read('c',pending).status,'pending');
+});
