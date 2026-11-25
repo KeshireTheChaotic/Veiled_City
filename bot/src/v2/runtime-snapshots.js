@@ -4,7 +4,7 @@ import {resolve,join,relative,isAbsolute} from 'node:path';
 import {acquireGuildRuntimeLease,defaultGuildLeaseDirectory} from './guild-runtime-lease.js';
 import {prepareRuntimeDirectory} from './runtime-directory.js';
 const FORMAT='veilkeeper2-offline-snapshot-v1',sealName='snapshot.json',sha=b=>createHash('sha256').update(b).digest('hex');
-const dataNames=new Set(['actions.sqlite','cost-prompts.sqlite','decisions.sqlite','interactions.sqlite','knowledge.sqlite','recall.sqlite','prompts.sqlite','scenes.sqlite','sources.sqlite','turns.sqlite','private-hooks.sqlite']);
+const dataNames=new Set(['actions.sqlite','cost-prompts.sqlite','decisions.sqlite','interactions.sqlite','knowledge.sqlite','recall.sqlite','prompts.sqlite','scenes.sqlite','sources.sqlite','turns.sqlite','private-hooks.sqlite','feature-adjudications.sqlite']);
 const allowed=name=>[...dataNames,'legacy-source.sqlite'].some(base=>name===base||name===base+'-wal'||name===base+'-journal');
 function digestFile(file){const handle=openSync(file,'r'),hash=createHash('sha256'),buffer=Buffer.allocUnsafe(1024*1024);let bytes=0;try{for(;;){const count=readSync(handle,buffer,0,buffer.length,null);if(!count)break;hash.update(buffer.subarray(0,count));bytes+=count;}return {bytes,sha256:hash.digest('hex')};}finally{closeSync(handle);}}
 function emptyDirectory(path){const target=resolve(path);if(existsSync(target)){if(lstatSync(target).isSymbolicLink()||!lstatSync(target).isDirectory()||readdirSync(target).length)throw new Error('New or empty snapshot destination required');}else mkdirSync(target,{recursive:true});return realpathSync(target);}

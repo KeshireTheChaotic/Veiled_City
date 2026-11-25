@@ -8,12 +8,13 @@ const normalize=request=>({...request,status:'awaiting_notice'});
 const odds=r=>({modifier:r.modifier,experience:r.experience,advantage:r.advantage,disadvantage:r.disadvantage});
 
 /** Fixed native terms only. Never announces an action, successful roll or paid cost. */
-export function ownerRollNoticeContent(request){
+export function ownerRollNoticeContent(request,{legacy=false}={}){
   const trait=request?.termProof?.trait?.name;
   if(typeof trait!=='string'||!trait||!Number.isSafeInteger(request.difficulty)||request.difficulty<0||typeof request.stakes!=='string'||!request.stakes.trim()||!Object.values(odds(request)).every(Number.isSafeInteger))throw new Error('Qualified native roll notice terms required');
   const contextual=request.advantage>request.disadvantage?' Advantage applies.':request.disadvantage>request.advantage?' Disadvantage applies.':'';
   const content=`${trait} roll, Difficulty ${request.difficulty}. Modifier ${request.modifier>=0?'+':''}${request.modifier}${request.experience?`, Experience +${request.experience}`:''}.${contextual}\nStakes: ${request.stakes}\nAwaiting your choice to roll; nothing has been resolved.`;
-  if(content.length>1900)throw new Error('Native roll stakes need a shorter reviewed notice');return content;
+  const text=legacy?content:content+'\nUse /vc-roll resolve with request: '+request.id;
+  if(text.length>1900)throw new Error('Native roll stakes need a shorter reviewed notice');return text;
 }
 
 /** Single-attempt Discord delivery for already approved source-qualified requests.
@@ -29,7 +30,9 @@ export function createDiscordRollNotices({client,sceneStore,sourceAuthority,roll
     const event=sourceAuthority.eventForReference(source.id),message=sceneStore.readers.readMessage(source.campaign,event.messageId),channel=message&&sceneStore.readers.readChannel(source.campaign,message.channelId);
     if(event.userId!==source.principal||event.actorId!==r.actorId||!message||!['discord_message',undefined].includes(message.origin)||channel?.campaignId!==source.campaign||channel.sceneId!==source.scene||channel.permissionsVerified!==true||!equal([...channel.recipientIds].sort(),[...source.recipients].sort()))throw new Error('Original authored roll audience required');
     const route={guildId:source.campaign,channelId:channel.id,sceneId:source.scene,mode:channel.kind,ownerUserId:channel.ownerUserId??null,gmRoleId:readGmRoleId(source.campaign),participantIds:channel.kind==='party'?[...channel.recipientIds]:[]};
-    return {request:normalize(r),event,route,content:ownerRollNoticeContent(r)};
+    const saved=rollStore.readNoticePublication(source.campaign,ref),modern=ownerRollNoticeContent(r);
+    const content=saved?.payloadHash===hash(ownerRollNoticeContent(r,{legacy:true}))?ownerRollNoticeContent(r,{legacy:true}):modern;
+    return {request:normalize(r),event,route,content};
   }
   async function refresh(source,ref,signal){
     const before=inspect(source,ref);

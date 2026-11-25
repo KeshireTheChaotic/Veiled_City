@@ -9,6 +9,7 @@ test('native overlay retains every baseline declaration except its explicitly ad
   const base=legacy(),native=buildNativeCommands(),gm=new Set(['session-reopen','register-character','rebind-character','bootstrap-preview','bootstrap-review','canon-review']),player=new Set(['death-review','death-refresh','death-reconcile','cost-reconcile','canon-propose']);
   assert.deepEqual(validateCommandSchema(native),[]);assert.equal(native.length,base.length);
   for(const command of native){
+    if(command.name==='vc-roll')command.options=command.options.filter(s=>s.name!=='resolve');
     if(command.name==='vc-session')for(const sub of command.options)if(['absent','leave'].includes(sub.name))sub.options=sub.options.filter(o=>o.name!=='character');
     if(command.name==='vc-gm')command.options=command.options.filter(s=>!gm.has(s.name));
     if(command.name==='vc-player')command.options=command.options.filter(s=>!player.has(s.name));
@@ -30,16 +31,24 @@ function registration(){
 test('native registration uses only the explicitly allowed guild and the v2 schema',async()=>{
   const f=registration(),result=await registerNativeCommands(f.options);assert.deepEqual(result,{guildId:f.env.DISCORD_GUILD_ID,count:24});assert.equal(f.calls.length,2);assert.equal(f.calls[1][1],`guild-only/${f.env.DISCORD_CLIENT_ID}/${f.env.DISCORD_GUILD_ID}`);assert.deepEqual(f.calls[1][2],{body:buildNativeCommands()});assert.equal(f.logs.length,1);assert.equal(f.logs[0].includes(f.env.DISCORD_TOKEN),false);
 });
-test('missing opt-in, mismatched guilds and incomplete native config fail before REST construction',async()=>{
-  for(const patch of [{VK2_NATIVE:undefined},{VK2_ALLOWED_GUILD_ID:'99999'},{DISCORD_GUILD_ID:undefined},{DISCORD_CLIENT_ID:'bad'},{DISCORD_TOKEN:undefined}]){const f=registration();await assert.rejects(registerNativeCommands({...f.options,env:{...f.env,...patch}}));assert.deepEqual(f.calls,[]);assert.deepEqual(f.logs,[]);}
+test('explicit disable, mismatched guilds and incomplete native config fail before REST construction',async()=>{
+  for(const patch of [{VK2_NATIVE:'0'},{VK2_ALLOWED_GUILD_ID:'99999'},{DISCORD_GUILD_ID:undefined},{DISCORD_CLIENT_ID:'bad'},{DISCORD_TOKEN:undefined}]){const f=registration();await assert.rejects(registerNativeCommands({...f.options,env:{...f.env,...patch}}));assert.deepEqual(f.calls,[]);assert.deepEqual(f.logs,[]);}
 });
 test('native env-file loading is explicit, follows opt-in and cannot bypass the allowed guild',async()=>{
   const f=registration();f.env.VK2_ENV_FILE='D:/native-test/.env';delete f.env.DISCORD_TOKEN;let loads=0;
   const options={...f.options,loadEnvFile:file=>{assert.equal(file,f.env.VK2_ENV_FILE);loads++;f.env.DISCORD_TOKEN='loaded-test-token';}};await registerNativeCommands(options);assert.equal(loads,1);
-  await assert.rejects(registerNativeCommands({...options,env:{...f.env,VK2_NATIVE:undefined}}),/VK2_NATIVE/);assert.equal(loads,1);
+  await assert.rejects(registerNativeCommands({...options,env:{...f.env,VK2_NATIVE:'0'}}),/VK2_NATIVE/);assert.equal(loads,1);
   const g=registration();g.env.VK2_ENV_FILE='D:/native-test/.env';await assert.rejects(registerNativeCommands({...g.options,loadEnvFile:()=>{g.env.DISCORD_GUILD_ID='99999';}}),/matching/);assert.deepEqual(g.calls,[]);
 });
 test('uncertain registration is surfaced without retry or a success log',async()=>{
   const f=registration();let attempts=0;class Rest{setToken(){return this;}async put(){attempts++;throw new Error('Transport interrupted');}}
   await assert.rejects(registerNativeCommands({...f.options,Rest}),/Transport interrupted/);assert.equal(attempts,1);assert.deepEqual(f.logs,[]);
+});
+
+test('native resolve registration defaults on and tracks explicit gameplay opt-outs',async()=>{
+ for(const patch of [{},{VK2_FEATURE_ROLLS:'0'},{VK2_RULES:'0'},{VK2_INFERENCE:'0'},{VK2_NO_SEND:'1'}]){
+  const f=registration(),env={...f.env,...patch};delete env.VK2_NATIVE;
+  await registerNativeCommands({...f.options,env});
+  assert.equal(f.calls[1][2].body.find(c=>c.name==='vc-roll').options.some(s=>s.name==='resolve'),Object.keys(patch).length===0);
+ }
 });

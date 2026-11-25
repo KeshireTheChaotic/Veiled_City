@@ -25,7 +25,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
   try{db.exec('PRAGMA busy_timeout=5000;');
     const present=db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().map(r=>r.name);
     if(rulesEnabled&&present.length&&['vk3_fear_pool','vk3_fear_reservations','vk3_requests','vk3_roll_events','vk3_roll_fear_holds'].some(name=>!present.includes(name)))throw new Error('Existing action store requires explicit rules-store migration before DDL');
-    if(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().some(r=>!['vk3_actions','vk3_action_events','vk3_action_hope','vk3_cost_terms','vk3_cost_consents','vk3_pc_defenses','vk3_pc_life',...(rulesEnabled?['vk3_fear_pool','vk3_fear_reservations','vk3_requests','vk3_roll_events','vk3_roll_fear_holds']:[])].includes(r.name)))throw new Error('Dedicated action database required');
+    if(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().some(r=>!['vk3_actions','vk3_action_events','vk3_action_hope','vk3_cost_terms','vk3_cost_consents','vk3_pc_defenses','vk3_pc_life',...['vk3_fear_pool','vk3_fear_reservations','vk3_requests','vk3_roll_events','vk3_roll_fear_holds']].includes(r.name)))throw new Error('Dedicated action database required');
     for(const name of [...Object.keys(ACTION_BASE_SCHEMA),...(rulesEnabled?Object.keys(ACTION_RULES_SCHEMA):[])])db.exec(actionTableSql(name,{ifNotExists:true}));
   }catch(e){db.close();throw e;}
   const read=(c,a)=>decode(db.prepare('SELECT data FROM vk3_actions WHERE campaign=? AND id=?').get(c,a));

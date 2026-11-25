@@ -42,7 +42,7 @@ export function createDiscordOwnerRollChoices({client,sceneStore,sourceAuthority
   }
   function noticeVersion(message,first,d){
     const revision=message?.editedTimestamp??message?.createdTimestamp;
-    if(message?.id!==first.notice.messageId||message.guildId!==d.campaignId||message.channelId!==d.channelId||message.author?.id!==client.user?.id||message.author.bot!==true||message.webhookId||message.system||message.content!==ownerRollNoticeContent(first.request)||!Number.isSafeInteger(message.createdTimestamp)||!Number.isSafeInteger(revision)||revision<message.createdTimestamp||d.createdAt<revision)throw new Error('Owner roll choice must follow exact delivered stakes');
+    if(message?.id!==first.notice.messageId||message.guildId!==d.campaignId||message.channelId!==d.channelId||message.author?.id!==client.user?.id||message.author.bot!==true||message.webhookId||message.system||(![ownerRollNoticeContent(first.request),ownerRollNoticeContent(first.request,{legacy:true})].includes(message.content)||hash(message.content)!==first.publication.payloadHash)||!Number.isSafeInteger(message.createdTimestamp)||!Number.isSafeInteger(revision)||revision<message.createdTimestamp||d.createdAt<revision)throw new Error('Owner roll choice must follow exact delivered stakes');
     return {createdAt:message.createdTimestamp,revisionAt:revision};
   }
   // A completed mechanical receipt may change the very odds that preceded it.

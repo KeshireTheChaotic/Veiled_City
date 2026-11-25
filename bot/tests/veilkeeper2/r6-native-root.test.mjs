@@ -8,13 +8,13 @@ import {createNativeRoot} from '../../src/v2/native-root.js';
 const character={id:'pc',guild_id:'c',owner_user_id:'u',name:'Mira',status:'active',data:{level:2,resources:{hp:{current:2,max:6},armor:{current:1,max:3},stress:{current:2,max:6},hope:3,hope_max:6}}};
 function root(t,over={}){
   const directory=mkdtempSync(join(tmpdir(),'vk3-root-')),client=Object.assign(new EventEmitter(),{user:{id:'bot'},guilds:{fetch:async()=>{throw new Error('offline');}}});
-  const r=createNativeRoot({client,directory,characterRepository:{getCharacter:id=>id==='pc'?character:null,listCharacters:()=>[character]},campaignRepository:{getCampaign:g=>({guild_id:g,gm_role_id:'gm-role'})},rng:()=>1,...over});
+  const r=createNativeRoot({client,directory,privateImportsEnabled:false,nativeRulesStoreEnabled:false,nativeFeatureRollsEnabled:false,directorEnabled:false,characterRepository:{getCharacter:id=>id==='pc'?character:null,listCharacters:()=>[character]},campaignRepository:{getCampaign:g=>({guild_id:g,gm_role_id:'gm-role'})},rng:()=>1,...over});
   t.after(()=>{r.close();assert.ok(resolve(directory).startsWith(resolve(tmpdir())+sep));rmSync(directory,{recursive:true,force:true});});
   return {r,client,directory};
 }
 test('native root opens its dedicated stores and takes exclusive ownership of interactions',t=>{
   const {r,client,directory}=root(t);assert.deepEqual(readdirSync(directory).filter(f=>f.endsWith('.sqlite')).sort(),['actions.sqlite','cost-prompts.sqlite','decisions.sqlite','interactions.sqlite','prompts.sqlite','scenes.sqlite','sources.sqlite']);assert.ok(client.listenerCount('interactionCreate')>0);assert.equal(client.listenerCount('messageCreate'),1);
-  assert.throws(()=>createNativeRoot({client,directory,characterRepository:{getCharacter:()=>null,listCharacters:()=>[]},campaignRepository:{getCampaign:()=>null},rng:()=>1}),/unclaimed client/);r.close();assert.equal(client.listenerCount('interactionCreate'),0);assert.equal(client.listenerCount('messageCreate'),0);
+  assert.throws(()=>createNativeRoot({client,directory,privateImportsEnabled:false,nativeRulesStoreEnabled:false,nativeFeatureRollsEnabled:false,directorEnabled:false,characterRepository:{getCharacter:()=>null,listCharacters:()=>[]},campaignRepository:{getCampaign:()=>null},rng:()=>1}),/unclaimed client/);r.close();assert.equal(client.listenerCount('interactionCreate'),0);assert.equal(client.listenerCount('messageCreate'),0);
 });
 test('owner route comes from the verified private channel of the registered PC, never a guess',t=>{
   const {r}=root(t);assert.throws(()=>r.readOwnerRoute('c','pc'),/Verified owner private channel/);

@@ -49,7 +49,7 @@ import {openPrivateHookStore} from './private-hook-store.js';
  * The caller supplies the client, the existing character/campaign repositories, an RNG and
  * the callbacks for commands/components the native router does not own.
  */
-export function createNativeRoot({client,directory,characterRepository,campaignRepository,rng,clock=()=>Date.now(),provider=null,inferenceDeadlineMs=120000,directorEnabled=false,publicationEnabled=true,privateImportsEnabled=false,nativeRulesStoreEnabled=false,nativeFeatureRollsEnabled=false,nativeRollFactory=null,r3FamilyFactories={},gmImportFetch=fetch,allowedGuildIds=null,gmPolicy={},worldScopeReader=null,onDraft,handleOtherCommand,handleOtherComponent,onError}){
+export function createNativeRoot({client,directory,characterRepository,campaignRepository,rng,clock=()=>Date.now(),provider=null,inferenceDeadlineMs=120000,directorEnabled=true,publicationEnabled=true,privateImportsEnabled=true,nativeRulesStoreEnabled=true,nativeRollFactory=null,r3FamilyFactories={},nativeFeatureRollsEnabled=Boolean(provider&&publicationEnabled&&nativeRulesStoreEnabled&&!nativeRollFactory&&!Object.hasOwn(r3FamilyFactories,"rolls")),gmImportFetch=fetch,allowedGuildIds=null,gmPolicy={},worldScopeReader=null,onDraft,handleOtherCommand,handleOtherComponent,onError}){
   if(typeof directory!=='string'||!directory||typeof rng!=='function')throw new TypeError('Native store directory and RNG required');
   if(worldScopeReader!==null&&typeof worldScopeReader!=='function')throw new TypeError('Native world identity-scope reader required');
   if(worldScopeReader!==null&&!provider)throw new TypeError('World authoring requires a model provider');

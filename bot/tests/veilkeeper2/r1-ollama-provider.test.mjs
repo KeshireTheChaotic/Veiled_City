@@ -52,7 +52,7 @@ test('the opt-in backend dispatches to the owner-approved 27B thinking profile a
 
 test('explicit continuous local mode sustains more than the maximum qualification budget without allowing remote spend',async t=>{
  let calls=0;t.mock.method(globalThis,'fetch',async()=>{calls++;return {ok:true,json:async()=>({done:true,message:{role:'assistant',content:'The clerk waits.'}})};});
- const p=await createProviderFromEnv({VK2_CONTINUOUS_LOCAL:'1'});
+ const p=await createProviderFromEnv({});
  for(let i=0;i<101;i++)assert.equal((await p.generate(input)).text,'The clerk waits.');
  assert.equal(calls,101);assert.equal(p.remaining,undefined);
  await assert.rejects(createProviderFromEnv({VK2_CONTINUOUS_LOCAL:'1',VK2_MAX_TURNS:'2'}),/mutually exclusive/);

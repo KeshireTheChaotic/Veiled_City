@@ -12,6 +12,10 @@ Owner clarification2026-11-14: narrative is autonomous and has no Human-GM revie
 
 
 
+## Runtime defaults
+
+Owner clarification 2026-11-25: native runtimes and new gameplay features are enabled by default. Provide explicit opt-outs for isolation or troubleshooting, not opt-in activation gates for implemented functionality. Unsupported mechanical operations still require actual native authority and must not fabricate readiness. Credentials, player ownership, consent, audience scope, source validation and safe persistence adoption remain mandatory. Legacy is an explicit alternative, never an automatic fallback.
+
 ## Native handler scope
 
 Before adding native execution code, check existing generic handlers and pure calculators in the rebuild and the source-linked migration inventory. Reuse or extend the smallest suitable mechanic family first. Feature, environment and adversary identities belong in source-verified content definitions, not separate handlers. A genuinely missing mechanic may justify a reusable family with native authority, consent, dice and consequence checks; it does not justify a handler for one named content entry. Record the existing candidate and the actual missing mechanic before implementation.

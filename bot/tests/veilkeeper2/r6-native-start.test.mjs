@@ -5,14 +5,14 @@ import {tmpdir} from 'node:os';
 import {join,resolve,sep} from 'node:path';
 import {startNative} from '../../src/v2/native-start.js';
 function setup(t){const base=mkdtempSync(join(tmpdir(),'vk3-start-')),log=[];t.after(()=>{assert.ok(resolve(base).startsWith(resolve(tmpdir())+sep));rmSync(base,{recursive:true,force:true});});
-  const env={VK2_NATIVE:'1',VK2_NATIVE_DIR:join(base,'native'),VK2_GUILD_LEASE_DIR:join(base,'guild-leases'),VK2_LEGACY_DB:join(base,'legacy.sqlite'),DISCORD_TOKEN:'token',VK2_ALLOWED_GUILD_ID:'1467249344947159291'};
+  const env={VK2_NATIVE:'1',VK2_INFERENCE:'0',VK2_DIRECTOR:'0',VK2_RULES:'0',VK2_PRIVATE_IMPORTS:'0',VK2_FEATURE_ROLLS:'0',VK2_RESUME:'0',VK2_NATIVE_DIR:join(base,'native'),VK2_GUILD_LEASE_DIR:join(base,'guild-leases'),VK2_LEGACY_DB:join(base,'legacy.sqlite'),DISCORD_TOKEN:'token',VK2_ALLOWED_GUILD_ID:'1467249344947159291'};
   writeFileSync(env.VK2_LEGACY_DB,'native-start-fixture-source');
   const repository={close:()=>log.push('repo-close')},client={login:async tk=>log.push(`login:${tk}`),destroy:async()=>log.push('client-destroy')};
   return {base,env,log,options:{env,createClient:()=>client,openRepository:f=>{log.push(`open:${f===env.VK2_LEGACY_DB}`);return repository;},createRoot:o=>{log.push(`root:${o.characterRepository===repository}`);return {close:()=>log.push('root-close')};},onError:()=>{}}};}
-test('native start requires explicit opt-in and complete configuration',async t=>{
-  const s=setup(t);await assert.rejects(startNative({...s.options,env:{...s.env,VK2_NATIVE:undefined}}),/VK2_NATIVE=1/);await assert.rejects(startNative({...s.options,env:{...s.env,DISCORD_TOKEN:''}}),/required/);assert.deepEqual(s.log,[]);assert.equal(existsSync(s.env.VK2_NATIVE_DIR),false);
+test('native start rejects explicit disable and incomplete configuration',async t=>{
+  const s=setup(t);await assert.rejects(startNative({...s.options,env:{...s.env,VK2_NATIVE:'0'}}),/VK2_NATIVE=0/);await assert.rejects(startNative({...s.options,env:{...s.env,DISCORD_TOKEN:''}}),/required/);assert.deepEqual(s.log,[]);assert.equal(existsSync(s.env.VK2_NATIVE_DIR),false);
 });
-test('automatic private Director cadence is separately opt-in and its flag is passed to native composition',async t=>{
+test('explicit Director overrides are passed to native composition',async t=>{
  for(const enabled of [false,true]){const f=setup(t);let received;const app=await startNative({...f.options,env:{...f.env,...(enabled?{VK2_DIRECTOR:'1'}:{})},createRoot:o=>{received=o.directorEnabled;return {close(){}};}});await app.close();assert.equal(received,enabled);}
 });
 test('native start refuses an existing store directory with content',async t=>{
@@ -24,7 +24,7 @@ test('native start composes read-only repository, root and login, then closes in
 test('a failed login closes everything it opened',async t=>{
   const s=setup(t),failing={...s.options,createClient:()=>({login:async()=>{throw new Error('bad token');},destroy:async()=>s.log.push('client-destroy')})};await assert.rejects(startNative(failing),/bad token/);assert.deepEqual(s.log,['open:true','root:true','root-close','repo-close','client-destroy']);
 });
-test('inference is a second opt-in and receives only the environment, never defaults',async t=>{
+test('explicit inference override controls provider construction',async t=>{
   const s=setup(t);let seen=0,passed;const options={...s.options,createRoot:o=>{passed=o.provider;return {close(){}};},createProvider:async env=>{seen++;assert.equal(env.VK2_INFERENCE,'1');return {generate:async()=>({})};}};
   await startNative(options).then(a=>a.close());assert.equal(seen,0);assert.equal(passed,null);
   const b=setup(t);const on={...options,env:{...b.env,VK2_INFERENCE:'1'},createClient:b.options.createClient,openRepository:b.options.openRepository};await startNative(on).then(a=>a.close());assert.equal(seen,1);assert.equal(typeof passed.generate,'function');
@@ -56,4 +56,15 @@ test('native start validates and forwards a bounded per-turn inference deadline 
  assert.deepEqual(f.log,[]);let deadline;
  const app=await startNative({...f.options,env:{...f.env,VK2_TURN_INFERENCE_DEADLINE_MS:'45000'},createRoot:o=>{deadline=o.inferenceDeadlineMs;return {close(){}};}});
  await app.close();assert.equal(deadline,45000);
+});
+
+test('unset gameplay flags enable the native runtime, inference, Director, imports and feature rolls by default',async t=>{
+ const f=setup(t);let received,created=0;
+ const env={...f.env};for(const name of ['VK2_NATIVE','VK2_INFERENCE','VK2_DIRECTOR','VK2_RULES','VK2_PRIVATE_IMPORTS','VK2_FEATURE_ROLLS','VK2_RESUME'])delete env[name];
+ const opts={...f.options,env,createProvider:async()=>{created++;return {generate:async()=>({text:'x'})};},createRoot:o=>{received=o;return {close(){}};}};
+ const first=await startNative(opts);const id=first.runId;await first.close();
+ assert.equal(created,1);for(const name of ['directorEnabled','publicationEnabled','privateImportsEnabled','nativeRulesStoreEnabled','nativeFeatureRollsEnabled'])assert.equal(received[name],true,name);
+ // Minimal mocked root has no private store; turn imports off to test auto-resume.
+ env.VK2_PRIVATE_IMPORTS='0';const second=await startNative(opts);assert.equal(second.runId,id);await second.close();
+ env.VK2_RESUME='0';await assert.rejects(startNative(opts),/new or empty directory/);
 });

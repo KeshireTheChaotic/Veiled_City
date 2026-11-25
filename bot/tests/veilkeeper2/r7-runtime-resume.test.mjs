@@ -18,7 +18,7 @@ import {prepareRuntimeDirectory} from '../../src/v2/runtime-directory.js';
 function fixture(t){
  const base=mkdtempSync(join(tmpdir(),'vk2-runtime-resume-')),legacyDb=join(base,'legacy.sqlite'),directory=join(base,'native'),gid='1467249344947159291',log=[];
  const db=new DatabaseSync(legacyDb);db.exec('CREATE TABLE characters(id TEXT,guild_id TEXT,owner_user_id TEXT,name TEXT,status TEXT,character_json TEXT); CREATE TABLE campaigns(guild_id TEXT,gm_role_id TEXT);');db.close();
- const env={VK2_NATIVE:'1',VK2_NATIVE_DIR:directory,VK2_GUILD_LEASE_DIR:join(base,'guild-leases'),VK2_LEGACY_DB:legacyDb,VK2_ALLOWED_GUILD_ID:gid,DISCORD_TOKEN:'synthetic-test-token'},clients=[];
+ const env={VK2_NATIVE:'1',VK2_INFERENCE:'0',VK2_DIRECTOR:'0',VK2_RULES:'0',VK2_PRIVATE_IMPORTS:'0',VK2_FEATURE_ROLLS:'0',VK2_RESUME:'0',VK2_NATIVE_DIR:directory,VK2_GUILD_LEASE_DIR:join(base,'guild-leases'),VK2_LEGACY_DB:legacyDb,VK2_ALLOWED_GUILD_ID:gid,DISCORD_TOKEN:'synthetic-test-token'},clients=[];
  const options={env,createClient:()=>{const client=Object.assign(new EventEmitter(),{user:{id:'test-bot'},guilds:{fetch:async()=>{throw new Error('No live requests in this fixture');}},login:async()=>{log.push('login');},destroy:async()=>{log.push('destroy');}});clients.push(client);return client;},onError:()=>{}};
  t.after(()=>{assert.ok(resolve(base).startsWith(resolve(tmpdir())+sep));rmSync(base,{recursive:true,force:true});});return {base,legacyDb,directory,gid,env,options,log,clients};
 }
@@ -78,4 +78,24 @@ test('read-only opening of a WAL-mode legacy copy may create empty sidecars with
 
 test('nonempty legacy WAL evidence still prevents startup sealing and never reaches login',async t=>{
  const f=fixture(t);await assert.rejects(startNative({...f.options,createProvider:async()=>{writeFileSync(f.legacyDb+'-wal','nonempty changed source');return {};},env:{...f.env,VK2_INFERENCE:'1'},createRoot:()=>({close(){}})}),/source changed during startup/);assert.equal(f.log.includes('login'),false);
+});
+
+test('real default startup opens integrated native stores, snapshots and automatically resumes without activation flags',async t=>{
+ const f=fixture(t),env={...f.env};
+ for(const k of ['VK2_NATIVE','VK2_INFERENCE','VK2_DIRECTOR','VK2_RULES','VK2_PRIVATE_IMPORTS','VK2_FEATURE_ROLLS','VK2_RESUME'])delete env[k];
+ const opts={...f.options,env,createProvider:async()=>({generate:async()=>({text:'The clerk waits.'})})};
+ const first=await startNative(opts),id=first.runId;
+ try{
+  assert.ok(first.root.turns&&first.root.director&&first.root.privateHookStore&&first.root.actionStore.rolls&&first.root.rolls);
+  assert.equal(first.root.r3.actions.supports('feature.prepare'),true);
+  assert.ok(existsSync(join(f.directory,'feature-adjudications.sqlite')));
+  first.root.actionStore.create(identity(f.gid),{check(){}});
+ }finally{await first.close();}
+ const {createRuntimeSnapshot,inspectRuntimeSnapshot}=await import('../../src/v2/runtime-snapshots.js');
+ const snapshot=createRuntimeSnapshot({directory:f.directory,legacyDb:f.legacyDb,guildId:f.gid,leaseDirectory:f.env.VK2_GUILD_LEASE_DIR,destination:join(f.base,'snapshot')});
+ assert.ok(inspectRuntimeSnapshot(snapshot.directory).files.some(x=>x.name==='feature-adjudications.sqlite'));
+ const second=await startNative(opts);try{assert.equal(second.runId,id);assert.equal(second.root.actionStore.read(f.gid,'pending').status,'pending');assert.equal(second.root.r3.actions.supports('feature.prepare'),true);}finally{await second.close();}
+ const disabled=await startNative({...opts,env:{...env,VK2_INFERENCE:'0',VK2_PRIVATE_IMPORTS:'0',VK2_RULES:'0'}});
+ try{assert.equal(disabled.root.turns,null);assert.equal(disabled.root.privateHookStore,null);assert.equal(disabled.root.rolls,null);assert.equal(disabled.root.actionStore.read(f.gid,'pending').status,'pending');}finally{await disabled.close();}
+ const reenabled=await startNative(opts);try{assert.equal(reenabled.runId,id);assert.ok(reenabled.root.rolls&&reenabled.root.privateHookStore);}finally{await reenabled.close();}
 });
