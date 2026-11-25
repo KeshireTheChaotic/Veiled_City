@@ -8,10 +8,11 @@ const failureNotice="I couldn't finish that narration. Any confirmed dice or res
 /** Every turn owns its audience application. Durable publication grants are
  * native-only, refreshed and independent of Human-GM narrative approval.
  */
-export function createDiscordTurnRunner({intake,provider,applicationOptions,createApplication=createRehearsal,createAuthority=createSourceAuthority,turnStore=null,refreshContext=null,onSource=null,readGmRoleId=()=>null,operationalNotices=false}){
+export function createDiscordTurnRunner({intake,provider,applicationOptions,createApplication=createRehearsal,createAuthority=createSourceAuthority,turnStore=null,refreshContext=null,onSource=null,readGmRoleId=()=>null,operationalNotices=false,inferenceDeadlineMs=null}){
   if(typeof intake?.ingest!=='function'||typeof provider?.generate!=='function'||typeof createApplication!=='function')throw new TypeError('Native intake, provider and application required');
   if(refreshContext!==null&&typeof refreshContext!=='function')throw new TypeError('Native context refresh required');
   if(onSource!==null&&typeof onSource!=='function')throw new TypeError('Native source observer required');
+  if(inferenceDeadlineMs!==null&&(!Number.isSafeInteger(inferenceDeadlineMs)||inferenceDeadlineMs<1||inferenceDeadlineMs>600000))throw new TypeError('Bounded turn inference deadline required');
   const pending=new Map(),publicationGrants=new WeakMap();
   const manifestRefs=p=>(p.contextDependencies??[]).flatMap(m=>m.records.map(r=>r.ref));
   const inputRefs=input=>[...new Set([...(input.context.records??[]).map(r=>r.ref),...(input.history??[]).flatMap(h=>(h.toolResults??[]).filter(t=>t.result?.source_ref===input.context.source_ref).flatMap(t=>(t.result.records??[]).map(r=>r.ref)))])];
@@ -23,10 +24,17 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
     const claim=turnStore?.claim({campaignId:source.campaign,sourceRef:source.id,sourceRevision:source.revision});
     if(claim&&claim.status!=='claimed'){if(turnStore.inspectNative(source.campaign,source.id)?.status==='draft_saved')return resumePublication(source.campaign,source.id,{signal});return Object.freeze(claim);}
     if(onSource){await onSource(source,{signal});signal?.throwIfAborted();validate();}
-    let generationFailed=false;const refresh=()=>intake.ingest(nativeRequest,{signal});
+    let generationFailed=false,deadline=null;const refresh=()=>intake.ingest(nativeRequest,{signal});
     const app=createApplication({...applicationOptions,provider:{async generate(input){
       const refs=refreshContext?(typeof app.contextReferences==='function'?app.contextReferences():inputRefs(input)):[];await refresh();validate();await refreshContext?.(source,refs,{signal});validate();let result;
-      try{result=await provider.generate(input);}catch(error){
+      try{
+        if(inferenceDeadlineMs!==null){
+          // One deadline covers all provider rounds and repairs, not each call.
+          deadline??=AbortSignal.timeout(inferenceDeadlineMs);deadline.throwIfAborted();
+          const callSignal=input.signal?AbortSignal.any([input.signal,deadline]):deadline;
+          result=await provider.generate({...input,signal:callSignal});deadline.throwIfAborted();
+        }else result=await provider.generate(input);
+      }catch(error){
         if(!operationalNotices||!claim||input.context?.repair||signal?.aborted||input.signal?.aborted)throw error;
         generationFailed=true;result={text:failureNotice};
       }

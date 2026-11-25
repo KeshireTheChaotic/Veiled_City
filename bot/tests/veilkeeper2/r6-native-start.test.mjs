@@ -50,3 +50,10 @@ test('explicit GM configuration comes only from opt-in variables and is passed t
   assert.equal(gmPolicyFromEnv({VK2_GM_ALLOW_ADMINISTRATORS:'true'}).allowAdministrators,false);for(const bad of [{VK2_GM_ROLE_ID:'abc'},{VK2_GM_USER_IDS:'1,x'}])assert.throws(()=>gmPolicyFromEnv(bad),/Discord ids/);
   const s=setup(t);let passed;await startNative({...s.options,env:{...s.env,VK2_GM_ALLOW_ADMINISTRATORS:'1'},createRoot:o=>{passed=o;return {close(){}};}}).then(a=>a.close());assert.deepEqual(passed.gmPolicy,{gmRoleId:null,gmUserIds:[],allowAdministrators:true});
 });
+
+test('native start validates and forwards a bounded per-turn inference deadline before login',async t=>{
+ const f=setup(t);await assert.rejects(startNative({...f.options,env:{...f.env,VK2_TURN_INFERENCE_DEADLINE_MS:'0'}}),/1000-600000/);
+ assert.deepEqual(f.log,[]);let deadline;
+ const app=await startNative({...f.options,env:{...f.env,VK2_TURN_INFERENCE_DEADLINE_MS:'45000'},createRoot:o=>{deadline=o.inferenceDeadlineMs;return {close(){}};}});
+ await app.close();assert.equal(deadline,45000);
+});

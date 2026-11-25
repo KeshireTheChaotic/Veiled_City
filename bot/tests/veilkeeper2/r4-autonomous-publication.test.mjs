@@ -1,8 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {join} from 'node:path';
 import {PermissionsBitField} from 'discord.js';
 import {nativeCostFixture} from './helpers/native-cost-root-fixture.mjs';import {openTurnStore} from '../../src/v2/turn-store.js';import {buildNativeCommands} from '../../src/v2/command-definitions.js';import {gmCommandInput} from '../../src/v2/discord-gm-input.js';import {splitPublication} from '../../src/v2/autonomous-publication.js';
-async function fixture(t,{generate=()=>({text:'Rain taps against the glass.'}),sendFailure=false,publicationEnabled=true}={}){
- const packets=[],f=await nativeCostFixture(t,{sendFailure,publicationEnabled,characterName:'Mira',provider:{generate:async request=>{packets.push(request);return generate(request,packets.length);}}});
+async function fixture(t,{generate=()=>({text:'Rain taps against the glass.'}),sendFailure=false,publicationEnabled=true,inferenceDeadlineMs=120000}={}){
+ const packets=[],f=await nativeCostFixture(t,{sendFailure,publicationEnabled,inferenceDeadlineMs,characterName:'Mira',provider:{generate:async request=>{packets.push(request);return generate(request,packets.length);}}});
  const message={id:'greeting',guildId:'c',channelId:'private',author:{id:'u',bot:false},content:'Good evening.',webhookId:null,system:false},read=f.channel.messages.fetch;f.channel.messages.fetch=async o=>o.message===message.id?message:read(o);
  const row=()=>{const turns=openTurnStore(join(f.directory,'turns.sqlite'));try{const dbRows=turns.recentDrafts('c',20);if(dbRows.length)return turns.inspectNative('c',dbRows.find(r=>r.draft.delivery.messageId===message.id)?.source??dbRows[0].source);const source=f.root.sceneStore.readers.readMessage('c',message.id);return source;}finally{turns.close();}};
  return {...f,get root(){return f.root;},packets,message,row,async dispatch(){f.client.emit('messageCreate',message);await f.root.drain();},publication(source){const turns=openTurnStore(join(f.directory,'turns.sqlite'));try{return turns.inspectNative('c',source);}finally{turns.close();}}};
@@ -71,5 +71,20 @@ test('never-sent provider failure notice resumes after restart without becoming 
  await f.root.turns.respond({guildId:'c',channelId:'private',sceneId:'s',messageId:f.message.id,userId:'u',actorId:'pc',mode:'private',ownerUserId:'u',gmRoleId:'gm'});
  assert.equal(f.sent.length,0);assert.equal(f.packets.length,1);f.restart();await f.dispatch();
  assert.equal(f.sent.length,1);assert.equal(f.packets.length,1);
+ assert.equal(f.publication(f.packets[0].context.source_ref).data.authorization.kind,'system_notice');
+});
+
+test('one inference deadline spans tool rounds, aborts a slow provider and still publishes an operational notice',async t=>{
+ const f=await fixture(t,{inferenceDeadlineMs:120,generate:async(request,n)=>{
+   if(n===1)return {toolCalls:[{id:'read',name:'context_read',arguments:{topic:'conversation'}}]};
+   await new Promise((resolve,reject)=>{
+     const timer=setTimeout(resolve,1000);
+     request.signal.addEventListener('abort',()=>{clearTimeout(timer);reject(request.signal.reason);},{once:true});
+     if(request.signal.aborted){clearTimeout(timer);reject(request.signal.reason);}
+   });
+   return {text:'This late result must not be published.'};
+ }});
+ await f.dispatch();assert.equal(f.packets.length,2);assert.equal(f.packets[1].signal.aborted,true);
+ assert.equal(f.sent.length,1);assert.match(f.sent[0].content,/couldn't finish/);
  assert.equal(f.publication(f.packets[0].context.source_ref).data.authorization.kind,'system_notice');
 });

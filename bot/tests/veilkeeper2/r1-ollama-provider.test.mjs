@@ -49,3 +49,14 @@ test('the opt-in backend dispatches to the owner-approved 27B thinking profile a
   assert.equal((await p.generate(input)).text,'The clerk waits.');assert.equal(p.remaining,0);
   await assert.rejects(p.generate(input),/budget/);assert.equal(calls,1);
 });
+
+test('explicit continuous local mode sustains more than the maximum qualification budget without allowing remote spend',async t=>{
+ let calls=0;t.mock.method(globalThis,'fetch',async()=>{calls++;return {ok:true,json:async()=>({done:true,message:{role:'assistant',content:'The clerk waits.'}})};});
+ const p=await createProviderFromEnv({VK2_CONTINUOUS_LOCAL:'1'});
+ for(let i=0;i<101;i++)assert.equal((await p.generate(input)).text,'The clerk waits.');
+ assert.equal(calls,101);assert.equal(p.remaining,undefined);
+ await assert.rejects(createProviderFromEnv({VK2_CONTINUOUS_LOCAL:'1',VK2_MAX_TURNS:'2'}),/mutually exclusive/);
+ await assert.rejects(createProviderFromEnv({VK2_CONTINUOUS_LOCAL:'true'}),/must be 0 or 1/);
+ await assert.rejects(createProviderFromEnv({VK2_PROVIDER:'openai',VK2_CONTINUOUS_LOCAL:'1'}),/restricted to local/);
+ assert.equal(calls,101);
+});

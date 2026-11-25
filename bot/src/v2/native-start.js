@@ -11,9 +11,13 @@ import {createOllamaProvider} from './ollama-provider.js';
 import {createCallBudget} from './provider-budget.js';
 /** Inference is a second opt-in: VK2_INFERENCE=1; model-config.json defaults to local Ollama.
  * VK2_PROVIDER=openai explicitly selects the existing remote/ChatGPT path. Both retain
- * VK2_MAX_TURNS (1-100, default 10). Live turns publish autonomously; VK2_NO_SEND=1 is shadow mode.
+ * VK2_MAX_TURNS (1-100, default 10) for qualification. Continuous local play
+ * explicitly selects VK2_CONTINUOUS_LOCAL=1 instead of a lifetime call cap.
+ * Remote calls always retain the qualification cap. Live turns publish autonomously.
+ * VK2_NO_SEND=1 is shadow mode.
  */
 export async function createOpenAIProviderFromEnv(env){
+  if(env.VK2_CONTINUOUS_LOCAL==='1')throw new Error('Continuous inference is restricted to local Ollama');
   const chatgpt=String(env.AI_AUTH_MODE??'').trim().toLowerCase()==='chatgpt',{OPENAI_API_KEY:apiKey}=env,model=env.VK2_MODEL||(chatgpt?env.OPENAI_GM_MODEL:null),maxCalls=Number(env.VK2_MAX_TURNS??10);
   if(!model||!chatgpt&&!apiKey)throw new Error(chatgpt?'AI_AUTH_MODE=chatgpt requires VK2_MODEL or OPENAI_GM_MODEL':'VK2_INFERENCE=1 requires OPENAI_API_KEY and VK2_MODEL');
   if(!Number.isSafeInteger(maxCalls)||maxCalls<1||maxCalls>100)throw new Error('VK2_MAX_TURNS must be 1-100');
@@ -27,9 +31,13 @@ export async function createProviderFromEnv(env){
   const provider=String(env.VK2_PROVIDER??config.provider).trim().toLowerCase();
   if(provider==='openai')return createOpenAIProviderFromEnv(env);
   if(provider!=='ollama')throw new Error('VK2_PROVIDER must be ollama or openai');
+  if(env.VK2_CONTINUOUS_LOCAL!==undefined&&!['0','1'].includes(env.VK2_CONTINUOUS_LOCAL))throw new Error('VK2_CONTINUOUS_LOCAL must be 0 or 1');
+  const continuous=env.VK2_CONTINUOUS_LOCAL==='1';
+  if(continuous&&env.VK2_MAX_TURNS!==undefined)throw new Error('Continuous local play and VK2_MAX_TURNS qualification cap are mutually exclusive');
   const maxCalls=Number(env.VK2_MAX_TURNS??10);
   if(!Number.isSafeInteger(maxCalls)||maxCalls<1||maxCalls>100)throw new Error('VK2_MAX_TURNS must be 1-100');
-  return createCallBudget(createOllamaProvider({model:env.VK2_MODEL||env.OLLAMA_MODEL||config.model,baseUrl:env.OLLAMA_HOST||config.baseUrl,thinking:config.thinking??false,maxOutputTokens:config.maxOutputTokens??1024,timeoutMs:config.timeoutMs??120000}),{maxCalls});
+  const local=createOllamaProvider({model:env.VK2_MODEL||env.OLLAMA_MODEL||config.model,baseUrl:env.OLLAMA_HOST||config.baseUrl,thinking:config.thinking??false,maxOutputTokens:config.maxOutputTokens??1024,timeoutMs:config.timeoutMs??120000});
+  return continuous?local:createCallBudget(local,{maxCalls});
 }
 /** Explicit GM configuration for campaigns whose record names no GM role: VK2_GM_ROLE_ID, VK2_GM_USER_IDS
  * (comma-separated user ids) and/or VK2_GM_ALLOW_ADMINISTRATORS=1. All are opt-in; none is inferred.
@@ -55,6 +63,8 @@ export async function startNative({env=process.env,createClient=()=>new Client({
   // Optional legacy .env: loaded by path, never read, printed or copied; existing environment values win.
   if(env.VK2_ENV_FILE)loadEnvFile(env.VK2_ENV_FILE);
   const {VK2_NATIVE_DIR:directory,VK2_LEGACY_DB:legacyDb,DISCORD_TOKEN:token,VK2_ALLOWED_GUILD_ID:guildId}=env;
+  const inferenceDeadlineMs=Number(env.VK2_TURN_INFERENCE_DEADLINE_MS??120000);
+  if(!Number.isSafeInteger(inferenceDeadlineMs)||inferenceDeadlineMs<1000||inferenceDeadlineMs>600000)throw new Error('VK2_TURN_INFERENCE_DEADLINE_MS must be 1000-600000');
   if(!directory||!legacyDb||!token)throw new Error('VK2_NATIVE_DIR, VK2_LEGACY_DB and DISCORD_TOKEN are required');
   if(!/^\d{5,25}$/.test(guildId??''))throw new Error('VK2_ALLOWED_GUILD_ID (the single guild to serve) is required');
   const guildLease=acquireGuildRuntimeLease({guildId,directory:env.VK2_GUILD_LEASE_DIR??defaultGuildLeaseDirectory()});let runtime,privateImportsEnabled=false;
@@ -64,7 +74,7 @@ export async function startNative({env=process.env,createClient=()=>new Client({
   try{
     const provider=env.VK2_INFERENCE==='1'?await createProvider(env):null;
     repository=openRepository(legacyDb);client=createClient();
-    root=createRoot({client,directory:runtime.directory,characterRepository:repository,campaignRepository:repository,rng,provider,directorEnabled:env.VK2_DIRECTOR==='1',publicationEnabled:env.VK2_NO_SEND!=='1',privateImportsEnabled,allowedGuildIds:new Set([guildId]),gmPolicy:gmPolicyFromEnv(env),onDraft:(turn,request)=>console.log('native-turn',request.messageId,turn.delivery?.status??'shadow_no_send'),onError,handleOtherCommand:async()=>false,handleOtherComponent:async()=>false});
+    root=createRoot({client,directory:runtime.directory,characterRepository:repository,campaignRepository:repository,rng,provider,inferenceDeadlineMs,directorEnabled:env.VK2_DIRECTOR==='1',publicationEnabled:env.VK2_NO_SEND!=='1',privateImportsEnabled,allowedGuildIds:new Set([guildId]),gmPolicy:gmPolicyFromEnv(env),onDraft:(turn,request)=>console.log('native-turn',request.messageId,turn.delivery?.status??'shadow_no_send'),onError,handleOtherCommand:async()=>false,handleOtherComponent:async()=>false});
     runtime.seal();await client.login(token);
   }catch(error){await closeResources();throw error;}
   let closed=false;
