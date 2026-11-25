@@ -51,3 +51,39 @@ test('durable pre-roll pass requires native GM provenance and excludes a competi
  y.f.rules.recordGmAttackDecision(attacker,{campaignId:c,requestRef:y.r.request.id,npcId:'npc'},other);
  assert.throws(()=>y.pass(),/Pending native Fear arbitration/);assert.equal(y.draws,0);
 });
+
+test('opt-in native root routes the observed roll through private durable transport receipts exactly once',async t=>{
+ const f=await nativeFeatureUseFixture(t),r=f.prepare({atomic:true});let draws=0;
+ const event={id:'route-choice',client:f.f.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},createdTimestamp:20000,isChatInputCommand:()=>true,commandName:'vc-roll',options:{getSubcommand:()=> 'resolve',getString:()=>r.request.id},deferReply:async body=>f.f.replies.push({defer:body}),editReply:async body=>f.f.replies.push(body)};
+ const listeners=f.f.client.listenerCount('interactionCreate');
+ let release,started;const hold=new Promise(resolve=>release=resolve),publicationStarted=new Promise(resolve=>started=resolve);t.after(()=>release());
+ f.f.rootOptions.onDraft=async(_result,request)=>{if(request.messageId==='queued-narration'){started();await hold;}};
+ f.f.rootOptions.nativeRollFactory=({wasObserved,decisionStore})=>{
+  // The qualification fixture's canonical ports are rebound by restart.
+  // Lazy construction also allows the SDK client to log in before notices.
+  let choices,controller;
+  function service(){if(!controller){
+   const options=f.options,notices=f.notices;
+   choices=createDiscordOwnerRollChoices({client:f.f.client,sceneStore:f.f.root.sceneStore,sourceAuthority:options.sourceAuthority,rollStore:f.rules.rolls,preparation:f.preparation,notices,decisionStore,clock:()=>30000,wasObserved,rebindRequest:(source,request)=>f.rules.inspectFeatureUseBinding(source.campaign,request.id,options)});
+   controller=createOwnerRollController({actionStore:f.rules,sourceAuthority:options.sourceAuthority,preparation:f.preparation,lifecycle:f.lifecycle,ownerInspector:f.ownerInspector,notices,choices,featureOptions:options,rng:()=>[12,1][draws++]});
+  }return controller;}
+  return {controller:{publish:(...args)=>service().publish(...args),resolve:(...args)=>service().resolve(...args)},close(){choices?.close();}};
+ };
+ f.restart();assert.equal(f.f.client.listenerCount('interactionCreate'),listeners);
+ await f.f.root.rolls.publish('c',r.request.id);f.f.sent.at(-1).createdTimestamp=10000;
+ const gm=f.options.gmSourceAuthority,source=gm.authenticate(gm.issueWorldFrame({campaignId:'c',sceneId:'s'}));
+ f.rules.recordGmRollPass(source,{campaignId:'c',requestRef:r.request.id},f.options);
+ const message={id:'queued-narration',guildId:'c',channelId:'private',author:{id:'u',bot:false},content:'I watch the door.',webhookId:null,system:false},fetch=f.f.channel.messages.fetch;
+ f.f.channel.messages.fetch=async q=>q.message===message.id?message:fetch(q);
+ f.f.client.emit('messageCreate',message);await publicationStarted;
+ f.f.client.emit('interactionCreate',event);await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(draws,0);assert.equal(f.f.replies.length,1);assert.equal(f.f.replies[0].defer.flags,64);
+ release();await f.f.root.drain();
+ assert.deepEqual(f.f.errors,[]);assert.equal(draws,2);assert.equal(f.rules.readHope('c','pc').hope,4);
+ assert.equal(f.f.replies.length,2);assert.equal(f.f.replies[0].defer.flags,64);assert.match(f.f.replies[1].content,/Hope die 12 \| Fear die 1/);assert.match(f.f.replies[1].content,/Native action resolved/);
+ f.restart();f.f.client.emit('interactionCreate',event);await f.f.root.drain();
+ assert.equal(f.f.replies.length,2);assert.equal(draws,2);assert.equal(f.rules.readHope('c','pc').hope,4);
+ const foreign={...event,id:'foreign',user:{id:'other',bot:false},reply:async body=>f.f.replies.push(body)};
+ f.f.client.emit('interactionCreate',foreign);await f.f.root.drain();
+ assert.equal(draws,2);assert.equal(f.f.replies.length,3);assert.doesNotMatch(f.f.replies[2].content,/Hope die|Difficulty/);
+});

@@ -30,3 +30,10 @@ test('a provider adds a durable turn store and a withheld-draft runner without c
 test('without a provider no turn runner or turn store exists',t=>{
   const {r,directory}=root(t);assert.equal(r.turns,null);assert.equal(readdirSync(directory).includes('turns.sqlite'),false);assert.equal(readdirSync(directory).includes('knowledge.sqlite'),false);assert.equal(r.knowledgeStore,null);
 });
+
+test('roll routing stays off unless a native composition is explicitly supplied with rules and live publication',t=>{
+ const {r}=root(t);assert.equal(r.rolls,null);
+ for(const over of [{nativeRollFactory:()=>({})},{nativeRollFactory:()=>({}),nativeRulesStoreEnabled:true},{nativeRollFactory:()=>({}),nativeRulesStoreEnabled:true,provider:{generate:async()=>({text:'x'})},publicationEnabled:false}]){
+  assert.throws(()=>root(t,over),/Native roll routing requires/);
+ }
+});

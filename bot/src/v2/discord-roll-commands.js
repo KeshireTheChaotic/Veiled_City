@@ -1,0 +1,56 @@
+import {createHash} from 'node:crypto';
+import {MessageFlags} from 'discord.js';
+const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
+const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
+
+/** The existing exclusive router owns SDK observation. This adapter only
+ * acknowledges and projects committed owner-safe receipts; no independent dice. */
+export function createDiscordRollCommands({client,sceneStore,rollStore,controller,interactionReceipts,wasObserved,sceneQueue,onError=()=>{}}){
+ if(typeof wasObserved!=='function'||typeof sceneStore?.readers?.readChannel!=='function'||typeof rollStore?.readRequest!=='function'||typeof controller?.resolve!=='function'||typeof sceneQueue?.enqueue!=='function'||['claim','read','acknowledge','complete','hold','claimReply','finishReply'].some(k=>typeof interactionReceipts?.[k]!=='function'))throw new TypeError('Complete native roll command dependencies required');
+ let closed=false;
+ function claimsRoute(e){try{return e.isChatInputCommand?.()===true&&(e.commandName==='vc-roll'||e.commandName==='vc'&&e.options.getSubcommandGroup(false)==='roll')&&e.options.getSubcommand()==='resolve';}catch{return false;}}
+ function scope(e){
+  if(closed||!wasObserved(e)||e.client!==client||e.user?.bot!==false||!claimsRoute(e)||![e.id,e.guildId,e.channelId,e.user.id].every(id))throw new Error('Observed native roll command required');
+  const q=e.options.getString('request',true);
+  if(!id(q))throw new Error('Native request reference required');
+  const r=rollStore.readRequest(e.guildId,q),ch=sceneStore.readers.readChannel(e.guildId,e.channelId),actor=r&&sceneStore.readers.readActor(e.guildId,r.actorId);
+  if(!r||r.ownerUserId!==e.user.id||r.campaignId!==e.guildId||actor?.kind!=='pc'||actor.status!=='active'||actor.sceneId!==r.sceneId||actor.ownerUserId!==e.user.id||actor.controllerUserId!==e.user.id||actor.controlRole!=='owner'||actor.controlRevision!==r.controlRevision||ch?.kind!=='private'||ch.permissionsVerified!==true||ch.sceneId!==r.sceneId||ch.ownerUserId!==e.user.id||ch.recipientIds.length!==1||ch.recipientIds[0]!==e.user.id||!ch.writerIds.includes(e.user.id))throw new Error('Current private native roll owner required');
+  return {id:e.id,kind:'discord_command',campaignId:r.campaignId,sceneId:r.sceneId,actorId:r.actorId,principal:r.ownerUserId,channelId:ch.id,requestRef:q,commandHash:hash([e.commandName,'resolve',q,e.createdTimestamp])};
+ }
+ function report(error,event,stage){try{onError(error,{interactionId:event.id,stage:'native_roll_'+stage});}catch{}}
+ async function handle(event,{signal}={}){
+  if(!claimsRoute(event))return false;
+  const binding=scope(event),signature=hash(binding),current=()=>{signal?.throwIfAborted();if(hash(scope(event))!==signature)throw new Error('Owner roll command scope changed');};
+  const claim=interactionReceipts.claim(binding,{check:current});
+  if(!claim.created)return {handled:true,status:'already_claimed'};
+  let stage='defer';
+  async function reply(content){
+   interactionReceipts.claimReply(event.id,{check:()=>{}});
+   try{await event.editReply({content,allowedMentions:{parse:[]}});interactionReceipts.finishReply(event.id,'delivered',{check:()=>{}});}
+   catch(error){interactionReceipts.finishReply(event.id,'uncertain',{check:()=>{}});report(error,event,'reply');}
+  }
+  try{
+   if(event.deferred||event.replied||typeof event.deferReply!=='function'||typeof event.editReply!=='function')throw new Error('Unclaimed private roll acknowledgement required');
+   await event.deferReply({flags:MessageFlags.Ephemeral});interactionReceipts.acknowledge(event.id,'deferred',{check:()=>{}});
+   stage='effects';
+   const result=await sceneQueue.enqueue(JSON.stringify([binding.campaignId,binding.sceneId]),async()=>{current();return controller.resolve(event,{signal});});
+   stage='receipt';
+   if(result.requestRef!==binding.requestRef||!id(result.rollRef)||!id(result.consequenceRef)||!['resolved','awaiting_consequence'].includes(result.status))throw new Error('Exact native roll outcome required');
+   interactionReceipts.complete(event.id,{id:result.consequenceRef,hash:hash(result)},{check:()=>{}});
+   current();
+   const r=result.roll,changes=[result.resources.hopeGain?'Hope +'+result.resources.hopeGain:null,result.resources.fearGain?'Fear +'+result.resources.fearGain:null,result.resources.stressCleared?'Stress cleared '+result.resources.stressCleared:null].filter(Boolean);
+   await reply('Hope die '+r.hope+' | Fear die '+r.fear+'\nTotal '+r.total+' vs Difficulty '+r.difficulty+' — '+(r.duality==='Critical'?'Critical success':(r.success?'Success':'Failure')+' with '+r.duality)+'.'+(changes.length?'\n'+changes.join(' · '):'')+'\n'+(result.status==='resolved'?'Native action resolved.':'Intrinsic effects settled; GM consequences remain open.'));
+   return {handled:true,status:'committed'};
+  }catch(error){
+   report(error,event,stage);
+   try{
+    const row=interactionReceipts.read(event.id);
+    if(row.ack==='claimed')interactionReceipts.acknowledge(event.id,'uncertain',{check:()=>{}});
+    const held=interactionReceipts.hold(event.id,stage,{check:()=>{}});
+    if(!closed&&!signal?.aborted&&held.ack==='deferred'&&held.reply==='not_started')await reply('This roll is held or needs reconciliation. Any confirmed dice and effects remain recorded; nothing was retried.');
+   }catch(replyError){report(replyError,event,'reply');}
+   return {handled:true,status:'native_review_required'};
+  }
+ }
+ return Object.freeze({claimsRoute,handle,close(){closed=true;}});
+}
