@@ -88,10 +88,10 @@ test('opt-in native root routes the observed roll through private durable transp
  assert.equal(draws,2);assert.equal(f.f.replies.length,3);assert.doesNotMatch(f.f.replies[2].content,/Hope die|Difficulty/);
 });
 
-for(const decision of ['PASS','INTERRUPT'])test('code-owned native root composes feature preparation, delivery and private GM '+decision,async t=>{
+test('code-owned native root completes default feature roll without an unavailable Fear interruption or extra inference',async t=>{
  let proposal=null,calls=0,arbitrations=0,draws=0;
  const f=await nativeFeatureUseFixture(t,{generate:async packet=>{
-  if(packet.context.visibility==='gm_private'){arbitrations++;assert.equal(packet.context.availableFear,5);assert.equal(packet.tools?.length??0,0);return {text:decision};}
+  if(packet.context.visibility==='gm_private'){arbitrations++;throw new Error('Unavailable interruption must not invoke inference');}
   if(!proposal)return {text:'A tall figure waits beside the door.'};
   if(calls++===0)return {toolCalls:[{id:'prepare',name:'action_propose',arguments:proposal}]};
   return {text:'The figure turns toward you. The attempt remains unresolved.'};
@@ -118,19 +118,18 @@ for(const decision of ['PASS','INTERRUPT'])test('code-owned native root composes
  const dep=row.data.draft.receiptDependencies.find(r=>r.receiptRef.startsWith('feature-preparation:'));
  const q=dep.receiptRef.slice('feature-preparation:'.length);
  assert.equal(f.rules.read('c',q).status,'awaiting_player_roll');
- assert.equal(arbitrations,1);
- if(decision==='PASS')assert.equal(f.rules.inspectGmRollPass('c',q,f.options).status,'ready');else assert.throws(()=>f.rules.inspectGmRollPass('c',q,f.options),/Saved native GM roll arbitration required/);
+ assert.equal(arbitrations,0);
+ assert.equal(f.rules.inspectGmRollPass('c',q,f.options).status,'ready');assert.deepEqual(f.rules.fear.readPool('c'),{amount:5,reserved:0,available:5});
  const discovered=f.f.root.r3.actions.context(source).operations.find(o=>o.action.kind==='feature.prepare');
  assert.deepEqual(discovered.action.parameters,proposal.action.parameters);
  // Cold restart: original message replay neither republishes nor re-arbitrates.
  f.f.sent.at(-1).createdTimestamp=10000;
  f.restart();f.f.client.emit('messageCreate',message);await f.f.root.drain();
- assert.equal(arbitrations,1);assert.equal(f.f.sent.length,sentBefore+2);assert.equal(draws,0);
+ assert.equal(arbitrations,0);assert.equal(f.f.sent.length,sentBefore+2);assert.equal(draws,0);
  assert.equal(f.rules.rolls.readDiceAttempt('c',q),null);
  assert.equal(f.rules.readHope('c','pc').hope,3);
  const choice={id:'composed-choice',client:f.f.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},createdTimestamp:20000,isChatInputCommand:()=>true,commandName:'vc-roll',options:{getSubcommand:()=> 'resolve',getString:()=>q},deferReply:async body=>f.f.replies.push({defer:body}),editReply:async body=>f.f.replies.push(body)};
  f.f.client.emit('interactionCreate',choice);await f.f.root.drain();
- if(decision==='INTERRUPT'){assert.equal(draws,0);assert.equal(f.rules.rolls.readDiceAttempt('c',q),null);assert.equal(f.rules.readHope('c','pc').hope,3);assert.match(f.f.replies.at(-1).content,/held or needs reconciliation/);return;}
  assert.deepEqual(f.f.errors,[]);assert.equal(draws,2);
  assert.equal(f.rules.read('c',q).status,'resolved');assert.equal(f.rules.readHope('c','pc').hope,4);
  assert.match(f.f.replies.at(-1).content,/Hope die 12 \| Fear die 1/);

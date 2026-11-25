@@ -173,7 +173,24 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
   const actionRolls=rulesEnabled?createActionRollSettlement({db,tx,readPcLife:pcLife.readPcLife,rollStore:nativeRolls}):null;
   const featureConditions=rulesEnabled?createFeatureConditions({db,tx,featureUsage,rollStore:nativeRolls,actionRolls,readAction:read}):null;
   const nativeFear=rulesEnabled?createFearReservations({db,tx,...featureConditions.hooks}):null;
-  const rules=rulesEnabled?{...encounters,...targeting,...featureUsage.api,...featureConditions.api,rolls:nativeRolls,fear:nativeFear,...actionRolls,...createGmAttackDecisions({db,tx,rollStore:nativeRolls,readAction:read,readFeatureUseBinding:featureUsage.api.readFeatureUseBinding}),...createFearContinuationReviews({db,tx,rollStore:nativeRolls,fearStore:nativeFear})}:{};
+  // Import the actual saved campaign balance only once. Never replace an
+  // existing native pool or infer zero from a missing legacy row.
+  function ensureCampaignFear(c,{readCampaign,check}){
+    if(!nativeFear||!id(c)||typeof readCampaign!=='function'||typeof check!=='function')throw new Error('Current native campaign Fear source required');
+    check();
+    const existing=db.prepare('SELECT amount FROM vk3_fear_pool WHERE campaign=?').get(c);
+    if(existing)return nativeFear.readPool(c);
+    const capture=()=>{const r=readCampaign(c);if(r?.guild_id!==c||!Number.isSafeInteger(r.fear)||r.fear<0||r.fear>12)throw new Error('Saved campaign Fear balance required; no default balance');return {campaignId:c,amount:r.fear};};
+    const source=capture(),fingerprint=hash(source),current=()=>{check();if(hash(capture())!==fingerprint)throw new Error('Saved campaign Fear balance changed');};
+    return tx(current,()=>{
+      if(db.prepare('SELECT 1 FROM vk3_fear_pool WHERE campaign=?').get(c))throw new Error('Native Fear initialization changed');
+      if(db.prepare('SELECT 1 FROM vk3_fear_reservations WHERE campaign=? LIMIT 1').get(c)||db.prepare("SELECT 1 FROM vk3_roll_events WHERE campaign=? AND kind IN ('native_draw','roll') LIMIT 1").get(c)||db.prepare("SELECT 1 FROM vk3_action_events WHERE campaign=? AND (source='campaign-fear-bootstrap' OR json_extract(data,'$.kind')='action_roll_metacurrency') LIMIT 1").get(c))throw new Error('Missing existing native Fear pool requires reconciliation');
+      nativeFear.initialize(c,source.amount,{check:current});
+      db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,'campaign-fear-bootstrap',JSON.stringify({kind:'native_campaign_fear_bootstrap',source,sourceHash:fingerprint,effectsCommitted:true}));
+      return nativeFear.readPool(c);
+    });
+  }
+  const rules=rulesEnabled?{...encounters,...targeting,...featureUsage.api,...featureConditions.api,rolls:nativeRolls,fear:nativeFear,ensureCampaignFear,...actionRolls,...createGmAttackDecisions({db,tx,rollStore:nativeRolls,readAction:read,readFeatureUseBinding:featureUsage.api.readFeatureUseBinding}),...createFearContinuationReviews({db,tx,rollStore:nativeRolls,fearStore:nativeFear})}:{};
   function prepareOwnerRollAction(input,{check}){
     if(!rulesEnabled)throw new Error('Integrated native rules store required');
     return tx(check,()=>{
