@@ -55,6 +55,12 @@ export function openKnowledgeStore(filename=':memory:'){
       const rows=db.prepare("SELECT r.id FROM vk2_knowledge_history r JOIN vk2_knowledge_heads h USING(campaign,id,revision) WHERE r.campaign=? AND json_extract(r.data,'$.status')='active' AND json_extract(r.data,'$.kind')='plan' AND json_extract(r.data,'$.authorship')='native_npc_proposal' AND json_extract(r.data,'$.disposition')='unexecuted' AND json_extract(r.data,'$.visibility')='gm' AND json_extract(r.data,'$.disclosure')='private' AND json_extract(r.data,'$.scope')='scene' AND json_extract(r.data,'$.sceneId')=? AND json_extract(r.data,'$.decisionManifest.actorId')=? AND EXISTS(SELECT 1 FROM json_each(r.data,'$.knownBy') k WHERE k.value=?) ORDER BY r.id LIMIT 257").all(campaign,scene,actor,actor);
       if(rows.length>256)throw new Error('NPC private plan history requires curation');return rows.map(r=>r.id);
     },
+    npcSpeechEventRefs(campaign,source){
+      if([campaign,source].some(v=>typeof v!=='string'||!v||v.length>256))throw new Error('Exact native speech source required');
+      const rows=db.prepare("SELECT id FROM vk2_knowledge_proposals WHERE campaign=? AND json_extract(data,'$.kind')='native_npc_speech' AND json_extract(data,'$.sourceRef')=? ORDER BY json_extract(data,'$.offset'),id LIMIT 257").all(campaign,source);
+      if(rows.length>256)throw new Error('Native delivered speech history requires curation');
+      return rows.map(row=>row.id);
+    },
     candidateRefs(campaign,scene){
       if(typeof campaign!=='string'||!campaign||typeof scene!=='string'||!scene)throw new Error('Native knowledge candidate scope required');
       // Metadata references only. Entitlement/complete ancestry must still precede every body read.

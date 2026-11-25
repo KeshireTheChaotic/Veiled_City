@@ -159,10 +159,13 @@ export function createNativeRoot({client,directory,characterRepository,campaignR
         if(!delivery&&publisher&&result.status==='awaiting_revalidation'&&result.sourceRef){
           const row=turnStore.inspectNative(request.guildId,result.sourceRef);
           if(['publishing','publication_uncertain'].includes(row?.status))delivery=await publisher.reconcile(request.guildId,result.sourceRef,{signal});
-          else if(row?.status==='published'&&row.data.authorization.kind==='narrative'){publicationMemory.capture(request.guildId,result.sourceRef);}
+          else if(row?.status==='published'&&row.data.authorization.kind==='narrative'){
+          publicationMemory.capture(request.guildId,result.sourceRef);
+          if(npcPortrayal)try{npcPortrayal.captureSpeech(request.guildId,result.sourceRef);}catch(error){try{onError?.(error,{stage:'native_npc_portrayal_receipt'});}catch{}}
+        }
         }
         if(delivery?.status==='published'){publicationMemory.capture(request.guildId,delivery.sourceRef);const speechRefs=delivery.reconciled?[]:npcSpeech.capture(request.guildId,delivery.sourceRef);
-      if(npcPortrayal&&speechRefs.length)try{npcPortrayal.captureSpeech(request.guildId,delivery.sourceRef,speechRefs);}catch(error){try{onError?.(error,{stage:'native_npc_portrayal_receipt'});}catch{}}
+      if(npcPortrayal)try{npcPortrayal.captureSpeech(request.guildId,delivery.sourceRef);}catch(error){try{onError?.(error,{stage:'native_npc_portrayal_receipt'});}catch{}}
       if(directorEnabled&&speechRefs.length)void director.considerHearing(request.guildId,request.sceneId,delivery.sourceRef,speechRefs).catch(error=>{try{onError?.(error,{stage:'native_npc_hearing_director'});}catch{}});}if(featureRolls&&(!delivery?.reconciled||turnStore.isLatestTurn(request.guildId,delivery.sourceRef,request.sceneId))&&(delivery?.status==='published'||result.status==='awaiting_revalidation'&&result.sourceRef))await featureRolls.publishPrepared(request.guildId,delivery?.sourceRef??result.sourceRef,router.rolls,{signal,refreshSource:options=>intake.ingest(request,options)});
       if(featureRolls&&delivery?.status==='published'&&!delivery.reconciled)try{await featureRolls.encounterDirector.consider(request.guildId,delivery.sourceRef,{signal,refreshSource:options=>intake.ingest(request,options)});}catch(error){try{onError?.(error,{stage:'native_encounter_adjudication',campaignId:request.guildId,sceneId:request.sceneId});}catch{}}
       await onDraft?.({...result,...(delivery?{delivery}:{})},request);},onError});

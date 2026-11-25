@@ -7,6 +7,7 @@ import {createGmSourceAuthority} from '../../src/v2/gm-source-authority.js';
 import {createNpcPrivateContext} from '../../src/v2/npc-private-context.js';
 import {createNpcDecisionPlanner} from '../../src/v2/npc-decision-planner.js';
 import {join} from 'node:path';
+import {DatabaseSync} from 'node:sqlite';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 async function fixture(t,{perception=true,reviseDuring=null,ignoreCue=false,failSend=false}={}){
  const packets=[],messages=new Map();let f;
@@ -84,4 +85,42 @@ test('NPC control reassignment prevents private initiative from entering audienc
  const f=await fixture(t),a=f.root.sceneStore.readers.readActor('c','clerk'),{revision,controlRevision,...data}=a;
  f.root.sceneStore.commitSnapshot({campaignId:'c',principal:'gm',sourceRef:'proxy',records:[{kind:'actor',expectedRevision:Number(revision),data:{...data,controllerUserId:'u',controlRole:'proxy',delegationRef:'human',proxyAuthorized:true}}]},{check(){}});
  await f.dispatch('next','I wait.');assert.equal(f.packets.at(-1).context.npc_speech_opportunity,undefined);assert.equal(f.root.knowledgeStore.proposal('c',f.offerRef),null);assert.deepEqual(f.errors,[]);
+});
+
+test('recorded speech repairs missing portrayal receipt after restart without regenerating dialogue or historical hearing',async t=>{
+ const f=await fixture(t),db=new DatabaseSync(join(f.directory,'knowledge.sqlite'));
+ let source;
+ try{
+  db.exec("CREATE TRIGGER fault_portrayal_receipt BEFORE INSERT ON vk2_knowledge_proposals WHEN json_extract(NEW.data,'$.kind')='native_npc_portrayal_speech' BEGIN SELECT RAISE(ABORT,'injected portrayal receipt fault'); END;");
+  source=await f.dispatch('next','I wait by the counter.');
+  assert.equal(f.sent.length,2);assert.equal(f.errors.at(-1).stage,'native_npc_portrayal_receipt');
+  assert.equal(f.root.knowledgeStore.proposal('c',f.offerRef+':speech'),null);
+ }finally{db.exec('DROP TRIGGER IF EXISTS fault_portrayal_receipt');db.close();}
+ const store=f.root.knowledgeStore,[ref]=store.npcSpeechEventRefs('c',source),original=store.evidence('c',ref);
+ assert.ok(original);assert.equal(f.root.npcSpeech.validate(original),true);
+ const a=f.root.sceneStore.readers.readActor('c','clerk'),{revision,controlRevision,...data}=a;
+ f.root.sceneStore.commitSnapshot({campaignId:'c',principal:'gm',sourceRef:'rename-after-delivery',records:[{kind:'actor',expectedRevision:Number(revision),data:{...data,name:'Ilex of the Gate'}}]},{check(){}});
+ store.append({campaignId:'c',id:ref,expectedRevision:original.revision,evidenceRef:'retire-speech-recall',metadata:{...original,status:'retracted'},body:'Retired from recall.'});
+ const count=f.packets.length;f.restart();f.errors.length=0;
+ await f.dispatch('next','I wait by the counter.');
+ const receipt=f.root.knowledgeStore.proposal('c',f.offerRef+':speech');
+ assert.deepEqual(f.errors,[]);assert.deepEqual(receipt.speechRefs,[ref]);assert.deepEqual(receipt.speechHashes,[hash(original)]);
+ assert.equal(receipt.objectiveAchieved,false);assert.equal(f.root.knowledgeStore.metadata('c',ref).status,'retracted');assert.equal(f.root.knowledgeStore.history('c',ref).length,2);
+ assert.equal(f.packets.length,count);assert.equal(f.sent.length,2);
+ await f.dispatch('next','I wait by the counter.');assert.deepEqual(f.root.knowledgeStore.proposal('c',f.offerRef+':speech'),receipt);
+ assert.equal(f.packets.length,count);assert.equal(f.sent.length,2);
+});
+
+test('newer independent decision during audience inference revokes superseded portrayal before publication',async t=>{
+ const f=await fixture(t,{reviseDuring:async f=>{
+  const store=f.root.knowledgeStore,registry=openSourceRegistry(join(f.directory,'sources.sqlite'));
+  try{
+   const authority=createGmSourceAuthority({...f.root.sceneStore.readers,sourceRegistry:registry}),source=authority.authenticate(authority.issueFrame({campaignId:'c',sceneId:'s',actorIds:['clerk']}));
+   const context=createNpcPrivateContext({sourceAuthority:authority,records:store,readActor:f.root.sceneStore.readers.readActor});
+   const planner=createNpcDecisionPlanner({contextAuthority:context,provider:{generate:async()=>({text:'Ilex decides to remain silent.'})}});
+   const grant=context.issue(source,['goal'],{actorId:'clerk'});planner.retain(await planner.plan(grant),{store});
+  }finally{registry.close();}
+ }});
+ await f.dispatch('next','I wait.');
+ assert.equal(f.sent.length,1);assert.ok(f.errors.length);assert.equal(f.root.knowledgeStore.proposal('c',f.offerRef+':speech'),null);
 });
