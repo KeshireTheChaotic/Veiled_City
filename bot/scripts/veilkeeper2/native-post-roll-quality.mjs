@@ -4,8 +4,8 @@ import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {performance} from 'node:perf_hooks';
 import assert from 'node:assert/strict';
-import {createOllamaProvider} from '../../src/v2/ollama-provider.js';
-import {createCallBudget} from '../../src/v2/provider-budget.js';
+import {isGeminiQualification,qualificationSettings,qualificationProvider} from './qualification-provider.mjs';
+
 import {nativeFeatureUseFixture} from '../../tests/veilkeeper2/helpers/native-feature-use-fixture.mjs';
 
 if(process.env.VK2_CONVERSATION_EVAL!=='1')throw new Error('Synthetic local evaluation requires VK2_CONVERSATION_EVAL=1');
@@ -14,9 +14,9 @@ if(!/^[a-z0-9-]{1,64}$/.test(label??''))throw new Error('Unique label required')
 const dir=join(root,'.reports','native-post-roll-'+label);mkdirSync(dir);
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const config=JSON.parse(readFileSync(join(root,'bot/src/v2/model-config.json'),'utf8'));
-const model='qwen3.5:9b',settings={thinking:true,maxOutputTokens:4096,timeoutMs:90000};
-const provider=createCallBudget(createOllamaProvider({model,baseUrl:config.baseUrl,...settings}),{maxCalls:12});
-const artifact={model,settings,startedAt:new Date().toISOString(),scope:'Synthetic native SQLite and transport; deterministic fixture setup and dice; actual local inference for GM move selection and consequence narration only.',cloudFallback:false,results:[],calls:[]};
+const model=process.argv[3]??'qwen3.5:9b';if(model!=='qwen3.5:9b'&&!isGeminiQualification(model))throw Error('Explicit qualification model required');const remote=isGeminiQualification(model),settings=qualificationSettings(model,{thinking:true,maxOutputTokens:4096,timeoutMs:90000});
+const provider=qualificationProvider({model,baseUrl:config.baseUrl,settings,maxCalls:12});
+const artifact={model,settings,backend:remote?'gemini':'ollama',startedAt:new Date().toISOString(),scope:'Synthetic native SQLite and transport; deterministic fixture setup and dice; actual inference for GM move selection and consequence narration only.',cloudFallback:false,results:[],calls:[]};
 const save=()=>writeFileSync(join(dir,'result.json'),JSON.stringify(artifact,null,2)+'\n');save();
 for(const scenario of [{id:'failure-fear',dice:[1,3],success:false},{id:'success-fear',dice:[9,12],success:true}]){
  const cleanup=[],t={after(fn){cleanup.push(fn);}},calls=[],result={id:scenario.id};artifact.results.push(result);

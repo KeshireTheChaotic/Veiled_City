@@ -1,0 +1,41 @@
+{
+    "model":  "gemini-3.5-flash-lite",
+    "requestCap":  60,
+    "outputTokenCap":  4096,
+    "actualRequests":  28,
+    "artifacts":  [
+                      {
+                          "callsUsed":  8,
+                          "sha256":  "ff5fb33aa301079e26788c5a5eb0533fe7023f830f4c98e2cfc39232a5bbd03e",
+                          "cases":  8,
+                          "file":  "gemini-conversation-flash-lite-full-holdout-20261125.json"
+                      },
+                      {
+                          "callsUsed":  8,
+                          "sha256":  "fcfecd073045603248b10c62ac42bbc7f43bf07d2a7286fe1e883c108192c22b",
+                          "cases":  8,
+                          "file":  "gemini-conversation-flash-lite-full-development-20261125.json"
+                      },
+                      {
+                          "callsUsed":  4,
+                          "sha256":  "8a26b068619a83f506fbb55fbb691151966de405b6fca1d40a2ab7266812783e",
+                          "cases":  4,
+                          "file":  "native-conversation-flash-lite-full-tram-20261125.json"
+                      },
+                      {
+                          "callsUsed":  4,
+                          "sha256":  "919307e6a7dfdca4ca3db9a91d219c037675fb8f99497bb14c53dbcf252c97dd",
+                          "cases":  4,
+                          "file":  "native-conversation-flash-lite-full-sluice-20261125.json"
+                      },
+                      {
+                          "callsUsed":  4,
+                          "sha256":  "09db59b69e355e70d550717bedf23f2b63edd24b98eaa84341c90ba4defaf332",
+                          "cases":  3,
+                          "file":  "native-no-roll-flash-lite-full-movement-20261125.json"
+                      }
+                  ],
+    "thinkingLevel":  "LOW",
+    "scope":  "synthetic fixtures only; no live Discord, no real campaign data",
+    "stop":  "gemini_http_429"
+}

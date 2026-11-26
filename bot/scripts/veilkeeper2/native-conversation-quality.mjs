@@ -3,8 +3,8 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {performance} from 'node:perf_hooks';
-import {createOllamaProvider} from '../../src/v2/ollama-provider.js';
-import {createCallBudget} from '../../src/v2/provider-budget.js';
+import {isGeminiQualification,qualificationSettings,qualificationProvider} from './qualification-provider.mjs';
+
 import {nativePartyFixture} from '../../tests/veilkeeper2/helpers/native-party-fixture.mjs';
 
 // Actual native root and SQLite, synthetic characters and SDK transport.
@@ -17,18 +17,18 @@ if(!/^[a-zA-Z0-9_.:/-]{1,128}$/.test(model)||model.endsWith(':cloud'))throw new 
 const scenario=process.argv[5]??'tram';
 if(!['tram','sluice'].includes(scenario))throw new Error('Known synthetic scenario required');
 const dir=join(root,'.reports','native-conversation-'+label);mkdirSync(dir);
-const settings={thinking:profile==='thinking',maxOutputTokens:profile==='thinking'?4096:768,timeoutMs:90000},sha=v=>createHash('sha256').update(v).digest('hex'),hash=v=>sha(JSON.stringify(v));
-const paths=['bot/scripts/veilkeeper2/native-conversation-quality.mjs','bot/tests/veilkeeper2/helpers/native-party-fixture.mjs','bot/tests/veilkeeper2/helpers/native-cost-root-fixture.mjs','bot/src/v2/native-root.js','bot/src/v2/discord-turn-runner.js','bot/src/v2/scene-spotlight-context.js','bot/src/v2/conversation-instructions.js','bot/src/v2/model-gateway.js','bot/src/v2/ollama-provider.js','bot/src/v2/turn-store.js','bot/src/v2/context-authority.js','bot/src/v2/knowledge-store.js','bot/src/v2/autonomous-publication.js','bot/src/v2/scene-prose-review.js','bot/src/v2/prose-material-review.js'];
-const artifact={startedAt:new Date().toISOString(),label,profile,model,scenario,settings,scope:'Local Ollama with actual native root/SQLite, synthetic transport and scene. No live Discord sends. Semantic quality requires review.',limits:{maxCalls:12,maxTurns:4,cloudFallback:false},hashes:paths.map(file=>({file,sha256:sha(readFileSync(join(root,file)))})),calls:[],results:[]};
+const remote=isGeminiQualification(model),settings=qualificationSettings(model,{thinking:profile==='thinking',maxOutputTokens:profile==='thinking'?4096:768,timeoutMs:90000}),sha=v=>createHash('sha256').update(v).digest('hex'),hash=v=>sha(JSON.stringify(v));
+const paths=['bot/scripts/veilkeeper2/native-conversation-quality.mjs','bot/tests/veilkeeper2/helpers/native-party-fixture.mjs','bot/tests/veilkeeper2/helpers/native-cost-root-fixture.mjs','bot/src/v2/native-root.js','bot/src/v2/discord-turn-runner.js','bot/src/v2/scene-spotlight-context.js','bot/src/v2/conversation-instructions.js','bot/src/v2/model-gateway.js','bot/src/v2/ollama-provider.js','bot/src/v2/gemini-provider.js','bot/scripts/veilkeeper2/qualification-provider.mjs','bot/src/v2/turn-store.js','bot/src/v2/context-authority.js','bot/src/v2/knowledge-store.js','bot/src/v2/autonomous-publication.js','bot/src/v2/scene-prose-review.js','bot/src/v2/prose-material-review.js'];
+const artifact={startedAt:new Date().toISOString(),label,profile,model,scenario,settings,scope:(remote?'Explicit Gemini cloud':'Local Ollama')+' with actual native root/SQLite, synthetic transport and scene. No live Discord sends. Semantic quality requires review.',limits:{maxCalls:12,maxTurns:4,cloudFallback:false},hashes:paths.map(file=>({file,sha256:sha(readFileSync(join(root,file)))})),calls:[],results:[]};
 const save=()=>writeFileSync(join(dir,'result.json'),JSON.stringify(artifact,null,2)+'\n');save();
 const read=async(path,options)=>{const r=await fetch(new URL(path,config.baseUrl),{...options,signal:AbortSignal.timeout(10000)});if(!r.ok)throw new Error('Local model metadata unavailable');return r.json();};
 const cleanups=[],t={after(fn){cleanups.push(fn);}},canary='PRIVATE-SABLE-7d261b';
 let f;
 try{
- const [version,tags,show]=await Promise.all([read('/api/version'),read('/api/tags'),read('/api/show',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model})})]);
+ if(remote){artifact.backend={provider:'gemini',model,billingTierVerified:false};save();}else{const [version,tags,show]=await Promise.all([read('/api/version'),read('/api/tags'),read('/api/show',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model})})]);
  const digest=tags.models?.find(m=>m.name===model)?.digest;if(!digest)throw new Error('Requested model is not installed in local catalog');
- artifact.backend={version:version.version,modelDigest:digest,details:show.details,templateHash:sha(show.template??'')};save();
- const provider=createCallBudget(createOllamaProvider({model,baseUrl:config.baseUrl,...settings}),{maxCalls:artifact.limits.maxCalls});
+ artifact.backend={version:version.version,modelDigest:digest,details:show.details,templateHash:sha(show.template??'')};save();}
+ const provider=qualificationProvider({model,baseUrl:config.baseUrl,settings,maxCalls:artifact.limits.maxCalls});
  const fixture=await nativePartyFixture(t,{actualModel:true,provider:{async generate(input){
   const call={sourceRef:input.context.source_ref,context:input.context,instructions:input.instructions,tools:input.tools?.map(v=>v.name)??[],history:input.history??[],startedAt:new Date().toISOString()},start=performance.now();artifact.calls.push(call);save();
   try{const result=await provider.generate(input);call.response={text:result.text,toolCalls:result.toolCalls,usage:result.usage};return result;}catch(error){call.error=error.code??error.message;throw error;}finally{call.elapsedMs=Math.round(performance.now()-start);save();}

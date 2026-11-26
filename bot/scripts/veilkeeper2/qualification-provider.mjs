@@ -1,0 +1,20 @@
+import {createGeminiProvider} from '../../src/v2/gemini-provider.js';
+import {createOllamaProvider} from '../../src/v2/ollama-provider.js';
+import {createCallBudget} from '../../src/v2/provider-budget.js';
+export const isGeminiQualification=model=>model==='gemini-3.5-flash-lite'||model==='gemini-3.8-flash';
+export function qualificationSettings(model,local){
+ if(!isGeminiQualification(model))return local;
+ if(process.env.VK2_QUALIFICATION_BACKEND!=='gemini'||process.env.VK2_CONVERSATION_EVAL!=='1')throw Error('Explicit synthetic Gemini qualification authorization required');
+ return {thinkingLevel:'LOW',maxOutputTokens:4096,timeoutMs:60000};
+}
+export function qualificationProvider({model,baseUrl,settings,maxCalls}){
+ if(!isGeminiQualification(model))return createCallBudget(createOllamaProvider({model,baseUrl,...settings}),{maxCalls});
+ const limit=Number(process.env.VK2_MAX_TURNS??maxCalls);
+ if(!Number.isSafeInteger(limit)||limit<1||limit>maxCalls)throw Error('Invalid remote fixture request budget');
+ const remote=createCallBudget(createGeminiProvider({model,apiKey:process.env.GEMINI_API_KEY,...settings}),{maxCalls:limit});
+ let stop=null;
+ return Object.freeze({get used(){return remote.used;},get remaining(){return remote.remaining;},async generate(input){
+  if(stop)throw Object.assign(new Error('Gemini qualification held after '+stop),{code:stop});
+  try{return await remote.generate(input);}catch(e){if(['gemini_http_401','gemini_http_403','gemini_http_404','gemini_http_429'].includes(e.code))stop=e.code;throw e;}
+ }});
+}
