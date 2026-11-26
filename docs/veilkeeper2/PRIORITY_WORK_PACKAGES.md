@@ -1,6 +1,6 @@
 # Veilkeeper 2 — Priority work packages
 
-Baseline: 2026-11-25; gameplay evidence through ae666a9b, provider/config evidence through e6210830. This is a finite tracking decomposition of the eight partial parent priorities in [PRIORITY_ITEMS.md](PRIORITY_ITEMS.md), not a new scope mandate, weighted project estimate or claim of full SRD parity. R0–R2 closed; R3–R8 remain open.
+Baseline: 2026-11-25; gameplay evidence through 7394f292, provider/config evidence through e6210830. This is a finite tracking decomposition of the eight partial parent priorities in [PRIORITY_ITEMS.md](PRIORITY_ITEMS.md), not a new scope mandate, weighted project estimate or claim of full SRD parity. R0–R2 closed; R3–R8 remain open.
 
 ## Current accounting
 
@@ -101,7 +101,7 @@ Closed = specifically named deliverable, committed evidence, scoped acceptance s
 | P1-05-C | Closed | Scoped actual local no-roll movement scenario | 85873698 / 6f5bdf88; P0_02_04_05_P1_05_INTENT_ADJUDICATION_REPORT.md; 3/3 turns, 24/24 integrity, six calls; repeated scenario only |
 | P1-05-D | Closed | Explicit capped Gemini comparative adapter and local primary restoration | 7ca63bb8 / e6210830; GEMINI_PROVIDER_REPORT.md; final 13/13 provider regressions; not production acceptance |
 | P1-05-E | Closed | Comparative Flash-Lite executed development/holdout/tram/sluice/movement evidence retained | 2d9a8f59; GEMINI_FLASH_LITE_QUALIFICATION.md; 28 attempts/27 of 34 planned turns; completed evidence capture only |
-| P1-05-F | In progress | Reliable structured decisions/material claims, agency/speaker attribution and grounded recovery/expiry | P0_02_I_OWNER_ACTION_RUNTIME_REPORT.md: actual risky jump 9/10 and corrected 8/10 integrity; no actual roll selection, provider incomplete and agency defects; prior risk/recovery, deadline and post-roll failures remain |
+| P1-05-F | In progress | Reliable structured decisions/material claims, agency/speaker attribution and grounded recovery/expiry | 7394f292; P1_05_F_STRUCTURED_REVIEW_REPORT.md: closed decision schemas and independent pending-action review implemented; 16/16 provider/intent, 3/3 schema, 10/10 runtime/reviewer. Actual local acceptance pending (concurrent inference workload); prior risky jump, recovery, expiry and agency failures remain |
 | P1-05-G | Open | Fresh unseen multi-turn NPC, post-roll, multiplayer, recall, privacy and creative-quality acceptance | Actual local 9B thinking; optional 27B comparison; do not count mocks as behavioral evidence |
 | P1-05-H | Open | Live-turn latency/deadline and responsiveness acceptance | Actual 9B deadline failure at 119.923s; Flash-Lite quota hold; no automatic remote fallback |
 
