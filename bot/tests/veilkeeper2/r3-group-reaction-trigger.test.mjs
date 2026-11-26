@@ -600,3 +600,63 @@ for(const mode of ['fresh repair','cold valid','cold invalid'])test('reaction na
  assert.equal(f.f.sent.filter(m=>m.content===good&&m.channelId==='private').length,mode==='cold valid'?1:0);assert.ok(!f.f.sent.some(m=>m.content===bad));
  const sent=f.f.sent.length;f.restart();await emit({...recover,id:'root-prose-reconcile-again',deferred:false,replied:false});assert.equal(draws,2);assert.equal(calls.length,1);assert.equal(f.f.sent.length,sent);
 });
+
+function noRollTerms(f,source,actorId){
+ const gm=f.options.gmSourceAuthority.authenticate(f.options.gmSourceAuthority.issueWorldFrame({campaignId:'c',sceneId:'s'}));
+ return {campaignId:'c',sceneId:'s',actorId,sourceRef:source.id,sourceRevision:source.revision,gmSourceRef:gm.id,gmSourceRevision:gm.revision,resolution:'resolved_no_roll'};
+}
+test('native movement requires complete current range adjudication and honors reaction movement limits',async t=>{
+ const {f,input,file}=await fixture(t),{q,trigger}=await activateReactions(f,input);
+ const first=await rollReaction(f,q,'pc',[1,1]),peer=await rollReaction(f,q,'pc2',[1,2]);
+ f.rules.settleGroupReactionEffect(effectInput(first.r),f.options);
+ f.rules.settleGroupReactionEffect(effectInput(peer.r),f.options);
+ f.rules.completeGroupReaction({campaignId:'c',requestRef:q},f.options);
+ const source=await f.authoredSource('pc2','I move a short distance to the nearby cover.'),base=noRollTerms(f,source,'pc2');
+ const ranges=['npc','saint'].map(npcId=>({npcId,band:'Close',expectedRangeHash:createHash('sha256').update(JSON.stringify(f.rules.inspectEncounterRange('c','s','pc2',npcId,f.options))).digest('hex')}));
+ const request={...base,distance:'Very Close',updates:ranges};
+ const before=readFileSync(file),life=f.rules.readPcLife('c','pc2'),other=f.rules.inspectEncounterRange('c','s','pc','saint',f.options);
+ assert.throws(()=>f.rules.commitNativePcMovement({...request,distance:'Close'},f.options),/NATIVE_MOVEMENT_LIMIT_VERY_CLOSE/);
+ assert.throws(()=>f.rules.commitNativePcMovement({...request,updates:ranges.slice(0,1)},f.options),/complete current NPC-relative/);
+ assert.throws(()=>f.rules.commitNativePcMovement({...request,updates:ranges.map(u=>({...u,expectedRangeHash:'b'.repeat(64)}))},f.options),/range revision changed/);
+ assert.throws(()=>f.rules.commitNativePcMovement({...request,actorId:'pc'},f.options),/owner declaration/);
+ assert.throws(()=>f.rules.commitNativePcMovement({...request,resolution:'success'},f.options),/no-roll adjudication/);
+ assert.deepEqual(readFileSync(file),before);
+ const preview=f.rules.previewNativePcMovement(request,f.options);
+ assert.equal(preview.effectsCommitted,false);assert.deepEqual(readFileSync(file),before);
+ assert.throws(()=>f.rules.commitNativePcMovement(request,{...f.options,check(){if(f.rules.inspectEncounterRange('c','s','pc2','saint',f.options).movementRef)throw Error('revoked');}}),/revoked/);
+ assert.deepEqual(readFileSync(file),before);
+ const receipt=f.rules.commitNativePcMovement(request,f.options);
+ assert.equal(receipt.effectsCommitted,true);assert.equal(receipt.after.length,2);assert.equal(receipt.publicationAuthority,false);
+ assert.deepEqual(f.rules.readPcLife('c','pc2'),life);assert.deepEqual(f.rules.inspectEncounterRange('c','s','pc','saint',f.options),other);
+ assert.equal(f.rules.inspectEncounterRange('c','s','pc2','saint',f.options).band,'Close');
+ assert.throws(()=>f.rules.inspectEncounterAttackAccess('c','s','saint','pc2',f.options),/directional native attack access/);
+ f.restart();assert.deepEqual(f.rules.commitNativePcMovement(request,f.options),receipt);
+ const afterSource=await f.authoredSource('pc2','I run farther down the corridor.'),later=noRollTerms(f,afterSource,'pc2');
+ const longMove={...later,distance:'Close',updates:ranges.map(u=>({...u,expectedRangeHash:createHash('sha256').update(JSON.stringify(f.rules.inspectEncounterRange('c','s','pc2',u.npcId,f.options))).digest('hex')}))};
+ assert.throws(()=>f.rules.commitNativePcMovement(longMove,f.options),/NATIVE_MOVEMENT_LIMIT_VERY_CLOSE/);
+ const db=new DatabaseSync(file);try{advanceNativeSpotlight(db,'c','s',trigger.encounterId,'saint');}finally{db.close();}
+ assert.equal(f.rules.readNativePcReactionConditionWindow('c','pc2').conditions[0].status,'expired');
+ assert.equal(f.rules.commitNativePcMovement(longMove,f.options).effectsCommitted,true);
+ assert.deepEqual(f.rules.commitNativePcMovement(request,f.options),receipt);
+});
+test('native no-roll condition recovery clears only the qualified owner condition after parent settlement',async t=>{
+ const {f,input,file}=await fixture(t,[1,2],FLASH),{q}=await activateReactions(f,input),{r}=await rollReaction(f,q,'pc',[1,2]);
+ const effect=f.rules.settleGroupReactionEffect(effectInput(r),f.options);
+ const source=await f.authoredSource('pc','I steady myself behind the wall and recover my bearings.'),request={...noRollTerms(f,source,'pc'),conditionRef:effect.condition.id};
+ assert.throws(()=>f.rules.commitNativePcConditionClear(request,f.options),/clearable reaction condition/);
+ f.rules.completeGroupReaction({campaignId:'c',requestRef:q},f.options);
+ const bad=await f.authoredSource('pc2','I recover my bearings.'),other={...noRollTerms(f,bad,'pc2'),conditionRef:effect.condition.id};
+ const before=readFileSync(file),life=f.rules.readPcLife('c','pc');
+ assert.throws(()=>f.rules.commitNativePcConditionClear(other,f.options),/clearable reaction condition/);
+ assert.throws(()=>f.rules.commitNativePcConditionClear({...request,conditionRef:'fake'},f.options),/clearable reaction condition/);
+ assert.throws(()=>f.rules.commitNativePcConditionClear(request,{...f.options,check(){if(f.rules.readNativePcReactionConditionWindow('c','pc').conditions[0].status==='cleared')throw Error('revoked');}}),/revoked/);
+ assert.deepEqual(readFileSync(file),before);
+ const receipt=f.rules.commitNativePcConditionClear(request,f.options);
+ assert.equal(receipt.effectsCommitted,true);assert.equal(receipt.publicationAuthority,false);
+ const cleared=f.rules.readNativePcReactionConditionWindow('c','pc').conditions[0];assert.equal(cleared.status,'cleared');assert.equal(cleared.clearRef,receipt.id);
+ assert.deepEqual(f.rules.readPcLife('c','pc'),life);assert.deepEqual(f.rules.readGroupReactionEffect('c',r.id),effect);
+ f.restart();assert.deepEqual(f.rules.commitNativePcConditionClear(request,f.options),receipt);
+ const second=await f.authoredSource('pc','I recover again.'),next={...noRollTerms(f,second,'pc'),conditionRef:effect.condition.id};
+ assert.throws(()=>f.rules.commitNativePcConditionClear(next,f.options),/already cleared/);
+ assert.deepEqual(f.rules.readNativePcReactionConditionWindow('c','pc').conditions[0],cleared);
+});

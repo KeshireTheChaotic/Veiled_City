@@ -11,7 +11,8 @@ export function movementConditionIssue(conditions,{range=null,rangeBands}={}){
     // Daggerheart's Restrained condition bars movement entirely; Unlike All Lanes Stop,
     // it has no range-based exception. Callers pass only source-validated conditions.
     if((condition.data?.condition??condition.data?.cause?.condition)==='Restrained')return 'NATIVE_MOVEMENT_RESTRAINED';
-    if(condition.data.feature===LANES&&(!rangeBands.includes(range)||rangeBands.indexOf(range)>rangeBands.indexOf('Very Close')))
+    const limit=condition.data?.maxMovement??(condition.data?.feature===LANES?'Very Close':null);
+    if(limit!==null&&(!rangeBands.includes(limit)||!rangeBands.includes(range)||rangeBands.indexOf(range)>rangeBands.indexOf(limit)))
       return 'NATIVE_MOVEMENT_LIMIT_VERY_CLOSE';
   }
   return null;

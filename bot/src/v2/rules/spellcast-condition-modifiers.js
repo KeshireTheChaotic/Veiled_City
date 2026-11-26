@@ -75,6 +75,6 @@ export function createNativeFeatureConditionModifiers({repository,catalog,adjudi
   readMandatoryRefs(s,a,actor){return [...legacy.readMandatoryRefs(s,a,actor),...targetOdds(s,a,actor).refs];},
   inspectModifier(s,a,ref,actor){if(!ref.startsWith('target-condition-odds:'))return legacy.inspectModifier(s,a,ref,actor);const v=targetOdds(s,a,actor);if(v.refs.length!==1||v.refs[0]!==ref)throw new Error('Current mandatory target condition modifier required');return v.modifier;},
   previewMandatoryRefs(s,a,locator,{targetRef}={}){if(typeof targetRef!=='string')throw new Error('Native target reference for condition preview required');return [...legacy.previewMandatoryRefs(s,a,locator),...targetOdds(s,a,null,targetRef).refs];},
-  readHistoricalNpcConditionWindow:history.inspectNpcConditionWindow
+  readHistoricalPcConditionWindow:history.inspectPcConditionWindow,readHistoricalNpcConditionWindow:history.inspectNpcConditionWindow
  });
 }

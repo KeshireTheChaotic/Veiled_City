@@ -1,3 +1,4 @@
+import {inspectOwnerNoRoll} from './owner-no-roll-adjudication.js';
 import {createHash} from 'node:crypto';
 import {groupFeatureOutcome} from './group-feature-outcomes.js';
 import {groupReactionOptions,groupFeaturePolicies} from './group-feature-rules.js';
@@ -76,6 +77,40 @@ export function createGroupReactionEffects({db,tx,readPcLife,readAction,readPlan
   verifyDeathCause(c,r,receipt);
   return receipt;
  }
+ // Release a native until-cleared condition only on its own resolved owner
+ // interaction. The original imposition receipt remains immutable.
+ const noRollKey=(c,source)=>'pc-no-roll:'+hash([c,source]);
+ const clearKey=ref=>'pc-reaction-clear:'+hash(ref);
+ function readClear(c,condition){
+  const pointer=event(c,clearKey(condition.id));if(!pointer)return null;
+  const row=event(c,pointer.receiptRef),r=row?.request;
+  if(!row||row.kind!=='native_pc_condition_clear'||row.id!==noRollKey(c,r?.sourceRef)||row.campaignId!==c||row.actorId!==condition.actorId||row.ownerUserId!==condition.ownerUserId||row.sceneId!==condition.sceneId||condition.expiry!=='until_cleared'||r?.conditionRef!==condition.id||r.campaignId!==c||r.actorId!==condition.actorId||r.sceneId!==condition.sceneId||r.resolution!=='resolved_no_roll'||row.requestHash!==hash(r)||row.conditionHash!==hash(condition)||row.effectsCommitted!==true||hash(pointer)!==hash({receiptRef:row.id,receiptHash:hash(row)}))throw new Error('Native condition release ancestry requires reconciliation');
+  return row;
+ }
+ function clearCondition(input,o){
+  if(!exact(input,'actorId,campaignId,conditionRef,gmSourceRef,gmSourceRevision,resolution,sceneId,sourceRef,sourceRevision')||!Object.values(input).every(id)||typeof o?.check!=='function')throw new Error('Closed native condition recovery adjudication required');
+  const r=structuredClone(input),signature=hash(r),c=r.campaignId,a=r.actorId,ref=noRollKey(c,r.sourceRef);let before,saved;
+  function authorize(){if(hash(input)!==signature)throw new Error('Native condition recovery changed');return inspectOwnerNoRoll(r,o,readPcLife);}
+  function capture(){
+   const auth=authorize(),condition=event(c,r.conditionRef),effect=condition&&inspectHistorical(c,condition.requestRef);
+   if(condition?.kind!=='native_pc_reaction_condition'||condition.actorId!==a||condition.ownerUserId!==auth.source.principal||condition.sceneId!==r.sceneId||condition.expiry!=='until_cleared'||hash(effect?.condition)!==hash(condition)||!inspectCompletion(c,effect.parentRef)||effect.before.life.controlRevision!==auth.actor.controlRevision)throw new Error('Current owned clearable reaction condition required');
+   const old=readClear(c,condition);if(old)throw new Error('Native condition already cleared');
+   if(db.prepare("SELECT 1 FROM vk3_actions WHERE campaign=? AND json_extract(data,'$.actorId')=? AND (json_extract(data,'$.sourceRef')=? OR json_extract(data,'$.status') IN ('pending','awaiting_notice','awaiting_player_roll','ready_to_resolve','awaiting_consequence')) LIMIT 1").get(c,a,r.sourceRef))throw new Error('Native owner action requires settlement before condition recovery');
+   return {auth,condition,effect};
+  }
+  const check=()=>{
+   o.check();
+   if(saved){if(hash(authorize())!==hash(before.auth)||hash(inspectHistorical(c,before.condition.requestRef))!==hash(before.effect)||hash(readClear(c,before.condition))!==hash(saved))throw new Error('Native condition recovery authority changed');}
+   else if(before&&hash(capture())!==hash(before))throw new Error('Native condition recovery frame changed');
+  };
+  return tx(check,()=>{
+   authorize();const prior=event(c,ref);
+   if(prior){const condition=event(c,r.conditionRef);if(prior.kind!=='native_pc_condition_clear'||prior.requestHash!==signature||hash(prior.request)!==signature||!condition||hash(readClear(c,condition))!==hash(prior))throw new Error('Native no-roll declaration already resolved');return prior;}
+   before=capture();
+   saved={id:ref,kind:'native_pc_condition_clear',campaignId:c,sceneId:r.sceneId,actorId:a,ownerUserId:before.auth.source.principal,request:r,requestHash:signature,conditionHash:hash(before.condition),effectsCommitted:true,publicationAuthority:false};
+   put(c,saved);db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,clearKey(r.conditionRef),JSON.stringify({receiptRef:ref,receiptHash:hash(saved)}));return saved;
+  });
+ }
  function window(c,a){
   if(!id(c)||!id(a))throw new Error('Native PC reaction condition actor required');
   const rows=db.prepare("SELECT data FROM vk3_action_events WHERE campaign=? AND json_extract(data,'$.kind')='native_pc_reaction_condition' AND json_extract(data,'$.actorId')=? ORDER BY source LIMIT 257").all(c,a).map(decode);
@@ -89,7 +124,8 @@ export function createGroupReactionEffects({db,tx,readPcLife,readAction,readPlan
     if(count?.kind!=='spotlight_count'||count.campaignId!==c||count.sceneId!==row.sceneId||count.actorId!==row.npcId||count.encounterId!==row.encounterId||!Number.isSafeInteger(count.count)||count.count<row.castSpotlight)throw new Error('Native reaction condition spotlight ancestry required');
     if(count.count>row.castSpotlight)status='expired';
    }
-   return {...row,status};
+   const cleared=readClear(c,row);if(cleared)status='cleared';
+   return {...row,status,...(cleared?{clearRef:cleared.id}:{})};
   })};
  }
  function settle(input,o){
@@ -209,5 +245,5 @@ export function createGroupReactionEffects({db,tx,readPcLife,readAction,readPlan
    put(c,saved);db.prepare('UPDATE vk3_actions SET data=? WHERE campaign=? AND id=?').run(JSON.stringify(saved.actionAfter),c,q);return saved;
   });
  }
- return Object.freeze({settleGroupReactionEffect:settle,readGroupReactionEffect:inspectHistorical,readGroupReactionDeathCause:readDeathCause,readNativePcReactionConditionWindow:window,completeGroupReaction:complete,readGroupReactionCompletion:inspectCompletion,pendingGroupReactionMetadata:pending});
+ return Object.freeze({settleGroupReactionEffect:settle,readGroupReactionEffect:inspectHistorical,readGroupReactionDeathCause:readDeathCause,readNativePcReactionConditionWindow:window,commitNativePcConditionClear:clearCondition,completeGroupReaction:complete,readGroupReactionCompletion:inspectCompletion,pendingGroupReactionMetadata:pending});
 }
