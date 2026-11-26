@@ -32,3 +32,10 @@ test('bot access and configured GM role must be available; role changes alter pr
   f.rights.set('owner',[P.ViewChannel]);assert.notEqual(inspectDiscordAudience(f.args).fingerprint,first.fingerprint);
   f.rights.set('bot',[P.ViewChannel]);assert.throws(()=>inspectDiscordAudience(f.args),/bot_channel_access/);
 });
+test('members who cannot see the channel do not change its audience proof',()=>{
+  const f=fixture(),first=inspectDiscordAudience(f.args);
+  const newcomer={id:'newcomer',permissions:new PermissionsBitField([]),roles:{cache:new Map()}};f.members.set('newcomer',newcomer);f.rights.set('newcomer',[]);f.guild.memberCount++;
+  assert.equal(inspectDiscordAudience(f.args).fingerprint,first.fingerprint,'an unrelated server join leaves delivered private prompts valid');
+  f.rights.set('outsider',[P.ViewChannel]);f.args.mode='party';f.args.ownerUserId=null;const party=inspectDiscordAudience(f.args);f.rights.set('outsider',[]);
+  assert.notEqual(inspectDiscordAudience(f.args).fingerprint,party.fingerprint,'losing channel view still changes the proof');
+});

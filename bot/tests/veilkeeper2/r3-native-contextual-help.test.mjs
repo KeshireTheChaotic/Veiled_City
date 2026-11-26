@@ -26,7 +26,7 @@ async function exercise(t,mode='success'){
   }
   if(c.purpose==='native_pending_action_review')return {text:'{"material_claims":[]}'};
   if(c.purpose==='native_help_eligibility'){
-   eligibility++;assert.equal(c.visibility,'gm_private');assert.equal(c.attempt,recipient.text);assert.equal(c.assistance,source);assert.doesNotMatch(JSON.stringify(c),/HELPER_PRIVATE_CANARY|PEER_PRIVATE_CANARY/);
+   eligibility++;if(mode==='review_retry'&&eligibility===1)throw Error('provider timeout');assert.equal(c.visibility,'gm_private');assert.equal(c.attempt,recipient.text);assert.equal(c.assistance,source);assert.doesNotMatch(JSON.stringify(c),/HELPER_PRIVATE_CANARY|PEER_PRIVATE_CANARY/);
    return {text:JSON.stringify({decision:mode==='rejected'?'reject':'approve'})};
   }
   if(c.purpose==='post_roll_gm_move')return {text:'{"move":"fiction_only"}'};
@@ -67,6 +67,7 @@ async function exercise(t,mode='success'){
  if(mode==='lost_offer'){const send=root.channel.send;root.channel.send=async body=>{const m=await send(body);if(body.components?.[0]?.components?.[0]?.custom_id?.startsWith('vk2help:r:'))throw Error('Lost recipient offer response');return m;};restore=()=>{root.channel.send=send;};}
  if(mode==='known_offer'){const fetch=root.channel.messages.fetch;root.channel.messages.fetch=async q=>{const m=await fetch(q);if(m.components?.[0]?.components?.[0]?.custom_id?.startsWith('vk2help:r:'))throw Error('Failed recipient offer readback');return m;};restore=()=>{root.channel.messages.fetch=fetch;};}
  await emit(h);restore();
+ if(mode==='review_retry'){const offers=()=>root.sent.filter(m=>m.components?.[0]?.components[0]?.custom_id?.startsWith('vk2help:r:'));assert.equal(eligibility,1);assert.equal(offers().length,0);assert.ok(root.errors.length);root.errors.length=0;await emit(event('help-share-again',helperNotice));assert.deepEqual(root.errors,[]);assert.equal(eligibility,2);assert.equal(offers().length,1);assert.match(root.replies.at(-1).content,/Your offer is recorded. No Hope has been spent yet/);assert.deepEqual(draws,[]);assert.deepEqual(f.rules.readPcLife('c','pc2'),helperBefore);return;}
  assert.deepEqual(draws,[]);assert.deepEqual(f.rules.readPcLife('c','pc2'),helperBefore);
  const offer=root.sent.find(m=>m.components?.[0]?.components[0]?.custom_id?.startsWith('vk2help:r:'));
  if(['foreign_helper','tampered_helper'].includes(mode)){assert.ok(root.errors.length);assert.equal(eligibility,0);assert.equal(offer,undefined);return;}
@@ -113,6 +114,7 @@ test('tampered helper control cannot authorize sharing',t=>exercise(t,'tampered_
 test('foreign recipient cannot accept or spend helper Hope',t=>exercise(t,'foreign_recipient'));
 test('tampered recipient control cannot spend helper Hope',t=>exercise(t,'tampered_recipient'));
 test('recipient can decline Help by rolling normally',t=>exercise(t,'recipient_skip'));
+test('a failed GM relevance check is resumed by the helper pressing Offer Help again',t=>exercise(t,'review_retry'));
 test('helper can decline sharing by not using the offer',t=>exercise(t,'helper_skip'));
 test('a Help offer with no eligible target cannot attach to a later roll',t=>exercise(t,'future_target'));
 test('lost recipient Help send acknowledgement cannot resend or authorize cost',t=>exercise(t,'lost_offer'));

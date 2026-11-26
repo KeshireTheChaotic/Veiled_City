@@ -22,7 +22,9 @@ export function inspectDiscordAudience({guild,channel,sceneId,mode='party',owner
     if(!permissions||typeof permissions.has!=='function')fail('discord_permissions_unavailable');
     const view=has(permissions,PermissionFlagsBits.ViewChannel),send=view&&has(permissions,PermissionFlagsBits.SendMessages);
     const privileged=has(member.permissions,PermissionFlagsBits.Administrator)||has(member.permissions,PermissionFlagsBits.ManageGuild)||Boolean(gmRoleId&&member.roles?.cache?.has?.(gmRoleId));
-    terms.push([member.id,view,send,privileged]);
+    // Only members who can see the channel shape its audience; unrelated server
+    // joins, leaves or role changes must not invalidate delivered private prompts.
+    if(view)terms.push([member.id,view,send,privileged]);
     if(member.id===guild.members.me.id){botReady=view&&send;continue;}
     if(!view)continue;
     if(privileged&&member.id!==ownerUserId&&!participantIds.includes(member.id)){observers.push(member.id);continue;}

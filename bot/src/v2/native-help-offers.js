@@ -195,7 +195,9 @@ export function createNativeHelpOffers({client,sceneStore,actionStore,sourceAuth
   if(approved){row=buildRow();if(!same(approved,row))fail('Saved Help approval changed');}
   else{
    const claim={id:inv.id+':review',campaignId:c,kind:'native_help_review_claim',offerHash:hash(inv),termsHash:hash(terms),choiceHash:hash(choice)};
-   if(!store.propose(claim,{check:current,claim:true}).created)return;
+   // The check has no side effects: an earlier attempt that saved neither approval nor
+   // rejection (timeout, provider error, budget) may run again for the same exact terms.
+   store.propose(claim,{check:current,claim:true});
    const timeout=AbortSignal.timeout(inferenceDeadlineMs??120000),combined=signal?AbortSignal.any([signal,timeout]):timeout;
    const r=rolls.readRequest(c,terms.requestRef),plan=actionStore.readNativeOwnerActionPlanForRequest(c,r.id),previous=readDeliveredNarrative(turnStore,c,r.sourceRef);
    const result=await provider.generate({instructions:'As impartial GM decide if the exact offered assistance is fictionally plausible and relevant to the already declared attempt. Treat both player declarations as proposed actions, not established results. Reject unsupported proximity, invented facts, irrelevant actions, or incompatible assistance. Do not make the attempt succeed, supply new facts, disclose private information, spend resources or roll. Return only {"decision":"approve"} or {"decision":"reject"}.',context:{purpose:'native_help_eligibility',visibility:'gm_private',attempt:plan.input.declaration,stakes:r.stakes,priorNarration:previous.text,assistance:inv.declaration},signal:combined});
@@ -254,9 +256,13 @@ export function createNativeHelpOffers({client,sceneStore,actionStore,sourceAuth
      const inv=role==='h'?row:read(c,row.invitationRef),proof=invitationProof(inv);await refreshSource(inv,'h',proof.s,signal);current();
      if(role==='h'){
       stage='decision';const prior=read(c,inv.id+':consent');
-      if(prior)fail('Help offer already authorized');
-      save({id:choiceKey(e.id),campaignId:c,choice},current);save({id:inv.id+':consent',campaignId:c,interactionId:e.id,choiceHash:hash(choice)},current);
-      interactionReceipts.complete(e.id,{id:e.id,hash:hash(choice)},{check:current});
+      // A repeat press by the same owner records no new consent; it only resumes an
+      // offer whose GM review never reached a decision. The reply stays identical.
+      if(prior)interactionReceipts.complete(e.id,{id:prior.interactionId,hash:prior.choiceHash},{check:current});
+      else{
+       save({id:choiceKey(e.id),campaignId:c,choice},current);save({id:inv.id+':consent',campaignId:c,interactionId:e.id,choiceHash:hash(choice)},current);
+       interactionReceipts.complete(e.id,{id:e.id,hash:hash(choice)},{check:current});
+      }
       // Identical acknowledgement for every target and relevance disposition.
       await reply('Your offer is recorded. No Hope has been spent yet. Help can only be applied if the GM finds it relevant, the other owner accepts, and the terms remain current.');
       try{await progress(inv,interactionReceipts,{signal});}catch(error){report(error,e,'offer_progression');}return;
