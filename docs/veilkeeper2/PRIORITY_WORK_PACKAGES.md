@@ -12,9 +12,9 @@ Baseline: 2026-11-25; gameplay evidence through d84389f0, provider/config eviden
 | P1-02 | 3 | 0 | 2 | 5 |
 | P1-03 | 3 | 0 | 2 | 5 |
 | P1-04 | 3 | 0 | 2 | 5 |
-| P1-05 | 5 | 1 | 2 | 8 |
+| P1-05 | 6 | 1 | 2 | 9 |
 | P2-04 | 3 | 0 | 4 | 7 |
-| **Total** | **37** | **1** | **19** | **57** |
+| **Total** | **38** | **1** | **19** | **58** |
 
 Seven other parent priorities are already closed within their documented scope (P0-01, P0-03, P1-01, P2-01, P2-02, P2-03, P2-05). They are excluded from this package denominator. Parent gate count remains 7 closed / 8 partial. Do not add parent and child totals or present either count as percent complete for the entire rebuild.
 
@@ -104,6 +104,7 @@ Closed = specifically named deliverable, committed evidence, scoped acceptance s
 | P1-05-F | In progress | Reliable structured decisions/material claims, agency/speaker attribution and grounded recovery/expiry | 7394f292; P1_05_F_STRUCTURED_REVIEW_REPORT.md: closed decision schemas and independent pending-action review implemented; 16/16 provider/intent, 3/3 schema, 10/10 runtime/reviewer. Actual local acceptance pending (concurrent inference workload); prior risky jump, recovery, expiry and agency failures remain |
 | P1-05-G | Open | Fresh unseen multi-turn NPC, post-roll, multiplayer, recall, privacy and creative-quality acceptance | Actual local 9B thinking; optional 27B comparison; do not count mocks as behavioral evidence |
 | P1-05-H | Open | Live-turn latency/deadline and responsiveness acceptance | Actual 9B deadline failure at 119.923s; Flash-Lite quota hold; no automatic remote fallback |
+| P1-05-I | Closed | Owner-approved default Qwen 128K configuration and routine qualification alignment | QWEN_DEFAULT_PROFILE_REPORT.md; 18 distinct provider/schema checks, real 128K smoke; not behavioral acceptance |
 
 ## P2-04 — Deployment and migration
 

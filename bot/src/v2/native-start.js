@@ -47,7 +47,7 @@ export async function createProviderFromEnv(env){
     if(env.VK2_CONTINUOUS_LOCAL==='1')throw new Error('Continuous inference is restricted to local Ollama');
     const maxCalls=Number(env.VK2_MAX_TURNS??10);
     if(!Number.isSafeInteger(maxCalls)||maxCalls<1||maxCalls>100)throw new Error('VK2_MAX_TURNS must be 1-100');
-    return createCallBudget(createGeminiProvider({apiKey:geminiKey(env),model:env.VK2_MODEL||config.geminiModel,thinkingLevel:env.VK2_GEMINI_THINKING_LEVEL||config.geminiThinkingLevel,maxOutputTokens:config.maxOutputTokens,timeoutMs:config.geminiTimeoutMs}),{maxCalls});
+    return createCallBudget(createGeminiProvider({apiKey:geminiKey(env),model:env.VK2_MODEL||config.geminiModel,thinkingLevel:env.VK2_GEMINI_THINKING_LEVEL||config.geminiThinkingLevel,maxOutputTokens:config.geminiMaxOutputTokens??4096,timeoutMs:config.geminiTimeoutMs}),{maxCalls});
   }
   if(provider!=='ollama')throw new Error('VK2_PROVIDER must be ollama, openai or gemini');
   if(env.VK2_CONTINUOUS_LOCAL!==undefined&&!['0','1'].includes(env.VK2_CONTINUOUS_LOCAL))throw new Error('VK2_CONTINUOUS_LOCAL must be 0 or 1');
@@ -55,7 +55,8 @@ export async function createProviderFromEnv(env){
   if(continuous&&env.VK2_MAX_TURNS!==undefined)throw new Error('Continuous local play and VK2_MAX_TURNS qualification cap are mutually exclusive');
   const maxCalls=Number(env.VK2_MAX_TURNS??10);
   if(!Number.isSafeInteger(maxCalls)||maxCalls<1||maxCalls>100)throw new Error('VK2_MAX_TURNS must be 1-100');
-  const local=createOllamaProvider({model:env.VK2_MODEL||env.OLLAMA_MODEL||config.model,baseUrl:env.OLLAMA_HOST||config.baseUrl,thinking:config.thinking??false,maxOutputTokens:config.maxOutputTokens??1024,timeoutMs:config.timeoutMs??120000});
+  const model=env.VK2_MODEL||env.OLLAMA_MODEL||config.model,isDefaultModel=model===config.model;
+  const local=createOllamaProvider({model,baseUrl:env.OLLAMA_HOST||config.baseUrl,thinking:config.thinking??false,maxOutputTokens:isDefaultModel?(config.maxOutputTokens??1024):4096,timeoutMs:config.timeoutMs??120000,contextLength:isDefaultModel?config.contextLength:undefined,batchSize:isDefaultModel?config.batchSize:undefined});
   return continuous?local:createCallBudget(local,{maxCalls});
 }
 /** Explicit GM configuration for campaigns whose record names no GM role: VK2_GM_ROLE_ID, VK2_GM_USER_IDS

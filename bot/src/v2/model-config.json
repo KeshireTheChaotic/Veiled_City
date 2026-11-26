@@ -6,6 +6,9 @@
   "geminiTimeoutMs": 60000,
   "baseUrl": "http://localhost:11434",
   "thinking": true,
-  "maxOutputTokens": 4096,
-  "timeoutMs": 90000
+  "maxOutputTokens": 16384,
+  "timeoutMs": 90000,
+  "contextLength": 131072,
+  "batchSize": 512,
+  "geminiMaxOutputTokens": 4096
 }
