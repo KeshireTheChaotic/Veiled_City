@@ -32,7 +32,7 @@ Ordinary NPC portrayal and environmental fiction belong to the autonomous conver
 
 ## Behavioral qualification
 
-Owner clarification 2026-11-25: use actual local Qwen3.5 9B in thinking mode (qwen3.5:9b, thinking=true) for subsequent AI-GM behavioral qualification, because of lower latency. Deterministic rules, dice, authority, persistence and state-integrity tests remain deterministic. Mocked responses may exercise transport, contracts and mechanical integration, but are not evidence of GM behavior or narrative quality. Preserve actual model inputs, outputs, timings and rubric failures using synthetic scenes; no cloud fallback. Do not infer a production model configuration change from this qualification standard.
+Owner clarification 2026-11-25: use actual local Qwen3.5 9B in thinking mode (qwen3.5:9b, thinking=true) for subsequent AI-GM behavioral qualification, because of lower latency. If 9B is insufficient, the owner permits actual local Qwen3.5 27B thinking for comparative qualification despite its latency. This is not a production model change. Deterministic rules, dice, authority, persistence and state-integrity tests remain deterministic. Mocked responses may exercise transport, contracts and mechanical integration, but are not evidence of GM behavior or narrative quality. Preserve actual model inputs, outputs, timings and rubric failures using synthetic scenes; no cloud fallback. Do not infer a production model configuration change from this qualification standard.
 ## Test and documentation hygiene
 * After a test suite has passed, mark it complete and do not rerun it unless the tested code changes.
 * Remove legacy test suites only after their covered code has been migrated and the replacement coverage has passed.

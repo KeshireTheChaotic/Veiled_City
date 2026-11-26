@@ -1,3 +1,4 @@
+import {adjudicateNativeIntent} from './native-intent-adjudication.js';
 import {createRehearsal} from './rehearsal.js';
 import {createSourceAuthority} from './source-authority.js';
 import {createHash} from 'node:crypto';
@@ -9,7 +10,7 @@ const failureNotice="I couldn't finish that narration. Any confirmed dice or res
 /** Every turn owns its audience application. Durable publication grants are
  * native-only, refreshed and independent of Human-GM narrative approval.
  */
-export function createDiscordTurnRunner({intake,provider,applicationOptions,createApplication=createRehearsal,createAuthority=createSourceAuthority,turnStore=null,refreshContext=null,onSource=null,onRelatedError=()=>{},readSpotlight=null,npcPortrayal=null,readGmRoleId=()=>null,operationalNotices=false,inferenceDeadlineMs=null}){
+export function createDiscordTurnRunner({intake,provider,applicationOptions,createApplication=createRehearsal,createAuthority=createSourceAuthority,turnStore=null,refreshContext=null,onSource=null,onRelatedError=()=>{},readSpotlight=null,noRollAuthority=null,npcPortrayal=null,readGmRoleId=()=>null,operationalNotices=false,inferenceDeadlineMs=null}){
   if(typeof intake?.ingest!=='function'||typeof provider?.generate!=='function'||typeof createApplication!=='function')throw new TypeError('Native intake, provider and application required');
   if(refreshContext!==null&&typeof refreshContext!=='function')throw new TypeError('Native context refresh required');
   if(onSource!==null&&typeof onSource!=='function')throw new TypeError('Native source observer required');
@@ -48,7 +49,7 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
     let spotlight=null;
     if(readSpotlight)try{spotlight=readSpotlight(source,nativeRequest);}catch(error){onRelatedError(error);}
     let generationFailed=false,deadline=null;const refresh=()=>intake.ingest(nativeRequest,{signal});
-    const app=createApplication({...applicationOptions,...(relatedRefs.length?{selectContext}:{}),provider:{async generate(input){
+    const app=createApplication({...applicationOptions,...(noRollAuthority?{adjudicateIntent:async args=>{const result=await adjudicateNativeIntent({...args,authority:noRollAuthority,refresh:async()=>{await refresh();validate();const refs=app.contextReferences();await refreshContext?.(source,refs,{signal});validate();deadline?.throwIfAborted();},generate:async input=>{if(inferenceDeadlineMs!==null){deadline??=AbortSignal.timeout(inferenceDeadlineMs);deadline.throwIfAborted();input={...input,signal:input.signal?AbortSignal.any([input.signal,deadline]):deadline};}const output=await provider.generate(input);input.signal?.throwIfAborted();return output;}});if(['adjudication_unavailable','invalid_terms','unsupported'].includes(result?.reason))generationFailed=true;return result;}}:{}),...(relatedRefs.length?{selectContext}:{}),provider:{async generate(input){
       const refs=refreshContext?(typeof app.contextReferences==='function'?app.contextReferences():inputRefs(input)):[];await refresh();validate();await refreshContext?.(source,refs,{signal});validate();let result;
       // Authenticated pending declarations remain causal dependencies of the
       // draft, but must not appear as already-recalled conversation history.
@@ -68,6 +69,7 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
       }
       if(pendingRefs.length)input={...input,context:{...input.context,records:historyRecords,queued_player_statement_refs:pendingRefs,queued_player_declarations:queuedDeclarations},instructions:input.instructions+' The queued_player_declarations contain pending future turns for dependency awareness only, not the question you are answering and not past conversation. Their actor attribution is authenticated, not inferred from the statement. Do not answer a question addressed to an NPC in a queued declaration; that question gets its own turn. If the current speaker asks another PC a question, leave room for that PC rather than supplying the queued NPC answer early. Respond to the current utterance; acknowledge relevant shared circumstances without resolving, spending for, speaking for, or skipping the other players. Preserve their opportunity to respond. Do not ask them to declare the same intention again or advance a dependent event past their unresolved declaration.'};
       try{
+        if(generationFailed&&!input.context?.repair)return {text:failureNotice,materialClaims:[]};
         if(inferenceDeadlineMs!==null){
           // One deadline covers all provider rounds and repairs, not each call.
           deadline??=AbortSignal.timeout(inferenceDeadlineMs);deadline.throwIfAborted();

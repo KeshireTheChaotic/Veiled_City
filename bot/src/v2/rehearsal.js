@@ -1,3 +1,5 @@
+import {performance} from 'node:perf_hooks';
+import {noRollKind} from './native-intent-adjudication.js';
 import {createKernel,createMemoryJournal,createRulesetRegistry} from './kernel.js';
 import {createSourceAuthority} from './source-authority.js';
 import {createContextAuthority} from './context-authority.js';
@@ -9,7 +11,7 @@ import {createRecallPlanner} from './recall-planner.js';
 import {createPrivatePlanner} from './private-planner.js';
 
 /** Explicit no-send composition. Providers/readers are native dependencies, never model-supplied. */
-export function createRehearsal({readers,records,provider,selectContext=()=>[],onContextError=()=>{},rules=[],knowledge:knowledgeConfig=null,recall:recallConfig=null,planning=null,proseReview=null,actionAuthority=null}){
+export function createRehearsal({readers,records,provider,selectContext=()=>[],onContextError=()=>{},rules=[],knowledge:knowledgeConfig=null,recall:recallConfig=null,planning=null,proseReview=null,actionAuthority=null,adjudicateIntent=null}){
   if(typeof selectContext!=='function'||typeof onContextError!=='function')throw new TypeError('Native context selector required');
   const authority=createSourceAuthority(readers),journal=createMemoryJournal();
   const context=createContextAuthority({sourceAuthority:authority,records:records??knowledgeConfig?.store,readActor:readers.readActor});
@@ -41,7 +43,7 @@ export function createRehearsal({readers,records,provider,selectContext=()=>[],o
     for(const receipt of receipts)rememberReceipt(source,receipt);
     return packet;
   }
-  const nativeActions=actionAuthority?{...(typeof actionAuthority.context==='function'?{context:source=>actionAuthority.context(source)}:{}),...(typeof actionAuthority.targets==='function'?{targets:scopedTargets}:{}),supports:kind=>actionAuthority.supports(kind),describe:()=>actionAuthority.describe(),propose:(source,input)=>rememberReceipt(source,actionAuthority.propose(source,input)),inspect:(source,ref)=>rememberReceipt(source,actionAuthority.inspect(source,ref))}:null;
+  const nativeActions=actionAuthority?{...(typeof actionAuthority.context==='function'?{context:source=>actionAuthority.context(source)}:{}),...(typeof actionAuthority.targets==='function'?{targets:scopedTargets}:{}),supports:kind=>actionAuthority.supports(kind),describe:()=>actionAuthority.describe(),propose:(source,input)=>{if(adjudicateIntent&&noRollKind(input.action?.kind))throw Error("No-roll decisions belong to native intent adjudication");return rememberReceipt(source,actionAuthority.propose(source,input));},inspect:(source,ref)=>rememberReceipt(source,actionAuthority.inspect(source,ref))}:null;
   function receiptDependencies(source){
     const result=[];
     for(const [receiptRef,receiptHash] of receiptReads.get(JSON.stringify([source.id,source.revision]))??[]){if(actionAuthority.inspect(source,receiptRef).receipt_hash!==receiptHash)throw new Error('Native receipt dependency changed');result.push({receiptRef,receiptHash});}
@@ -72,10 +74,20 @@ export function createRehearsal({readers,records,provider,selectContext=()=>[],o
     const capabilities=kernel.bind(handle,{contextReader:{read(nativeSource,ref){
       const extra=context.issue(nativeSource,[ref]);extraGrants.push(extra);return context.inspect(extra);
     }}});
-    const draft=await gateway.generate(grant,{signal,capabilities,validateContext:()=>{for(const extra of extraGrants)context.inspect(extra);receiptDependencies(source);}});
+    const validateContext=()=>{for(const extra of extraGrants)context.inspect(extra);receiptDependencies(source);};
+    const intentStart=performance.now();
+    const intent=adjudicateIntent?await adjudicateIntent({source,packet:context.inspect(grant),signal,validate:()=>{context.inspect(grant);validateContext();},commit:proposal=>{
+      if(!noRollKind(proposal.action?.kind))throw Error('Native intent operation required');
+      // The code-owned dispatcher checks the exact source and actor binding;
+      // the existing operation revalidates authority and commits atomically.
+      let result;try{result=actionAuthority.propose(source,proposal);}catch(error){if(actionAuthority.readNoRollReceipt?.(source))throw error;return {status:'blocked'};}
+      return rememberReceipt(source,result);
+    }}):null;
+    const intentElapsed=performance.now()-intentStart;
+    const draft=await gateway.generate(grant,{signal,capabilities,validateContext,intent});
     const publication=publications.queue(draft,{additionalGrants:extraGrants,receiptDependencies:receiptDependencies(source)});
     const {traceId,modelCalls,toolCalls,elapsedMs,usage}=gateway.inspect(draft);
-    return Object.freeze({publication,sourceHandle:handle,metrics:Object.freeze({traceId,modelCalls,toolCalls,elapsedMs,usage})});
+    return Object.freeze({publication,sourceHandle:handle,metrics:Object.freeze({traceId,modelCalls:modelCalls+(intent?1:0),toolCalls,elapsedMs:elapsedMs+(intent?intentElapsed:0),usage})});
   }
   return Object.freeze({respond,plan,contextReferences:()=>[...new Set(contextGrants().flatMap(grant=>context.dependencyManifest(grant).records.map(r=>r.ref)))],inspectPlan:handle=>{if(!planner)throw new Error('Private planner not installed');return planner.inspect(handle);},
     inspectPublication:publications.inspect,reviewPublication:publications.review,repairPublication:publications.repair,proposeRepairPublication:publications.proposeRepair,capabilities:kernel.bind,describe:kernel.describe});

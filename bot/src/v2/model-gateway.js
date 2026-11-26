@@ -51,13 +51,13 @@ export async function runModelConversation({provider,instructions,packet,capabil
 export function createModelGateway({contextAuthority,provider,clock=()=>performance.now()}){
   if(typeof contextAuthority?.inspect!=='function'||typeof provider?.generate!=='function')throw new TypeError('Scoped context authority and model provider required');
   const drafts=new WeakMap();
-  async function generate(grant,{signal,capabilities=null,validateContext=()=>{}}={}){
+  async function generate(grant,{signal,capabilities=null,validateContext=()=>{},intent=null}={}){
     signal?.throwIfAborted();
     if(typeof validateContext!=='function'||capabilities!==null&&(Object.keys(capabilities).sort().join(',')!==GENERIC_TOOL_CONTRACTS.map(t=>t.name).sort().join(',')||Object.values(capabilities).some(f=>typeof f!=='function')))throw new TypeError('Exactly four native capabilities required');
-    const packet=contextAuthority.inspect(grant),started=clock();
+    const base=contextAuthority.inspect(grant),packet=intent?{...base,native_intent_resolution:intent}:base,started=clock();
     if(packet.visibility==='npc_private'||packet.visibility==='gm_private')throw fail('private_context_is_not_audience_context');
     const validate=()=>{signal?.throwIfAborted();contextAuthority.inspect(grant);validateContext();};
-    const {text,materialClaims,modelCalls,toolCalls,usage}=await runModelConversation({provider,instructions:gmConversationInstructions(packet)+"\n"+MATERIAL_INSTRUCTIONS,packet,capabilities,validate,signal,materialProtocol:true});
+    const {text,materialClaims,modelCalls,toolCalls,usage}=await runModelConversation({provider,instructions:gmConversationInstructions(packet)+(intent?"\nThe native_intent_resolution is the GM adjudication of the current message. not_applicable means do not resolve movement or condition recovery; answer a question or portray ordinary fiction without inventing a move. unresolved means no supported completion: leave the attempt open. committed means describe only the declared action and exact native receipt. Use its ref and effects for mechanical material claims. Do not call another no-roll action or contradict the decision.":"")+"\n"+MATERIAL_INSTRUCTIONS,packet,capabilities,validate,signal,materialProtocol:true});
     const draft=Object.freeze(Object.create(null));
     drafts.set(draft,Object.freeze({grant,text,materialClaims:structuredClone(materialClaims),traceId:packet.trace_id,modelCalls,toolCalls,validateContext,elapsedMs:Math.max(0,clock()-started),usage:Object.freeze(usage)}));
     return draft;

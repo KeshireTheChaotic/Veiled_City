@@ -104,5 +104,5 @@ export function createNativeNoRollAuthority({actionStore,authorities:o}){
    return source.campaign===audience.campaign&&source.scene===audience.scene&&hash(source.recipients)===hash(audience.recipients)&&receiptDependencies.filter(d=>d.receiptRef===claim.ref&&d.receiptHash===value.receipt_hash).length===1&&value.effects.some(e=>e.kind===claim.effect&&e.resource===claim.resource&&e.amount===claim.amount);
   }catch{return false;}
  }
- return Object.freeze({supports:k=>k===move||k===clear,describe:()=>[move,clear].map(kind=>({kind,version:'1'})),context,propose,inspect,authorizeMaterial});
+ return Object.freeze({supports:k=>k===move||k===clear,describe:()=>[move,clear].map(kind=>({kind,version:'1'})),context,propose,inspect,authorizeMaterial,readNoRollReceipt:s=>owner(s)?actionStore.readNativePcNoRoll(s.campaign,s.id):null});
 }

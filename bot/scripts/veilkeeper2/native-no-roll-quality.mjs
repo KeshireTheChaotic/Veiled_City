@@ -11,15 +11,15 @@ const root=fileURLToPath(new URL('../../../',import.meta.url)),label=process.arg
 if(!/^[a-z0-9-]{1,64}$/.test(label??''))throw Error('Unique evaluation label required');
 const dir=join(root,'.reports','native-no-roll-'+label);mkdirSync(dir);
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex'),sha=v=>createHash('sha256').update(v).digest('hex');
-const model='qwen3.5:9b',settings={thinking:true,maxOutputTokens:4096,timeoutMs:90000},config=JSON.parse(readFileSync(join(root,'bot/src/v2/model-config.json'),'utf8'));
+const model=process.argv[3]??'qwen3.5:9b';if(!['qwen3.5:9b','qwen3.5:27b'].includes(model))throw Error('Owner-authorized local model required');const settings={thinking:true,maxOutputTokens:4096,timeoutMs:90000},config=JSON.parse(readFileSync(join(root,'bot/src/v2/model-config.json'),'utf8'));
 const read=async(path,options)=>{const r=await fetch(new URL(path,config.baseUrl),{...options,signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('Local model metadata unavailable');return r.json();};
-const paths=['bot/scripts/veilkeeper2/native-no-roll-quality.mjs','bot/src/v2/native-no-roll-authority.js','bot/src/v2/rules/encounter-state.js','bot/src/v2/rules/action-store.js','bot/src/v2/conversation-instructions.js','bot/src/v2/native-action-dispatcher.js','bot/src/v2/native-root.js','bot/src/v2/discord-turn-runner.js','bot/src/v2/model-gateway.js','bot/src/v2/ollama-provider.js','bot/tests/veilkeeper2/helpers/native-feature-use-fixture.mjs'];
+const paths=['bot/scripts/veilkeeper2/native-no-roll-quality.mjs','bot/src/v2/native-no-roll-authority.js','bot/src/v2/native-intent-adjudication.js','bot/src/v2/rehearsal.js','bot/src/v2/rules/encounter-state.js','bot/src/v2/rules/action-store.js','bot/src/v2/conversation-instructions.js','bot/src/v2/native-action-dispatcher.js','bot/src/v2/native-root.js','bot/src/v2/discord-turn-runner.js','bot/src/v2/model-gateway.js','bot/src/v2/ollama-provider.js','bot/tests/veilkeeper2/helpers/native-feature-use-fixture.mjs'];
 const artifact={model,settings,cloudFallback:false,scope:'Actual local GM interpretation/tool selection and narrative after deterministic synthetic setup; synthetic Discord transport and native SQLite. No live campaigns.',startedAt:new Date().toISOString(),hashes:paths.map(file=>({file,sha256:sha(readFileSync(join(root,file)))})),calls:[],results:[]};
 const save=()=>writeFileSync(join(dir,'result.json'),JSON.stringify(artifact,null,2)+'\n');save();
 const cleanup=[],t={after(fn){cleanup.push(fn);}},provider=createCallBudget(createOllamaProvider({model,baseUrl:config.baseUrl,...settings}),{maxCalls:16});
 try{
  const [version,tags,show]=await Promise.all([read('/api/version'),read('/api/tags'),read('/api/show',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model})})]);
- const digest=tags.models?.find(m=>m.name===model)?.digest;if(!digest)throw Error('Local 9B model not installed');
+ const digest=tags.models?.find(m=>m.name===model)?.digest;if(!digest)throw Error('Selected local model not installed');
  artifact.backend={version:version.version,modelDigest:digest,details:show.details,templateHash:sha(show.template??'')};
  const f=await nativeFeatureUseFixture(t),r=f.f;
  for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(r.repository,k)&&k!=='close')r.repository[k]=v;

@@ -147,7 +147,7 @@ export function createNativeRoot({client,directory,characterRepository,campaignR
     // Entitlement includes complete ancestry before any selected body reaches inference.
     // Model knowledge proposals are retained privately; native establishment has no evidence adapter yet.
     const npcPortrayal=provider&&directorEnabled?createNpcPortrayalContext({sceneStore,sourceRegistry:registry,sourceAuthority:conversationAuthority,store:knowledgeStore,records:knowledgeRecords,npcSpeech,turnStore}):null;
-    const turns=provider?createDiscordTurnRunner({intake,provider,turnStore,npcPortrayal,readSpotlight:createSceneSpotlightContext({sourceAuthority:conversationAuthority,sceneStore,actionStore,turnStore,sourceRegistry:registry}).read,operationalNotices:true,inferenceDeadlineMs,readGmRoleId:c=>readPolicy(c).gmRoleId,onSource:source=>{
+    const turns=provider?createDiscordTurnRunner({intake,provider,turnStore,npcPortrayal,noRollAuthority:featureRolls&&!Object.hasOwn(r3FamilyFactories,"movement_access")?featureRolls.noRollRegistration.authority:null,readSpotlight:createSceneSpotlightContext({sourceAuthority:conversationAuthority,sceneStore,actionStore,turnStore,sourceRegistry:registry}).read,operationalNotices:true,inferenceDeadlineMs,readGmRoleId:c=>readPolicy(c).gmRoleId,onSource:source=>{
       // A cold restart may leave accepted identities without actor heads.
       // This deterministic recovery does not start a world generation call.
       if(directorEnabled&&world)try{world.recoverScene(source.campaign,source.scene);}catch(error){try{onError?.(error,{stage:'native_world_registration'});}catch{}}

@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {adjudicateNativeIntent} from '../../src/v2/native-intent-adjudication.js';
+const source={id:'source',revision:'r',text:'I take two steps back.'},packet={visibility:'recipients',records:[]};
+const option={source_ref:'source',actor_ref:'pc',expected_revision:'r',reason:'Qualified movement',action:{kind:'movement.resolve_no_roll',parameters:{distance:null,updates:[{target_ref:'target:one',band:'Close'}]}}};
+const none={decision:'none',option:null,declaration:null,distance:null,bands:[]};
+const move={decision:'resolve',option:0,declaration:source.text,distance:'Very Close',bands:['Close']};
+function fixture(decision,initial=[option]){
+ let options=initial,commits=[],calls=0,refreshes=0;
+ const args={source,packet,authority:{context:()=>({operations:structuredClone(options)})},generate:async p=>{calls++;assert.equal(p.context.purpose,'native_intent_adjudication');assert.ok(!p.tools);return {text:JSON.stringify(decision)};},refresh:async()=>{refreshes++;},validate(){},commit(p){commits.push(p);return {effects_committed:true,receipt_ref:'receipt'};}};
+ return {args,commits,get calls(){return calls;},get refreshes(){return refreshes;},change(v){options=v;}};
+}
+test('no candidate incurs no inference; non-action and uncertain intent never commit',async()=>{
+ let f=fixture(none,[]);assert.equal(await adjudicateNativeIntent(f.args),null);assert.equal(f.calls,0);
+ f=fixture(none);assert.deepEqual(await adjudicateNativeIntent(f.args),{status:'not_applicable'});assert.equal(f.calls,1);assert.equal(f.commits.length,0);
+ f=fixture({...none,decision:'unresolved',declaration:source.text});assert.equal((await adjudicateNativeIntent(f.args)).status,'unresolved');assert.equal(f.commits.length,0);
+});
+test('exact current source and complete range terms compile the original option, not model-supplied references',async()=>{
+ const f=fixture(move),result=await adjudicateNativeIntent(f.args);assert.equal(result.status,'committed');assert.equal(f.refreshes,2);assert.deepEqual(f.commits,[{...option,action:{...option.action,parameters:{distance:'Very Close',updates:[{target_ref:'target:one',band:'Close'}]}}}]);
+ for(const decision of [{...move,declaration:'I already succeeded.'},{...move,option:9},{...move,bands:[]},{...move,extra:true},{...move,distance:'10 feet'}]){
+  const g=fixture(decision);assert.equal((await adjudicateNativeIntent(g.args)).status,'unresolved');assert.equal(g.commits.length,0);
+ }
+});
+test('changed options after inference revoke the action, and blocked native effects remain unresolved',async()=>{
+ const f=fixture(move);f.args.refresh=async()=>{if(f.calls)f.change([{...option,reason:'Changed'}]);};
+ await assert.rejects(adjudicateNativeIntent(f.args),/options changed/);assert.equal(f.commits.length,0);
+ const g=fixture(move);g.args.commit=()=>({status:'blocked'});assert.equal((await adjudicateNativeIntent(g.args)).status,'unresolved');
+});
