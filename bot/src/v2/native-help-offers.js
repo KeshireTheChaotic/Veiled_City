@@ -7,7 +7,8 @@ import {readDeliveredNarrative} from './publication-memory.js';
 import {ownerRollNoticeContent} from './discord-roll-notices.js';
 import {hasOwnerRollControl} from './discord-roll-control.js';
 import {ordinaryPcLifeReady} from './rules/pc-resources.js';
-import {helperDiceFromTerms} from './rules/owner-help-terms.js';
+import {createProvisionalRulings} from './provisional-rulings.js';
+import {helpDisadvantageCall,helpDisadvantageNotice} from './rules/help-disadvantage-policy.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 const same=(a,b)=>hash(a)===hash(b);
@@ -74,7 +75,7 @@ export function createNativeHelpOffers({client,sceneStore,actionStore,sourceAuth
   if(!inv||role==='r'&&!same(hash(inv),row.invitationHash))fail('Exact helper sharing permission required');
   const content=role==='h'?'Offer Help to '+safeText(inv.targetLabel)+'? This authorizes sharing your character name and the following offer with that player: “'+safeText(inv.declaration)+'”. If the GM finds it applicable and the other owner accepts, you spend 1 Hope and roll a d6 for Help. Nothing has been spent or rolled.':' '+safeText(inv.helperLabel)+' offers Help: “'+safeText(inv.declaration)+'”. Accept to apply their authorized 1 Hope and helper d6 to your existing attempt and notify them of their own cost and die; then choose whether to roll under the revised terms. Or use your original Roll control without Help.';
   const custom_id=helpControlPrefix+role+':'+row.id;if(custom_id.length>100)fail('Bounded Help control required');
-  return {content:content.trim(),components:[{type:ComponentType.ActionRow,components:[{type:ComponentType.Button,style:ButtonStyle.Secondary,custom_id,label:role==='h'?'Offer Help (1 Hope if accepted)':'Accept Help',disabled:false}]}]};
+  return {content:content.trim()+(role==='r'&&row.oddsRuling?' '+helpDisadvantageNotice:''),components:[{type:ComponentType.ActionRow,components:[{type:ComponentType.Button,style:ButtonStyle.Secondary,custom_id,label:role==='h'?'Offer Help (1 Hope if accepted)':'Accept Help',disabled:false}]}]};
  }
  async function channel(row,role){const g=await client.guilds.fetch({guild:row.campaignId,force:true}),ch=await g.channels.fetch(roleChannel(row,role),{force:true});if(g.id!==row.campaignId||ch?.guildId!==row.campaignId||ch.id!==roleChannel(row,role)||typeof ch.send!=='function'||typeof ch.messages?.fetch!=='function')fail('Exact Help delivery channel required');return ch;}
  function verifyMessage(row,role,m,messageId){
@@ -140,7 +141,7 @@ export function createNativeHelpOffers({client,sceneStore,actionStore,sourceAuth
   const pending=actionStore.pendingRollMetadata(c,t.recipientOwnerUserId,inv.sceneId,t.recipientActorId);
   if(pending.length!==1||pending[0].status!=='awaiting_player_roll'||pending[0].holdStatus||pending[0].entropyStatus!=='not_claimed')return null;
   const q=pending[0].id,r=rolls.readRequest(c,q),p=actionStore.readNativeOwnerActionPlanForRequest(c,q);
-  if(!r||!p||r.disadvantage>r.advantage||actionStore.fear.read(c,q)||actionStore.readNativeOwnerHelpDraw(c,q))return null;
+  if(!r||!p||actionStore.fear.read(c,q)||actionStore.readNativeOwnerHelpDraw(c,q))return null;
   if(actionStore.readNativeOwnerActionHelps(c,q).some(v=>v.authorization.approval.helperActorId===inv.helperActorId||v.authorization.approval.helperOwnerUserId===inv.helperOwnerUserId))return null;
   const {b}=actionStore.inspectNativeOwnerActionRollBinding(c,q,o);actionStore.inspectGmRollPass(c,q,o);
   const notice=rolls.readDelivery(c,r.noticeRef),publication=rolls.readNoticePublication(c,q),s=sa.inspectReference(r.sourceRef,r.sourceRevision),prior=readDeliveredNarrative(turnStore,c,s.id);
@@ -186,8 +187,12 @@ export function createNativeHelpOffers({client,sceneStore,actionStore,sourceAuth
   }
   const current=()=>{signal?.throwIfAborted();if(!same(read(c,inv.id),inv)||!same(acceptedHelper(inv,interactionReceipts),choice)||!same(target(inv,t),terms))fail('Help offer or pending target changed');invitationProof(inv);};
   await confirmTarget(inv,t,terms,signal);current();
-  const row={...inv,id:approvalRef(inv.id),kind:'native_owner_help_approval',status:'approved',...t,...terms,invitationRef:inv.id,invitationHash:hash(inv),helperChoiceRef:choice.interactionId};
-  if(approved){if(!same(approved,row))fail('Saved Help approval changed');}
+  function buildRow(){const r=rolls.readRequest(c,terms.requestRef);
+  let oddsRuling=approved?.oddsRuling;
+  if(r.disadvantage>r.advantage){const s=sa.inspectReference(r.sourceRef,r.sourceRevision),journal=createProvisionalRulings({store,sourceAuthority:sa,readScene:o.readScene,readSession:sceneStore.readers.readSession});current();const receipt=journal.record(s,{source_ref:s.id,actor_ref:r.actorId,action:{parameters:helpDisadvantageCall}});const saved=read(c,receipt.receipt_ref);if(oddsRuling&&!same(oddsRuling,saved))fail('Saved Help odds ruling changed');oddsRuling=saved;}
+  return {...inv,id:approvalRef(inv.id),kind:'native_owner_help_approval',status:'approved',...t,...terms,invitationRef:inv.id,invitationHash:hash(inv),helperChoiceRef:choice.interactionId,...(oddsRuling?{oddsRuling}:{})};}
+  let row;
+  if(approved){row=buildRow();if(!same(approved,row))fail('Saved Help approval changed');}
   else{
    const claim={id:inv.id+':review',campaignId:c,kind:'native_help_review_claim',offerHash:hash(inv),termsHash:hash(terms),choiceHash:hash(choice)};
    if(!store.propose(claim,{check:current,claim:true}).created)return;
@@ -197,7 +202,7 @@ export function createNativeHelpOffers({client,sceneStore,actionStore,sourceAuth
    combined.throwIfAborted();current();const decision=JSON.parse(result.text);
    if(result.toolCalls?.length||!decision||Object.keys(decision).join(',')!=='decision'||!['approve','reject'].includes(decision.decision))fail('Closed Help relevance decision required');
    if(decision.decision==='reject'){save({id:inv.id+':rejected',campaignId:c,kind:'native_help_rejected',claimHash:hash(claim)},current);return;}
-   await refreshSource(inv,'h',proof.s,signal);await confirmControl(inv,'h',{signal});await confirmTarget(inv,t,terms,signal);current();save(row,current);
+   await refreshSource(inv,'h',proof.s,signal);await confirmControl(inv,'h',{signal});await confirmTarget(inv,t,terms,signal);current();row=buildRow();save(row,current);
   }
   await publishControl(row,'r',current,{signal,refresh:async()=>{await refreshSource(inv,'h',proof.s,signal);await confirmControl(inv,'h',{signal});await confirmTarget(inv,t,terms,signal);}});
  }

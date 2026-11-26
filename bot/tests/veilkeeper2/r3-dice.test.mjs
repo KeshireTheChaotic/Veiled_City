@@ -29,3 +29,11 @@ test('GM advantage/disadvantage selection and dice bounds reject fabricated face
   assert.throws(()=>dualityRoll({},()=>13),/out of range/);assert.throws(()=>gmD20Roll({difficulty:1},()=>21),/out of range/);
   assert.throws(()=>gmD20Roll({difficulty:1,advantage:true,disadvantage:true}));
 });
+
+test('qualified provisional external Help uses highest die minus the residual Disadvantage, never a summed bonus',()=>{
+ const policy='external-help-minus-disadvantage-v1';
+ for(let d=1;d<=6;d++)for(let h1=1;h1<=6;h1++)for(let h2=1;h2<=6;h2++){
+  const s=stream([6,6,d],[12,12,6]),r=dualityRoll({disadvantage:3,advantage:1,helperDice:[h1,h2],helpDisadvantagePolicy:policy},s.rng);assert.equal(r.total,12+Math.max(h1,h2)-d);assert.equal(r.adv_net,Math.max(h1,h2)-d);assert.equal(r.duality,'Critical');assert.deepEqual(r.helper_dice,[h1,h2]);assert.equal(s.used(),3);
+ }
+ for(const args of [{disadvantage:1,helperDice:[4],helpDisadvantagePolicy:'forged'},{disadvantage:1,helperDice:[],helpDisadvantagePolicy:policy},{advantage:1,helperDice:[4],helpDisadvantagePolicy:policy}])assert.throws(()=>dualityRoll(args,()=>{throw Error('unexpected entropy');}),/saved GM ruling/);
+});

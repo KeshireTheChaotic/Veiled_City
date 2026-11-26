@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
-import {helperDiceFromTerms} from './owner-help-terms.js';
+import {helperDiceFromTerms,helperRollOptions} from './owner-help-terms.js';
 import {dualityRoll,d} from './dice.js';
 const decode=r=>r?JSON.parse(r.data):null;
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -117,7 +117,7 @@ export function createRollStore({db,transact,checkNativeFeature=()=>{},beforeNat
     const stable=()=>{current();if(hash(request(c,q))!==hash(plan.r)||hash(event(c,q,'notice'))!==hash(plan.notice)||hash(publication(c,q))!==hash(plan.publication)||hash(fearHold(c,q))!==hash(plan.hold)||hash(diceAttempt(c,q))!==hash(applied?.attempt??plan.attempt)||hash(event(c,q,'roll'))!==hash(applied?.result??null))throw new Error('Native dice claim or roll evidence changed');};
     function saveAttempt(status){const {sequence,...row}=plan.attempt;db.prepare("UPDATE vk3_roll_events SET data=? WHERE campaign=? AND request=? AND kind='native_draw'").run(JSON.stringify({...row,status,faces:[...faces]}),c,q);}
     try{return transact(stable,()=>{
-      const r=plan.r,notice=plan.notice,result=dualityRoll({modifier:r.modifier,experience:r.experience,advantage:r.advantage,disadvantage:r.disadvantage,helperDice:helperDiceFromTerms(r)},sides=>{
+      const r=plan.r,notice=plan.notice,result=dualityRoll({modifier:r.modifier,experience:r.experience,advantage:r.advantage,disadvantage:r.disadvantage,...helperRollOptions(r)},sides=>{
         // Failed RNG calls are retained; arbitrary returned objects/errors are
         // never serialized into this native-only audit.
         checkNativeFeature(c,q);

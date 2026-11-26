@@ -1,19 +1,20 @@
 /** Cryptographically backed dice and Duality-roll helpers. */
 import { randomInt, randomUUID } from "node:crypto";
+import {helpDisadvantagePolicy as qualifiedHelpPolicy} from './help-disadvantage-policy.js';
 
 export function d(sides){ return randomInt(1,sides+1); }
 
-export function dualityRoll({modifier=0,experience=0,advantage=0,disadvantage=0,helperDice=[]}={},rng=d) {
+export function dualityRoll({modifier=0,experience=0,advantage=0,disadvantage=0,helperDice=[],helpDisadvantagePolicy=null}={},rng=d) {
   if(![modifier,experience,advantage,disadvantage].every(Number.isSafeInteger)||advantage<0||disadvantage<0
     ||!Array.isArray(helperDice)||helperDice.some(value=>!Number.isSafeInteger(value)||value<1||value>6))
     throw new Error("Verified integer modifiers, nonnegative source counts and actual helper d6 results required.");
-  if(helperDice.length&&disadvantage>advantage) throw new Error("Help with net disadvantage requires a saved GM ruling; no automatic arithmetic.");
+  if(helperDice.length&&disadvantage>advantage?helpDisadvantagePolicy!==qualifiedHelpPolicy:helpDisadvantagePolicy!==null) throw new Error("Help with net disadvantage requires a saved GM ruling; no automatic arithmetic.");
   const roll=sides=>{const value=rng(sides);if(!Number.isInteger(value)||value<1||value>sides) throw new Error("Native die out of range.");return value;};
   const hope=roll(12), fear=roll(12);
   const advDice=advantage===disadvantage?[]:[roll(6)];
   const advNet = advantage>disadvantage ? Math.max(...advDice,0)
     : disadvantage>advantage ? -Math.max(...advDice,0) : 0;
-  const applied=helperDice.length?Math.max(advNet,...helperDice):advNet;
+  const applied=helperDice.length?(advNet<0?advNet+Math.max(...helperDice):Math.max(advNet,...helperDice)):advNet;
   const total=hope+fear+modifier+experience+applied;
   if(!Number.isSafeInteger(total))throw new Error('Native Duality total exceeds safe integer arithmetic.');
   let duality="Hope";

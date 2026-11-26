@@ -1,4 +1,5 @@
 import {verifyPaidHelp,helperDiceFromTerms} from './owner-help-terms.js';
+import {helpRulingStackKey} from './help-disadvantage-policy.js';
 import {createHash} from 'node:crypto';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 export const paidOwnerModifierRefs=(r,kind)=>r.termProof.modifiers.filter(m=>m.kind===kind&&m.id.startsWith(kind==='experience'?'owner-action-experience:':'owner-action-help:')).map(m=>({id:m.id,hash:m.evidenceHash}));
@@ -11,7 +12,7 @@ export function verifyPaidModifierTransition(read,c,before,after,v,planRef){
  if(v.helpRef){const cost=read(c,v.helpRef);if(!verifyPaidHelp(read,c,planRef,cost)||hash(cost)!==v.helpHash||hash(inheritedHelpRefs(cost))!==hash(priorHelp)||cost.face!==helperDiceFromTerms(after).at(-1)||cost.authorization.approval.requestRef!==v.oldRequestRef||cost.authorization.choices[1].choice.interactionId!==v.interactionId||hash(cost.inherited??[])!==hash(earlier))return false;}
  if(hash(current)!==hash([...earlier,...(v.experienceRef?[{id:v.experienceRef,hash:v.experienceHash}]:[])])||hash(currentHelp)!==hash([...priorHelp,...(v.helpRef?[{id:v.helpRef,hash:v.helpHash}]:[])])||[...current,...currentHelp].some(m=>hash(read(c,m.id))!==m.hash))return false;
  const faces=helperDiceFromTerms(after);if(currentHelp.length!==faces.length)return false;
- const helpers=new Set(),owners=new Set();for(let i=0;i<currentHelp.length;i++){const cost=read(c,currentHelp[i].id);if(!cost||!verifyPaidHelp(read,c,cost.planRef,cost)||cost.face!==faces[i])return false;const a=cost.authorization.approval;if(helpers.has(a.helperActorId)||owners.has(a.helperOwnerUserId))return false;helpers.add(a.helperActorId);owners.add(a.helperOwnerUserId);}
+ const helpers=new Set(),owners=new Set();for(let i=0;i<currentHelp.length;i++){const cost=read(c,currentHelp[i].id);if(!cost||!verifyPaidHelp(read,c,cost.planRef,cost)||cost.face!==faces[i])return false;const a=cost.authorization.approval,term=after.termProof.modifiers.find(m=>m.id===cost.id);if(term?.stackKey!==helpRulingStackKey(cost.planRef,a.oddsRuling)||!!a.oddsRuling!==(after.disadvantage>after.advantage)||helpers.has(a.helperActorId)||owners.has(a.helperOwnerUserId))return false;helpers.add(a.helperActorId);owners.add(a.helperOwnerUserId);}
  return true;
 }
 /** Historical native effect proof. Called inside the same rules transaction

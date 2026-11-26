@@ -1,4 +1,4 @@
-import {helperDiceFromTerms} from './owner-help-terms.js';
+import {helperRollOptions} from './owner-help-terms.js';
 import {dualityRoll} from './dice.js';
 /** Native read-only validation for ordinary, unmodified owner Duality rolls.
  * Requests/results are loaded by reference. No model-provided faces, RNG or
@@ -29,7 +29,7 @@ export function createOwnerRollEvidence({sourceAuthority,readRequest,readRoll,re
       if(JSON.stringify(values.termProof)!==JSON.stringify(request.termProof)||['modifier','experience','advantage','disadvantage'].some(k=>values[k]!==request[k])||roll.termHash!==request.termProof.hash||delivery.termHash!==request.termProof.hash||JSON.stringify(delivery.odds)!==JSON.stringify({modifier:request.modifier,experience:request.experience,advantage:request.advantage,disadvantage:request.disadvantage}))throw new Error('Native roll terms changed');
     }
     if(!Array.isArray(roll.advDice??[])||(roll.advDice??[]).length!==(request.advantage===request.disadvantage?0:1))throw new Error('Exact native contextual dice required');
-    const faces=[roll.hope,roll.fear,...(roll.advDice??[])];let index=0;const result=dualityRoll({...values,helperDice:helperDiceFromTerms(request)},()=>faces[index++]);
+    const faces=[roll.hope,roll.fear,...(roll.advDice??[])];let index=0;const result=dualityRoll({...values,...helperRollOptions(request)},()=>faces[index++]);
     if(!sourceAuthority.revalidate(source))throw new Error('Roll source changed');
     if(JSON.stringify([readRequest(source.campaign,requestRef),readRoll(source.campaign,rollRef),readActor(source.campaign,request.actorId),readDelivery(source.campaign,request.noticeRef)])!==evidence)throw new Error('Native roll evidence changed');
     if(request.termProof&&JSON.stringify(termReader.inspect(source,readAdjudication(source.campaign,request.adjudicationRef)))!==JSON.stringify(values))throw new Error('Native roll term evidence changed');

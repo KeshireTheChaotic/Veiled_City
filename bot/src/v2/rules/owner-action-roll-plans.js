@@ -1,4 +1,5 @@
 import {helpCostKey,helpDrawKey,helperDiceFromTerms,captureHelpAuthorization,verifyPaidHelp} from './owner-help-terms.js';
+import {helpRulingStackKey} from './help-disadvantage-policy.js';
 import {pcEffectResource} from './pc-resources.js';
 import {ownerContextualTermReader} from './owner-contextual-odds.js';
 import {verifyOwnerRolledEffect,verifyPaidModifierTransition,inheritedHelpRefs,paidOwnerModifierRefs as paidRefs} from './owner-rolled-effect.js';
@@ -35,7 +36,7 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
   if(new Set(helps.map(v=>v.authorization.approval.helperActorId)).size!==helps.length||new Set(helps.map(v=>v.authorization.approval.helperOwnerUserId)).size!==helps.length)throw Error('One paid Help per independent helper required');
   const inspectHelp=(help,s,a,actor)=>{
    if(!verifyPaidHelp(read,c,help.planRef,help)||help===directHelp&&help.planRef!==ref||help.authorization.approval.recipientActorId!==actor.actorId||help.authorization.approval.recipientOwnerUserId!==s.principal||help.sourceRef!==s.id||help.sourceRevision!==s.revision||help.controlRevision!==actor.controlRevision)throw Error('Exact paid native Help evidence required');
-   return {id:help.id,revision:hash(help),stackKey:'owner-help:'+help.planRef,kind:'helper',amount:help.face,evidenceHash:hash(help)};
+   return {id:help.id,revision:hash(help),stackKey:helpRulingStackKey(help.planRef,help.authorization.approval.oddsRuling),kind:'helper',amount:help.face,evidenceHash:hash(help)};
   };
   const inspect=(row,s,a,actor)=>{
    const exp=sheetExperience(actor,row.experience.name),before=row.beforeHope,after=row.afterHope;
@@ -185,7 +186,7 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
   const drawRef=helpDrawKey(q);
   function capture(){
    const {a}=currentBinding(c,q,o),notice=rollStore.readDelivery(c,r.noticeRef),pub=rollStore.readNoticePublication(c,q);
-   if(a.status!=='awaiting_player_roll'||a.effectsCommitted!==false||r.status!=='awaiting_player_roll'||notice?.status!=='delivered'||pub?.status!=='delivered'||notice.termHash!==r.termProof.hash||pub.response?.messageId!==notice.messageId||hash(notice.recipientIds)!==hash([b.ownerUserId])||rollStore.readDiceAttempt(c,q)||rollStore.readResultForRequest(c,q)||rollStore.readFearHold(c,q)||r.disadvantage>r.advantage)throw Error('One eligible uninterrupted Help target required');
+   if(a.status!=='awaiting_player_roll'||a.effectsCommitted!==false||r.status!=='awaiting_player_roll'||notice?.status!=='delivered'||pub?.status!=='delivered'||notice.termHash!==r.termProof.hash||pub.response?.messageId!==notice.messageId||hash(notice.recipientIds)!==hash([b.ownerUserId])||rollStore.readDiceAttempt(c,q)||rollStore.readResultForRequest(c,q)||rollStore.readFearHold(c,q))throw Error('One eligible uninterrupted Help target required');
    inspectPass(c,q,o);
    const authorization=captureHelpAuthorization(c,r,b,owner,offerRef,o,readPcLife),priorHelps=readHelps(c,q);if(priorHelps.some(v=>v.authorization.approval.helperActorId===authorization.approval.helperActorId||v.authorization.approval.helperOwnerUserId===authorization.approval.helperOwnerUserId))throw Error('Distinct independent Help owner required');if(authorization.approval.noticeHash!==hash(notice)||authorization.approval.publicationHash!==hash(pub))throw Error('Exact delivered Help target evidence required');return authorization;
   }
