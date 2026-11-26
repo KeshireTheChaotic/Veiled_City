@@ -1,4 +1,4 @@
-param([switch]$Q8NativeThinking,[int]$WaitForPid=0)
+param([switch]$Q8NativeThinking,[int]$WaitForPid=0,[switch]$ContinuationRepairs)
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '../..')
 $report=Join-Path (Resolve-Path '../.reports').Path 'shortlist-nov26'
@@ -27,6 +27,28 @@ $job=Start-Job -ArgumentList $telemetry -ScriptBlock {
  }
 }
 try{
+ if($ContinuationRepairs){
+  $queue.status='shortlist_compatibility_repairs';SaveQueue
+  while($WaitForPid -gt 0 -and (Get-Process -Id $WaitForPid -ErrorAction SilentlyContinue)){
+   if((Get-Date) -gt $deadline){throw 'Previous benchmark wait deadline exceeded'}
+   Start-Sleep -Seconds 2
+  }
+  if(Get-CimInstance Win32_Process -Filter "Name='node.exe'"|Where-Object {$_.CommandLine -match 'veilkeeper2.*quality\.mjs|native-start\.js'}){throw 'Existing inference workload detected'}
+  ollama stop veilkeeper-qwen9:q6-native
+  foreach($spec in @(@{id='mistral24-iq4xs';profile='id9-continuation';model=($models|Where-Object id -eq 'mistral24-iq4xs').model},@{id='gemma26-iq3m';profile='native-thinking';model='veilkeeper-gemma26:iq3m-native'})){
+   if(Get-CimInstance Win32_Process -Filter "Name='node.exe'"|Where-Object {$_.CommandLine -match 'veilkeeper2.*quality\.mjs|native-start\.js'}){throw 'Existing inference workload detected'}
+   $repair=[ordered]@{id=($spec.id+'-'+$spec.profile);model=$spec.model;status='testing';startedAt=(Get-Date).ToUniversalTime().ToString('o');downloadsConcurrent=[bool](Get-Process -Id 19836 -ErrorAction SilentlyContinue)}
+   $queue.models+=,$repair;SaveQueue
+   if(!(Test-Path (Join-Path $report ($spec.id+'-'+$spec.profile+'-quality/result.json')))){
+    node scripts/veilkeeper2/shortlist-quality.mjs $spec.id $spec.profile
+    $repair.exitCode=$LASTEXITCODE
+    $repair.status=if($repair.exitCode -eq 0){'evaluation_complete'}else{'evaluation_error'}
+   }else{$repair.status='existing_artifact_not_repeated'}
+   $repair.finishedAt=(Get-Date).ToUniversalTime().ToString('o');SaveQueue
+   ollama stop $spec.model
+  }
+  $queue.status='running_priority_queue';SaveQueue
+ }
  if($Q8NativeThinking){
   $queue.status='qwen_native_repair';SaveQueue
   while($WaitForPid -gt 0 -and (Get-Process -Id $WaitForPid -ErrorAction SilentlyContinue)){

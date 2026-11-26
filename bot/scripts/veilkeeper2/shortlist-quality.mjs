@@ -17,8 +17,11 @@ const manifest=JSON.parse(readFileSync(join(reportDir,'manifest.json'),'utf8').r
 const entry=manifest.find(m=>m.id===id);
 if(!entry||!entry.model.startsWith('hf.co/')||entry.model.endsWith(':cloud'))throw Error('Explicit downloaded shortlist candidate required');
 const profile=process.argv[3]??'imported';
-if(profile!=='imported'&&(id!=='qwen9-q8'||!['native-plain','native-thinking','native-plain-compat'].includes(profile)))throw Error('Known explicit Q8 diagnostic profile required');
-const model=profile==='imported'?entry.model:'veilkeeper-qwen9:q8-native',baseUrl='http://127.0.0.1:11434',dir=join(reportDir,id+(profile==='imported'?'':'-'+profile)+'-quality');
+const nativeQwen=['qwen9-q8','qwen9-q6'].includes(id)&&['native-plain','native-thinking','native-plain-compat'].includes(profile);
+const nativeGemma=id==='gemma26-iq3m'&&['native-plain','native-thinking'].includes(profile);
+const mistralIdProbe=id==='mistral24-iq4xs'&&profile==='id9-continuation';
+if(profile!=='imported'&&!nativeQwen&&!nativeGemma&&!mistralIdProbe)throw Error('Known explicit diagnostic profile required');
+const model=nativeGemma?'veilkeeper-gemma26:iq3m-native':nativeQwen?(id==='qwen9-q6'?'veilkeeper-qwen9:q6-native':'veilkeeper-qwen9:q8-native'):entry.model,baseUrl='http://127.0.0.1:11434',dir=join(reportDir,id+(profile==='imported'?'':'-'+profile)+'-quality');
 mkdirSync(dir);
 const fixturePath='bot/tests/veilkeeper2/fixtures/conversation-holdout-cases.json',cases=JSON.parse(readFileSync(join(root,fixturePath),'utf8'));
 const files=[fixturePath,'bot/scripts/veilkeeper2/shortlist-quality.mjs','bot/src/v2/ollama-provider.js','bot/src/v2/native-intent-adjudication.js','bot/src/v2/native-response-schema.js','bot/src/v2/semantic-material.js','bot/src/v2/model-gateway.js','bot/src/v2/conversation-instructions.js','bot/src/v2/conversation-input.js','bot/src/v2/tool-contracts.js','bot/tests/veilkeeper2/helpers/conversation-fixture.mjs'];
@@ -33,11 +36,16 @@ const quant=show.details?.quantization_level;if(quant?.toUpperCase()!==entry.qua
 artifact.backend={version:version.version,digest:installed.digest,details:show.details,capabilities:show.capabilities,parameters:show.parameters,templateHash:sha(show.template??'')};
 artifact.settings.thinking=profile==='imported'?show.capabilities?.includes('thinking')===true:profile==='native-thinking';
 artifact.settings.combinedGrammarOmitted=profile==='native-plain-compat';
+artifact.settings.mistralIdNormalization=mistralIdProbe;
+if(nativeGemma&&(!show.capabilities?.includes('thinking')))throw Error('Gemma native thinking capability missing');
 save();
 const gib=n=>Math.round(n/1073741824*1000)/1000;
 function createTrackedProvider(row,maxCalls){
  const fetchImpl=async(url,opts)=>{
-  const body=JSON.parse(opts.body);body.options.seed=artifact.settings.seed; if(artifact.settings.combinedGrammarOmitted&&body.format&&body.tools?.length)delete body.format;
+  const body=JSON.parse(opts.body);body.options.seed=artifact.settings.seed;
+  // Diagnostic only: provider still validates original continuation identity and tool result ordering.
+  // Translate transport identifiers per request; fail closed on unmatched or ambiguous replies.
+  if(mistralIdProbe){let seq=0,pending=[];for(const msg of body.messages){if(msg.role==='assistant'&&msg.tool_calls?.length){if(pending.length)throw Error('Unmatched tool calls');pending=msg.tool_calls.map(c=>{const wireId=(++seq).toString(36).padStart(9,'0');c.id=wireId;return {id:wireId,name:c.function.name};});}else if(msg.role==='tool'){const expected=pending.shift();if(!expected||expected.name!==msg.tool_name)throw Error('Unmatched tool result');msg.tool_call_id=expected.id;}else if(pending.length)throw Error('Unmatched tool calls');}if(pending.length)throw Error('Unmatched tool calls');} if(artifact.settings.combinedGrammarOmitted&&body.format&&body.tools?.length)delete body.format;
   const call={request:{...body,messages:body.messages.map(({thinking,...m})=>m)},startedAt:new Date().toISOString()},start=performance.now();
   row.calls.push(call);save();
   try{
@@ -55,6 +63,7 @@ function createTrackedProvider(row,maxCalls){
  return createCallBudget(createOllamaProvider({model,baseUrl,fetchImpl,thinking:artifact.settings.thinking,contextLength:16384,batchSize:512,maxOutputTokens:4096,timeoutMs:120000}),{maxCalls});
 }
 async function run(bucket,name,limit,fn){
+ if(mistralIdProbe&&name!=='tool-and-continuation')return {calls:[]};
  const row={id:name,status:'running',startedAt:new Date().toISOString(),calls:[],samples:[]};artifact[bucket].push(row);save();
  const provider=createTrackedProvider(row,limit),start=performance.now();let busy=false;
  async function sample(){if(busy)return;busy=true;try{const m=(await read('/api/ps')).models?.find(v=>v.name?.toLowerCase()===model.toLowerCase()||v.model?.toLowerCase()===model.toLowerCase());row.samples.push({at:new Date().toISOString(),actualContext:m?.context_length??null,modelGiB:m?gib(m.size):null,modelVramGiB:m?gib(m.size_vram):null,systemFreeGiB:gib(freemem())});}catch{}finally{busy=false;}}
