@@ -175,12 +175,12 @@ export function createFearReservations({db,tx,captureIncomingConditions=()=>null
       const result={id:t.id+':roll',campaignId:c,requestRef:q,attackRef:t.id,decisionRef:t.decisionRef,termsHash:incoming.termsHash,reviewRef:incoming.review.id,choiceRef:incoming.choices.at(-1).id,fear:{before:pool.amount,after:pool.amount-1,amount:1},roll,damage,damageType:t.damageType,fearCommitted:true,hpEffectsCommitted:false};
       if(hash(readCandidate(c,q))!==incoming.termsHash||hash(readDefense(c,q))!==hash(plan.defense))throw new Error('Incoming execution authority changed');
       onIncomingRolled(c,q,t,result,proof.drawAttempt.conditionContext??null);
-      const after={...row,status:'executing',incoming:{...incoming,status:roll.success?'awaiting_armor':'missed',result},history:[...row.history,{status:'executing',resultRef:result.id}]};
+      const after={...row,status:'executing',incoming:{...incoming,status:roll.success?'awaiting_armor':'missed',result,drawAttempt:{...proof.drawAttempt,status:'recorded',faces:[...faces]}},history:[...row.history,{status:'executing',resultRef:result.id}]};
       db.prepare('UPDATE vk3_fear_reservations SET data=? WHERE campaign=? AND request=?').run(JSON.stringify(after),c,q);
       applied={row:after,result,expired:roll.success&&proof.drawAttempt.conditionContext?.conditions?.some(e=>e.eligible)===true};
       return result;
     });}catch(error){try{tx(()=>{},()=>saveAttempt('held'));}catch{}throw error;}
-    finally{if(read(c,q)?.incoming?.result)try{tx(()=>{},()=>saveAttempt('recorded'));}catch{}}
+
   }
   function completeIncoming(c,q,{check,readDamage,readDeathEligibility,readDeathOutcome}){return tx(check,()=>{
     const row=read(c,q),incoming=row?.incoming,r=incoming?.result,t=incoming?.terms;

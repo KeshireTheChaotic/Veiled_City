@@ -95,13 +95,13 @@ export function openTurnStore(filename=':memory:'){
   const settle=(campaignId,source,status,extra)=>{db.exec('BEGIN IMMEDIATE');try{const row=read(campaignId,source);if(row?.status!=='publishing')throw new Error('A started publication is required');db.prepare('UPDATE vk2_turns SET status=?,data=? WHERE campaign=? AND source=?').run(status,JSON.stringify({...row.data,...extra}),campaignId,source);db.exec('COMMIT');return status;}catch(e){db.exec('ROLLBACK');throw e;}};
   function recordPublicationPart(campaignId,source,{index,messageId},{check}){
     if(typeof check!=='function'||!Number.isSafeInteger(index)||index<0||!id(messageId))throw new Error('Exact native publication part required');
-    db.exec('BEGIN IMMEDIATE');try{check();const row=read(campaignId,source),parts=row?.data?.authorization?.parts,delivered=row?.data?.deliveredParts;if(row?.status!=='publishing'||!Array.isArray(parts)||!Array.isArray(delivered)||index!==delivered.length||index>=parts.length)throw new Error('Current undelivered publication part required');
+    db.exec('BEGIN IMMEDIATE');try{check();const row=read(campaignId,source),parts=row?.data?.authorization?.parts,delivered=row?.data?.deliveredParts;if(row?.status!=='publishing'||!Array.isArray(parts)||!Array.isArray(delivered)||index!==delivered.length||index>=parts.length||delivered.some(p=>p.messageId===messageId))throw new Error('Current undelivered publication part and unique response ID required');
       const next=[...delivered,{index,messageId,textHash:hash(parts[index])}];db.prepare('UPDATE vk2_turns SET data=? WHERE campaign=? AND source=?').run(JSON.stringify({...row.data,deliveredParts:next}),campaignId,source);check();db.exec('COMMIT');return next[index];
     }catch(error){db.exec('ROLLBACK');throw error;}
   }
   function finishPublication(campaignId,source,{check}){
     if(typeof check!=='function')throw new Error('Current native publication authority required');db.exec('BEGIN IMMEDIATE');try{check();const row=read(campaignId,source),parts=row?.data?.authorization?.parts,delivered=row?.data?.deliveredParts;
-      if(row?.status!=='publishing'||!Array.isArray(parts)||!Array.isArray(delivered)||!parts.length||parts.length!==delivered.length||delivered.some((p,i)=>p.index!==i||!id(p.messageId)||p.textHash!==hash(parts[i])))throw new Error('All exact publication parts must be delivered');
+      if(row?.status!=='publishing'||!Array.isArray(parts)||!Array.isArray(delivered)||!parts.length||parts.length!==delivered.length||new Set(delivered.map(p=>p.messageId)).size!==delivered.length||delivered.some((p,i)=>p.index!==i||!id(p.messageId)||p.textHash!==hash(parts[i])))throw new Error('All exact publication parts must be delivered');
       db.prepare("UPDATE vk2_turns SET status='published',data=? WHERE campaign=? AND source=?").run(JSON.stringify({...row.data,published:{messageId:delivered[0].messageId,messageIds:delivered.map(p=>p.messageId)}}),campaignId,source);check();db.exec('COMMIT');return 'published';
     }catch(error){db.exec('ROLLBACK');throw error;}
   }

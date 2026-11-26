@@ -107,3 +107,13 @@ for(const fault of ['finish','part'])test('exact recorded Discord readback repai
  const memory=f.root.knowledgeStore.candidateRefs('c','s').filter(r=>r.startsWith('gm-statement:'));assert.equal(memory.length,1);
  f.restart();await f.dispatch();assert.deepEqual(f.errors,[]);assert.equal(f.sent.length,1);assert.equal(f.packets.length,1);assert.deepEqual(f.root.knowledgeStore.candidateRefs('c','s').filter(r=>r.startsWith('gm-statement:')),memory);
 });
+test('missing response ID after accepted send stays held across restart; no guessed readback or resend',async t=>{
+ const f=await fixture(t),send=f.channel.send;f.channel.send=async body=>{await send(body);return {};};await f.dispatch();
+ const ref=f.packets[0].context.source_ref,row=f.publication(ref);assert.equal(row.status,'publication_uncertain');assert.deepEqual(row.data.uncertain.observedParts,[]);assert.deepEqual(row.data.deliveredParts,[]);assert.equal(f.sent.length,1);
+ f.restart();await f.dispatch();assert.equal(f.publication(ref).status,'publication_uncertain');assert.equal(f.packets.length,1);assert.equal(f.sent.length,1);assert.equal(f.root.knowledgeStore.candidateRefs('c','s').filter(r=>r.startsWith('gm-statement:')).length,0);
+});
+test('duplicate response ID in multipart send cannot establish complete narrative delivery',async t=>{
+ const f=await fixture(t,{generate:()=>({text:'Rain sweeps the square. '.repeat(200)})}),send=f.channel.send;f.channel.send=async body=>{const m=await send(body);return {...m,id:f.sent[0].id};};await f.dispatch();
+ const ref=f.packets[0].context.source_ref,row=f.publication(ref);assert.equal(row.status,'publication_uncertain');assert.equal(row.data.deliveredParts.length,1);assert.equal(row.data.uncertain.observedParts.length,2);assert.equal(f.sent.length,2);
+ f.restart();await f.dispatch();assert.equal(f.publication(ref).status,'publication_uncertain');assert.equal(f.packets.length,1);assert.equal(f.sent.length,2);assert.equal(f.root.knowledgeStore.candidateRefs('c','s').filter(r=>r.startsWith('gm-statement:')).length,0);
+});

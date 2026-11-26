@@ -41,7 +41,7 @@ test('native incoming defense buttons bind observed owner choices, commit one at
  f.restart();root.client.emit('interactionCreate',e);await root.root.drain();assert.equal(x.draws,0);assert.equal(x.last.id,defense.id);
  await x.press(defense,'hold','hold');assert.equal(x.row.incoming.status,'hold_for_owner');assert.equal(x.draws,0);
  const chosen=await x.press(defense,'confirm','confirm');assert.deepEqual(root.errors,[]);assert.equal(x.draws,2);
- assert.equal(x.row.incoming.result.damage.total,6);assert.equal(f.rules.fear.readPool('c').amount,4);assert.equal(f.rules.readPcDefenses('c','pc').hp.current,0);
+ assert.equal(x.row.incoming.drawAttempt.status,'recorded');assert.deepEqual(x.row.incoming.drawAttempt.faces,[{sides:20,value:12},{sides:6,value:4}]);assert.equal(x.row.incoming.result.damage.total,6);assert.equal(f.rules.fear.readPool('c').amount,4);assert.equal(f.rules.readPcDefenses('c','pc').hp.current,0);
  const armor=x.last;assert.match(armor.content,/Damage 6 physical/);
  f.restart();root.client.emit('interactionCreate',chosen);await root.root.drain();assert.equal(x.draws,2);assert.equal(x.last.id,armor.id);
  const used=await x.press(armor,'armor','armor');assert.deepEqual(root.errors,[]);
@@ -413,4 +413,11 @@ test('clicking revoked attack review cancels the obsolete interruption without c
  assert.deepEqual(root.errors,[]);assert.equal(x.draws,0);assert.equal(x.row.status,'cancelled');assert.equal(x.row.incoming.review,undefined);
  assert.equal(f.rules.inspectGmRollPass('c',q,f.options).status,'ready');assert.equal(f.rules.fear.readPool('c').reserved,0);
  assert.match(root.replies.at(-1).content,/original roll is available/);
+});
+test('incoming result, Fear spend and completed entropy audit are one atomic write',async t=>{
+ const x=await fixture(t),{f,root,q}=x;await root.root.fearDefense.begin('c',q);await x.press(x.last,'review','review');
+ await fault(x,'vk3_fear_reservations',"json_extract(NEW.data,'$.incoming.drawAttempt.status')='recorded'",()=>x.press(x.last,'confirm','audit-commit-fault'));
+ assert.ok(root.errors.length);assert.equal(x.draws,2);assert.equal(x.row.incoming.result??null,null);assert.equal(x.row.incoming.drawAttempt.status,'held');assert.deepEqual(x.row.incoming.drawAttempt.faces,[{sides:20,value:12},{sides:6,value:4}]);assert.equal(f.rules.fear.readPool('c').amount,5);assert.equal(f.rules.fear.readPool('c').reserved,1);assert.equal(f.rules.readPcDefenses('c','pc').hp.current,0);
+ root.errors.length=0;const count=root.sent.length;f.restart();await defenseReconcile(x,'resume-audit-fault');
+ assert.deepEqual(root.errors,[]);assert.equal(x.draws,2);assert.equal(root.sent.length,count);assert.match(root.replies.at(-1).content,/uncertain outcome/);assert.equal(f.rules.fear.readPool('c').amount,5);
 });

@@ -110,8 +110,8 @@ export function createRollStore({db,transact,checkNativeFeature=()=>{},beforeNat
       return {r,notice,publication:p,hold,attempt};
     });
     if(plan.prior){if(family==='reaction'&&(plan.prior.interactionId!==binding.interactionId||plan.prior.interactionBindingHash!==binding.bindingHash))throw new Error('Reaction already rolled by another choice');return plan.prior;}
-    const faces=[];
-    const stable=()=>{current();if(hash(request(c,q))!==hash(plan.r)||hash(event(c,q,'notice'))!==hash(plan.notice)||hash(publication(c,q))!==hash(plan.publication)||hash(fearHold(c,q))!==hash(plan.hold)||diceAttempt(c,q)?.status!=='claimed')throw new Error('Native dice claim or roll evidence changed');};
+    const faces=[];let applied=null;
+    const stable=()=>{current();if(hash(request(c,q))!==hash(plan.r)||hash(event(c,q,'notice'))!==hash(plan.notice)||hash(publication(c,q))!==hash(plan.publication)||hash(fearHold(c,q))!==hash(plan.hold)||hash(diceAttempt(c,q))!==hash(applied?.attempt??plan.attempt)||hash(event(c,q,'roll'))!==hash(applied?.result??null))throw new Error('Native dice claim or roll evidence changed');};
     function saveAttempt(status){const {sequence,...row}=plan.attempt;db.prepare("UPDATE vk3_roll_events SET data=? WHERE campaign=? AND request=? AND kind='native_draw'").run(JSON.stringify({...row,status,faces:[...faces]}),c,q);}
     try{return transact(stable,()=>{
       const r=plan.r,notice=plan.notice,result=dualityRoll({modifier:r.modifier,experience:r.experience,advantage:r.advantage,disadvantage:r.disadvantage},sides=>{
@@ -120,16 +120,15 @@ export function createRollStore({db,transact,checkNativeFeature=()=>{},beforeNat
         checkNativeFeature(c,q);
         const face={sides,value:null};faces.push(face);const value=rng(sides);face.value=Number.isSafeInteger(value)?value:null;return value;
       });
-      return insert(c,q,'roll','owner-roll:'+binding.interactionId,{id:'owner-roll:'+binding.interactionId,campaignId:c,sceneId:r.sceneId,requestRef:q,actorId:r.actorId,ownerUserId:r.ownerUserId,authenticated:true,origin:'owner_roll',hope:result.hope,fear:result.fear,advDice:result.adv_dice,termHash:r.termProof.hash,interactionId:binding.interactionId,interactionBindingHash:binding.bindingHash,requestHash:hash(r),deliveryHash:hash(notice),sourceRef:r.sourceRef,sourceRevision:r.sourceRevision});
+      const recorded=insert(c,q,'roll','owner-roll:'+binding.interactionId,{id:'owner-roll:'+binding.interactionId,campaignId:c,sceneId:r.sceneId,requestRef:q,actorId:r.actorId,ownerUserId:r.ownerUserId,authenticated:true,origin:'owner_roll',hope:result.hope,fear:result.fear,advDice:result.adv_dice,termHash:r.termProof.hash,interactionId:binding.interactionId,interactionBindingHash:binding.bindingHash,requestHash:hash(r),deliveryHash:hash(notice),sourceRef:r.sourceRef,sourceRevision:r.sourceRevision});
+      // The result and recorded entropy audit commit together. A crash can
+      // leave a claim without a result, never a result with an unfinished audit.
+      saveAttempt('recorded');applied={result:recorded,attempt:diceAttempt(c,q)};return recorded;
     });}catch(error){
       // Roll transaction failed; the earlier claim survives. If bookkeeping
       // also fails, that claim still prevents a blind retry.
       try{transact(()=>{},()=>{if(diceAttempt(c,q)?.status==='claimed')saveAttempt('held');});}catch{}
       throw error;
-    }finally{
-      // A crash before this bookkeeping leaves the committed immutable roll
-      // available for replay. This status never grants effect authority.
-      if(event(c,q,'roll'))try{transact(()=>{},()=>{if(diceAttempt(c,q)?.status==='claimed')saveAttempt('recorded');});}catch{}
     }
   }
   function holdForFear(c,q,decisionRef,{check}){if(family==='reaction'||!belongs(q))throw new Error('Reaction is not an ordinary Fear opportunity');return transact(check,()=>{
