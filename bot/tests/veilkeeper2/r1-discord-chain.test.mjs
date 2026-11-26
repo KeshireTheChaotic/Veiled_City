@@ -30,7 +30,7 @@ function fixture(t,{durable=false}={}){
 }
 test('complete native chain preserves ordinary one-call speech and keeps publication unsent',async t=>{
   const f=fixture(t),result=await f.runner.respond(f.request),publication=await f.runner.inspectPublication(result.publication.id);
-  assert.equal(f.state.providerCalls,1);assert.equal(publication.text,'The clerk waits.');assert.equal(publication.sent,false);assert.equal(publication.knowledgeAcknowledged,false);
+  assert.equal(f.state.providerCalls,1);assert.equal(result.metrics.modelCalls,1);assert.deepEqual(result.metrics.providerCalls,{intent:0,narration:1,review:0,repair:0});assert.equal(publication.text,'The clerk waits.');assert.equal(publication.sent,false);assert.equal(publication.knowledgeAcknowledged,false);
   assert.equal(f.store.readers.readMessage('g','m').text,'Interesting.');
 });
 test('unsafe audience appearing before provider dispatch prevents any inference',async t=>{

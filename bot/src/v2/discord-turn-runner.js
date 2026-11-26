@@ -49,8 +49,16 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
     }:applicationOptions?.selectContext;
     let spotlight=null;
     if(readSpotlight)try{spotlight=readSpotlight(source,nativeRequest);}catch(error){onRelatedError(error);}
-    let generationFailed=false,deadline=null,pendingReviewFacts=null;const refresh=()=>intake.ingest(nativeRequest,{signal});
-    const app=createApplication({...applicationOptions,...(noRollAuthority?{adjudicateIntent:async args=>{const result=await adjudicateNativeIntent({...args,authority:noRollAuthority,refresh:async()=>{await refresh();validate();const refs=app.contextReferences();await refreshContext?.(source,refs,{signal});validate();deadline?.throwIfAborted();},generate:async input=>{if(inferenceDeadlineMs!==null){deadline??=AbortSignal.timeout(inferenceDeadlineMs);deadline.throwIfAborted();input={...input,signal:input.signal?AbortSignal.any([input.signal,deadline]):deadline};}const output=await provider.generate(input);input.signal?.throwIfAborted();return output;}});if(['adjudication_unavailable','invalid_terms','unsupported'].includes(result?.reason))generationFailed=true;return result;}}:{}),...(relatedRefs.length?{selectContext}:{}),provider:{async generate(input){
+    let generationFailed=false,deadline=null,pendingReviewFacts=null;
+    const invocations={intent:0,narration:0,review:0,repair:0},providerUsage={};
+    const invoke=async(kind,input)=>{
+      invocations[kind]++;
+      const result=await provider.generate(input);
+      for(const key of ['inputTokens','outputTokens','cost'])if(Number.isFinite(result?.usage?.[key])&&result.usage[key]>=0)providerUsage[key]=(providerUsage[key]??0)+result.usage[key];
+      return result;
+    };
+    const refresh=()=>intake.ingest(nativeRequest,{signal});
+    const app=createApplication({...applicationOptions,...(noRollAuthority?{adjudicateIntent:async args=>{const result=await adjudicateNativeIntent({...args,authority:noRollAuthority,refresh:async()=>{await refresh();validate();const refs=app.contextReferences();await refreshContext?.(source,refs,{signal});validate();deadline?.throwIfAborted();},generate:async input=>{if(inferenceDeadlineMs!==null){deadline??=AbortSignal.timeout(inferenceDeadlineMs);deadline.throwIfAborted();input={...input,signal:input.signal?AbortSignal.any([input.signal,deadline]):deadline};}const output=await invoke("intent",input);input.signal?.throwIfAborted();return output;}});if(['adjudication_unavailable','invalid_terms','unsupported'].includes(result?.reason))generationFailed=true;return result;}}:{}),...(relatedRefs.length?{selectContext}:{}),provider:{async generate(input){
       const refs=refreshContext?(typeof app.contextReferences==='function'?app.contextReferences():inputRefs(input)):[];await refresh();validate();await refreshContext?.(source,refs,{signal});validate();let result;
       // Authenticated pending declarations remain causal dependencies of the
       // draft, but must not appear as already-recalled conversation history.
@@ -75,8 +83,8 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
           // One deadline covers all provider rounds and repairs, not each call.
           deadline??=AbortSignal.timeout(inferenceDeadlineMs);deadline.throwIfAborted();
           const callSignal=input.signal?AbortSignal.any([input.signal,deadline]):deadline;
-          result=await provider.generate({...input,signal:callSignal});deadline.throwIfAborted();
-        }else result=await provider.generate(input);
+          result=await invoke(input.context?.repair?"repair":"narration",{...input,signal:callSignal});deadline.throwIfAborted();
+        }else result=await invoke(input.context?.repair?"repair":"narration",input);
         if(input.materialProtocol&&!result?.toolCalls?.length){
           const parsed=parseMaterialOutput(result);
           if(!input.context?.repair)pendingReviewFacts=pendingActionReviewFacts(input.context);
@@ -84,7 +92,7 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
             await refresh();validate();await refreshContext?.(source,refs,{signal});validate();
             const reviewSignal=deadline?(input.signal?AbortSignal.any([input.signal,deadline]):deadline):input.signal;
             reviewSignal?.throwIfAborted();
-            result=await reviewPendingAction({provider,facts:pendingReviewFacts,parsed:{...parsed,usage:result.usage},signal:reviewSignal,validate});
+            result=await reviewPendingAction({provider:{generate:input=>invoke("review",input)},facts:pendingReviewFacts,parsed:{...parsed,usage:result.usage},signal:reviewSignal,validate});
           }
         }
       }catch(error){
@@ -97,7 +105,7 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
     await refresh();const publication=app.inspectPublication(result.publication.id);
     if(generationFailed&&publication.text!==failureNotice)throw new Error('Exact native operational notice required');
     if(claim)turnStore.saveDraft(claim,{...publication,...(portrayal?{npcPortrayalDependency:portrayal.manifest}:{}),...(generationFailed?{operationalNotice:true}:{}),delivery:{channelId:nativeRequest.channelId,messageId:nativeRequest.messageId,mode:nativeRequest.mode}},{check:()=>{validate();app.inspectPublication(result.publication.id);}});
-    pending.set(result.publication.id,{app,id:result.publication.id,source,request:nativeRequest,claim,validate,reviewSequence:0});return result;
+    pending.set(result.publication.id,{app,id:result.publication.id,source,request:nativeRequest,claim,validate,reviewSequence:0});return Object.freeze({...result,metrics:Object.freeze({...result.metrics,modelCalls:Object.values(invocations).reduce((n,v)=>n+v,0),providerCalls:Object.freeze({...invocations}),usage:Object.freeze({...providerUsage})})});
   }
   async function inspectPublication(id,{signal}={}){
     const entry=pending.get(id);if(!entry)throw new Error('Publication not available');

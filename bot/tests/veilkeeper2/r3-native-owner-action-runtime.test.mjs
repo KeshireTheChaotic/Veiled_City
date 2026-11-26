@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs';
 import {deliveredReactionConditionFixture} from './helpers/delivered-reaction-condition-fixture.mjs';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
-async function exercise(t,{kind='movement',faces=[12,1],gmMove='mark_stress',reject=false,omittedAgency=false,reviewFailure=false}={}){
+async function exercise(t,{kind='movement',faces=[12,1],gmMove='mark_stress',reject=false,omittedAgency=false,reviewFailure=false,metricsOnly=false,intentFailure=false}={}){
  const setup=kind==='condition_recovery'?await deliveredReactionConditionFixture(t):{f:await nativeFeatureUseFixture(t)},f=setup.f,root=f.f;
  for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
  const source=await f.authoredSource('pc',kind==='movement'?'I try to cross the narrow slippery beam.':'I try to recover my bearings amid the confusion.'),event=f.options.sourceAuthority.eventForReference(source.id);
@@ -14,15 +14,15 @@ async function exercise(t,{kind='movement',faces=[12,1],gmMove='mark_stress',rej
  root.rootOptions.provider={async generate(p){
   if(p.context.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
   if(p.context.purpose==='native_intent_adjudication'){
-   intents++;const selected=p.context.options.find(v=>v.kind===(kind==='movement'?'movement.resolve_no_roll':'condition.clear_no_roll'));assert.ok(selected);
-   return {text:JSON.stringify({decision:'roll',option:selected.index,declaration:source.text,distance:kind==='movement'?'Very Close':null,bands:kind==='movement'?['Far']:[],trait:'Instinct',difficulty:14,stakes})};
+   intents++;if(intentFailure)throw Error('Injected intent transport failure');const selected=p.context.options.find(v=>v.kind===(kind==='movement'?'movement.resolve_no_roll':'condition.clear_no_roll'));assert.ok(selected);
+   return {text:JSON.stringify({decision:'roll',option:selected.index,declaration:source.text,distance:kind==='movement'?'Very Close':null,bands:kind==='movement'?['Far']:[],trait:'Instinct',difficulty:14,stakes}),usage:{inputTokens:5,outputTokens:2}};
   }
   if(p.context.purpose==='native_pending_action_review'){
    reviews++;
    if(reviewFailure)throw Error('Independent review unavailable');
    const draft=p.context.fragments[0].text;
    const claims=draft.includes('You crouch and leap.')?[{segment:0,kind:'pc_agency',excerpt:'You crouch and leap.',receipt:null}]:[];
-   return {text:JSON.stringify({material_claims:claims})};
+   return {text:JSON.stringify({material_claims:claims}),usage:{inputTokens:7,outputTokens:3}};
   }
   if(p.context.repair){assert.ok(omittedAgency);return {text:'The attempt remains uncertain.',materialClaims:[]};}
   if(p.context.purpose==='post_roll_gm_move'){gmCalls++;assert.deepEqual(p.context.options,['mark_stress','fiction_only','defer']);return {text:JSON.stringify({move:gmMove})};}
@@ -30,10 +30,17 @@ async function exercise(t,{kind='movement',faces=[12,1],gmMove='mark_stress',rej
   assert.equal(p.context.native_intent_resolution.status,'awaiting_roll');const receipt=p.context.native_intent_resolution.receipt;assert.equal(receipt.effects_committed,false);assert.equal(receipt.stakes,stakes);assert.equal(receipt.difficulty,14);assert.equal(receipt.modifier,2);
   assert.equal(f.rules.rolls.readRequest('c',receipt.request_ref),null);assert.equal(f.rules.readNativePcNoRoll('c',source.id),null);assert.equal(draws,0);
   if(reject)throw Error('Injected preparation narration failure');
-  return {text:omittedAgency?'You crouch and leap.':'The attempt is uncertain; the outcome is not yet determined.',materialClaims:[]};
+  return {text:omittedAgency?'You crouch and leap.':'The attempt is uncertain; the outcome is not yet determined.',materialClaims:[],usage:{inputTokens:11,outputTokens:4}};
  }};
  f.restart();const before=f.rules.inspectEncounterRange('c','s','pc','npc',f.options);
  const message={id:event.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:source.text,webhookId:null,system:false};
+ if(metricsOnly){
+  const result=await root.root.turns.respond({guildId:'c',channelId:'private',sceneId:'s',messageId:event.messageId,userId:'u',actorId:'pc',mode:'private',ownerUserId:'u',gmRoleId:'gm'});
+  assert.deepEqual(result.metrics.providerCalls,{intent:1,narration:intentFailure?0:1,review:intentFailure?0:1,repair:0});assert.equal(result.metrics.modelCalls,intentFailure?1:3);
+  assert.deepEqual(result.metrics.usage,intentFailure?{}:reviewFailure?{inputTokens:16,outputTokens:6}:{inputTokens:23,outputTokens:9});
+  assert.equal(f.turns.inspectNative('c',source.id).data.draft.operationalNotice??false,intentFailure||reviewFailure);
+  assert.equal(draws,0);return;
+ }
  root.client.emit('messageCreate',message);await root.root.drain();
  assert.deepEqual(root.errors,[]);assert.equal(intents,1);
  const plan=f.rules.readNativeOwnerActionRollPlan('c',source.id),q=plan.prospectiveRequest.id,turn=f.turns.inspectNative('c',source.id);
@@ -61,3 +68,6 @@ test('default root success with Fear retains movement and settles a separate GM 
 test('default root failure permits a delivered fiction-only GM consequence',t=>exercise(t,{faces:[1,2],gmMove:'fiction_only'}));
 test('independent reviewer withholds a narrator-omitted agency claim and reviews the repaired preparation',t=>exercise(t,{omittedAgency:true}));
 test('unavailable independent review cannot authorize the native roll plan',t=>exercise(t,{reviewFailure:true}));
+test('turn metrics count actual intent, narration and review usage once each',t=>exercise(t,{metricsOnly:true}));
+test('turn metrics count attempted unavailable review without inventing usage',t=>exercise(t,{metricsOnly:true,reviewFailure:true}));
+test('turn metrics count failed classifier once and do not count synthetic notice as inference',t=>exercise(t,{metricsOnly:true,intentFailure:true}));
