@@ -17,7 +17,7 @@ export function createDiscordRollCommands({client,sceneStore,rollStore,controlle
   const r=rollStore.readRequest(e.guildId,q),ch=sceneStore.readers.readChannel(e.guildId,e.channelId),actor=r&&sceneStore.readers.readActor(e.guildId,r.actorId);
   if(!r||r.ownerUserId!==e.user.id||r.campaignId!==e.guildId||actor?.kind!=='pc'||actor.status!=='active'||actor.sceneId!==r.sceneId||actor.ownerUserId!==e.user.id||actor.controllerUserId!==e.user.id||actor.controlRole!=='owner'||actor.controlRevision!==r.controlRevision||ch?.kind!=='private'||ch.permissionsVerified!==true||ch.sceneId!==r.sceneId||ch.ownerUserId!==e.user.id||ch.recipientIds.length!==1||ch.recipientIds[0]!==e.user.id||!ch.writerIds.includes(e.user.id))throw new Error('Current private native roll owner required');
   if(route.button&&rollStore.readNoticePublication(e.guildId,q)?.response?.messageId!==e.message?.id)throw new Error('Exact native roll notice button required');
-  return {id:e.id,kind:'discord_command',campaignId:r.campaignId,sceneId:r.sceneId,actorId:r.actorId,principal:r.ownerUserId,channelId:ch.id,requestRef:q,commandHash:hash(route.button?['button','resolve',q,e.createdTimestamp]:[e.commandName,route.identity[2],q,e.createdTimestamp])};
+  return {id:e.id,kind:'discord_command',campaignId:r.campaignId,sceneId:r.sceneId,actorId:r.actorId,principal:r.ownerUserId,channelId:ch.id,requestRef:q,commandHash:hash(route.button?['button','resolve',q,e.createdTimestamp]:[e.commandName,route.identity[2],q,e.createdTimestamp,...(route.experience?[route.experience.name,route.experience.reason]:[])])};
  }
  function report(error,event,stage){try{onError(error,{interactionId:event.id,stage:'native_roll_'+stage});}catch{}}
  // Recover the original transport identity, not the new reconciliation command.
@@ -83,13 +83,14 @@ export function createDiscordRollCommands({client,sceneStore,rollStore,controlle
     stage='receipt';interactionReceipts.complete(event.id,{id:'native-defense-reconcile:'+event.id,hash:hash(result)},{check:current});
     await reply(result.content);return {handled:true,status:'committed'};
    }
-   if(typeof controller.renewStale==='function'&&(operation==='resolve'||operation==='reconcile')){
-    const renewed=await controller.renewStale(binding,{signal,event,recoveryOnly:reconciliation});current();
+   if(typeof controller.renewStale==='function'&&(operation==='resolve'||operation==='reconcile'||operation==='experience')){
+    const renewed=await controller.renewStale(binding,{signal,event,recoveryOnly:operation==='reconcile'});current();
     if(renewed){
      stage='receipt';interactionReceipts.complete(event.id,{id:renewed.receiptRef,hash:hash(renewed)},{check:current});
      await reply(renewed.content);return {handled:true,status:'committed'};
     }
    }
+   if(operation==='experience')throw Error('Current qualified generic Experience request required');
    if(reconciliation){
     if(typeof controller.refreshRecovery!=='function'||typeof controller.recoverCommitted!=='function')throw new Error('Native roll recovery unavailable');
     await controller.refreshRecovery(binding,{signal});current();

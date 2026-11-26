@@ -6,14 +6,16 @@ import {createHash} from 'node:crypto';
 import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs';
 import {deliveredReactionConditionFixture} from './helpers/delivered-reaction-condition-fixture.mjs';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
-async function exercise(t,{kind='movement',faces=[12,1],gmMove='mark_stress',reject=false,omittedAgency=false,reviewFailure=false,metricsOnly=false,intentFailure=false,odds=null,revokeOdds=false,renew=null}={}){
- const setup=kind==='condition_recovery'?await deliveredReactionConditionFixture(t):{f:await nativeFeatureUseFixture(t,odds?{generate:()=>({text:'A tall figure waits beside the door. '+(odds==='advantage'?'A handrail is intact.':'Rain coats the walkway.')})}:{})},f=setup.f,root=f.f;
+async function exercise(t,{kind='movement',faces=[12,1],gmMove='mark_stress',reject=false,omittedAgency=false,reviewFailure=false,metricsOnly=false,intentFailure=false,odds=null,revokeOdds=false,renew=null,experience=null}={}){
+ const setup=kind==='condition_recovery'?await deliveredReactionConditionFixture(t):{f:await nativeFeatureUseFixture(t,odds?{generate:()=>({text:'A tall figure waits beside the door. '+(odds==='advantage'?'A handrail is intact.':'Rain coats the walkway.')})}:{hope:experience==='nohope'?0:3})},f=setup.f,root=f.f;
+ if(experience){const original=root.repository.getCharacter;root.repository.getCharacter=id=>{const pc=original(id);return {...pc,data:{...pc.data,experiences:[{name:'Acrobat',modifier:3}]}};};}
  for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
  const source=await f.authoredSource('pc',kind==='movement'?'I try to cross the narrow slippery beam.':'I try to recover my bearings amid the confusion.'),event=f.options.sourceAuthority.eventForReference(source.id);
- let draws=0,intents=0,narrations=0,gmCalls=0,reviews=0,outcome,oddsRecord;const excerpt=odds==="advantage"?"A handrail is intact.":"Rain coats the walkway.";const expectedDraws=odds?3:2;
+ let draws=0,intents=0,narrations=0,gmCalls=0,reviews=0,experienceCalls=0,outcome,oddsRecord;const excerpt=odds==="advantage"?"A handrail is intact.":"Rain coats the walkway.";const expectedDraws=odds?3:2;
  const stakes='Success completes the attempt; failure leaves it unresolved and brings a GM consequence.';
  root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=()=>faces[draws++];
  root.rootOptions.provider={async generate(p){
+  if(p.context.purpose==='native_experience_eligibility'){experienceCalls++;assert.equal(p.context.visibility,'gm_private');assert.deepEqual(p.context.experience,{name:'Acrobat',amount:3});assert.equal(p.context.declaration,source.text);assert.equal(p.context.reason,'I have practiced balancing on narrow beams.');if(experience==='unavailable')throw Error('Injected relevance inference failure');return {text:JSON.stringify({decision:experience==='reject'?'reject':'approve'})};}
   if(p.context.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
   if(p.context.purpose==='native_intent_adjudication'){
    intents++;if(intentFailure)throw Error('Injected intent transport failure');const selected=p.context.options.find(v=>v.kind===(kind==='movement'?'movement.resolve_no_roll':'condition.clear_no_roll'));assert.ok(selected);
@@ -59,6 +61,30 @@ async function exercise(t,{kind='movement',faces=[12,1],gmMove='mark_stress',rej
   store.append({campaignId:'c',id,expectedRevision:revision,evidenceRef:'synthetic-odds-revocation',metadata:{...metadata,status:'retracted'},body:oddsRecord.text});
   f.restart();root.client.emit('interactionCreate',choice);await root.root.drain();
   assert.equal(draws,0);assert.equal(f.rules.rolls.readDiceAttempt('c',q),null);assert.equal(f.rules.readNativePcNoRoll('c',source.id),null);assert.equal(f.rules.read('c',q).status,'awaiting_player_roll');return;
+ }
+ if(experience){
+  const emit=async e=>{root.client.emit('interactionCreate',e);await root.root.drain();};
+  const life=f.rules.readPcLife('c','pc'),count=root.sent.length,state=f.rules.read('c',q),old=f.rules.rolls.readRequest('c',q);
+  const command=id=>({id,client:root.client,guildId:'c',channelId:'private',user:{id:experience==='foreign'?'outsider':'u',bot:false},commandName:'vc-roll',options:{getSubcommand:()=> 'experience',getString:name=>({request:q,name:experience==='invalid'?'Invented Experience':'Acrobat',reason:'I have practiced balancing on narrow beams.'})[name]},isChatInputCommand:()=>true,createdTimestamp:20000,deferReply:async body=>root.replies.push({defer:body}),editReply:async body=>root.replies.push(body)});
+  if(experience==='fault'){
+   const db=new DatabaseSync(join(root.directory,'actions.sqlite'));
+   try{db.exec("CREATE TRIGGER fail_paid_replacement BEFORE INSERT ON vk3_action_events WHEN json_extract(NEW.data,'$.kind')='native_owner_action_replacement' BEGIN SELECT RAISE(ABORT,'paid replacement fault'); END;");await emit(command('experience-fault'));assert.ok(root.errors.length);assert.deepEqual(f.rules.readPcLife('c','pc'),life);assert.deepEqual(f.rules.read('c',q),state);assert.equal(f.rules.readNativeOwnerActionReplacement('c',q),null);assert.equal(draws,0);assert.equal(root.sent.length,count);}
+   finally{db.exec('DROP TRIGGER fail_paid_replacement');db.close();}
+   root.errors.length=0;f.restart();await emit(command('experience-retry'));assert.equal(experienceCalls,2);
+  }else await emit(command('experience-first'));
+  if(['invalid','reject','unavailable','nohope','foreign'].includes(experience)){
+   assert.equal(experienceCalls,['invalid','nohope','foreign'].includes(experience)?0:1);assert.deepEqual(f.rules.readPcLife('c','pc'),life);assert.deepEqual(f.rules.read('c',q),state);assert.equal(f.rules.readNativeOwnerActionReplacement('c',q),null);assert.equal(draws,0);assert.equal(root.sent.length,count);
+   if(experience==='reject'){assert.deepEqual(root.errors,[]);assert.match(root.replies.at(-1).content,/No Hope was spent/);}else assert.ok(root.errors.length);
+   return;
+  }
+  assert.deepEqual(root.errors,[]);assert.equal(draws,0);assert.equal(root.sent.length,count+1);assert.equal(intents,1);
+  const replacement=f.rules.readNativeOwnerActionReplacement('c',q),next=replacement.newRequestRef,paid=f.rules.readNativeOwnerActionExperience('c',next),request=f.rules.rolls.readRequest('c',next);
+  assert.equal(f.rules.read('c',q).status,'cancelled');assert.deepEqual(f.rules.rolls.readRequest('c',q),old);assert.equal(f.rules.read('c',next).status,'awaiting_player_roll');assert.equal(request.experience,3);assert.equal(request.modifier,2);assert.match(notice.content,/Optional: \/vc-roll experience/);assert.ok(notice.content.includes(q));assert.equal(paid.hopeSpent,1);assert.equal(paid.beforeHope.hope,life.hope.hope);assert.equal(paid.afterHope.hope,life.hope.hope-1);assert.equal(f.rules.readPcLife('c','pc').hope.hope,life.hope.hope-1);
+  const revised=root.sent.at(-1);revised.createdTimestamp=10000;assert.match(revised.content,/Experience \+3/);assert.match(revised.content,/1 Hope spent/);
+  const calls=experienceCalls;f.restart();await emit(command('experience-repeat'));assert.deepEqual(root.errors,[]);assert.equal(experienceCalls,calls);assert.equal(root.sent.length,count+1);assert.equal(draws,0);assert.equal(f.rules.readPcLife('c','pc').hope.hope,life.hope.hope-1);
+  const again=command('second-paid-option');again.options.getString=name=>({request:next,name:'Acrobat',reason:'I have practiced balancing on narrow beams.'})[name];await emit(again);assert.ok(root.errors.length);assert.equal(experienceCalls,calls);assert.equal(draws,0);assert.equal(f.rules.readPcLife('c','pc').hope.hope,life.hope.hope-1);root.errors.length=0;
+  const fresh={...choice,id:'paid-roll-choice',message:revised,customId:'vk2roll:'+next};await emit(fresh);assert.deepEqual(root.errors,[]);assert.equal(draws,2);assert.equal(outcome.outcome.total,faces[0]+faces[1]+2+3);assert.equal(outcome.outcome.success,true);assert.equal(f.rules.read('c',next).status,'resolved');assert.equal(f.rules.readPcLife('c','pc').hope.hope,life.hope.hope);assert.equal(f.rules.readNativePcNoRoll('c',source.id).rollProof.requestRef,next);const sent=root.sent.length;
+  f.restart();await emit(fresh);assert.deepEqual(root.errors,[]);assert.equal(draws,2);assert.equal(root.sent.length,sent);assert.deepEqual(f.rules.readNativeOwnerActionExperience('c',next),paid);return;
  }
  if(renew){
   const original=root.repository.getCharacter,change=value=>root.repository.getCharacter=id=>{const pc=original(id);return {...pc,data:{...pc.data,traits:{...pc.data.traits,Instinct:value}}};};
@@ -121,3 +147,10 @@ test('generic replacement write fault rolls back retirement and permits exact re
 test('generic changed terms cannot renew from an altered historical notice',t=>exercise(t,{renew:'altered'}));
 test('generic replacement notice survives pass-write fault and reconciles without another send',t=>exercise(t,{renew:'pass_fault'}));
 test('generic condition recovery retains the exact effect through changed printed terms',t=>exercise(t,{kind:'condition_recovery',renew:'chain'}));
+test('owner-authorized Experience spends one Hope atomically, updates terms and rolls once on a fresh choice',t=>exercise(t,{experience:'approve',faces:[8,3]}));
+test('paid Experience replacement receipt failure rolls back the Hope expenditure and old action retirement',t=>exercise(t,{experience:'fault',faces:[8,3]}));
+test('GM rejection of Experience relevance does not spend Hope or retire the original action',t=>exercise(t,{experience:'reject'}));
+test('invented Experience cannot enter GM relevance inference or spend Hope',t=>exercise(t,{experience:'invalid'}));
+test('unavailable Experience relevance review fails closed without Hope cost or dice',t=>exercise(t,{experience:'unavailable'}));
+test('owner without Hope cannot authorize an Experience or invoke relevance inference',t=>exercise(t,{experience:'nohope'}));
+test('foreign principal cannot authorize an Experience or spend owner Hope',t=>exercise(t,{experience:'foreign'}));

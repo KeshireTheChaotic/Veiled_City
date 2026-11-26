@@ -12,6 +12,7 @@ export function verifyOwnerRolledEffect(db,row){
  if(!plan||!binding||!settlement||!request||!dice)return false;
  if(binding.planRef){
   const predecessor=read('owner-action-predecessor:'+hash(proof.requestRef)),pointer=predecessor&&read('owner-action-replacement:'+hash(predecessor.oldRequestRef));
+  if(predecessor?.experienceRef&&hash(read(predecessor.experienceRef))!==predecessor.experienceHash)return false;
   if(!predecessor||predecessor.newBindingHash!==hash(binding)||predecessor.newRequestRef!==proof.requestRef||pointer?.receiptHash!==hash(predecessor)||pointer.newRequestRef!==proof.requestRef)return false;
  }
  const {status,...terms}=JSON.parse(request.data),d=JSON.parse(dice.data);

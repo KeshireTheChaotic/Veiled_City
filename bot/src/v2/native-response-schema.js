@@ -9,6 +9,7 @@ const trait={type:'string',enum:['Agility','Strength','Finesse','Instinct','Pres
 const select=(...values)=>({enum:values});
 export function nativeResponseSchema(context,materialProtocol){
  if(materialProtocol)return MATERIAL_SCHEMA;
+ if(context?.purpose==='native_experience_eligibility')return object({decision:select('approve','reject')});
  if(context?.purpose==='native_pending_action_review')return object({material_claims:{type:'array',items:object({segment:{type:'integer',minimum:0},kind:select('pc_agency','pc_inner_state','mechanical_result'),excerpt:str,receipt:nil})}});
  if(context?.purpose==='native_intent_adjudication'&&Array.isArray(context.options)&&context.options.length>0&&context.options.length<=16){
   const options=context.options.map(v=>v.index);

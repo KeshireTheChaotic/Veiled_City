@@ -15,8 +15,13 @@ export function rollInteractionRoute(e){
   const group=e.commandName==='vc'?e.options.getSubcommandGroup(false):null;
   if(!(e.commandName==='vc-roll'||e.commandName==='vc'&&group==='roll'))return null;
   const operation=e.options.getSubcommand();
-  if(!['resolve','reconcile','defense-reconcile','withdraw'].includes(operation))return null;
+  if(!['resolve','reconcile','defense-reconcile','withdraw','experience'].includes(operation))return null;
   const ref=e.options.getString('request',true);
+  if(operation==='experience'){
+   const name=e.options.getString('name',true),reason=e.options.getString('reason',true);
+   if(typeof name!=='string'||!name.trim()||name.length>100||typeof reason!=='string'||!reason.trim()||reason.length>500)throw Error('Exact Experience name and relevance required');
+   return {ref,button:false,identity:[e.commandName,group,operation,ref,name,reason],experience:{name,reason}};
+  }
   return {ref,button:false,identity:[e.commandName,group,operation,ref]};
 }
 export function ownerRollComponents(request){
