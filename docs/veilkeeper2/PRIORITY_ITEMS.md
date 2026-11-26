@@ -109,4 +109,4 @@ Tests: bot/tests/veilkeeper2; helpers/native-feature-use-fixture.mjs and native-
 
 ## Phrase-matching remediation
 
-PM-A/B implemented with passing core focused tests; broader roll/publication integration qualification remains open. PM-C/D/E/F complete (scoped); PM-G targeted architecture and paraphrase checks pass, broader regression qualification open. See [PHRASE_MATCHING_REPORT.md](PHRASE_MATCHING_REPORT.md). Native semantic-output qualification does not establish model accuracy, spotlight quality, or production readiness.
+PM-A/B implemented with passing core focused tests and 28/28 autonomous publication/NPC portrayal integration; broader post-roll integration qualification remains open. PM-C/D/E/F complete (scoped); PM-G targeted architecture and paraphrase checks pass, broader regression qualification open. See [PHRASE_MATCHING_REPORT.md](PHRASE_MATCHING_REPORT.md). Native semantic-output qualification does not establish model accuracy, spotlight quality, or production readiness.

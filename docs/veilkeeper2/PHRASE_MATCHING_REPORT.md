@@ -23,6 +23,6 @@ Historical delivery is preserved. Pre-protocol unsent drafts lacking structured 
 - Focused speech/canon/card suite: 33/33; includes all 34 previously recognized printed Spellcast identities and unknown-card refusal, new speech attribution variants, and false name associations.
 - NPC decision and semantic architecture/gateway suite: 9/9.
 - Real local Qwen3.5 9B thinking: two holdout cases returned structured narration in one call each, 12.191s and 7.709s; no private body reads or leakage, no Discord. Artifact `.reports/conversation-pm-semantic-holdout-20261126/result.json`. This was before a minor prompt clarification. Spotlight interjection remains a separate observed narrative-quality defect. These examples do not qualify broad semantic accuracy.
-- Additional full native and targeted integration regressions were launched; their final disposition is recorded in the priority register.
+- Autonomous publication and NPC portrayal integration: 28/28. Additional broad native and combined integration runs were stopped without a final result after prolonged roll-suite execution; the six completed R1 acceptance / R2 publication-memory cases in the combined run passed. Full post-roll and broader runtime regression acceptance remains open.
 
 The synthetic provider wrapper is test-only and intentionally supplies explicit semantic findings for fixtures. It is bypassed by actual-model quality harnesses. Architecture guards cover the audited modules, not an exhaustive lexical ban. No production login or deployment.
