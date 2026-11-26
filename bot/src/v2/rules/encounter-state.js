@@ -1,3 +1,4 @@
+import {verifyOwnerRolledEffect} from './owner-rolled-effect.js';
 import {inspectOwnerNoRoll} from './owner-no-roll-adjudication.js';
 import {movementConditionIssue} from '../../frameworks/daggerheart/native-condition-rules.js';
 import {createHash} from 'node:crypto';
@@ -103,17 +104,17 @@ export function createEncounterState({db,tx}){
   const base={encounterId:frame.row.id,campaignId:c,sceneId:s,...initial[0],authority:frame.row.rangeAuthority};
   if(!head)return base;
   const move=event(c,head.receiptRef),after=move?.after?.find(r=>r.first===a&&r.second===b);
-  if(!move||move.id!==moveKey(c,move.request?.sourceRef)||move.kind!=='native_pc_movement'||move.campaignId!==c||move.sceneId!==s||move.encounterId!==frame.row.id||move.openingRevision!==frame.row.openingRevision||![a,b].includes(move.actorId)||move.requestHash!==hash(move.request)||move.effectsCommitted!==true||hash(move)!==head.receiptHash||!after||!RANGE_BANDS.includes(after.band)||after.movementRef!==move.id||hash(head)!==hash({receiptRef:move.id,receiptHash:hash(move)}))throw new Error('Native movement range ancestry requires reconciliation');
+  if(!move||move.id!==moveKey(c,move.request?.sourceRef)||move.kind!=='native_pc_movement'||move.campaignId!==c||move.sceneId!==s||move.encounterId!==frame.row.id||move.openingRevision!==frame.row.openingRevision||![a,b].includes(move.actorId)||move.requestHash!==hash(move.request)||move.effectsCommitted!==true||!verifyOwnerRolledEffect(db,move)||hash(move)!==head.receiptHash||!after||!RANGE_BANDS.includes(after.band)||after.movementRef!==move.id||hash(head)!==hash({receiptRef:move.id,receiptHash:hash(move)}))throw new Error('Native movement range ancestry requires reconciliation');
   const gm=o.gmSourceAuthority.inspectRecordedOrigin(move.request.gmSourceRef,move.request.gmSourceRevision);
   if(gm.campaignId!==c||gm.sceneId!==s||gm.role!=='ai_gm'||gm.actorIds.length!==0)throw new Error('Native movement GM ancestry changed');
   return after;
  }
- function resolveMovement(input,o,preview=false){
+ function resolveMovement(input,o,preview=false,rollContext=null){
   if(!exact(input,'actorId,campaignId,distance,gmSourceRef,gmSourceRevision,resolution,sceneId,sourceRef,sourceRevision,updates')||!RANGE_BANDS.includes(input.distance)||!Array.isArray(input.updates)||!input.updates.length||input.updates.length>32||input.updates.some(u=>!exact(u,'band,expectedRangeHash,npcId')||!id(u.npcId)||!RANGE_BANDS.includes(u.band)||!/^([a-f0-9]{64})$/.test(u.expectedRangeHash??''))||new Set(input.updates.map(u=>u.npcId)).size!==input.updates.length||typeof o?.check!=='function'||typeof o.readNativePcReactionConditionWindow!=='function'||typeof o.readHistoricalPcConditionWindow!=='function'||typeof o.readPcLife!=='function')throw new Error('Closed native movement adjudication required');
   const r=structuredClone(input),signature=hash(r),c=r.campaignId,s=r.sceneId,a=r.actorId,ref=moveKey(c,r.sourceRef);
   let before,saved,authorization;
   function qualify(){
-   const auth=inspectOwnerNoRoll(r,o,o.readPcLife,{preview});
+   const auth=inspectOwnerNoRoll(r,o,o.readPcLife,{preview,rolled:!!rollContext?.proof});
    if(hash(input)!==signature)throw new Error('Native movement request changed');
    const frame=currentScope(c,s,o);
    if(!frame||!frame.row.humans.some(v=>v.actorId===a&&v.controlRevision===auth.actor.controlRevision)||!frame.actors.some(v=>v.id===a))throw new Error('Current native movement encounter required');
@@ -129,7 +130,7 @@ export function createEncounterState({db,tx}){
    if(issue)throw new Error(issue);
    // Until broader changed-stakes execution is qualified, a pending action
    // for this owner or an active cohort containing them blocks movement.
-   if(db.prepare("SELECT 1 FROM vk3_actions WHERE campaign=? AND json_extract(data,'$.actorId')=? AND (json_extract(data,'$.sourceRef')=? OR json_extract(data,'$.status') IN ('pending','awaiting_notice','awaiting_player_roll','ready_to_resolve','awaiting_consequence')) LIMIT 1").get(c,a,r.sourceRef)||db.prepare("SELECT 1 FROM vk3_action_events e JOIN vk3_actions p ON p.campaign=e.campaign AND p.id=json_extract(e.data,'$.requestRef') WHERE e.campaign=? AND json_extract(e.data,'$.kind')='native_group_reaction_activation' AND json_extract(p.data,'$.status')='awaiting_consequence' AND EXISTS (SELECT 1 FROM json_each(e.data,'$.notices') n WHERE json_extract(n.value,'$.actorId')=?) LIMIT 1").get(c,a))throw new Error('Native owner action or cohort requires settlement before movement');
+   if(db.prepare("SELECT 1 FROM vk3_actions WHERE campaign=? AND json_extract(data,'$.actorId')=? AND id<>? AND (json_extract(data,'$.sourceRef')=? OR json_extract(data,'$.status') IN ('pending','awaiting_notice','awaiting_player_roll','ready_to_resolve','awaiting_consequence')) LIMIT 1").get(c,a,rollContext?.requestRef??"",r.sourceRef)||db.prepare("SELECT 1 FROM vk3_action_events e JOIN vk3_actions p ON p.campaign=e.campaign AND p.id=json_extract(e.data,'$.requestRef') WHERE e.campaign=? AND json_extract(e.data,'$.kind')='native_group_reaction_activation' AND json_extract(p.data,'$.status')='awaiting_consequence' AND EXISTS (SELECT 1 FROM json_each(e.data,'$.notices') n WHERE json_extract(n.value,'$.actorId')=?) LIMIT 1").get(c,a))throw new Error('Native owner action or cohort requires settlement before movement');
    const ranges=npcIds.map(n=>currentRange(frame,a,n,o));
    for(const range of ranges){const other=range.first===a?range.second:range.first,u=r.updates.find(v=>v.npcId===other);if(u.expectedRangeHash!==hash(range))throw new Error('Native movement range revision changed');}
    return {auth,frame,ranges,legacy,native};
@@ -145,8 +146,9 @@ export function createEncounterState({db,tx}){
    const prior=event(c,ref);
    if(prior){if(r.resolution==='requires_roll')throw Error('Owner declaration already resolved');if(prior.kind!=='native_pc_movement'||prior.requestHash!==signature||hash(prior.request)!==signature)throw new Error('Native no-roll declaration already resolved');return prior;}
    before=capture();const after=before.ranges.map(range=>({...range,band:r.updates.find(u=>u.npcId===(range.first===a?range.second:range.first)).band,authority:'native_owner_movement',movementRef:ref}));
-   const row={id:ref,kind:'native_pc_movement',campaignId:c,sceneId:s,actorId:a,ownerUserId:before.auth.source.principal,encounterId:before.frame.row.id,openingRevision:before.frame.row.openingRevision,request:r,requestHash:signature,conditionHash:hash([before.legacy,before.native]),before:before.ranges,after,effectsCommitted:true,publicationAuthority:false};
+   const row={id:ref,kind:'native_pc_movement',campaignId:c,sceneId:s,actorId:a,ownerUserId:before.auth.source.principal,encounterId:before.frame.row.id,openingRevision:before.frame.row.openingRevision,request:r,requestHash:signature,conditionHash:hash([before.legacy,before.native]),before:before.ranges,after,...(rollContext?.proof?{rollProof:rollContext.proof}:{}),effectsCommitted:true,publicationAuthority:false};
    if(preview)return {...row,status:'preview',effectsCommitted:false};
+   if(!verifyOwnerRolledEffect(db,row))throw Error('Exact successful native rolled movement evidence required');
    db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,ref,JSON.stringify(row));
    for(const range of after)db.prepare('INSERT OR REPLACE INTO vk3_action_events VALUES(?,?,?)').run(c,rangeKey(s,row.openingRevision,range.first,range.second),JSON.stringify({receiptRef:ref,receiptHash:hash(row)}));
    saved=row;return row;

@@ -1,3 +1,8 @@
+import {createOwnerRollController} from '../../src/v2/rules/owner-roll-controller.js';
+import {createRollActionLifecycle} from '../../src/v2/rules/roll-action-lifecycle.js';
+import {openComponentDecisionStore} from '../../src/v2/component-decision-store.js';
+import {createDiscordRollNotices} from '../../src/v2/discord-roll-notices.js';
+import {createDiscordOwnerRollChoices} from '../../src/v2/discord-owner-roll-choices.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -41,3 +46,53 @@ test('rolled condition recovery plan requires delivered owned active condition a
  const later=await f.authoredSource('pc','I steady myself in the safe alcove.'),clear={...terms(f,later),resolution:'resolved_no_roll',conditionRef};
  f.rules.commitNativePcConditionClear(clear,f.options);assert.throws(()=>f.rules.inspectNativeOwnerActionRollPlan('c',s.id,f.options),/already cleared/);assert.deepEqual(f.rules.readNativeOwnerActionRollPlan('c',s.id),row);
 });
+
+async function exercise(t,kind,faces){
+ const setup=kind==='condition_recovery'?await deliveredReactionConditionFixture(t):{f:await nativeFeatureUseFixture(t)},f=setup.f,s=await f.authoredSource('pc','I attempt the difficult recovery or movement.');
+ const range=f.rules.inspectEncounterRange('c','s','pc','npc',f.options),request=kind==='movement'?{...terms(f,s),distance:'Very Close',updates:[{npcId:'npc',band:'Far',expectedRangeHash:hash(range)}]}:{...terms(f,s),conditionRef:setup.conditionRef};
+ const p=f.rules.prepareNativeOwnerActionRollPlan(plan(s,kind,request),f.options),q=p.prospectiveRequest.id;
+ let choices,controller,draws=0;const decisions=openComponentDecisionStore(),seen=new WeakSet();t.after(()=>{choices?.close();decisions.close();});
+ const options=()=>({...f.options,readOwnerRollChoice:id=>choices?.readRecorded(id),rng:()=>faces[draws++]});
+ const prepared=f.rules.activateNativeOwnerActionRoll('c',s.id,options());assert.equal(prepared.request.id,q);
+ function compose(){
+  const ports=f.rules.nativeOwnerActionRollPorts('c',q,options()),notices=createDiscordRollNotices({client:f.f.client,sceneStore:f.f.root.sceneStore,sourceAuthority:f.options.sourceAuthority,rollStore:f.rules.rolls,preparation:ports.preparation});
+  choices=createDiscordOwnerRollChoices({client:f.f.client,sceneStore:f.f.root.sceneStore,sourceAuthority:f.options.sourceAuthority,rollStore:f.rules.rolls,preparation:ports.preparation,notices,decisionStore:decisions,clock:()=>30000,wasObserved:e=>seen.has(e),rebindRequest:()=>f.rules.inspectNativeOwnerActionRollBinding('c',q,options())});
+  const lifecycle=createRollActionLifecycle({sourceAuthority:f.options.sourceAuthority,preparation:ports.preparation,rollStore:f.rules.rolls,actionStore:f.rules,ownerInspector:ports.ownerInspector});
+  controller=createOwnerRollController({actionStore:f.rules,sourceAuthority:f.options.sourceAuthority,preparation:ports.preparation,lifecycle,ownerInspector:ports.ownerInspector,notices,choices,featureOptions:f.options,rng:options().rng});return notices;
+ }
+ compose();await controller.publish('c',q);f.f.sent.at(-1).createdTimestamp=10000;
+ const event={id:'planned-owner-choice',client:f.f.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},createdTimestamp:20000,isChatInputCommand:()=>true,commandName:'vc-roll',options:{getSubcommand:()=> 'resolve',getString:()=>q}};
+ seen.add(event);await assert.rejects(controller.resolve(event),/GM roll arbitration/);const choice=choices.readRecorded(event.id);assert.equal(draws,0);
+ const gm=f.options.gmSourceAuthority.authenticate(f.options.gmSourceAuthority.issueWorldFrame({campaignId:'c',sceneId:'s'}));f.rules.recordGmRollPass(gm,{campaignId:'c',requestRef:q},f.options);
+ assert.throws(()=>f.rules.rolls.generateOwnerRoll('c',q,{interactionId:choice.interactionId,ownerUserId:'u',bindingHash:choice.bindingHash},{check(){},rng:()=>{draws++;return 12;}}),/observed owner Action Roll choice/);assert.equal(draws,0);
+ assert.throws(()=>f.rules.settleNativeOwnerActionRoll('c',q,choice,options()),/recorded owner Action Roll dice/);
+ const dice=f.rules.drawNativeOwnerActionRoll('c',q,choice,options());assert.equal(draws,2);assert.equal(dice.hope,faces[0]);assert.equal(dice.fear,faces[1]);
+ const beforeLife=f.rules.readPcLife('c','pc'),beforeFear=f.rules.fear.readPool('c');
+ choices.close();f.restart();compose();const recoveryBinding={id:event.id,campaignId:'c',sceneId:'s',requestRef:q,actorId:'pc',principal:'u',channelId:'private'};
+ const projection=await controller.resumeRecorded(recoveryBinding),receipt=f.rules.readNativeOwnerActionIntrinsic('c',q);assert.equal(projection.consequenceRef,receipt.id);assert.equal(projection.rollRef,dice.id);
+ assert.deepEqual(controller.recoverCommitted(recoveryBinding).result,projection);
+ const success=faces[0]===faces[1]||faces[0]+faces[1]+2>=14,duality=faces[0]===faces[1]?'Critical':faces[0]>faces[1]?'Hope':'Fear';
+ assert.equal(receipt.result.success,success);assert.equal(receipt.result.duality,duality);
+ assert.equal(receipt.allActionConsequencesCommitted,success&&duality!=='Fear');
+ assert.equal(f.rules.read('c',q).status,receipt.allActionConsequencesCommitted?'resolved':'awaiting_consequence');
+ assert.equal(f.rules.readHope('c','pc').hope,Math.min(beforeLife.hope.cap,beforeLife.hope.hope+Number(duality!=='Fear')));
+ assert.equal(f.rules.fear.readPool('c').amount,Math.min(12,beforeFear.amount+Number(duality==='Fear')));
+ assert.equal(f.rules.inspectEncounterRange('c','s','pc','npc',f.options).band,kind==='movement'&&success?'Far':range.band);
+ if(kind==='condition_recovery')assert.equal(f.rules.readNativePcReactionConditionWindow('c','pc').conditions.find(v=>v.id===setup.conditionRef).status,success?'cleared':'active');
+ if(!receipt.allActionConsequencesCommitted){
+  const life=f.rules.readPcLife('c','pc'),gm=f.options.gmSourceAuthority.authenticate(f.options.gmSourceAuthority.issueWorldFrame({campaignId:'c',sceneId:'s'})),input={campaignId:'c',requestRef:q,rollRef:dice.id,expectedActionRevision:receipt.actionAfter.revision,expectedLifeRevision:life.life.revision};
+  const preview=f.rules.previewGmStressConsequence(gm,input,f.options);assert.equal(preview.effectsCommitted,false);assert.deepEqual(f.rules.readPcLife('c','pc'),life);
+  const result=f.rules.commitGmStressConsequence(gm,input,f.options);assert.equal(result.allActionConsequencesCommitted,true);assert.equal(result.stressMarked,1);assert.equal(f.rules.read('c',q).status,'resolved');
+  assert.equal(f.rules.readPcLife('c','pc').life.stress.current,life.life.stress.current+1);
+  assert.deepEqual(f.rules.commitGmStressConsequence(gm,input,f.options),result);
+  assert.equal(f.rules.inspectEncounterRange('c','s','pc','npc',f.options).band,kind==='movement'&&success?'Far':range.band);
+ }
+ assert.deepEqual(controller.recoverCommitted(recoveryBinding).result,projection);
+ choices.close();f.restart();assert.deepEqual(f.rules.readNativeOwnerActionIntrinsic('c',q),receipt);
+ assert.deepEqual(f.rules.settleNativeOwnerActionRoll('c',q,choice,{...options(),readOwnerRollChoice:decisionsRead}),receipt);assert.equal(draws,2);
+ function decisionsRead(id){const envelope=decisions.readCommand(id);return {...envelope.record,commandHash:envelope.commandHash,bindingHash:hash(envelope),sequence:decisions.sequenceFor(id),purpose:'owner_roll_choice_evidence',executionAuthority:false,effectsCommitted:false};}
+}
+test('actual native owner dice settle successful movement and replay without entropy',t=>exercise(t,'movement',[12,1]));
+test('failed movement records intrinsic failure without changing range',t=>exercise(t,'movement',[1,2]));
+test('critical recovery clears only the delivered condition',t=>exercise(t,'condition_recovery',[2,2]));
+test('successful movement with Fear applies effect and retains unresolved GM consequence',t=>exercise(t,'movement',[5,12]));

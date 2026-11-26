@@ -18,9 +18,9 @@ export function openRollStore(filename=':memory:'){
 }
 /** Composes only existing native roll operations on a host-owned connection.
  * The host owns schema/transactions/close; no AI-callable mutation interface. */
-export function createRollStore({db,transact,checkNativeFeature=()=>{},beforeNativeDraw=()=>{},beforeManualRoll=()=>{},checkUncancelled=()=>{},family='ordinary'}){
+export function createRollStore({db,transact,checkNativeFeature=()=>{},beforeNativeDraw=()=>{},beforeManualRoll=()=>{},checkUncancelled=()=>{},allowProspectiveRequest=()=>false,family='ordinary'}){
   if(typeof db?.prepare!=='function'||typeof transact!=='function')throw new TypeError('Native roll database and transaction required');
-  if([checkNativeFeature,beforeNativeDraw,beforeManualRoll,checkUncancelled].some(fn=>typeof fn!=='function'))throw new TypeError('Native roll policy hooks required');
+  if([checkNativeFeature,beforeNativeDraw,beforeManualRoll,checkUncancelled,allowProspectiveRequest].some(fn=>typeof fn!=='function'))throw new TypeError('Native roll policy hooks required');
   if(!['ordinary','reaction'].includes(family))throw new Error('Known native roll family required');
   const belongs=q=>id(q)&&(family==='reaction')===q.startsWith('group-reaction-roll:');
   const request=(c,q)=>{if(!belongs(q))return null;const r=decode(db.prepare('SELECT data FROM vk3_requests WHERE campaign=? AND id=?').get(c,q));if(r&&(family==='reaction')!==(r.kind==='group_reaction_roll'))throw new Error('Native roll family conflict');return r;};
@@ -33,7 +33,7 @@ export function createRollStore({db,transact,checkNativeFeature=()=>{},beforeNat
   }
   function createRequest(input,{check}){
     const r=JSON.parse(JSON.stringify(input));
-    if([r.adjudicationRef,r.termProof?.adjudication?.ref].some(ref=>typeof ref==='string'&&ref.startsWith('owner-action-plan:')))throw Error('Prospective owner Action Roll plan has no executable consequence route');
+    if([r.adjudicationRef,r.termProof?.adjudication?.ref].some(ref=>typeof ref==='string'&&ref.startsWith('owner-action-plan:'))&&!allowProspectiveRequest(r))throw Error('Prospective owner Action Roll plan has no executable consequence route');
     if(!belongs(r.id)||(family==='reaction')!==(r.kind==='group_reaction_roll'))throw new Error('Native roll family conflict');
     if(!['id','campaignId','sceneId','actorId','ownerUserId','controlRevision','noticeRef','stakes'].every(k=>typeof r[k]==='string'&&r[k].trim())
       ||!Number.isSafeInteger(r.difficulty)||r.difficulty<0||r.stakes.length>2000||!['modifier','experience','advantage','disadvantage'].every(k=>Number.isSafeInteger(r[k]))||r.experience<0||r.advantage<0||r.disadvantage<0||!r.termProof&&['modifier','experience','advantage','disadvantage'].some(k=>r[k]!==0))throw new Error('Ordinary native roll terms required');
@@ -105,7 +105,7 @@ export function createRollStore({db,transact,checkNativeFeature=()=>{},beforeNat
         if(!continuation||JSON.stringify(readContinuation(c,q))!==JSON.stringify(continuation))throw new Error('Original action continuation changed');
       }
       const attemptId='native-draw:'+hash([c,q]);
-      beforeNativeDraw(c,q,r,attemptId);
+      beforeNativeDraw(c,q,r,attemptId,binding);
       const attempt=insert(c,q,'native_draw',attemptId,{id:attemptId,campaignId:c,requestRef:q,ownerUserId:binding.ownerUserId,interactionId:binding.interactionId,interactionBindingHash:binding.bindingHash,requestHash:hash(r),deliveryHash:hash(notice),sourceRef:r.sourceRef,sourceRevision:r.sourceRevision,status:'claimed',faces:[],effectsCommitted:false});
       return {r,notice,publication:p,hold,attempt};
     });

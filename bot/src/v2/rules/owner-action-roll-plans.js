@@ -1,3 +1,5 @@
+import {verifyOwnerRolledEffect} from './owner-rolled-effect.js';
+import {createOwnerRollEvidence} from './owner-roll-evidence.js';
 import {createHash} from 'node:crypto';
 import {createRollTermsReader} from './roll-terms.js';
 import {createOrdinaryRollPreparation} from './ordinary-roll-preparation.js';
@@ -6,18 +8,18 @@ const exact=(v,k)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sor
 const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 /** Non-executable, immutable GM intent and prospective success effect.
  * Reuse native no-effect previews and the ordinary sheet/terms compiler.
- * Never create a roll request or arm entropy until a consequence route exists. */
-export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativeWindow,inspectDeliveredCondition,previewMovement,previewClear}){
+ * Activation is a separate native operation; no model-callable permission. */
+export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativeWindow,inspectDeliveredCondition,previewMovement,previewClear,commitMovement,commitClear,prepareRequest,readAction,transition,commitActionRoll,readEncounter,inspectPass}){
  const read=(c,key)=>{const row=db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,key);return row?JSON.parse(row.data):null;};
  const key=(c,s)=>'owner-action-plan:'+hash([c,s]);
- function capture(input,o){
+ function capture(input,o,qRef=null){
   o.check();
   if(!exact(input,'declaration,difficulty,effect,stakes,trait')||typeof input.declaration!=='string'||!input.declaration.trim()||!Number.isSafeInteger(input.difficulty)||input.difficulty<1||input.difficulty>100||typeof input.stakes!=='string'||!input.stakes.trim()||input.stakes.length>2000||!['Agility','Strength','Finesse','Instinct','Presence','Knowledge'].includes(input.trait)||!exact(input.effect,'kind,request')||!['movement','condition_recovery'].includes(input.effect.kind))throw Error('Closed owner Action Roll plan required');
   const r=input.effect.request;
   if(r?.resolution!=='requires_roll'||![r.campaignId,r.actorId,r.sourceRef,r.sourceRevision].every(id))throw Error('Exact prospective rolled owner effect required');
   const c=r.campaignId,a=r.actorId,source=o.sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision),q=input.declaration;
   if(source.text.indexOf(q)<0||source.text.indexOf(q)!==source.text.lastIndexOf(q))throw Error('Exact current declaration evidence required');
-  const preview=(input.effect.kind==='movement'?previewMovement:previewClear)(r,o);
+  const preview=(input.effect.kind==='movement'?previewMovement:previewClear)(r,o,qRef);
   if(preview?.status!=='preview'||preview.effectsCommitted!==false)throw Error('Uncommitted prospective effect required');
   const legacy=o.readHistoricalPcConditionWindow(c,a),native=readNativeWindow(c,a);
   if(legacy?.complete!==true||legacy.family!=='pc_native_condition'||!Array.isArray(legacy.conditions)||native?.complete!==true||native.family!=='native_pc_reaction_condition'||!Array.isArray(native.conditions))throw Error('Complete owner condition terms required');
@@ -33,9 +35,9 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
   const terms=preparation.previewRequest(source,a,{adjudication_ref:planRef});
   return {id:planRef,kind:'native_owner_action_roll_plan',campaignId:c,sceneId:r.sceneId,actorId:a,ownerUserId:source.principal,input:structuredClone(input),inputHash:hash(input),adjudication,prospectiveRequest:terms,effectPreviewHash:hash(preview),conditionHash:hash([legacy,native]),lifeHash:hash(life),status:'planned',executionAuthority:false,effectsCommitted:false,publicationAuthority:false};
  }
- function inspect(input,o){
-  const first=capture(input,o);
-  if(hash(capture(input,o))!==hash(first))throw Error('Owner Action Roll plan terms changed');
+ function inspect(input,o,qRef=null){
+  const first=capture(input,o,qRef);
+  if(hash(capture(input,o,qRef))!==hash(first))throw Error('Owner Action Roll plan terms changed');
   return first;
  }
  function execute(input,o,preview=false){
@@ -54,5 +56,88 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
   if(row&&(row.id!==key(c,source)||row.kind!=='native_owner_action_roll_plan'||row.campaignId!==c||row.input?.effect?.request?.sourceRef!==source||row.inputHash!==hash(row.input)||row.status!=='planned'||row.executionAuthority!==false||row.effectsCommitted!==false||row.publicationAuthority!==false))throw Error('Owner Action Roll plan history requires reconciliation');
   return row;
  }
- return Object.freeze({previewNativeOwnerActionRollPlan:(r,o)=>execute(r,o,true),prepareNativeOwnerActionRollPlan:(r,o)=>execute(r,o),readNativeOwnerActionRollPlan:readPlan,inspectNativeOwnerActionRollPlan(c,source,o){const row=readPlan(c,source);if(!row||hash(inspect(row.input,o))!==hash(row))throw Error('Current native owner Action Roll plan required');return row;}});
+ const bindingKey=q=>'owner-action-binding:'+hash(q),resultKey=q=>'owner-action-intrinsic:'+hash(q);
+ const armed=new Map(),creating=new Set(),drawing=new Map();
+ function readBinding(c,q){
+  const b=read(c,bindingKey(q));if(!b)return null;
+  const p=readPlan(c,b.sourceRef);
+  if(b.kind!=='native_owner_action_roll_binding'||b.id!==bindingKey(q)||b.campaignId!==c||b.requestRef!==q||!p||p.prospectiveRequest.id!==q||hash(p)!==b.planHash||b.sourceRevision!==p.adjudication.sourceRevision||b.actorId!==p.actorId||b.ownerUserId!==p.ownerUserId)throw Error('Native owner Action Roll binding ancestry requires reconciliation');
+  return b;
+ }
+ function currentBinding(c,q,o){
+  const b=readBinding(c,q),p=b&&readPlan(c,b.sourceRef);
+  if(!p||hash(inspect(p.input,o,q))!==hash(p))throw Error('Current native owner Action Roll binding required');
+  const r=rollStore.readRequest(c,q),a=readAction(c,q);
+  if(!r||hash({...r,status:'awaiting_notice'})!==hash({...p.prospectiveRequest,status:'awaiting_notice'})||a?.kind!=='ordinary_roll'||a.sourceRef!==b.sourceRef||a.actorId!==b.actorId||!['awaiting_notice','awaiting_player_roll','ready_to_resolve','awaiting_consequence'].includes(a.status))throw Error('Exact active native owner Action Roll required');
+  return {b,p,r,a};
+ }
+ function arm(c,q,o){const value=currentBinding(c,q,o);armed.set(hash([c,q]),o);return value;}
+ function activate(c,sourceRef,o){
+  const p=readPlan(c,sourceRef);if(!p)throw Error('Saved owner Action Roll plan required');
+  const q=p.prospectiveRequest.id,old=readBinding(c,q);
+  if(old){arm(c,q,o);return {binding:old,request:rollStore.readRequest(c,q)};}
+  const check=()=>{o.check();if(hash(inspect(p.input,o,q))!==hash(p))throw Error('Owner Action Roll activation terms changed');};
+  const b={id:bindingKey(q),kind:'native_owner_action_roll_binding',campaignId:c,sceneId:p.sceneId,actorId:p.actorId,ownerUserId:p.ownerUserId,sourceRef:p.adjudication.sourceRef,sourceRevision:p.adjudication.sourceRevision,requestRef:q,planHash:hash(p),effectsCommitted:false};
+  const k=hash([c,q]);if(creating.has(k))throw Error('Owner Action Roll activation already in progress');
+  try{
+   const result=tx(check,()=>{creating.add(k);const request=prepareRequest(p.prospectiveRequest,{check});db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,b.id,JSON.stringify(b));return {binding:b,request};});
+   arm(c,q,o);return result;
+  }finally{creating.delete(k);}
+ }
+ const isPlan=r=>typeof r?.adjudicationRef==='string'&&r.adjudicationRef.startsWith('owner-action-plan:');
+ function allowRequest(r){if(!isPlan(r)||!creating.has(hash([r.campaignId,r.id])))return false;const p=readPlan(r.campaignId,r.sourceRef);return !!p&&hash(p.prospectiveRequest)===hash(r);}
+ function validateCurrent(c,q){if(!isPlan(rollStore.readRequest(c,q)))return;const o=armed.get(hash([c,q]));if(!o)throw Error('Owner Action Roll requires current native rebinding');currentBinding(c,q,o);}
+ function beforeDraw(c,q,r,attemptRef,choiceBinding){
+  if(!isPlan(r))return;
+  const d=drawing.get(hash([c,q]));if(!d||hash(d.binding)!==hash(choiceBinding))throw Error('Exact observed owner Action Roll choice required before entropy');
+  d.check();
+ }
+ function ports(c,q,o){
+  const {p}=arm(c,q,o),a=p.adjudication;
+  const termReader=createRollTermsReader({readActorSnapshot:o.readActorSnapshot,readMandatoryRefs:()=>[],inspectModifier(){throw Error('Unsupported owner Action Roll modifier');}});
+  const readAdjudication=(campaign,ref)=>campaign===c&&ref===a.id?a:null;
+  return {preparation:createOrdinaryRollPreparation({sourceAuthority:o.sourceAuthority,readAdjudication,readActor:o.readActor,rollStore,termReader}),ownerInspector:createOwnerRollEvidence({sourceAuthority:o.sourceAuthority,readAdjudication,readActor:o.readActor,readRequest:rollStore.readRequest,readRoll:rollStore.readRoll,readDelivery:rollStore.readDelivery,termReader})};
+ }
+ function observed(c,q,choice,o){
+  o.check();const b=readBinding(c,q),r=rollStore.readRequest(c,q),notice=r&&rollStore.readDelivery(c,r.noticeRef),source=b&&o.sourceAuthority.inspectReference(b.sourceRef,b.sourceRevision);
+  if(!source||!o.sourceAuthority.revalidate(source)||source.principal!==b.ownerUserId||source.recipients.length!==1||source.recipients[0]!==b.ownerUserId||source.scene!==b.sceneId||!source.actors.includes(b.actorId))throw Error('Current private owner Action Roll choice source required');
+  if(!b||!r||typeof o.readOwnerRollChoice!=='function'||!choice||hash(o.readOwnerRollChoice(choice.interactionId))!==hash(choice)||choice.purpose!=='owner_roll_choice_evidence'||choice.decision!=='roll'||choice.executionAuthority!==false||choice.campaignId!==c||choice.requestRef!==q||choice.actorId!==b.actorId||choice.ownerUserId!==b.ownerUserId||choice.sourceRef!==b.sourceRef||choice.sourceRevision!==b.sourceRevision||choice.sceneId!==b.sceneId||choice.noticeRef!==notice?.id||choice.noticeMessageId!==notice.messageId||choice.channelId!==notice.channelId||choice.termHash!==r.termProof.hash||choice.requestHash!==hash({...r,status:'awaiting_notice'})||choice.deliveryHash!==hash(notice))throw Error('Exact observed owner Action Roll choice required');
+  return {interactionId:choice.interactionId,ownerUserId:choice.ownerUserId,bindingHash:choice.bindingHash};
+ }
+ function draw(c,q,choice,o){
+  if(typeof o.rng!=='function')throw Error('Native RNG authority required');
+  const binding=observed(c,q,choice,o),k=hash([c,q]);arm(c,q,o);
+  const check=()=>{o.check();currentBinding(c,q,o);if(hash(observed(c,q,choice,o))!==hash(binding)||rollStore.readFearHold(c,q))throw Error('Owner Action Roll choice or arbitration changed');const pass=inspectPass(c,q,o),b=readBinding(c,q);if(pass.bindingHash!==hash(b))throw Error('Exact owner Action Roll GM pass required');};
+  check();if(drawing.has(k))throw Error('Owner Action Roll draw already active');
+  try{drawing.set(k,{binding,check});return rollStore.generateOwnerRoll(c,q,binding,{check,rng:o.rng});}finally{drawing.delete(k);}
+ }
+ function readIntrinsic(c,q){
+  const row=read(c,resultKey(q));if(!row)return null;
+  const b=readBinding(c,q),settlement=read(c,'action-roll:'+q),dice=rollStore.readResultForRequest(c,q),effect=row.effectRef?read(c,row.effectRef):null;
+  if(!b||!settlement||!dice||row.kind!=='native_owner_action_intrinsic'||row.id!==resultKey(q)||row.campaignId!==c||row.requestRef!==q||row.sourceRef!==b.sourceRef||row.sourceRevision!==b.sourceRevision||row.actorId!==b.actorId||row.bindingHash!==hash(b)||row.settlementHash!==hash(settlement)||row.request.rollRef!==dice.id||row.result.success!==settlement.evidence.result.success||row.result.duality!==settlement.evidence.result.duality||row.effectsCommitted!==true||row.allActionConsequencesCommitted!==(row.result.success&&['Hope','Critical'].includes(row.result.duality))||row.result.success!==!!effect||effect&&(hash(effect)!==row.effectHash||!verifyOwnerRolledEffect(db,effect)))throw Error('Native owner Action Roll intrinsic ancestry requires reconciliation');
+  const expected={...settlement.actionAfter,revision:settlement.actionAfter.revision+1,ownerActionConsequenceRef:row.id,...(row.allActionConsequencesCommitted?{status:'resolved'}:{})};
+  if(hash(row.actionAfter)!==hash(expected)||row.publicationAuthority!==false)throw Error('Native owner Action Roll intrinsic lifecycle changed');
+  return row;
+ }
+ function settle(c,q,choice,o){
+  const binding=observed(c,q,choice,o),old=readIntrinsic(c,q);
+  const dice=rollStore.readResultForRequest(c,q),attempt=rollStore.readDiceAttempt(c,q);
+  if(!dice||attempt?.status!=='recorded'||dice.interactionId!==binding.interactionId||dice.interactionBindingHash!==binding.bindingHash)throw Error('Exact recorded owner Action Roll dice required; recovery cannot draw');
+  if(old)return old;
+  const {p,r,b}=arm(c,q,o),source=o.sourceAuthority.inspectReference(b.sourceRef,b.sourceRevision),{ownerInspector}=ports(c,q,o);
+  const result=ownerInspector.inspect(source,{requestRef:q,rollRef:dice.id});let saved;
+  const check=()=>{o.check();if(!o.sourceAuthority.revalidate(source)||hash(observed(c,q,choice,o))!==hash(binding)||hash(rollStore.readResultForRequest(c,q))!==hash(dice))throw Error('Owner Action Roll settlement authority changed');if(saved){if(hash(readIntrinsic(c,q))!==hash(saved)||hash(readAction(c,q))!==hash(saved.actionAfter))throw Error('Owner Action Roll settlement changed');}else currentBinding(c,q,o);};
+  return tx(check,()=>{
+   const action=readAction(c,q);
+   if(action.status==='awaiting_player_roll')transition({campaignId:c,actionId:q,expectedRevision:action.revision,sourceRef:q+':roll:'+dice.id,to:'ready_to_resolve'},{check:()=>{o.check();ownerInspector.inspect(source,{requestRef:q,rollRef:dice.id});}});
+   const prior=readAction(c,q),life=readPcLife(c,b.actorId),settlement=commitActionRoll({campaignId:c,requestRef:q,rollRef:dice.id,expectedActionRevision:prior.revision,expectedHopeRevision:life.hope.revision,expectedLifeRevision:life.life.revision},{sourceAuthority:o.sourceAuthority,ownerInspector,rollStore,readEncounter:(c,s)=>readEncounter(c,s,o),check:o.check});
+   if(hash(settlement.before)!==p.lifeHash||hash(settlement.evidence.result)!==hash(result))throw Error('Exact planned owner Action Roll settlement required');
+   const proof={requestRef:q,rollRef:dice.id,planHash:hash(p),settlementHash:hash(settlement),choiceHash:binding.bindingHash};
+   const effect=result.success?(p.input.effect.kind==='movement'?commitMovement:commitClear)(p.input.effect.request,o,{requestRef:q,proof}):null;
+   const complete=result.success&&['Hope','Critical'].includes(result.duality),a=readAction(c,q),after={...a,revision:a.revision+1,ownerActionConsequenceRef:resultKey(q),...(complete?{status:'resolved'}:{})};
+   saved={id:resultKey(q),kind:'native_owner_action_intrinsic',campaignId:c,requestRef:q,sourceRef:b.sourceRef,sourceRevision:b.sourceRevision,actorId:b.actorId,request:{campaignId:c,requestRef:q,rollRef:dice.id},bindingHash:hash(b),settlementHash:hash(settlement),effectRef:effect?.id??null,effectHash:effect?hash(effect):null,result:{success:result.success,duality:result.duality},actionAfter:after,effectsCommitted:true,allActionConsequencesCommitted:complete,publicationAuthority:false};
+   db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,saved.id,JSON.stringify(saved));db.prepare('UPDATE vk3_actions SET data=? WHERE campaign=? AND id=?').run(JSON.stringify(after),c,q);return saved;
+  });
+ }
+ return Object.freeze({allowRequest,validateCurrent,beforeDraw,readBinding,activateNativeOwnerActionRoll:activate,inspectNativeOwnerActionRollBinding:arm,nativeOwnerActionRollPorts:ports,drawNativeOwnerActionRoll:draw,settleNativeOwnerActionRoll:settle,readNativeOwnerActionIntrinsic:readIntrinsic,previewNativeOwnerActionRollPlan:(r,o)=>execute(r,o,true),prepareNativeOwnerActionRollPlan:(r,o)=>execute(r,o),readNativeOwnerActionRollPlan:readPlan,inspectNativeOwnerActionRollPlan(c,source,o){const row=readPlan(c,source);if(!row||hash(inspect(row.input,o))!==hash(row))throw Error('Current native owner Action Roll plan required');return row;}});
 }

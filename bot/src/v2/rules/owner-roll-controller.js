@@ -9,12 +9,15 @@ export function createOwnerRollController({actionStore,sourceAuthority,preparati
  const rolls=actionStore?.rolls;
  if(!rolls||['read','readPcLife','inspectFeatureUseBinding','commitActionRoll','readActionRollSettlement','resolveFeatureAction','commitFeatureCondition','readFeatureConditionConsequence','inspectGmRollPass'].some(k=>typeof actionStore[k]!=='function')||
  ['inspectReference','revalidate'].some(k=>typeof sourceAuthority?.[k]!=='function')||typeof preparation?.inspectRequest!=='function'||['noticeDelivered','ownerRolled'].some(k=>typeof lifecycle?.[k]!=='function')||typeof ownerInspector?.inspect!=='function'||['publish','reconcile'].some(k=>typeof notices?.[k]!=='function')||['accept','readNative','readRecorded'].some(k=>typeof choices?.[k]!=='function')||typeof featureOptions?.check!=='function'||typeof rng!=='function')throw new TypeError('Complete native owner-roll controller dependencies required');
+ const planned=(c,q)=>actionStore.readNativeOwnerActionRollBinding?.(c,q)??null;
+ const intrinsic=(c,q)=>actionStore.readFeatureConditionConsequence(c,q)??actionStore.readNativeOwnerActionIntrinsic?.(c,q)??null;
+ const planOptions=()=>({...featureOptions,readOwnerRollChoice:choices.readRecorded,rng});
  function inspect(c,q){
   const r=rolls.readRequest(c,q),a=actionStore.read(c,q);
   if(!r||a?.kind!=='ordinary_roll'||a.actorId!==r.actorId||a.ownerUserId!==r.ownerUserId||a.sceneId!==r.sceneId||a.sourceRef!==r.sourceRef||a.sourceRevision!==r.sourceRevision)throw new Error('Current native feature roll lifecycle required');
   const source=sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision);
   if(source.campaign!==c||source.scene!==r.sceneId||source.principal!==r.ownerUserId||source.recipients.length!==1||source.recipients[0]!==source.principal||!source.actors.includes(r.actorId))throw new Error('Private native roll owner required');
-  const request=preparation.inspectRequest(source,q),binding=actionStore.inspectFeatureUseBinding(c,q,featureOptions);
+  const plan=planned(c,q),request=plan?actionStore.nativeOwnerActionRollPorts(c,q,planOptions()).preparation.inspectRequest(source,q):preparation.inspectRequest(source,q),binding=plan?actionStore.inspectNativeOwnerActionRollBinding(c,q,planOptions()).b:actionStore.inspectFeatureUseBinding(c,q,featureOptions);
   return {source,request,binding,action:a};
  }
  async function publish(c,q,{signal}={}){
@@ -24,7 +27,7 @@ export function createOwnerRollController({actionStore,sourceAuthority,preparati
   signal?.throwIfAborted();inspect(c,q);lifecycle.noticeDelivered(source,q);return delivery;
  }
  async function resolve(event,{signal}={}){
-  signal?.throwIfAborted();const choice=await choices.accept(event,{signal,canReadCommitted:r=>!!r&&!!actionStore.readFeatureConditionConsequence(r.campaignId,r.requestRef)});
+  signal?.throwIfAborted();const choice=await choices.accept(event,{signal,canReadCommitted:r=>!!r&&!!intrinsic(r.campaignId,r.requestRef)});
   return settleChoice(choice,{signal});
  }
  // The original interaction receipt describes the intrinsic result. A
@@ -39,6 +42,13 @@ export function createOwnerRollController({actionStore,sourceAuthority,preparati
  async function settleChoice(choice,{signal,allowDraw=true}={}){
   const c=choice.campaignId,q=choice.requestRef;
   if(choice.purpose!=='owner_roll_choice_evidence'||choice.decision!=='roll'||choice.executionAuthority!==false)throw new Error('Observed native owner choice required');
+  if(planned(c,q)){
+   signal?.throwIfAborted();const o={...planOptions(),check:()=>{signal?.throwIfAborted();featureOptions.check();}};
+   let dice=rolls.readResultForRequest(c,q);
+   if(!dice){if(!allowDraw)throw Error('No recorded native dice; recovery cannot roll');dice=actionStore.drawNativeOwnerActionRoll(c,q,choice,o);}
+   const consequence=actionStore.settleNativeOwnerActionRoll(c,q,choice,o),settlement=actionStore.readActionRollSettlement(c,q);
+   return projection(q,dice,settlement,consequence,settlement.evidence.result);
+  }
   const savedConsequence=actionStore.readFeatureConditionConsequence(c,q);
   const savedDice=rolls.readResultForRequest(c,q);
   if(savedConsequence){
@@ -91,10 +101,10 @@ export function createOwnerRollController({actionStore,sourceAuthority,preparati
  // Historical read of a fully committed intrinsic outcome. Never enters
  // resolve(), which can claim entropy, and never re-evaluates historical odds.
  function recoverCommitted(b){
-  const c=b.campaignId,q=b.requestRef,choice=choices.readRecorded(b.id),dice=rolls.readResultForRequest(c,q),settlement=actionStore.readActionRollSettlement(c,q),consequence=actionStore.readFeatureConditionConsequence(c,q),request=rolls.readRequest(c,q),action=actionStore.read(c,q);
+  const c=b.campaignId,q=b.requestRef,choice=choices.readRecorded(b.id),dice=rolls.readResultForRequest(c,q),settlement=actionStore.readActionRollSettlement(c,q),consequence=intrinsic(c,q),request=rolls.readRequest(c,q),action=actionStore.read(c,q);
   if(!choice||!dice||!settlement||!consequence||!request)return null;
   const source=sourceAuthority.inspectReference(choice.sourceRef,choice.sourceRevision),gm=actionStore.readGmRollConsequence?.(c,q),group=terminalGroup(c,q,consequence);
-  if(choice.campaignId!==c||choice.requestRef!==q||choice.interactionId!==b.id||choice.actorId!==b.actorId||choice.ownerUserId!==b.principal||choice.sceneId!==b.sceneId||choice.channelId!==b.channelId||request.sourceRef!==source.id||request.sourceRevision!==source.revision||source.campaign!==c||source.scene!==b.sceneId||source.principal!==b.principal||source.recipients.length!==1||source.recipients[0]!==b.principal||!source.actors.includes(b.actorId)||dice.interactionId!==b.id||dice.interactionBindingHash!==choice.bindingHash||settlement.request.rollRef!==dice.id||settlement.evidence.result.id!==dice.id||consequence.request.rollRef!==dice.id||consequence.featureEffectsCommitted!==true||settlement.effectsCommitted!==true||gm&&group||hash(action)!==hash(group?.actionAfter??gm?.actionAfter??consequence.actionAfter)||gm&&hash(gm.actionBefore)!==hash(consequence.actionAfter))throw new Error('Exact committed native owner roll recovery required');
+  if(choice.campaignId!==c||choice.requestRef!==q||choice.interactionId!==b.id||choice.actorId!==b.actorId||choice.ownerUserId!==b.principal||choice.sceneId!==b.sceneId||choice.channelId!==b.channelId||request.sourceRef!==source.id||request.sourceRevision!==source.revision||source.campaign!==c||source.scene!==b.sceneId||source.principal!==b.principal||source.recipients.length!==1||source.recipients[0]!==b.principal||!source.actors.includes(b.actorId)||dice.interactionId!==b.id||dice.interactionBindingHash!==choice.bindingHash||settlement.request.rollRef!==dice.id||settlement.evidence.result.id!==dice.id||consequence.request.rollRef!==dice.id||(consequence.kind==="native_owner_action_intrinsic"?consequence.effectsCommitted!==true:consequence.featureEffectsCommitted!==true)||settlement.effectsCommitted!==true||gm&&group||hash(action)!==hash(group?.actionAfter??gm?.actionAfter??consequence.actionAfter)||gm&&hash(gm.actionBefore)!==hash(consequence.actionAfter))throw new Error('Exact committed native owner roll recovery required');
   featureOptions.check();
   const result=projection(q,dice,settlement,consequence,settlement.evidence.result);
   if(!sourceAuthority.revalidate(source))throw new Error('Native recovery source changed');
@@ -103,7 +113,7 @@ export function createOwnerRollController({actionStore,sourceAuthority,preparati
  async function resumeRecorded(b,{signal}={}){
   signal?.throwIfAborted();
   const c=b.campaignId,q=b.requestRef,dice=rolls.readResultForRequest(c,q),choice=choices.readNative(b.id),settlement=actionStore.readActionRollSettlement(c,q);
-  if(!dice||!choice||dice.interactionId!==b.id||dice.interactionBindingHash!==choice.bindingHash||choice.campaignId!==c||choice.requestRef!==q||choice.actorId!==b.actorId||choice.sceneId!==b.sceneId||choice.ownerUserId!==b.principal||choice.channelId!==b.channelId||actionStore.readFeatureConditionConsequence(c,q))throw new Error('Exact recorded unfinished owner roll required');
+  if(!dice||!choice||dice.interactionId!==b.id||dice.interactionBindingHash!==choice.bindingHash||choice.campaignId!==c||choice.requestRef!==q||choice.actorId!==b.actorId||choice.sceneId!==b.sceneId||choice.ownerUserId!==b.principal||choice.channelId!==b.channelId||intrinsic(c,q))throw new Error('Exact recorded unfinished owner roll required');
   if(settlement&&hash(actionStore.readPcLife(c,b.actorId))!==hash(settlement.after))throw new Error('Recorded owner settlement resources changed');
   return settleChoice(choice,{signal,allowDraw:false});
  }
