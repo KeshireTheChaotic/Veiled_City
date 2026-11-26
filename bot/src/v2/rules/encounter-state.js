@@ -113,7 +113,7 @@ export function createEncounterState({db,tx}){
   const r=structuredClone(input),signature=hash(r),c=r.campaignId,s=r.sceneId,a=r.actorId,ref=moveKey(c,r.sourceRef);
   let before,saved,authorization;
   function qualify(){
-   const auth=inspectOwnerNoRoll(r,o,o.readPcLife);
+   const auth=inspectOwnerNoRoll(r,o,o.readPcLife,{preview});
    if(hash(input)!==signature)throw new Error('Native movement request changed');
    const frame=currentScope(c,s,o);
    if(!frame||!frame.row.humans.some(v=>v.actorId===a&&v.controlRevision===auth.actor.controlRevision)||!frame.actors.some(v=>v.id===a))throw new Error('Current native movement encounter required');
@@ -143,7 +143,7 @@ export function createEncounterState({db,tx}){
   return tx(check,()=>{
    authorization=qualify();
    const prior=event(c,ref);
-   if(prior){if(prior.kind!=='native_pc_movement'||prior.requestHash!==signature||hash(prior.request)!==signature)throw new Error('Native no-roll declaration already resolved');return prior;}
+   if(prior){if(r.resolution==='requires_roll')throw Error('Owner declaration already resolved');if(prior.kind!=='native_pc_movement'||prior.requestHash!==signature||hash(prior.request)!==signature)throw new Error('Native no-roll declaration already resolved');return prior;}
    before=capture();const after=before.ranges.map(range=>({...range,band:r.updates.find(u=>u.npcId===(range.first===a?range.second:range.first)).band,authority:'native_owner_movement',movementRef:ref}));
    const row={id:ref,kind:'native_pc_movement',campaignId:c,sceneId:s,actorId:a,ownerUserId:before.auth.source.principal,encounterId:before.frame.row.id,openingRevision:before.frame.row.openingRevision,request:r,requestHash:signature,conditionHash:hash([before.legacy,before.native]),before:before.ranges,after,effectsCommitted:true,publicationAuthority:false};
    if(preview)return {...row,status:'preview',effectsCommitted:false};

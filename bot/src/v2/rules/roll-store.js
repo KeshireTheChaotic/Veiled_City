@@ -33,6 +33,7 @@ export function createRollStore({db,transact,checkNativeFeature=()=>{},beforeNat
   }
   function createRequest(input,{check}){
     const r=JSON.parse(JSON.stringify(input));
+    if([r.adjudicationRef,r.termProof?.adjudication?.ref].some(ref=>typeof ref==='string'&&ref.startsWith('owner-action-plan:')))throw Error('Prospective owner Action Roll plan has no executable consequence route');
     if(!belongs(r.id)||(family==='reaction')!==(r.kind==='group_reaction_roll'))throw new Error('Native roll family conflict');
     if(!['id','campaignId','sceneId','actorId','ownerUserId','controlRevision','noticeRef','stakes'].every(k=>typeof r[k]==='string'&&r[k].trim())
       ||!Number.isSafeInteger(r.difficulty)||r.difficulty<0||r.stakes.length>2000||!['modifier','experience','advantage','disadvantage'].every(k=>Number.isSafeInteger(r[k]))||r.experience<0||r.advantage<0||r.disadvantage<0||!r.termProof&&['modifier','experience','advantage','disadvantage'].some(k=>r[k]!==0))throw new Error('Ordinary native roll terms required');
