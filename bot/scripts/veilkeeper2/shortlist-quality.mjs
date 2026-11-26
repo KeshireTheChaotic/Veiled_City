@@ -17,11 +17,11 @@ const manifest=JSON.parse(readFileSync(join(reportDir,'manifest.json'),'utf8').r
 const entry=manifest.find(m=>m.id===id);
 if(!entry||!entry.model.startsWith('hf.co/')||entry.model.endsWith(':cloud'))throw Error('Explicit downloaded shortlist candidate required');
 const profile=process.argv[3]??'imported';
-const nativeQwen=['qwen9-q8','qwen9-q6'].includes(id)&&['native-plain','native-thinking','native-plain-compat'].includes(profile);
+const nativeQwen=['qwen9-q8','qwen9-q6','qwen27-iq3xs'].includes(id)&&['native-plain','native-thinking','native-plain-compat'].includes(profile);
 const nativeGemma=id==='gemma26-iq3m'&&['native-plain','native-thinking'].includes(profile);
 const mistralIdProbe=id==='mistral24-iq4xs'&&profile==='id9-continuation';
 if(profile!=='imported'&&!nativeQwen&&!nativeGemma&&!mistralIdProbe)throw Error('Known explicit diagnostic profile required');
-const model=nativeGemma?'veilkeeper-gemma26:iq3m-native':nativeQwen?(id==='qwen9-q6'?'veilkeeper-qwen9:q6-native':'veilkeeper-qwen9:q8-native'):entry.model,baseUrl='http://127.0.0.1:11434',dir=join(reportDir,id+(profile==='imported'?'':'-'+profile)+'-quality');
+const model=nativeGemma?'veilkeeper-gemma26:iq3m-native':nativeQwen?({'qwen9-q6':'veilkeeper-qwen9:q6-native','qwen9-q8':'veilkeeper-qwen9:q8-native','qwen27-iq3xs':'veilkeeper-qwen27:iq3xs-native'}[id]):entry.model,baseUrl='http://127.0.0.1:11434',dir=join(reportDir,id+(profile==='imported'?'':'-'+profile)+'-quality');
 mkdirSync(dir);
 const fixturePath='bot/tests/veilkeeper2/fixtures/conversation-holdout-cases.json',cases=JSON.parse(readFileSync(join(root,fixturePath),'utf8'));
 const files=[fixturePath,'bot/scripts/veilkeeper2/shortlist-quality.mjs','bot/src/v2/ollama-provider.js','bot/src/v2/native-intent-adjudication.js','bot/src/v2/native-response-schema.js','bot/src/v2/semantic-material.js','bot/src/v2/model-gateway.js','bot/src/v2/conversation-instructions.js','bot/src/v2/conversation-input.js','bot/src/v2/tool-contracts.js','bot/tests/veilkeeper2/helpers/conversation-fixture.mjs'];
