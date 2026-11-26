@@ -37,8 +37,11 @@ export function createPcLifeState({db,tx,readPcDefenses,readHope,damageEvent,dea
     const prior=outcome(c,a);
     const inspect=()=>{
       if(prior){const scope={campaignId:c,sceneId:e.sceneId,actorId:e.actorId,ownerUserId:e.ownerUserId};inspectOwnerReceiptSource(sourceAuthority,cause.attack,scope);for(const source of [review.evidence,e])inspectOwnerReceiptSource(sourceAuthority,source,scope,{privateAudience:true});return;}
-      const original=sourceAuthority.inspectReference(cause.attack.sourceRef,cause.attack.sourceRevision);
-      if(original.campaign!==c||original.scene!==e.sceneId||original.principal!==e.ownerUserId||!original.actors.includes(e.actorId))throw new Error('Current native final-HP cause ancestry required');
+      if(cause.kind==='reaction_stress_overflow')inspectOwnerReceiptSource(sourceAuthority,cause.attack,{campaignId:c,sceneId:e.sceneId,actorId:e.actorId,ownerUserId:e.ownerUserId},{privateAudience:true});
+      else{
+        const original=sourceAuthority.inspectReference(cause.attack.sourceRef,cause.attack.sourceRevision);
+        if(original.campaign!==c||original.scene!==e.sceneId||original.principal!==e.ownerUserId||!original.actors.includes(e.actorId))throw new Error('Current native final-HP cause ancestry required');
+      }
       for(const evidence of [review.evidence,e]){const p=sourceAuthority.inspectReference(evidence.sourceRef,evidence.sourceRevision);if(p.campaign!==c||p.scene!==e.sceneId||p.principal!==e.ownerUserId||!p.actors.includes(e.actorId)||p.recipients?.length!==1||p.recipients[0]!==e.ownerUserId)throw new Error('Current private owner death source required');}
     };inspect();
     const actor=structuredClone(readActorSnapshot(c,e.actorId));

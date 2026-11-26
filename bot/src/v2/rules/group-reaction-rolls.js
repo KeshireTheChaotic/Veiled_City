@@ -17,6 +17,19 @@ export function groupReactionRollContent(r){
 // action row, Fear interruption, manual faces, or metacurrency settlement.
 export function createGroupReactionRolls({db,tx,encounter,readPcLife,readAction,readPlan,readActiveTrigger,readActivation}){
  const rolls=createRollStore({db,transact:tx,family:'reaction'});
+ const sourceKey=ref=>'group-reaction-owner-source:'+hash(ref);
+ const sourceRow=(c,ref)=>{const row=db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,sourceKey(ref));return row?JSON.parse(row.data):null;};
+ function ownerSource(c,ref){
+  const row=sourceRow(c,ref);if(!row)return null;
+  const r=rolls.readRequest(c,ref),notice=r&&rolls.readDelivery(c,r.noticeRef),dice=rolls.readResultForRequest(c,ref),attempt=rolls.readDiceAttempt(c,ref),choice=row.choice;
+  if(!r||!notice||row.id!==sourceKey(ref)||row.kind!=='native_reaction_owner_source'||row.campaignId!==c||row.requestRef!==ref||!exact(choice,'actorId,campaignId,channelId,interactionId,noticeMessageId,ownerUserId,requestRef')||choice.campaignId!==c||choice.requestRef!==ref||choice.actorId!==r.actorId||choice.ownerUserId!==r.ownerUserId||choice.channelId!==r.channelId||choice.noticeMessageId!==notice.messageId||row.sourceRef!=='source:'+hash([c,choice.interactionId,r.actorId])||!id(row.sourceRevision)||row.bindingHash!==hash([choice,normal(r),notice,{sourceRef:row.sourceRef,sourceRevision:row.sourceRevision}])||attempt&&(attempt.interactionId!==choice.interactionId||attempt.interactionBindingHash!==row.bindingHash)||dice&&(dice.interactionId!==choice.interactionId||dice.interactionBindingHash!==row.bindingHash))throw new Error('Native reaction owner source ancestry requires reconciliation');
+  return row;
+ }
+ function currentOwnerSource(c,r,choice,o){
+  const source=o.readChoiceSource(choice.interactionId),proof=o.sourceAuthority.inspectReference(source?.id,source?.revision),origin=o.sourceAuthority.eventForReference(proof.id),message=o.readMessage(c,origin.messageId),control=o.sourceAuthority.inspectControl(proof);
+  if(hash(proof)!==hash(source)||!o.sourceAuthority.revalidate(proof)||proof.campaign!==c||proof.scene!==r.sceneId||proof.principal!==r.ownerUserId||hash(proof.actors)!==hash([r.actorId])||hash(proof.recipients)!==hash([r.ownerUserId])||origin.messageId!==choice.interactionId||origin.userId!==r.ownerUserId||origin.actorId!==r.actorId||message?.origin!=='discord_component'||message.channelId!==r.channelId||message.text!=='Native owner reaction roll decision: roll'||proof.text!==message.text||control.role!=='owner'||control.kind!=='pc'||control.actorId!==r.actorId)throw new Error('Exact native affected-owner reaction component source required');
+  return {sourceRef:proof.id,sourceRevision:proof.revision};
+ }
  function terms(c,q,a,o){
   o.check();
   const trigger=readActiveTrigger(c,q),plan=trigger&&readPlan(c,trigger.request.planRef),paid=readActivation(c,q);
@@ -66,6 +79,7 @@ export function createGroupReactionRolls({db,tx,encounter,readPcLife,readAction,
   const notice=rolls.readDelivery(c,r?.noticeRef),attempt=rolls.readDiceAttempt(c,ref),p=rolls.readNoticePublication(c,ref);
   const {hash:termHash,...material}=r?.termProof??{};
   if(!r||r.id!==key(r.parentRef,r.actorId)||termHash!==hash(material)||!notice||p?.status!=='delivered'||p.id!==notice.publicationRef||p.response?.messageId!==notice.messageId||p.requestHash!==hash(normal(r))||p.payloadHash!==hash(groupReactionRollContent(r))||hash(notice.recipientIds)!==hash([r.ownerUserId])||notice.termHash!==termHash||hash(notice.odds)!==hash(odds(r))||dice.sourceRef!==r.sourceRef||dice.sourceRevision!==r.sourceRevision||dice.campaignId!==c||dice.sceneId!==r.sceneId||dice.id!=='owner-roll:'+dice.interactionId||dice.sequence<=notice.sequence||attempt?.sequence<=notice.sequence||dice.sequence<=attempt?.sequence||dice.requestHash!==hash(normal(r))||dice.deliveryHash!==hash(notice)||dice.termHash!==r.termProof.hash||dice.ownerUserId!==r.ownerUserId||dice.actorId!==r.actorId||dice.requestRef!==ref||dice.origin!=='owner_roll'||dice.authenticated!==true||!attempt||attempt.interactionId!==dice.interactionId||attempt.interactionBindingHash!==dice.interactionBindingHash||!['claimed','recorded'].includes(attempt.status)||attempt.requestHash!==dice.requestHash||attempt.deliveryHash!==dice.deliveryHash||attempt.status==='recorded'&&hash(attempt.faces)!==hash([{sides:12,value:dice.hope},{sides:12,value:dice.fear}])||!Array.isArray(dice.advDice)||dice.advDice.length!==0)throw new Error('Exact native reaction dice history required');
+  ownerSource(c,ref); // Validate any saved component ancestry; older dice remain readable without acquiring new authority.
   const faces=[dice.hope,dice.fear];let i=0;const rolled=dualityRoll(odds(r),()=>faces[i++]),critical=rolled.duality==='Critical',success=critical||rolled.total>=r.difficulty;
   return {id:dice.id,kind:'group_reaction_result',requestRef:ref,actorId:r.actorId,ownerUserId:r.ownerUserId,hope:rolled.hope,fear:rolled.fear,total:rolled.total,difficulty:r.difficulty,critical,success,metacurrencyCommitted:false,effectsCommitted:false,publicationAuthority:false};
  }
@@ -73,9 +87,23 @@ export function createGroupReactionRolls({db,tx,encounter,readPcLife,readAction,
   if(!exact(input,'campaignId,interactionId,requestRef')||!Object.values(input).every(id)||typeof o?.readChoice!=='function'||typeof o?.check!=='function')throw new Error('Closed native owner reaction choice required');
   const {campaignId:c,requestRef:ref,interactionId}=input,r=inspect(c,ref,o),notice=rolls.readDelivery(c,r.noticeRef),choice=o.readChoice(interactionId);
   if(!notice||!exact(choice,'actorId,campaignId,channelId,interactionId,noticeMessageId,ownerUserId,requestRef')||choice.interactionId!==interactionId||choice.campaignId!==c||choice.requestRef!==ref||choice.actorId!==r.actorId||choice.ownerUserId!==r.ownerUserId||choice.channelId!==r.channelId||choice.noticeMessageId!==notice.messageId)throw new Error('Exact observed private owner reaction choice required');
-  const bindingHash=hash([choice,normal(r),notice]);
-  rolls.generateOwnerRoll(c,ref,{interactionId,ownerUserId:r.ownerUserId,bindingHash},{rng:o.rng??d,check(){if(hash(normal(inspect(c,ref,o)))!==hash(normal(r))||hash(o.readChoice(interactionId))!==hash(choice)||hash(rolls.readDelivery(c,r.noticeRef))!==hash(notice))throw new Error('Native reaction choice changed');}});
+  if(typeof o.readChoiceSource!=='function')throw new Error('Authenticated native reaction component source required before entropy');
+  const source=currentOwnerSource(c,r,choice,o);
+  const bindingHash=hash([choice,normal(r),notice,source]);
+  const old=ownerSource(c,ref);
+  if(old&&old.bindingHash!==bindingHash)throw new Error('Immutable reaction owner source conflict');
+  if(!old){
+   if(rolls.readDiceAttempt(c,ref)||rolls.readResultForRequest(c,ref))throw new Error('Historical reaction cannot acquire a new owner source');
+   const row={id:sourceKey(ref),kind:'native_reaction_owner_source',campaignId:c,requestRef:ref,choice,...source,bindingHash};
+   tx(()=>{o.check();if(hash(normal(inspect(c,ref,o)))!==hash(normal(r))||hash(o.readChoice(interactionId))!==hash(choice)||hash(currentOwnerSource(c,r,choice,o))!==hash(source))throw new Error('Reaction owner component source changed');},()=>{
+    const prior=ownerSource(c,ref);
+    if(prior){if(hash(prior)!==hash(row))throw new Error('Immutable reaction owner source conflict');return;}
+    if(rolls.readDiceAttempt(c,ref))throw new Error('Historical reaction cannot acquire a new owner source');
+    db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,row.id,JSON.stringify(row));
+   });
+  }
+  rolls.generateOwnerRoll(c,ref,{interactionId,ownerUserId:r.ownerUserId,bindingHash},{rng:o.rng??d,check(){if(hash(normal(inspect(c,ref,o)))!==hash(normal(r))||hash(o.readChoice(interactionId))!==hash(choice)||hash(rolls.readDelivery(c,r.noticeRef))!==hash(notice)||hash(currentOwnerSource(c,r,choice,o))!==hash(source)||ownerSource(c,ref)?.bindingHash!==bindingHash)throw new Error('Native reaction choice changed');}});
   return result(c,ref);
  }
- return Object.freeze({prepareGroupReactionRollRequest:prepare,inspectGroupReactionRollRequest:inspect,readGroupReactionRollRequest:rolls.readRequest,readGroupReactionRollPublication:rolls.readNoticePublication,readGroupReactionRollDelivery:rolls.readDelivery,readGroupReactionRollAttempt:rolls.readDiceAttempt,readGroupReactionRollResult:result,claimGroupReactionRollNotice:claim,recordGroupReactionRollResponse:(c,ref,attempt,response,o)=>checked(c,ref,o,(_r,opts)=>rolls.recordNoticeResponse(c,ref,attempt,response,opts)),acknowledgeGroupReactionRollNotice:acknowledge,generateGroupReactionRoll:generate});
+ return Object.freeze({prepareGroupReactionRollRequest:prepare,inspectGroupReactionRollRequest:inspect,readGroupReactionRollRequest:rolls.readRequest,readGroupReactionRollPublication:rolls.readNoticePublication,readGroupReactionRollDelivery:rolls.readDelivery,readGroupReactionRollAttempt:rolls.readDiceAttempt,readGroupReactionRollResult:result,readGroupReactionOwnerSource:ownerSource,claimGroupReactionRollNotice:claim,recordGroupReactionRollResponse:(c,ref,attempt,response,o)=>checked(c,ref,o,(_r,opts)=>rolls.recordNoticeResponse(c,ref,attempt,response,opts)),acknowledgeGroupReactionRollNotice:acknowledge,generateGroupReactionRoll:generate});
 }

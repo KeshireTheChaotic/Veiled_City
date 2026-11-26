@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto';
 import {ButtonStyle,ComponentType} from 'discord.js';
 import {createDiscordAudienceReader} from './discord-audience-reader.js';
 import {groupReactionRollContent} from './rules/group-reaction-rolls.js';
+import {createComponentChoiceSources} from './component-choice-sources.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const prefix='vk2react:';
 const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
@@ -67,7 +68,13 @@ export function createDiscordGroupReactionRolls({client,sceneStore,actionStore,r
    if(interactionId!==choice.interactionId||e.id!==choice.interactionId||e.guildId!==c||e.channelId!==choice.channelId||e.user.id!==choice.ownerUserId||e.message.id!==choice.noticeMessageId||e.customId!==prefix+ref)throw new Error('Reaction interaction changed');
    return choice;
   };
-  return actionStore.generateGroupReactionRoll({campaignId:c,requestRef:ref,interactionId:e.id},{...o,readChoice,check(){signal?.throwIfAborted();o.check();}});
+  const readNative=interactionId=>{
+   const current=readChoice(interactionId);
+   if(!wasObserved(e)||e.user.bot!==false||e.client!==client||hash(state(c,ref,o))!==hash(s))throw new Error('Reaction choice authority changed');
+   return {...current,principal:current.ownerUserId,sceneId:r.sceneId,purpose:'reaction_roll',decision:'roll',audienceFingerprint:after.fingerprint,audienceGmRoleId:s.route.gmRoleId};
+  };
+  const bridge=createComponentChoiceSources({decisionReader:{readNative},sceneStore,sourceAuthority:o.sourceAuthority,audienceReader:audiences}),source=await bridge.ingest(e.id,{signal});
+  return actionStore.generateGroupReactionRoll({campaignId:c,requestRef:ref,interactionId:e.id},{...o,readChoice,readChoiceSource:()=>source,check(){signal?.throwIfAborted();o.check();}});
  }
  return Object.freeze({publish:(c,q,o,opts)=>deliver(c,q,o,opts),reconcile:(c,q,o,opts)=>deliver(c,q,o,{...opts,recover:true}),resolve,close(){closed=true;}});
 }

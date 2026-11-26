@@ -128,7 +128,14 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
     const after={...action,status:input.status==='accepted'?'ready_to_commit':'cancelled',revision:action.revision+1};db.prepare('UPDATE vk3_actions SET data=? WHERE campaign=? AND id=?').run(JSON.stringify(after),input.campaignId,input.actionRef);return input;
   });}
   const readPcDefenses=(c,a)=>decode(db.prepare('SELECT data FROM vk3_pc_defenses WHERE campaign=? AND actor=?').get(c,a));
-  const damageEvent=(c,a)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,`incoming-damage:${a}`));
+  const damageEvent=(c,a)=>{
+    const raw=decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,`incoming-damage:${a}`));
+    if(raw?.kind==='reaction_stress_overflow'||raw&&a.startsWith('group-reaction-effect:')){
+      if(!groupReactions)throw new Error('Native reaction death cause requires rules store');
+      return groupReactions.readGroupReactionDeathCause(c,a);
+    }
+    return raw;
+  };
   function initializePcDefenses(input,{check}){
     if(!input||Object.keys(input).sort().join(',')!=='actorId,armorSlots,campaignId,controlRevision,hp,ownerUserId'||!['campaignId','actorId','ownerUserId','controlRevision'].every(k=>id(input[k])))throw new Error('Closed native PC defense bootstrap required');
     if([input.hp,input.armorSlots].some(r=>!r||Object.keys(r).sort().join(',')!=='current,max'))throw new Error('Closed native marked resource values required');
@@ -206,7 +213,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
       return nativeFear.readPool(c);
     });
   }
-  const groupReactions=rulesEnabled?createGroupReactionPlans({db,tx,encounter:encounters,readPcLife:pcLife.readPcLife,readFearPool:nativeFear.readPool,readAction:read,rollStore:nativeRolls,actionRolls,featureConditions:featureConditions.api}):null;
+  const groupReactions=rulesEnabled?createGroupReactionPlans({db,tx,encounter:encounters,readPcLife:pcLife.readPcLife,readFearPool:nativeFear.readPool,readAction:read,rollStore:nativeRolls,actionRolls,featureConditions:featureConditions.api,recordFinalHpEligibility,readDeathOutcome:pcLife.readIncomingDeathOutcome}):null;
   const rules=rulesEnabled?{...encounters,...targeting,...groupReactions,...featureUsage.api,...featureConditions.api,rolls:nativeRolls,fear:nativeFear,ensureCampaignFear,...actionRolls,...createGmRollConsequences({db,tx,rollStore:nativeRolls,readAction:read,readPcLife:pcLife.readPcLife,actionRolls,featureConditions:featureConditions.api,recordFinalHpEligibility,readGroupReactionTrigger:groupReactions.readActiveGroupReactionTrigger}),...createGmAttackDecisions({db,tx,rollStore:nativeRolls,readAction:read,readFeatureUseBinding:featureUsage.api.readFeatureUseBinding}),...createFearContinuationReviews({db,tx,rollStore:nativeRolls,fearStore:nativeFear})}:{};
   // A resolved death move changes the original action's fictional and native
   // lifecycle. Retire its old stakes, never roll on revoked authorization.

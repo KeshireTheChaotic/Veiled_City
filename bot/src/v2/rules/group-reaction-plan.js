@@ -12,7 +12,7 @@ const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 const decode=r=>r?JSON.parse(r.data):null;
 // Native-private preparation only. A saved plan is neither an announced
 // opportunity nor permission to spend, draw, apply effects or publish.
-export function createGroupReactionPlans({db,tx,encounter,readPcLife,readFearPool,readAction,rollStore,actionRolls,featureConditions}){
+export function createGroupReactionPlans({db,tx,encounter,readPcLife,readFearPool,readAction,rollStore,actionRolls,featureConditions,recordFinalHpEligibility,readDeathOutcome}){
  const key=ref=>'group-reaction-plan:'+hash(ref);
  const read=(c,ref)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,key(ref)));
  function capture(r,o,{credit=0,paidNpc=null}={}){
@@ -118,6 +118,6 @@ export function createGroupReactionPlans({db,tx,encounter,readPcLife,readFearPoo
  const activation=createGroupReactionActivation({db,tx,readPlan:read,readActiveTrigger:activeTrigger,inspectPlan:capture,readAction,readFearPool,encounter,rollStore,actionRolls,featureConditions});
  const {cancelUnannounced,...activationApi}=activation;
  const reactions=createGroupReactionRolls({db,tx,encounter,readPcLife,readAction,readPlan:read,readActiveTrigger:activeTrigger,readActivation:activation.readGroupReactionActivation});
- const effects=createGroupReactionEffects({db,tx,readPcLife,readAction,readPlan:read,readActiveTrigger:activeTrigger,readActivation:activation.readGroupReactionActivation,reactions,actionRolls});
+ const effects=createGroupReactionEffects({db,tx,readPcLife,readAction,readPlan:read,readActiveTrigger:activeTrigger,readActivation:activation.readGroupReactionActivation,reactions,actionRolls,recordFinalHpEligibility,readDeathOutcome});
  return Object.freeze({...activationApi,...reactions,...effects,previewGroupReactionPlan:(r,o)=>execute(r,o,true),prepareGroupReactionPlan:(r,o)=>execute(r,o),readGroupReactionPlan:read,bindGroupReactionTrigger:bindTrigger,readGroupReactionTrigger:readTrigger,readActiveGroupReactionTrigger:activeTrigger,retireGroupReactionTrigger:retireTrigger,readGroupReactionRetirement:readRetirement});
 }

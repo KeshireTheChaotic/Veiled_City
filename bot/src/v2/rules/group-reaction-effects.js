@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto';
 import {groupFeatureOutcome} from './group-feature-outcomes.js';
 import {groupReactionOptions,groupFeaturePolicies} from './group-feature-rules.js';
 import {imposedStressOutcome} from './pc-resources.js';
+import {inspectOwnerReceiptSource} from './owner-receipt-source.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const decode=r=>r?JSON.parse(r.data):null;
 const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
@@ -18,11 +19,11 @@ function outcome(feature,result,choice,before){
  if(plan.required_choice&&!groupReactionOptions(feature).includes(choice)||!plan.required_choice&&choice!==null)throw new Error('Exact owner reaction consequence choice required');
  if(plan.hope||plan.stress>1||choice==='command')throw new Error('Reaction consequence family requires native implementation');
  const stress=plan.stress?imposedStressOutcome({stress:before.life.stress,hp:before.defenses.hp}):null;
- if(stress?.deathChoiceRequired)throw new Error('Reaction final HP requires qualified owner death cause; no effect committed');
+
  const after={...before,life:stress?.stressMarked?{...before.life,stress:stress.stress,revision:before.life.revision+1}:before.life,defenses:stress?.hpMarked?{...before.defenses,hp:stress.hp,revision:before.defenses.revision+1}:before.defenses};
  return {plan,stress,after};
 }
-export function createGroupReactionEffects({db,tx,readPcLife,readAction,readPlan,readActiveTrigger,readActivation,reactions,actionRolls}){
+export function createGroupReactionEffects({db,tx,readPcLife,readAction,readPlan,readActiveTrigger,readActivation,reactions,actionRolls,recordFinalHpEligibility,readDeathOutcome}){
  const event=(c,k)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,k));
  const put=(c,r)=>db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,r.id,JSON.stringify(r));
  const read=(c,ref)=>event(c,effectKey(ref));
@@ -45,6 +46,26 @@ export function createGroupReactionEffects({db,tx,readPcLife,readAction,readPlan
   if(!policy.condition||!['next_spotlight','until_cleared'].includes(policy.expiry))throw new Error('Qualified reaction condition duration required');
   return {id:'pc-reaction-condition:'+hash(r.id),kind:'native_pc_reaction_condition',campaignId:c,sceneId:r.sceneId,actorId:r.actorId,ownerUserId:r.ownerUserId,npcId:base.trigger.npcId,encounterId:base.trigger.encounterId,condition:policy.condition,expiry:policy.expiry,...(policy.maxMovement?{maxMovement:policy.maxMovement}:{}),castSpotlight:base.paid.spotlight.count,effectRef:effectKey(r.id),requestRef:r.id};
  }
+ function deathCause(c,r,receipt,owner){
+  if(!receipt.stress?.deathChoiceRequired)return null;
+  if(!owner||owner.requestRef!==r.id||owner.choice.actorId!==r.actorId||owner.choice.ownerUserId!==r.ownerUserId)throw new Error('Reaction final HP requires qualified owner death cause; no effect committed');
+  const ref=receipt.id;
+  return {id:'incoming-damage:'+ref,kind:'reaction_stress_overflow',requestRef:r.id,reactionEffectRef:ref,reactionEffectHash:hash(receipt),ownerSourceHash:hash(owner),attack:{id:ref,campaignId:c,sceneId:r.sceneId,actorId:r.actorId,ownerUserId:r.ownerUserId,controlRevision:r.controlRevision,sourceRef:owner.sourceRef,sourceRevision:owner.sourceRevision},before:receipt.before.defenses,after:receipt.after.defenses,outcome:{hpMarks:1,deathChoiceRequired:true,effectsCommitted:true}};
+ }
+ function verifyDeathCause(c,r,receipt){
+  const cause=deathCause(c,r,receipt,reactions.readGroupReactionOwnerSource(c,r.id));
+  if(!cause)return null;
+  const eligible=event(c,'incoming-death:'+receipt.id),a=cause.attack,expected={id:'incoming-death:'+receipt.id,status:'awaiting_owner',campaignId:c,sceneId:a.sceneId,actorId:a.actorId,ownerUserId:a.ownerUserId,controlRevision:a.controlRevision,causeRef:cause.id,sourceRef:a.sourceRef,sourceRevision:a.sourceRevision};
+  if(receipt.deathRequestRef!==expected.id||hash(event(c,cause.id))!==hash(cause)||hash(eligible)!==hash(expected))throw new Error('Native reaction final-HP ancestry requires reconciliation');
+  return cause;
+ }
+ function readDeathCause(c,ref){
+  const raw=event(c,'incoming-damage:'+ref);
+  if(!raw)return null;
+  const receipt=inspectHistorical(c,raw.requestRef),r=reactions.readGroupReactionRollRequest(c,raw.requestRef);
+  if(!receipt||receipt.id!==ref||!r||!receipt.stress?.deathChoiceRequired)throw new Error('Native reaction final-HP ancestry requires reconciliation');
+  return verifyDeathCause(c,r,receipt);
+ }
  function inspectHistorical(c,ref){
   const receipt=read(c,ref);
   if(!receipt)return null;
@@ -52,6 +73,7 @@ export function createGroupReactionEffects({db,tx,readPcLife,readAction,readPlan
   if(!r||!result||!base||receipt.kind!=='native_group_reaction_effect'||receipt.id!==effectKey(ref)||receipt.campaignId!==c||receipt.requestRef!==ref||receipt.parentRef!==r.parentRef||receipt.actorId!==r.actorId||receipt.ownerUserId!==r.ownerUserId||r.termProof.activationHash!==hash(base.paid)||r.termProof.targetHash!==hash(base.plan.frame.targets.find(t=>t.actorId===r.actorId))||receipt.originHash!==hash([base,r,result])||receipt.effectsCommitted!==true||receipt.publicationAuthority!==false||receipt.before?.life?.actorId!==r.actorId||receipt.before.life.ownerUserId!==r.ownerUserId||receipt.before.life.controlRevision!==r.controlRevision||hash(receipt.before)!==base.plan.frame.targets.find(t=>t.actorId===r.actorId)?.lifeHash)throw new Error('Native reaction consequence ancestry requires reconciliation');
   const derived=outcome(base.plan.request.feature,result,receipt.choice?.choice??null,receipt.before);
   if(receipt.choice&&(!id(receipt.choice.sourceRef)||!id(receipt.choice.sourceRevision)||receipt.choice.resultHash!==hash(result))||hash(derived.after)!==hash(receipt.after)||hash(derived.plan)!==hash(receipt.plan)||hash(derived.stress)!==hash(receipt.stress)||hash(conditionFor(c,r,base,derived.plan))!==hash(receipt.condition)||receipt.condition&&hash(event(c,receipt.condition.id))!==hash(receipt.condition))throw new Error('Native reaction consequence history changed');
+  verifyDeathCause(c,r,receipt);
   return receipt;
  }
  function window(c,a){
@@ -87,6 +109,7 @@ export function createGroupReactionEffects({db,tx,readPcLife,readAction,readPlan
    o.check();if(hash(input)!==signature)throw new Error('Reaction settlement changed');
    if(saved){
     if(hash(inspectHistorical(c,ref))!==hash(saved)||hash(readPcLife(c,saved.actorId))!==hash(saved.after))throw new Error('Reaction effect changed during commit');
+    if(saved.deathRequestRef){const owner=reactions.readGroupReactionOwnerSource(c,ref);inspectOwnerReceiptSource(o.sourceAuthority,owner,{campaignId:c,sceneId:material.r.sceneId,actorId:saved.actorId,ownerUserId:saved.ownerUserId},{privateAudience:true});}
     if(choice&&hash(choiceProof(c,material.r,material.result,o.sourceAuthority.inspectReference(choice.sourceRef,choice.sourceRevision),o))!==hash(choice))throw new Error('Reaction owner choice changed');
     // Recheck current authority without comparing pre-effect resource snapshots.
     const actor=o.readActor(c,saved.actorId),scene=o.readScene(c,material.r.sceneId),channel=o.readChannel(c,material.r.channelId),target=material.base.plan.frame.targets.find(t=>t.actorId===saved.actorId);
@@ -101,11 +124,17 @@ export function createGroupReactionEffects({db,tx,readPcLife,readAction,readPlan
    const candidate=groupFeatureOutcome(base.plan.request.feature,{success:result.success,critical:result.critical});
    if(candidate.required_choice&&!choice)return {status:'awaiting_owner_choice',requestRef:ref,options:groupReactionOptions(base.plan.request.feature),effectsCommitted:false,publicationAuthority:false};
    const derived=outcome(base.plan.request.feature,result,choice?.choice??null,before),condition=conditionFor(c,r,base,derived.plan);
+   const owner=derived.stress?.deathChoiceRequired?reactions.readGroupReactionOwnerSource(c,ref):null;
+   if(derived.stress?.deathChoiceRequired){if(!owner)throw new Error('Reaction final HP requires qualified owner death cause; no effect committed');inspectOwnerReceiptSource(o.sourceAuthority,owner,{campaignId:c,sceneId:r.sceneId,actorId:r.actorId,ownerUserId:r.ownerUserId},{privateAudience:true});}
    check();
-   saved={id:effectKey(ref),kind:'native_group_reaction_effect',campaignId:c,requestRef:ref,parentRef:r.parentRef,actorId:r.actorId,ownerUserId:r.ownerUserId,originHash:hash([base,r,result]),choice,plan:derived.plan,stress:derived.stress,before,after:derived.after,condition,effectsCommitted:true,publicationAuthority:false};
+   saved={id:effectKey(ref),kind:'native_group_reaction_effect',campaignId:c,requestRef:ref,parentRef:r.parentRef,actorId:r.actorId,ownerUserId:r.ownerUserId,originHash:hash([base,r,result]),choice,plan:derived.plan,stress:derived.stress,before,after:derived.after,condition,...(derived.stress?.deathChoiceRequired?{deathRequestRef:'incoming-death:'+effectKey(ref)}:{}),effectsCommitted:true,publicationAuthority:false};
    if(derived.stress?.stressMarked)db.prepare('UPDATE vk3_pc_life SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(saved.after.life),c,r.actorId);
    if(derived.stress?.hpMarked)db.prepare('UPDATE vk3_pc_defenses SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(saved.after.defenses),c,r.actorId);
-   if(condition)put(c,condition);put(c,saved);return saved;
+   if(condition)put(c,condition);put(c,saved);
+   if(derived.stress?.deathChoiceRequired){
+    const cause=deathCause(c,r,saved,owner);put(c,cause);recordFinalHpEligibility(c,saved.id,cause);
+   }
+   return saved;
   });
  }
  function complete(input,o){
@@ -116,6 +145,12 @@ export function createGroupReactionEffects({db,tx,readPcLife,readAction,readPlan
    const children=base.plan.frame.targets.map(t=>{
     const ref=childKey(q,t.actorId),effect=inspectHistorical(c,ref);
     if(!effect)return {ref,status:'pending'};
+    if(effect.deathRequestRef){
+     const death=readDeathOutcome(c,effect.id);
+     if(!death||death.status!=='resolved')return {ref,status:'awaiting_death'};
+     if(death.requestRef!==effect.deathRequestRef||death.causeRef!=='incoming-damage:'+effect.id||death.effectsCommitted!==true||death.after?.life?.actorId!==effect.actorId||death.after.life.ownerUserId!==effect.ownerUserId||death.after.life.controlRevision!==effect.before.life.controlRevision)throw new Error('Exact resolved reaction death dependency required');
+     return {ref,status:'settled',effectHash:hash(effect),deathHash:hash(death)};
+    }
     return {ref,status:'settled',effectHash:hash(effect)};
    });
    return {base,children};
@@ -131,5 +166,5 @@ export function createGroupReactionEffects({db,tx,readPcLife,readAction,readPlan
    put(c,saved);db.prepare('UPDATE vk3_actions SET data=? WHERE campaign=? AND id=?').run(JSON.stringify(saved.actionAfter),c,q);return saved;
   });
  }
- return Object.freeze({settleGroupReactionEffect:settle,readGroupReactionEffect:inspectHistorical,readNativePcReactionConditionWindow:window,completeGroupReaction:complete,readGroupReactionCompletion:terminal});
+ return Object.freeze({settleGroupReactionEffect:settle,readGroupReactionEffect:inspectHistorical,readGroupReactionDeathCause:readDeathCause,readNativePcReactionConditionWindow:window,completeGroupReaction:complete,readGroupReactionCompletion:terminal});
 }

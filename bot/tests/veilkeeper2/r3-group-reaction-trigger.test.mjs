@@ -10,6 +10,8 @@ import {groupReactionChoiceText} from '../../src/v2/rules/group-reaction-effects
 import {createNativeAttackContext} from '../../src/v2/rules/native-attack-context.js';
 import {advanceNativeSpotlight} from '../../src/v2/rules/action-roll-settlement.js';
 import {DatabaseSync} from 'node:sqlite';
+import {createRollStore} from '../../src/v2/rules/roll-store.js';
+import {createHash} from 'node:crypto';
 async function fixture(t,faces=[1,2],feature=LANES,over={}){
  const extraPc={id:'pc2',guild_id:'c',owner_user_id:'u2',status:'active',name:'Mira2',data:{level:2,resources:{hp:{current:0,max:6},armor:{current:3,max:3},stress:{current:0,max:6},hope:3,hope_max:6}}};
  const f=await nativeFeatureUseFixture(t,{...over,extraPc,additionalNpcs:[{actorId:'saint',profileRef:feature.slice(0,feature.lastIndexOf(':'))}],pairwiseRanges:[{first:'pc',second:'saint',band:'Close'},{first:'pc2',second:'saint',band:'Far'},{first:'pc2',second:'npc',band:'Close'}]});
@@ -177,16 +179,21 @@ test('paid group feature delivers independent private reaction terms and observe
  const retry={...e1,client:f.f.client};observed.add(retry);f.f.client.emit('interactionCreate',retry);assert.deepEqual(await transport.resolve(retry,{...f.options,rng(){throw new Error('must not redraw');}}),fail);
 });
 test('reaction entropy failure remains held across restart and cannot turn silence into failure',async t=>{
- const {f,input}=await fixture(t,[1,2],FLASH),q=input.requestRef,trigger=f.rules.bindGroupReactionTrigger(input,f.options);
- await createDiscordGroupReactionAnnouncements({client:f.f.client,sceneStore:f.f.root.sceneStore,actionStore:f.rules,readGmRoleId:()=> 'gm'}).activate({campaignId:'c',requestRef:q,triggerRef:trigger.id},f.options);
- const r=f.rules.prepareGroupReactionRollRequest({campaignId:'c',requestRef:q,actorId:'pc'},f.options),transport=createDiscordGroupReactionRolls({client:f.f.client,sceneStore:f.f.root.sceneStore,actionStore:f.rules,readGmRoleId:()=> 'gm',wasObserved:()=>false});
- t.after(()=>transport.close());
- const notice=await transport.publish('c',r.id,f.options),choice={interactionId:'reaction-entropy',campaignId:'c',requestRef:r.id,actorId:'pc',ownerUserId:'u',channelId:'private',noticeMessageId:notice.messageId},args={campaignId:'c',requestRef:r.id,interactionId:choice.interactionId};
+ const {f,input}=await fixture(t,[1,2],FLASH),{q}=await activateReactions(f,input),r=f.rules.prepareGroupReactionRollRequest({campaignId:'c',requestRef:q,actorId:'pc'},f.options);
+ const observed=new WeakSet(),make=()=>createDiscordGroupReactionRolls({client:f.f.client,sceneStore:f.f.root.sceneStore,actionStore:f.rules,readGmRoleId:()=> 'gm',wasObserved:e=>observed.has(e)});
+ let transport=make();t.after(()=>transport.close());
+ const notice=await transport.publish('c',r.id,f.options),e=reactionEvent(f,r,notice,'reaction-entropy');
+ observed.add(e);
  const pool=f.rules.fear.readPool('c'),life=f.rules.readPcLife('c','pc');let draws=0;
  assert.equal(f.rules.readGroupReactionRollResult('c',r.id),null);
- assert.throws(()=>f.rules.generateGroupReactionRoll(args,{...f.options,readChoice:()=>choice,rng(){draws++;return 99;}}),/die out of range/);
+ const choice={interactionId:e.id,campaignId:'c',requestRef:r.id,actorId:r.actorId,ownerUserId:r.ownerUserId,channelId:r.channelId,noticeMessageId:notice.messageId};
+ assert.throws(()=>f.rules.generateGroupReactionRoll({campaignId:'c',requestRef:r.id,interactionId:e.id},{...f.options,readChoice:()=>choice,rng(){draws++;return 12;}}),/component source required before entropy/);
+ assert.equal(draws,0);assert.equal(f.rules.readGroupReactionRollAttempt('c',r.id),null);
+ await assert.rejects(transport.resolve(e,{...f.options,rng(){draws++;return 99;}}),/die out of range/);
  assert.equal(draws,1);assert.equal(f.rules.readGroupReactionRollAttempt('c',r.id).status,'held');
- f.restart();assert.throws(()=>f.rules.generateGroupReactionRoll(args,{...f.options,readChoice:()=>choice,rng(){draws++;return 12;}}),/no reroll/);
+ assert.ok(f.rules.readGroupReactionOwnerSource('c',r.id));
+ transport.close();f.restart();transport=make();
+ await assert.rejects(transport.resolve(e,{...f.options,rng(){draws++;return 12;}}),/no reroll/);
  assert.equal(draws,1);assert.equal(f.rules.readGroupReactionRollResult('c',r.id),null);assert.deepEqual(f.rules.fear.readPool('c'),pool);assert.deepEqual(f.rules.readPcLife('c','pc'),life);
 });
 
@@ -195,11 +202,28 @@ async function activateReactions(f,input){
  const paid=await createDiscordGroupReactionAnnouncements({client:f.f.client,sceneStore:f.f.root.sceneStore,actionStore:f.rules,readGmRoleId:()=> 'gm'}).activate({campaignId:'c',requestRef:q,triggerRef:trigger.id},f.options);
  return {q,trigger,paid};
 }
-async function rollReaction(f,q,actor,faces){
- const r=f.rules.prepareGroupReactionRollRequest({campaignId:'c',requestRef:q,actorId:actor},f.options),transport=createDiscordGroupReactionRolls({client:f.f.client,sceneStore:f.f.root.sceneStore,actionStore:f.rules,readGmRoleId:()=> 'gm',wasObserved:()=>false});
+function reactionEvent(f,r,n,interactionId){
+ const message=f.f.sent.find(m=>m.id===n.messageId),now=Date.now();
+ message.createdTimestamp=now-1000;message.editedTimestamp=null;
+ return {id:interactionId,client:f.f.client,guildId:'c',channelId:r.channelId,user:{id:r.ownerUserId,bot:false},createdTimestamp:now,customId:'vk2react:'+r.id,message,isButton:()=>true};
+}
+async function rollReaction(f,q,actor,faces,{historical=false}={}){
+ const observed=new WeakSet(),r=f.rules.prepareGroupReactionRollRequest({campaignId:'c',requestRef:q,actorId:actor},f.options),transport=createDiscordGroupReactionRolls({client:f.f.client,sceneStore:f.f.root.sceneStore,actionStore:f.rules,readGmRoleId:()=> 'gm',wasObserved:e=>observed.has(e)});
  try{
-  const n=await transport.publish('c',r.id,f.options),choice={interactionId:'reaction-'+r.id,campaignId:'c',requestRef:r.id,actorId:actor,ownerUserId:r.ownerUserId,channelId:r.channelId,noticeMessageId:n.messageId};let draws=0;
-  const result=f.rules.generateGroupReactionRoll({campaignId:'c',requestRef:r.id,interactionId:choice.interactionId},{...f.options,readChoice:()=>choice,rng(){return faces[draws++];}});
+  const n=await transport.publish('c',r.id,f.options),e=reactionEvent(f,r,n,'reaction-'+r.id);let draws=0;
+  const rng=()=>faces[draws++];
+  if(historical){
+   // Fixture for a previously recorded pre-component-source roll only.
+   // No production reaction generation path is allowed to create this record.
+   const db=new DatabaseSync(join(f.f.directory,'actions.sqlite'));
+   try{
+    const old=createRollStore({db,family:'reaction',transact(check,fn){db.exec('BEGIN IMMEDIATE');try{check();const result=fn();check();db.exec('COMMIT');return result;}catch(error){db.exec('ROLLBACK');throw error;}}});
+    const choice={interactionId:e.id,campaignId:'c',requestRef:r.id,actorId:actor,ownerUserId:r.ownerUserId,channelId:r.channelId,noticeMessageId:n.messageId},bindingHash=createHash('sha256').update(JSON.stringify([choice,{...r,status:'awaiting_notice'},n])).digest('hex');
+    old.generateOwnerRoll('c',r.id,{interactionId:e.id,ownerUserId:r.ownerUserId,bindingHash},{check(){},rng});
+   }finally{db.close();}
+   return {r,result:f.rules.readGroupReactionRollResult('c',r.id),event:e};
+  }
+  observed.add(e);const result=await transport.resolve(e,{...f.options,rng});
   assert.equal(draws,2);return {r,result};
  }finally{transport.close();}
 }
@@ -257,8 +281,13 @@ test('failed reaction at full Stress marks nonlethal HP and Vulnerable atomicall
  assert.equal(receipt.stress.hpMarked,1);assert.equal(receipt.stress.stressMarked,0);assert.equal(receipt.after.defenses.hp.current,3);assert.equal(receipt.condition.condition,'Vulnerable');assert.deepEqual(f.rules.readPcLife('c','pc'),receipt.after);
  assert.deepEqual(f.rules.settleGroupReactionEffect(effectInput(r),f.options),receipt);
 });
-test('lethal reaction Stress overflow is held without applying an unsupported final HP or condition',async t=>{
- const {f,input}=await fixture(t,[1,2],FLASH,{stressMarked:6,hpMarked:5}),{q}=await activateReactions(f,input),{r}=await rollReaction(f,q,'pc',[1,2]),before=f.rules.readPcLife('c','pc');
+test('historical reaction without an affected-owner source cannot apply final HP or a condition',async t=>{
+ const {f,input}=await fixture(t,[1,2],FLASH,{stressMarked:6,hpMarked:5}),{q}=await activateReactions(f,input),{r,result,event}=await rollReaction(f,q,'pc',[1,2],{historical:true}),before=f.rules.readPcLife('c','pc');
+ assert.equal(result.success,false);assert.equal(f.rules.readGroupReactionOwnerSource('c',r.id),null);
+ const transport=createDiscordGroupReactionRolls({client:f.f.client,sceneStore:f.f.root.sceneStore,actionStore:f.rules,readGmRoleId:()=> 'gm',wasObserved:e=>e===event});
+ t.after(()=>transport.close());
+ await assert.rejects(transport.resolve(event,{...f.options,rng(){throw new Error('No redraw');}}),/Historical reaction cannot acquire a new owner source/);
+ assert.equal(f.rules.readGroupReactionOwnerSource('c',r.id),null);
  assert.throws(()=>f.rules.settleGroupReactionEffect(effectInput(r),f.options),/final HP requires qualified owner death cause/);
  assert.deepEqual(f.rules.readPcLife('c','pc'),before);assert.deepEqual(f.rules.readNativePcReactionConditionWindow('c','pc').conditions,[]);assert.equal(f.rules.readGroupReactionEffect('c',r.id),null);assert.equal(f.rules.completeGroupReaction({campaignId:'c',requestRef:q},f.options).status,'awaiting_reactions');
 });
@@ -273,4 +302,70 @@ for(const choice of [null,'stress'])test(choice===null?'failed Flashbang reactio
  assert.deepEqual(f.rules.readPcLife('c','pc'),receipt.after);assert.deepEqual(f.rules.fear.readPool('c'),pool);
  assert.deepEqual(f.rules.settleGroupReactionEffect(args,f.options),receipt);
  f.restart();assert.deepEqual(f.rules.settleGroupReactionEffect(args,f.options),receipt);assert.deepEqual(f.rules.readPcLife('c','pc'),receipt.after);
+});
+
+test('observed affected-owner reaction final HP enters the existing private death controls and group completion waits for recovery',async t=>{
+ const {f,input}=await fixture(t,[1,2],FLASH,{stressMarked:6,hpMarked:5}),{q}=await activateReactions(f,input);
+ const r=f.rules.prepareGroupReactionRollRequest({campaignId:'c',requestRef:q,actorId:'pc'},f.options),observed=new WeakSet(),transport=createDiscordGroupReactionRolls({client:f.f.client,sceneStore:f.f.root.sceneStore,actionStore:f.rules,readGmRoleId:()=> 'gm',wasObserved:e=>observed.has(e)});
+ t.after(()=>transport.close());
+ const notice=await transport.publish('c',r.id,f.options),message=f.f.sent.find(m=>m.id===notice.messageId),now=Date.now();
+ message.createdTimestamp=now-1000;message.editedTimestamp=null;
+ const click={id:'final-hp-reaction',client:f.f.client,guildId:'c',channelId:r.channelId,user:{id:'u',bot:false},createdTimestamp:now,customId:'vk2react:'+r.id,message,isButton:()=>true};
+ observed.add(click);let draws=0;
+ const rolled=await transport.resolve(click,{...f.options,rng(){return [1,2][draws++];}});
+ assert.equal(draws,2);assert.equal(rolled.success,false);
+ const owner=f.rules.readGroupReactionOwnerSource('c',r.id),source=f.options.sourceAuthority.inspectReference(owner.sourceRef,owner.sourceRevision);
+ assert.equal(source.principal,'u');assert.equal(source.text,'Native owner reaction roll decision: roll');assert.notEqual(owner.sourceRef,r.sourceRef);
+ const args=effectInput(r),before=f.rules.readPcLife('c','pc');
+ assert.throws(()=>f.rules.settleGroupReactionEffect(args,{...f.options,check(){if(f.rules.readGroupReactionEffect('c',r.id))throw new Error('revoked');}}),/revoked/);
+ assert.deepEqual(f.rules.readPcLife('c','pc'),before);assert.equal(f.rules.readGroupReactionEffect('c',r.id),null);
+ const effect=f.rules.settleGroupReactionEffect(args,f.options),attackRef=effect.id,cause=f.rules.readIncomingDamage('c',attackRef),eligibility=f.rules.readIncomingDeath('c',attackRef);
+ assert.equal(effect.after.defenses.hp.current,6);assert.equal(effect.stress.deathChoiceRequired,true);assert.equal(effect.condition.condition,'Vulnerable');
+ assert.equal(cause.kind,'reaction_stress_overflow');assert.equal(cause.attack.sourceRef,owner.sourceRef);assert.equal(cause.attack.ownerUserId,'u');assert.equal(eligibility.id,effect.deathRequestRef);assert.equal(eligibility.actorId,'pc');assert.equal(f.rules.readIncomingDeathChoice('c',attackRef),null);
+ assert.equal(f.rules.completeGroupReaction({campaignId:'c',requestRef:q},f.options).status,'awaiting_reactions');
+ const pool=f.rules.fear.readPool('c');transport.close();
+ let deathDraws=0;f.f.rootOptions.rng=()=>[10,2][deathDraws++];f.restart();
+ assert.deepEqual(f.rules.readIncomingDamage('c',attackRef),cause);
+ const replies=[];let seq=0;
+ function event({user='u',channelId='private',button=null,msg=null}={}){
+  return {id:'reaction-death-'+(++seq),client:f.f.client,guildId:'c',channelId,user:{id:user,bot:false},commandName:'vc-player',isChatInputCommand:()=>!button,isButton:()=>!!button,customId:button,message:msg,options:{getSubcommand:()=> 'death-review',getString:n=>n==='request'?effect.deathRequestRef:null},deferred:false,replied:false,ephemeral:false,async deferReply(){this.deferred=true;this.ephemeral=true;},async editReply(body){replies.push(body.content);this.replied=true;},async reply(body){replies.push(body.content);this.replied=true;this.ephemeral=true;}};
+ }
+ async function emit(e){f.f.client.emit('interactionCreate',e);await f.f.root.drain();}
+ async function choose(label){const msg=f.f.sent.at(-1),button=msg.components.flatMap(row=>row.components).find(b=>b.label===label);assert.ok(button,label);assert.equal(msg.channelId,'private');const e=event({button:button.custom_id,msg});await emit(e);return e;}
+ const start=f.f.sent.length;
+ await emit(event({user:'u2',channelId:'private-pc2'}));assert.equal(f.f.sent.length,start);assert.equal(f.rules.readIncomingDeathReview('c',attackRef),null);
+ await emit(event());assert.equal(f.f.sent.length,start+1);assert.match(f.f.sent.at(-1).content,/Your death move is your choice/);
+ await choose('I reviewed these risks');assert.equal(f.rules.readIncomingDeathReview('c',attackRef).status,'reviewed');
+ await choose('Risk It All');const pending=f.rules.readIncomingDeathOutcome('c',attackRef);assert.equal(pending.status,'awaiting_allocation');assert.equal(deathDraws,2);
+ assert.equal(f.rules.completeGroupReaction({campaignId:'c',requestRef:q},f.options).status,'awaiting_reactions');
+ await choose('Clear 6 HP, 4 Stress');const recovered=f.rules.readIncomingDeathOutcome('c',attackRef);assert.equal(recovered.status,'resolved');assert.equal(recovered.after.defenses.hp.current,0);assert.equal(recovered.after.life.stress.current,2);assert.equal(deathDraws,2);
+ const terminal=f.rules.completeGroupReaction({campaignId:'c',requestRef:q},f.options);assert.equal(terminal.actionAfter.status,'resolved');assert.ok(terminal.children[0].deathHash);
+ assert.deepEqual(f.rules.fear.readPool('c'),pool);assert.deepEqual(f.rules.settleGroupReactionEffect(args,f.options),effect);
+ f.restart();assert.deepEqual(f.rules.readIncomingDamage('c',attackRef),cause);assert.deepEqual(f.rules.completeGroupReaction({campaignId:'c',requestRef:q},f.options),terminal);
+ assert.deepEqual(f.rules.resolveIncomingDeath('c',attackRef,{...f.options,rng(){throw new Error('No redraw');}}),recovered);
+});
+
+test('chosen Stress can mark final HP without Vulnerable; edited cause and eligibility cannot authorize death',async t=>{
+ const {f,input}=await fixture(t,[1,2],FLASH,{stressMarked:6,hpMarked:5}),{q}=await activateReactions(f,input),{r,result}=await rollReaction(f,q,'pc',[9,5]),before=f.rules.readPcLife('c','pc');
+ assert.equal(result.success,true);assert.equal(f.rules.settleGroupReactionEffect(effectInput(r),f.options).status,'awaiting_owner_choice');
+ const wrong=await f.authoredSource('pc2',groupReactionChoiceText(r.id,result.id,'stress'));
+ assert.throws(()=>f.rules.settleGroupReactionEffect(effectInput(r,wrong),f.options),/private affected-owner/);
+ assert.deepEqual(f.rules.readPcLife('c','pc'),before);
+ const source=await f.authoredSource('pc',groupReactionChoiceText(r.id,result.id,'stress')),effect=f.rules.settleGroupReactionEffect(effectInput(r,source),f.options);
+ assert.equal(effect.condition,null);assert.equal(effect.stress.deathChoiceRequired,true);assert.equal(effect.after.defenses.hp.current,6);
+ const cause=f.rules.readIncomingDamage('c',effect.id),eligibility=f.rules.readIncomingDeath('c',effect.id),owner=f.rules.readGroupReactionOwnerSource('c',r.id);
+ assert.equal(cause.attack.sourceRef,owner.sourceRef);assert.notEqual(cause.attack.sourceRef,source.id);
+ const db=new DatabaseSync(join(f.f.directory,'actions.sqlite'));
+ try{
+  const update=(row)=>db.prepare('UPDATE vk3_action_events SET data=? WHERE campaign=? AND source=?').run(JSON.stringify(row),'c',row.id);
+  update({...cause,kind:'incoming_damage',attack:{...cause.attack,ownerUserId:'u2'}});
+  assert.throws(()=>f.rules.readIncomingDamage('c',effect.id),/reaction final-HP ancestry/);
+  update(cause);
+  update({...eligibility,sourceRef:wrong.id,ownerUserId:'u2'});
+  assert.throws(()=>f.rules.readIncomingDamage('c',effect.id),/reaction final-HP ancestry/);
+  update(eligibility);
+ }finally{db.close();}
+ assert.deepEqual(f.rules.readIncomingDamage('c',effect.id),cause);
+ assert.equal(f.rules.completeGroupReaction({campaignId:'c',requestRef:q},f.options).status,'awaiting_reactions');
+ assert.equal(f.rules.readIncomingDeathChoice('c',effect.id),null);assert.equal(f.rules.readIncomingDeathDraw('c',effect.id),null);
 });
