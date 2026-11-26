@@ -47,13 +47,15 @@ try{
    Start-Sleep -Seconds 3
   }
  }
- RunProfile 'gemma26-iq3m' 'native-plain' 'veilkeeper-gemma26:iq3m-native'
+
  $p=Join-Path $report 'qwen27-iq3xs-quality/result.json'
  if(Test-Path $p){
   $a=Get-Content $p -Raw -Encoding UTF8|ConvertFrom-Json
   $calls=@(@($a.preflight)+@($a.holdout)|ForEach-Object {$_.calls})
   $exhausted=@($calls|Where-Object {$_.response.done_reason -eq 'length'}).Count
-  if($a.finishedAt -and ($a.holdoutSkipped -or $exhausted -ge 2)){
+  $timeouts=@($calls|Where-Object {$_.transportError.name -eq 'TimeoutError'}).Count
+  $queue.qwen27InitialEvidence=@{lengthExhaustions=$exhausted;requestTimeouts=$timeouts;holdoutSkipped=$a.holdoutSkipped};SaveQueue
+  if($a.finishedAt -and ($a.holdoutSkipped -or $exhausted -ge 2 -or $timeouts -ge 2)){
    AssertIdle
    $raw=@(ollama show $a.model --modelfile|Where-Object {$_ -match '^FROM '})
    $native=@(ollama show veilkeeper-qwen9:q8-native --modelfile|Where-Object {$_ -match '^(TEMPLATE|RENDERER|PARSER|PARAMETER) '})
@@ -68,6 +70,8 @@ try{
    RunProfile 'qwen27-iq3xs' 'native-plain' 'veilkeeper-qwen27:iq3xs-native'
   }else{$queue.qwen27Repair='not_triggered';SaveQueue}
  }else{$queue.qwen27Repair='missing_initial_artifact';SaveQueue}
+ RunProfile 'qwen14-q5' 'imported-plain' 'hf.co/Qwen/Qwen3-14B-GGUF:Q5_K_M'
+ RunProfile 'gemma26-iq3m' 'native-plain' 'veilkeeper-gemma26:iq3m-native'
  $queue.status='finished';$queue.finishedAt=(Get-Date).ToUniversalTime().ToString('o');SaveQueue
 }catch{$queue.status='error';$queue.error=$_.Exception.Message;SaveQueue;throw}
 finally{if($job){Stop-Job $job -ErrorAction SilentlyContinue;Remove-Job $job -Force -ErrorAction SilentlyContinue}}
