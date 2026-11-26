@@ -9,7 +9,7 @@ test('same-audience queued party declarations enter scoped context but each reta
  await f.root.drain();assert.deepEqual(f.errors,[]);assert.equal(packets.length,3);
  const first=packets[0].context,ref=first.queued_player_statement_refs[0];
  assert.equal(first.utterance,'I listen at the door.');assert.equal(first.queued_player_statement_refs.length,1);
- assert.deepEqual(first.queued_player_declarations,[{statement_ref:ref,actor_ref:'pc2'}]);
+ assert.deepEqual(first.queued_player_declarations,[{statement_ref:ref,actor_ref:'pc2',status:'pending',text:'I attempt the latch.'}]);
  assert.equal(first.current_speaker_actor_ref,'pc');
  assert.equal(packets[1].context.current_speaker_actor_ref,'pc2');
  assert.equal(packets[2].context.current_speaker_actor_ref,'pc2');
@@ -21,8 +21,8 @@ test('same-audience queued party declarations enter scoped context but each reta
  assert.deepEqual(packets[1].context.spotlight_opportunities.available_response_actor_refs,['pc']);
  assert.equal(packets[1].context.queued_player_declarations,undefined);
  assert.equal(packets[2].context.queued_player_declarations,undefined);
- assert.equal(first.records.find(r=>r.ref===ref).text,'I attempt the latch.');
- assert.equal(first.records.find(r=>r.ref===ref).authorship.same_controller_view,false);
+ assert.equal(first.records.some(r=>r.ref===ref),false);
+ assert.match(packets[0].instructions,/Do not answer a question addressed to an NPC in a queued declaration/);
  assert.ok(!JSON.stringify(packets.slice(0,2)).includes('PRIVATE-INTENTION-CANARY'));
  assert.equal(packets[1].context.utterance,'I attempt the latch.');assert.equal(packets[2].context.utterance,'PRIVATE-INTENTION-CANARY');
  assert.deepEqual(f.sent.map(m=>m.channelId),['party','party','priv-v']);
