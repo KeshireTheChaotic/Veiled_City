@@ -12,9 +12,9 @@ Baseline: 2026-11-25; current gameplay and provider/config checkpoints are recor
 | P1-02 | 3 | 0 | 2 | 5 |
 | P1-03 | 3 | 0 | 2 | 5 |
 | P1-04 | 3 | 0 | 2 | 5 |
-| P1-05 | 7 | 2 | 2 | 11 |
+| P1-05 | 8 | 1 | 2 | 11 |
 | P2-04 | 3 | 0 | 4 | 7 |
-| **Total** | **39** | **3** | **18** | **60** |
+| **Total** | **40** | **2** | **18** | **60** |
 
 Closed parent priorities without tracked child packages: P0-01, P0-03, P1-01, P2-01, P2-02, P2-03, P2-05. They are excluded from this package denominator. Parent gate count: 7 closed / 8 partial / 0 outstanding. Do not add parent and child totals or present either count as percent complete for the entire rebuild.
 
@@ -125,7 +125,7 @@ These are a decomposition of the existing P0-02-J scope, not new requirements or
 | P1-05-G | Open | Fresh unseen multi-turn NPC, post-roll, multiplayer, recall, privacy and creative-quality acceptance | Actual local Gemma IQ3_M native thinking (temporary testing default); explicit comparative models permitted; do not count mocks as behavioral evidence |
 | P1-05-H | Open | Live-turn latency/deadline and responsiveness acceptance | Actual 9B deadline failure at 119.923s; Flash-Lite quota hold; no automatic remote fallback |
 | P1-05-I | Closed | Owner-approved default Qwen 128K configuration and routine qualification alignment | QWEN_DEFAULT_PROFILE_REPORT.md; 18 distinct provider/schema checks, real 128K smoke; not behavioral acceptance |
-| P1-05-J | In progress | Owner-authorized seven-candidate GGUF shortlist acquisition, transport and actual synthetic GM comparison | SHORTLIST_QUALIFICATION_REPORT.md; seven downloads and initial/repair evaluations complete; native two-owner comparison active, semantic review pending |
+| P1-05-J | Closed | Owner-authorized seven-candidate GGUF shortlist acquisition, transport and actual synthetic GM comparison | SHORTLIST_QUALIFICATION_REPORT.md; 7/7 initial and repair evaluations, 10/10 native multiplayer fixtures, 40 turns/41 calls, 87/90 structural checks, owner-approved finalist disposition and 76.18 GiB cleanup; not behavioral acceptance |
 | P1-05-K | Closed | Owner-approved temporary Gemma IQ3_M native thinking testing default and qualification alignment | GEMMA_DEFAULT_TEST_PROFILE_REPORT.md; three focused runtime checks and qualification-settings assertion; existing actual Gemma benchmark retained, not full behavioral acceptance |
 
 ## P2-04 — Deployment and migration
