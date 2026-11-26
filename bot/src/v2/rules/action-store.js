@@ -16,6 +16,7 @@ import {createPcBootstrap} from './pc-bootstrap.js';
 import {createGmAttackDecisions} from './gm-attack-decision.js';
 import {createFearContinuationReviews} from './fear-continuation-review.js';
 import {createGroupReactionPlans} from './group-reaction-plan.js';
+import {groupReactionReservedFear} from './group-reaction-activation.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const graphs={ordinary_roll:{pending:['awaiting_notice','cancelled'],awaiting_notice:['awaiting_player_roll','cancelled'],awaiting_player_roll:['ready_to_resolve','cancelled'],ready_to_resolve:['cancelled']},hope_cost:{pending:['awaiting_consent','cancelled'],awaiting_consent:['ready_to_commit','cancelled'],ready_to_commit:['cancelled']}};
 const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
@@ -187,7 +188,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
   const nativeRolls=rulesEnabled?createRollStore({db,transact:tx,...featureUsage.hooks,checkUncancelled:(c,q)=>{if(read(c,q)?.status==='cancelled')throw new Error('Native action is cancelled; no roll or notice permitted');}}):null;
   const actionRolls=rulesEnabled?createActionRollSettlement({db,tx,readPcLife:pcLife.readPcLife,rollStore:nativeRolls}):null;
   const featureConditions=rulesEnabled?createFeatureConditions({db,tx,featureUsage,rollStore:nativeRolls,actionRolls,readAction:read}):null;
-  const nativeFear=rulesEnabled?createFearReservations({db,tx,...featureConditions.hooks}):null;
+  const nativeFear=rulesEnabled?createFearReservations({db,tx,...featureConditions.hooks,readFeatureReserved:c=>groupReactionReservedFear(db,c)}):null;
   // Import the actual saved campaign balance only once. Never replace an
   // existing native pool or infer zero from a missing legacy row.
   function ensureCampaignFear(c,{readCampaign,check}){

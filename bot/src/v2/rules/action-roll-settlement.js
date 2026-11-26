@@ -4,6 +4,11 @@ const ownerDiceKeys='actorId,advDice,authenticated,campaignId,deliveryHash,fear,
 const actionRequestKeys='actorId,adjudicationRef,adjudicationRevision,advantage,campaignId,controlRevision,difficulty,disadvantage,experience,id,modifier,noticeRef,ownerUserId,sceneId,sourceRef,sourceRevision,stakes,status,termProof';
 const withoutAction=({action,...rest})=>rest;
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex'),id=v=>typeof v==='string'&&v.length>0&&v.length<=256,decode=v=>v?JSON.parse(v.data):null;
+/** Shared native spotlight bookkeeping; callers own timing and the transaction. */
+export function advanceNativeSpotlight(db,c,sceneId,encounterId,actorId){
+ if(![c,sceneId,encounterId,actorId].every(id))throw new Error('Exact native spotlight identity required');
+ const key='spotlight:'+hash([encounterId,actorId]),old=decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,key));if(old&&(old.kind!=='spotlight_count'||old.campaignId!==c||old.sceneId!==sceneId||old.encounterId!==encounterId||old.actorId!==actorId||!Number.isSafeInteger(old.count)||old.count<0||old.count>=Number.MAX_SAFE_INTEGER))throw new Error('Native spotlight history needs reconciliation');const spotlight={kind:'spotlight_count',campaignId:c,sceneId:sceneId,encounterId:encounterId,actorId:actorId,count:(old?.count??0)+1};db.prepare('INSERT OR REPLACE INTO vk3_action_events VALUES(?,?,?)').run(c,key,JSON.stringify(spotlight));return spotlight;
+}
 /** Fixed action-roll settlement in the SAME transaction as Hope, Stress and Fear.
  * This commits metacurrency and fairness bookkeeping, never arbitrary fiction,
  * attack effects, a PC choice, or the still-pending feature consequence. */
@@ -38,7 +43,7 @@ export function createActionRollSettlement({db,tx,readPcLife,rollStore:nativeRol
    db.prepare('UPDATE vk3_pc_life SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(after.life),c,action.actorId);
    db.prepare('UPDATE vk3_fear_pool SET amount=? WHERE campaign=?').run(pool.amount+fearGain,c);
    let spotlight=null;
-   if(encounter){const key='spotlight:'+hash([encounter.id,action.actorId]),old=decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,key));if(old&&(old.kind!=='spotlight_count'||old.encounterId!==encounter.id||old.actorId!==action.actorId||!Number.isSafeInteger(old.count)||old.count<0||old.count>=Number.MAX_SAFE_INTEGER))throw new Error('Native spotlight history needs reconciliation');spotlight={kind:'spotlight_count',campaignId:c,sceneId:action.sceneId,encounterId:encounter.id,actorId:action.actorId,count:(old?.count??0)+1};db.prepare('INSERT OR REPLACE INTO vk3_action_events VALUES(?,?,?)').run(c,key,JSON.stringify(spotlight));}
+   if(encounter)spotlight=advanceNativeSpotlight(db,c,action.sceneId,encounter.id,action.actorId);
    const actionAfter={...action,status:'awaiting_consequence',revision:action.revision+1,effectsCommitted:true};db.prepare('UPDATE vk3_actions SET data=? WHERE campaign=? AND id=?').run(JSON.stringify(actionAfter),c,q);
    const resultReceipt={id:'action-roll:'+q,kind:'action_roll_metacurrency',ruleVersion:'daggerheart-srd2-vc1',request,evidence:withoutAction(evidence),before,after,fear:{before:pool.amount,after:pool.amount+fearGain},effects:{hopeGain,stressCleared,fearGain},spotlight,actionAfter,effectsCommitted:true,consequencesCommitted:false};
    db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,resultReceipt.id,JSON.stringify(resultReceipt));return resultReceipt;

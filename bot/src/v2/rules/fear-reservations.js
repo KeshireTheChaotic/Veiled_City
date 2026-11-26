@@ -14,10 +14,10 @@ export function openFearReservations(filename=':memory:'){
 }
 /** Same native Fear rules can share the authoritative action transaction. The
  * application owns schema/connection; this factory neither opens nor closes it. */
-export function createFearReservations({db,tx,captureIncomingConditions=()=>null,revalidateIncomingConditions=()=>{},onIncomingRolled=()=>{},verifyIncomingConditionOutcome=()=>{}}){
-  if(typeof db?.prepare!=='function'||typeof tx!=='function'||[captureIncomingConditions,revalidateIncomingConditions,onIncomingRolled,verifyIncomingConditionOutcome].some(hook=>typeof hook!=='function'))throw new TypeError('Native Fear connection, transaction and outcome hooks required');
+export function createFearReservations({db,tx,captureIncomingConditions=()=>null,revalidateIncomingConditions=()=>{},onIncomingRolled=()=>{},verifyIncomingConditionOutcome=()=>{},readFeatureReserved=()=>0}){
+  if(typeof db?.prepare!=='function'||typeof tx!=='function'||[captureIncomingConditions,revalidateIncomingConditions,onIncomingRolled,verifyIncomingConditionOutcome,readFeatureReserved].some(hook=>typeof hook!=='function'))throw new TypeError('Native Fear connection, transaction and outcome hooks required');
   const read=(c,q)=>decode(db.prepare('SELECT data FROM vk3_fear_reservations WHERE campaign=? AND request=?').get(c,q));
-  const reserved=c=>db.prepare('SELECT data FROM vk3_fear_reservations WHERE campaign=?').all(c).map(decode).filter(r=>['awaiting_announcement','announced'].includes(r.status)).reduce((n,r)=>n+r.terms.baseCost,0);
+  const reserved=c=>db.prepare('SELECT data FROM vk3_fear_reservations WHERE campaign=?').all(c).map(decode).filter(r=>['awaiting_announcement','announced'].includes(r.status)).reduce((n,r)=>n+r.terms.baseCost,0)+readFeatureReserved(c);
   function readPool(campaign){
     const amount=db.prepare('SELECT amount FROM vk3_fear_pool WHERE campaign=?').get(campaign)?.amount,held=reserved(campaign);
     if(!Number.isSafeInteger(amount)||amount<0||amount>12||!Number.isSafeInteger(held)||held<0||held>amount)throw new Error('Current initialized native Fear pool required');
