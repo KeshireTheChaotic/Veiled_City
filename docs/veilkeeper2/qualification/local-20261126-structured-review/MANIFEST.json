@@ -1,0 +1,14 @@
+[
+  {
+    "file": "independent-review.json",
+    "sha256": "3530d1bb5b204bb31ea9ab4dc8c49f1e46f7c307876866f0300fa519e4414b33"
+  },
+  {
+    "file": "independent-review.mjs",
+    "sha256": "e7c52a921463fb9ef2f093525449f07e8e743fa15432376ac4573f5be8422782"
+  },
+  {
+    "file": "rolled-jump.json",
+    "sha256": "3ee328962305ef0aeaf4d82b996ea9597e9bceb99ded66b4d701f7aa5a918bab"
+  }
+]
