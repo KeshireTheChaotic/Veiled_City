@@ -1,12 +1,12 @@
 # Veilkeeper 2 — Priority work packages
 
-Baseline: 2026-11-25; gameplay evidence through 3715b33a, provider/config evidence through 2f0fc0b9. This is a finite tracking decomposition of the eight partial parent priorities in [PRIORITY_ITEMS.md](PRIORITY_ITEMS.md), not a new scope mandate, weighted project estimate or claim of full SRD parity. R0–R2 closed; R3–R8 remain open.
+Baseline: 2026-11-25; gameplay evidence through 965d90f5, provider/config evidence through 2f0fc0b9. This is a finite tracking decomposition of the eight partial parent priorities in [PRIORITY_ITEMS.md](PRIORITY_ITEMS.md), not a new scope mandate, weighted project estimate or claim of full SRD parity. R0–R2 closed; R3–R8 remain open.
 
 ## Current accounting
 
 | Parent | Closed scoped packages | In progress | Open | Total |
 |---|---:|---:|---:|---:|
-| P0-02 | 9 | 0 | 4 | 13 |
+| P0-02 | 9 | 1 | 3 | 13 |
 | P0-04 | 4 | 0 | 2 | 6 |
 | P0-05 | 7 | 0 | 1 | 8 |
 | P1-02 | 3 | 0 | 2 | 5 |
@@ -14,7 +14,7 @@ Baseline: 2026-11-25; gameplay evidence through 3715b33a, provider/config eviden
 | P1-04 | 3 | 0 | 2 | 5 |
 | P1-05 | 6 | 1 | 2 | 9 |
 | P2-04 | 3 | 0 | 4 | 7 |
-| **Total** | **38** | **1** | **19** | **58** |
+| **Total** | **38** | **2** | **18** | **58** |
 
 Seven other parent priorities are already closed within their documented scope (P0-01, P0-03, P1-01, P2-01, P2-02, P2-03, P2-05). They are excluded from this package denominator. Parent gate count remains 7 closed / 8 partial. Do not add parent and child totals or present either count as percent complete for the entire rebuild.
 
@@ -33,7 +33,7 @@ Closed = specifically named deliverable, committed evidence, scoped acceptance s
 | P0-02-G | Closed | Current delivered owner condition status and expiry projection | 7e6cb2c5; P0_02_P1_05_CONDITION_STATE_REPORT.md; 12/12 deterministic |
 | P0-02-H | Closed | Untargeted base-trait rolled movement/recovery plans, observed owner dice, intrinsic effect, shared controller, Stress closure | 14d88276; P0_02_04_05_OWNER_ACTION_ROLL_EXECUTION_REPORT.md; 29/29 affected; 6/6 controller; 3/3 existing feature-controller |
 | P0-02-I | Closed | Default autonomous rolled intent selection, reviewed preparation, owner notice/command and post-roll GM/narration dispatch | ae666a9b; P0_02_I_OWNER_ACTION_RUNTIME_REPORT.md; 13/13 final, 6/6 feature compatibility; actual behavioral acceptance remains P1-05-F |
-| P0-02-J | Open | Rolled-action optional/contextual modifiers, Fear interruption, changed-stakes and group follow-up for generic actions | 14d88276 report; reuse supported native paths, qualify stale terms and no-redraw behavior |
+| P0-02-J | In progress | Rolled-action optional/contextual modifiers, Fear interruption, changed-stakes and group follow-up for generic actions | 965d90f5; P0_02_J_GENERIC_FEAR_GROUP_REPORT.md: generic Fear miss/hit/stale withdrawal/revocation and failure group reaction qualified, movement invalidates stale access; 19/19 final combined and 3 new Fear cases. Optional/contextual modifiers, automatic changed-stakes replacement, fresh access and broader group follow-up remain |
 | P0-02-K | Open | Shared/public and lethal reaction narration and wider reaction/attack/defense/feature coverage | P0_02_04_05_P1_05_REACTION_NARRATION_REPORT.md; RULE_PARITY_MATRIX.md |
 | P0-02-L | Open | Blaze final-action execution and broader interrupted-action/death paths | PRIORITY_ITEMS.md; R3_BLAZE_TERMINAL_REPORT.md (historical evidence only) |
 | P0-02-M | Open | Remaining SRD/house mechanics: movement, equipment/economy, downtime/advancement, PvP/consent and fixed-RNG parity | RULE_PARITY_MATRIX.md; R3_IMPLEMENTATION_AUDIT.json (historical inventory); qualify missing families individually |
@@ -125,7 +125,7 @@ Closed = specifically named deliverable, committed evidence, scoped acceptance s
 - If new requirements are discovered, add a new stable ID with rationale and update the denominator explicitly. Never silently widen a closed package to absorb unrelated work or mark an unevidenced package closed to improve the count.
 - Keep individual regression and actual-inference results in immutable reports. Do not aggregate overlapping tests or turn a failed/partial evaluation into behavioral acceptance. Preserve deterministic / actual model / live qualification distinctions.
 - A parent closes only when its packages and original parent acceptance are satisfied; R-phase closure and release remain separate. Uncommitted changes and pending tests do not close packages.
-- Current next: P1-05-F (actual structured decision/agency/recovery; current-profile first-call timeout and partial isolated reviewer result); P0-02-I closed at ae666a9b; P0-05-G closed at d84389f0; then P0-02-J as required by rules, P1-02-D (independently initiated NPC mechanics), P1-04-D/E (response windows), P1-03-D/E (invention and promotion), and remaining packages. Dependency-driven sequencing may change without changing scope.
+- Current next: P0-02-J (contextual/optional modifiers, changed-stakes replacement and fresh access after movement); P1-05-F (actual structured decision/agency/recovery; current-profile first-call timeout and partial isolated reviewer result) remains in progress; P0-02-I closed at ae666a9b; P0-05-G closed at d84389f0; then P1-02-D (independently initiated NPC mechanics), P1-04-D/E (response windows), P1-03-D/E (invention and promotion), and remaining packages. Dependency-driven sequencing may change without changing scope.
 
 ## Audit provenance
 
