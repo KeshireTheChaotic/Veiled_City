@@ -23,6 +23,13 @@ export function createNativeRollNarration({client,sceneStore,actionStore,sourceA
   const env=decisionStore.readCommand(interactionId),choice=env?.record,receipt=interactionReceipts.read(interactionId);
   if(!request||!dice||!settlement||!consequence||choice?.campaignId!==c||choice.requestRef!==q||choice.interactionId!==interactionId||dice.interactionId!==interactionId||dice.interactionBindingHash!==hash(env)||settlement.request.rollRef!==dice.id||settlement.evidence.result.id!==dice.id||consequence.request.rollRef!==dice.id||receipt?.processing!=='committed'||receipt.receipt?.id!==consequence.id)throw new Error('Exact committed native roll and owner interaction required');
   const sourceRef='source:'+hash([c,interactionId,request.actorId]),savedTurn=turnStore.inspectNative(c,sourceRef);
+  // A group reaction has its own owner-private dependency chain. The original
+  // single-owner turn cannot stand in for individual result publication or
+  // complete a previously selected fiction-only move.
+  if(actionStore.readActiveGroupReactionTrigger?.(c,q)){
+   const group=actionStore.readGroupReactionCompletion(c,q);
+   return {status:group?'group_outcome_delivery_required':'awaiting_group_reactions'};
+  }
   // A transport replay is never a new opportunity to infer an outcome.
   // Published receipts remain historical; started/uncertain sends stay held.
   const fictionRef='gm-stress-selection:'+hash([c,q])+':decision',selection=knowledgeStore.proposal(c,fictionRef),fiction=selection?.move==='fiction_only'?selection:null;

@@ -73,3 +73,20 @@ test('pending mechanical choices are disclosed only to their exact owner private
  assert.ok(!JSON.stringify(packets.slice(1)).includes(pending));
  assert.equal(f.root.actionStore.read('c',pending).status,'pending');
 });
+
+test('recap context carries dense recording order for entitled testimony across restart, independently of relevance ranking',async t=>{
+ const {f,packets,emit}=await fixture(t);
+ emit('first-record','party','u','I ask about the blue door.');await f.root.drain();
+ emit('hidden-record','priv-v','v','PRIVATE-ORDER-CANARY');await f.root.drain();
+ emit('second-record','party','v','I ask about the iron latch.');await f.root.drain();
+ f.restart();
+ emit('recap-record','party','u','What did we ask about?');await f.root.drain();
+ assert.deepEqual(f.errors,[]);
+ const packet=packets.at(-1),records=packet.context.records;
+ const first=records.find(r=>r.text==='I ask about the blue door.'),second=records.find(r=>r.text==='I ask about the iron latch.');
+ assert.ok(first&&second);assert.ok(first.recorded_order<second.recorded_order);
+ const attributed=records.filter(r=>r.kind==='testimony'&&r.authorship);
+ assert.deepEqual(attributed.map(r=>r.recorded_order).sort((a,b)=>a-b),attributed.map((_,i)=>i+1));
+ assert.ok(!JSON.stringify(packet).includes('PRIVATE-ORDER-CANARY'));
+ assert.match(packet.instructions,/Record array order is relevance, not chronology/);
+});

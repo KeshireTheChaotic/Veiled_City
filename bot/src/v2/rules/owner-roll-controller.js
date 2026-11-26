@@ -27,6 +27,13 @@ export function createOwnerRollController({actionStore,sourceAuthority,preparati
   signal?.throwIfAborted();const choice=await choices.accept(event,{signal,canReadCommitted:r=>!!r&&!!actionStore.readFeatureConditionConsequence(r.campaignId,r.requestRef)});
   return settleChoice(choice,{signal});
  }
+ // The original interaction receipt describes the intrinsic result. A
+ // later verified group terminal must not rewrite its hash or claim new dice.
+ function terminalGroup(c,q,consequence){
+  const group=actionStore.readGroupReactionCompletion?.(c,q);
+  if(group&&(group.kind!=='native_group_reaction_terminal'||group.requestRef!==q||group.campaignId!==c||group.effectsCommitted!==true||group.allActionConsequencesCommitted!==true||hash(group.actionBefore)!==hash(consequence.actionAfter)))throw new Error('Exact group terminal continuation required');
+  return group??null;
+ }
  // A saved choice may be settled after a crash only if its dice already exist.
  // No recovery call may enter the entropy branch.
  async function settleChoice(choice,{signal,allowDraw=true}={}){
@@ -37,8 +44,9 @@ export function createOwnerRollController({actionStore,sourceAuthority,preparati
   if(savedConsequence){
    const source=sourceAuthority.inspectReference(choice.sourceRef,choice.sourceRevision),settlement=actionStore.readActionRollSettlement(c,q),action=actionStore.read(c,q);
    const check=()=>{signal?.throwIfAborted();featureOptions.check();if(hash(choices.readRecorded(choice.interactionId))!==hash(choice)||!sourceAuthority.revalidate(source))throw new Error('Native owner choice changed');};
-   check();
-   if(!savedDice||savedDice.interactionId!==choice.interactionId||savedDice.interactionBindingHash!==choice.bindingHash||settlement?.request.rollRef!==savedDice.id||settlement.evidence.result.id!==savedDice.id||savedConsequence.request.rollRef!==savedDice.id||hash(action)!==hash(savedConsequence.actionAfter))throw new Error('Native committed action replay requires reconciliation');
+   check();const group=terminalGroup(c,q,savedConsequence);
+   if(!savedDice||savedDice.interactionId!==choice.interactionId||savedDice.interactionBindingHash!==choice.bindingHash||settlement?.request.rollRef!==savedDice.id||settlement.evidence.result.id!==savedDice.id||savedConsequence.request.rollRef!==savedDice.id||hash(action)!==hash(group?.actionAfter??savedConsequence.actionAfter))throw new Error('Native committed action replay requires reconciliation');
+   if(group){check();return projection(q,savedDice,settlement,savedConsequence,settlement.evidence.result);}
    const options={...featureOptions,check},receipt=savedConsequence.allActionConsequencesCommitted===true?actionStore.resolveFeatureAction(source,savedConsequence.request,options):actionStore.commitFeatureCondition(source,savedConsequence.request,options);
    return projection(q,savedDice,settlement,receipt,settlement.evidence.result);
   }
@@ -85,8 +93,8 @@ export function createOwnerRollController({actionStore,sourceAuthority,preparati
  function recoverCommitted(b){
   const c=b.campaignId,q=b.requestRef,choice=choices.readRecorded(b.id),dice=rolls.readResultForRequest(c,q),settlement=actionStore.readActionRollSettlement(c,q),consequence=actionStore.readFeatureConditionConsequence(c,q),request=rolls.readRequest(c,q),action=actionStore.read(c,q);
   if(!choice||!dice||!settlement||!consequence||!request)return null;
-  const source=sourceAuthority.inspectReference(choice.sourceRef,choice.sourceRevision),gm=actionStore.readGmRollConsequence?.(c,q);
-  if(choice.campaignId!==c||choice.requestRef!==q||choice.interactionId!==b.id||choice.actorId!==b.actorId||choice.ownerUserId!==b.principal||choice.sceneId!==b.sceneId||choice.channelId!==b.channelId||request.sourceRef!==source.id||request.sourceRevision!==source.revision||source.campaign!==c||source.scene!==b.sceneId||source.principal!==b.principal||source.recipients.length!==1||source.recipients[0]!==b.principal||!source.actors.includes(b.actorId)||dice.interactionId!==b.id||dice.interactionBindingHash!==choice.bindingHash||settlement.request.rollRef!==dice.id||settlement.evidence.result.id!==dice.id||consequence.request.rollRef!==dice.id||consequence.featureEffectsCommitted!==true||settlement.effectsCommitted!==true||hash(action)!==hash(gm?.actionAfter??consequence.actionAfter)||gm&&hash(gm.actionBefore)!==hash(consequence.actionAfter))throw new Error('Exact committed native owner roll recovery required');
+  const source=sourceAuthority.inspectReference(choice.sourceRef,choice.sourceRevision),gm=actionStore.readGmRollConsequence?.(c,q),group=terminalGroup(c,q,consequence);
+  if(choice.campaignId!==c||choice.requestRef!==q||choice.interactionId!==b.id||choice.actorId!==b.actorId||choice.ownerUserId!==b.principal||choice.sceneId!==b.sceneId||choice.channelId!==b.channelId||request.sourceRef!==source.id||request.sourceRevision!==source.revision||source.campaign!==c||source.scene!==b.sceneId||source.principal!==b.principal||source.recipients.length!==1||source.recipients[0]!==b.principal||!source.actors.includes(b.actorId)||dice.interactionId!==b.id||dice.interactionBindingHash!==choice.bindingHash||settlement.request.rollRef!==dice.id||settlement.evidence.result.id!==dice.id||consequence.request.rollRef!==dice.id||consequence.featureEffectsCommitted!==true||settlement.effectsCommitted!==true||gm&&group||hash(action)!==hash(group?.actionAfter??gm?.actionAfter??consequence.actionAfter)||gm&&hash(gm.actionBefore)!==hash(consequence.actionAfter))throw new Error('Exact committed native owner roll recovery required');
   featureOptions.check();
   const result=projection(q,dice,settlement,consequence,settlement.evidence.result);
   if(!sourceAuthority.revalidate(source))throw new Error('Native recovery source changed');

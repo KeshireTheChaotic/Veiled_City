@@ -12,6 +12,12 @@ export function createNativeGmRollConsequence({client,sceneStore,actionStore,aut
   const request=rolls.readRequest(c,q),action=actionStore.read(c,q),intrinsic=actionStore.readFeatureConditionConsequence(c,q),settlement=actionStore.readActionRollSettlement(c,q),dice=rolls.readResultForRequest(c,q),receipt=interactionReceipts.read(interactionId);
   if(!request||!intrinsic||!settlement||dice?.interactionId!==interactionId||dice.id!==result.rollRef||intrinsic.id!==result.consequenceRef||receipt?.processing!=='committed'||receipt.receipt?.hash!==hash(result)||receipt.binding.requestRef!==q||receipt.binding.principal!==request.ownerUserId||receipt.binding.actorId!==request.actorId)throw new Error('Exact committed owner result required for GM consequence');
   const prior=actionStore.readGmRollConsequence(c,q);if(prior)return prior;
+  if(actionStore.readActiveGroupReactionTrigger?.(c,q)){
+   const group=actionStore.readGroupReactionCompletion(c,q);
+   // Only the original owner's action status may enter the command response.
+   // Never return the native multi-owner terminal receipt to the caller.
+   return group?{allActionConsequencesCommitted:true}:null;
+  }
   const turn=turnStore.inspectNative(c,request.sourceRef);
   if(turn?.status!=='published'||!deliveredFeaturePreparation(actionStore,turnStore,c,q))return null;
   const source=sourceAuthority.inspectReference(request.sourceRef,request.sourceRevision),event=sourceAuthority.eventForReference(source.id),narration=readDeliveredNarrative(turnStore,c,source.id),route={guildId:c,sceneId:source.scene,channelId:receipt.binding.channelId,mode:'private',ownerUserId:source.principal,gmRoleId:readGmRoleId(c)};

@@ -4,8 +4,12 @@ import {openComponentDecisionStore} from '../../src/v2/component-decision-store.
 import {createDiscordOwnerRollChoices} from '../../src/v2/discord-owner-roll-choices.js';
 import {createOwnerRollController} from '../../src/v2/rules/owner-roll-controller.js';
 import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs';
-async function fixture(t,faces=[12,1]){
- const f=await nativeFeatureUseFixture(t),r=f.prepare({atomic:true}),decisions=openComponentDecisionStore(),seen=new WeakSet();t.after(()=>decisions.close());
+import {LANES} from '../../src/v2/rules/group-feature-rules.js';
+import {createDiscordGroupReactionAnnouncements} from '../../src/v2/discord-group-reaction-announcements.js';
+import {createDiscordGroupReactionRolls} from '../../src/v2/discord-group-reaction-rolls.js';
+import {createNativeGmRollConsequence} from '../../src/v2/native-gm-roll-consequence.js';
+async function fixture(t,faces=[12,1],over={}){
+ const f=await nativeFeatureUseFixture(t,over),r=f.prepare({atomic:true}),decisions=openComponentDecisionStore(),seen=new WeakSet();t.after(()=>decisions.close());
  let draws=0,choices;
  function compose(){
   const options=f.options,notices=f.notices;
@@ -53,7 +57,7 @@ test('durable pre-roll pass requires native GM provenance and excludes a competi
 });
 
 test('native root routes the contextual roll button through private durable transport receipts exactly once',async t=>{
- const f=await nativeFeatureUseFixture(t),r=f.prepare({atomic:true});let draws=0;
+ const f=await nativeFeatureUseFixture(t,over),r=f.prepare({atomic:true});let draws=0;
  const event={id:'route-choice',client:f.f.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},createdTimestamp:20000,isChatInputCommand:()=>true,commandName:'vc-roll',options:{getSubcommand:()=> 'resolve',getString:()=>r.request.id},deferReply:async body=>f.f.replies.push({defer:body}),editReply:async body=>f.f.replies.push(body)};
  const listeners=f.f.client.listenerCount('interactionCreate');
  let release,started;const hold=new Promise(resolve=>release=resolve),publicationStarted=new Promise(resolve=>started=resolve);t.after(()=>release());
@@ -134,4 +138,33 @@ test('code-owned native root completes default feature roll without an unavailab
  assert.deepEqual(f.f.errors,[]);assert.equal(draws,2);
  assert.equal(f.rules.read('c',q).status,'resolved');assert.equal(f.rules.readHope('c','pc').hope,4);
  assert.match(f.f.replies.at(-1).content,/Hope die 12 \| Fear die 1/);
+});
+test('verified group completion recovers the original owner receipt without a new GM move, peer disclosure, or redrawn dice',async t=>{
+ const x=await fixture(t,[1,2],{additionalNpcs:[{actorId:'saint',profileRef:LANES.slice(0,LANES.lastIndexOf(':'))}],pairwiseRanges:[{first:'pc',second:'saint',band:'Close'}]}),{f,r,event}=x,q=r.request.id;
+ x.pass();const result=await x.controller.resolve(event);assert.equal(result.status,'awaiting_consequence');
+ const b={id:event.id,campaignId:'c',requestRef:q,actorId:'pc',principal:'u',sceneId:'s',channelId:'private'},before=x.controller.recoverCommitted(b);
+ const gm=f.options.gmSourceAuthority.authenticate(f.options.gmSourceAuthority.issueFrame({campaignId:'c',sceneId:'s',actorIds:['saint']}));
+ f.rules.recordEncounterAttackAccess({campaignId:'c',sceneId:'s',id:'saint-access',sourceRef:gm.id,sourceRevision:gm.revision,npcId:'saint',actorId:'pc',availability:'available',expectedRevision:0},f.options);
+ const plan={campaignId:'c',id:'parent-recovery',sceneId:'s',sourceRef:gm.id,sourceRevision:gm.revision,npcId:'saint',feature:LANES,targetActorIds:['pc']};
+ f.rules.prepareGroupReactionPlan(plan,f.options);
+ const trigger=f.rules.bindGroupReactionTrigger({campaignId:'c',planRef:plan.id,requestRef:q,rollRef:result.rollRef,expectedActionRevision:f.rules.read('c',q).revision},f.options);
+ const savedReceipt={processing:'committed',binding:b,receipt:before.receipt};
+ const common={client:f.f.client,sceneStore:f.f.root.sceneStore,actionStore:f.rules,authorities:f.options,turnStore:f.turns,sourceAuthority:f.options.sourceAuthority,decisionStore:{readCommand:()=>({record:{campaignId:'c',requestRef:q,interactionId:b.id}})},interactionReceipts:{read:()=>savedReceipt},provider:{generate(){throw new Error('No competing inference');}}};
+ const arb=createNativeGmRollConsequence(common);
+ assert.equal(await arb.settle('c',q,b.id,result),null);
+ await createDiscordGroupReactionAnnouncements({client:f.f.client,sceneStore:f.f.root.sceneStore,actionStore:f.rules,readGmRoleId:()=> 'gm'}).activate({campaignId:'c',requestRef:q,triggerRef:trigger.id},f.options);
+ const child=f.rules.prepareGroupReactionRollRequest({campaignId:'c',requestRef:q,actorId:'pc'},f.options),seen=new WeakSet(),transport=createDiscordGroupReactionRolls({client:f.f.client,sceneStore:f.f.root.sceneStore,actionStore:f.rules,readGmRoleId:()=> 'gm',wasObserved:e=>seen.has(e)});
+ t.after(()=>transport.close());const n=await transport.publish('c',child.id,f.options),message=f.f.sent.find(m=>m.id===n.messageId),now=Date.now();message.createdTimestamp=now-1000;message.editedTimestamp=null;
+ const click={id:'reaction-terminal-parent',client:f.f.client,guildId:'c',channelId:child.channelId,user:{id:'u',bot:false},createdTimestamp:now,customId:'vk2react:'+child.id,message,isButton:()=>true};
+ seen.add(click);let i=0;await transport.resolve(click,{...f.options,rng:()=>[1,1][i++]});
+ f.rules.settleGroupReactionEffect({campaignId:'c',requestRef:child.id,choiceSourceRef:null,choiceSourceRevision:null},f.options);
+ const terminal=f.rules.completeGroupReaction({campaignId:'c',requestRef:q},f.options);
+ assert.deepEqual(await arb.settle('c',q,b.id,result),{allActionConsequencesCommitted:true});
+ assert.deepEqual(x.controller.recoverCommitted(b),before);
+ assert.deepEqual(await x.controller.resolve(event),result);
+ assert.equal(x.draws,2);assert.equal(i,2);
+ x.restart();assert.deepEqual(f.rules.readGroupReactionCompletion('c',q),terminal);assert.deepEqual(x.controller.recoverCommitted(b),before);
+ assert.throws(()=>x.controller.recoverCommitted({...b,principal:'other'}),/owner roll recovery/);
+ assert.equal(f.rules.read('c',q).status,'resolved');
+ assert.ok(!JSON.stringify(before).includes(child.id));assert.ok(!JSON.stringify(before).includes(terminal.id));
 });

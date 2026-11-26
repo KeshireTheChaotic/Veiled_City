@@ -75,6 +75,15 @@ export function createContextAuthority({sourceAuthority,records,readActor}){
       for(const [key,value] of metadata)remember(key,value);
       selected.push({ref,revision:row.revision,kind:row.kind,text:body.text,...(attribution?{authorship:attribution}:{})});
     }
+    const testimonyRefs=selected.filter(r=>r.kind==='testimony'&&r.authorship).map(r=>r.ref);
+    let recordedOrder=null;
+    if(testimonyRefs.length>1&&typeof records.recordedOrder==='function'){
+      recordedOrder=records.recordedOrder(nativeSource.campaign,testimonyRefs);
+      if(!list(recordedOrder)||recordedOrder.length!==testimonyRefs.length||recordedOrder.some(ref=>!testimonyRefs.includes(ref)))fail();
+      // Dense ordinal over this exact entitled packet, no hidden gaps or clock.
+      const ordinal=new Map(recordedOrder.map((ref,index)=>[ref,index+1]));
+      for(const record of selected)if(ordinal.has(record.ref))record.recorded_order=ordinal.get(record.ref);
+    }
     // A player's current message is GM input, not evidence that this NPC heard
     // in-character speech. Actor portrayal receives only known, entitled records.
     const visibility=sourceAuthority.visibility?.(nativeSource);
@@ -83,7 +92,7 @@ export function createContextAuthority({sourceAuthority,records,readActor}){
     const packet=freeze({...(visibility?{visibility}:{}),source_ref:nativeSource.id,scene:nativeSource.scene,utterance:actorId===null?nativeSource.text:'',
       actor_ref:actorId,human_controlled_actor_refs:[...humanActors],portrayal:{kind:actorId===null?'gm':'independent_npc',actor_ref:actorId},records:selected,trace_id:nativeSource.traceId??nativeSource.id});
     const grant=Object.freeze(Object.create(null));
-    grants.set(grant,{source:nativeSource,actorId,actorRevision,dependencies,packet});
+    grants.set(grant,{source:nativeSource,actorId,actorRevision,dependencies,packet,recordedOrder});
     inspect(grant);return grant;
   }
   function inspect(grant){
@@ -96,6 +105,7 @@ export function createContextAuthority({sourceAuthority,records,readActor}){
       currentRows.set(ref,current);
     }
     checkOrigins(currentRows);
+    if(state.recordedOrder&&hash(records.recordedOrder(state.source.campaign,state.recordedOrder))!==hash(state.recordedOrder))fail();
     return state.packet;
   }
   function audience(grant){

@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {readDeliveredNarrative} from './publication-memory.js';
 /** Advisory opportunity context only. No control grant, initiative, resource
  * effect, or disclosure of another owner's private mechanical activity. */
@@ -16,7 +17,9 @@ export function createSceneSpotlightContext({sourceAuthority,sceneStore,actionSt
     let current=false;try{const p=sourceAuthority.inspectReference(row.sourceRef,row.sourceRevision);current=p.principal===source.principal&&p.scene===source.scene&&p.actors.includes(actorRef)&&same(p.recipients,source.recipients);}catch{}
     return {request_ref:row.id,status:row.status,interruption:row.holdStatus,entropy_status:row.entropyStatus,source_current:current};
    });
-   return pending.length?{current_actor_ref:actorRef,own_pending_rolls:pending,advisory_only:true}:null;
+   const actor=readActor(source.campaign,actorRef),reactions=actionStore.pendingGroupReactionMetadata?.(source.campaign,source.principal,source.scene,actorRef,channel.id,actor.controlRevision,createHash('sha256').update(JSON.stringify(channel)).digest('hex'))??[];
+   if(!sourceAuthority.revalidate(source))throw new Error('Spotlight source changed');
+   return pending.length||reactions.length?{current_actor_ref:actorRef,own_pending_rolls:pending,...(reactions.length?{own_pending_reactions:reactions.map(r=>({request_ref:r.requestRef,status:r.status,entropy_status:r.entropyStatus,...(r.deathRequestRef?{death_request_ref:r.deathRequestRef}:{})}))}:{}),advisory_only:true}:null;
   }
   const participants=scene.participants.filter(p=>['present','late','guest'].includes(p.presence)&&source.recipients.includes(p.userId));
   if(participants.length>64)throw new Error('Bounded spotlight roster required');

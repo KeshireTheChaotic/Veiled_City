@@ -61,6 +61,15 @@ export function openKnowledgeStore(filename=':memory:'){
       if(rows.length>256)throw new Error('Native delivered speech history requires curation');
       return rows.map(row=>row.id);
     },
+    // Preserve relevance ranking separately from relative recording order.
+    // Only explicitly selected refs are returned, never global sequence IDs.
+    recordedOrder(campaign,refs){
+      if(typeof campaign!=='string'||!campaign||campaign.length>256||!Array.isArray(refs)||refs.length>64||refs.some(ref=>typeof ref!=='string'||!ref||ref.length>256)||new Set(refs).size!==refs.length)throw new Error('Bounded native recording order required');
+      if(!refs.length)return [];
+      const rows=db.prepare('SELECT id,MIN(rowid) first_record FROM vk2_knowledge_history WHERE campaign=? AND id IN ('+refs.map(()=>'?').join(',')+') GROUP BY id ORDER BY first_record,id').all(campaign,...refs);
+      if(rows.length!==refs.length)throw new Error('Exact selected recording order required');
+      return rows.map(r=>r.id);
+    },
     candidateRefs(campaign,scene){
       if(typeof campaign!=='string'||!campaign||typeof scene!=='string'||!scene)throw new Error('Native knowledge candidate scope required');
       // Metadata references only. Entitlement/complete ancestry must still precede every body read.

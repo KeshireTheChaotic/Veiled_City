@@ -12,6 +12,7 @@ import {advanceNativeSpotlight} from '../../src/v2/rules/action-roll-settlement.
 import {DatabaseSync} from 'node:sqlite';
 import {createRollStore} from '../../src/v2/rules/roll-store.js';
 import {createHash} from 'node:crypto';
+import {createSceneSpotlightContext} from '../../src/v2/scene-spotlight-context.js';
 async function fixture(t,faces=[1,2],feature=LANES,over={}){
  const extraPc={id:'pc2',guild_id:'c',owner_user_id:'u2',status:'active',name:'Mira2',data:{level:2,resources:{hp:{current:0,max:6},armor:{current:3,max:3},stress:{current:0,max:6},hope:3,hope_max:6}}};
  const f=await nativeFeatureUseFixture(t,{...over,extraPc,additionalNpcs:[{actorId:'saint',profileRef:feature.slice(0,feature.lastIndexOf(':'))}],pairwiseRanges:[{first:'pc',second:'saint',band:'Close'},{first:'pc2',second:'saint',band:'Far'},{first:'pc2',second:'npc',band:'Close'}]});
@@ -368,4 +369,47 @@ test('chosen Stress can mark final HP without Vulnerable; edited cause and eligi
  assert.deepEqual(f.rules.readIncomingDamage('c',effect.id),cause);
  assert.equal(f.rules.completeGroupReaction({campaignId:'c',requestRef:q},f.options).status,'awaiting_reactions');
  assert.equal(f.rules.readIncomingDeathChoice('c',effect.id),null);assert.equal(f.rules.readIncomingDeathDraw('c',effect.id),null);
+});
+test('announced reaction dependencies enter only the affected owner private context and disappear after independent settlement',async t=>{
+ const {f,input}=await fixture(t),q=input.requestRef,trigger=f.rules.bindGroupReactionTrigger(input,f.options),hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
+ const owners={pc:['u','private'],pc2:['u2','private-pc2']};
+ function pending(a){const [owner,channel]=owners[a],actor=f.options.readActor('c',a);return f.rules.pendingGroupReactionMetadata('c',owner,'s',a,channel,actor.controlRevision,hash(f.options.readChannel('c',channel)));}
+ async function context(a){const [owner,channelId]=owners[a],source=await f.authoredSource(a,'What is unresolved?'),messageId=f.options.sourceAuthority.eventForReference(source.id).messageId;return createSceneSpotlightContext({sourceAuthority:f.options.sourceAuthority,sceneStore:f.f.root.sceneStore,actionStore:f.rules,turnStore:f.turns,sourceRegistry:f.registry}).read(source,{messageId,channelId,mode:'private'});}
+ assert.deepEqual(pending('pc'),[]);assert.deepEqual(pending('pc2'),[]);
+ const transport=createDiscordGroupReactionAnnouncements({client:f.f.client,sceneStore:f.f.root.sceneStore,actionStore:f.rules,readGmRoleId:()=> 'gm'}),args={campaignId:'c',requestRef:q,triggerRef:trigger.id};
+ f.rules.reserveGroupReactionActivation(args,f.options);
+ assert.deepEqual(pending('pc'),[]);assert.deepEqual(pending('pc2'),[]);
+ await transport.publish('c',q,'pc2',f.options);
+ assert.deepEqual(pending('pc'),[]);assert.equal(pending('pc2')[0].status,'awaiting_activation');
+ assert.equal((await context('pc2')).own_pending_reactions[0].status,'awaiting_activation');
+ await transport.activate(args,f.options);
+ assert.equal(pending('pc')[0].status,'awaiting_terms');assert.equal(pending('pc2')[0].status,'awaiting_terms');
+ const r=f.rules.prepareGroupReactionRollRequest({campaignId:'c',requestRef:q,actorId:'pc2'},f.options),ref=r.id;
+ assert.deepEqual(pending('pc2'),[{requestRef:ref,status:'awaiting_notice',entropyStatus:'not_claimed'}]);
+ const seen=new WeakSet(),rolls=createDiscordGroupReactionRolls({client:f.f.client,sceneStore:f.f.root.sceneStore,actionStore:f.rules,readGmRoleId:()=> 'gm',wasObserved:e=>seen.has(e)});
+ t.after(()=>rolls.close());
+ const n=await rolls.publish('c',ref,f.options),event=reactionEvent(f,r,n,'metadata-reaction');
+ assert.equal(pending('pc2')[0].status,'awaiting_player_roll');
+ const peer=await context('pc2');assert.deepEqual(peer.own_pending_reactions,[{request_ref:ref,status:'awaiting_player_roll',entropy_status:'not_claimed'}]);assert.deepEqual(peer.own_pending_rolls,[]);assert.ok(!JSON.stringify(peer).includes(q));assert.ok(!JSON.stringify(peer).includes('saint'));
+ assert.ok(!JSON.stringify(await context('pc')).includes(ref));
+ const channel=f.options.readChannel('c','private-pc2');
+ assert.deepEqual(f.rules.pendingGroupReactionMetadata('c','u','s','pc2',channel.id,'1',hash(channel)),[]);
+ assert.deepEqual(f.rules.pendingGroupReactionMetadata('c','u2','other','pc2',channel.id,'1',hash(channel)),[]);
+ assert.deepEqual(f.rules.pendingGroupReactionMetadata('c','u2','s','pc2',channel.id,'2',hash(channel)),[]);
+ assert.deepEqual(f.rules.pendingGroupReactionMetadata('c','u2','s','pc2',channel.id,'1','0'.repeat(64)),[]);
+ seen.add(event);let i=0;await rolls.resolve(event,{...f.options,rng:()=>[1,2][i++]});
+ assert.deepEqual(pending('pc2'),[{requestRef:ref,status:'awaiting_effect',entropyStatus:'recorded'}]);
+ f.rules.settleGroupReactionEffect(effectInput(r),f.options);
+ assert.deepEqual(pending('pc2'),[]);assert.equal(await context('pc2'),null);assert.equal(pending('pc')[0].status,'awaiting_terms');
+ const first=await rollReaction(f,q,'pc',[1,1]);f.rules.settleGroupReactionEffect(effectInput(first.r),f.options);
+ const terminal=f.rules.completeGroupReaction({campaignId:'c',requestRef:q},f.options);
+ f.restart();assert.deepEqual(f.rules.readGroupReactionCompletion('c',q),terminal);assert.deepEqual(pending('pc'),[]);assert.deepEqual(pending('pc2'),[]);
+ const db=new DatabaseSync(join(f.f.directory,'actions.sqlite'));
+ try{
+  db.prepare('UPDATE vk3_action_events SET data=? WHERE campaign=? AND source=?').run(JSON.stringify({...terminal,children:[]}), 'c',terminal.id);
+  assert.throws(()=>f.rules.readGroupReactionCompletion('c',q),/completion history/);
+  assert.throws(()=>f.rules.completeGroupReaction({campaignId:'c',requestRef:q},f.options),/completion history/);
+  db.prepare('UPDATE vk3_action_events SET data=? WHERE campaign=? AND source=?').run(JSON.stringify(terminal),'c',terminal.id);
+ }finally{db.close();}
+ assert.deepEqual(f.rules.readGroupReactionCompletion('c',q),terminal);
 });

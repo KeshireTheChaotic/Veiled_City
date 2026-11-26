@@ -137,10 +137,7 @@ export function createGroupReactionEffects({db,tx,readPcLife,readAction,readPlan
    return saved;
   });
  }
- function complete(input,o){
-  if(!exact(input,'campaignId,requestRef')||!Object.values(input).every(id)||typeof o?.check!=='function')throw new Error('Closed native group completion required');
-  const {campaignId:c,requestRef:q}=input;let saved,frame;
-  function capture(){
+ function capture(c,q){
    const base=ancestry(c,q);
    const children=base.plan.frame.targets.map(t=>{
     const ref=childKey(q,t.actorId),effect=inspectHistorical(c,ref);
@@ -155,10 +152,56 @@ export function createGroupReactionEffects({db,tx,readPcLife,readAction,readPlan
    });
    return {base,children};
   }
-  const check=()=>{o.check();if(frame&&hash(capture())!==hash(frame))throw new Error('Group terminal dependencies changed');if(saved&&(hash(terminal(c,q))!==hash(saved)||hash(readAction(c,q))!==hash(saved.actionAfter)))throw new Error('Group completion changed');};
+ // Only announced owner-specific dependencies may enter conversational context.
+ // No parent locator, peer count, hidden feature identity, dice or GM source.
+ function pending(c,owner,s,a,channelId,controlRevision,channelHash){
+  if(![c,owner,s,a,channelId,controlRevision].every(id)||typeof channelHash!=='string'||!/^[a-f0-9]{64}$/.test(channelHash))throw new Error('Exact native reaction owner scope required');
+  const rows=db.prepare("SELECT e.data FROM vk3_action_events e JOIN vk3_actions p ON p.campaign=e.campaign AND p.id=json_extract(e.data,'$.requestRef') WHERE e.campaign=? AND json_extract(e.data,'$.kind')='native_group_reaction_activation' AND json_extract(e.data,'$.sceneId')=? AND json_extract(e.data,'$.status') IN ('reserved','committed') AND json_extract(p.data,'$.status')='awaiting_consequence' AND EXISTS (SELECT 1 FROM json_each(e.data,'$.notices') n WHERE json_extract(n.value,'$.actorId')=? AND json_extract(n.value,'$.ownerUserId')=? AND json_extract(n.value,'$.channelId')=? AND json_extract(n.value,'$.status')='delivered') ORDER BY e.source LIMIT 33").all(c,s,a,owner,channelId).map(decode);
+  if(rows.length>32)throw new Error('Native owner reaction dependency window requires reconciliation');
+  const result=[];
+  for(const row of rows){
+   const q=row.requestRef,t=readActiveTrigger(c,q),plan=t&&readPlan(c,t.request.planRef),target=plan?.frame.targets.find(v=>v.actorId===a&&v.ownerUserId===owner),notices=row.notices.filter(n=>n.actorId===a&&n.ownerUserId===owner);
+   if(!target||notices.length!==1||row.id!=='group-reaction-activation:'+hash(q)||row.triggerHash!==hash(t)||row.planHash!==hash(plan)||t.planHash!==hash(plan)||hash(readAction(c,q))!==hash(t.actionBefore))throw new Error('Exact native owner reaction dependency ancestry required');
+   const n=notices[0];
+   if(target.controlRevision!==controlRevision||n.channelHash!==channelHash)continue;
+   const announcement={campaignId:c,requestRef:q,actorId:a,attemptId:n.attemptId,channelId,ownerUserId:owner,messageId:n.response?.messageId,content:n.content,audienceFingerprint:n.audienceFingerprint};
+   if(!id(n.attemptId)||!id(n.response?.messageId)||n.status!=='delivered'||hash(announcement)!==n.noticeHash)throw new Error('Exact private reaction announcement history required');
+   const ref=childKey(q,a);
+   let status='awaiting_activation',entropyStatus='not_claimed',deathRequestRef=null;
+   if(row.status==='committed'){
+    ancestry(c,q);
+    const r=reactions.readGroupReactionRollRequest(c,ref),effect=inspectHistorical(c,ref);
+    if(effect){
+     if(!effect.deathRequestRef||readDeathOutcome(c,effect.id)?.status==='resolved')continue;
+     status='awaiting_death';entropyStatus='recorded';deathRequestRef=effect.deathRequestRef;
+    }else if(!r)status='awaiting_terms';
+    else{
+     if(r.actorId!==a||r.ownerUserId!==owner||r.sceneId!==s||r.channelId!==channelId||r.controlRevision!==controlRevision||r.termProof.activationHash!==hash(row)||r.termProof.targetHash!==hash(target))throw new Error('Exact private reaction request ancestry required');
+     const dice=reactions.readGroupReactionRollResult(c,ref),attempt=reactions.readGroupReactionRollAttempt(c,ref),delivery=reactions.readGroupReactionRollDelivery(c,r.noticeRef),publication=reactions.readGroupReactionRollPublication(c,ref);
+     entropyStatus=dice?'recorded':attempt?.status??'not_claimed';
+     if(dice){const outcome=groupFeatureOutcome(plan.request.feature,{success:dice.success,critical:dice.critical});status=outcome.required_choice?'awaiting_owner_choice':'awaiting_effect';}
+     else if(attempt)status='entropy_held';
+     else if(delivery)status='awaiting_player_roll';
+     else status=publication?'awaiting_notice_reconciliation':'awaiting_notice';
+    }
+   }
+   result.push({requestRef:ref,status,entropyStatus,...(deathRequestRef?{deathRequestRef}:{})});
+  }
+  return result;
+ }
+ function inspectCompletion(c,q){
+  const saved=terminal(c,q);if(!saved)return null;
+  const frame=capture(c,q),a=frame.base.trigger.actionBefore,expected={id:terminalKey(q),kind:'native_group_reaction_terminal',campaignId:c,requestRef:q,originHash:hash(frame),children:frame.children,actionBefore:a,actionAfter:{...a,status:'resolved',revision:a.revision+1,groupReactionConsequenceRef:terminalKey(q)},effectsCommitted:true,allActionConsequencesCommitted:true,publicationAuthority:false};
+  if(frame.children.some(ch=>ch.status!=='settled')||hash(saved)!==hash(expected)||hash(readAction(c,q))!==hash(expected.actionAfter))throw new Error('Exact native group completion history required');
+  return saved;
+ }
+ function complete(input,o){
+  if(!exact(input,'campaignId,requestRef')||!Object.values(input).every(id)||typeof o?.check!=='function')throw new Error('Closed native group completion required');
+  const {campaignId:c,requestRef:q}=input;let saved,frame;
+  const check=()=>{o.check();if(frame&&hash(capture(c,q))!==hash(frame))throw new Error('Group terminal dependencies changed');if(saved&&(hash(terminal(c,q))!==hash(saved)||hash(readAction(c,q))!==hash(saved.actionAfter)))throw new Error('Group completion changed');};
   return tx(check,()=>{
-   frame=capture();const prior=terminal(c,q);
-   if(prior){if(prior.originHash!==hash(frame)||hash(readAction(c,q))!==hash(prior.actionAfter))throw new Error('Native group completion history changed');return prior;}
+   frame=capture(c,q);const prior=terminal(c,q);
+   if(prior)return inspectCompletion(c,q);
    if(frame.children.some(ch=>ch.status!=='settled'))return {status:'awaiting_reactions',effectsCommitted:false,publicationAuthority:false};
    const a=readAction(c,q);
    if(hash(a)!==hash(frame.base.trigger.actionBefore))throw new Error('Exact unresolved parent action required');
@@ -166,5 +209,5 @@ export function createGroupReactionEffects({db,tx,readPcLife,readAction,readPlan
    put(c,saved);db.prepare('UPDATE vk3_actions SET data=? WHERE campaign=? AND id=?').run(JSON.stringify(saved.actionAfter),c,q);return saved;
   });
  }
- return Object.freeze({settleGroupReactionEffect:settle,readGroupReactionEffect:inspectHistorical,readGroupReactionDeathCause:readDeathCause,readNativePcReactionConditionWindow:window,completeGroupReaction:complete,readGroupReactionCompletion:terminal});
+ return Object.freeze({settleGroupReactionEffect:settle,readGroupReactionEffect:inspectHistorical,readGroupReactionDeathCause:readDeathCause,readNativePcReactionConditionWindow:window,completeGroupReaction:complete,readGroupReactionCompletion:inspectCompletion,pendingGroupReactionMetadata:pending});
 }
