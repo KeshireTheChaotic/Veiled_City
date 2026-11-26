@@ -58,5 +58,17 @@
         "maxMs": 57472,
         "medianMs": 4728.5,
         "allRuntimeChecks": false
+    },
+    {
+        "file": "nov25-9b-structured-sluice.json",
+        "sha256": "839056b695ba62676fe12d1b9b34733f4f04c6df33e93ea5eef99b1ce84aca99",
+        "model": "qwen3.5:9b",
+        "profile": "thinking",
+        "cases": 4,
+        "calls": 4,
+        "minMs": 3712,
+        "maxMs": 10590,
+        "medianMs": 9051.5,
+        "allRuntimeChecks": true
     }
 ]

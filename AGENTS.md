@@ -30,7 +30,11 @@ Ordinary NPC portrayal and environmental fiction belong to the autonomous conver
 3. A possible failure requires a plausible trigger and material impact grounded in a supported workflow, actor, scale, or deployment before disposition, but evidence alone does not expand the boundary.
 4. Separate unrelated changes and justify them independently.
 
+## Behavioral qualification
+
+Owner clarification 2026-11-25: use actual local Qwen3.5 9B in thinking mode (qwen3.5:9b, thinking=true) for subsequent AI-GM behavioral qualification, because of lower latency. Deterministic rules, dice, authority, persistence and state-integrity tests remain deterministic. Mocked responses may exercise transport, contracts and mechanical integration, but are not evidence of GM behavior or narrative quality. Preserve actual model inputs, outputs, timings and rubric failures using synthetic scenes; no cloud fallback. Do not infer a production model configuration change from this qualification standard.
 ## Test and documentation hygiene
+* Owner clarification 2026-11-25: behavioral qualification uses actual local Qwen3.5 9B inference in thinking mode, no cloud fallback. Deterministic rules, state integrity, consent, transport and recovery tests remain deterministic. Scripted model fixtures establish mechanical test conditions only, never evidence of actual GM behavior. This is the evaluation default, not a production model change.
 * After a test suite has passed, mark it complete and do not rerun it unless the tested code changes.
 * Remove legacy test suites only after their covered code has been migrated and the replacement coverage has passed.
 * Replace verbose Markdown progress history with a short description marked complete when the work is done.
