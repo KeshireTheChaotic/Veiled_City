@@ -27,13 +27,16 @@ export function createPendingExperienceOffers({client,sceneStore,actionStore,sou
   const pending=actionStore.pendingRollMetadata(c,s.principal,s.scene,actor.id);
   if(pending.length!==1)return null;
   const {id:q,status,holdStatus,entropyStatus}=pending[0],r=rolls.readRequest(c,q),plan=actionStore.readNativeOwnerActionPlanForRequest(c,q);
-  if(status!=='awaiting_player_roll'||holdStatus||entropyStatus!=='not_claimed'||!r||!plan||r.experience||helperDiceFromTerms(r).length||plan.input.experienceOffer||r.sourceRef===s.id||actionStore.fear.read(c,q)||read(c,deliveryKey(q))&&(!ownClaim||read(c,deliveryKey(q)).offerRef!==receiptRef(s)))return null;
+  if(status!=='awaiting_player_roll'||holdStatus||entropyStatus!=='not_claimed'||!r||!plan||r.experience||helperDiceFromTerms(r).length||r.sourceRef===s.id||actionStore.fear.read(c,q)||read(c,deliveryKey(q))&&(!ownClaim||read(c,deliveryKey(q)).offerRef!==receiptRef(s)))return null;
   const {b}=actionStore.inspectNativeOwnerActionRollBinding(c,q,o);actionStore.inspectGmRollPass(c,q,o);
   const notice=rolls.readDelivery(c,r.noticeRef),publication=rolls.readNoticePublication(c,q),prior=readDeliveredNarrative(turnStore,c,r.sourceRef);
   if(notice?.status!=='delivered'||publication?.status!=='delivered'||notice.messageId!==publication.response?.messageId||notice.termHash!==r.termProof.hash||notice.channelId!==message.channelId||prior.delivery.mode!=='private'||prior.delivery.channelId!==message.channelId||hash(prior.audience.recipients)!==hash([s.principal]))return null;
-  const experiences=availableSheetExperiences(o.readActorSnapshot(c,actor.id),actionStore.readPcLife(c,actor.id));
+  // An initial delivered option is not an exclusive decision: the owner may
+  // request one distinct alternative before choosing either. Reuse the exact
+  // pending-roll publication and single atomic payment path.
+  const experiences=availableSheetExperiences(o.readActorSnapshot(c,actor.id),actionStore.readPcLife(c,actor.id)).filter(v=>v.name!==plan.input.experienceOffer?.name).map((v,index)=>({...v,index}));
   if(!experiences.length)return null;
-  return {requestRef:q,requestHash:hash(r),bindingHash:hash(b),noticeHash:hash(notice),publicationHash:hash(publication),originalSource:r.sourceRef,originalRevision:r.sourceRevision,actorId:actor.id,ownerUserId:s.principal,channelId:message.channelId,sceneId:s.scene,declaration:plan.input.declaration,stakes:r.stakes,experiences};
+  return {requestRef:q,requestHash:hash(r),bindingHash:hash(b),noticeHash:hash(notice),publicationHash:hash(publication),originalSource:r.sourceRef,originalRevision:r.sourceRevision,actorId:actor.id,ownerUserId:s.principal,channelId:message.channelId,sceneId:s.scene,declaration:plan.input.declaration,stakes:r.stakes,...(plan.input.experienceOffer?{alternativeTo:plan.input.experienceOffer.name}:{}),experiences};
  }
  function context(s){try{return candidate(s);}catch{return null;}}
  function projection(row){
@@ -54,7 +57,7 @@ export function createPendingExperienceOffers({client,sceneStore,actionStore,sou
   if(!experiences?.some(v=>v.name===row.experience.name&&v.amount===row.experience.amount)||Object.entries(scope).some(([k,v])=>hash(row[k])!==hash(v)))throw Error('Pending Experience offer terms changed');
   return projection(row);
  }
- function content(row){return 'Optional: '+row.experience.name+' (+'+row.experience.amount+', 1 Hope). Select its button to use it for your pending roll. Otherwise the original Roll button is still available. Nothing has been spent or rolled.';}
+ function content(row){return 'Optional: '+row.experience.name+' (+'+row.experience.amount+', 1 Hope). '+(row.alternativeTo?'Choose this instead of '+row.alternativeTo+', or choose the original Experience. Only one can be applied to this roll. ':'Select its button to use it for your pending roll. ')+'Otherwise the original Roll button is still available. Nothing has been spent or rolled.';}
  function route(row){return {guildId:row.campaignId,sceneId:row.sceneId,channelId:row.channelId,mode:'private',ownerUserId:row.ownerUserId,gmRoleId:readGmRoleId(row.campaignId)};}
  async function channelFor(row){const g=await client.guilds.fetch({guild:row.campaignId,force:true}),ch=await g.channels.fetch(row.channelId,{force:true});if(g.id!==row.campaignId||ch?.guildId!==row.campaignId||ch.id!==row.channelId||typeof ch.send!=='function'||typeof ch.messages?.fetch!=='function')throw Error('Exact Experience offer channel required');return ch;}
  function historical(c,q){
