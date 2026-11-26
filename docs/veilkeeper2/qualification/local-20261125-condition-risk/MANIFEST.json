@@ -40,5 +40,20 @@
     "errors": 0,
     "semanticAcceptance": "not qualified",
     "note": "Correct native unresolved and non-action decisions; duplicated PC as observer in risky prose."
+  },
+  {
+    "file": "nov25-9b-condition-expiry-final.json",
+    "sha256": "04a5998f4926e5d457bfa0bc1fb170abd1f234e84e45bfe0cab862b87bfea132",
+    "model": "qwen3.5:9b",
+    "thinking": true,
+    "turns": 1,
+    "calls": 4,
+    "callsCompleted": 3,
+    "checksPassed": 9,
+    "checksTotal": 10,
+    "medianMs": 43739,
+    "finished": false,
+    "semanticAcceptance": "not qualified",
+    "note": "Final expiry-aware condition recheck stopped after first turn deadline and failed narration; partial actual inference evidence."
   }
 ]
