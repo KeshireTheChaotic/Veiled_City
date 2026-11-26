@@ -1,6 +1,6 @@
 # Veilkeeper 2 — Priority work packages
 
-Baseline: 2026-11-25; gameplay evidence through 7394f292, provider/config evidence through e6210830. This is a finite tracking decomposition of the eight partial parent priorities in [PRIORITY_ITEMS.md](PRIORITY_ITEMS.md), not a new scope mandate, weighted project estimate or claim of full SRD parity. R0–R2 closed; R3–R8 remain open.
+Baseline: 2026-11-25; gameplay evidence through d84389f0, provider/config evidence through e6210830. This is a finite tracking decomposition of the eight partial parent priorities in [PRIORITY_ITEMS.md](PRIORITY_ITEMS.md), not a new scope mandate, weighted project estimate or claim of full SRD parity. R0–R2 closed; R3–R8 remain open.
 
 ## Current accounting
 
@@ -8,13 +8,13 @@ Baseline: 2026-11-25; gameplay evidence through 7394f292, provider/config eviden
 |---|---:|---:|---:|---:|
 | P0-02 | 9 | 0 | 4 | 13 |
 | P0-04 | 4 | 0 | 2 | 6 |
-| P0-05 | 6 | 0 | 2 | 8 |
+| P0-05 | 7 | 0 | 1 | 8 |
 | P1-02 | 3 | 0 | 2 | 5 |
 | P1-03 | 3 | 0 | 2 | 5 |
 | P1-04 | 3 | 0 | 2 | 5 |
 | P1-05 | 5 | 1 | 2 | 8 |
 | P2-04 | 3 | 0 | 4 | 7 |
-| **Total** | **36** | **1** | **20** | **57** |
+| **Total** | **37** | **1** | **19** | **57** |
 
 Seven other parent priorities are already closed within their documented scope (P0-01, P0-03, P1-01, P2-01, P2-02, P2-03, P2-05). They are excluded from this package denominator. Parent gate count remains 7 closed / 8 partial. Do not add parent and child totals or present either count as percent complete for the entire rebuild.
 
@@ -59,7 +59,7 @@ Closed = specifically named deliverable, committed evidence, scoped acceptance s
 | P0-05-D | Closed | Accepted world registration and recorded NPC portrayal recovery | 18598f3d / 25416f3d; P0_05_P1_03_WORLD_REGISTRATION_RECOVERY_REPORT.md; P0_05_P1_02_PORTRAYAL_RECOVERY_REPORT.md |
 | P0-05-E | Closed | Group reaction activation/dice/effect/terminal, private result/choice and parent/death continuation recovery | 40ecbe2c / 9598426e / 9187941a; P0_02_04_05_GROUP_REACTION_ACTIVATION_REPORT.md; P0_02_04_05_P1_02_GROUP_RUNTIME_REPORT.md |
 | P0-05-F | Closed | Native no-roll rollback/replay, failed adjudication notice and scoped rolled recorded-dice/receipt replay | 85873698 / 14d88276; P0_02_04_05_P1_05_INTENT_ADJUDICATION_REPORT.md; P0_02_04_05_OWNER_ACTION_ROLL_EXECUTION_REPORT.md |
-| P0-05-G | Open | Ambiguous entropy/inference claims and missing delivery IDs; safe reconciliation, no blind retry | Require exact recoverable evidence or explicit safe hold, including uncertain provider/publish crash points |
+| P0-05-G | Closed | Ambiguous entropy/inference claims and missing delivery IDs; safe reconciliation, no blind retry | d84389f0; P0_05_G_AMBIGUOUS_RECOVERY_REPORT.md; atomic result/audit, exact known-response recovery and safe holds qualified with process exit, fault injection and restart regressions |
 | P0-05-H | Open | Remaining cross-store publication/memory repair, special death/mechanical prompt progression and historical perception | Qualify crash matrix and stale-source boundaries; do not erase receipts |
 
 ## P1-02 — Autonomous NPC planning/execution
@@ -124,8 +124,8 @@ Closed = specifically named deliverable, committed evidence, scoped acceptance s
 - If new requirements are discovered, add a new stable ID with rationale and update the denominator explicitly. Never silently widen a closed package to absorb unrelated work or mark an unevidenced package closed to improve the count.
 - Keep individual regression and actual-inference results in immutable reports. Do not aggregate overlapping tests or turn a failed/partial evaluation into behavioral acceptance. Preserve deterministic / actual model / live qualification distinctions.
 - A parent closes only when its packages and original parent acceptance are satisfied; R-phase closure and release remain separate. Uncommitted changes and pending tests do not close packages.
-- Current next: P1-05-F (actual structured decision/agency/recovery); P0-02-I closed at ae666a9b; then P0-02-J as required by rules, P1-02-D (independently initiated NPC mechanics), P1-04-D/E (response windows), P1-03-D/E (invention and promotion), and remaining packages. Dependency-driven sequencing may change without changing scope.
+- Current next: P1-05-F (actual structured decision/agency/recovery; local inference occupied at last checkpoint); P0-02-I closed at ae666a9b; P0-05-G closed at d84389f0; then P0-02-J as required by rules, P1-02-D (independently initiated NPC mechanics), P1-04-D/E (response windows), P1-03-D/E (invention and promotion), and remaining packages. Dependency-driven sequencing may change without changing scope.
 
 ## Audit provenance
 
-The former register began at 8b95bcf0 with 7 closed / 6 partial / 2 outstanding; subsequent work moved P1-04/P1-05 to partial and appended many completed scopes to the same eight broad rows. At caf765ea the register remained 7 closed / 8 partial. The old register is preserved in Git and all source reports remain intact. This baseline makes previously completed work visible; it is not 35 newly completed packages in this documentation-only commit. Phase tracker and provider statements are synchronized to the committed evidence above. No tests rerun for the original documentation-only reconciliation. Subsequent ae666a9b closes P0-02-I on committed deterministic evidence; one new package closure since the baseline; P1-05-F remains unqualified.
+The former register began at 8b95bcf0 with 7 closed / 6 partial / 2 outstanding; subsequent work moved P1-04/P1-05 to partial and appended many completed scopes to the same eight broad rows. At caf765ea the register remained 7 closed / 8 partial. The old register is preserved in Git and all source reports remain intact. This baseline makes previously completed work visible; it is not 35 newly completed packages in this documentation-only commit. Phase tracker and provider statements are synchronized to the committed evidence above. No tests rerun for the original documentation-only reconciliation. Subsequent ae666a9b closes P0-02-I on committed deterministic evidence; two new package closures since the baseline (P0-02-I and P0-05-G); P1-05-F remains unqualified.
