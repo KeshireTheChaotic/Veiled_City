@@ -6,9 +6,13 @@ import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs'
 import {LANES,FLASH} from '../../src/v2/rules/group-feature-rules.js';
 import {createDiscordGroupReactionAnnouncements} from '../../src/v2/discord-group-reaction-announcements.js';
 import {createDiscordGroupReactionRolls} from '../../src/v2/discord-group-reaction-rolls.js';
-async function fixture(t,faces=[1,2],feature=LANES){
+import {groupReactionChoiceText} from '../../src/v2/rules/group-reaction-effects.js';
+import {createNativeAttackContext} from '../../src/v2/rules/native-attack-context.js';
+import {advanceNativeSpotlight} from '../../src/v2/rules/action-roll-settlement.js';
+import {DatabaseSync} from 'node:sqlite';
+async function fixture(t,faces=[1,2],feature=LANES,over={}){
  const extraPc={id:'pc2',guild_id:'c',owner_user_id:'u2',status:'active',name:'Mira2',data:{level:2,resources:{hp:{current:0,max:6},armor:{current:3,max:3},stress:{current:0,max:6},hope:3,hope_max:6}}};
- const f=await nativeFeatureUseFixture(t,{extraPc,additionalNpcs:[{actorId:'saint',profileRef:feature.slice(0,feature.lastIndexOf(':'))}],pairwiseRanges:[{first:'pc',second:'saint',band:'Close'},{first:'pc2',second:'saint',band:'Far'},{first:'pc2',second:'npc',band:'Close'}]});
+ const f=await nativeFeatureUseFixture(t,{...over,extraPc,additionalNpcs:[{actorId:'saint',profileRef:feature.slice(0,feature.lastIndexOf(':'))}],pairwiseRanges:[{first:'pc',second:'saint',band:'Close'},{first:'pc2',second:'saint',band:'Far'},{first:'pc2',second:'npc',band:'Close'}]});
  const r=f.prepare({atomic:true});await f.publish(r.request);let draws=0;
  const roll=f.rules.rolls.generateOwnerRoll('c',r.request.id,{interactionId:'trigger-cast',ownerUserId:'u',bindingHash:'a'.repeat(64)},{check(){},rng(){return faces[draws++];}});
  f.lifecycle.ownerRolled(f.source,r.request.id,roll.id);
@@ -184,4 +188,89 @@ test('reaction entropy failure remains held across restart and cannot turn silen
  assert.equal(draws,1);assert.equal(f.rules.readGroupReactionRollAttempt('c',r.id).status,'held');
  f.restart();assert.throws(()=>f.rules.generateGroupReactionRoll(args,{...f.options,readChoice:()=>choice,rng(){draws++;return 12;}}),/no reroll/);
  assert.equal(draws,1);assert.equal(f.rules.readGroupReactionRollResult('c',r.id),null);assert.deepEqual(f.rules.fear.readPool('c'),pool);assert.deepEqual(f.rules.readPcLife('c','pc'),life);
+});
+
+async function activateReactions(f,input){
+ const q=input.requestRef,trigger=f.rules.bindGroupReactionTrigger(input,f.options);
+ const paid=await createDiscordGroupReactionAnnouncements({client:f.f.client,sceneStore:f.f.root.sceneStore,actionStore:f.rules,readGmRoleId:()=> 'gm'}).activate({campaignId:'c',requestRef:q,triggerRef:trigger.id},f.options);
+ return {q,trigger,paid};
+}
+async function rollReaction(f,q,actor,faces){
+ const r=f.rules.prepareGroupReactionRollRequest({campaignId:'c',requestRef:q,actorId:actor},f.options),transport=createDiscordGroupReactionRolls({client:f.f.client,sceneStore:f.f.root.sceneStore,actionStore:f.rules,readGmRoleId:()=> 'gm',wasObserved:()=>false});
+ try{
+  const n=await transport.publish('c',r.id,f.options),choice={interactionId:'reaction-'+r.id,campaignId:'c',requestRef:r.id,actorId:actor,ownerUserId:r.ownerUserId,channelId:r.channelId,noticeMessageId:n.messageId};let draws=0;
+  const result=f.rules.generateGroupReactionRoll({campaignId:'c',requestRef:r.id,interactionId:choice.interactionId},{...f.options,readChoice:()=>choice,rng(){return faces[draws++];}});
+  assert.equal(draws,2);return {r,result};
+ }finally{transport.close();}
+}
+const effectInput=(r,source=null)=>({campaignId:'c',requestRef:r.id,choiceSourceRef:source?.id??null,choiceSourceRevision:source?.revision??null});
+test('group effects settle independently and only the complete exact cohort resolves the parent',async t=>{
+ const {f,input}=await fixture(t),{q,trigger}=await activateReactions(f,input),done={campaignId:'c',requestRef:q},pool=f.rules.fear.readPool('c');
+ const pending=f.rules.prepareGroupReactionRollRequest({campaignId:'c',requestRef:q,actorId:'pc'},f.options);
+ assert.throws(()=>f.rules.settleGroupReactionEffect(effectInput(pending),f.options),/silence is pending/);
+ const peer=await rollReaction(f,q,'pc2',[1,2]),before=f.rules.readPcLife('c','pc2'),bytes=readFileSync(join(f.f.directory,'actions.sqlite'));
+ assert.throws(()=>f.rules.settleGroupReactionEffect(effectInput(peer.r),{...f.options,check(){if(f.rules.readGroupReactionEffect('c',peer.r.id))throw new Error('revoked');}}),/revoked/);
+ assert.deepEqual(readFileSync(join(f.f.directory,'actions.sqlite')),bytes);
+ const effect=f.rules.settleGroupReactionEffect(effectInput(peer.r),f.options);
+ assert.deepEqual(effect.before,before);assert.deepEqual(effect.after,before);assert.equal(effect.condition.condition,'Movement limited');assert.equal(effect.condition.maxMovement,'Very Close');
+ assert.equal(f.rules.readNativePcReactionConditionWindow('c','pc2').conditions[0].status,'active');assert.deepEqual(f.rules.readNativePcReactionConditionWindow('c','pc').conditions,[]);
+ assert.deepEqual(f.rules.completeGroupReaction(done,f.options),{status:'awaiting_reactions',effectsCommitted:false,publicationAuthority:false});assert.equal(f.rules.read('c',q).status,'awaiting_consequence');
+ const first=await rollReaction(f,q,'pc',[1,1]);assert.equal(first.result.critical,true);assert.ok(first.result.total<first.result.difficulty);
+ const critical=f.rules.settleGroupReactionEffect(effectInput(first.r),f.options);assert.equal(critical.condition,null);assert.deepEqual(critical.after,critical.before);
+ assert.throws(()=>f.rules.completeGroupReaction(done,{...f.options,check(){if(f.rules.readGroupReactionCompletion('c',q))throw new Error('revoked');}}),/revoked/);
+ assert.equal(f.rules.read('c',q).status,'awaiting_consequence');
+ const terminal=f.rules.completeGroupReaction(done,f.options);assert.equal(terminal.actionAfter.status,'resolved');assert.equal(terminal.children.length,2);assert.equal(terminal.publicationAuthority,false);assert.deepEqual(f.rules.fear.readPool('c'),pool);
+ f.restart();assert.deepEqual(f.rules.completeGroupReaction(done,f.options),terminal);assert.deepEqual(f.rules.settleGroupReactionEffect(effectInput(peer.r),f.options),effect);assert.equal(f.rules.readSpotlightCount('c',trigger.encounterId,'saint').count,1);
+ assert.equal(f.rules.readNativePcReactionConditionWindow('c','pc2').conditions[0].status,'active');
+ // Exercise the same shared native spotlight primitive used by qualified
+ // activations. This fixture is not a claim of a second live NPC action.
+ const db=new DatabaseSync(join(f.f.directory,'actions.sqlite'));try{advanceNativeSpotlight(db,'c','s',trigger.encounterId,'npc');assert.equal(f.rules.readNativePcReactionConditionWindow('c','pc2').conditions[0].status,'active');advanceNativeSpotlight(db,'c','s',trigger.encounterId,'saint');}finally{db.close();}
+ assert.equal(f.rules.readNativePcReactionConditionWindow('c','pc2').conditions[0].status,'expired');assert.deepEqual(f.rules.readGroupReactionEffect('c',peer.r.id),effect);
+});
+test('ordinary successful reaction requires the exact affected owner choice and produces native attack advantage',async t=>{
+ const {f,input}=await fixture(t,[1,2],FLASH),{q}=await activateReactions(f,input),{r,result}=await rollReaction(f,q,'pc',[9,5]),before=f.rules.readPcLife('c','pc');
+ assert.equal(result.success,true);assert.equal(result.critical,false);
+ assert.deepEqual(f.rules.settleGroupReactionEffect(effectInput(r),f.options),{status:'awaiting_owner_choice',requestRef:r.id,options:['vulnerable','stress'],effectsCommitted:false,publicationAuthority:false});
+ const bad=await f.authoredSource('pc2',groupReactionChoiceText(r.id,result.id,'vulnerable'));
+ assert.throws(()=>f.rules.settleGroupReactionEffect(effectInput(r,bad),f.options),/private affected-owner/);
+ const unrelated=await f.authoredSource('pc','I choose Vulnerable.');
+ assert.throws(()=>f.rules.settleGroupReactionEffect(effectInput(r,unrelated),f.options),/authored reaction consequence choice/);
+ assert.deepEqual(f.rules.readPcLife('c','pc'),before);assert.equal(f.rules.readGroupReactionEffect('c',r.id),null);
+ const source=await f.authoredSource('pc',groupReactionChoiceText(r.id,result.id,'vulnerable'));
+ const receipt=f.rules.settleGroupReactionEffect(effectInput(r,source),f.options);
+ assert.equal(receipt.condition.condition,'Vulnerable');assert.deepEqual(receipt.before,receipt.after);assert.equal(f.rules.readNativePcReactionConditionWindow('c','pc').conditions[0].status,'active');
+ const original=f.f.repository.getCharacter;f.f.repository.getCharacter=id=>{const pc=original(id);pc.data={...pc.data,evasion:12,thresholds:{major:5,severe:10}};return pc;};
+ const gm=f.options.gmSourceAuthority.authenticate(f.options.gmSourceAuthority.issueFrame({campaignId:'c',sceneId:'s',actorIds:['npc']}));
+ f.rules.recordEncounterAttackAccess({campaignId:'c',sceneId:'s',id:'npc-access',sourceRef:gm.id,sourceRevision:gm.revision,npcId:'npc',actorId:'pc',availability:'available',expectedRevision:0},f.options);
+ const read=createNativeAttackContext({actionStore:f.rules,authorities:f.options,repository:f.conditions});
+ const context=read({campaignId:'c',sceneId:'s',requestRef:'reaction-test-attack',attacker:f.rules.inspectEncounterNpc('c','s','npc',f.options),target:f.options.readActorSnapshot('c','pc'),range:f.rules.inspectEncounterRange('c','s','npc','pc',f.options),damageType:'physical'});
+ assert.equal(context.advantage,true);
+ const terminal=f.rules.completeGroupReaction({campaignId:'c',requestRef:q},f.options);assert.equal(terminal.actionAfter.status,'resolved');
+ f.restart();assert.deepEqual(f.rules.settleGroupReactionEffect(effectInput(r,source),f.options),receipt);
+ const other=await f.authoredSource('pc',groupReactionChoiceText(r.id,result.id,'stress'));
+ assert.throws(()=>f.rules.settleGroupReactionEffect(effectInput(r,other),f.options),/replay conflict/);
+});
+test('failed reaction at full Stress marks nonlethal HP and Vulnerable atomically',async t=>{
+ const {f,input}=await fixture(t,[1,2],FLASH,{stressMarked:6,hpMarked:2}),{q}=await activateReactions(f,input),{r,result}=await rollReaction(f,q,'pc',[1,2]),before=f.rules.readPcLife('c','pc');
+ assert.equal(result.success,false);assert.equal(before.life.stress.current,6);
+ const receipt=f.rules.settleGroupReactionEffect(effectInput(r),f.options);
+ assert.equal(receipt.stress.hpMarked,1);assert.equal(receipt.stress.stressMarked,0);assert.equal(receipt.after.defenses.hp.current,3);assert.equal(receipt.condition.condition,'Vulnerable');assert.deepEqual(f.rules.readPcLife('c','pc'),receipt.after);
+ assert.deepEqual(f.rules.settleGroupReactionEffect(effectInput(r),f.options),receipt);
+});
+test('lethal reaction Stress overflow is held without applying an unsupported final HP or condition',async t=>{
+ const {f,input}=await fixture(t,[1,2],FLASH,{stressMarked:6,hpMarked:5}),{q}=await activateReactions(f,input),{r}=await rollReaction(f,q,'pc',[1,2]),before=f.rules.readPcLife('c','pc');
+ assert.throws(()=>f.rules.settleGroupReactionEffect(effectInput(r),f.options),/final HP requires qualified owner death cause/);
+ assert.deepEqual(f.rules.readPcLife('c','pc'),before);assert.deepEqual(f.rules.readNativePcReactionConditionWindow('c','pc').conditions,[]);assert.equal(f.rules.readGroupReactionEffect('c',r.id),null);assert.equal(f.rules.completeGroupReaction({campaignId:'c',requestRef:q},f.options).status,'awaiting_reactions');
+});
+
+for(const choice of [null,'stress'])test(choice===null?'failed Flashbang reaction marks Stress and Vulnerable once':'ordinary successful reaction can explicitly choose Stress without Vulnerable',async t=>{
+ const {f,input}=await fixture(t,[1,2],FLASH),{q}=await activateReactions(f,input),{r,result}=await rollReaction(f,q,'pc',choice===null?[1,2]:[9,5]),before=f.rules.readPcLife('c','pc'),pool=f.rules.fear.readPool('c');
+ const source=choice===null?null:await f.authoredSource('pc',groupReactionChoiceText(r.id,result.id,choice));
+ const args=effectInput(r,source),receipt=f.rules.settleGroupReactionEffect(args,f.options);
+ assert.equal(receipt.stress.stressMarked,1);assert.equal(receipt.stress.hpMarked,0);assert.equal(receipt.after.life.stress.current,before.life.stress.current+1);assert.equal(receipt.after.life.revision,before.life.revision+1);
+ assert.deepEqual(receipt.after.defenses,before.defenses);assert.deepEqual(receipt.after.hope,before.hope);
+ assert.equal(receipt.condition?.condition??null,choice===null?'Vulnerable':null);
+ assert.deepEqual(f.rules.readPcLife('c','pc'),receipt.after);assert.deepEqual(f.rules.fear.readPool('c'),pool);
+ assert.deepEqual(f.rules.settleGroupReactionEffect(args,f.options),receipt);
+ f.restart();assert.deepEqual(f.rules.settleGroupReactionEffect(args,f.options),receipt);assert.deepEqual(f.rules.readPcLife('c','pc'),receipt.after);
 });

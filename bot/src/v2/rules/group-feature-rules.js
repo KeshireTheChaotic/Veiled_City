@@ -16,7 +16,7 @@ export const groupFeatureEffects=Object.freeze({
 });
 export const groupFeaturePolicies=Object.freeze({
   [FOAM]:Object.freeze({trait:'Agility',difficulty:14,range:'Close',all:true,area:true,stress_when_tracked:true,condition:'Restrained',expiry:'until_freed',spellcast_disadvantage:true}),
-  [LANES]:Object.freeze({trait:'Instinct',difficulty:14,range:'Far',all:true,condition:'Movement limited',expiry:'next_spotlight'}),
+  [LANES]:Object.freeze({trait:'Instinct',difficulty:14,range:'Far',all:true,condition:'Movement limited',expiry:'next_spotlight',maxMovement:'Very Close'}),
   [FLASH]:Object.freeze({trait:'Instinct',difficulty:12,range:'Close',all:false,condition:'Vulnerable',expiry:'until_cleared'}),
   [REGENT]:Object.freeze({trait:'Presence',difficulty:20,range:'Melee',all:false,condition:null,expiry:null})
 });

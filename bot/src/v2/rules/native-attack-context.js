@@ -33,7 +33,8 @@ export function createNativeAttackContext({actionStore,authorities,repository}){
   // attack whose outcome cannot be settled. Never infer allies from presence.
   if(typeof actionStore.previewIncomingConditionContext!=='function')fail('Native condition expiry preflight unavailable');
   const expiry=actionStore.previewIncomingConditionContext(c,requestRef,{sceneId:s,npcId:npc.actorId,actorId:pc.actorId},authorities.readAlliedActors);
-  const active=conditions.conditions.filter(r=>r.status==='active');
+  const active=conditions.conditions.filter(r=>r.status==='active'),reactionConditions=actionStore.readNativePcReactionConditionWindow(c,pc.actorId);
+  if(reactionConditions?.complete!==true||reactionConditions.family!=='native_pc_reaction_condition')fail('Complete native reaction condition window required');
   if(active.some(r=>!['Vulnerable','Restrained'].includes(r.data.cause.condition)))fail('Unmapped active PC attack conditions require review');
   // Existing pure baseline defense guard refuses owned resistance, immunity,
   // two-threshold Armor and unreviewed sheet conditions.
@@ -50,7 +51,7 @@ export function createNativeAttackContext({actionStore,authorities,repository}){
    allies.push({ally,distance,sight,eligible:sight.availability==='available'});
   }
   const modifier=nativeFeatureModifierPlan(profile,policy.nearbySameProfile,{count:allies.filter(a=>a.eligible).length});
-  return {complete:true,targetAccessible:true,bonus:modifier.value,advantage:stressVulnerable(pc.data.resources.stress)||active.some(r=>r.data.cause.condition==='Vulnerable'),disadvantage:false,defenses:{...base},evidenceHash:hash({c,s,requestRef,npc,pc,range,access,conditions,historicalNpc,nativeNpc,...(expiry?.conditions.some(edge=>edge.allyProof)?{expiry}:{}),allies,modifier})};
+  return {complete:true,targetAccessible:true,bonus:modifier.value,advantage:stressVulnerable(pc.data.resources.stress)||active.some(r=>r.data.cause.condition==='Vulnerable')||reactionConditions.conditions.some(r=>r.status==='active'&&r.condition==='Vulnerable'),disadvantage:false,defenses:{...base},evidenceHash:hash({c,s,requestRef,npc,pc,range,access,conditions,historicalNpc,nativeNpc,...(reactionConditions.conditions.length?{reactionConditions}:{}),...(expiry?.conditions.some(edge=>edge.allyProof)?{expiry}:{}),allies,modifier})};
  }
  return input=>{
   const result=capture(input);
