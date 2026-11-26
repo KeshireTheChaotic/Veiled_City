@@ -13,11 +13,11 @@ async function fixture(t,{perception=true,reviseDuring=null,ignoreCue=false,fail
  const packets=[],messages=new Map();let f;
  const provider={generate:async p=>{
   packets.push(p);
-  if(p.context.visibility==='npc_private')return {text:'PORTRAYAL: question\nIlex wants to test the courier without revealing PRIVATE-GOAL-CANARY or NPC-SECRET-CANARY.'};
+  if(p.context.visibility==='npc_private')return {text:JSON.stringify({portrayal:'question',proposal:'Ilex wants to test the courier without revealing PRIVATE-GOAL-CANARY or NPC-SECRET-CANARY.'})};
   const cue=p.context.npc_speech_opportunity;
   if(cue&&reviseDuring){await reviseDuring(f);return {text:'Rain strikes the counter.'};}
   const quote=p.context.utterance==='Good evening.'?'Good evening.':cue&&!ignoreCue?'Who sent you this evening?':null;
-  if(quote&&!p.history?.length)return {toolCalls:[{id:'speech',name:'knowledge_propose',arguments:{source_ref:p.context.source_ref,kind:'testimony',claim:quote,subject_ref:'clerk'}}]};
+  if(quote&&!p.history?.length)return {toolCalls:[{id:'speech',name:'knowledge_propose',arguments:{source_ref:p.context.source_ref,kind:'testimony',claim:quote,subject_ref:'clerk',speech:{rendered:'Ilex says, "'+quote+'"'}}}]};
   return {text:quote?'Ilex says, "'+quote+'"':'Rain strikes the counter.'};
  }};
  f=await nativeCostFixture(t,{characterName:'Mira',directorEnabled:true,provider});

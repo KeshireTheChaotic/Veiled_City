@@ -29,7 +29,7 @@ try{
  const digest=tags.models?.find(m=>m.name===model)?.digest;if(!digest)throw new Error('Requested model is not installed in local catalog');
  artifact.backend={version:version.version,modelDigest:digest,details:show.details,templateHash:sha(show.template??'')};save();
  const provider=createCallBudget(createOllamaProvider({model,baseUrl:config.baseUrl,...settings}),{maxCalls:artifact.limits.maxCalls});
- const fixture=await nativePartyFixture(t,{provider:{async generate(input){
+ const fixture=await nativePartyFixture(t,{actualModel:true,provider:{async generate(input){
   const call={sourceRef:input.context.source_ref,context:input.context,instructions:input.instructions,tools:input.tools?.map(v=>v.name)??[],history:input.history??[],startedAt:new Date().toISOString()},start=performance.now();artifact.calls.push(call);save();
   try{const result=await provider.generate(input);call.response={text:result.text,toolCalls:result.toolCalls,usage:result.usage};return result;}catch(error){call.error=error.code??error.message;throw error;}finally{call.elapsedMs=Math.round(performance.now()-start);save();}
  }}});

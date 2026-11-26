@@ -1,3 +1,4 @@
+import {claim as materialClaim,narrative} from './helpers/mock-semantic-provider.mjs';
 import test from 'node:test';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
@@ -11,7 +12,7 @@ function fixture(t){
   const directory=mkdtempSync(join(tmpdir(),'vk2-review-store-')),path=join(directory,'turn.sqlite'),store=openTurnStore(path);
   t.after(()=>{store.close();assert.ok(resolve(directory).startsWith(resolve(tmpdir())+sep));rmSync(directory,{recursive:true,force:true});});
   const audience={campaign:'c',scene:'s',source_ref:'source',revision:'1',recipients:['u']},text='Rain taps the glass.\n\nYou agree to pay.';
-  const queue=createOfflinePublicationQueue({gateway:{inspect:()=>({grant:{},text,traceId:'t'})},contextAuthority:{audience:()=>audience,dependencyManifest:()=>({version:1,campaignId:audience.campaign,sceneId:audience.scene,sourceRef:audience.source_ref,sourceRevision:audience.revision,recipientIds:audience.recipients,actorId:null,actorRevision:null,records:[]})}}),id=queue.queue({}).id;
+  const queue=createOfflinePublicationQueue({gateway:{inspect:()=>({grant:{},text,traceId:'t',materialClaims:[materialClaim('You agree to pay.','pc_agency',1)]})},contextAuthority:{audience:()=>audience,dependencyManifest:()=>({version:1,campaignId:audience.campaign,sceneId:audience.scene,sourceRef:audience.source_ref,sourceRevision:audience.revision,recipientIds:audience.recipients,actorId:null,actorRevision:null,records:[]})}}),id=queue.queue({}).id;
   const claim=store.claim({campaignId:'c',sourceRef:'source',sourceRevision:'1'}),draft={...queue.inspect(id),delivery:{channelId:'ch',mode:'party',messageId:'m'}};
   store.saveDraft(claim,draft,{check:()=>{}});
   return {store,path,claim,queue,id,review:queue.review(id),check:()=>{}};
@@ -25,7 +26,7 @@ test('restart preserves private review, original raw draft and no publication gr
 });
 test('identical review replay is idempotent and changed reviews use compare-and-swap with immutable history',t=>{
   const f=fixture(t);f.store.saveReview(f.claim,f.review,{check:f.check});assert.equal(f.store.saveReview(f.claim,f.review,{check:f.check}).created,false);
-  const changed=f.queue.repair(f.id,f.review.segments[1].id,'The clerk offers an alternative.'),peer=openTurnStore(f.path);
+  const changed=f.queue.repair(f.id,f.review.segments[1].id,narrative('The clerk offers an alternative.')),peer=openTurnStore(f.path);
   try{
     assert.throws(()=>peer.saveReview(f.claim,changed,{check:f.check,repairFrom:f.review,expectedSequence:0}),/sequence conflict/);
     assert.equal(peer.saveReview(f.claim,changed,{check:f.check,repairFrom:f.review,expectedSequence:1}).sequence,2);
@@ -42,7 +43,7 @@ test('forged dispositions, source substitution and final authorization failure c
 });
 
 test('text edits require one held-segment repair with exact ancestry, never an ordinary review update',t=>{
-  const f=fixture(t),after=f.queue.repair(f.id,f.review.segments[1].id,'The clerk offers an alternative.');
+  const f=fixture(t),after=f.queue.repair(f.id,f.review.segments[1].id,narrative('The clerk offers an alternative.'));
   assert.throws(()=>f.store.saveReview(f.claim,after,{check:f.check}),/repair provenance/);assert.equal(f.store.inspectNative('c','source').data.review,undefined);
   const saved=f.store.saveReview(f.claim,after,{check:f.check,repairFrom:f.review}),row=f.store.inspectNative('c','source');assert.equal(saved.sequence,1);assert.deepEqual(row.data.reviewHistory[0].value,f.review);assert.equal(row.data.review.repair.fromSegmentId,f.review.segments[1].id);
   assert.equal(f.store.saveReview(f.claim,after,{check:f.check,repairFrom:f.review}).created,false);assert.equal(f.store.inspectNative('c','source').data.reviewHistory.length,1);
@@ -50,6 +51,6 @@ test('text edits require one held-segment repair with exact ancestry, never an o
 });
 
 test('a repair cannot silently rewrite an independent sibling even with well-formed segment hashes',t=>{
-  const f=fixture(t),draft=f.store.inspectNative('c','source').data.draft,segments=createProseMaterialReview().review('Thunder shakes the glass.\n\nThe clerk offers an alternative.',draft.audience),candidate={...f.review,segments,candidateText:segments.map(s=>s.text).join('\n\n'),heldCount:0,retiredCount:1};
+  const f=fixture(t),draft=f.store.inspectNative('c','source').data.draft,segments=createProseMaterialReview().review('Thunder shakes the glass.\n\nThe clerk offers an alternative.',draft.audience,{materialClaims:[]}),candidate={...f.review,segments,candidateText:segments.map(s=>s.text).join('\n\n'),heldCount:0,retiredCount:1};
   assert.throws(()=>f.store.saveReview(f.claim,candidate,{check:f.check,repairFrom:f.review}),/One withheld local repair/);assert.equal(f.store.inspectNative('c','source').data.review,undefined);
 });

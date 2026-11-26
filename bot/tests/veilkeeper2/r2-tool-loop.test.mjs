@@ -1,6 +1,8 @@
+import {mockSemanticProvider,claim,narrative} from './helpers/mock-semantic-provider.mjs';
+const createModelGateway=opts=>native_createModelGateway({...opts,provider:mockSemanticProvider(opts.provider)});
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createModelGateway} from '../../src/v2/model-gateway.js';
+import {createModelGateway as native_createModelGateway} from '../../src/v2/model-gateway.js';
 import {GENERIC_TOOL_CONTRACTS} from '../../src/v2/tool-contracts.js';
 const names=['context_read','action_propose','state_inspect','knowledge_propose'];
 function fixture(respond){

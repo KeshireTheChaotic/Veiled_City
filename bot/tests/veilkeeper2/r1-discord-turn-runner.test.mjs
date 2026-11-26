@@ -1,6 +1,8 @@
+import {mockSemanticProvider,claim,narrative} from './helpers/mock-semantic-provider.mjs';
+const createDiscordTurnRunner=opts=>native_createDiscordTurnRunner({...opts,provider:mockSemanticProvider(opts.provider)});
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createDiscordTurnRunner} from '../../src/v2/discord-turn-runner.js';
+import {createDiscordTurnRunner as native_createDiscordTurnRunner} from '../../src/v2/discord-turn-runner.js';
 function fixture(){
   const calls=[],state={revision:1,refreshes:0,changeAt:null};
   const runner=createDiscordTurnRunner({createAuthority:()=>({authenticate:()=>state.revision,revalidate:revision=>revision===state.revision}),intake:{ingest:async request=>{calls.push('refresh');if(++state.refreshes===state.changeAt)state.revision++;return {id:request.id};}},

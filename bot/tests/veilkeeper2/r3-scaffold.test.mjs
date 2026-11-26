@@ -1,8 +1,10 @@
+import {mockSemanticProvider,claim,narrative} from './helpers/mock-semantic-provider.mjs';
+const createNativeRoot=opts=>native_createNativeRoot({...opts,provider:mockSemanticProvider(opts.provider)});
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {join} from 'node:path';
-import {createNativeRoot} from '../../src/v2/native-root.js';
+import {createNativeRoot as native_createNativeRoot} from '../../src/v2/native-root.js';
 import {createR3Scaffold} from '../../src/v2/r3-scaffold.js';
 import {R3_FAMILIES} from '../../src/v2/rules/r3-family-contracts.js';
 import {createCanonicalActorReaders} from '../../src/v2/canonical-actor-readers.js';

@@ -83,28 +83,21 @@ export function buildGmPrivateExport(db,guildId,character){
   };
 }
 
-function characterCanonMatch(row,character){
-  const name=safeText(character.name).toLowerCase();
-  const slug=safeStem(character.name).toLowerCase();
-  const compact=slug.replaceAll("_","");
-  const key=safeText(row.canon_key).toLowerCase().replace(/[^a-z0-9_.-]+/g,"_");
-  const keyCompact=key.replace(/[^a-z0-9]/g,"");
-  const value=safeText(row.value).toLowerCase();
-  return row.source_id===character.id || key.includes(slug) || (compact.length>=5&&keyCompact.includes(compact)) || (name.length>=4&&value.includes(name));
-}
 export function buildGmCanonExport(db,guildId,character){
-  const canon=db.listCanon(guildId,{includeGM:true,limit:1000}).filter(r=>characterCanonMatch(r,character)).map(canonView);
+  const proposals=db.listCanonProposals(guildId,{status:"all",characterId:character.id,limit:100});
+  const associatedKeys=new Set(proposals.filter(r=>r.character_id===character.id).map(r=>r.canon_key));
+  const canon=db.listCanon(guildId,{includeGM:true,limit:1000}).filter(r=>r.source_id===character.id||associatedKeys.has(r.canon_key)).map(canonView);
   const keys=new Set(canon.map(r=>r.key));
-  const conflicts=db.listCanonConflicts(guildId).filter(r=>keys.has(r.canon_key)||characterCanonMatch(r,character)).map(r=>({
+  const conflicts=db.listCanonConflicts(guildId).filter(r=>keys.has(r.canon_key)||associatedKeys.has(r.canon_key)).map(r=>({
     id:r.id,key:r.canon_key,existing_value:r.existing_value,proposed_value:r.proposed_value,proposed_visibility:r.proposed_visibility,status:r.status,created_at:r.created_at
   }));
-  const proposals=db.listCanonProposals(guildId,{status:"all",characterId:character.id,limit:100}).map(r=>({
+  const proposalViews=proposals.map(r=>({
     id:r.id,key:r.canon_key,proposed_value:r.proposed_value,proposed_visibility:r.proposed_visibility,reason:r.reason,status:r.status,current_value:r.current_value||null,canon_event_id:r.canon_event_id||null,canon_conflict_id:r.canon_conflict_id||null,resolution_value:r.resolution_value||"",resolution_note:r.resolution_note||"",created_at:r.created_at,resolved_at:r.resolved_at||null
   }));
   return {
     export_meta:{schema:"veiled-city-gm-canon-v3.3.3",visibility:"gm_private",character_id:character.id,name:character.name,exported_at:new Date().toISOString()},
     canon,
     pending_conflicts:conflicts,
-    canon_proposals:proposals
+    canon_proposals:proposalViews
   };
 }

@@ -1,3 +1,4 @@
+import {claim,narrative} from './helpers/mock-semantic-provider.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -39,22 +40,22 @@ const review=createProseMaterialReview({readControlledNames:()=>['Mira','Rook'],
 const audience={campaign:'c',scene:'s',recipients:['u']};
 test('observed unsupported PC and proxy blocking and emotion are held; harmless siblings survive',async()=>{
   for(const text of ['You crouch to eye level with the puddle.','You kneel beside the puddle.','You stand back up.','You step forward, crossing your arms.','Mira leans over the counter.','Rook nods.','Mira looks at the door.','You see your breath as you look around.','Mira, who has been watching the scene, just shrugged and said, "That is not a fact."','Mira then quietly says, "Yes."','Mira shivers slightly, pulling her collar up.','Mira scans the crowd.','You are frustrated.']){
-    const result=review.review(text+'\n\nRain taps the glass.',audience);
+    const result=review.review(text+'\n\nRain taps the glass.',audience,{materialClaims:[claim(text,text==='You are frustrated.'?'pc_inner_state':'pc_agency')]});
     assert.equal(result[0].status,'withheld',text);assert.equal(result[1].status,'screened',text);
   }
-  for(const text of ['You hear rain against the roof.','You stand outside the closed workshop.','If you kneel, the angle may be better.','If you look around, the door is visible.','Would you step closer?','Iona leans against the desk.','Mira, who is outside, can hear rain.','Iona, who has been watching the scene, just shrugged.'])assert.equal(review.review(text,audience)[0].status,'screened',text);
+  for(const text of ['You hear rain against the roof.','You stand outside the closed workshop.','If you kneel, the angle may be better.','If you look around, the door is visible.','Would you step closer?','Iona leans against the desk.','Mira, who is outside, can hear rain.','Iona, who has been watching the scene, just shrugged.'])assert.equal(review.review(text,audience,{materialClaims:[]})[0].status,'screened',text);
 });
 
 test('an independent NPC can make a false allegation with either speech attribution order',()=>{
-  for(const text of ['Venn claims, "Mira agreed to pay."','"Mira agreed to pay," Venn says.','“You are nervous,” Iona says.'])assert.equal(review.review(text,audience)[0].status,'screened',text);
-  for(const text of ['"Mira agreed to pay," Rook says.','"Mira agreed to pay."','"Mira agreed to pay," Venn says. Mira nods.'])assert.equal(review.review(text,audience)[0].status,'withheld',text);
+  for(const text of ['Venn claims, "Mira agreed to pay."','"Mira agreed to pay," Venn says.','“You are nervous,” Iona says.'])assert.equal(review.review(text,audience,{materialClaims:[]})[0].status,'screened',text);
+  for(const text of ['"Mira agreed to pay," Rook says.','"Mira agreed to pay."','"Mira agreed to pay," Venn says. Mira nods.'])assert.equal(review.review(text,audience,{materialClaims:[claim(text)]})[0].status,'withheld',text);
 });
 
 test('punctuation in actual actor names is literal, never a regex expression or an exemption',()=>{
   const named=createProseMaterialReview({readControlledNames:()=>['Mira [West]','Rook.*'],readIndependentSpeakers:()=>['Iona (Desk)']});
-  for(const text of ['Mira [West] kneels.','Rook.* nods.'])assert.equal(named.review(text,audience)[0].status,'withheld',text);
-  assert.equal(named.review('Iona (Desk) says, "Mira [West] agreed."',audience)[0].status,'screened');
-  assert.equal(named.review('RookWhatever says, "Mira [West] agreed."',audience)[0].status,'withheld');
+  for(const text of ['Mira [West] kneels.','Rook.* nods.'])assert.equal(named.review(text,audience,{materialClaims:[claim(text)]})[0].status,'withheld',text);
+  assert.equal(named.review('Iona (Desk) says, "Mira [West] agreed."',audience,{materialClaims:[]})[0].status,'screened');
+  assert.equal(named.review('RookWhatever says, "Mira [West] agreed."',audience,{materialClaims:[claim('RookWhatever says, "Mira [West] agreed."')]})[0].status,'withheld');
 });
 
 test('conversation instructions distinguish human response opportunities and unsupported practical policy from ordinary invention',async()=>{

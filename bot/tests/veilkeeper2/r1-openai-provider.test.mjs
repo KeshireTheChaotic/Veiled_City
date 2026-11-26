@@ -1,8 +1,10 @@
+import {mockSemanticProvider,claim,narrative} from './helpers/mock-semantic-provider.mjs';
+const createModelGateway=opts=>native_createModelGateway({...opts,provider:mockSemanticProvider(opts.provider)});
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import OpenAI from 'openai';
 import {createOpenAIResponsesProvider} from '../../src/v2/openai-provider.js';
-import {createModelGateway} from '../../src/v2/model-gateway.js';
+import {createModelGateway as native_createModelGateway} from '../../src/v2/model-gateway.js';
 import {GENERIC_TOOL_CONTRACTS} from '../../src/v2/tool-contracts.js';
 const final=text=>({status:'completed',output:[{type:'message',role:'assistant',content:[{type:'output_text',text}]}],usage:{input_tokens:10,output_tokens:3}});
 const call=()=>({status:'completed',output:[{type:'reasoning',id:'reason',summary:[],encrypted_content:'opaque-reasoning'},

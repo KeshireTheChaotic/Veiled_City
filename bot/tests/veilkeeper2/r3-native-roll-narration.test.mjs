@@ -1,3 +1,4 @@
+import {claim,narrative} from './helpers/mock-semantic-provider.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs';
@@ -18,7 +19,7 @@ async function fixture(t,{dice=[1,3],bad=false,fail=false,interrupt=null,gmMove=
   if(p.context.purpose==='post_roll_consequence'){
    calls++;packet=p;assert.ok(!p.tools?.length);
    if(fail)throw new Error('Provider unavailable');
-   if(bad)return {text:'You decide to run. You take 99 damage.'};
+   if(bad)return narrative('You decide to run. You take 99 damage.',[claim('You decide to run.'),claim('You take 99 damage.','mechanical_result')]);
    return {text:p.context.outcome.success?'The figure falters under the hex. A second shadow stretches across the doorway.':'The hex gutters out. The figure bares its teeth, blocking the doorway.'};
   }
   if(!proposal)return {text:'A tall figure waits beside the door.'};

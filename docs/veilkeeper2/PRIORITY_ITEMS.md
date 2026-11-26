@@ -106,3 +106,7 @@ Tests: bot/tests/veilkeeper2; helpers/native-feature-use-fixture.mjs and native-
 - Native defaults on; explicit opt-outs in DEFAULT_RUNTIME.md. Baseline read-only. No legacy merge, destructive migration, unauthorized production login/deploy or credential handling. Preserve unrelated files; exact phase-specific commits. No origin publication until actual major phase closure and authorized scope.
 - Actual local evaluation is authorized. Latest 27B thinking baseline median 49.9795s; 9B thinking final native median 8.5875s with remaining semantic failures. Model config unchanged. Six raw artifacts and report retained. Deterministic regressions use mocks; local quality evaluations use real inference with synthetic transport. Prior logs remain historical.
 - R0–R2 closed (R2 577 distinct checks); R3–R8 open. R3_GATE_STATUS.json and R3_IMPLEMENTATION_AUDIT.json are historical gate/inventory evidence, not current readiness; full parity and removal obligations remain. No release/legacy retirement authorized.
+
+## Phrase-matching remediation
+
+PM-A/B implemented with passing core focused tests; broader roll/publication integration qualification remains open. PM-C/D/E/F complete (scoped); PM-G targeted architecture and paraphrase checks pass, broader regression qualification open. See [PHRASE_MATCHING_REPORT.md](PHRASE_MATCHING_REPORT.md). Native semantic-output qualification does not establish model accuracy, spotlight quality, or production readiness.

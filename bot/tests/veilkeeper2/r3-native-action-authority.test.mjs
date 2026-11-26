@@ -1,3 +1,5 @@
+import {mockSemanticProvider,claim,narrative} from './helpers/mock-semantic-provider.mjs';
+const createRehearsal=opts=>native_createRehearsal({...opts,provider:mockSemanticProvider(opts.provider)});
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync,rmSync,writeFileSync,readFileSync} from 'node:fs';
@@ -11,7 +13,7 @@ import {createSourceAuthority} from '../../src/v2/source-authority.js';
 import {createHopeConsentIngress} from '../../src/v2/rules/hope-consent-ingress.js';
 import {createNativeActionAuthority} from '../../src/v2/native-action-authority.js';
 import {createKernel,createMemoryJournal} from '../../src/v2/kernel.js';
-import {createRehearsal} from '../../src/v2/rehearsal.js';
+import {createRehearsal as native_createRehearsal} from '../../src/v2/rehearsal.js';
 
 function fixture(t,{partyOriginal=false,decision='accept',persistent=false}={}){
   const directory=persistent?mkdtempSync(join(tmpdir(),'vk2-native-action-')):null,scenes=openSceneStore(),registry=openSourceRegistry(),check=()=>{};let actions=openActionStore(directory?join(directory,'actions.sqlite'):':memory:');
@@ -99,20 +101,20 @@ test('receipt-proof drift during continuation holds prose but preserves the alre
 
 
 test('only an exact private Hope recap backed by this draft tool receipt clears material screening',async t=>{
-  const f=fixture(t),app=createRehearsal({readers:f.readers,records:{metadata:()=>null,readText:()=>null},actionAuthority:f.native,provider:{generate:async input=>!input.history.length?{toolCalls:[{id:'cost',name:'action_propose',arguments:{...f.proposal,source_ref:input.context.source_ref}}]}:{text:'You spent 2 Hope.\n\nYou spend 3 Hope.\n\nYou spent 2 Hope and swore loyalty.\n\nThe clerk waits.'}}});
+  const f=fixture(t),app=createRehearsal({readers:f.readers,records:{metadata:()=>null,readText:()=>null},actionAuthority:f.native,provider:{generate:async input=>!input.history.length?{toolCalls:[{id:'cost',name:'action_propose',arguments:{...f.proposal,source_ref:input.context.source_ref}}]}:{text:'You spent 2 Hope.\n\nYou spend 3 Hope.\n\nYou spent 2 Hope and swore loyalty.\n\nThe clerk waits.',materialClaims:[claim('You spent 2 Hope.','mechanical_result',0,{ref:'a',effect:'resource_spent',resource:'hope',amount:2}),claim('You spend 3 Hope.','mechanical_result',1,{...{ref:'a',effect:'resource_spent',resource:'hope',amount:2},amount:3}),claim('swore loyalty','pc_agency',2)]}}});
   const turn=await app.respond(f.event('choice')),review=app.reviewPublication(turn.publication.id);
   assert.equal(review.segments[0].status,'screened');assert.equal(review.segments[1].status,'withheld');assert.equal(review.segments[2].status,'withheld');assert.equal(review.segments[3].status,'screened');assert.equal(review.heldCount,2);assert.equal(review.status,'requires_semantic_review');assert.equal(review.sent,false);assert.equal(review.knowledgeAcknowledged,false);assert.equal(f.actions.readHope('c','pc').hope,1);
 });
 
 test('native factual authorization rejects absent, forged, duplicated, wrong-scope or mismatched receipt evidence',t=>{
-  const f=fixture(t,{partyOriginal:true}),receipt=f.tools.action_propose(f.proposal),entry={receiptRef:'a',receiptHash:receipt.receipt_hash},audience={campaign:'c',scene:'s',source_ref:f.choice.id,revision:f.choice.revision,recipients:['u']},candidate={kind:'mechanical_result',text:'You spent 2 Hope.',audience,receiptDependencies:[entry]};
+  const f=fixture(t,{partyOriginal:true}),receipt=f.tools.action_propose(f.proposal),entry={receiptRef:'a',receiptHash:receipt.receipt_hash},audience={campaign:'c',scene:'s',source_ref:f.choice.id,revision:f.choice.revision,recipients:['u']},candidate={kind:'mechanical_result',text:'Two points of Hope are now gone.',receipt:{ref:'a',effect:'resource_spent',resource:'hope',amount:2},audience,receiptDependencies:[entry]};
   assert.equal(f.native.authorizeMaterial(candidate),true);
-  for(const altered of [{receiptDependencies:[]},{receiptDependencies:[entry,entry]},{receiptDependencies:[{...entry,receiptHash:'0'.repeat(64)}]},{audience:{...audience,campaign:'other'}},{audience:{...audience,recipients:['u','v']}},{audience:{...audience,source_ref:f.origin.id,revision:f.origin.revision,recipients:['u','v']}},{kind:'pc_inner_state'},{text:'You spent 3 Hope.'},{text:'You spent 2 Hope. You agree.'},{text:'You spent 2 Hope?'}])assert.equal(f.native.authorizeMaterial({...candidate,...altered}),false,JSON.stringify(altered));
+  for(const altered of [{receiptDependencies:[]},{receiptDependencies:[entry,entry]},{receiptDependencies:[{...entry,receiptHash:'0'.repeat(64)}]},{audience:{...audience,campaign:'other'}},{audience:{...audience,recipients:['u','v']}},{audience:{...audience,source_ref:f.origin.id,revision:f.origin.revision,recipients:['u','v']}},{kind:'pc_inner_state'},{receipt:{...candidate.receipt,amount:3}},{kind:'pc_agency'},{receipt:null}])assert.equal(f.native.authorizeMaterial({...candidate,...altered}),false,JSON.stringify(altered));
   const old=f.scenes.readers.readMessage('c','choice');f.scenes.commitSnapshot({campaignId:'c',principal:'u',sourceRef:'edited',records:[{kind:'message',expectedRevision:Number(old.revision),data:{id:'choice',campaignId:'c',channelId:'private',userId:'u',deleted:false,text:'Edited owner message'}}]},{check:()=>{}});assert.equal(f.native.authorizeMaterial(candidate),false);assert.equal(f.actions.readHope('c','pc').hope,1);
 });
 
 test('a true historical spend that was not observed by this draft tools grants no material authorization',async t=>{
-  const f=fixture(t);f.tools.action_propose(f.proposal);const app=createRehearsal({readers:f.readers,records:{metadata:()=>null,readText:()=>null},actionAuthority:f.native,provider:{generate:async()=>({text:'You spent 2 Hope.'})}}),turn=await app.respond(f.event('choice')),review=app.reviewPublication(turn.publication.id);
+  const f=fixture(t);f.tools.action_propose(f.proposal);const app=createRehearsal({readers:f.readers,records:{metadata:()=>null,readText:()=>null},actionAuthority:f.native,provider:{generate:async()=>narrative('You spent 2 Hope.',[claim('You spent 2 Hope.','mechanical_result',0,{ref:'a',effect:'resource_spent',resource:'hope',amount:2})])}}),turn=await app.respond(f.event('choice')),review=app.reviewPublication(turn.publication.id);
   assert.deepEqual(app.inspectPublication(turn.publication.id).receiptDependencies,[]);assert.equal(review.heldCount,1);assert.equal(review.segments[0].status,'withheld');assert.equal(turn.metrics.modelCalls,1);assert.equal(f.actions.readHope('c','pc').hope,1);
 });
 

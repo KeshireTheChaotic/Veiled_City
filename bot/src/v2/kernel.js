@@ -148,7 +148,7 @@ export function createKernel({authority,journal,rules=createRulesetRegistry(),kn
         return snapshot({receipt_ref:receipt.id,status:receipt.status,rule_version:receipt.ruleVersion,effects_committed:false,trace_id:receipt.traceId});
       }),
       knowledge_propose:check(input=>{
-        if(!closed(input,['source_ref','kind','claim'],['subject_ref','evidence_refs','record'])||input.source_ref!==source.id||!['testimony','observation','identity','memory','fact','canon_proposal','goal','belief','relationship'].includes(input.kind)||!text(input.claim,8000)
+        if(!closed(input,['source_ref','kind','claim'],['subject_ref','evidence_refs','record','speech'])||input.source_ref!==source.id||!['testimony','observation','identity','memory','fact','canon_proposal','goal','belief','relationship'].includes(input.kind)||!text(input.claim,8000)
           ||('subject_ref'in input&&!text(input.subject_ref))||('evidence_refs'in input&&(!Array.isArray(input.evidence_refs)||input.evidence_refs.length>32||input.evidence_refs.some(r=>!text(r)))))return blocked('invalid_knowledge_proposal');
         if(!knowledge)return blocked('knowledge_authority_not_installed');
         try{return snapshot(knowledge.propose(source,input));}catch{return blocked('knowledge_proposal_failed');}

@@ -1,17 +1,18 @@
 import {performance} from 'node:perf_hooks';
 import {GENERIC_TOOL_CONTRACTS} from './tool-contracts.js';
 import {gmConversationInstructions} from './conversation-instructions.js';
+import {MATERIAL_INSTRUCTIONS,parseMaterialOutput} from './semantic-material.js';
 
 const fail=code=>Object.assign(new Error(code),{code});
 
 /** Shared bounded transport loop only. The caller validates its opaque context;
  * returned text and tool results carry no audience, publication or effect grant. */
-export async function runModelConversation({provider,instructions,packet,capabilities=null,validate,signal}){
+export async function runModelConversation({provider,instructions,packet,capabilities=null,validate,signal,materialProtocol=false}){
   if(typeof provider?.generate!=='function'||typeof instructions!=='string'||typeof validate!=='function'||capabilities!==null&&(Object.keys(capabilities).sort().join(',')!==GENERIC_TOOL_CONTRACTS.map(t=>t.name).sort().join(',')||Object.values(capabilities).some(f=>typeof f!=='function')))throw new TypeError('Native context validation and exactly four capabilities required');
     let result,continuation,modelCalls=0,toolCalls=0;const usage={},history=[],completed=new Map();
     while(modelCalls<6){
       validate();
-      try{result=await provider.generate({instructions,context:packet,signal,...(continuation?{continuation}:{}),
+      try{result=await provider.generate({instructions,context:packet,signal,...(materialProtocol?{materialProtocol:true}:{}),...(continuation?{continuation}:{}),
         ...(capabilities?{tools:GENERIC_TOOL_CONTRACTS,history:structuredClone(history)}:{})});modelCalls++;}
       catch{throw fail(signal?.aborted?'generation_aborted':'generation_failed');}
       continuation=result?.continuation;
@@ -38,6 +39,7 @@ export async function runModelConversation({provider,instructions,packet,capabil
       history.push({toolCalls:calls,toolResults:results});
     }
     validate();
+    if(materialProtocol){const material=parseMaterialOutput(result);return {...material,modelCalls,toolCalls,usage};}
     if(!result||typeof result.text!=='string'||!result.text.trim()||result.text.length>20000)throw fail('invalid_model_draft');
   return {text:result.text,modelCalls,toolCalls,usage};
 }
@@ -55,9 +57,9 @@ export function createModelGateway({contextAuthority,provider,clock=()=>performa
     const packet=contextAuthority.inspect(grant),started=clock();
     if(packet.visibility==='npc_private'||packet.visibility==='gm_private')throw fail('private_context_is_not_audience_context');
     const validate=()=>{signal?.throwIfAborted();contextAuthority.inspect(grant);validateContext();};
-    const {text,modelCalls,toolCalls,usage}=await runModelConversation({provider,instructions:gmConversationInstructions(packet),packet,capabilities,validate,signal});
+    const {text,materialClaims,modelCalls,toolCalls,usage}=await runModelConversation({provider,instructions:gmConversationInstructions(packet)+"\n"+MATERIAL_INSTRUCTIONS,packet,capabilities,validate,signal,materialProtocol:true});
     const draft=Object.freeze(Object.create(null));
-    drafts.set(draft,Object.freeze({grant,text,traceId:packet.trace_id,modelCalls,toolCalls,validateContext,elapsedMs:Math.max(0,clock()-started),usage:Object.freeze(usage)}));
+    drafts.set(draft,Object.freeze({grant,text,materialClaims:structuredClone(materialClaims),traceId:packet.trace_id,modelCalls,toolCalls,validateContext,elapsedMs:Math.max(0,clock()-started),usage:Object.freeze(usage)}));
     return draft;
   }
   function inspect(draft){

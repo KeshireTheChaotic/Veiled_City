@@ -1,8 +1,10 @@
+import {mockSemanticProvider,claim,narrative} from './helpers/mock-semantic-provider.mjs';
+const createModelGateway=opts=>native_createModelGateway({...opts,provider:mockSemanticProvider(opts.provider)});
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createPrivatePlanner} from '../../src/v2/private-planner.js';
-import {createModelGateway} from '../../src/v2/model-gateway.js';
+import {createModelGateway as native_createModelGateway} from '../../src/v2/model-gateway.js';
 import {createContextAuthority} from '../../src/v2/context-authority.js';
 import {createOfflinePublicationQueue} from '../../src/v2/publication-queue.js';
 const digest=text=>createHash('sha256').update(text).digest('hex');

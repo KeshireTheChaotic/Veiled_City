@@ -3,6 +3,7 @@ import {createSourceAuthority} from './source-authority.js';
 import {createHash} from 'node:crypto';
 import {createContextAuthority} from './context-authority.js';
 import {createProseMaterialReview} from './prose-material-review.js';
+import {parseMaterialOutput,validateMaterialClaims} from './semantic-material.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const failureNotice="I couldn't finish that narration. Any confirmed dice or resource results still stand.";
 /** Every turn owns its audience application. Durable publication grants are
@@ -73,9 +74,10 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
           const callSignal=input.signal?AbortSignal.any([input.signal,deadline]):deadline;
           result=await provider.generate({...input,signal:callSignal});deadline.throwIfAborted();
         }else result=await provider.generate(input);
+        if(input.materialProtocol&&!result?.toolCalls?.length)parseMaterialOutput(result);
       }catch(error){
         if(!operationalNotices||!claim||input.context?.repair||signal?.aborted||input.signal?.aborted)throw error;
-        generationFailed=true;result={text:failureNotice};
+        generationFailed=true;result={text:failureNotice,materialClaims:[]};
       }
       await refresh();validate();await refreshContext?.(source,refs,{signal});validate();return result;
     }}});
@@ -127,8 +129,14 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
   }
   async function resumePublication(campaignId,sourceRef,{signal}={}){
     const {row,draft,request,source,validate}=await savedPublication(campaignId,sourceRef,{signal});
-    const material=applicationOptions.proseReview??createProseMaterialReview(),savedReview=row.data.review?.value,text=savedReview?.segments?.map(s=>s.text).join('\n\n')??draft.text;
-    const app={inspectPublication(){validate();return structuredClone(draft);},reviewPublication(){validate();const segments=material.review(text,draft.audience,{receiptDependencies:draft.receiptDependencies});validate();return {id:draft.id,status:'requires_semantic_review',sent:false,knowledgeAcknowledged:false,candidateText:segments.filter(s=>s.status==='screened').map(s=>s.text).join('\n\n'),segments,heldCount:segments.filter(s=>s.status==='withheld').length,retiredCount:savedReview?.retiredCount??0};}};
+    const material=applicationOptions.proseReview??createProseMaterialReview(),savedReview=row.data.review;
+    validateMaterialClaims(draft.text,draft.materialClaims);
+    if(savedReview&&hash(savedReview.value)!==savedReview.fingerprint)throw new Error('Saved semantic review fingerprint mismatch');
+    const app={inspectPublication(){validate();return structuredClone(draft);},reviewPublication(){
+      validate();if(savedReview)return structuredClone(savedReview.value);
+      const segments=material.review(draft.text,draft.audience,{receiptDependencies:draft.receiptDependencies,materialClaims:draft.materialClaims});
+      validate();return {id:draft.id,status:'requires_semantic_review',sent:false,knowledgeAcknowledged:false,candidateText:segments.filter(s=>s.status==='screened').map(s=>s.text).join('\n\n'),segments,heldCount:segments.filter(s=>s.status==='withheld').length,retiredCount:0};
+    }};
     const claim={status:'claimed',campaignId,sourceRef,sourceRevision:row.revision,token:row.token};pending.set(draft.id,{app,id:draft.id,source,request,claim,validate,reviewSequence:row.data.review?.sequence??0});return Object.freeze({status:'resumed_never_sent',publication:{id:draft.id,sent:false},metrics:{modelCalls:0,traceId:draft.traceId}});
   }
   // Read-only recovery of a started publication. Never prepare a send grant.

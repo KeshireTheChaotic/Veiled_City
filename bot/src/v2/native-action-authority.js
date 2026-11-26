@@ -79,19 +79,19 @@ export function createNativeActionAuthority({sourceAuthority,readActor,actionSto
     }
     privateSource(source);return Object.freeze({status:'available',operations:Object.freeze(operations),...(rulings?{adjudication:rulings.describe(source)}:{}),effects_committed:false});
   }
-  // Exact factual recap only. This is not approval of arbitrary prose or a new effect.
+  // Validate typed receipt claims; wording is never a native grant or proof of semantic accuracy.
   function authorizeMaterial(candidate){
     try{
-      if(!['pc_agency','mechanical_result'].includes(candidate?.kind)||typeof candidate.text!=='string')return false;
-      const match=/^You spent ([1-9]\d*) Hope\.$/.exec(candidate.text);
-      if(!match||!Number.isSafeInteger(Number(match[1])))return false;
+      const claim=candidate?.receipt;
+      if(candidate?.kind!=='mechanical_result'||!claim||Object.keys(claim).sort().join(',')!=='amount,effect,ref,resource'||!id(claim.ref)||claim.effect!=='resource_spent'||claim.resource!=='hope'||!Number.isSafeInteger(claim.amount)||claim.amount<1)return false;
       const {audience,receiptDependencies}=candidate;
-      if(!audience||!Array.isArray(receiptDependencies)||receiptDependencies.length!==1)return false;
+      if(!audience||!Array.isArray(receiptDependencies))return false;
+      const matches=receiptDependencies.filter(r=>r.receiptRef===claim.ref);if(matches.length!==1)return false;
       const source=sourceAuthority.inspectReference(audience.source_ref,audience.revision);
       if(source.campaign!==audience.campaign||source.scene!==audience.scene||JSON.stringify(source.recipients)!==JSON.stringify(audience.recipients))return false;
-      verifyDependencies(source,receiptDependencies);
-      const receipt=inspect(source,receiptDependencies[0].receiptRef);
-      return receipt.effects.length===1&&receipt.effects[0].kind==='resource_spent'&&receipt.effects[0].resource==='hope'&&receipt.effects[0].amount===Number(match[1]);
+      verifyDependencies(source,matches);
+      const receipt=inspect(source,claim.ref);
+      return receipt.effects.length===1&&receipt.effects[0].kind===claim.effect&&receipt.effects[0].resource===claim.resource&&receipt.effects[0].amount===claim.amount;
     }catch{return false;}
   }
   return Object.freeze({context,authorizeMaterial,verifyDependencies,supports:kind=>Boolean(rulings)&&kind==='rules.provisional'||kind==='hope_cost.commit'||typeof requestConsent==='function'&&kind==='hope_cost.request_consent',propose,inspect,describe:()=>[{kind:'hope_cost.commit',version:'1'},...(rulings?[{kind:'rules.provisional',version:'1'}]:[]),...(requestConsent?[{kind:'hope_cost.request_consent',version:'1'}]:[])]});

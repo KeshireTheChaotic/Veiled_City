@@ -10,7 +10,7 @@ const narration='Nessa steps from behind the counter.';
 async function fixture(t,{name='Nessa',subject='npc:nessa',motives=false,failWriter=false,onWriterContinuation=null}={}){
  let repo,privateCalls=0,encounterCalls=0,publicCalls=0;const npcPackets=[];t.after(()=>repo?.close());
  const f=await nativeCostFixture(t,{nativeRulesStoreEnabled:true,initialCost:false,characterName:'Mira',provider:{generate:async p=>{
-  if(p.context.visibility==='npc_private'){npcPackets.push(p);return {text:'PORTRAYAL: initiate\nNessa intends to ask a question without exposing her private motives.'};}
+  if(p.context.visibility==='npc_private'){npcPackets.push(p);return {text:JSON.stringify({portrayal:'initiate',proposal:'Nessa intends to ask a question without exposing her private motives.'})};}
   if(p.context.visibility==='gm_private'&&p.context.purpose==='encounter_adjudication'){
    encounterCalls++;return {text:JSON.stringify({npcs:[{actorId:subject,profileRef:'adversary:pale-court-thrall'}],ranges:[{first:'pc',second:subject,band:'Close'}],contacts:[{actorId:subject,label:'Nessa'}]})};
   }

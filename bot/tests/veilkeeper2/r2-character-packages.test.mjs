@@ -1,3 +1,4 @@
+import {buildGmCanonExport} from '../../src/v2/character-packages.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createCharacterPackageService} from '../../src/v2/character-package-service.js';
@@ -72,3 +73,5 @@ test('metadata cannot authorize private imports; player import strips nested GM 
   assert.deepEqual(f.service.prepareImport({}, {characterId:'pc',scope:'player',payload}),a);
   assert.throws(()=>f.service.prepareImport({}, {characterId:'pc',scope:'player',payload:{...payload,export_meta:{schema:'future',visibility:'player_safe'}}}),/schema/);
 });
+
+test('GM canon associations use explicit character lineage, not similar names or prose',()=>{const db={listCanon:()=>[{canon_key:'mara_origin',value:'Mara Vale',source_id:'other'},{canon_key:'owned',value:'Unrelated wording',source_id:'pc'},{canon_key:'linked',value:'No name here',source_id:'event'}],listCanonProposals:()=>[{character_id:'pc',canon_key:'linked'}],listCanonConflicts:()=>[{canon_key:'mara_origin'},{canon_key:'linked'}]};const result=buildGmCanonExport(db,'c',{id:'pc',name:'Mara Vale'});assert.deepEqual(result.canon.map(r=>r.key),['owned','linked']);assert.deepEqual(result.pending_conflicts.map(r=>r.key),['linked']);});

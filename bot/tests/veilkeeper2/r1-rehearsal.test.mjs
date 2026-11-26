@@ -1,7 +1,9 @@
+import {mockSemanticProvider,claim,narrative} from './helpers/mock-semantic-provider.mjs';
+const createRehearsal=opts=>native_createRehearsal({...opts,provider:mockSemanticProvider(opts.provider)});
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {createRehearsal} from '../../src/v2/rehearsal.js';
+import {createRehearsal as native_createRehearsal} from '../../src/v2/rehearsal.js';
 import {createProseMaterialReview} from '../../src/v2/prose-material-review.js';
 import {openKnowledgeStore} from '../../src/v2/knowledge-store.js';
 import {createKnowledgeAuthority} from '../../src/v2/knowledge-authority.js';
@@ -119,9 +121,9 @@ test('extra lookup is revalidated after tool continuation and never grants hidde
 });
 
 test('native segment review and local repair preserve one inference and never grant publication',async()=>{
-  const f=fixture({providerResult:()=>({text:'Rain taps the glass.\n\nYou agree to pay.\n\nThe clerk waits.'})}),turn=await f.app.respond(f.event);
+  const f=fixture({providerResult:()=>narrative('Rain taps the glass.\n\nYou agree to pay.\n\nThe clerk waits.',[claim('You agree to pay.','pc_agency',1)])}),turn=await f.app.respond(f.event);
   const review=f.app.reviewPublication(turn.publication.id);assert.equal(review.heldCount,1);assert.equal(f.requests.length,1);
-  const fixed=f.app.repairPublication(turn.publication.id,review.segments[1].id,'The clerk offers an alternative.');
+  const fixed=f.app.repairPublication(turn.publication.id,review.segments[1].id,narrative('The clerk offers an alternative.'));
   assert.equal(fixed.heldCount,0);assert.equal(fixed.status,'requires_semantic_review');assert.equal(fixed.sent,false);assert.equal(f.requests.length,1);
   assert.deepEqual(Object.keys(f.app.capabilities(turn.sourceHandle)),['context_read','action_propose','state_inspect','knowledge_propose']);
   f.channel.revision='2';assert.throws(()=>f.app.reviewPublication(turn.publication.id),/authority/);
@@ -129,7 +131,7 @@ test('native segment review and local repair preserve one inference and never gr
 
 test('rehearsal actually applies its supplied native control, speaker and material policy',async()=>{
   let checks=0;const proseReview=createProseMaterialReview({readControlledNames:()=>['Mercer','Rook'],readIndependentSpeakers:()=>['The clerk','Rook'],authorizeMaterial:c=>{checks++;return c.kind==='mechanical_result'&&c.excerpt==='take 3 damage';}});
-  const f=fixture({proseReview,providerResult:()=>({text:'Mercer obeys.\n\nThe clerk claims, “You agreed to pay.”\n\nRook says, “I accept.”\n\nYou take 3 damage.'})}),turn=await f.app.respond(f.event),review=f.app.reviewPublication(turn.publication.id);
+  const f=fixture({proseReview,providerResult:()=>({text:'Mercer obeys.\n\nThe clerk claims, “You agreed to pay.”\n\nRook says, “I accept.”\n\nYou take 3 damage.',materialClaims:[claim('Mercer obeys.'),claim('Rook says','pc_agency',2),claim('take 3 damage','mechanical_result',3)]})}),turn=await f.app.respond(f.event),review=f.app.reviewPublication(turn.publication.id);
   assert.deepEqual(review.segments.map(s=>s.status),['withheld','screened','withheld','screened']);assert.ok(checks>=3);assert.equal(review.status,'requires_semantic_review');assert.equal(review.sent,false);assert.equal(f.requests.length,1);
 });
 

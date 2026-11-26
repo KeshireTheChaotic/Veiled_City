@@ -2,10 +2,10 @@ import {PermissionsBitField,PermissionFlagsBits as P,ChannelType} from 'discord.
 import {nativeCostFixture} from './native-cost-root-fixture.mjs';
 import {openTurnStore} from '../../../src/v2/turn-store.js';
 import {join} from 'node:path';
-export async function nativePartyFixture(t,{editDuring=false,provider=null}={}){
+export async function nativePartyFixture(t,{editDuring=false,provider=null,actualModel=false}={}){
  let turns;t.after(()=>turns?.close());
  const packets=[],messages=new Map(),other={id:'pc2',guild_id:'c',owner_user_id:'v',status:'active',name:'Sable',data:{level:2,resources:{hp:{current:0,max:6},armor:{current:0,max:3},stress:{current:0,max:6},hope:3,hope_max:6}}};
- const f=await nativeCostFixture(t,{initialCost:false,characterName:'Mira',extraCharacters:[other],provider:{generate:async p=>{
+ const f=await nativeCostFixture(t,{initialCost:false,characterName:'Mira',extraCharacters:[other],actualModel,provider:{generate:async p=>{
   packets.push(p);
   if(editDuring&&p.context.queued_player_statement_refs?.length)messages.get('peer').content='I wait rather than attempt the latch.';
   return provider?provider.generate(p):{text:'The latch rattles. Beyond it, a faint voice answers.'};

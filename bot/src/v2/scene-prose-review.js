@@ -1,5 +1,5 @@
 import {createProseMaterialReview} from './prose-material-review.js';
-/** Names are used only by native screening, never added to an inference packet. */
+/** Current scene identities are validated without deriving semantics from names or wording. */
 export function createSceneProseReview({sceneStore,characterRepository,authorizeMaterial=()=>false}){
  const readers=sceneStore?.readers;
  if(typeof readers?.readScene!=='function'||typeof readers?.readActor!=='function'||typeof characterRepository?.getCharacter!=='function')throw new TypeError('Native scene and character identity readers required');
@@ -16,5 +16,5 @@ export function createSceneProseReview({sceneStore,characterRepository,authorize
   }
   return {controlled:[...new Set(controlled)],independent:[...new Set(independent)]};
  }
- return createProseMaterialReview({authorizeMaterial,readControlledNames:a=>identities(a).controlled,readIndependentSpeakers:a=>identities(a).independent});
+ return createProseMaterialReview({authorizeMaterial,validateAudience:identities});
 }

@@ -1,9 +1,11 @@
+import {mockSemanticProvider} from './mock-semantic-provider.mjs';
 import {createHash} from 'node:crypto';
 import {createRehearsal} from '../../../src/v2/rehearsal.js';
 import {createProseMaterialReview} from '../../../src/v2/prose-material-review.js';
 
 /** Synthetic scenes, actual source/context/gateway/queue. Never sends or writes gameplay. */
-export function conversationFixture(scenario,provider){
+export function conversationFixture(scenario,provider,{actualModel=false}={}){
+  if(!actualModel)provider=mockSemanticProvider(provider);
   const canary='GM-PRIVATE-conversation-canary-71c4',bodies=new Map([
     ['scene',scenario.facts],['voice',scenario.portrayal],['claim',scenario.testimony],['private',canary]
   ].filter(([,text])=>text));

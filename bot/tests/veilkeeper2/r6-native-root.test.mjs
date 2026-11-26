@@ -1,10 +1,12 @@
+import {mockSemanticProvider,claim,narrative} from './helpers/mock-semantic-provider.mjs';
+const createNativeRoot=opts=>native_createNativeRoot({...opts,provider:mockSemanticProvider(opts.provider)});
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
 import {mkdtempSync,rmSync,readdirSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve,sep} from 'node:path';
-import {createNativeRoot} from '../../src/v2/native-root.js';
+import {createNativeRoot as native_createNativeRoot} from '../../src/v2/native-root.js';
 const character={id:'pc',guild_id:'c',owner_user_id:'u',name:'Mira',status:'active',data:{level:2,resources:{hp:{current:2,max:6},armor:{current:1,max:3},stress:{current:2,max:6},hope:3,hope_max:6}}};
 function root(t,over={}){
   const directory=mkdtempSync(join(tmpdir(),'vk3-root-')),client=Object.assign(new EventEmitter(),{user:{id:'bot'},guilds:{fetch:async()=>{throw new Error('offline');}}});

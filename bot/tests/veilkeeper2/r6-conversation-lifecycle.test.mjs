@@ -1,3 +1,5 @@
+import {mockSemanticProvider,claim,narrative} from './helpers/mock-semantic-provider.mjs';
+const createNativeRoot=opts=>native_createNativeRoot({...opts,provider:mockSemanticProvider(opts.provider)});
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
@@ -6,7 +8,7 @@ import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve,sep} from 'node:path';
 import {ChannelType,PermissionsBitField,PermissionFlagsBits as P} from 'discord.js';
-import {createNativeRoot} from '../../src/v2/native-root.js';
+import {createNativeRoot as native_createNativeRoot} from '../../src/v2/native-root.js';
 import {createSourceAuthority} from '../../src/v2/source-authority.js';
 import {createCanonicalActorReaders} from '../../src/v2/canonical-actor-readers.js';
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');

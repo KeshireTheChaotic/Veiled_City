@@ -1,3 +1,4 @@
+import {MATERIAL_SCHEMA} from './semantic-material.js';
 import {createHash} from 'node:crypto';
 import {GENERIC_TOOL_CONTRACTS} from './tool-contracts.js';
 import {conversationInput} from './conversation-input.js';
@@ -10,10 +11,10 @@ export function createOllamaProvider({model,baseUrl='http://localhost:11434',fet
   if(!['http:','https:'].includes(url.protocol)||!['localhost','127.0.0.1','[::1]'].includes(url.hostname)||url.username||url.password||url.search||url.hash||url.pathname!=='/'||typeof model!=='string'||!model.trim()||typeof fetchImpl!=='function'||!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>120000||!Number.isSafeInteger(maxOutputTokens)||maxOutputTokens<1||maxOutputTokens>32000)throw new TypeError('Local Ollama endpoint, model and bounded settings required');
   if(typeof thinking!=='boolean')throw new TypeError('Explicit boolean thinking setting required');
   const continuations=new WeakMap();
-  async function generate({instructions,context,tools=[],history=[],continuation,signal}){
+  async function generate({instructions,context,tools=[],history=[],continuation,signal,materialProtocol=false}){
     signal?.throwIfAborted();
     if(typeof instructions!=='string'||!context||!Array.isArray(history)||history.length>5||!Array.isArray(tools)||tools.length&&JSON.stringify(tools)!==JSON.stringify(GENERIC_TOOL_CONTRACTS))throw fail('invalid_provider_request');
-    const binding=hash([instructions,context,tools]);let messages=[{role:'system',content:instructions},{role:'user',content:conversationInput(context)}];
+    const binding=hash([instructions,context,tools,materialProtocol]);let messages=[{role:'system',content:instructions},{role:'user',content:conversationInput(context)}];
     if(continuation){
       const prior=continuations.get(continuation),step=history.at(-1);
       if(!prior||prior.binding!==binding||history.length!==prior.historyLength+1||hash(history.slice(0,-1))!==prior.historyHash||JSON.stringify(step?.toolCalls)!==JSON.stringify(prior.calls)||!Array.isArray(step.toolResults)||step.toolResults.length!==prior.calls.length)throw fail('invalid_provider_continuation');
@@ -27,7 +28,7 @@ export function createOllamaProvider({model,baseUrl='http://localhost:11434',fet
     try{
       // Repeated names and scene facts are essential continuity, not repetition to punish.
       // Explicit settings avoid inheriting a model's high novelty/presence defaults.
-      const result=await fetchImpl(new URL('/api/chat',url),{method:'POST',headers:{'Content-Type':'application/json'},signal:requestSignal,body:JSON.stringify({model,messages,stream:false,think:thinking,options:{num_predict:maxOutputTokens,temperature:0.7,top_p:0.8,top_k:20,presence_penalty:0,repeat_penalty:1},...(tools.length?{tools:tools.map(t=>({type:'function',function:t}))}:{})})});
+      const result=await fetchImpl(new URL('/api/chat',url),{method:'POST',headers:{'Content-Type':'application/json'},signal:requestSignal,body:JSON.stringify({model,messages,stream:false,think:thinking,...(materialProtocol?{format:MATERIAL_SCHEMA}:{}),options:{num_predict:maxOutputTokens,temperature:0.7,top_p:0.8,top_k:20,presence_penalty:0,repeat_penalty:1},...(tools.length?{tools:tools.map(t=>({type:'function',function:t}))}:{})})});
       if(!result.ok)throw new Error();response=await result.json();
     }catch{throw fail(signal?.aborted?'provider_aborted':'provider_request_failed');}
     signal?.throwIfAborted();

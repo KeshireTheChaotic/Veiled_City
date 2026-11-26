@@ -1,5 +1,7 @@
+import {mockSemanticProvider,claim,narrative} from './helpers/mock-semantic-provider.mjs';
+const createModelGateway=opts=>native_createModelGateway({...opts,provider:mockSemanticProvider(opts.provider)});
 import test from 'node:test';import assert from 'node:assert/strict';
-import {createNpcPrivateContext} from '../../src/v2/npc-private-context.js';import {createNpcDecisionPlanner} from '../../src/v2/npc-decision-planner.js';import {createModelGateway} from '../../src/v2/model-gateway.js';import {createSceneProseReview} from '../../src/v2/scene-prose-review.js';
+import {createNpcPrivateContext} from '../../src/v2/npc-private-context.js';import {createNpcDecisionPlanner} from '../../src/v2/npc-decision-planner.js';import {createModelGateway as native_createModelGateway} from '../../src/v2/model-gateway.js';import {createSceneProseReview} from '../../src/v2/scene-prose-review.js';
 import {npcDecisionFixture} from './helpers/npc-decision-fixture.mjs';
 function fixture(t){const f=npcDecisionFixture();t.after(()=>f.close());const reads=[],context=createNpcPrivateContext({sourceAuthority:f.authority,readActor:f.sceneStore.readers.readActor,records:{metadata:f.knowledge.metadata,readText:(...args)=>{reads.push(args[1]);return f.knowledge.readText(...args);}}});return {...f,privateContext:context,privateReads:reads};}
 test('private cognition reads only actor-known source closure while ordinary audience packets exclude the NPC secret',t=>{
@@ -20,5 +22,5 @@ test('revoked NPC knowledge invalidates private plans after generation and futur
 });
 test('residual proxy role or delegation cannot turn a human-owned portrayal into an independent NPC',t=>{
  const f=fixture(t),grant=f.privateContext.issue(f.source,[],{actorId:'clerk'}),a=f.sceneStore.readers.readActor('c','clerk'),{revision,controlRevision,...data}=a;f.sceneStore.commitSnapshot({campaignId:'c',principal:'gm',sourceRef:'ambiguous-proxy',records:[{kind:'actor',expectedRevision:Number(revision),data:{...data,controlRole:'proxy',proxyAuthorized:false,delegationRef:'retained-human-delegation'}}]},{check(){}});assert.throws(()=>f.privateContext.inspect(grant),/authority/);assert.throws(()=>f.context.issue(f.source,[],{actorId:'clerk'}),/authority/);assert.throws(()=>f.privateContext.issue(f.source,[],{actorId:'clerk'}),/authority/);
- const actor=f.sceneStore.readers.readActor('c','clerk'),scene={id:'scene',campaignId:'c',participants:[{actorId:'clerk'}]},review=createSceneProseReview({sceneStore:{readers:{readScene:()=>scene,readActor:()=>actor}},characterRepository:{getCharacter:()=>null}});assert.equal(review.review('Ilex nods.',{campaign:'c',scene:'scene',recipients:['u']})[0].status,'withheld');
+ const actor=f.sceneStore.readers.readActor('c','clerk'),scene={id:'scene',campaignId:'c',participants:[{actorId:'clerk'}]},review=createSceneProseReview({sceneStore:{readers:{readScene:()=>scene,readActor:()=>actor}},characterRepository:{getCharacter:()=>null}});assert.equal(review.review('Ilex nods.',{campaign:'c',scene:'scene',recipients:['u']},{materialClaims:[claim('Ilex nods.')]})[0].status,'withheld');
 });

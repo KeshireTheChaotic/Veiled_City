@@ -4,6 +4,43 @@ const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex
 const fail=code=>new Error(code);
 const SRD='https://www.daggerheart.com/wp-content/uploads/2026/08/DH_SRD_2_2026_08_25.pdf';
 const VERSION='2.0 (2026-08-25)';
+// Reviewed packaged rule evidence. Content hash pins the entire card; offsets are evidence only.
+const spellcastSources=new Map([
+  ["domain:hex:sympathetic-thread",{"sourceHash":"06e95ae2435b8edb75436fd97688cf0d945daa0765a66c644d2b19b8ce6752ee","start":71,"end":92}],
+  ["domain:hex:jinx",{"sourceHash":"237ac94aa6cbf6d23f72e954fdc0c958947d33dca427664295985b2a1b2829bd","start":0,"end":21}],
+  ["domain:hex:pin-the-shadow",{"sourceHash":"2f4a0e20f4e571b81d2b22209ea12acb5214f13a601c4afbd956fec183eb7e98","start":0,"end":21}],
+  ["domain:hex:countercurse",{"sourceHash":"a342b1e1826c204a075666619213eafa33b67786f48815ade131cbf099d75d41","start":32,"end":53}],
+  ["domain:hex:mirror-the-malice",{"sourceHash":"2901535d58c0b0d32c329554094ece3d9158df9613d95c3c8b391800e8a31925","start":78,"end":99}],
+  ["domain:hex:binding-clause",{"sourceHash":"78f21885d49f2dccbd0adeff47e11023c943a45cfc2684647618a1ab2f383336","start":71,"end":92}],
+  ["domain:hex:break-the-working",{"sourceHash":"e99dfd6a8d729273d8e76af8de6e738f550bc9a19fa549b985a08e587578d7ad","start":0,"end":21}],
+  ["domain:hex:circle-without-door",{"sourceHash":"f7f5c71efd25795482b87cc90032e54bfdafe5483f77585d952af89581a847e9","start":0,"end":21}],
+  ["domain:hex:sever-the-name",{"sourceHash":"7cd59ac044945642a6cd868c85e1023605e43f5c91535759eeb46f65c8059395","start":20,"end":41}],
+  ["domain:hex:doom-mark",{"sourceHash":"50d75e1ef6c32bb3ed286a824842509bd2d5cddb9cf6bcbadb2896aa32544d20","start":17,"end":38}],
+  ["domain:hex:rewrite-the-bargain",{"sourceHash":"691b09b991ce557ae3a80594e1572a0f48a6361e5dbe440284b34a403b76c3a7","start":101,"end":122}],
+  ["domain:hex:word-of-unmaking",{"sourceHash":"e32a0103db1324396254675bc706c144d786fccd60ddcf7d73d7873d95edb2b8","start":136,"end":157}],
+  ["domain:signal:ghost-in-the-machine",{"sourceHash":"0e31221746147619d5ea6985133c61b45377e4379da9deade53edf9737073f69","start":45,"end":66}],
+  ["domain:signal:dead-zone",{"sourceHash":"60d3a37119b6e0d5e2a7880e20370acb017594f1eaf962396990ddc9850b5f85","start":0,"end":21}],
+  ["domain:signal:static-arc",{"sourceHash":"0949bc46932ea31fca8734203848d0c69e3132e662a8c9a419b81e8f689826f0","start":0,"end":21}],
+  ["domain:signal:backdoor",{"sourceHash":"3a35b831ce0957c2ea021cac908713f1707714a5660878b06aad2139b25ccb0c","start":0,"end":21}],
+  ["domain:signal:infrastructure-spirit",{"sourceHash":"884b34ad7373b8dd4a7beafd6ad2af5756512727ed603f4b3b4c0171dd5bd6c3","start":76,"end":97}],
+  ["domain:signal:hard-reset",{"sourceHash":"bb2c63aefe496353bacc017457855fb401bbb39a4e9203c1598fa9c624c2c82e","start":0,"end":21}],
+  ["domain:signal:blackout",{"sourceHash":"176a86f42abf9c6c3d5075aff85e48dc442d96ecbdea69f253be98146f115726","start":15,"end":36}],
+  ["domain:signal:machine-possession",{"sourceHash":"9a2665797e4a7e68451f59fb38dc58f5da63d6f1230103a55a2ee2a8354bf666","start":0,"end":21}],
+  ["domain:signal:quantum-alibi",{"sourceHash":"53860de76f4331a2498545ee23c8fe888f7b6bd7e03c0690da575da70db990ed","start":99,"end":120}],
+  ["domain:signal:kill-switch",{"sourceHash":"945d665286509f060206befe4b4991b6911227b819740882dc5b39b757923c3e","start":20,"end":41}],
+  ["domain:veil:borrowed-face",{"sourceHash":"3559139a376a9251b9cd4f2368217d0c16fb18e52cf206ba8516d2e5241096bd","start":0,"end":21}],
+  ["domain:veil:blind-spot",{"sourceHash":"bdb0eb0da8edccceeb6d2a3a892bc13895866108f18a8050fbeefd0359ed0d76","start":0,"end":21}],
+  ["domain:veil:missing-minute",{"sourceHash":"a68fd9e7df8dc757a93b15ca31016d19b91ea073f9e91f9b9cdebcfeb8992c9b","start":34,"end":55}],
+  ["domain:veil:door-between",{"sourceHash":"3d42bd898b55924466d0530ada2868158dfeddc791de4a58cda67a9d537a6276","start":86,"end":107}],
+  ["domain:veil:seal-the-threshold",{"sourceHash":"254eb71b4b973ea0d6b7985fa0c8154cf97698e366d713d943b0ff6bfbd1685d","start":0,"end":21}],
+  ["domain:veil:local-rewrite",{"sourceHash":"8f723a1cbdd7dea7b5cbb7b1aa832702f4ce5c2931142b163687c912bb5e59c9","start":129,"end":150}],
+  ["domain:veil:veil-sovereign",{"sourceHash":"1708a3030ffeb2a81132bc2857e6de7bbb94833f327d65445f566f1110cfee11","start":0,"end":21}],
+  ["domain:pact:call-the-witness",{"sourceHash":"3b2f8bdede8fb5c7f16ae59d1b13a970dc220f2835dca44875f87c4bc327c32c","start":0,"end":21}],
+  ["domain:pact:spirit-road",{"sourceHash":"254b61efa49259aaa6770d2823644eda60f40648e841fd450d4d3a711c49e9d0","start":17,"end":38}],
+  ["domain:pact:greater-invocation",{"sourceHash":"c7aad3a72e88d7a728759d88d9d8d153963139161432da19d0b597b5f7aacf67","start":170,"end":191}],
+  ["domain:pact:shared-fate",{"sourceHash":"453038d8109e9944e56a0901b82089e2391776fc90adc8aad25decaf67e8ba8c","start":45,"end":66}],
+  ["domain:pact:become-the-clause",{"sourceHash":"272bee80d5fcc068f435f9f060e2c50616f5f32ce92c18540f1845190d876922","start":20,"end":41}]
+]);
 // Explicit subclass sources: class alone is insufficient (notably Assassin and Witch).
 const subclasses=[
   ['Assassin','Executioners Guild','Agility',8],['Assassin','Poisoners Guild','Knowledge',9],
@@ -40,13 +77,11 @@ export function featureRollSource(library,pc,input){
     ||owned.length!==1||!Array.isArray(pc.data.domains)||!pc.data.domains.some(d=>normalize(d)===normalize(source.domain))
     ||!Number.isSafeInteger(pc.data.level)||!Number.isSafeInteger(card.level)||card.level>pc.data.level
     ||typeof card.text!=='string')throw fail('feature_roll_current_owned_source');
-  // Only the authoritative printed rule is inspected. A Spell type, matching trait,
-  // reference to a previous Spellcast result, or free-text declaration is insufficient.
-  const clauses=[...card.text.matchAll(/\bmake (?:a|an) Spellcast Roll\b/gi)];
-  if(clauses.length!==1)throw fail('feature_roll_explicit_spellcast_clause');
-  const subclass=spellcastTraitSource(pc.data,{slot:input.slot}),clause=clauses[0],data={version:1,classification:'spellcast',
+  const evidence=spellcastSources.get(source.feature);
+  if(!evidence||evidence.sourceHash!==source.source_hash)throw fail('feature_roll_explicit_spellcast_source_unavailable');
+  const subclass=spellcastTraitSource(pc.data,{slot:input.slot}),clause=card.text.slice(evidence.start,evidence.end),data={version:1,classification:'spellcast',
     feature:source.feature,source_ref:source.source_ref,source_hash:source.source_hash,subclass,trait:subclass.trait,
-    clause:{start:clause.index,end:clause.index+clause[0].length,hash:hash(clause[0])},
+    clause:{start:evidence.start,end:evidence.end,hash:hash(clause)},
     execution_authorized:false,authority:'Roll identity only. Native source/owner/trigger/cost/effect gates remain required.'};
   return Object.freeze({...data,identity_hash:hash(data)});
 }

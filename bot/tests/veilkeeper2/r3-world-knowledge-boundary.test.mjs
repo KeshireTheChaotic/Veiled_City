@@ -1,3 +1,5 @@
+import {mockSemanticProvider,claim,narrative} from './helpers/mock-semantic-provider.mjs';
+const createModelGateway=opts=>native_createModelGateway({...opts,provider:mockSemanticProvider(opts.provider)});
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {openSceneStore} from '../../src/v2/scene-store.js';
@@ -8,7 +10,7 @@ import {createKnowledgeAuthority} from '../../src/v2/knowledge-authority.js';
 import {createKernel,createMemoryJournal} from '../../src/v2/kernel.js';
 import {createPrivatePlanner} from '../../src/v2/private-planner.js';
 import {createContextAuthority} from '../../src/v2/context-authority.js';
-import {createModelGateway} from '../../src/v2/model-gateway.js';
+import {createModelGateway as native_createModelGateway} from '../../src/v2/model-gateway.js';
 function fixture(t){
  const scenes=openSceneStore(),registry=openSourceRegistry(),store=openKnowledgeStore();t.after(()=>{store.close();registry.close();scenes.close();});
  scenes.commitSnapshot({campaignId:'c',principal:'native-session',sourceRef:'opening',records:[{kind:'session',expectedRevision:null,data:{id:'session',campaignId:'c',status:'active'}},{kind:'scene',expectedRevision:null,data:{id:'scene',campaignId:'c',sessionId:'session',status:'active',participants:[]}}]},{check(){}});

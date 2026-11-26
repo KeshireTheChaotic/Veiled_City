@@ -1,3 +1,5 @@
+import {mockSemanticProvider,claim,narrative} from './helpers/mock-semantic-provider.mjs';
+const createRehearsal=opts=>native_createRehearsal({...opts,provider:mockSemanticProvider(opts.provider)});
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync,rmSync} from 'node:fs';
@@ -5,7 +7,7 @@ import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {openSceneStore} from '../../src/v2/scene-store.js';
 import {createSourceAuthority} from '../../src/v2/source-authority.js';
-import {createRehearsal} from '../../src/v2/rehearsal.js';
+import {createRehearsal as native_createRehearsal} from '../../src/v2/rehearsal.js';
 const event={campaignId:'c',messageId:'m',userId:'u',actorId:'pc'};
 function initial(){return {campaignId:'c',principal:'admin',sourceRef:'setup',records:[
   {kind:'session',data:{id:'session',campaignId:'c',status:'active'}},

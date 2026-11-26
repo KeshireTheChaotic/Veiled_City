@@ -24,7 +24,7 @@ export function createNpcPortrayalContext({sceneStore,sourceRegistry,sourceAutho
   const origin=gm.inspectReference(basis.sourceRef,basis.sourceRevision);
   if(origin.scene!==s||origin.campaign!==c||hash(origin.actors)!==hash([actorId])||!mind.entitled(origin,planRef,{actorId})||!basis.records.every(e=>hash(store.metadata(c,e.ref))===e.metadataHash)||!row.sourceRefs.every(ref=>basis.records.some(e=>e.ref===ref)))throw new Error('Current private plan lineage required');
   const body=store.readText(c,planRef,row.revision)?.text,prefix='Unexecuted NPC proposal (not an action, speech event or elapsed time):\n';
-  if(typeof body!=='string'||!body.startsWith(prefix)||hash([basis,body.slice(prefix.length)])!==planRef.slice('npc-plan:'.length)||!body.slice(prefix.length).startsWith('PORTRAYAL: '+row.portrayalCue+'\n')&&!body.slice(prefix.length).startsWith('PORTRAYAL: '+row.portrayalCue+'\r\n')&&body.slice(prefix.length)!=='PORTRAYAL: '+row.portrayalCue)throw new Error('Exact retained plan cue required');
+  if(typeof body!=='string'||!body.startsWith(prefix)||hash([basis,body.slice(prefix.length),row.portrayalCue])!==planRef.slice('npc-plan:'.length))throw new Error('Exact retained structured plan cue required');
   const voice=readers.readPerception(c,actorId);
   if(!voice||voice.actorRevision!==a.controlRevision||voice.sceneId!==s||voice.presence!=='present'||voice.canSpeak!==true)throw new Error('Current NPC speech perception required');
   const listeners=source.recipients.map(user=>{

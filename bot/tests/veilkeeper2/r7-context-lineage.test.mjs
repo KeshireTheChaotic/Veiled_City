@@ -1,3 +1,5 @@
+import {mockSemanticProvider,claim,narrative} from './helpers/mock-semantic-provider.mjs';
+const createDiscordTurnRunner=opts=>native_createDiscordTurnRunner({...opts,provider:mockSemanticProvider(opts.provider)});
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync,rmSync} from 'node:fs';
@@ -10,7 +12,7 @@ import {openKnowledgeStore} from '../../src/v2/knowledge-store.js';
 import {createKnowledgeAuthority} from '../../src/v2/knowledge-authority.js';
 import {createContextAuthority} from '../../src/v2/context-authority.js';
 import {createSourceAuthority} from '../../src/v2/source-authority.js';
-import {createDiscordTurnRunner} from '../../src/v2/discord-turn-runner.js';
+import {createDiscordTurnRunner as native_createDiscordTurnRunner} from '../../src/v2/discord-turn-runner.js';
 import {createAutonomousPublication} from '../../src/v2/autonomous-publication.js';
 
 async function fixture(t,{toolLookup=false,legacy=false,receipts=false}={}){

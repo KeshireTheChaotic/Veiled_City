@@ -1,10 +1,12 @@
+import {mockSemanticProvider,claim,narrative} from './helpers/mock-semantic-provider.mjs';
+const createDiscordTurnRunner=opts=>native_createDiscordTurnRunner({...opts,provider:mockSemanticProvider(opts.provider)});
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ChannelType,PermissionsBitField,PermissionFlagsBits as P} from 'discord.js';
 import {openSceneStore} from '../../src/v2/scene-store.js';
 import {createDiscordMessageReader} from '../../src/v2/discord-message-reader.js';
 import {createDiscordIntake} from '../../src/v2/discord-intake.js';
-import {createDiscordTurnRunner} from '../../src/v2/discord-turn-runner.js';
+import {createDiscordTurnRunner as native_createDiscordTurnRunner} from '../../src/v2/discord-turn-runner.js';
 import {openSourceRegistry} from '../../src/v2/source-registry.js';
 import {openTurnStore} from '../../src/v2/turn-store.js';
 function fixture(t,{durable=false}={}){
