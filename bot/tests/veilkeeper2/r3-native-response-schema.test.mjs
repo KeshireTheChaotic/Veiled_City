@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createOllamaProvider} from '../../src/v2/ollama-provider.js';
+import {createGeminiProvider} from '../../src/v2/gemini-provider.js';
+import {nativeResponseSchema} from '../../src/v2/native-response-schema.js';
+import {MATERIAL_SCHEMA} from '../../src/v2/semantic-material.js';
+import {adjudicateNativeIntent} from '../../src/v2/native-intent-adjudication.js';
+const context={purpose:'native_intent_adjudication',visibility:'recipients',utterance:'I try to jump the gap.',rolled_actions:true,options:[{index:0,kind:'movement.resolve_no_roll'}]};
+const decisions=s=>s.anyOf.map(v=>v.properties.decision.enum[0]);
+test('native grammar constrains closed intent choices, with rolled variant only when supported',()=>{
+ const schema=nativeResponseSchema(context,false);assert.deepEqual(decisions(schema),['none','unresolved','resolve','roll']);
+ assert.deepEqual(decisions(nativeResponseSchema({...context,rolled_actions:false},false)),['none','unresolved','resolve']);
+ const roll=schema.anyOf[3];assert.equal(roll.additionalProperties,false);assert.deepEqual(roll.properties.option.enum,[0]);assert.ok(roll.required.includes('stakes'));assert.equal(roll.properties.difficulty.maximum,100);
+ assert.throws(()=>nativeResponseSchema({...context,options:[{index:9}]},false),/candidate indices/);
+ assert.equal(nativeResponseSchema({utterance:'hello'},false),null);assert.equal(nativeResponseSchema(context,true),MATERIAL_SCHEMA);
+});
+test('both provider transports constrain private decisions without overriding narrative grammar or thinking setting',async()=>{
+ const output=JSON.stringify({decision:'none',option:null,declaration:null,distance:null,bands:[]});
+ const p=createOllamaProvider({model:'test',thinking:true,fetchImpl:async(_,o)=>{const body=JSON.parse(o.body);assert.deepEqual(body.format,nativeResponseSchema(context,false));assert.equal(body.think,true);assert.equal(body.messages[1].content,JSON.stringify(context));assert.equal(body.tools,undefined);return {ok:true,json:async()=>({done:true,message:{role:'assistant',content:output}})};}});
+ assert.equal((await p.generate({instructions:'Decide only.',context})).text,output);
+ const gmContext={purpose:'post_roll_gm_move',visibility:'gm_private',options:['mark_stress','fiction_only','defer']};
+ const g=createGeminiProvider({apiKey:'fixture',fetchImpl:async(_,o)=>{const body=JSON.parse(o.body);assert.deepEqual(body.generationConfig.responseJsonSchema,nativeResponseSchema(gmContext,false));assert.equal(body.generationConfig.responseMimeType,'application/json');return {ok:true,json:async()=>({candidates:[{finishReason:'STOP',content:{role:'model',parts:[{text:'{"move":"defer"}'}]}}]})};}});
+ assert.equal((await g.generate({instructions:'Select one.',context:gmContext})).text,'{"move":"defer"}');
+});
+test('schema is not authority: forged evidence and invalid roll terms still fail closed',async()=>{
+ const source={id:'source',revision:'r',text:context.utterance},option={source_ref:source.id,actor_ref:'pc',expected_revision:'r',reason:'Qualified movement',action:{kind:'movement.resolve_no_roll',parameters:{distance:null,updates:[{target_ref:'target',band:'Close'}]}}};
+ const valid={decision:'roll',option:0,declaration:source.text,distance:'Very Close',bands:['Close'],trait:'Agility',difficulty:12,stakes:'Success crosses; failure remains here.'};
+ let commits=0;const run=decision=>adjudicateNativeIntent({source,packet:{visibility:'recipients',records:[]},authority:{context:()=>({operations:[option]}),prepareRolled(){}},generate:async()=>({text:JSON.stringify(decision)}),refresh:async()=>{},validate(){},commit(){commits++;return {operation:'owner_action_roll_preparation',effects_committed:false};}});
+ for(const bad of [{...valid,declaration:'I succeeded.'},{...valid,option:1},{...valid,bands:[]},{...valid,difficulty:101},{...valid,trait:'Invented'},{...valid,receipt_ref:'forged'}])assert.equal((await run(bad)).status,'unresolved');
+ assert.equal(commits,0);assert.equal((await run(valid)).status,'awaiting_roll');assert.equal(commits,1);
+});

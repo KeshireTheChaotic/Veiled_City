@@ -1,3 +1,4 @@
+import {pendingActionReviewFacts,reviewPendingAction} from './pending-action-review.js';
 import {adjudicateNativeIntent} from './native-intent-adjudication.js';
 import {createRehearsal} from './rehearsal.js';
 import {createSourceAuthority} from './source-authority.js';
@@ -48,7 +49,7 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
     }:applicationOptions?.selectContext;
     let spotlight=null;
     if(readSpotlight)try{spotlight=readSpotlight(source,nativeRequest);}catch(error){onRelatedError(error);}
-    let generationFailed=false,deadline=null;const refresh=()=>intake.ingest(nativeRequest,{signal});
+    let generationFailed=false,deadline=null,pendingReviewFacts=null;const refresh=()=>intake.ingest(nativeRequest,{signal});
     const app=createApplication({...applicationOptions,...(noRollAuthority?{adjudicateIntent:async args=>{const result=await adjudicateNativeIntent({...args,authority:noRollAuthority,refresh:async()=>{await refresh();validate();const refs=app.contextReferences();await refreshContext?.(source,refs,{signal});validate();deadline?.throwIfAborted();},generate:async input=>{if(inferenceDeadlineMs!==null){deadline??=AbortSignal.timeout(inferenceDeadlineMs);deadline.throwIfAborted();input={...input,signal:input.signal?AbortSignal.any([input.signal,deadline]):deadline};}const output=await provider.generate(input);input.signal?.throwIfAborted();return output;}});if(['adjudication_unavailable','invalid_terms','unsupported'].includes(result?.reason))generationFailed=true;return result;}}:{}),...(relatedRefs.length?{selectContext}:{}),provider:{async generate(input){
       const refs=refreshContext?(typeof app.contextReferences==='function'?app.contextReferences():inputRefs(input)):[];await refresh();validate();await refreshContext?.(source,refs,{signal});validate();let result;
       // Authenticated pending declarations remain causal dependencies of the
@@ -76,7 +77,16 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
           const callSignal=input.signal?AbortSignal.any([input.signal,deadline]):deadline;
           result=await provider.generate({...input,signal:callSignal});deadline.throwIfAborted();
         }else result=await provider.generate(input);
-        if(input.materialProtocol&&!result?.toolCalls?.length)parseMaterialOutput(result);
+        if(input.materialProtocol&&!result?.toolCalls?.length){
+          const parsed=parseMaterialOutput(result);
+          if(!input.context?.repair)pendingReviewFacts=pendingActionReviewFacts(input.context);
+          if(pendingReviewFacts){
+            await refresh();validate();await refreshContext?.(source,refs,{signal});validate();
+            const reviewSignal=deadline?(input.signal?AbortSignal.any([input.signal,deadline]):deadline):input.signal;
+            reviewSignal?.throwIfAborted();
+            result=await reviewPendingAction({provider,facts:pendingReviewFacts,parsed:{...parsed,usage:result.usage},signal:reviewSignal,validate});
+          }
+        }
       }catch(error){
         if(!operationalNotices||!claim||input.context?.repair||signal?.aborted||input.signal?.aborted)throw error;
         generationFailed=true;result={text:failureNotice,materialClaims:[]};

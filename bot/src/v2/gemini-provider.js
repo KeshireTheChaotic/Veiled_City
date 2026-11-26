@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-import {MATERIAL_SCHEMA} from './semantic-material.js';
+import {nativeResponseSchema} from './native-response-schema.js';
 import {GENERIC_TOOL_CONTRACTS} from './tool-contracts.js';
 import {conversationInput} from './conversation-input.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
@@ -27,7 +27,7 @@ export function createGeminiProvider({apiKey,model='gemini-3.8-flash',thinkingLe
    // Preserve the complete model content, including opaque thought signatures.
    contents=[...structuredClone(prior.contents),structuredClone(prior.content),{role:'user',parts}];
   }else if(history.length)throw fail('missing_provider_continuation');
-  const generationConfig={maxOutputTokens,thinkingConfig:{thinkingLevel,includeThoughts:false},...(materialProtocol?{responseMimeType:'application/json',responseJsonSchema:MATERIAL_SCHEMA}:{})};
+  const format=nativeResponseSchema(context,materialProtocol);const generationConfig={maxOutputTokens,thinkingConfig:{thinkingLevel,includeThoughts:false},...(format?{responseMimeType:'application/json',responseJsonSchema:format}:{})};
   const body={systemInstruction:{parts:[{text:instructions}]},contents,generationConfig,...(tools.length?{tools:[{functionDeclarations:tools.map(t=>({name:t.name,description:t.description,parametersJsonSchema:t.parameters}))}],toolConfig:{functionCallingConfig:{mode:'AUTO'}}}:{})};
   const requestSignal=signal?AbortSignal.any([signal,AbortSignal.timeout(timeoutMs)]):AbortSignal.timeout(timeoutMs);
   let response;

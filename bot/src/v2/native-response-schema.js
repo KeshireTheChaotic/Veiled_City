@@ -1,0 +1,22 @@
+import {MATERIAL_SCHEMA} from './semantic-material.js';
+// Only code-owned, known private decision purposes select a grammar. The
+// grammar restricts syntax; native adjudication still verifies source,
+// current candidate, declaration, complete terms and authority.
+const object=properties=>({type:'object',additionalProperties:false,required:Object.keys(properties),properties});
+const nil={type:'null'},str={type:'string'},empty={type:'array',items:{type:'string'},maxItems:0};
+const band={type:'string',enum:['Melee','Very Close','Close','Far','Very Far']};
+const trait={type:'string',enum:['Agility','Strength','Finesse','Instinct','Presence','Knowledge']};
+const select=(...values)=>({enum:values});
+export function nativeResponseSchema(context,materialProtocol){
+ if(materialProtocol)return MATERIAL_SCHEMA;
+ if(context?.purpose==='native_pending_action_review')return object({material_claims:{type:'array',items:object({segment:{type:'integer',minimum:0},kind:select('pc_agency','pc_inner_state','mechanical_result'),excerpt:str,receipt:nil})}});
+ if(context?.purpose==='native_intent_adjudication'&&Array.isArray(context.options)&&context.options.length>0&&context.options.length<=16){
+  const options=context.options.map(v=>v.index);
+  if(options.some((v,i)=>v!==i))throw Error('Closed native intent candidate indices required');
+  const choice={decision:select('resolve'),option:{type:'integer',enum:options},declaration:str,distance:{anyOf:[nil,band]},bands:{type:'array',items:band,maxItems:16}};
+  return {anyOf:[object({decision:select('none'),option:nil,declaration:nil,distance:nil,bands:empty}),object({decision:select('unresolved'),option:nil,declaration:str,distance:nil,bands:empty}),object(choice),...(context.rolled_actions===true?[object({...choice,decision:select('roll'),trait,difficulty:{type:'integer',minimum:1,maximum:100},stakes:str})]:[])]};
+ }
+ if(context?.purpose==='post_roll_gm_move'&&Array.isArray(context.options)&&context.options.length>0&&context.options.length<=32&&context.options.every(v=>typeof v==='string'&&v.length>0&&v.length<=256))
+  return object({move:{type:'string',enum:[...new Set(context.options)]}});
+ return null;
+}
