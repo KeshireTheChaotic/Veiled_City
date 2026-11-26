@@ -11,7 +11,7 @@ export function createOwnerRollController({actionStore,sourceAuthority,preparati
  ['inspectReference','revalidate'].some(k=>typeof sourceAuthority?.[k]!=='function')||typeof preparation?.inspectRequest!=='function'||['noticeDelivered','ownerRolled'].some(k=>typeof lifecycle?.[k]!=='function')||typeof ownerInspector?.inspect!=='function'||['publish','reconcile'].some(k=>typeof notices?.[k]!=='function')||['accept','readNative','readRecorded'].some(k=>typeof choices?.[k]!=='function')||typeof featureOptions?.check!=='function'||typeof rng!=='function')throw new TypeError('Complete native owner-roll controller dependencies required');
  const planned=(c,q)=>actionStore.readNativeOwnerActionRollBinding?.(c,q)??null;
  const intrinsic=(c,q)=>actionStore.readFeatureConditionConsequence(c,q)??actionStore.readNativeOwnerActionIntrinsic?.(c,q)??null;
- const planOptions=()=>({...featureOptions,readOwnerRollChoice:choices.readRecorded,rng});
+ const planOptions=()=>({...featureOptions,readOwnerRollChoice:choices.readRecorded,rng,readContinuation});
  function inspect(c,q){
   const r=rolls.readRequest(c,q),a=actionStore.read(c,q);
   if(!r||a?.kind!=='ordinary_roll'||a.actorId!==r.actorId||a.ownerUserId!==r.ownerUserId||a.sceneId!==r.sceneId||a.sourceRef!==r.sourceRef||a.sourceRevision!==r.sourceRevision)throw new Error('Current native feature roll lifecycle required');

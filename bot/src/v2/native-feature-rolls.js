@@ -192,7 +192,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
     if(hold)throw new Error('Existing native Fear hold requires reconciliation');
     // Earlier abandoned claims may finish with a pass, never repeat inference.
     const candidates=[];
-    if(!generic&&!before&&defense&&pool.available>0){
+    if(!before&&defense&&pool.available>0){
      const refs=sceneStore.sceneNpcRefs(c,source.scene);
      if(refs.length>32)throw new Error('Native attack candidate window requires curation');
           const scene=options.readScene(c,source.scene),opening=scene.authorityRevision??scene.revision;

@@ -35,9 +35,21 @@ export function createNativeFearInterruption({actionStore, authorities, readAtta
     }
     return {...actor, data:snapshot.data};
   }
-  const continuationOptions = {...authorities, readActor:readContinuationActor, termReader, readAdjudication};
+  // Generic owner plans keep their accepted terms in the same immutable
+  // action store, rather than the domain-feature adjudication database.
+  const routedAdjudication=(c,ref,q)=>{
+    if(!actionStore.readNativeOwnerActionRollBinding?.(c,q))return readAdjudication(c,ref);
+    const {p}=actionStore.inspectNativeOwnerActionRollBinding(c,q,authorities);
+    return p.adjudication.id===ref?p.adjudication:null;
+  };
+  const routedTerms={inspect(source,a){
+    const p=source&&actionStore.readNativeOwnerActionRollPlan?.(source.campaign,source.id);
+    if(p&&p.adjudication.id===a?.id)return actionStore.nativeOwnerActionRollPorts(source.campaign,p.prospectiveRequest.id,authorities).termReader.inspect(source,a);
+    return termReader.inspect(source,a);
+  }};
+  const continuationOptions = {...authorities, readActor:readContinuationActor, termReader:routedTerms, readAdjudication:routedAdjudication};
   const coordinator = createPreRollFearCoordinator({rollStore, fearStore, opportunityReader, sourceAuthority,
-    readActor:readContinuationActor, termReader, readAdjudication,
+    readActor:readContinuationActor, termReader:routedTerms, readAdjudication:routedAdjudication,
     readContinuationReview:(campaign, request)=>actionStore.inspectFearContinuationReview(campaign, request, continuationOptions)});
 
   function currentAttack(campaign, request, check) {

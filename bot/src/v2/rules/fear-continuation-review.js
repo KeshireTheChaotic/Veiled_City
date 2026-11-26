@@ -36,7 +36,7 @@ export function createFearContinuationReviews({db, tx, rollStore, fearStore}) {
     const ownerSource = sourceAuthority.inspectReference(request.sourceRef, request.sourceRevision);
     const actor = readActor(campaign, request.actorId);
     const hp = actor?.data?.resources?.hp;
-    const adjudication = readAdjudication(campaign, request.adjudicationRef);
+    const adjudication = readAdjudication(campaign, request.adjudicationRef,q);
     if (ownerSource.campaign !== campaign || ownerSource.scene !== request.sceneId || ownerSource.principal !== request.ownerUserId ||
         !ownerSource.actors.includes(request.actorId) || actor?.id !== request.actorId || actor.kind !== 'pc' ||
         actor.campaignId !== campaign || actor.sceneId !== request.sceneId || actor.status !== 'active' || actor.controlRole !== 'owner' ||

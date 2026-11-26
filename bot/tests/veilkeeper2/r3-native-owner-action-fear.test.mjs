@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs';
+async function exercise(t,hit,revoked=false){
+ const f=await nativeFeatureUseFixture(t,{armorMarked:0}),root=f.f,original=root.repository.getCharacter;
+ root.repository.getCharacter=id=>{const pc=original(id);pc.data={...pc.data,evasion:12,thresholds:{major:5,severe:10}};return pc;};
+ for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
+ const gm=f.options.gmSourceAuthority.authenticate(f.options.gmSourceAuthority.issueFrame({campaignId:'c',sceneId:'s',actorIds:['npc']}));
+ f.rules.recordEncounterAttackAccess({campaignId:'c',sceneId:'s',id:'generic-fear-access',sourceRef:gm.id,sourceRevision:gm.revision,npcId:'npc',actorId:'pc',availability:'available',expectedRevision:0},f.options);
+ const source=await f.authoredSource('pc','I try to cross the unstable walkway.'),origin=f.options.sourceAuthority.eventForReference(source.id);
+ let draws=[],arbitrations=0,narrations=0;
+ root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=sides=>{draws.push(sides);return sides===20?(hit?12:1):sides===6?4:draws.filter(v=>v===12).length===1?12:1;};
+ root.rootOptions.provider={async generate(p){
+  const c=p.context;
+  if(c.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
+  if(c.purpose==='native_intent_adjudication'){const option=c.options.find(v=>v.kind==='movement.resolve_no_roll');assert.ok(option);return {text:JSON.stringify({decision:'roll',option:option.index,declaration:source.text,distance:'Very Close',bands:['Far'],trait:'Instinct',difficulty:14,stakes:'Success crosses; failure remains on this side.'})};}
+  if(c.purpose==='native_pending_action_review')return {text:'{"material_claims":[]}'};
+  if(c.purpose==='fear_arbitration'){arbitrations++;assert.deepEqual(c.candidates.map(v=>v.npcId),['npc']);return {text:'{"npcId":"npc"}'};}
+  if(c.purpose==='post_roll_consequence'){narrations++;assert.equal(c.outcome.success,true);assert.deepEqual(c.committedIntrinsicEffect,{movement:'Very Close'});return {text:'The walkway steadies beyond the gap.',materialClaims:[]};}
+  assert.equal(c.native_intent_resolution.status,'awaiting_roll');return {text:'The broken stones sway in the rain.',materialClaims:[]};
+ }};
+ f.restart();
+ const message={id:origin.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:source.text,webhookId:null,system:false};
+ root.client.emit('messageCreate',message);await root.root.drain();assert.deepEqual(root.errors,[]);assert.equal(arbitrations,1);assert.deepEqual(draws,[]);
+ const q=f.rules.readNativeOwnerActionRollPlan('c',source.id).prospectiveRequest.id,rollNotice=root.sent.find(m=>m.components?.some(row=>row.components.some(b=>b.custom_id==='vk2roll:'+q)));assert.ok(rollNotice);
+ assert.equal(f.rules.fear.read('c',q).status,'announced');assert.equal(f.rules.rolls.readFearHold('c',q).status,'held');assert.equal(f.rules.fear.readPool('c').reserved,1);assert.equal(f.rules.fear.readPool('c').amount,5);
+ const emit=async e=>{root.client.emit('interactionCreate',e);await root.root.drain();};
+ function component(message,customId,id){message.createdTimestamp=10000;return {id,client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},message,customId,isButton:()=>true,createdTimestamp:20000,deferReply:async body=>root.replies.push({defer:body}),editReply:async body=>root.replies.push(body),reply:async body=>root.replies.push(body)};}
+ const press=async(decision,id)=>{const m=root.sent.at(-1),button=m.components[0].components.find(b=>b.custom_id.endsWith(':'+decision));assert.ok(button);await emit(component(m,button.custom_id,id));};
+ const ownerRoll=id=>component(rollNotice,'vk2roll:'+q,id);
+ await emit(ownerRoll('before-defense'));assert.deepEqual(draws,[]);assert.equal(f.rules.rolls.readDiceAttempt('c',q),null);root.errors.length=0;
+ if(revoked){
+  const gm=f.options.gmSourceAuthority.authenticate(f.options.gmSourceAuthority.issueFrame({campaignId:'c',sceneId:'s',actorIds:['npc']}));
+  f.rules.recordEncounterAttackAccess({campaignId:'c',sceneId:'s',id:'generic-fear-revoked',sourceRef:gm.id,sourceRevision:gm.revision,npcId:'npc',actorId:'pc',availability:'unavailable',expectedRevision:1},f.options);
+  const reconcile={id:'generic-revoke-reconcile',client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},commandName:'vc-roll',options:{getSubcommand:()=> 'defense-reconcile',getString:()=>q},isChatInputCommand:()=>true,createdTimestamp:30000,deferReply:async body=>root.replies.push({defer:body}),editReply:async body=>root.replies.push(body)};
+  f.restart();await emit(reconcile);assert.deepEqual(root.errors,[]);assert.deepEqual(draws,[]);assert.equal(f.rules.fear.read('c',q).status,'cancelled');assert.equal(f.rules.rolls.readFearHold('c',q).status,'cancelled');assert.equal(f.rules.fear.readPool('c').amount,5);assert.equal(f.rules.fear.readPool('c').reserved,0);
+  f.restart();await emit(ownerRoll('generic-after-revocation'));assert.deepEqual(root.errors,[]);assert.deepEqual(draws,[12,12]);assert.equal(f.rules.read('c',q).status,'resolved');assert.equal(f.rules.inspectEncounterRange('c','s','pc','npc',f.options).band,'Far');assert.equal(arbitrations,1);return;
+ }
+ await press('review','generic-review');assert.deepEqual(root.errors,[]);assert.deepEqual(draws,[]);
+ await press('confirm','generic-confirm');
+ if(hit){
+  assert.deepEqual(root.errors,[]);assert.deepEqual(draws,[20,6]);assert.equal(f.rules.fear.read('c',q).status,'executing');
+  await press('noarmor','generic-no-armor');assert.ok(root.errors.some(e=>e.stage==='native_incoming_continuation'));root.errors.length=0;
+  assert.equal(f.rules.fear.read('c',q).status,'completed');assert.equal(f.rules.rolls.readFearHold('c',q).status,'held');assert.equal(f.rules.readPcDefenses('c','pc').hp.current,2);
+  assert.match(root.replies.at(-1).content,/current GM adjudication/);
+  f.restart();await emit(ownerRoll('stale-original'));assert.deepEqual(draws,[20,6]);assert.equal(f.rules.rolls.readDiceAttempt('c',q),null);assert.equal(f.rules.readNativePcNoRoll('c',source.id),null);root.errors.length=0;
+  const withdrawal={id:'generic-withdraw-stale',client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},commandName:'vc-roll',options:{getSubcommand:()=> 'withdraw',getString:()=>q},isChatInputCommand:()=>true,createdTimestamp:30000,deferReply:async body=>root.replies.push({defer:body}),editReply:async body=>root.replies.push(body)};
+  await emit(withdrawal);assert.deepEqual(root.errors,[]);assert.equal(f.rules.read('c',q).status,'cancelled');assert.equal(f.rules.rolls.readFearHold('c',q).status,'terminated');assert.equal(f.rules.readPcDefenses('c','pc').hp.current,2);assert.equal(f.rules.fear.readPool('c').amount,4);assert.equal(narrations,0);assert.equal(arbitrations,1);assert.deepEqual(draws,[20,6]);return;
+ }
+ assert.deepEqual(root.errors,[]);assert.deepEqual(draws,[20]);assert.equal(f.rules.fear.read('c',q).status,'completed');assert.equal(f.rules.rolls.readFearHold('c',q).status,'completed');assert.equal(f.rules.readPcDefenses('c','pc').hp.current,0);assert.equal(f.rules.fear.readPool('c').amount,4);
+ assert.match(root.replies.at(-1).content,/original roll is available/);f.restart();
+ const choice=ownerRoll('generic-after-miss');await emit(choice);assert.deepEqual(root.errors,[]);assert.deepEqual(draws,[20,12,12]);assert.equal(narrations,1);assert.equal(f.rules.read('c',q).status,'resolved');assert.equal(f.rules.inspectEncounterRange('c','s','pc','npc',f.options).band,'Far');
+ const intrinsic=f.rules.readNativeOwnerActionIntrinsic('c',q),count=root.sent.length;f.restart();await emit(choice);assert.deepEqual(root.errors,[]);assert.deepEqual(draws,[20,12,12]);assert.equal(root.sent.length,count);assert.equal(arbitrations,1);assert.equal(narrations,1);assert.deepEqual(f.rules.readNativeOwnerActionIntrinsic('c',q),intrinsic);
+}
+test('generic Action Roll accepts one announced Fear interruption and resumes unchanged terms after a miss',t=>exercise(t,false));
+test('generic Action Roll cannot reuse changed life terms after an incoming hit; owner can withdraw without undoing damage',t=>exercise(t,true));
+test('revoked generic interruption releases unspent Fear and resumes unchanged original stakes',t=>exercise(t,false,true));

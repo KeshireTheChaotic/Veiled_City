@@ -134,7 +134,7 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   const completion=row.status==='completed'?row.completion:coordinator.completeIncoming(c,q,{check:current,readDamage:actionStore.readIncomingDamage,readDeathEligibility:actionStore.readIncomingDeath,readDeathOutcome:actionStore.readIncomingDeathOutcome});
   try{
    const gm=gmSourceAuthority.authenticate(gmSourceAuthority.issueWorldFrame({campaignId:c,sceneId:i.terms.sceneId}));
-   actionStore.inspectFeatureUseBinding(c,q,authorities);
+   if(actionStore.readNativeOwnerActionRollBinding?.(c,q))actionStore.inspectNativeOwnerActionRollBinding(c,q,authorities);else actionStore.inspectFeatureUseBinding(c,q,authorities);
    try{coordinator.inspectContinuation(c,q);}catch(error){
     if(error.message!=='Saved native continuation review required')throw error;
     coordinator.recordContinuationReview(gm,c,q);
@@ -206,7 +206,7 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
    actionStore.cancelRevokedFearAttack(gm,c,q,{...authorities,check:current});
    try{
     await refresh(scope(c,q),signal);current();
-    actionStore.inspectFeatureUseBinding(c,q,authorities);
+    if(actionStore.readNativeOwnerActionRollBinding?.(c,q))actionStore.inspectNativeOwnerActionRollBinding(c,q,authorities);else actionStore.inspectFeatureUseBinding(c,q,authorities);
     try{actionStore.inspectGmRollPass(c,q,authorities);}catch(error){
      if(error.message!=='Saved native GM roll arbitration required')throw error;
      actionStore.recordGmRollPass(gm,{campaignId:c,requestRef:q},{...authorities,check:current});

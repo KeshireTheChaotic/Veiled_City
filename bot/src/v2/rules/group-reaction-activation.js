@@ -16,14 +16,14 @@ export function groupReactionReservedFear(db,c){
   return n+(r.status==='reserved'?r.cost.fear:0);
  },0);
 }
-export function createGroupReactionActivation({db,tx,readPlan,readActiveTrigger,inspectPlan,readAction,readFearPool,encounter,rollStore,actionRolls,featureConditions}){
+export function createGroupReactionActivation({db,tx,readPlan,readActiveTrigger,inspectPlan,readAction,readFearPool,encounter,rollStore,actionRolls,featureConditions,readOwnerActionIntrinsic=()=>null}){
  const read=(c,q)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,key(q)));
  const put=(c,row)=>db.prepare('INSERT OR REPLACE INTO vk3_action_events VALUES(?,?,?)').run(c,row.id,JSON.stringify(row));
  function current(c,q,o,credit=0,paidNpc=null){
   o.check();
   const trigger=readActiveTrigger(c,q),plan=trigger&&readPlan(c,trigger.request.planRef);
   if(!trigger||!plan||trigger.planHash!==hash(plan)||hash(readAction(c,q))!==hash(trigger.actionBefore))throw new Error('Current exclusive native reaction trigger required');
-  const request=rollStore.readRequest(c,q),dice=rollStore.readResultForRequest(c,q),settlement=actionRolls.readActionRollSettlement(c,q),intrinsic=featureConditions.readFeatureConditionConsequence(c,q),hold=rollStore.readFearHold(c,q);
+  const request=rollStore.readRequest(c,q),dice=rollStore.readResultForRequest(c,q),settlement=actionRolls.readActionRollSettlement(c,q),intrinsic=featureConditions.readFeatureConditionConsequence(c,q)??readOwnerActionIntrinsic(c,q),hold=rollStore.readFearHold(c,q);
   const source=request&&o.sourceAuthority.inspectReference(request.sourceRef,request.sourceRevision);
   if(!source||!o.sourceAuthority.revalidate(source)||hash([plan,request,dice,settlement,intrinsic,source,hold])!==trigger.originHash||hash(inspectPlan(plan.request,o,{credit,paidNpc}))!==hash(plan.frame))throw new Error('Current reaction trigger or cohort changed');
   return {trigger,plan};

@@ -13,7 +13,7 @@ const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 const decode=r=>r?JSON.parse(r.data):null;
 // Native-private preparation only. A saved plan is neither an announced
 // opportunity nor permission to spend, draw, apply effects or publish.
-export function createGroupReactionPlans({db,tx,encounter,readPcLife,readFearPool,readAction,rollStore,actionRolls,featureConditions,recordFinalHpEligibility,readDeathOutcome}){
+export function createGroupReactionPlans({db,tx,encounter,readPcLife,readFearPool,readAction,rollStore,actionRolls,featureConditions,readOwnerActionIntrinsic=()=>null,recordFinalHpEligibility,readDeathOutcome}){
  const key=ref=>'group-reaction-plan:'+hash(ref);
  const read=(c,ref)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,key(ref)));
  function capture(r,o,{credit=0,paidNpc=null,discover=false}={}){
@@ -92,9 +92,9 @@ export function createGroupReactionPlans({db,tx,encounter,readPcLife,readFearPoo
    if(plan?.kind!=='native_group_reaction_plan'||plan.campaignId!==c||plan.status!=='prepared'||plan.id!==key(r.planRef)||plan.request.id!==r.planRef)throw new Error('Saved native reaction plan required');
    // No model-provided result or caller-supplied roll reader.
    if(hash(capture(plan.request,o))!==hash(plan.frame))throw new Error('Prepared reaction cohort changed');
-   const a=readAction(c,q),request=rollStore.readRequest(c,q),dice=rollStore.readResultForRequest(c,q),settlement=actionRolls.readActionRollSettlement(c,q),intrinsic=featureConditions.readFeatureConditionConsequence(c,q),hold=rollStore.readFearHold(c,q);
+   const a=readAction(c,q),request=rollStore.readRequest(c,q),dice=rollStore.readResultForRequest(c,q),settlement=actionRolls.readActionRollSettlement(c,q),intrinsic=featureConditions.readFeatureConditionConsequence(c,q)??readOwnerActionIntrinsic(c,q),hold=rollStore.readFearHold(c,q);
    const source=request&&o.sourceAuthority.inspectReference(request.sourceRef,request.sourceRevision),result=settlement?.evidence?.result;
-   if(!source||!o.sourceAuthority.revalidate(source)||source.campaign!==c||source.scene!==plan.sceneId||source.principal!==request.ownerUserId||source.recipients.length!==1||source.recipients[0]!==source.principal||!source.actors.includes(request.actorId)||o.sourceAuthority.inspectControl(source).role!=='owner'||request.sceneId!==plan.sceneId||!dice||dice.id!==r.rollRef||settlement?.request.rollRef!==dice.id||settlement.effectsCommitted!==true||settlement.consequencesCommitted!==false||intrinsic?.request.rollRef!==dice.id||intrinsic.featureEffectsCommitted!==true||intrinsic.allActionConsequencesCommitted!==false||intrinsic.sourceRef!==source.id||intrinsic.sourceRevision!==source.revision||intrinsic.actionAfter.status!=='awaiting_consequence'||intrinsic.actionAfter.revision!==r.expectedActionRevision||result?.id!==dice.id||typeof result.success!=='boolean'||!['Hope','Fear'].includes(result.duality)||result.success&&result.duality!=='Fear'||hold&&!['completed','cancelled'].includes(hold.status)||settlement.spotlight?.encounterId!==plan.frame.encounterId||!plan.frame.targets.some(t=>t.actorId===request.actorId))throw new Error('Current unresolved native GM reaction opportunity required');
+   if(!source||!o.sourceAuthority.revalidate(source)||source.campaign!==c||source.scene!==plan.sceneId||source.principal!==request.ownerUserId||source.recipients.length!==1||source.recipients[0]!==source.principal||!source.actors.includes(request.actorId)||o.sourceAuthority.inspectControl(source).role!=='owner'||request.sceneId!==plan.sceneId||!dice||dice.id!==r.rollRef||settlement?.request.rollRef!==dice.id||settlement.effectsCommitted!==true||settlement.consequencesCommitted!==false||intrinsic?.request.rollRef!==dice.id||(intrinsic.kind==="native_owner_action_intrinsic"?intrinsic.effectsCommitted!==true:intrinsic.featureEffectsCommitted!==true)||intrinsic.allActionConsequencesCommitted!==false||intrinsic.sourceRef!==source.id||intrinsic.sourceRevision!==source.revision||intrinsic.actionAfter.status!=='awaiting_consequence'||intrinsic.actionAfter.revision!==r.expectedActionRevision||result?.id!==dice.id||typeof result.success!=='boolean'||!['Hope','Fear'].includes(result.duality)||result.success&&result.duality!=='Fear'||hold&&!['completed','cancelled'].includes(hold.status)||settlement.spotlight?.encounterId!==plan.frame.encounterId||!plan.frame.targets.some(t=>t.actorId===request.actorId))throw new Error('Current unresolved native GM reaction opportunity required');
    const originHash=hash([plan,request,dice,settlement,intrinsic,source,hold]);
    return {plan,a,intrinsic,originHash};
   }
@@ -137,7 +137,7 @@ export function createGroupReactionPlans({db,tx,encounter,readPcLife,readFearPoo
   return tx(check,()=>{saved=inspect();if(!readRetirement(c,q)){activation.cancelUnannounced(c,q);db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,saved.id,JSON.stringify(saved));}return saved;});
  }
 
- const activation=createGroupReactionActivation({db,tx,readPlan:read,readActiveTrigger:activeTrigger,inspectPlan:capture,readAction,readFearPool,encounter,rollStore,actionRolls,featureConditions});
+ const activation=createGroupReactionActivation({db,tx,readPlan:read,readActiveTrigger:activeTrigger,inspectPlan:capture,readAction,readFearPool,encounter,rollStore,actionRolls,featureConditions,readOwnerActionIntrinsic});
  const {cancelUnannounced,...activationApi}=activation;
  const reactions=createGroupReactionRolls({db,tx,encounter,readPcLife,readAction,readPlan:read,readActiveTrigger:activeTrigger,readActivation:activation.readGroupReactionActivation});
  const effects=createGroupReactionEffects({db,tx,readPcLife,readAction,readPlan:read,readActiveTrigger:activeTrigger,readActivation:activation.readGroupReactionActivation,reactions,actionRolls,recordFinalHpEligibility,readDeathOutcome});

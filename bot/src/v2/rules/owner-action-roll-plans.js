@@ -96,7 +96,7 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
   const {p}=arm(c,q,o),a=p.adjudication;
   const termReader=createRollTermsReader({readActorSnapshot:o.readActorSnapshot,readMandatoryRefs:()=>[],inspectModifier(){throw Error('Unsupported owner Action Roll modifier');}});
   const readAdjudication=(campaign,ref)=>campaign===c&&ref===a.id?a:null;
-  return {preparation:createOrdinaryRollPreparation({sourceAuthority:o.sourceAuthority,readAdjudication,readActor:o.readActor,rollStore,termReader}),ownerInspector:createOwnerRollEvidence({sourceAuthority:o.sourceAuthority,readAdjudication,readActor:o.readActor,readRequest:rollStore.readRequest,readRoll:rollStore.readRoll,readDelivery:rollStore.readDelivery,termReader})};
+  return {termReader,preparation:createOrdinaryRollPreparation({sourceAuthority:o.sourceAuthority,readAdjudication,readActor:o.readActor,rollStore,termReader}),ownerInspector:createOwnerRollEvidence({sourceAuthority:o.sourceAuthority,readAdjudication,readActor:o.readActor,readRequest:rollStore.readRequest,readRoll:rollStore.readRoll,readDelivery:rollStore.readDelivery,termReader})};
  }
  function observed(c,q,choice,o){
   o.check();const b=readBinding(c,q),r=rollStore.readRequest(c,q),notice=r&&rollStore.readDelivery(c,r.noticeRef),source=b&&o.sourceAuthority.inspectReference(b.sourceRef,b.sourceRevision);
@@ -107,9 +107,9 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
  function draw(c,q,choice,o){
   if(typeof o.rng!=='function')throw Error('Native RNG authority required');
   const binding=observed(c,q,choice,o),k=hash([c,q]);arm(c,q,o);
-  const check=()=>{o.check();currentBinding(c,q,o);if(hash(observed(c,q,choice,o))!==hash(binding)||rollStore.readFearHold(c,q))throw Error('Owner Action Roll choice or arbitration changed');const pass=inspectPass(c,q,o),b=readBinding(c,q);if(pass.bindingHash!==hash(b))throw Error('Exact owner Action Roll GM pass required');};
+  const check=()=>{o.check();currentBinding(c,q,o);const hold=rollStore.readFearHold(c,q);if(hash(observed(c,q,choice,o))!==hash(binding)||hold&&!["cancelled","completed"].includes(hold.status)||hold?.status==="completed"&&typeof o.readContinuation!=="function")throw Error('Owner Action Roll choice or arbitration changed');const pass=inspectPass(c,q,o),b=readBinding(c,q);if(pass.bindingHash!==hash(b))throw Error('Exact owner Action Roll GM pass required');};
   check();if(drawing.has(k))throw Error('Owner Action Roll draw already active');
-  try{drawing.set(k,{binding,check});return rollStore.generateOwnerRoll(c,q,binding,{check,rng:o.rng});}finally{drawing.delete(k);}
+  try{drawing.set(k,{binding,check});return rollStore.generateOwnerRoll(c,q,binding,{check,rng:o.rng,readContinuation:o.readContinuation});}finally{drawing.delete(k);}
  }
  function readIntrinsic(c,q){
   const row=read(c,resultKey(q));if(!row)return null;

@@ -220,7 +220,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
       return nativeFear.readPool(c);
     });
   }
-  const groupReactions=rulesEnabled?createGroupReactionPlans({db,tx,encounter:encounters,readPcLife:pcLife.readPcLife,readFearPool:nativeFear.readPool,readAction:read,rollStore:nativeRolls,actionRolls,featureConditions:featureConditions.api,recordFinalHpEligibility,readDeathOutcome:pcLife.readIncomingDeathOutcome}):null;
+  const groupReactions=rulesEnabled?createGroupReactionPlans({db,tx,encounter:encounters,readPcLife:pcLife.readPcLife,readFearPool:nativeFear.readPool,readAction:read,rollStore:nativeRolls,actionRolls,featureConditions:featureConditions.api,readOwnerActionIntrinsic:(c,q)=>ownerActionPlans.readNativeOwnerActionIntrinsic(c,q),recordFinalHpEligibility,readDeathOutcome:pcLife.readIncomingDeathOutcome}):null;
   const {resolveMovement:internalMovement,...encounterApi}=encounters??{};
   const {resolvePlannedCondition:internalClear,...groupApi}=groupReactions??{};
   const moveOptions=o=>({...o,readPcLife:pcLife.readPcLife,readNativePcReactionConditionWindow:groupReactions.readNativePcReactionConditionWindow});

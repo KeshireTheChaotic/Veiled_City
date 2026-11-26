@@ -68,7 +68,7 @@ export function createPreRollFearCoordinator({rollStore,fearStore,opportunityRea
     const row=fearStore.read(c,q),request=rollStore.readRequest(c,q);
     if(row?.status!=='completed'||!row.completion||!request||!request.adjudicationRef)throw new Error('Completed interruption and pending native adjudication required');
     if(row.completion.originalActionBlocked===true)throw new Error('Resolved death outcome requires native recovery or a fresh owner declaration');
-    const proof=sourceAuthority.inspectReference(request.sourceRef,request.sourceRevision),actor=readActor(c,request.actorId),a=readAdjudication(c,request.adjudicationRef),hp=actor?.data?.resources?.hp;
+    const proof=sourceAuthority.inspectReference(request.sourceRef,request.sourceRevision),actor=readActor(c,request.actorId),a=readAdjudication(c,request.adjudicationRef,q),hp=actor?.data?.resources?.hp;
     let qualified=null;
     if(request.termProof){
       if(typeof termReader?.inspect!=='function'||typeof readContinuationReview!=='function')throw new Error('Qualified original action requires native terms and fresh continuation review');

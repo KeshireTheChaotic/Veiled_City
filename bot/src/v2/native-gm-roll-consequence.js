@@ -34,7 +34,7 @@ export function createNativeGmRollConsequence({client,sceneStore,actionStore,aut
   try{fiction=actionStore.previewGmFictionConsequence(gm,input,opts);}catch(error){if(op)throw error;return null;}
   try{candidate=actionStore.previewGmStressConsequence(gm,input,opts);}catch{}
   function discover(){
-   if(intrinsic.kind==="native_owner_action_intrinsic"||!reactions||!actionStore.discoverGroupReactionPlans)return [];
+   if(!reactions||!actionStore.discoverGroupReactionPlans)return [];
    current();const refs=sceneStore.sceneNpcRefs(c,source.scene);
    if(refs.length>32)return [];
    return actionStore.discoverGroupReactionPlans({campaignId:c,sceneId:source.scene,actorId:request.actorId,requestRef:q,npcIds:refs},opts).filter(v=>v.request.targetActorIds.every(actorId=>{const actor=authorities.readActor(c,actorId),ch=actor&&sceneStore.ownerPrivateChannel(c,source.scene,actor.ownerUserId);return ch?.kind==='private'&&ch.permissionsVerified===true&&ch.ownerUserId===actor.ownerUserId&&hash(ch.recipientIds)===hash([actor.ownerUserId])&&ch.writerIds.includes(actor.ownerUserId);}));
