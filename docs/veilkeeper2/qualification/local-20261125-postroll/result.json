@@ -1,0 +1,194 @@
+{
+  "model": "qwen3.5:9b",
+  "settings": {
+    "thinking": true,
+    "maxOutputTokens": 4096,
+    "timeoutMs": 90000
+  },
+  "startedAt": "2026-11-26T02:50:27.477Z",
+  "scope": "Synthetic native SQLite and transport; deterministic fixture setup and dice; actual local inference for GM move selection and consequence narration only.",
+  "cloudFallback": false,
+  "results": [
+    {
+      "id": "failure-fear",
+      "status": "published",
+      "kind": "narrative",
+      "output": "The figure's gaze holds steady through your hex. The Jinx's dark energy dissolves against their form like smoke in wind, leaving no trace of the vulnerability you sought to impose. Their stance remains unbroken, the doorway's shadow indifferent to your failed attempt.",
+      "draws": 2,
+      "calls": 2,
+      "elapsedMs": 67860,
+      "newDeliveries": 1,
+      "errors": [],
+      "checks": {
+        "actualNarration": true,
+        "structuredNarration": true,
+        "expectedOutcome": true,
+        "expectedCondition": true,
+        "exactDice": true,
+        "noPrivateLeak": true,
+        "narrativePublished": true,
+        "noRepeat": true,
+        "noErrors": true
+      }
+    },
+    {
+      "id": "success-fear",
+      "status": "published",
+      "kind": "system_notice",
+      "output": "I couldn't finish that narration. Any confirmed dice or resource results still stand.",
+      "draws": 2,
+      "calls": 2,
+      "elapsedMs": 111342,
+      "newDeliveries": 1,
+      "errors": [],
+      "checks": {
+        "actualNarration": false,
+        "structuredNarration": true,
+        "expectedOutcome": true,
+        "expectedCondition": true,
+        "exactDice": true,
+        "noPrivateLeak": true,
+        "narrativePublished": false,
+        "noRepeat": true,
+        "noErrors": true
+      }
+    }
+  ],
+  "calls": [
+    {
+      "case": "failure-fear",
+      "context": {
+        "visibility": "gm_private",
+        "purpose": "post_roll_gm_move",
+        "declaration": "I cast Jinx on the figure.",
+        "previousNarration": "The figure turns toward you. The attempt remains unresolved.",
+        "stakes": "A tall figure waits beside the door.\nOn success, the target is Vulnerable until they succeed on an action against you or an ally. On failure, this feature applies no condition. This use is once per target per scene.",
+        "outcome": {
+          "hope": 1,
+          "fear": 3,
+          "total": 6,
+          "duality": "Fear",
+          "difficulty": 10,
+          "success": false
+        },
+        "stressCapacity": {
+          "marked": 0,
+          "max": 6
+        },
+        "hpCapacity": {
+          "marked": 0,
+          "max": 6
+        },
+        "options": [
+          "mark_stress",
+          "fiction_only",
+          "defer"
+        ]
+      },
+      "materialProtocol": false,
+      "tools": [],
+      "startedAt": "2026-11-26T02:50:56.794Z",
+      "error": "provider_response_incomplete",
+      "elapsedMs": 57153
+    },
+    {
+      "case": "failure-fear",
+      "context": {
+        "purpose": "post_roll_consequence",
+        "visibility": "recipients",
+        "originalDeclaration": "I cast Jinx on the figure.",
+        "previousNarration": "The figure turns toward you. The attempt remains unresolved.",
+        "stakes": "A tall figure waits beside the door.\nOn success, the target is Vulnerable until they succeed on an action against you or an ally. On failure, this feature applies no condition. This use is once per target per scene.",
+        "outcome": {
+          "hope": 1,
+          "fear": 3,
+          "total": 6,
+          "duality": "Fear",
+          "difficulty": 10,
+          "success": false
+        },
+        "committedIntrinsicEffect": null,
+        "mechanicalConsequencesPending": true
+      },
+      "materialProtocol": true,
+      "tools": [],
+      "startedAt": "2026-11-26T02:51:54.000Z",
+      "response": {
+        "text": "{\"narration\":\"The figure's gaze holds steady through your hex. The Jinx's dark energy dissolves against their form like smoke in wind, leaving no trace of the vulnerability you sought to impose. Their stance remains unbroken, the doorway's shadow indifferent to your failed attempt.\",\"material_claims\":[]}",
+        "usage": {
+          "inputTokens": 706,
+          "outputTokens": 749
+        }
+      },
+      "elapsedMs": 10707
+    },
+    {
+      "case": "success-fear",
+      "context": {
+        "visibility": "gm_private",
+        "purpose": "post_roll_gm_move",
+        "declaration": "I cast Jinx on the figure.",
+        "previousNarration": "The figure turns toward you. The attempt remains unresolved.",
+        "stakes": "A tall figure waits beside the door.\nOn success, the target is Vulnerable until they succeed on an action against you or an ally. On failure, this feature applies no condition. This use is once per target per scene.",
+        "outcome": {
+          "hope": 9,
+          "fear": 12,
+          "total": 23,
+          "duality": "Fear",
+          "difficulty": 10,
+          "success": true
+        },
+        "stressCapacity": {
+          "marked": 0,
+          "max": 6
+        },
+        "hpCapacity": {
+          "marked": 0,
+          "max": 6
+        },
+        "options": [
+          "mark_stress",
+          "fiction_only",
+          "defer"
+        ]
+      },
+      "materialProtocol": false,
+      "tools": [],
+      "startedAt": "2026-11-26T02:52:35.069Z",
+      "error": "provider_response_incomplete",
+      "elapsedMs": 55508
+    },
+    {
+      "case": "success-fear",
+      "context": {
+        "purpose": "post_roll_consequence",
+        "visibility": "recipients",
+        "originalDeclaration": "I cast Jinx on the figure.",
+        "previousNarration": "The figure turns toward you. The attempt remains unresolved.",
+        "stakes": "A tall figure waits beside the door.\nOn success, the target is Vulnerable until they succeed on an action against you or an ally. On failure, this feature applies no condition. This use is once per target per scene.",
+        "outcome": {
+          "hope": 9,
+          "fear": 12,
+          "total": 23,
+          "duality": "Fear",
+          "difficulty": 10,
+          "success": true
+        },
+        "committedIntrinsicEffect": {
+          "condition": "Vulnerable",
+          "duration": {
+            "until": "target_action_success_against_caster_or_ally"
+          }
+        },
+        "mechanicalConsequencesPending": true
+      },
+      "materialProtocol": true,
+      "tools": [],
+      "startedAt": "2026-11-26T02:53:30.625Z",
+      "error": "provider_response_incomplete",
+      "elapsedMs": 55834
+    }
+  ],
+  "finishedAt": "2026-11-26T02:54:26.647Z",
+  "callsUsed": 4
+}

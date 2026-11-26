@@ -109,4 +109,4 @@ Tests: bot/tests/veilkeeper2; helpers/native-feature-use-fixture.mjs and native-
 
 ## Phrase-matching remediation
 
-PM-A/B implemented with passing core focused tests and 28/28 autonomous publication/NPC portrayal integration; broader post-roll integration qualification remains open. PM-C/D/E/F complete (scoped); PM-G targeted architecture and paraphrase checks pass, broader regression qualification open. See [PHRASE_MATCHING_REPORT.md](PHRASE_MATCHING_REPORT.md). Native semantic-output qualification does not establish model accuracy, spotlight quality, or production readiness.
+PM-A through PM-G closed (scoped phrase-matching removal). Targeted native roll boundaries 4/4; see [PHRASE_MATCHING_REPORT.md](PHRASE_MATCHING_REPORT.md). Actual local Qwen3.5 9B thinking post-roll qualification returned 0/2 GM selections and 1/2 narrative publications; safe defer/notice preserved dice, committed effects and privacy. P1-05 model reliability, P1-04 spotlight, broader runtime and release acceptance remain open. All future behavioral qualification uses actual local 9B thinking; deterministic rules/state tests remain deterministic.

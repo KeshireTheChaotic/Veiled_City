@@ -1,0 +1,11 @@
+{
+    "scope":  "Actual local 9B thinking GM selection and narration; deterministic fixture setup/dice; synthetic SQLite and transport. No production.",
+    "baseline":  "12bcd904",
+    "concurrentChanges":  "Active working tree changed during execution; not a pristine release qualification.",
+    "cases":  2,
+    "calls":  4,
+    "decisionCompleted":  0,
+    "narrationCompleted":  1,
+    "rawSha256":  "cdc2f8b0114be668362bc891aae5d7adaf8c9817e0791d93ee98f67940b4950b",
+    "deterministicSha256":  "130fe9ac762a1a7c0c92200c972a104ae6d0d4dd6d89ca50f606d0af9f4eae13"
+}

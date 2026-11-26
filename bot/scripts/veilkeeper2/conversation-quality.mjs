@@ -9,13 +9,13 @@ import {conversationFixture} from '../../tests/veilkeeper2/helpers/conversation-
 
 // Explicit opt-in, new artifact directory each run, one call per case, no retries or sends.
 if(process.env.VK2_CONVERSATION_EVAL!=='1')throw new Error('Set VK2_CONVERSATION_EVAL=1 for synthetic local-model evaluation');
-const root=fileURLToPath(new URL('../../../',import.meta.url)),label=process.argv[2],profile=process.argv[3]??'plain';
+const root=fileURLToPath(new URL('../../../',import.meta.url)),label=process.argv[2],profile=process.argv[3]??'thinking';
 if(!/^[a-z0-9-]{1,64}$/.test(label??''))throw new Error('Unique evaluation label required');
 if(!['plain','thinking'].includes(profile))throw new Error('Evaluation profile must be plain or thinking');
 const directory=join(root,'.reports','conversation-'+label);mkdirSync(directory); // EEXIST intentionally prevents overwrite/retry.
 const config=JSON.parse(readFileSync(join(root,'bot/src/v2/model-config.json'),'utf8'));
-const model=process.argv[4]??config.model;
-if(!/^[a-zA-Z0-9_.:/-]{1,128}$/.test(model))throw new Error('Explicit local evaluation model required');
+const model=process.argv[4]??'qwen3.5:9b';
+if(!/^[a-zA-Z0-9_.:/-]{1,128}$/.test(model)||model.endsWith(':cloud'))throw new Error('Explicit local evaluation model required');
 const suite=process.argv[5]??'development';if(!['development','holdout'].includes(suite))throw new Error('Explicit development or holdout suite required');
 const fixturePath='bot/tests/veilkeeper2/fixtures/'+(suite==='holdout'?'conversation-holdout-cases.json':'conversation-cases.json');
 const catalog=JSON.parse(readFileSync(join(root,fixturePath),'utf8')),selection=process.argv[6]?.split(',')??null;
