@@ -11,7 +11,7 @@ const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex
 /** Native composition only. No model capabilities, legacy routing or database
  * bootstrap. Callers supply already authenticated native stores/rule readers.
  */
-export function createNativeDeathWorkflow({client,actionStore,sceneStore,sourceAuthority,readActorSnapshot,readRoute,promptStore,decisionStore,interactionReceipts,clock=()=>Date.now(),rng,onError=()=>{},sceneQueue=null}){
+export function createNativeDeathWorkflow({client,actionStore,sceneStore,sourceAuthority,readActorSnapshot,readRoute,promptStore,decisionStore,interactionReceipts,clock=()=>Date.now(),rng,onError=()=>{},sceneQueue=null,onResolved=null}){
   if(typeof promptStore?.ensure!=='function'||typeof actionStore?.resolveIncomingDeath!=='function'||typeof readRoute!=='function'||typeof clock!=='function'||rng!==undefined&&typeof rng!=='function')throw new TypeError('Native death workflow dependencies required');
   let closed=false,choiceSources;const controller=new AbortController();
   const ingress=createDeathDecisionIngress({actionStore,sourceAuthority,readActorSnapshot,readDecision:ref=>choiceSources.readDecision(ref)});
@@ -29,6 +29,7 @@ export function createNativeDeathWorkflow({client,actionStore,sceneStore,sourceA
     if(!outcome&&actionStore.readIncomingDeathChoice(campaignId,attackRef))outcome=actionStore.resolveIncomingDeath(campaignId,attackRef,{check:current,sourceAuthority,readActorSnapshot,...(rng?{rng}:{})});
     if(outcome&&outcome.status!=='awaiting_allocation'){
       const closure=outcome.status==='resolved'&&actionStore.closeDeathInterruptedAction? actionStore.closeDeathInterruptedAction(campaignId,attackRef,{check:current}):null;
+      if(outcome.status==='resolved'&&onResolved)await onResolved(campaignId,attackRef,{signal:workSignal});
       return {status:outcome.status,requestRef:outcome.requestRef,...(closure?{closure:{requestRef:closure.requestRef,deathStatus:closure.deathStatus,requiresFreshDeclaration:closure.requiresFreshDeclaration}}:{})};
     }
     const purpose=outcome?'death_allocation':actionStore.readIncomingDeathReview(campaignId,attackRef)?'death_choice':'death_review';

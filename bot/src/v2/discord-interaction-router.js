@@ -25,10 +25,10 @@ export function createDiscordInteractionRouter({client,nativeDeath,nativeRoll=nu
   let workflow,costs,costCommands,rollCommands,rollService,commands,attendance,playerChannel,gmAuthority,gmSession,characterExports,gmCharacterExports,gmHookImports,canonRequests,allyRoster,closed=false;const pending=new Map(),denials=new Set(),observed=new WeakSet(),controller=new AbortController();
   const report=(error,event,stage)=>{try{onError(error,{interactionId:event?.id??null,stage});}catch{}};
   try{
-    workflow=createNativeDeathWorkflow({...nativeDeath,client,onError,sceneQueue:nativeDeath.sceneQueue??nativeRoll?.sceneQueue??null});
+    workflow=createNativeDeathWorkflow({...nativeDeath,client,onError,sceneQueue:nativeDeath.sceneQueue??nativeRoll?.sceneQueue??null,onResolved:(c,ref,o)=>rollService?.reactions?.resumeDeath(c,ref,o)});
     commands=createDiscordDeathCommands({...nativeDeath,client,workflow,readRoute:nativeDeath.readOwnerRoute,onError,sceneQueue:nativeDeath.sceneQueue??nativeRoll?.sceneQueue??null});
     if(nativeRoll){
-      rollService=nativeRoll.build({wasObserved:e=>observed.has(e),interactionReceipts:nativeDeath.interactionReceipts,sceneQueue:nativeRoll.sceneQueue,onError});
+      rollService=nativeRoll.build({wasObserved:e=>observed.has(e),interactionReceipts:nativeDeath.interactionReceipts,sceneQueue:nativeRoll.sceneQueue,onError,presentDeath:workflow.present});
       rollCommands=createDiscordRollCommands({...nativeRoll,client,controller:rollService.controller,defense:rollService.defense,narration:rollService.narration,gmConsequences:rollService.gmConsequences,sceneStore:nativeDeath.sceneStore,interactionReceipts:nativeDeath.interactionReceipts,wasObserved:e=>observed.has(e),onError});
     }
     if(nativeAllyRoster)allyRoster=createDiscordAllyRoster({...nativeAllyRoster,client,interactionReceipts:nativeDeath.interactionReceipts,wasObserved:e=>observed.has(e),onError});
@@ -53,6 +53,7 @@ export function createDiscordInteractionRouter({client,nativeDeath,nativeRoll=nu
     try{
       if(event.isChatInputCommand?.()===true){
         if(allyRoster?.claimsRoute(event)){await allyRoster.handle(event);return;}
+        if(rollService?.reactions?.claimsRecovery(event)){await rollService.reactions.handle(event,{signal:controller.signal});return;}
         if(rollCommands?.claimsRoute(event)){await rollCommands.handle(event,{signal:controller.signal});return;}
         if(canonRequests?.claimsRoute(event)){await canonRequests.handle(event);return;}
         if(gmHookImports?.claimsRoute(event)){await gmHookImports.handle(event);return;}
@@ -66,6 +67,7 @@ export function createDiscordInteractionRouter({client,nativeDeath,nativeRoll=nu
         if(gmSession&&gmSession.claimsRoute(event)){await gmSession.handle(event);return;}
         if(!closed)await handleOtherCommand(event,{signal:controller.signal});
       }else if(typeof event.customId==='string'){
+        if(event.customId.startsWith('vk2react:')||event.customId.startsWith('vk2rc:')){if(rollService?.reactions)await rollService.reactions.handle(event,{signal:controller.signal});else await deny(event);return;}
         if(event.customId.startsWith(incomingDefensePrefix)){if(rollService?.defense?.claimsRoute(event))await rollService.defense.handle(event,{signal:controller.signal});else await deny(event);return;}
         if(event.customId.startsWith(rollControlPrefix)){if(rollCommands?.claimsRoute(event))await rollCommands.handle(event,{signal:controller.signal});else await deny(event);return;}
         if(event.customId.startsWith('vk2cost:')&&nativeCost){if(!nativeCost.promptStore.readPrompt(event.customId))await deny(event);return;}

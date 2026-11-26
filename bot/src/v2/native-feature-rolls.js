@@ -1,3 +1,4 @@
+import {createNativeGroupReactionWorkflow} from './native-group-reaction-workflow.js';
 import {fileURLToPath} from 'node:url';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
@@ -61,11 +62,12 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
   const readAttackContext=createNativeAttackContext({actionStore,authorities:options,repository});
   const fearInterruption=createNativeFearInterruption({actionStore,authorities:options,readAttackContext,termReader,readAdjudication:adjudications.read});
   const lifecycle=createRollActionLifecycle({sourceAuthority,preparation,rollStore,actionStore,ownerInspector});
-  function bind({wasObserved,interactionReceipts,sceneQueue,onError}){
+  function bind({wasObserved,interactionReceipts,sceneQueue,onError,presentDeath}){
    check();if(bound)throw new Error('Native roll service already bound');bound=true;
    // Client.user is unavailable until login. Build transport lazily on use.
    defense=createDiscordIncomingDefense({client,sceneStore,actionStore,authorities:options,coordinator:fearInterruption,knowledgeStore,decisionStore,interactionReceipts,wasObserved,sceneQueue,readGmRoleId,rng,clock,onError});
-   const gmConsequences=createNativeGmRollConsequence({client,sceneStore,actionStore,authorities:options,knowledgeStore,turnStore,provider,readGmRoleId,inferenceDeadlineMs,interactionReceipts});
+   const reactions=createNativeGroupReactionWorkflow({client,sceneStore,actionStore,authorities:options,readGmRoleId,clock,rng,wasObserved,sceneQueue,interactionReceipts,onError,presentDeath});
+   const gmConsequences=createNativeGmRollConsequence({client,sceneStore,actionStore,authorities:options,knowledgeStore,turnStore,provider,readGmRoleId,inferenceDeadlineMs,interactionReceipts,reactions});
    const narration=createNativeRollNarration({client,sceneStore,actionStore,sourceAuthority,readers:{...canonical.readers,readActor:canonical.readConversationActor,sourceRegistry:registry},repository,turnStore,knowledgeStore,decisionStore,interactionReceipts,provider,readGmRoleId,inferenceDeadlineMs,onDelivered:onRollNarrative,authorities:options});
    let controller;
    function service(){check();if(!controller){
@@ -156,7 +158,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
     if(!turnStore.isLatestTurn(b.campaignId,r.sourceRef,r.sceneId))throw new Error('Unfinished roll recovery is no longer current');
     return service().resumeRecorded(b,{signal});
    }
-   return Object.freeze({defense,narration,gmConsequences,controller:Object.freeze({publish:(...args)=>service().publish(...args),resolve:(...args)=>service().resolve(...args),recoverCommitted:(...args)=>service().recoverCommitted(...args),refreshRecovery,resumeRecorded,withdraw,renewStale}),close(){narration.close();defense.close();choices?.close();}});
+   return Object.freeze({defense,narration,gmConsequences,reactions,controller:Object.freeze({publish:(...args)=>service().publish(...args),resolve:(...args)=>service().resolve(...args),recoverCommitted:(...args)=>service().recoverCommitted(...args),refreshRecovery,resumeRecorded,withdraw,renewStale}),close(){reactions.close();narration.close();defense.close();choices?.close();}});
   }
   // Only source-qualified candidates enter private GM arbitration. Keep the
   // selected operation durable before any native decision, hold or send.

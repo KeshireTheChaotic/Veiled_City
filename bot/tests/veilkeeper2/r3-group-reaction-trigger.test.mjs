@@ -462,3 +462,105 @@ test('known reaction outcome response is reconciled without resend; unknown resp
  await assert.rejects(transport.reconcile('c',peer.r.id,'outcome',f.options),/no resend/);await assert.rejects(transport.publish('c',peer.r.id,'outcome',f.options),/no resend/);assert.equal(f.f.sent.length,start+2);
  assert.deepEqual(f.rules.inspectGroupReactionOwnerPublication('c',peer.r.id,'outcome',f.options).row,held);
 });
+test('default native root routes independent reaction buttons through the shared scene queue and completes the bound cohort',async t=>{
+ const {f,input}=await fixture(t),{q,trigger}=await activateReactions(f,input),r=f.rules.prepareGroupReactionRollRequest({campaignId:'c',requestRef:q,actorId:'pc'},f.options),temp=createDiscordGroupReactionRolls({client:f.f.client,sceneStore:f.f.root.sceneStore,actionStore:f.rules,readGmRoleId:()=> 'gm',wasObserved:()=>false});
+ const n=await temp.publish('c',r.id,f.options);temp.close();
+ const listeners=f.f.client.listenerCount('interactionCreate'),pool=f.rules.fear.readPool('c');
+ for(const [key,value] of Object.entries(f.conditions))if(!Object.hasOwn(f.f.repository,key)&&key!=='close')f.f.repository[key]=value;
+ let draws=0;f.f.rootOptions.nativeFeatureRollsEnabled=true;f.f.rootOptions.rng=()=>[1,2,1,1][draws++];f.restart();
+ assert.equal(f.f.client.listenerCount('interactionCreate'),listeners);
+ function event(r,n,id,user=r.ownerUserId){
+  const e=reactionEvent(f,r,n,id);e.user={id:user,bot:false};e.isChatInputCommand=()=>false;e.deferReply=async body=>{e.deferred=true;e.ephemeral=true;f.f.replies.push({defer:body});};e.editReply=async body=>{e.replied=true;f.f.replies.push(body);};e.reply=async body=>f.f.replies.push(body);return e;
+ }
+ const emit=async e=>{f.f.client.emit('interactionCreate',e);await f.f.root.drain();};
+ const foreign=event(r,n,'foreign-group-click','u2');await emit(foreign);
+ assert.equal(draws,0);assert.equal(f.rules.readGroupReactionRollResult('c',r.id),null);assert.doesNotMatch(f.f.replies.at(-1).content,/Hope die|Difficulty/);
+ f.f.errors.length=0;
+ const first=event(r,n,'root-group-first');await emit(first);assert.deepEqual(f.f.errors,[]);
+ assert.equal(draws,2);assert.equal(f.rules.readGroupReactionEffect('c',r.id).condition.condition,'Movement limited');
+ const peerRef='group-reaction-roll:'+createHash('sha256').update(JSON.stringify([q,'pc2'])).digest('hex'),peer=f.rules.readGroupReactionRollRequest('c',peerRef),delivery=f.rules.readGroupReactionRollDelivery('c',peer.noticeRef);
+ assert.equal(f.rules.readGroupReactionRollResult('c',peerRef),null);assert.equal(f.rules.read('c',q).status,'awaiting_consequence');
+ const sent=f.f.sent.length;await emit(first);assert.equal(draws,2);assert.equal(f.f.sent.length,sent);
+ const second=event(peer,delivery,'root-group-second');await emit(second);
+ assert.deepEqual(f.f.errors,[]);assert.equal(draws,4);assert.equal(f.rules.readGroupReactionRollResult('c',peerRef).critical,true);assert.equal(f.rules.readGroupReactionCompletion('c',q).actionAfter.status,'resolved');
+ assert.deepEqual(f.rules.fear.readPool('c'),pool);assert.equal(f.rules.readSpotlightCount('c',trigger.encounterId,'saint').count,1);
+ assert.ok(f.f.sent.some(m=>m.channelId==='private'&&m.content.includes('movement limit')));assert.ok(f.f.sent.some(m=>m.channelId==='private-pc2'&&m.content.includes('Critical success')));
+ assert.ok(f.f.replies.filter(r=>r.content).every(r=>!r.content.includes(q)));assert.ok(!f.f.replies.find(v=>v.content?.includes(r.id))?.content.includes(peerRef));
+ f.restart();const count=f.f.sent.length;await emit(second);assert.equal(draws,4);assert.equal(f.f.sent.length,count);
+});
+test('autonomous post-roll GM selects only a qualified native group move, then private owner controls finish it',async t=>{
+ let proposal,generated=0,gmCalls=0,draws=0,preCalls=0,selected;
+ const extraPc={id:'pc2',guild_id:'c',owner_user_id:'u2',status:'active',name:'Other Owner',data:{level:2,resources:{hp:{current:0,max:6},armor:{current:3,max:3},stress:{current:0,max:6},hope:3,hope_max:6},gm_private:'PEER_PRIVATE_CANARY'}};
+ const f=await nativeFeatureUseFixture(t,{extraPc,additionalNpcs:[{actorId:'saint',profileRef:LANES.slice(0,LANES.lastIndexOf(':'))}],pairwiseRanges:[{first:'pc',second:'saint',band:'Close'},{first:'pc2',second:'saint',band:'Far'},{first:'pc2',second:'npc',band:'Close'}],generate:async p=>{
+  if(p.context.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
+  if(p.context.purpose==='fear_arbitration'){preCalls++;return {text:'{"npcId":null}'};}
+  if(p.context.purpose==='post_roll_gm_move'){
+   gmCalls++;assert.equal(p.context.visibility,'gm_private');assert.equal(p.context.group_reactions?.length,1);assert.equal(p.context.group_reactions[0].feature,LANES);assert.equal(p.context.group_reactions[0].targetCount,2);assert.ok(!JSON.stringify(p.context).includes('PEER_PRIVATE_CANARY'));
+   selected=p.context.group_reactions[0].move;assert.ok(p.context.options.includes(selected));return {text:JSON.stringify({move:selected})};
+  }
+  if(p.context.purpose==='post_roll_consequence')throw new Error('Group result cannot use ordinary narration');
+  if(!proposal)return {text:'A tall figure waits beside the door.'};
+  if(!generated++)return {toolCalls:[{id:'prepare',name:'action_propose',arguments:proposal}]};
+  return {text:'The figure turns toward you. The attempt remains unresolved.'};
+ }});
+ for(const [key,value] of Object.entries(f.conditions))if(!Object.hasOwn(f.f.repository,key)&&key!=='close')f.f.repository[key]=value;
+ const gm=f.options.gmSourceAuthority.authenticate(f.options.gmSourceAuthority.issueFrame({campaignId:'c',sceneId:'s',actorIds:['saint']}));
+ for(const actorId of ['pc','pc2'])f.rules.recordEncounterAttackAccess({campaignId:'c',sceneId:'s',id:'auto-access-'+actorId,sourceRef:gm.id,sourceRevision:gm.revision,npcId:'saint',actorId,availability:'available',expectedRevision:0},f.options);
+ const source=await f.authoredSource('pc','I cast Jinx on the figure.'),origin=f.options.sourceAuthority.eventForReference(source.id),msg={id:origin.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:source.text,webhookId:null,system:false};
+ f.f.rootOptions.nativeFeatureRollsEnabled=true;f.f.rootOptions.rng=()=>[1,2,1,1,1,2][draws++];f.restart();
+ proposal={source_ref:source.id,actor_ref:'pc',expected_revision:source.revision,action:{kind:'feature.prepare',parameters:{...f.locator,target_ref:f.rules.describeTargets(source,f.options).targets[0].target_ref}}};
+ f.f.client.emit('messageCreate',msg);await f.f.root.drain();assert.deepEqual(f.f.errors,[]);
+ const q=f.turns.inspectNative('c',source.id).data.draft.receiptDependencies.find(d=>d.receiptRef.startsWith('feature-preparation:')).receiptRef.slice('feature-preparation:'.length);
+ const emit=async e=>{f.f.client.emit('interactionCreate',e);await f.f.root.drain();};
+ function event(id,customId,message,user='u',channelId='private'){
+  const now=Date.now();message.createdTimestamp=now-1000;message.editedTimestamp=null;
+  const e={id,client:f.f.client,guildId:'c',channelId,user:{id:user,bot:false},createdTimestamp:now,customId,message,isButton:()=>true,isChatInputCommand:()=>false,deferReply:async()=>{e.deferred=true;e.ephemeral=true;},editReply:async body=>{e.replied=true;f.f.replies.push(body);},reply:async body=>f.f.replies.push(body)};return e;
+ }
+ const rollNotice=f.f.sent.find(m=>m.components?.some(row=>row.components.some(b=>b.custom_id==='vk2roll:'+q))),original=event('auto-group-trigger','vk2roll:'+q,rollNotice);
+ await emit(original);assert.deepEqual(f.f.errors,[]);assert.equal(draws,2);assert.equal(gmCalls,1);assert.ok(preCalls<=1);
+ const trigger=f.rules.readActiveGroupReactionTrigger('c',q),paid=f.rules.readGroupReactionActivation('c',q);
+ assert.ok(trigger);assert.equal(paid.status,'committed');assert.equal(paid.notices.length,2);assert.equal(f.rules.read('c',q).status,'awaiting_consequence');
+ const plan=f.rules.readGroupReactionPlan('c',trigger.request.planRef);assert.equal(plan.request.feature,LANES);assert.deepEqual(plan.request.targetActorIds,['pc','pc2']);
+ const before=f.rules.fear.readPool('c');
+ const refs=['pc','pc2'].map(a=>'group-reaction-roll:'+createHash('sha256').update(JSON.stringify([q,a])).digest('hex'));
+ f.restart();
+ for(const [index,ref] of refs.entries()){
+  const r=f.rules.readGroupReactionRollRequest('c',ref),n=f.rules.readGroupReactionRollDelivery('c',r.noticeRef),m=f.f.sent.find(v=>v.id===n.messageId);
+  await emit(event('auto-child-'+index,'vk2react:'+ref,m,r.ownerUserId,r.channelId));assert.deepEqual(f.f.errors,[]);
+  assert.equal(draws,4+index*2);assert.equal(gmCalls,1);
+ }
+ assert.equal(f.rules.readGroupReactionCompletion('c',q).actionAfter.status,'resolved');assert.deepEqual(f.rules.fear.readPool('c'),before);assert.equal(f.rules.readSpotlightCount('c',trigger.encounterId,'saint').count,1);
+ assert.ok(f.f.replies.every(v=>!v.content?.includes('PEER_PRIVATE_CANARY')));assert.ok(!f.f.replies.find(v=>v.content?.includes(refs[0]))?.content.includes(refs[1]));
+});
+test('root reaction recovery resumes a known result send without dice or peer disclosure and completes parent',async t=>{
+ const {f,input}=await fixture(t,[1,2],FLASH),{q}=await activateReactions(f,input),r=f.rules.prepareGroupReactionRollRequest({campaignId:'c',requestRef:q,actorId:'pc'},f.options),transport=createDiscordGroupReactionRolls({client:f.f.client,sceneStore:f.f.root.sceneStore,actionStore:f.rules,readGmRoleId:()=> 'gm',wasObserved:()=>false}),n=await transport.publish('c',r.id,f.options);transport.close();
+ for(const [key,value] of Object.entries(f.conditions))if(!Object.hasOwn(f.f.repository,key)&&key!=='close')f.f.repository[key]=value;
+ let draws=0;f.f.rootOptions.nativeFeatureRollsEnabled=true;f.f.rootOptions.rng=()=>[1,2][draws++];f.restart();
+ const make=e=>{e.deferReply=async()=>{e.deferred=true;e.ephemeral=true;};e.editReply=async body=>{e.replied=true;f.f.replies.push(body);};e.reply=async body=>f.f.replies.push(body);return e;},emit=async e=>{f.f.client.emit('interactionCreate',e);await f.f.root.drain();};
+ const fetch=f.f.channel.messages.fetch;
+ f.f.channel.messages.fetch=async args=>{if(f.f.sent.some(m=>m.id===args.message&&m.content.startsWith('Reaction Roll: Hope die')))throw new Error('Outcome readback interrupted');return fetch(args);};
+ const e=make(reactionEvent(f,r,n,'root-interrupted-outcome'));await emit(e);assert.equal(draws,2);
+ const effect=f.rules.readGroupReactionEffect('c',r.id),row=f.rules.inspectGroupReactionOwnerPublication('c',r.id,'outcome',f.options).row;
+ assert.equal(row.status,'delivering');assert.ok(row.response.messageId);assert.equal(f.rules.read('c',q).status,'awaiting_consequence');assert.ok(f.f.errors.some(v=>v.message==='Outcome readback interrupted'));
+ f.f.channel.messages.fetch=fetch;f.f.errors.length=0;f.restart();
+ const recover=user=>make({id:'root-reaction-recover-'+user,client:f.f.client,guildId:'c',channelId:user==='u'?'private':'private-pc2',user:{id:user,bot:false},createdTimestamp:Date.now(),commandName:'vc-roll',isButton:()=>false,isChatInputCommand:()=>true,options:{getSubcommand:()=> 'reconcile',getString:()=>r.id}});
+ const sent=f.f.sent.length;await emit(recover('u2'));assert.equal(f.f.sent.length,sent);assert.equal(f.rules.read('c',q).status,'awaiting_consequence');assert.doesNotMatch(f.f.replies.at(-1).content,/Hope die|Difficulty/);
+ f.f.errors.length=0;await emit(recover('u'));assert.deepEqual(f.f.errors,[]);
+ assert.equal(draws,2);assert.equal(f.f.sent.length,sent);assert.deepEqual(f.rules.readGroupReactionEffect('c',r.id),effect);assert.equal(f.rules.readGroupReactionCompletion('c',q).actionAfter.status,'resolved');assert.match(f.f.replies.at(-1).content,/No dice were redrawn/);
+});
+
+test('root reaction choice automatically presents death controls and resolved allocation finishes the parent',async t=>{
+ const {f,input}=await fixture(t,[1,2],FLASH,{stressMarked:6,hpMarked:5}),{q}=await activateReactions(f,input),r=f.rules.prepareGroupReactionRollRequest({campaignId:'c',requestRef:q,actorId:'pc'},f.options),temp=createDiscordGroupReactionRolls({client:f.f.client,sceneStore:f.f.root.sceneStore,actionStore:f.rules,readGmRoleId:()=> 'gm',wasObserved:()=>false}),n=await temp.publish('c',r.id,f.options);temp.close();
+ for(const [key,value] of Object.entries(f.conditions))if(!Object.hasOwn(f.f.repository,key)&&key!=='close')f.f.repository[key]=value;
+ let draws=0;f.f.rootOptions.nativeFeatureRollsEnabled=true;f.f.rootOptions.rng=()=>[9,5,10,2][draws++];f.restart();
+ let seq=0;
+ function event(customId,msg){const now=Date.now();msg.createdTimestamp=now-1000;msg.editedTimestamp=null;
+  const e={id:'root-reaction-death-'+(++seq),client:f.f.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},createdTimestamp:now,customId,message:msg,isButton:()=>true,isChatInputCommand:()=>false,deferReply:async()=>{e.deferred=true;e.ephemeral=true;},editReply:async body=>{e.replied=true;f.f.replies.push(body);},reply:async body=>f.f.replies.push(body)};return e;}
+ async function emit(e){f.f.client.emit('interactionCreate',e);await f.f.root.drain();assert.deepEqual(f.f.errors,[]);}
+ async function choose(label){const msg=f.f.sent.at(-1),button=msg.components.flatMap(row=>row.components).find(b=>b.label===label);assert.ok(button,label);assert.equal(msg.channelId,'private');await emit(event(button.custom_id,msg));}
+ await emit(event('vk2react:'+r.id,f.f.sent.find(m=>m.id===n.messageId)));assert.equal(draws,2);assert.equal(f.rules.readGroupReactionEffect('c',r.id),null);
+ await choose('Mark 1 Stress');const effect=f.rules.readGroupReactionEffect('c',r.id);assert.equal(effect.after.defenses.hp.current,6);assert.equal(effect.condition,null);assert.ok(effect.deathRequestRef);
+ assert.match(f.f.sent.at(-1).content,/Your death move is your choice/);assert.equal(f.rules.read('c',q).status,'awaiting_consequence');assert.equal(draws,2);
+ await choose('I reviewed these risks');await choose('Risk It All');assert.equal(draws,4);assert.equal(f.rules.readIncomingDeathOutcome('c',effect.id).status,'awaiting_allocation');assert.equal(f.rules.read('c',q).status,'awaiting_consequence');
+ await choose('Clear 6 HP, 4 Stress');assert.equal(draws,4);assert.equal(f.rules.readIncomingDeathOutcome('c',effect.id).status,'resolved');assert.equal(f.rules.readGroupReactionCompletion('c',q).actionAfter.status,'resolved');assert.ok(f.rules.readGroupReactionCompletion('c',q).children[0].deathHash);
+});

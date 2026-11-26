@@ -16,7 +16,7 @@ const decode=r=>r?JSON.parse(r.data):null;
 export function createGroupReactionPlans({db,tx,encounter,readPcLife,readFearPool,readAction,rollStore,actionRolls,featureConditions,recordFinalHpEligibility,readDeathOutcome}){
  const key=ref=>'group-reaction-plan:'+hash(ref);
  const read=(c,ref)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,key(ref)));
- function capture(r,o,{credit=0,paidNpc=null}={}){
+ function capture(r,o,{credit=0,paidNpc=null,discover=false}={}){
   const authority=o.gmSourceAuthority,source=authority.inspectReference(r.sourceRef,r.sourceRevision),control=authority.inspectControl(source);
   if(!authority.revalidate(source)||source.campaign!==r.campaignId||source.scene!==r.sceneId||control.role!=='ai_gm'||control.kind!=='independent_npc'||!control.actorIds.includes(r.npcId))throw new Error('Current independent GM reaction source required');
   const c=r.campaignId,s=r.sceneId,currentNpc=encounter.inspectEncounterNpc(c,s,r.npcId,o),npc=paidNpc??currentNpc,profile=o.catalog.findAdversary(npc.profileRef),policy=groupFeaturePolicies[r.feature];
@@ -40,9 +40,30 @@ export function createGroupReactionPlans({db,tx,encounter,readPcLife,readFearPoo
    if(!ordinaryPcLifeReady(life?.life)||life.life.ownerUserId!==p.userId||life.life.controlRevision!==actor.controlRevision||life.defenses.hp.current>=life.defenses.hp.max||snapshot?.actorId!==actor.id||snapshot.ownerUserId!==p.userId||snapshot.controlRevision!==actor.controlRevision||snapshot.status!=='active'||names.length!==1||!Number.isSafeInteger(traits[names[0]]))throw new Error('Current living owner reaction sheet required');
    return {actorId:actor.id,ownerUserId:p.userId,controlRevision:actor.controlRevision,attendanceRevision:scene.participantRevisions?.[actor.id]??scene.revision,eligible:true,range,access,baseTrait:traits[names[0]],lifeHash:hash(life),sheetHash:hash(snapshot)};
   }).filter(Boolean).sort((a,b)=>a.actorId.localeCompare(b.actorId));
-  assertExactGroupCohort(r.targetActorIds,candidates.filter(t=>t.eligible).map(t=>t.actorId),{all:policy.all});
+  if(!discover)assertExactGroupCohort(r.targetActorIds,candidates.filter(t=>t.eligible).map(t=>t.actorId),{all:policy.all});
   const pool=readFearPool(c),cost=groupFeatureCostPlan(feature,{stress_current:npc.stress.current,stress_max:npc.stress.max},{timing:'spotlight_action',fear:pool.available+credit});
   return {encounterId:scope.id,openingRevision:scene.authorityRevision??scene.revision,sourceHash:feature.source_hash,profileHash:npc.profileHash,npcHash:hash(npc),candidates,targets:candidates.filter(t=>t.eligible),trait:policy.trait,difficulty:policy.difficulty,stakes:groupFeatureStakes(r.feature),cost};
+ }
+ // Enumerate only source-owned policies on current independent encounter NPCs.
+ // No model-supplied cohort, cost, difficulty or target; no plan is saved here.
+ function discover(input,o){
+  if(!input||Object.keys(input).sort().join(',')!=='actorId,campaignId,npcIds,requestRef,sceneId'||!['actorId','campaignId','requestRef','sceneId'].every(k=>id(input[k]))||!Array.isArray(input.npcIds)||input.npcIds.length>32||!input.npcIds.every(id)||new Set(input.npcIds).size!==input.npcIds.length)throw new Error('Bounded native reaction candidate scope required');
+  const {campaignId:c,sceneId:s,actorId:a,requestRef:q}=input,output=[];
+  for(const npcId of [...input.npcIds].sort()){
+   o.check();
+   let npc,gm;try{npc=encounter.inspectEncounterNpc(c,s,npcId,o);gm=o.gmSourceAuthority.authenticate(o.gmSourceAuthority.issueFrame({campaignId:c,sceneId:s,actorIds:[npcId]}));}catch{continue;}
+   for(const feature of Object.keys(groupFeaturePolicies).filter(k=>k.startsWith(npc.profileRef+':')).sort()){
+    try{
+     const request={campaignId:c,id:'auto-reaction:'+hash([c,q,npcId,feature]),sceneId:s,sourceRef:gm.id,sourceRevision:gm.revision,npcId,feature,targetActorIds:[a]},frame=capture(request,o,{discover:true});
+     request.targetActorIds=frame.targets.map(t=>t.actorId);
+     if(!request.targetActorIds.includes(a))continue;
+     const plan=execute(request,o,true),signature=hash([plan.request,plan.frame]);
+     output.push({move:'group_reaction:'+hash([q,npcId,feature]),request:plan.request,signature,feature,npcId,stakes:plan.frame.stakes,cost:plan.frame.cost,targetCount:plan.frame.targets.length});
+    }catch{ /* Unqualified native features are not executable options. */ }
+   }
+  }
+  if(output.length>16)throw new Error('Native group reaction candidate window requires curation');
+  o.check();return output;
  }
  function execute(input,o,preview=false){
   if(!input||Object.keys(input).sort().join(',')!=='campaignId,feature,id,npcId,sceneId,sourceRef,sourceRevision,targetActorIds'||!['campaignId','feature','id','npcId','sceneId','sourceRef','sourceRevision'].every(k=>id(input[k]))||!Array.isArray(input.targetActorIds)||!input.targetActorIds.length||input.targetActorIds.length>64||!input.targetActorIds.every(id)||new Set(input.targetActorIds).size!==input.targetActorIds.length||typeof o?.check!=='function')throw new Error('Closed native reaction plan required');
@@ -121,5 +142,5 @@ export function createGroupReactionPlans({db,tx,encounter,readPcLife,readFearPoo
  const reactions=createGroupReactionRolls({db,tx,encounter,readPcLife,readAction,readPlan:read,readActiveTrigger:activeTrigger,readActivation:activation.readGroupReactionActivation});
  const effects=createGroupReactionEffects({db,tx,readPcLife,readAction,readPlan:read,readActiveTrigger:activeTrigger,readActivation:activation.readGroupReactionActivation,reactions,actionRolls,recordFinalHpEligibility,readDeathOutcome});
  const publications=createGroupReactionPublications({db,tx,reactions,effects,readPlan:read,readActiveTrigger:activeTrigger,readActivation:activation.readGroupReactionActivation});
- return Object.freeze({...activationApi,...reactions,...effects,...publications,previewGroupReactionPlan:(r,o)=>execute(r,o,true),prepareGroupReactionPlan:(r,o)=>execute(r,o),readGroupReactionPlan:read,bindGroupReactionTrigger:bindTrigger,readGroupReactionTrigger:readTrigger,readActiveGroupReactionTrigger:activeTrigger,retireGroupReactionTrigger:retireTrigger,readGroupReactionRetirement:readRetirement});
+ return Object.freeze({...activationApi,...reactions,...effects,...publications,discoverGroupReactionPlans:discover,previewGroupReactionPlan:(r,o)=>execute(r,o,true),prepareGroupReactionPlan:(r,o)=>execute(r,o),readGroupReactionPlan:read,bindGroupReactionTrigger:bindTrigger,readGroupReactionTrigger:readTrigger,readActiveGroupReactionTrigger:activeTrigger,retireGroupReactionTrigger:retireTrigger,readGroupReactionRetirement:readRetirement});
 }
