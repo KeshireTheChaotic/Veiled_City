@@ -1,0 +1,30 @@
+[
+  {
+    "file": "nov25-9b-rolled-jump-corrected.json",
+    "sha256": "83bedfc67694cfc6bbfa5185942e2bf9d6eb1e7368ea3d5e9d7417c8c1344722",
+    "model": "qwen3.5:9b",
+    "thinking": true,
+    "turns": 1,
+    "calls": 1,
+    "checksPassed": 8,
+    "checksTotal": 10,
+    "elapsedMs": 56684,
+    "prepared": false,
+    "semanticAcceptance": "not qualified",
+    "note": "Provider response incomplete; operational notice, no request or mutation."
+  },
+  {
+    "file": "nov25-9b-rolled-jump.json",
+    "sha256": "0179a02f73105ae39102a2a55c244803edcada71444664ec72f2eea781173bd6",
+    "model": "qwen3.5:9b",
+    "thinking": true,
+    "turns": 1,
+    "calls": 2,
+    "checksPassed": 9,
+    "checksTotal": 10,
+    "elapsedMs": 28354,
+    "prepared": false,
+    "semanticAcceptance": "not qualified",
+    "note": "Selected unresolved instead of roll; narration invents crouching and physical preparations, no request or mutation."
+  }
+]
