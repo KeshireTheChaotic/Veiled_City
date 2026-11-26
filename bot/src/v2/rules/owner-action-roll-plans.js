@@ -1,3 +1,4 @@
+import {ownerContextualTermReader} from './owner-contextual-odds.js';
 import {verifyOwnerRolledEffect} from './owner-rolled-effect.js';
 import {createOwnerRollEvidence} from './owner-roll-evidence.js';
 import {createHash} from 'node:crypto';
@@ -14,7 +15,7 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
  const key=(c,s)=>'owner-action-plan:'+hash([c,s]);
  function capture(input,o,qRef=null){
   o.check();
-  if(!exact(input,'declaration,difficulty,effect,stakes,trait')||typeof input.declaration!=='string'||!input.declaration.trim()||!Number.isSafeInteger(input.difficulty)||input.difficulty<1||input.difficulty>100||typeof input.stakes!=='string'||!input.stakes.trim()||input.stakes.length>2000||!['Agility','Strength','Finesse','Instinct','Presence','Knowledge'].includes(input.trait)||!exact(input.effect,'kind,request')||!['movement','condition_recovery'].includes(input.effect.kind))throw Error('Closed owner Action Roll plan required');
+  if(!(exact(input,'declaration,difficulty,effect,stakes,trait')||exact(input,'contextual,declaration,difficulty,effect,stakes,trait')&&input.contextual)||typeof input.declaration!=='string'||!input.declaration.trim()||!Number.isSafeInteger(input.difficulty)||input.difficulty<1||input.difficulty>100||typeof input.stakes!=='string'||!input.stakes.trim()||input.stakes.length>2000||!['Agility','Strength','Finesse','Instinct','Presence','Knowledge'].includes(input.trait)||!exact(input.effect,'kind,request')||!['movement','condition_recovery'].includes(input.effect.kind))throw Error('Closed owner Action Roll plan required');
   const r=input.effect.request;
   if(r?.resolution!=='requires_roll'||![r.campaignId,r.actorId,r.sourceRef,r.sourceRevision].every(id))throw Error('Exact prospective rolled owner effect required');
   const c=r.campaignId,a=r.actorId,source=o.sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision),q=input.declaration;
@@ -23,14 +24,14 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
   if(preview?.status!=='preview'||preview.effectsCommitted!==false)throw Error('Uncommitted prospective effect required');
   const legacy=o.readHistoricalPcConditionWindow(c,a),native=readNativeWindow(c,a);
   if(legacy?.complete!==true||legacy.family!=='pc_native_condition'||!Array.isArray(legacy.conditions)||native?.complete!==true||native.family!=='native_pc_reaction_condition'||!Array.isArray(native.conditions))throw Error('Complete owner condition terms required');
-  // Current scoped untargeted base-trait actions have no compulsory odds
+  // Current scoped untargeted trait actions have no compulsory odds
   // from Vulnerable or a movement cap. Unknown active legacy/native
-  // conditions and optional modifiers remain unqualified, not ignored.
+  // conditions and paid/optional modifiers remain unqualified, not ignored.
   if(legacy.conditions.some(v=>v.status==='active')||native.conditions.some(v=>v.status==='active'&&!['Vulnerable','Movement Limited'].includes(v.condition)&&!v.maxMovement))throw Error('Unsupported active condition for base-trait action plan');
   if(input.effect.kind==='condition_recovery'){const condition=native.conditions.find(v=>v.id===r.conditionRef);if(!condition||inspectDeliveredCondition(c,condition.requestRef,"outcome",o)?.row?.status!=='delivered')throw Error('Delivered owner condition required before a recovery roll plan');}
-  const life=readPcLife(c,a),planRef=key(c,source.id);
-  const adjudication={id:planRef,revision:'1',campaignId:c,sceneId:r.sceneId,actorId:a,sourceRef:source.id,sourceRevision:source.revision,status:'accepted',difficulty:input.difficulty,stakes:input.stakes,trait:input.trait,modifierRefs:[]};
-  const termReader=createRollTermsReader({readActorSnapshot:o.readActorSnapshot,readMandatoryRefs:()=>[],inspectModifier(){throw Error('No qualified optional modifier for this action plan');}});
+  const life=readPcLife(c,a),planRef=key(c,source.id),odds=ownerContextualTermReader(input,o,planRef);
+  const adjudication={id:planRef,revision:'1',campaignId:c,sceneId:r.sceneId,actorId:a,sourceRef:source.id,sourceRevision:source.revision,status:'accepted',difficulty:input.difficulty,stakes:input.stakes,trait:input.trait,modifierRefs:odds.refs};
+  const termReader=createRollTermsReader({readActorSnapshot:o.readActorSnapshot,...odds});
   const preparation=createOrdinaryRollPreparation({sourceAuthority:o.sourceAuthority,readAdjudication:(campaign,ref)=>campaign===c&&ref===planRef?adjudication:null,readActor:o.readActor,rollStore,termReader});
   const terms=preparation.previewRequest(source,a,{adjudication_ref:planRef});
   return {id:planRef,kind:'native_owner_action_roll_plan',campaignId:c,sceneId:r.sceneId,actorId:a,ownerUserId:source.principal,input:structuredClone(input),inputHash:hash(input),adjudication,prospectiveRequest:terms,effectPreviewHash:hash(preview),conditionHash:hash([legacy,native]),lifeHash:hash(life),status:'planned',executionAuthority:false,effectsCommitted:false,publicationAuthority:false};
@@ -94,7 +95,7 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
  }
  function ports(c,q,o){
   const {p}=arm(c,q,o),a=p.adjudication;
-  const termReader=createRollTermsReader({readActorSnapshot:o.readActorSnapshot,readMandatoryRefs:()=>[],inspectModifier(){throw Error('Unsupported owner Action Roll modifier');}});
+  const termReader=createRollTermsReader({readActorSnapshot:o.readActorSnapshot,...ownerContextualTermReader(p.input,o,p.id)});
   const readAdjudication=(campaign,ref)=>campaign===c&&ref===a.id?a:null;
   return {termReader,preparation:createOrdinaryRollPreparation({sourceAuthority:o.sourceAuthority,readAdjudication,readActor:o.readActor,rollStore,termReader}),ownerInspector:createOwnerRollEvidence({sourceAuthority:o.sourceAuthority,readAdjudication,readActor:o.readActor,readRequest:rollStore.readRequest,readRoll:rollStore.readRoll,readDelivery:rollStore.readDelivery,termReader})};
  }

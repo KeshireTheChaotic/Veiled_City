@@ -7,7 +7,7 @@ const prefix='pc-no-roll:',move='movement.resolve_no_roll',clear='condition.clea
  * consequences. Model selects fictional terms, never raw actor or range IDs. */
 /** Stable read-only preparation projection, never an executed action. */
 export function ownerRollPlanProjection(plan){
- const t=plan.prospectiveRequest,value={receipt_ref:'pc-no-roll:roll-plan:'+t.id,operation:'owner_action_roll_preparation',status:'awaiting_notice',source_ref:t.sourceRef,source_revision:t.sourceRevision,actor_ref:t.actorId,request_ref:t.id,trait:plan.input.trait,difficulty:t.difficulty,modifier:t.modifier,stakes:t.stakes,plan_hash:hash(plan),effects_committed:false,activation_authorized:false,disclosure:{recipient_ids:[t.ownerUserId],npc_knowledge:false}};
+ const t=plan.prospectiveRequest,value={receipt_ref:'pc-no-roll:roll-plan:'+t.id,operation:'owner_action_roll_preparation',status:'awaiting_notice',source_ref:t.sourceRef,source_revision:t.sourceRevision,actor_ref:t.actorId,request_ref:t.id,trait:plan.input.trait,difficulty:t.difficulty,modifier:t.modifier,...(plan.input.contextual?{advantage:t.advantage,disadvantage:t.disadvantage}:{}),stakes:t.stakes,plan_hash:hash(plan),effects_committed:false,activation_authorized:false,disclosure:{recipient_ids:[t.ownerUserId],npc_knowledge:false}};
  return Object.freeze({...value,receipt_hash:hash(value)});
 }
 export function createNativeNoRollAuthority({actionStore,authorities:o}){
@@ -74,7 +74,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o}){
    if(!exact(p,'condition_ref')||!clearable(s,a).some(v=>v.id===p.condition_ref))throw Error('Current delivered owner condition required');
    effect={kind:'condition_recovery',request:{...base,conditionRef:p.condition_ref}};
   }else throw Error('Unknown rolled owner operation');
-  const plan=actionStore.prepareNativeOwnerActionRollPlan({declaration:decision.declaration,trait:decision.trait,difficulty:decision.difficulty,stakes:decision.stakes,effect},o);
+  const plan=actionStore.prepareNativeOwnerActionRollPlan({declaration:decision.declaration,trait:decision.trait,difficulty:decision.difficulty,stakes:decision.stakes,effect,...(decision.odds?{contextual:decision.odds}:{})},o);
   return ownerRollPlanProjection(plan);
  }
  function inspect(s,receiptRef){

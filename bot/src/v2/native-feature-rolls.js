@@ -3,7 +3,7 @@ import {createNativeGroupReactionWorkflow} from './native-group-reaction-workflo
 import {fileURLToPath} from 'node:url';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
-import {readDeliveredNarrative} from './publication-memory.js';
+import {readDeliveredNarrative,createPublicationMemory} from './publication-memory.js';
 import {domainFeatureLocators} from './rules/domain-feature-rules.js';
 import {createGmSourceAuthority} from './gm-source-authority.js';
 import {createNativeEncounterDirector} from './native-encounter-director.js';
@@ -46,7 +46,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
   const termReader=createRollTermsReader({readActorSnapshot:canonical.readActorSnapshot,...modifiers});
   const preparation=createOrdinaryRollPreparation({sourceAuthority,readActor:canonical.readActor,readAdjudication:adjudications.read,rollStore,termReader});
   const ownerInspector=createOwnerRollEvidence({sourceAuthority,readActor:canonical.readActor,readRequest:rollStore.readRequest,readRoll:rollStore.readRoll,readDelivery:rollStore.readDelivery,readAdjudication:adjudications.read,termReader});
-  options=Object.freeze({...canonical.readers,sourceAuthority,gmSourceAuthority,narrativeSourceAuthority:sourceAuthority,narrativeStore:turnStore,readAlliedActors,catalog,adjudications,preparation,ownerInspector,readActorSnapshot:canonical.readActorSnapshot,readHistoricalPcConditionWindow:modifiers.readHistoricalPcConditionWindow,readHistoricalNpcConditionWindow:modifiers.readHistoricalNpcConditionWindow,
+  options=Object.freeze({...canonical.readers,sourceAuthority,gmSourceAuthority,narrativeSourceAuthority:sourceAuthority,narrativeStore:turnStore,knowledgeStore,publicationMemory:createPublicationMemory({turnStore,store:knowledgeStore,sourceRegistry:registry}),readAlliedActors,catalog,adjudications,preparation,ownerInspector,readActorSnapshot:canonical.readActorSnapshot,readHistoricalPcConditionWindow:modifiers.readHistoricalPcConditionWindow,readHistoricalNpcConditionWindow:modifiers.readHistoricalNpcConditionWindow,
    readCampaignSnapshot(c){const row=campaignRepository.getCampaign(c);if(row?.guild_id!==c||!Number.isSafeInteger(row.veil_exposure)||row.veil_exposure<0||row.veil_exposure>6)throw new Error('Current saved campaign Veil Exposure required');return {campaignId:c,revision:hash([c,row.veil_exposure]),veilExposure:row.veil_exposure};},check});
   const compiler=createFeaturePreparation({actionStore,modifiers,...options}),authority=createNativeFeaturePreparationAuthority({sourceAuthority,compiler,discover(source){
    if(source.recipients.length!==1||source.recipients[0]!==source.principal)return [];

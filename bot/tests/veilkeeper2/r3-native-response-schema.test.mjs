@@ -29,3 +29,12 @@ test('schema is not authority: forged evidence and invalid roll terms still fail
  for(const bad of [{...valid,declaration:'I succeeded.'},{...valid,option:1},{...valid,bands:[]},{...valid,difficulty:101},{...valid,trait:'Invented'},{...valid,receipt_ref:'forged'}])assert.equal((await run(bad)).status,'unresolved');
  assert.equal(commits,0);assert.equal((await run(valid)).status,'awaiting_roll');assert.equal(commits,1);
 });
+test('contextual odds schema accepts only a listed GM statement quotation and native revision, never a scalar or player assertion',async()=>{
+ const record={ref:'gm-statement:fixture',revision:'3',kind:'testimony',authorship:{kind:'gm_statement'},text:'The railing is intact.'},testimony={...record,ref:'statement:player',authorship:{kind:'player_statement'}};
+ const source={id:'source',revision:'r',text:context.utterance},option={source_ref:source.id,actor_ref:'pc',expected_revision:'r',reason:'Qualified movement',action:{kind:'movement.resolve_no_roll',parameters:{distance:null,updates:[{target_ref:'target',band:'Close'}]}}};
+ const base={decision:'roll',option:0,declaration:source.text,distance:'Very Close',bands:['Close'],trait:'Agility',difficulty:12,stakes:'Success crosses; failure remains here.'},odds={kind:'advantage',record_ref:record.ref,excerpt:record.text};
+ let commits=0;
+ const run=decision=>adjudicateNativeIntent({source,packet:{visibility:'recipients',records:[record,testimony]},authority:{context:()=>({operations:[option]}),prepareRolled(){}},generate:async input=>{const schema=nativeResponseSchema(input.context,false);assert.ok(schema.anyOf[3].required.includes('odds'));return {text:JSON.stringify(decision)};},refresh:async()=>{},validate(){},commit(p,d){commits++;assert.deepEqual(d.odds,{...odds,record_revision:'3'});return {operation:'owner_action_roll_preparation',effects_committed:false};}});
+ for(const bad of [{...odds,kind:'experience'},{...odds,amount:2},{...odds,record_ref:testimony.ref},{...odds,excerpt:'I invent a rope.'},{...odds,record_revision:'3'}])assert.equal((await run({...base,odds:bad})).status,'unresolved');
+ assert.equal(commits,0);assert.equal((await run({...base,odds})).status,'awaiting_roll');assert.equal(commits,1);
+});

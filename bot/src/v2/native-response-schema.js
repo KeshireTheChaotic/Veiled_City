@@ -14,7 +14,7 @@ export function nativeResponseSchema(context,materialProtocol){
   const options=context.options.map(v=>v.index);
   if(options.some((v,i)=>v!==i))throw Error('Closed native intent candidate indices required');
   const choice={decision:select('resolve'),option:{type:'integer',enum:options},declaration:str,distance:{anyOf:[nil,band]},bands:{type:'array',items:band,maxItems:16}};
-  return {anyOf:[object({decision:select('none'),option:nil,declaration:nil,distance:nil,bands:empty}),object({decision:select('unresolved'),option:nil,declaration:str,distance:nil,bands:empty}),object(choice),...(context.rolled_actions===true?[object({...choice,decision:select('roll'),trait,difficulty:{type:'integer',minimum:1,maximum:100},stakes:str})]:[])]};
+  return {anyOf:[object({decision:select('none'),option:nil,declaration:nil,distance:nil,bands:empty}),object({decision:select('unresolved'),option:nil,declaration:str,distance:nil,bands:empty}),object(choice),...(context.rolled_actions===true?[object({...choice,decision:select('roll'),trait,difficulty:{type:'integer',minimum:1,maximum:100},stakes:str,...(context.contextual_odds===true?{odds:{anyOf:[nil,object({kind:select("advantage","disadvantage"),record_ref:str,excerpt:str})]}}:{})})]:[])]};
  }
  if(context?.purpose==='post_roll_gm_move'&&Array.isArray(context.options)&&context.options.length>0&&context.options.length<=32&&context.options.every(v=>typeof v==='string'&&v.length>0&&v.length<=256))
   return object({move:{type:'string',enum:[...new Set(context.options)]}});

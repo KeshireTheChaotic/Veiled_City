@@ -4,18 +4,19 @@ import {createHash} from 'node:crypto';
 import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs';
 import {deliveredReactionConditionFixture} from './helpers/delivered-reaction-condition-fixture.mjs';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
-async function exercise(t,{kind='movement',faces=[12,1],gmMove='mark_stress',reject=false,omittedAgency=false,reviewFailure=false,metricsOnly=false,intentFailure=false}={}){
- const setup=kind==='condition_recovery'?await deliveredReactionConditionFixture(t):{f:await nativeFeatureUseFixture(t)},f=setup.f,root=f.f;
+async function exercise(t,{kind='movement',faces=[12,1],gmMove='mark_stress',reject=false,omittedAgency=false,reviewFailure=false,metricsOnly=false,intentFailure=false,odds=null,revokeOdds=false}={}){
+ const setup=kind==='condition_recovery'?await deliveredReactionConditionFixture(t):{f:await nativeFeatureUseFixture(t,odds?{generate:()=>({text:'A tall figure waits beside the door. '+(odds==='advantage'?'A handrail is intact.':'Rain coats the walkway.')})}:{})},f=setup.f,root=f.f;
  for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
  const source=await f.authoredSource('pc',kind==='movement'?'I try to cross the narrow slippery beam.':'I try to recover my bearings amid the confusion.'),event=f.options.sourceAuthority.eventForReference(source.id);
- let draws=0,intents=0,narrations=0,gmCalls=0,reviews=0,outcome;
+ let draws=0,intents=0,narrations=0,gmCalls=0,reviews=0,outcome,oddsRecord;const excerpt=odds==="advantage"?"A handrail is intact.":"Rain coats the walkway.";const expectedDraws=odds?3:2;
  const stakes='Success completes the attempt; failure leaves it unresolved and brings a GM consequence.';
  root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=()=>faces[draws++];
  root.rootOptions.provider={async generate(p){
   if(p.context.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
   if(p.context.purpose==='native_intent_adjudication'){
    intents++;if(intentFailure)throw Error('Injected intent transport failure');const selected=p.context.options.find(v=>v.kind===(kind==='movement'?'movement.resolve_no_roll':'condition.clear_no_roll'));assert.ok(selected);
-   return {text:JSON.stringify({decision:'roll',option:selected.index,declaration:source.text,distance:kind==='movement'?'Very Close':null,bands:kind==='movement'?['Far']:[],trait:'Instinct',difficulty:14,stakes}),usage:{inputTokens:5,outputTokens:2}};
+   if(odds){assert.equal(p.context.contextual_odds,true);oddsRecord=p.context.records.find(r=>r.authorship?.kind==='gm_statement'&&r.text.includes(excerpt));assert.ok(oddsRecord);}
+   return {text:JSON.stringify({decision:'roll',option:selected.index,declaration:source.text,distance:kind==='movement'?'Very Close':null,bands:kind==='movement'?['Far']:[],trait:'Instinct',difficulty:14,stakes,...(odds?{odds:{kind:odds,record_ref:oddsRecord.ref,excerpt}}:{})}),usage:{inputTokens:5,outputTokens:2}};
   }
   if(p.context.purpose==='native_pending_action_review'){
    reviews++;
@@ -27,7 +28,7 @@ async function exercise(t,{kind='movement',faces=[12,1],gmMove='mark_stress',rej
   if(p.context.repair){assert.ok(omittedAgency);return {text:'The attempt remains uncertain.',materialClaims:[]};}
   if(p.context.purpose==='post_roll_gm_move'){gmCalls++;assert.deepEqual(p.context.options,['mark_stress','fiction_only','defer']);return {text:JSON.stringify({move:gmMove})};}
   if(p.context.purpose==='post_roll_consequence'){narrations++;outcome=p.context;assert.doesNotMatch(JSON.stringify(outcome),/PRIVATE_NPC_CANARY|setup-hidden-saint/);return {text:p.context.outcome.success?'The immediate danger recedes.':'The ledge remains treacherous and the danger persists.',materialClaims:[]};}
-  assert.equal(p.context.native_intent_resolution.status,'awaiting_roll');const receipt=p.context.native_intent_resolution.receipt;assert.equal(receipt.effects_committed,false);assert.equal(receipt.stakes,stakes);assert.equal(receipt.difficulty,14);assert.equal(receipt.modifier,2);
+  assert.equal(p.context.native_intent_resolution.status,'awaiting_roll');const receipt=p.context.native_intent_resolution.receipt;assert.equal(receipt.effects_committed,false);assert.equal(receipt.stakes,stakes);assert.equal(receipt.difficulty,14);assert.equal(receipt.modifier,2);if(odds){assert.equal(receipt[odds],1);assert.equal(receipt[odds==="advantage"?"disadvantage":"advantage"],0);}
   assert.equal(f.rules.rolls.readRequest('c',receipt.request_ref),null);assert.equal(f.rules.readNativePcNoRoll('c',source.id),null);assert.equal(draws,0);
   if(reject)throw Error('Injected preparation narration failure');
   return {text:omittedAgency?'You crouch and leap.':'The attempt is uncertain; the outcome is not yet determined.',materialClaims:[],usage:{inputTokens:11,outputTokens:4}};
@@ -47,18 +48,25 @@ async function exercise(t,{kind='movement',faces=[12,1],gmMove='mark_stress',rej
  assert.equal(draws,0);assert.deepEqual(f.rules.inspectEncounterRange('c','s','pc','npc',f.options),before);
  if(reject||reviewFailure){assert.equal(turn.data.authorization.kind,'system_notice');assert.equal(f.rules.rolls.readRequest('c',q),null);assert.equal(f.rules.readNativeOwnerActionRollBinding('c',q),null);return;}
  assert.equal(reviews,omittedAgency?2:1);if(omittedAgency){assert.equal(turn.data.draft.materialClaims[0].kind,'pc_agency');assert.ok(!turn.data.authorization.parts.join('').includes('You crouch and leap.'));}assert.equal(turn.data.authorization.kind,'narrative');assert.ok(turn.data.draft.receiptDependencies.some(d=>d.receiptRef==='pc-no-roll:roll-plan:'+q));assert.equal(f.rules.read('c',q).status,'awaiting_player_roll');
- const notice=root.sent.at(-1);assert.ok(notice.content.includes(stakes));notice.createdTimestamp=10000;
+ const notice=root.sent.at(-1);assert.ok(notice.content.includes(stakes));if(odds){assert.equal(plan.prospectiveRequest[odds],1);assert.equal(plan.prospectiveRequest.termProof.modifiers.length,1);assert.match(notice.content,odds==='advantage'?/Advantage applies/:/Disadvantage applies/);}notice.createdTimestamp=10000;
  const preparedCount=root.sent.length;f.restart();root.client.emit('messageCreate',message);await root.root.drain();assert.equal(root.sent.length,preparedCount);assert.equal(intents,1);assert.equal(draws,0);
  const choice={id:'planned-runtime-choice',client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},message:notice,customId:'vk2roll:'+q,isButton:()=>true,createdTimestamp:20000,deferReply:async body=>root.replies.push({defer:body}),editReply:async body=>root.replies.push(body)};
- f.restart();root.client.emit('interactionCreate',choice);await root.root.drain();assert.deepEqual(root.errors,[]);assert.equal(draws,2);assert.equal(narrations,1);
- const intrinsic=f.rules.readNativeOwnerActionIntrinsic('c',q),success=faces[0]===faces[1]||faces[0]+faces[1]+2>=14,pending=!success||faces[0]<faces[1];
- assert.equal(intrinsic.result.success,success);assert.equal(gmCalls,Number(pending));assert.equal(outcome.outcome.success,success);
+  if(revokeOdds){
+  const store=root.root.knowledgeStore,row=store.metadata('c',oddsRecord.ref);
+  const {id,campaignId,revision,evidenceRef,previousRevision,contentHash,payloadHash,...metadata}=row;
+  store.append({campaignId:'c',id,expectedRevision:revision,evidenceRef:'synthetic-odds-revocation',metadata:{...metadata,status:'retracted'},body:oddsRecord.text});
+  f.restart();root.client.emit('interactionCreate',choice);await root.root.drain();
+  assert.equal(draws,0);assert.equal(f.rules.rolls.readDiceAttempt('c',q),null);assert.equal(f.rules.readNativePcNoRoll('c',source.id),null);assert.equal(f.rules.read('c',q).status,'awaiting_player_roll');return;
+ }
+ f.restart();root.client.emit('interactionCreate',choice);await root.root.drain();assert.deepEqual(root.errors,[]);assert.equal(draws,expectedDraws);assert.equal(narrations,1);
+ const intrinsic=f.rules.readNativeOwnerActionIntrinsic('c',q),success=faces[0]===faces[1]||faces[0]+faces[1]+2+(odds==="advantage"?faces[2]:odds==="disadvantage"?-faces[2]:0)>=14,pending=!success||faces[0]<faces[1];
+ if(odds){const dice=f.rules.rolls.readResultForRequest("c",q);assert.deepEqual(dice.advDice,[faces[2]]);assert.equal(outcome.outcome.total,faces[0]+faces[1]+2+(odds==="advantage"?faces[2]:-faces[2]));assert.equal(f.rules.rolls.readDiceAttempt("c",q).faces[2].sides,6);}assert.equal(intrinsic.result.success,success);assert.equal(gmCalls,Number(pending));assert.equal(outcome.outcome.success,success);
  if(kind==='movement'){assert.equal(f.rules.inspectEncounterRange('c','s','pc','npc',f.options).band,success?'Far':before.band);assert.deepEqual(outcome.committedIntrinsicEffect,success?{movement:'Very Close'}:null);}
  else{assert.equal(f.rules.readNativePcReactionConditionWindow('c','pc').conditions.find(v=>v.id===setup.conditionRef).status,success?'cleared':'active');assert.deepEqual(outcome.committedIntrinsicEffect,success?{condition:'Vulnerable',cleared:true}:null);}
  if(pending){const consequence=f.rules.readGmRollConsequence('c',q);assert.equal(consequence.allActionConsequencesCommitted,true);if(gmMove==='mark_stress')assert.equal(consequence.stressMarked,1);else assert.equal(consequence.kind,'native_gm_roll_fiction');}
  assert.equal(f.rules.read('c',q).status,'resolved');
  const resultTurn=f.turns.inspectNative('c','source:'+hash(['c',choice.id,'pc']));assert.equal(resultTurn.status,'published');assert.equal(resultTurn.data.authorization.kind,'narrative');
- const sent=root.sent.length;f.restart();root.client.emit('interactionCreate',choice);await root.root.drain();assert.deepEqual(root.errors,[]);assert.equal(root.sent.length,sent);assert.equal(draws,2);assert.equal(narrations,1);assert.equal(gmCalls,Number(pending));assert.deepEqual(f.rules.readNativeOwnerActionIntrinsic('c',q),intrinsic);
+ const sent=root.sent.length;f.restart();root.client.emit('interactionCreate',choice);await root.root.drain();assert.deepEqual(root.errors,[]);assert.equal(root.sent.length,sent);assert.equal(draws,expectedDraws);assert.equal(narrations,1);assert.equal(gmCalls,Number(pending));assert.deepEqual(f.rules.readNativeOwnerActionIntrinsic('c',q),intrinsic);
 }
 test('default root prepares and publishes rolled movement, executes observed choice and narrates success',t=>exercise(t));
 test('default root failure preserves position and routes independent GM Stress and private narration',t=>exercise(t,{faces:[1,2]}));
@@ -71,3 +79,6 @@ test('unavailable independent review cannot authorize the native roll plan',t=>e
 test('turn metrics count actual intent, narration and review usage once each',t=>exercise(t,{metricsOnly:true}));
 test('turn metrics count attempted unavailable review without inventing usage',t=>exercise(t,{metricsOnly:true,reviewFailure:true}));
 test('turn metrics count failed classifier once and do not count synthetic notice as inference',t=>exercise(t,{metricsOnly:true,intentFailure:true}));
+test('contextual Advantage uses an entitled GM statement and one actual d6',t=>exercise(t,{odds:'advantage',faces:[8,3,4]}));
+test('contextual Disadvantage uses an entitled GM statement and subtracts one actual d6',t=>exercise(t,{odds:'disadvantage',faces:[8,5,4]}));
+test('revoked contextual evidence prevents old owner control from drawing',t=>exercise(t,{odds:'advantage',faces:[8,3,4],revokeOdds:true}));
