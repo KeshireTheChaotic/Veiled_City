@@ -37,6 +37,7 @@ Owner clarification 2026-11-25: use actual local Qwen3.5 9B in thinking mode (qw
 * After a test suite has passed, mark it complete and do not rerun it unless the tested code changes.
 * Remove legacy test suites only after their covered code has been migrated and the replacement coverage has passed.
 * Replace verbose Markdown progress history with a short description marked complete when the work is done.
+* Track finite work packages in docs/veilkeeper2/PRIORITY_WORK_PACKAGES.md. Before work select a package ID; after committed evidence update its status, derived counts, parent register and resume handoff. Report package closures and next IDs separately from parent and phase gates. Never present either count as overall project percentage, count overlapping tests as additional acceptance, or mark failed model evaluations as behavioral passes. Preserve original scope; add new package IDs explicitly when requirements expand.
 * Load only the project context needed for the current task; do not carry the full project history into each task.
 
 ## Deliverable report per phase

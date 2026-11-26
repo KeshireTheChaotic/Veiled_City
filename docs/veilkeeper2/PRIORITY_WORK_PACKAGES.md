@@ -1,0 +1,131 @@
+# Veilkeeper 2 — Priority work packages
+
+Baseline: 2026-11-25; gameplay evidence through 14d88276, provider/config evidence through e6210830. This is a finite tracking decomposition of the eight partial parent priorities in [PRIORITY_ITEMS.md](PRIORITY_ITEMS.md), not a new scope mandate, weighted project estimate or claim of full SRD parity. R0–R2 closed; R3–R8 remain open.
+
+## Current accounting
+
+| Parent | Closed scoped packages | In progress | Open | Total |
+|---|---:|---:|---:|---:|
+| P0-02 | 8 | 1 | 4 | 13 |
+| P0-04 | 4 | 0 | 2 | 6 |
+| P0-05 | 6 | 0 | 2 | 8 |
+| P1-02 | 3 | 0 | 2 | 5 |
+| P1-03 | 3 | 0 | 2 | 5 |
+| P1-04 | 3 | 0 | 2 | 5 |
+| P1-05 | 5 | 0 | 3 | 8 |
+| P2-04 | 3 | 0 | 4 | 7 |
+| **Total** | **35** | **1** | **21** | **57** |
+
+Seven other parent priorities are already closed within their documented scope (P0-01, P0-03, P1-01, P2-01, P2-02, P2-03, P2-05). They are excluded from this package denominator. Parent gate count remains 7 closed / 8 partial. Do not add parent and child totals or present either count as percent complete for the entire rebuild.
+
+Closed = specifically named deliverable, committed evidence, scoped acceptance satisfied. For evidence-only packages, closure means the evaluation/artifact delivery happened, not that the model passed it. Open = acceptance still outstanding; may include partial groundwork. In progress = current selected package with unqualified edits. Each package has one primary parent; related work may be mentioned elsewhere as a dependency, not a second independent achievement. Counts describe packages, not effort or test count.
+
+## P0-02 — Native rules and consequences
+
+| Package | Status | Defined scope | Evidence or closure requirement |
+|---|---|---|---|
+| P0-02-A | Closed | Fiction-only completion and scoped GM Stress/overflow/death eligibility | db208d63 / b04a6909; R3_FICTION_CONSEQUENCE_REPORT.md; R3_IMPOSED_STRESS_REPORT.md |
+| P0-02-B | Closed | Standard incoming defense, Armor, resolved-death closure and recovered-owner readiness | 91fd5396 / 3865b7a1; P0_02_05_DEATH_DEFENSE_PROGRESSION_REPORT.md; P0_02_RECOVERED_ACTION_READINESS_REPORT.md |
+| P0-02-C | Closed | Standard attack condition expiry and owner-qualified ally proof | c4c03996 / 926f4477; P0_02_05_ATTACK_EXPIRY_REPORT.md; P0_02_04_PC_ALLY_CONTEXT_REPORT.md |
+| P0-02-D | Closed | Supported post-roll group-reaction rule chain: cohort, paid trigger, owner dice, choice, effects, terminal/death ancestry | 8680d33c through 4537e1b8; P0_02_04_GROUP_REACTION_PLAN_REPORT.md; P0_02_04_05_GROUP_REACTION_DEATH_REPORT.md |
+| P0-02-E | Closed | Owner-private group result/choice publication and nonlethal narration | 2babdaba / 63a5a872; P0_02_04_05_REACTION_DELIVERY_REPORT.md; P0_02_04_05_P1_05_REACTION_NARRATION_REPORT.md |
+| P0-02-F | Closed | Owner-private no-roll movement and delivered until-cleared recovery, default adjudication | adbec96e / 782275ff / 85873698; P0_02_04_05_MOVEMENT_RECOVERY_REPORT.md; P0_02_04_05_P1_05_INTENT_ADJUDICATION_REPORT.md |
+| P0-02-G | Closed | Current delivered owner condition status and expiry projection | 7e6cb2c5; P0_02_P1_05_CONDITION_STATE_REPORT.md; 12/12 deterministic |
+| P0-02-H | Closed | Untargeted base-trait rolled movement/recovery plans, observed owner dice, intrinsic effect, shared controller, Stress closure | 14d88276; P0_02_04_05_OWNER_ACTION_ROLL_EXECUTION_REPORT.md; 29/29 affected; 6/6 controller; 3/3 existing feature-controller |
+| P0-02-I | In progress | Default autonomous rolled intent selection, reviewed preparation, owner notice/command and post-roll GM/narration dispatch | 14d88276 report explicitly excludes default composition; uncommitted intent edits are not qualification |
+| P0-02-J | Open | Rolled-action optional/contextual modifiers, Fear interruption, changed-stakes and group follow-up for generic actions | 14d88276 report; reuse supported native paths, qualify stale terms and no-redraw behavior |
+| P0-02-K | Open | Shared/public and lethal reaction narration and wider reaction/attack/defense/feature coverage | P0_02_04_05_P1_05_REACTION_NARRATION_REPORT.md; RULE_PARITY_MATRIX.md |
+| P0-02-L | Open | Blaze final-action execution and broader interrupted-action/death paths | PRIORITY_ITEMS.md; R3_BLAZE_TERMINAL_REPORT.md (historical evidence only) |
+| P0-02-M | Open | Remaining SRD/house mechanics: movement, equipment/economy, downtime/advancement, PvP/consent and fixed-RNG parity | RULE_PARITY_MATRIX.md; R3_IMPLEMENTATION_AUDIT.json (historical inventory); qualify missing families individually |
+
+## P0-04 — Concurrent intentions
+
+| Package | Status | Defined scope | Evidence or closure requirement |
+|---|---|---|---|
+| P0-04-A | Closed | Audience-scoped queued declarations and pending mechanical metadata, separated from delivered testimony | d9cbe1c9 / 2b8ebbee; P0_04_QUEUED_INTENTIONS_REPORT.md; P0_04_P1_04_05_PENDING_DECLARATION_REPORT.md |
+| P0-04-B | Closed | Scoped multiplayer single-owner effects and shared-target stale odds protection | e39c29c3 / 926f4477; P0_02_04_MULTIPLAYER_CONSEQUENCES_REPORT.md; P0_02_04_PC_ALLY_CONTEXT_REPORT.md |
+| P0-04-C | Closed | Independent owner-private reaction dependencies and terminal cohort settlement | 9598426e / 9187941a; P0_02_04_05_P1_04_05_REACTION_CONTEXT_REPORT.md; P0_02_04_05_P1_02_GROUP_RUNTIME_REPORT.md |
+| P0-04-D | Closed | Native owner action guards, exact current intent, conflicting-action denial, scoped rolled binding and observed choice | 85873698 / 14d88276; P0_02_04_05_P1_05_INTENT_ADJUDICATION_REPORT.md; P0_02_04_05_OWNER_ACTION_ROLL_EXECUTION_REPORT.md |
+| P0-04-E | Open | Broader simultaneous action dependencies, optional reaction terms and unresolved opportunity arbitration | Qualify competing or dependent player attempts without prematurely settling another owner's action |
+| P0-04-F | Open | Audience-specific shared mechanical outcomes and response opportunities | Cross-reference P1-04-D/E; qualify multiple simultaneous owners and recipients |
+
+## P0-05 — Durable failure recovery
+
+| Package | Status | Defined scope | Evidence or closure requirement |
+|---|---|---|---|
+| P0-05-A | Closed | Private reconciliation, recorded dice/committed selection/unclaimed narration, known-response readback and diagnostics | 33174fe6 / a67ad389; P0_05_COMMITTED_ROLL_RECOVERY_REPORT.md; P0_05_OWNER_RECOVERY_READBACK_REPORT.md |
+| P0-05-B | Closed | Supported incoming defense/Fear/Armor/death, explicit unrolled withdrawal, independent scene recovery | 91fd5396 / 5c83e5dd; P0_02_05_DEATH_DEFENSE_PROGRESSION_REPORT.md; P0_02_04_05_WITHDRAWAL_SCENE_RECOVERY_REPORT.md |
+| P0-05-C | Closed | Revoked or changed announced attack and supported feature replacement, death ancestry | 30fd6151 / 298b924f / 4d1dd412; P0_02_04_05_STALE_ATTACK_RECOVERY_REPORT.md; P0_02_04_05_FEATURE_ROLL_REPLACEMENT_REPORT.md; P0_02_05_DEATH_LIFECYCLE_ANCESTRY_REPORT.md |
+| P0-05-D | Closed | Accepted world registration and recorded NPC portrayal recovery | 18598f3d / 25416f3d; P0_05_P1_03_WORLD_REGISTRATION_RECOVERY_REPORT.md; P0_05_P1_02_PORTRAYAL_RECOVERY_REPORT.md |
+| P0-05-E | Closed | Group reaction activation/dice/effect/terminal, private result/choice and parent/death continuation recovery | 40ecbe2c / 9598426e / 9187941a; P0_02_04_05_GROUP_REACTION_ACTIVATION_REPORT.md; P0_02_04_05_P1_02_GROUP_RUNTIME_REPORT.md |
+| P0-05-F | Closed | Native no-roll rollback/replay, failed adjudication notice and scoped rolled recorded-dice/receipt replay | 85873698 / 14d88276; P0_02_04_05_P1_05_INTENT_ADJUDICATION_REPORT.md; P0_02_04_05_OWNER_ACTION_ROLL_EXECUTION_REPORT.md |
+| P0-05-G | Open | Ambiguous entropy/inference claims and missing delivery IDs; safe reconciliation, no blind retry | Require exact recoverable evidence or explicit safe hold, including uncertain provider/publish crash points |
+| P0-05-H | Open | Remaining cross-store publication/memory repair, special death/mechanical prompt progression and historical perception | Qualify crash matrix and stale-source boundaries; do not erase receipts |
+
+## P1-02 — Autonomous NPC planning/execution
+
+| Package | Status | Defined scope | Evidence or closure requirement |
+|---|---|---|---|
+| P1-02-A | Closed | NPC-owned motivations, private cognition and ordered opening Director | 9d08e190; P1_02_03_NPC_MOTIVATION_REPORT.md; 69/69 |
+| P1-02-B | Closed | Audience-safe independent speech initiative with historical receipt recovery | 12c8f22e / 25416f3d; P1_02_NPC_PORTRAYAL_REPORT.md; P0_05_P1_02_PORTRAYAL_RECOVERY_REPORT.md |
+| P1-02-C | Closed | Supported independent NPC post-roll group reaction selection and execution | 9187941a; P0_02_04_05_P1_02_GROUP_RUNTIME_REPORT.md; 104/104 broader suite |
+| P1-02-D | Open | Independent mechanical NPC plans outside a triggering PC roll | Execute only source-qualified moves, including costs, spotlight and recipient-safe effects |
+| P1-02-E | Open | Autonomous faction/world pressure, introductions, broader perception and response opportunities | Qualify independent goals and consequences over multiple scenes without taking PC control |
+
+## P1-03 — Invention and weighted persistence
+
+| Package | Status | Defined scope | Evidence or closure requirement |
+|---|---|---|---|
+| P1-03-A | Closed | R2 weighted recall, protected canon and source-bound history substrate | R2_PHASE_REPORT.md; 577 distinct checks at R2 closure; not autonomous promotion |
+| P1-03-B | Closed | Scene-opening provisional identities and protected identity registration, including recovery | 633be267 / 18598f3d; R3_WORLD_NPC_REGISTRATION_REPORT.md; P0_05_P1_03_WORLD_REGISTRATION_RECOVERY_REPORT.md |
+| P1-03-C | Closed | NPC-owned motivations and stale available contact refresh | 9d08e190 / 3865b7a1; P1_02_03_NPC_MOTIVATION_REPORT.md; P0_02_RECOVERED_ACTION_READINESS_REPORT.md |
+| P1-03-D | Open | In-turn invention, dynamic identity/actor lifecycle, range/access and withdrawal/reacquisition | Require source-owned state and new or revoked perception evidence |
+| P1-03-E | Open | Autonomous weighted promotion of provisional fiction, correction/retraction and unstructured identity coverage | Preserve protected canon; existing R2 weights and review are not proof of autonomous promotion |
+
+## P1-04 — Spotlight and response windows
+
+| Package | Status | Defined scope | Evidence or closure requirement |
+|---|---|---|---|
+| P1-04-A | Closed | Durable scoped addressed-turn history and private pending-action context | 8c9a77ef; P0_04_P1_04_SPOTLIGHT_CONTEXT_REPORT.md |
+| P1-04-B | Closed | Queued attribution, advisory duplicate-invitation avoidance, current speaker context and pending declaration separation | 64aa205b / 83f7f132 / 2b8ebbee; P0_04_P1_04_QUEUED_RESPONSE_REPORT.md; P1_04_05_SPEAKER_AGENCY_REPORT.md; P0_04_P1_04_05_PENDING_DECLARATION_REPORT.md |
+| P1-04-C | Closed | Owner-private reaction dependency status and audience-entitled chronological recall evidence | 9598426e; P0_02_04_05_P1_04_05_REACTION_CONTEXT_REPORT.md; deterministic only |
+| P1-04-D | Open | Fiction-first response-window and unresolved-opportunity selection, including interjections | Actual local sluice answered queued question early; Flash-Lite sluice passes narrowly but tram failure remains |
+| P1-04-E | Open | Independent multi-owner spotlight behavioral qualification across fairness, urgency and dependencies | Fresh scenarios; no fixed initiative, no early answering, no loss of agency or opportunities |
+
+## P1-05 — Narrative quality and inference
+
+| Package | Status | Defined scope | Evidence or closure requirement |
+|---|---|---|---|
+| P1-05-A | Closed | Actual local baseline and targeted development evaluation, with archived artifacts and limitations | 0b5cdcd8; P1_04_05_LOCAL_MODEL_QUALIFICATION_REPORT.md; 28 cases; completion of evaluation, not blanket acceptance |
+| P1-05-B | Closed | Structured material boundary and phrase-matching removal | 86f243c3 / 40c9096d; PHRASE_MATCHING_REPORT.md; deterministic boundary only; model omissions remain |
+| P1-05-C | Closed | Scoped actual local no-roll movement scenario | 85873698 / 6f5bdf88; P0_02_04_05_P1_05_INTENT_ADJUDICATION_REPORT.md; 3/3 turns, 24/24 integrity, six calls; repeated scenario only |
+| P1-05-D | Closed | Explicit capped Gemini comparative adapter and local primary restoration | 7ca63bb8 / e6210830; GEMINI_PROVIDER_REPORT.md; final 13/13 provider regressions; not production acceptance |
+| P1-05-E | Closed | Comparative Flash-Lite executed development/holdout/tram/sluice/movement evidence retained | 2d9a8f59; GEMINI_FLASH_LITE_QUALIFICATION.md; 28 attempts/27 of 34 planned turns; completed evidence capture only |
+| P1-05-F | Open | Reliable structured decisions/material claims, agency/speaker attribution and grounded recovery/expiry | Risk and recovery reports: 20/20 and 29/30 integrity but behavioral failures; expiry-aware recheck deadline; PM post-roll 0/2 selections |
+| P1-05-G | Open | Fresh unseen multi-turn NPC, post-roll, multiplayer, recall, privacy and creative-quality acceptance | Actual local 9B thinking; optional 27B comparison; do not count mocks as behavioral evidence |
+| P1-05-H | Open | Live-turn latency/deadline and responsiveness acceptance | Actual 9B deadline failure at 119.923s; Flash-Lite quota hold; no automatic remote fallback |
+
+## P2-04 — Deployment and migration
+
+| Package | Status | Defined scope | Evidence or closure requirement |
+|---|---|---|---|
+| P2-04-A | Closed | Verified manifest-bound local resume, per-directory and shared local guild lease | R7_RUNTIME_RESUME_REPORT.md; R7_GUILD_RUNTIME_LEASE_REPORT.md; scoped local only |
+| P2-04-B | Closed | Verified offline snapshot/restore and populated synthetic native replay | R7_RUNTIME_SNAPSHOTS_REPORT.md; R2_PHASE_REPORT.md; not full legacy gameplay migration |
+| P2-04-C | Closed | Bounded authorized test-guild REST audience/command-schema verification | R7_REST_AUDIENCE_LIVE_REPORT.md; R2_PHASE_REPORT.md; not live gameplay |
+| P2-04-D | Open | Populated legacy mapping and reviewed schema/manifest adoption with full gameplay snapshot/restore | STATE_MIGRATION_MAP.md; qualify actual populated data and rollback |
+| P2-04-E | Open | Global guild ownership, production isolation, Docker local-provider topology and performance | Local lease does not fence legacy launchers or other hosts; DEFAULT_RUNTIME.md |
+| P2-04-F | Open | Live command/setup/private multiplayer/late arrival/voice compatibility | COMMAND_COMPATIBILITY.md; LIVE_QUALIFICATION_RUNBOOK.md; independently qualify remaining paths |
+| P2-04-G | Open | Independent release acceptance, legacy retirement and authorized cutover | R8 remains open; no production permission inferred |
+
+## Maintenance and closure discipline
+
+- Select a finite package ID before implementation. Keep the scope and its acceptance test explicit; close only when committed evidence supports the named scope.
+- Update this table, its derived counts, parent summary and handoff at every checkpoint. Report packages closed since the last checkpoint and remaining package IDs, not only parent totals.
+- If new requirements are discovered, add a new stable ID with rationale and update the denominator explicitly. Never silently widen a closed package to absorb unrelated work or mark an unevidenced package closed to improve the count.
+- Keep individual regression and actual-inference results in immutable reports. Do not aggregate overlapping tests or turn a failed/partial evaluation into behavioral acceptance. Preserve deterministic / actual model / live qualification distinctions.
+- A parent closes only when its packages and original parent acceptance are satisfied; R-phase closure and release remain separate. Uncommitted changes and pending tests do not close packages.
+- Current next: P0-02-I (default rolled action runtime); then P1-05-F (actual structured decision/agency/recovery), P0-02-J as required by rules, P1-02-D (independently initiated NPC mechanics), P1-04-D/E (response windows), P1-03-D/E (invention and promotion), and remaining packages. Dependency-driven sequencing may change without changing scope.
+
+## Audit provenance
+
+The former register began at 8b95bcf0 with 7 closed / 6 partial / 2 outstanding; subsequent work moved P1-04/P1-05 to partial and appended many completed scopes to the same eight broad rows. At caf765ea the register remained 7 closed / 8 partial. The old register is preserved in Git and all source reports remain intact. This baseline makes previously completed work visible; it is not 35 newly completed packages in this documentation-only commit. Phase tracker and provider statements are synchronized to the committed evidence above. No tests rerun for documentation-only reconciliation and no implementation closure claimed for current uncommitted rolled-intent edits.
