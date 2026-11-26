@@ -76,7 +76,7 @@ export function createRehearsal({readers,records,provider,selectContext=()=>[],o
     }}});
     const validateContext=()=>{for(const extra of extraGrants)context.inspect(extra);receiptDependencies(source);};
     const intentStart=performance.now();
-    const intent=adjudicateIntent?await adjudicateIntent({source,packet:context.inspect(grant),signal,validate:()=>{context.inspect(grant);validateContext();},commitFollowup:(index,scope)=>rememberReceipt(source,actionAuthority.prepareFollowup(source,index,scope)),commit:(proposal,decision)=>{
+    const intent=adjudicateIntent?await adjudicateIntent({source,packet:context.inspect(grant),signal,validate:()=>{context.inspect(grant);validateContext();},commitHelp:(d,scope)=>rememberReceipt(source,actionAuthority.prepareHelp(source,d,scope)),commitFollowup:(index,scope)=>rememberReceipt(source,actionAuthority.prepareFollowup(source,index,scope)),commit:(proposal,decision)=>{
       if(!noRollKind(proposal.action?.kind))throw Error('Native intent operation required');
       // The code-owned dispatcher checks the exact source and actor binding;
       // the existing operation revalidates authority and commits atomically.

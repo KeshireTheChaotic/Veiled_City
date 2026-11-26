@@ -1,5 +1,6 @@
 import {createHash} from 'node:crypto';
 import {availableSheetExperiences,followupExperienceReceiptPrefix} from './pending-experience-offers.js';
+import {helpInvitationPrefix} from './native-help-offers.js';
 import {RANGE_BANDS} from './rules/encounter-state.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const exact=(v,k)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===k;
@@ -11,7 +12,7 @@ export function ownerRollPlanProjection(plan){
  const t=plan.prospectiveRequest,value={receipt_ref:'pc-no-roll:roll-plan:'+t.id,operation:'owner_action_roll_preparation',status:'awaiting_notice',source_ref:t.sourceRef,source_revision:t.sourceRevision,actor_ref:t.actorId,request_ref:t.id,trait:plan.input.trait,difficulty:t.difficulty,modifier:t.modifier,...(plan.input.contextual?{advantage:t.advantage,disadvantage:t.disadvantage}:{}),stakes:t.stakes,plan_hash:hash(plan),effects_committed:false,activation_authorized:false,disclosure:{recipient_ids:[t.ownerUserId],npc_knowledge:false}};
  return Object.freeze({...value,receipt_hash:hash(value)});
 }
-export function createNativeNoRollAuthority({actionStore,authorities:o,followup=null}){
+export function createNativeNoRollAuthority({actionStore,authorities:o,followup=null,help=null}){
  const {sourceAuthority:sa,gmSourceAuthority:ga}=o;
  function owner(source){
   o.check();if(!sa.revalidate(source)||source.recipients?.length!==1||source.recipients[0]!==source.principal)return null;
@@ -83,6 +84,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   return ownerRollPlanProjection(plan);
  }
  function inspect(s,receiptRef){
+  if(receiptRef.startsWith(helpInvitationPrefix)&&help)return help.inspect(s,receiptRef);
   if(receiptRef.startsWith(followupExperienceReceiptPrefix)&&followup)return followup.inspect(s,receiptRef);
   if(receiptRef.startsWith(prefix+'roll-plan:')){const a=owner(s),plan=a&&actionStore.readNativeOwnerActionRollPlan(s.campaign,s.id);if(!plan||plan.prospectiveRequest.sourceRevision!==s.revision||plan.actorId!==a.id||plan.ownerUserId!==s.principal||receiptRef!==ownerRollPlanProjection(plan).receipt_ref)throw Error('Exact owner roll plan receipt required');const q=plan.prospectiveRequest.id;if(actionStore.readNativeOwnerActionRollBinding(s.campaign,q))actionStore.inspectNativeOwnerActionRollBinding(s.campaign,q,o);else actionStore.inspectNativeOwnerActionRollPlan(s.campaign,s.id,o);return ownerRollPlanProjection(plan);}
   if(receiptRef===conditionRef(s)){const state=conditionState(s);if(!state)throw Error('Current delivered condition state required');return state;}
@@ -147,5 +149,5 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
    return source.campaign===audience.campaign&&source.scene===audience.scene&&hash(source.recipients)===hash(audience.recipients)&&receiptDependencies.filter(d=>d.receiptRef===claim.ref&&d.receiptHash===value.receipt_hash).length===1&&value.effects.some(e=>e.kind===claim.effect&&e.resource===claim.resource&&e.amount===claim.amount);
   }catch{return false;}
  }
- return Object.freeze({supports:k=>k===move||k===clear,describe:()=>[move,clear].map(kind=>({kind,version:'1'})),context,propose,inspect,authorizeMaterial,conditionState,prepareRolled,experienceOptions,followupContext:s=>followup?.context(s)??null,prepareFollowup:(s,index,scope)=>followup.prepare(s,index,scope),readRollPlan:s=>owner(s)?actionStore.readNativeOwnerActionRollPlan(s.campaign,s.id):null,readNoRollReceipt:s=>owner(s)?actionStore.readNativePcNoRoll(s.campaign,s.id):null});
+ return Object.freeze({supports:k=>k===move||k===clear,describe:()=>[move,clear].map(kind=>({kind,version:'1'})),context,propose,inspect,authorizeMaterial,conditionState,prepareRolled,experienceOptions,helpContext:s=>help?.context(s)??null,prepareHelp:(s,d,scope)=>help.prepare(s,d,scope),followupContext:s=>followup?.context(s)??null,prepareFollowup:(s,index,scope)=>followup.prepare(s,index,scope),readRollPlan:s=>owner(s)?actionStore.readNativeOwnerActionRollPlan(s.campaign,s.id):null,readNoRollReceipt:s=>owner(s)?actionStore.readNativePcNoRoll(s.campaign,s.id):null});
 }

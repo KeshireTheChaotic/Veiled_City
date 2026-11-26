@@ -38,3 +38,15 @@ test('contextual odds schema accepts only a listed GM statement quotation and na
  for(const bad of [{...odds,kind:'experience'},{...odds,amount:2},{...odds,record_ref:testimony.ref},{...odds,excerpt:'I invent a rope.'},{...odds,record_revision:'3'}])assert.equal((await run({...base,odds:bad})).status,'unresolved');
  assert.equal(commits,0);assert.equal((await run({...base,odds})).status,'awaiting_roll');assert.equal(commits,1);
 });
+test('Help-only schema and intent admit an explicit conversational request but no fabricated target or declaration',async()=>{
+ const s={id:'help-source',revision:'r',text:'Can I steady the plank to help Mira cross?'},scope={source:s.id};
+ const c={...context,utterance:s.text,options:[],help_offer:true};
+ assert.deepEqual(decisions(nativeResponseSchema(c,false)),['none','unresolved','help']);
+ assert.equal(nativeResponseSchema({...c,help_offer:false},false),null);
+ assert.deepEqual(nativeResponseSchema({purpose:'native_help_eligibility'},false).properties.decision.enum,['approve','reject']);
+ const valid={decision:'help',option:null,declaration:s.text,target:'Mira',distance:null,bands:[]};
+ let commits=0;
+ const run=d=>adjudicateNativeIntent({source:s,packet:{visibility:'recipients',records:[]},authority:{context:()=>({operations:[]}),prepareRolled(){},helpContext:()=>scope},generate:async p=>{assert.equal(p.context.help_offer,true);assert.match(p.instructions,/question requesting to provide that assistance now/);return {text:JSON.stringify(d)};},refresh:async()=>{},validate(){},commit(){assert.fail('Must not create an action roll');},commitHelp(v,expected){commits++;assert.deepEqual(v,valid);assert.deepEqual(expected,scope);return {operation:'owner_help_invitation',effects_committed:false};}});
+ for(const bad of [{...valid,target:'Unknown'},{...valid,declaration:'I already helped.'},{...valid,option:0},{...valid,hope_cost:0}])assert.equal((await run(bad)).status,'unresolved');
+ assert.equal(commits,0);assert.equal((await run(valid)).status,'awaiting_roll');assert.equal(commits,1);
+});

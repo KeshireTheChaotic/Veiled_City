@@ -1,3 +1,4 @@
+import {createNativeHelpOffers,helpInvitationPrefix} from './native-help-offers.js';
 import {helperDiceFromTerms} from './rules/owner-help-terms.js';
 import {createPendingExperienceOffers,followupExperienceReceiptPrefix} from './pending-experience-offers.js';
 import {createNativeNoRollAuthority} from './native-no-roll-authority.js';
@@ -65,7 +66,8 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
   const readAttackContext=createNativeAttackContext({actionStore,authorities:options,repository});
   const fearInterruption=createNativeFearInterruption({actionStore,authorities:options,readAttackContext,termReader,readAdjudication:adjudications.read});
   const followup=createPendingExperienceOffers({client,sceneStore,actionStore,sourceAuthority,turnStore,knowledgeStore,authorities:options,readGmRoleId});
-  const noRollAuthority=createNativeNoRollAuthority({actionStore,authorities:options,followup});
+  const help=createNativeHelpOffers({client,sceneStore,actionStore,sourceAuthority,turnStore,knowledgeStore,authorities:options,repository,readGmRoleId,provider,inferenceDeadlineMs,rng,clock});
+  const noRollAuthority=createNativeNoRollAuthority({actionStore,authorities:options,followup,help});
   const planned=(c,q)=>actionStore.readNativeOwnerActionRollBinding(c,q);
   const readOffer=r=>r?.experience||helperDiceFromTerms(r).length?null:actionStore.readNativeOwnerActionPlanForRequest(r.campaignId,r.id)?.input.experienceOffer??null;
   const routedPreparation={...preparation,inspectRequest:(s,q)=>planned(s.campaign,q)?actionStore.nativeOwnerActionRollPorts(s.campaign,q,options).preparation.inspectRequest(s,q):preparation.inspectRequest(s,q)};
@@ -202,7 +204,15 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
     if(!turnStore.isLatestTurn(b.campaignId,r.sourceRef,r.sceneId))throw new Error('Unfinished roll recovery is no longer current');
     return service().resumeRecorded(b,{signal});
    }
-   return Object.freeze({defense,narration,gmConsequences,reactions,controller:Object.freeze({publish:(...args)=>service().publish(...args),resolve:(...args)=>service().resolve(...args),recoverCommitted:(...args)=>service().recoverCommitted(...args),refreshRecovery,resumeRecorded,withdraw,renewStale,readFollowupExperienceDelivery:followup.readDelivery}),close(){reactions.close();narration.close();defense.close();choices?.close();}});
+   const helpControls=help.bind({wasObserved,interactionReceipts,sceneQueue,onError,publishRoll:async(c,q,s,{signal}={})=>{
+    signal?.throwIfAborted();await service().publish(c,q,{signal});signal?.throwIfAborted();
+    try{actionStore.inspectGmRollPass(c,q,options);}catch(error){
+     if(error.message!=='Saved native GM roll arbitration required')throw error;
+     const gm=gmSourceAuthority.authenticate(gmSourceAuthority.issueWorldFrame({campaignId:c,sceneId:s}));
+     actionStore.recordGmRollPass(gm,{campaignId:c,requestRef:q},{...options,check(){check();signal?.throwIfAborted();}});
+    }
+   }});
+   return Object.freeze({defense,narration,gmConsequences,reactions,help:helpControls,controller:Object.freeze({publish:(...args)=>service().publish(...args),resolve:(...args)=>service().resolve(...args),recoverCommitted:(...args)=>service().recoverCommitted(...args),refreshRecovery,resumeRecorded,withdraw,renewStale,readFollowupExperienceDelivery:followup.readDelivery}),close(){reactions.close();narration.close();defense.close();choices?.close();}});
   }
   // Only source-qualified candidates enter private GM arbitration. Keep the
   // selected operation durable before any native decision, hold or send.
@@ -298,6 +308,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
    readDeliveredNarrative(turnStore,c,sourceRef);
    const source=sourceAuthority.inspectReference(sourceRef,row.revision),results=[];
    for(const dep of draft.receiptDependencies){
+    if(dep.receiptRef.startsWith(helpInvitationPrefix)){await help.publish(source,dep,{signal});continue;}
     if(dep.receiptRef.startsWith(followupExperienceReceiptPrefix)){await followup.publish(source,dep,{signal});continue;}
     if(dep.receiptRef.startsWith('pc-no-roll:roll-plan:')){
      signal?.throwIfAborted();const q=dep.receiptRef.slice('pc-no-roll:roll-plan:'.length),action=actionStore.read(c,q);
