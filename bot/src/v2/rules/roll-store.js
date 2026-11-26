@@ -1,5 +1,6 @@
 import {createHash} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
+import {helperDiceFromTerms} from './owner-help-terms.js';
 import {dualityRoll,d} from './dice.js';
 const decode=r=>r?JSON.parse(r.data):null;
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -37,6 +38,7 @@ export function createRollStore({db,transact,checkNativeFeature=()=>{},beforeNat
     if(!belongs(r.id)||(family==='reaction')!==(r.kind==='group_reaction_roll'))throw new Error('Native roll family conflict');
     if(!['id','campaignId','sceneId','actorId','ownerUserId','controlRevision','noticeRef','stakes'].every(k=>typeof r[k]==='string'&&r[k].trim())
       ||!Number.isSafeInteger(r.difficulty)||r.difficulty<0||r.stakes.length>2000||!['modifier','experience','advantage','disadvantage'].every(k=>Number.isSafeInteger(r[k]))||r.experience<0||r.advantage<0||r.disadvantage<0||!r.termProof&&['modifier','experience','advantage','disadvantage'].some(k=>r[k]!==0))throw new Error('Ordinary native roll terms required');
+    if(helperDiceFromTerms(r).length&&!allowProspectiveRequest(r))throw Error('Native paid Help requires its guarded plan');
     if(r.termProof){const {hash,...material}=r.termProof;if(material.version!==1||material.actorId!==r.actorId||material.ownerUserId!==r.ownerUserId||material.controlRevision!==r.controlRevision||hash!==createHash('sha256').update(JSON.stringify(material)).digest('hex'))throw new Error('Immutable native roll terms required');}
     r.status='awaiting_notice';return transact(check,()=>{const old=request(r.campaignId,r.id);if(old){if(JSON.stringify(old)!==JSON.stringify(r))throw new Error('Immutable roll request conflict');return old;}
       db.prepare('INSERT INTO vk3_requests VALUES(?,?,?)').run(r.campaignId,r.id,JSON.stringify(r));return r;});
@@ -79,6 +81,7 @@ export function createRollStore({db,transact,checkNativeFeature=()=>{},beforeNat
       if(typeof readContinuation!=='function')throw new Error('Current native original-action continuation required');continuation=hold.continuation;
       if(JSON.stringify(readContinuation(c,q))!==JSON.stringify(continuation))throw new Error('Original action continuation changed');
     }
+    if(helperDiceFromTerms(r).length)throw Error('Native paid Help requires authenticated owner draw');
     const advDice=input.advDice??[];if(!Array.isArray(advDice)||advDice.length!==(r.advantage===r.disadvantage?0:1)||advDice.some(v=>!Number.isSafeInteger(v)||v<1||v>6))throw new Error('Actual native contextual d6 required');
     return insert(c,q,'roll',input.id,{id:input.id,campaignId:c,sceneId:r.sceneId,requestRef:q,actorId:r.actorId,ownerUserId:r.ownerUserId,authenticated:true,origin:'owner_roll',hope:input.hope,fear:input.fear,...(r.termProof?{advDice:[...advDice],termHash:r.termProof.hash}:{})});
   });}
@@ -114,7 +117,7 @@ export function createRollStore({db,transact,checkNativeFeature=()=>{},beforeNat
     const stable=()=>{current();if(hash(request(c,q))!==hash(plan.r)||hash(event(c,q,'notice'))!==hash(plan.notice)||hash(publication(c,q))!==hash(plan.publication)||hash(fearHold(c,q))!==hash(plan.hold)||hash(diceAttempt(c,q))!==hash(applied?.attempt??plan.attempt)||hash(event(c,q,'roll'))!==hash(applied?.result??null))throw new Error('Native dice claim or roll evidence changed');};
     function saveAttempt(status){const {sequence,...row}=plan.attempt;db.prepare("UPDATE vk3_roll_events SET data=? WHERE campaign=? AND request=? AND kind='native_draw'").run(JSON.stringify({...row,status,faces:[...faces]}),c,q);}
     try{return transact(stable,()=>{
-      const r=plan.r,notice=plan.notice,result=dualityRoll({modifier:r.modifier,experience:r.experience,advantage:r.advantage,disadvantage:r.disadvantage},sides=>{
+      const r=plan.r,notice=plan.notice,result=dualityRoll({modifier:r.modifier,experience:r.experience,advantage:r.advantage,disadvantage:r.disadvantage,helperDice:helperDiceFromTerms(r)},sides=>{
         // Failed RNG calls are retained; arbitrary returned objects/errors are
         // never serialized into this native-only audit.
         checkNativeFeature(c,q);

@@ -1,3 +1,4 @@
+import {helperDiceFromTerms} from './rules/owner-help-terms.js';
 import {createHash} from 'node:crypto';
 import {readDeliveredNarrative} from './publication-memory.js';
 import {createDiscordAudienceReader} from './discord-audience-reader.js';
@@ -26,7 +27,7 @@ export function createPendingExperienceOffers({client,sceneStore,actionStore,sou
   const pending=actionStore.pendingRollMetadata(c,s.principal,s.scene,actor.id);
   if(pending.length!==1)return null;
   const {id:q,status,holdStatus,entropyStatus}=pending[0],r=rolls.readRequest(c,q),plan=actionStore.readNativeOwnerActionPlanForRequest(c,q);
-  if(status!=='awaiting_player_roll'||holdStatus||entropyStatus!=='not_claimed'||!r||!plan||r.experience||plan.input.experienceOffer||r.sourceRef===s.id||actionStore.fear.read(c,q)||read(c,deliveryKey(q))&&(!ownClaim||read(c,deliveryKey(q)).offerRef!==receiptRef(s)))return null;
+  if(status!=='awaiting_player_roll'||holdStatus||entropyStatus!=='not_claimed'||!r||!plan||r.experience||helperDiceFromTerms(r).length||plan.input.experienceOffer||r.sourceRef===s.id||actionStore.fear.read(c,q)||read(c,deliveryKey(q))&&(!ownClaim||read(c,deliveryKey(q)).offerRef!==receiptRef(s)))return null;
   const {b}=actionStore.inspectNativeOwnerActionRollBinding(c,q,o);actionStore.inspectGmRollPass(c,q,o);
   const notice=rolls.readDelivery(c,r.noticeRef),publication=rolls.readNoticePublication(c,q),prior=readDeliveredNarrative(turnStore,c,r.sourceRef);
   if(notice?.status!=='delivered'||publication?.status!=='delivered'||notice.messageId!==publication.response?.messageId||notice.termHash!==r.termProof.hash||notice.channelId!==message.channelId||prior.delivery.mode!=='private'||prior.delivery.channelId!==message.channelId||hash(prior.audience.recipients)!==hash([s.principal]))return null;

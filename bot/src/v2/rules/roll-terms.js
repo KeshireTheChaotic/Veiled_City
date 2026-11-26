@@ -15,9 +15,10 @@ export function createRollTermsReader({readActorSnapshot,inspectModifier,readMan
     if(!Array.isArray(refs)||refs.length>64||refs.some(r=>!id(r))||new Set(refs).size!==refs.length||!Array.isArray(mandatory)||mandatory.length>64||mandatory.some(r=>!id(r))||new Set(mandatory).size!==mandatory.length||mandatory.some(r=>!refs.includes(r)))throw new Error('Complete unique native modifier references required');
     const modifiers=refs.map(ref=>{
       const m=inspectModifier(source,adjudication,ref,actor);
-      if(!m||Object.keys(m).sort().join(',')!=='amount,evidenceHash,id,kind,revision,stackKey'||m.id!==ref||!id(m.stackKey)||!id(m.revision)||!['flat','experience','advantage','disadvantage'].includes(m.kind)||!Number.isSafeInteger(m.amount)||['advantage','disadvantage'].includes(m.kind)&&m.amount!==1||m.kind==='experience'&&(m.amount<0||m.amount>20)||typeof m.evidenceHash!=='string'||!/^[a-f0-9]{64}$/.test(m.evidenceHash))throw new Error('Native source-qualified roll modifier required');
+      if(!m||Object.keys(m).sort().join(',')!=='amount,evidenceHash,id,kind,revision,stackKey'||m.id!==ref||!id(m.stackKey)||!id(m.revision)||!['flat','experience','advantage','disadvantage','helper'].includes(m.kind)||!Number.isSafeInteger(m.amount)||['advantage','disadvantage'].includes(m.kind)&&m.amount!==1||m.kind==='experience'&&(m.amount<0||m.amount>20)||m.kind==='helper'&&(!m.id.startsWith('owner-action-help:')||m.amount<1||m.amount>6)||typeof m.evidenceHash!=='string'||!/^[a-f0-9]{64}$/.test(m.evidenceHash))throw new Error('Native source-qualified roll modifier required');
       return structuredClone(m);
     });
+    if(modifiers.filter(m=>m.kind==='helper').length>1)throw Error('One native helper die supported');
     if(new Set(modifiers.map(m=>m.stackKey)).size!==modifiers.length)throw new Error('Duplicate canonical native modifier effect');
     if(modifiers.filter(m=>m.kind!=='experience').length>20)throw new Error('Bounded native modifier-source list required');
     const sum=kind=>modifiers.filter(m=>m.kind===kind).reduce((n,m)=>n+m.amount,0),terms={modifier:actor.data.traits[keys[0]]+sum('flat'),experience:sum('experience'),advantage:sum('advantage'),disadvantage:sum('disadvantage')};

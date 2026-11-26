@@ -1,3 +1,4 @@
+import {verifyPaidHelp,helperDiceFromTerms} from './owner-help-terms.js';
 import {createHash} from 'node:crypto';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 /** Historical native effect proof. Called inside the same rules transaction
@@ -12,6 +13,8 @@ export function verifyOwnerRolledEffect(db,row){
  if(!plan||!binding||!settlement||!request||!dice)return false;
  if(binding.planRef){
   const predecessor=read('owner-action-predecessor:'+hash(proof.requestRef)),pointer=predecessor&&read('owner-action-replacement:'+hash(predecessor.oldRequestRef));
+  const helpFaces=helperDiceFromTerms(plan.prospectiveRequest);
+  if(!!predecessor?.helpRef!==!!helpFaces.length||predecessor?.helpRef&&(!verifyPaidHelp((_c,k)=>read(k),c,binding.planRef,read(predecessor.helpRef))||hash(read(predecessor.helpRef))!==predecessor.helpHash||read(predecessor.helpRef).face!==helpFaces[0]))return false;
   if(predecessor?.experienceRef&&hash(read(predecessor.experienceRef))!==predecessor.experienceHash)return false;
   if(!predecessor||predecessor.newBindingHash!==hash(binding)||predecessor.newRequestRef!==proof.requestRef||pointer?.receiptHash!==hash(predecessor)||pointer.newRequestRef!==proof.requestRef)return false;
  }

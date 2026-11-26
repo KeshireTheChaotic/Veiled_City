@@ -1,3 +1,4 @@
+import {helperDiceFromTerms} from './rules/owner-help-terms.js';
 import {createPendingExperienceOffers,followupExperienceReceiptPrefix} from './pending-experience-offers.js';
 import {createNativeNoRollAuthority} from './native-no-roll-authority.js';
 import {createNativeGroupReactionWorkflow} from './native-group-reaction-workflow.js';
@@ -66,7 +67,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
   const followup=createPendingExperienceOffers({client,sceneStore,actionStore,sourceAuthority,turnStore,knowledgeStore,authorities:options,readGmRoleId});
   const noRollAuthority=createNativeNoRollAuthority({actionStore,authorities:options,followup});
   const planned=(c,q)=>actionStore.readNativeOwnerActionRollBinding(c,q);
-  const readOffer=r=>r?.experience?null:actionStore.readNativeOwnerActionPlanForRequest(r.campaignId,r.id)?.input.experienceOffer??null;
+  const readOffer=r=>r?.experience||helperDiceFromTerms(r).length?null:actionStore.readNativeOwnerActionPlanForRequest(r.campaignId,r.id)?.input.experienceOffer??null;
   const routedPreparation={...preparation,inspectRequest:(s,q)=>planned(s.campaign,q)?actionStore.nativeOwnerActionRollPorts(s.campaign,q,options).preparation.inspectRequest(s,q):preparation.inspectRequest(s,q)};
   const lifecycle=createRollActionLifecycle({sourceAuthority,preparation:routedPreparation,rollStore,actionStore,ownerInspector});
   function bind({wasObserved,interactionReceipts,sceneQueue,onError,presentDeath}){
@@ -138,7 +139,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
      let approval=null;
      if(choice&&!saved){
       const active=inspectBinding(q),pc=options.readActorSnapshot(c,b.actorId),life=actionStore.readPcLife(c,b.actorId),entries=(Array.isArray(pc.data.experiences)?pc.data.experiences:[]).filter(v=>v?.name===choice.name);
-      if(active.r.experience||entries.length!==1||!Number.isSafeInteger(entries[0].modifier)||entries[0].modifier<1||entries[0].modifier>20||life.hope.hope<1)throw Error('One current named sheet Experience and one available Hope required');
+      if(active.r.experience||helperDiceFromTerms(active.r).length||entries.length!==1||!Number.isSafeInteger(entries[0].modifier)||entries[0].modifier<1||entries[0].modifier>20||life.hope.hope<1)throw Error('One current named sheet Experience and one available Hope required');
       actionStore.inspectGmRollPass(c,q,options);
       const observedHash=hash(offered?['button','experience',q,event.createdTimestamp,...(later?[event.message.id]:[])]:[event.commandName,'experience',q,event.createdTimestamp,choice.name,choice.reason]);
       if(observedHash!==b.commandHash||!sourceAuthority.revalidate(source))throw Error('Exact observed paid Experience choice required');

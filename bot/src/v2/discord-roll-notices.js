@@ -1,3 +1,4 @@
+import {helperDiceFromTerms} from './rules/owner-help-terms.js';
 import {createHash} from 'node:crypto';
 import {ownerRollComponents,hasOwnerRollControl} from './discord-roll-control.js';
 import {createDiscordAudienceReader} from './discord-audience-reader.js';
@@ -14,7 +15,8 @@ export function ownerRollNoticeContent(request,{legacy=false,previous=false,with
   if(typeof trait!=='string'||!trait||!Number.isSafeInteger(request.difficulty)||request.difficulty<0||typeof request.stakes!=='string'||!request.stakes.trim()||!Object.values(odds(request)).every(Number.isSafeInteger))throw new Error('Qualified native roll notice terms required');
   const contextual=request.advantage>request.disadvantage?' Advantage applies.':request.disadvantage>request.advantage?' Disadvantage applies.':'';
   const paid=request.termProof?.modifiers?.some(m=>m.kind==='experience'&&m.id.startsWith('owner-action-experience:'))?' 1 Hope spent for the approved Experience.':'';
-  const content=`${trait} roll, Difficulty ${request.difficulty}. Modifier ${request.modifier>=0?'+':''}${request.modifier}${request.experience?`, Experience +${request.experience}`:''}.${contextual}${paid}\nStakes: ${request.stakes}\nAwaiting your choice to roll; nothing has been resolved.`;
+  const help=helperDiceFromTerms(request),helpText=help.length?' An ally spent 1 Hope and rolled a '+help[0]+' for Help; use the highest applicable Advantage die.':'';
+  const content=`${trait} roll, Difficulty ${request.difficulty}. Modifier ${request.modifier>=0?'+':''}${request.modifier}${request.experience?`, Experience +${request.experience}`:''}.${contextual}${paid}${helpText}\nStakes: ${request.stakes}\nAwaiting your choice to roll; nothing has been resolved.`;
   const options=commandOptions&&!withoutOptions&&!legacy&&!previous&&request.adjudicationRef?.startsWith('owner-action-plan:')?'\nRequest: '+request.id+(!request.experience?'\nOptional: /vc-roll experience (request, name, reason; costs 1 Hope if approved).':''):'';
   const offered=!legacy&&!previous&&!withoutOptions&&!commandOptions&&offer?'\nOptional: '+offer.name+' (+'+offer.amount+', 1 Hope). Select its button if you want to use it.':'';
   const text=legacy?content:previous?content+'\nUse /vc-roll resolve with request: '+request.id:content+'\nSelect the Roll button when ready.'+options+offered;

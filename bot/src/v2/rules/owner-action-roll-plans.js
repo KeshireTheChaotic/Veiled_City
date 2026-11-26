@@ -1,3 +1,4 @@
+import {helpCostKey,helpDrawKey,helperDiceFromTerms,captureHelpAuthorization,verifyPaidHelp} from './owner-help-terms.js';
 import {pcEffectResource} from './pc-resources.js';
 import {ownerContextualTermReader} from './owner-contextual-odds.js';
 import {verifyOwnerRolledEffect} from './owner-rolled-effect.js';
@@ -22,6 +23,16 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
  }
  function modifiers(input,o,ref){
   const contextual=ownerContextualTermReader(input,o,ref),c=input.effect.request.campaignId,paid=read(c,costKey(ref));
+  const help=read(c,helpCostKey(ref));
+  if(help){
+   if(paid)throw Error('Combined paid Experience and Help not yet qualified');
+   const id=helpCostKey(ref);
+   const inspect=(s,a,actor)=>{
+    if(!verifyPaidHelp(read,c,ref,help)||help.authorization.approval.recipientActorId!==actor.actorId||help.authorization.approval.recipientOwnerUserId!==s.principal||help.sourceRef!==s.id||help.sourceRevision!==s.revision||help.controlRevision!==actor.controlRevision)throw Error('Exact paid native Help evidence required');
+    return {id,revision:hash(help),stackKey:'owner-help:'+ref,kind:'helper',amount:help.face,evidenceHash:hash(help)};
+   };
+   return {refs:[...contextual.refs,id],readMandatoryRefs:(s,a,actor)=>[...contextual.readMandatoryRefs(s,a,actor),inspect(s,a,actor).id],inspectModifier:(s,a,r,actor)=>r===id?inspect(s,a,actor):contextual.inspectModifier(s,a,r,actor)};
+  }
   if(!paid)return contextual;
   const id=costKey(ref);
   const inspect=(s,a,actor)=>{
@@ -98,23 +109,26 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
   const pointer=read(c,successorKey(v.oldRequestRef)),old=readBinding(c,v.oldRequestRef),next=readBinding(c,q),withdrawal=read(c,"owner-roll-withdrawal:"+hash([c,v.oldRequestRef]));
   if(v.kind!=='native_owner_action_replacement'||v.id!==predecessorKey(q)||v.campaignId!==c||v.newRequestRef!==q||!old||!next||pointer?.receiptRef!==v.id||pointer.receiptHash!==hash(v)||pointer.newRequestRef!==q||hash(old)!==v.oldBindingHash||hash(next)!==v.newBindingHash||hash(readAction(c,v.oldRequestRef))!==hash(v.oldActionAfter)||old.sourceRef!==next.sourceRef||old.sourceRevision!==next.sourceRevision||old.ownerUserId!==next.ownerUserId||v.sourceRef!==old.sourceRef||v.rootRequestRef!==readPlan(c,old.sourceRef)?.prospectiveRequest.id||v.effectsCommitted!==false||withdrawal?.kind!=="native_owner_roll_withdrawal"||hash(withdrawal)!==v.withdrawalHash||hash(withdrawal.actionAfter)!==hash(v.oldActionAfter)||v.oldActionAfter.status!=="cancelled"||!Number.isSafeInteger(v.depth)||v.depth<1||v.depth>16)throw Error('Exact native owner Action Roll replacement history required');
   if(!!v.experienceRef!==!!planForRequest(c,q)?.prospectiveRequest.experience)throw Error("Exact paid Experience ancestry required");if(v.experienceRef){const paid=read(c,v.experienceRef);if(!paid||hash(paid)!==v.experienceHash||paid.planRef!==next.planRef||paid.approval.requestRef!==v.oldRequestRef||paid.approval.interactionId!==v.interactionId||paid.hopeSpent!==1||paid.effectsCommitted!==true)throw Error('Exact paid Experience replacement ancestry required');}
+  const help=planForRequest(c,q),faces=helperDiceFromTerms(help.prospectiveRequest);
+  if(!!v.helpRef!==!!faces.length)throw Error('Exact paid Help ancestry required');
+  if(v.helpRef){const cost=read(c,v.helpRef);if(!verifyPaidHelp(read,c,next.planRef,cost)||hash(cost)!==v.helpHash||cost.face!==faces[0]||cost.authorization.approval.requestRef!==v.oldRequestRef||cost.authorization.choices[1].choice.interactionId!==v.interactionId)throw Error('Exact paid Help replacement receipt required');}
   return v;
  }
  function readReplacement(c,q){
   const pointer=read(c,successorKey(q));if(!pointer)return null;
   const v=readPredecessor(c,pointer.newRequestRef);if(v?.oldRequestRef!==q)throw Error('Exact native owner replacement pointer required');return v;
  }
- // Recompile changed printed terms or one explicitly authorized paid Experience. The accepted fiction, trait,
- // Difficulty, stakes and effect are unchanged. No interruption or entropy.
- function replace(c,q,owner,o,experience=null){
+ // Recompile printed terms or one authorized paid modifier. Fiction, trait,
+ // Difficulty, stakes and effect stay unchanged. Help entropy is claimed separately.
+ function replace(c,q,owner,o,experience=null,help=null){
   const old=readBinding(c,q),p=planForRequest(c,q),r=rollStore.readRequest(c,q);
   if(!old||!p||!r||owner.actorId!==old.actorId||owner.ownerUserId!==old.ownerUserId||owner.sceneId!==old.sceneId||owner.controlRevision!==r.controlRevision||!id(owner.interactionId))throw Error('Exact current private owner replacement required');
-  const prior=readReplacement(c,q);if(prior)return prior;if(p.prospectiveRequest.experience)throw Error("Paid Experience replacement requires separate adjudication");
+  const prior=readReplacement(c,q);if(prior)return prior;if(p.prospectiveRequest.experience||helperDiceFromTerms(p.prospectiveRequest).length)throw Error("Paid modifier replacement requires separate adjudication");
   const root=readPlan(c,old.sourceRef),previous=readPredecessor(c,q),depth=(previous?.depth??0)+1;
   if(depth>16)throw Error('Native owner Action Roll replacement history requires curation');
   const ref='owner-action-plan:'+hash([c,old.sourceRef,q]);
   let receipt=null,initial=null;
-  const check=()=>{o.check();if(receipt){if(hash(readReplacement(c,q))!==hash(receipt))throw Error('Native replacement changed');currentBinding(c,receipt.newRequestRef,o);}else if(initial&&(hash(readAction(c,q))!==hash(initial)||rollStore.readDiceAttempt(c,q)||rollStore.readResultForRequest(c,q)||rollStore.readFearHold(c,q)||readReplacement(c,q)))throw Error('Original owner Action Roll changed');};
+  const check=()=>{o.check();help?.checkConsent();if(receipt){if(hash(readReplacement(c,q))!==hash(receipt))throw Error('Native replacement changed');currentBinding(c,receipt.newRequestRef,o);}else if(initial&&(hash(readAction(c,q))!==hash(initial)||rollStore.readDiceAttempt(c,q)||rollStore.readResultForRequest(c,q)||rollStore.readFearHold(c,q)||readReplacement(c,q)))throw Error('Original owner Action Roll changed');};
   return tx(check,()=>{
    const a=readAction(c,q),notice=rollStore.readDelivery(c,r.noticeRef);
    if(a?.status!=='awaiting_player_roll'||a.effectsCommitted!==false||r.status!=='awaiting_player_roll'||notice?.status!=='delivered'||notice.termHash!==r.termProof.hash||rollStore.readDiceAttempt(c,q)||rollStore.readResultForRequest(c,q)||rollStore.readFearHold(c,q)||readReplacement(c,q))throw Error('Only delivered unrolled owner Action Roll without interruption may be replaced');
@@ -122,11 +136,11 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
    let fresh=inspect(p.input,o,q,ref),next=fresh.prospectiveRequest;
    // Resource/condition/range drift needs a fresh GM adjudication. Only
    // changed printed sheet odds are covered by this deterministic route.
-   if(fresh.lifeHash!==p.lifeHash||fresh.conditionHash!==p.conditionHash||fresh.effectPreviewHash!==p.effectPreviewHash||next.controlRevision!==r.controlRevision||!experience&&!['modifier','experience','advantage','disadvantage'].some(k=>next[k]!==r[k])||experience&&['modifier','experience','advantage','disadvantage'].some(k=>next[k]!==r[k]))throw Error('Changed printed roll terms without changed fictional stakes required');
-   const pass=inspectPass(c,q,o);check();
+   if(fresh.lifeHash!==p.lifeHash||fresh.conditionHash!==p.conditionHash||fresh.effectPreviewHash!==p.effectPreviewHash||next.controlRevision!==r.controlRevision||!experience&&!help&&!['modifier','experience','advantage','disadvantage'].some(k=>next[k]!==r[k])||(experience||help)&&['modifier','experience','advantage','disadvantage'].some(k=>next[k]!==r[k]))throw Error('Changed printed roll terms without changed fictional stakes required');
+   const pass=inspectPass(c,q,o);check();help?.current();
    const withdrawal=withdrawOwnerRoll(c,q,owner,{check:o.check});
    initial=null;
-   let paid=null;
+   let paid=null,helpPaid=null;
    if(experience){
     const source=o.sourceAuthority.inspectReference(old.sourceRef,old.sourceRevision),actor=o.readActorSnapshot(c,old.actorId),exp=sheetExperience(actor,experience.name),approval=o.readExperienceApproval?.(owner.interactionId);
     if(!approval||approval.kind!=='native_owner_experience_approval'||approval.status!=='approved'||approval.interactionId!==owner.interactionId||approval.requestRef!==q||approval.requestHash!==hash(r)||approval.bindingHash!==hash(old)||approval.sourceRef!==source.id||approval.sourceRevision!==source.revision||approval.actorId!==old.actorId||approval.ownerUserId!==old.ownerUserId||approval.hopeCost!==1||hash(approval.experience)!==hash(exp)||hash(approval)!==experience.approvalHash)throw Error('Exact GM relevance and explicit owner Experience approval required');
@@ -137,13 +151,55 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
     fresh=inspect(p.input,o,q,ref);next=fresh.prospectiveRequest;
     if(fresh.conditionHash!==p.conditionHash||fresh.effectPreviewHash!==p.effectPreviewHash||next.experience!==exp.amount||hash(readPcLife(c,old.actorId).hope)!==hash(after))throw Error('Exact paid Experience replacement terms required');
    }
+   if(help){
+    const {authorization,face,claim}=help,drawRef=helpDrawKey(q),payer=authorization.approval.helperActorId;
+    if(hash(read(c,drawRef))!==hash(claim)||claim.status!=='claimed'||claim.authorizationHash!==hash(authorization)||hash(readPcLife(c,payer))!==authorization.helperLifeHash||!Number.isSafeInteger(face)||face<1||face>6)throw Error('Exact claimed native Help die required');
+    helpPaid={id:helpCostKey(ref),kind:'native_owner_action_help',campaignId:c,planRef:ref,sourceRef:old.sourceRef,sourceRevision:old.sourceRevision,controlRevision:r.controlRevision,drawRef,authorization,face,hopeSpent:1,beforeHope:authorization.beforeHope,afterHope:authorization.afterHope,effectsCommitted:true};
+    db.prepare('UPDATE vk3_action_hope SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(helpPaid.afterHope),c,payer);
+    db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,helpPaid.id,JSON.stringify(helpPaid));
+    db.prepare('UPDATE vk3_action_events SET data=? WHERE campaign=? AND source=?').run(JSON.stringify({...claim,status:'recorded',face,costRef:helpPaid.id}),c,drawRef);
+    fresh=inspect(p.input,o,q,ref);next=fresh.prospectiveRequest;
+    if(fresh.lifeHash!==p.lifeHash||fresh.conditionHash!==p.conditionHash||fresh.effectPreviewHash!==p.effectPreviewHash||hash(helperDiceFromTerms(next))!==hash([face])||hash(readPcLife(c,payer).hope)!==hash(helpPaid.afterHope))throw Error('Exact paid Help replacement terms required');
+   }
    db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,ref,JSON.stringify(fresh));
    const prepared=activatePlan(fresh,o);
-   receipt={id:predecessorKey(next.id),kind:'native_owner_action_replacement',campaignId:c,sourceRef:old.sourceRef,sourceRevision:old.sourceRevision,sceneId:old.sceneId,actorId:old.actorId,ownerUserId:old.ownerUserId,interactionId:owner.interactionId,oldRequestRef:q,newRequestRef:next.id,rootRequestRef:root.prospectiveRequest.id,depth,oldBindingHash:hash(old),newBindingHash:hash(prepared.binding),oldActionAfter:withdrawal.actionAfter,withdrawalHash:hash(withdrawal),priorPass:pass,...(paid?{experienceRef:paid.id,experienceHash:hash(paid)}:{}),effectsCommitted:false};
+   receipt={id:predecessorKey(next.id),kind:'native_owner_action_replacement',campaignId:c,sourceRef:old.sourceRef,sourceRevision:old.sourceRevision,sceneId:old.sceneId,actorId:old.actorId,ownerUserId:old.ownerUserId,interactionId:owner.interactionId,oldRequestRef:q,newRequestRef:next.id,rootRequestRef:root.prospectiveRequest.id,depth,oldBindingHash:hash(old),newBindingHash:hash(prepared.binding),oldActionAfter:withdrawal.actionAfter,withdrawalHash:hash(withdrawal),priorPass:pass,...(paid?{experienceRef:paid.id,experienceHash:hash(paid)}:{}),...(helpPaid?{helpRef:helpPaid.id,helpHash:hash(helpPaid)}:{}),effectsCommitted:false};
    db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,receipt.id,JSON.stringify(receipt));
    db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,successorKey(q),JSON.stringify({receiptRef:receipt.id,receiptHash:hash(receipt),newRequestRef:next.id}));
    return receipt;
   });
+ }
+ // Native-only foundation: transport must supply two independently observed
+ // choices. No default gameplay handler until both contextual delivery
+ // and cross-audience consent can be qualified.
+ function replaceWithHelp(c,q,owner,offerRef,o){
+  const b=readBinding(c,q),r=rollStore.readRequest(c,q),p=planForRequest(c,q),prior=readReplacement(c,q);
+  if(!b||!r||!p||!id(offerRef)||owner.actorId!==b.actorId||owner.ownerUserId!==b.ownerUserId||owner.sceneId!==b.sceneId||owner.controlRevision!==r.controlRevision||!id(owner.interactionId)||typeof o.rng!=='function')throw Error('Exact native Help replacement owner required');
+  if(prior){
+   const paid=prior.helpRef&&read(c,prior.helpRef);
+   if(!paid||prior.interactionId!==owner.interactionId||paid.authorization.approval.id!==offerRef)throw Error('Original action already replaced');
+   return prior;
+  }
+  const drawRef=helpDrawKey(q);
+  function capture(){
+   const {a}=currentBinding(c,q,o),notice=rollStore.readDelivery(c,r.noticeRef),pub=rollStore.readNoticePublication(c,q);
+   if(a.status!=='awaiting_player_roll'||a.effectsCommitted!==false||r.status!=='awaiting_player_roll'||notice?.status!=='delivered'||pub?.status!=='delivered'||notice.termHash!==r.termProof.hash||pub.response?.messageId!==notice.messageId||hash(notice.recipientIds)!==hash([b.ownerUserId])||rollStore.readDiceAttempt(c,q)||rollStore.readResultForRequest(c,q)||rollStore.readFearHold(c,q)||r.experience||p.input.experienceOffer||helperDiceFromTerms(r).length||r.disadvantage>r.advantage)throw Error('One eligible uninterrupted unpaid Help target required');
+   inspectPass(c,q,o);
+   const authorization=captureHelpAuthorization(c,r,b,owner,offerRef,o,readPcLife);if(authorization.approval.noticeHash!==hash(notice)||authorization.approval.publicationHash!==hash(pub))throw Error('Exact delivered Help target evidence required');return authorization;
+  }
+  const authorization=capture(),signature=hash(authorization),current=()=>{if(hash(capture())!==signature)throw Error('Native Help authorization changed');};
+  const checkConsent=()=>{o.check();const a=authorization.approval,s=o.sourceAuthority.inspectReference(a.helperSourceRef,a.helperSourceRevision);if(!o.sourceAuthority.revalidate(s)||hash(o.readHelpApproval(c,offerRef))!==hash(a)||authorization.choices.some(v=>hash(o.readHelpChoice(v.choice.interactionId))!==hash(v.choice)||hash(o.readHelpInteraction(v.choice.interactionId))!==hash(v.transport)))throw Error('Native Help consent changed');};
+  const claim={id:drawRef,kind:'native_owner_help_draw',campaignId:c,requestRef:q,authorizationHash:signature,status:'claimed',face:null,effectsCommitted:false};
+  tx(current,()=>{if(read(c,drawRef))throw Error('Native Help entropy already claimed; no redraw');db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,drawRef,JSON.stringify(claim));});
+  let face=null;
+  try{
+   current();face=o.rng(6);if(!Number.isSafeInteger(face)||face<1||face>6)throw Error('Native helper d6 out of range');
+   current();
+   return replace(c,q,owner,o,null,{authorization,face,claim,current,checkConsent});
+  }catch(error){
+   try{tx(()=>{},()=>{if(hash(read(c,drawRef))===hash(claim))db.prepare('UPDATE vk3_action_events SET data=? WHERE campaign=? AND source=?').run(JSON.stringify({...claim,status:'held',face:Number.isSafeInteger(face)?face:null}),c,drawRef);});}catch{}
+   throw error;
+  }
  }
  function checkReplacementChain(c,q,b){
   if(!b.planRef||creating.has(hash([c,q])))return;
@@ -210,6 +266,7 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
   const row=read(c,resultKey(q));if(!row)return null;
   const b=readBinding(c,q),settlement=read(c,'action-roll:'+q),dice=rollStore.readResultForRequest(c,q),effect=row.effectRef?read(c,row.effectRef):null;
   if(!b||!settlement||!dice||row.kind!=='native_owner_action_intrinsic'||row.id!==resultKey(q)||row.campaignId!==c||row.requestRef!==q||row.sourceRef!==b.sourceRef||row.sourceRevision!==b.sourceRevision||row.actorId!==b.actorId||row.bindingHash!==hash(b)||row.settlementHash!==hash(settlement)||row.request.rollRef!==dice.id||row.result.success!==settlement.evidence.result.success||row.result.duality!==settlement.evidence.result.duality||row.effectsCommitted!==true||row.allActionConsequencesCommitted!==(row.result.success&&['Hope','Critical'].includes(row.result.duality))||row.result.success!==!!effect||effect&&(hash(effect)!==row.effectHash||!verifyOwnerRolledEffect(db,effect)))throw Error('Native owner Action Roll intrinsic ancestry requires reconciliation');
+  checkReplacementChain(c,q,b);
   const expected={...settlement.actionAfter,revision:settlement.actionAfter.revision+1,ownerActionConsequenceRef:row.id,...(row.allActionConsequencesCommitted?{status:'resolved'}:{})};
   if(hash(row.actionAfter)!==hash(expected)||row.publicationAuthority!==false)throw Error('Native owner Action Roll intrinsic lifecycle changed');
   return row;
@@ -234,5 +291,5 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
    db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,saved.id,JSON.stringify(saved));db.prepare('UPDATE vk3_actions SET data=? WHERE campaign=? AND id=?').run(JSON.stringify(after),c,q);return saved;
   });
  }
- return Object.freeze({allowRequest,validateCurrent,beforeDraw,readBinding,activateNativeOwnerActionRoll:activate,inspectNativeOwnerActionRollBinding:arm,nativeOwnerActionRollPorts:ports,drawNativeOwnerActionRoll:draw,settleNativeOwnerActionRoll:settle,readNativeOwnerActionIntrinsic:readIntrinsic,previewNativeOwnerActionRollPlan:(r,o)=>execute(r,o,true),prepareNativeOwnerActionRollPlan:(r,o)=>execute(r,o),readNativeOwnerActionRollPlan:readPlan,readNativeOwnerActionPlanForRequest:planForRequest,readNativeOwnerActionReplacement:readReplacement,readNativeOwnerActionPredecessor:readPredecessor,replaceNativeOwnerActionRoll:replace,readNativeOwnerActionExperience(c,q){const p=planForRequest(c,q);return p?read(c,costKey(p.id)):null;},inspectNativeOwnerActionRollPlan(c,source,o){const row=readPlan(c,source);if(!row||hash(inspect(row.input,o))!==hash(row))throw Error('Current native owner Action Roll plan required');return row;}});
+ return Object.freeze({allowRequest,validateCurrent,beforeDraw,readBinding,activateNativeOwnerActionRoll:activate,inspectNativeOwnerActionRollBinding:arm,nativeOwnerActionRollPorts:ports,drawNativeOwnerActionRoll:draw,settleNativeOwnerActionRoll:settle,readNativeOwnerActionIntrinsic:readIntrinsic,previewNativeOwnerActionRollPlan:(r,o)=>execute(r,o,true),prepareNativeOwnerActionRollPlan:(r,o)=>execute(r,o),readNativeOwnerActionRollPlan:readPlan,readNativeOwnerActionPlanForRequest:planForRequest,readNativeOwnerActionReplacement:readReplacement,readNativeOwnerActionPredecessor:readPredecessor,replaceNativeOwnerActionRoll:(c,q,owner,o,experience)=>replace(c,q,owner,o,experience),replaceNativeOwnerActionWithHelp:replaceWithHelp,readNativeOwnerActionHelp(c,q){const p=planForRequest(c,q);if(!p)return null;const cost=read(c,helpCostKey(p.id)),faces=helperDiceFromTerms(p.prospectiveRequest);if(!cost&&!faces.length)return null;const predecessor=readPredecessor(c,q);if(!cost||!predecessor||predecessor.helpRef!==cost.id||predecessor.helpHash!==hash(cost)||faces[0]!==cost.face)throw Error('Exact historical paid Help required');return cost;},readNativeOwnerHelpDraw:(c,q)=>read(c,helpDrawKey(q)),readNativeOwnerActionExperience(c,q){const p=planForRequest(c,q);return p?read(c,costKey(p.id)):null;},inspectNativeOwnerActionRollPlan(c,source,o){const row=readPlan(c,source);if(!row||hash(inspect(row.input,o))!==hash(row))throw Error('Current native owner Action Roll plan required');return row;}});
 }
