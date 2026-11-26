@@ -60,16 +60,16 @@ test('Gemini Discord startup requires separate explicit cloud data-use acknowled
  await assert.rejects(startNative({env:{VK2_PROVIDER:'gemini'},createClient:()=>{opened++;throw Error('must not open');}}),/VK2_GEMINI_ALLOW_LIVE/);
  assert.equal(opened,0);
 });
-test('Gemini is the primary model, reads a private key file only when selected, and retains its cap',async t=>{
+test('Explicit Gemini reads a private key file only when selected, and retains its cap',async t=>{
  const local=mkdtempSync(join(tmpdir(),'vk2-gemini-key-'));t.after(()=>rmSync(local,{recursive:true,force:true}));
  const dir=join(local,'Veilkeeper','Secrets');mkdirSync(dir,{recursive:true});writeFileSync(join(dir,'gemini.env'),'GEMINI_API_KEY=synthetic-fixture-key\nVK2_MAX_TURNS=100\n');
  let calls=0;t.mock.method(globalThis,'fetch',async(url,opts)=>{calls++;assert.match(url,/gemini-3\.8-flash:generateContent$/);assert.equal(opts.headers['x-goog-api-key'],'synthetic-fixture-key');return reply([{text:'ok'}]);});
- const p=await createProviderFromEnv({LOCALAPPDATA:local});assert.equal(p.remaining,10);await p.generate(input);assert.equal(p.remaining,9);assert.equal(calls,1);
- await assert.rejects(createProviderFromEnv({}),/key/);await assert.rejects(createProviderFromEnv({VK2_GEMINI_ENV_FILE:join(local,'missing.env')}),/key file unavailable/);
+ const p=await createProviderFromEnv({VK2_PROVIDER:'gemini',LOCALAPPDATA:local});assert.equal(p.remaining,10);await p.generate(input);assert.equal(p.remaining,9);assert.equal(calls,1);
+ await assert.rejects(createProviderFromEnv({VK2_PROVIDER:'gemini'}),/key/);await assert.rejects(createProviderFromEnv({VK2_PROVIDER:'gemini',VK2_GEMINI_ENV_FILE:join(local,'missing.env')}),/key file unavailable/);
  assert.equal(calls,1);
  const alternative=await createProviderFromEnv({VK2_PROVIDER:'ollama',VK2_GEMINI_ENV_FILE:join(local,'missing.env')});assert.equal(typeof alternative.generate,'function');assert.equal(calls,1);
 });
-test('default Gemini live startup also requires the cloud acknowledgement',async()=>{
- await assert.rejects(startNative({env:{},createClient:()=>{throw Error('must not open');}}),/VK2_GEMINI_ALLOW_LIVE/);
+test('default local startup does not require cloud acknowledgement',async()=>{
+ await assert.rejects(startNative({env:{},createClient:()=>{throw Error('must not open');}}),/required/);
  await assert.rejects(startNative({env:{VK2_INFERENCE:'0'}}),/required/);
 });

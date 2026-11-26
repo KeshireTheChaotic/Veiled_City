@@ -1,7 +1,7 @@
 {
-  "provider": "gemini",
-  "model": "gemini-3.8-flash",
-  "ollamaModel": "qwen3.5:27b",
+  "provider": "ollama",
+  "model": "qwen3.5:9b",
+  "geminiModel": "gemini-3.8-flash",
   "geminiThinkingLevel": "LOW",
   "geminiTimeoutMs": 60000,
   "baseUrl": "http://localhost:11434",
