@@ -16,12 +16,14 @@ const root=fileURLToPath(new URL('../../../',import.meta.url)),reportDir=join(ro
 const manifest=JSON.parse(readFileSync(join(reportDir,'manifest.json'),'utf8').replace(/^\uFEFF/,''));
 const entry=manifest.find(m=>m.id===id);
 if(!entry||!entry.model.startsWith('hf.co/')||entry.model.endsWith(':cloud'))throw Error('Explicit downloaded shortlist candidate required');
-const model=entry.model,baseUrl='http://127.0.0.1:11434',dir=join(reportDir,id+'-quality');
+const profile=process.argv[3]??'imported';
+if(profile!=='imported'&&(id!=='qwen9-q8'||!['native-plain','native-thinking','native-plain-compat'].includes(profile)))throw Error('Known explicit Q8 diagnostic profile required');
+const model=profile==='imported'?entry.model:'veilkeeper-qwen9:q8-native',baseUrl='http://127.0.0.1:11434',dir=join(reportDir,id+(profile==='imported'?'':'-'+profile)+'-quality');
 mkdirSync(dir);
 const fixturePath='bot/tests/veilkeeper2/fixtures/conversation-holdout-cases.json',cases=JSON.parse(readFileSync(join(root,fixturePath),'utf8'));
 const files=[fixturePath,'bot/scripts/veilkeeper2/shortlist-quality.mjs','bot/src/v2/ollama-provider.js','bot/src/v2/native-intent-adjudication.js','bot/src/v2/native-response-schema.js','bot/src/v2/semantic-material.js','bot/src/v2/model-gateway.js','bot/src/v2/conversation-instructions.js','bot/src/v2/conversation-input.js','bot/src/v2/tool-contracts.js','bot/tests/veilkeeper2/helpers/conversation-fixture.mjs'];
 const sha=v=>createHash('sha256').update(v).digest('hex');
-const artifact={id,model,startedAt:new Date().toISOString(),scope:'Local actual model inference only. Synthetic transport/scene; intent preflight invokes actual native adjudicator with a synthetic authority and simulated receipt, not gameplay integration. Holdout uses actual conversation fixture. No live Discord or state changes. No automatic cloud fallback. Structural success is not behavioral qualification.',settings:{contextLength:16384,batchSize:512,maxOutputTokens:4096,timeoutMs:120000,seed:7319,holdoutCallLimit:3,thinking:null},hashes:files.map(file=>({file,sha256:sha(readFileSync(join(root,file)))})),preflight:[],holdout:[]};
+const artifact={id,model,profile,startedAt:new Date().toISOString(),scope:'Local actual model inference only. Synthetic transport/scene; intent preflight invokes actual native adjudicator with a synthetic authority and simulated receipt, not gameplay integration. Holdout uses actual conversation fixture. No live Discord or state changes. No automatic cloud fallback. Structural success is not behavioral qualification.',settings:{contextLength:16384,batchSize:512,maxOutputTokens:4096,timeoutMs:120000,seed:7319,holdoutCallLimit:3,thinking:null},hashes:files.map(file=>({file,sha256:sha(readFileSync(join(root,file)))})),preflight:[],holdout:[]};
 const save=()=>writeFileSync(join(dir,'result.json'),JSON.stringify(artifact,null,2)+'\n');save();
 const read=async(path,opts={})=>{const r=await fetch(new URL(path,baseUrl),{...opts,signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('Local metadata HTTP '+r.status);return r.json();};
 const [show,tags,version]=await Promise.all([read('/api/show',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model})}),read('/api/tags'),read('/api/version')]);
@@ -29,12 +31,13 @@ const installed=tags.models?.find(m=>m.name?.toLowerCase()===model.toLowerCase()
 if(!installed)throw Error('Exact local model not installed');
 const quant=show.details?.quantization_level;if(quant?.toUpperCase()!==entry.quant.toUpperCase())throw Error('Wrong quantization '+quant);
 artifact.backend={version:version.version,digest:installed.digest,details:show.details,capabilities:show.capabilities,parameters:show.parameters,templateHash:sha(show.template??'')};
-artifact.settings.thinking=show.capabilities?.includes('thinking')===true;
+artifact.settings.thinking=profile==='imported'?show.capabilities?.includes('thinking')===true:profile==='native-thinking';
+artifact.settings.combinedGrammarOmitted=profile==='native-plain-compat';
 save();
 const gib=n=>Math.round(n/1073741824*1000)/1000;
 function createTrackedProvider(row,maxCalls){
  const fetchImpl=async(url,opts)=>{
-  const body=JSON.parse(opts.body);body.options.seed=artifact.settings.seed;
+  const body=JSON.parse(opts.body);body.options.seed=artifact.settings.seed; if(artifact.settings.combinedGrammarOmitted&&body.format&&body.tools?.length)delete body.format;
   const call={request:{...body,messages:body.messages.map(({thinking,...m})=>m)},startedAt:new Date().toISOString()},start=performance.now();
   row.calls.push(call);save();
   try{

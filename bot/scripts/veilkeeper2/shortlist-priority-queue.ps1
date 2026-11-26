@@ -1,3 +1,4 @@
+param([switch]$Q8NativeThinking,[int]$WaitForPid=0)
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '../..')
 $report=Join-Path (Resolve-Path '../.reports').Path 'shortlist-nov26'
@@ -26,6 +27,24 @@ $job=Start-Job -ArgumentList $telemetry -ScriptBlock {
  }
 }
 try{
+ if($Q8NativeThinking){
+  $queue.status='qwen_native_repair';SaveQueue
+  while($WaitForPid -gt 0 -and (Get-Process -Id $WaitForPid -ErrorAction SilentlyContinue)){
+   if((Get-Date) -gt $deadline){throw 'Previous benchmark wait deadline exceeded'}
+   Start-Sleep -Seconds 2
+  }
+  if(Get-CimInstance Win32_Process -Filter "Name='node.exe'"|Where-Object {$_.CommandLine -match 'veilkeeper2.*quality\.mjs|native-start\.js'}){throw 'Existing inference workload detected'}
+  $repair=[ordered]@{id='qwen9-q8-native-thinking';model='veilkeeper-qwen9:q8-native';status='testing';startedAt=(Get-Date).ToUniversalTime().ToString('o');downloadsConcurrent=[bool](Get-Process -Id 19836 -ErrorAction SilentlyContinue)}
+  $queue.models+=,$repair;SaveQueue
+  if(!(Test-Path (Join-Path $report 'qwen9-q8-native-thinking-quality/result.json'))){
+   node scripts/veilkeeper2/shortlist-quality.mjs qwen9-q8 native-thinking
+   $repair.exitCode=$LASTEXITCODE
+   $repair.status=if($repair.exitCode -eq 0){'evaluation_complete'}else{'evaluation_error'}
+  }else{$repair.status='existing_artifact_not_repeated'}
+  $repair.finishedAt=(Get-Date).ToUniversalTime().ToString('o');SaveQueue
+  ollama stop veilkeeper-qwen9:q8-native
+  $queue.status='running_priority_queue';SaveQueue
+ }
  foreach($id in $order){
   $m=$models|Where-Object id -eq $id
   if(!$m){throw "Missing candidate $id"}
