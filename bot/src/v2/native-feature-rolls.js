@@ -103,15 +103,15 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
     }
     async function renewStale(b,{signal,event=null,recoveryOnly=false}={}){
      const c=b.campaignId,q=b.requestRef,r=rollStore.readRequest(c,q),a=actionStore.read(c,q);
-     if(planned(c,q))return null; // Generic changed-stakes continuation is not qualified.
-     let saved=actionStore.readFeatureRollReplacement(c,q);
+     const generic=!!planned(c,q),replacement=()=>generic?actionStore.readNativeOwnerActionReplacement(c,q):actionStore.readFeatureRollReplacement(c,q),readBinding=ref=>generic?actionStore.readNativeOwnerActionRollBinding(c,ref):actionStore.readFeatureUseBinding(c,ref),inspectBinding=ref=>generic?actionStore.inspectNativeOwnerActionRollBinding(c,ref,options):actionStore.inspectFeatureUseBinding(c,ref,options);
+     let saved=replacement();
      if(!r||!a||!saved&&(recoveryOnly||a.status!=='awaiting_player_roll'||rollStore.readDiceAttempt(c,q)||rollStore.readResultForRequest(c,q)||rollStore.readFearHold(c,q)||actionStore.fear.read(c,q)))return null;
      if(!saved){
-      try{actionStore.inspectFeatureUseBinding(c,q,options);return null;}catch{/* Only a freshly compiled change to printed terms can retire this request. */}
+      try{inspectBinding(q);return null;}catch{/* Only a freshly compiled change to printed terms can retire this request. */}
      }
      await refreshRecovery(b,{signal});
-     const source=sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision),binding=actionStore.readFeatureUseBinding(c,q),delivery=rollStore.readDelivery(c,r.noticeRef),publication=rollStore.readNoticePublication(c,q);
-     if(!binding||binding.requestHash!==hash({...r,status:'awaiting_notice'})||!deliveredFeaturePreparation(actionStore,turnStore,c,q)||delivery?.status!=='delivered'||delivery.channelId!==b.channelId||delivery.termHash!==r.termProof?.hash||publication?.status!=='delivered'||publication.response?.messageId!==delivery.messageId||publication.id!==delivery.publicationRef||publication.payloadHash!==delivery.payloadHash||hash(delivery.recipientIds)!==hash([b.principal]))throw new Error('Exact original delivered preparation and stakes required for renewal');
+     const source=sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision),binding=readBinding(q),delivery=rollStore.readDelivery(c,r.noticeRef),publication=rollStore.readNoticePublication(c,q);
+     if(!binding||!generic&&binding.requestHash!==hash({...r,status:'awaiting_notice'})||!deliveredFeaturePreparation(actionStore,turnStore,c,q)||delivery?.status!=='delivered'||delivery.channelId!==b.channelId||delivery.termHash!==r.termProof?.hash||publication?.status!=='delivered'||publication.response?.messageId!==delivery.messageId||publication.id!==delivery.publicationRef||publication.payloadHash!==delivery.payloadHash||hash(delivery.recipientIds)!==hash([b.principal]))throw new Error('Exact original delivered preparation and stakes required for renewal');
      const prior=readDeliveredNarrative(turnStore,c,source.id);
      if(prior.delivery.channelId!==b.channelId||prior.delivery.mode!=='private'||hash(prior.audience.recipients)!==hash([b.principal]))throw new Error('Private original preparation required for renewal');
      const route={guildId:c,sceneId:b.sceneId,channelId:b.channelId,ownerUserId:b.principal,gmRoleId:readGmRoleId(c),mode:'private'};
@@ -130,19 +130,19 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
      const transport=interactionReceipts.read(b.id);
      const current=()=>{
       check();signal?.throwIfAborted();
-      if(!sourceAuthority.revalidate(source)||fresh.fingerprint!==audience.fingerprint||hash(readDeliveredNarrative(turnStore,c,source.id))!==hash(prior)||hash(rollStore.readRequest(c,q))!==hash(r)||hash(actionStore.readFeatureUseBinding(c,q))!==hash(binding)||hash(rollStore.readDelivery(c,r.noticeRef))!==hash(delivery)||hash(rollStore.readNoticePublication(c,q))!==hash(publication)||transport?.ack!=='deferred'||transport.processing!=='pending'||hash(transport.binding)!==hash(b)||hash(interactionReceipts.read(b.id))!==hash(transport))throw new Error('Changed stakes owner authority changed');
+      if(!sourceAuthority.revalidate(source)||fresh.fingerprint!==audience.fingerprint||hash(readDeliveredNarrative(turnStore,c,source.id))!==hash(prior)||hash(rollStore.readRequest(c,q))!==hash(r)||hash(readBinding(q))!==hash(binding)||hash(rollStore.readDelivery(c,r.noticeRef))!==hash(delivery)||hash(rollStore.readNoticePublication(c,q))!==hash(publication)||transport?.ack!=='deferred'||transport.processing!=='pending'||hash(transport.binding)!==hash(b)||hash(interactionReceipts.read(b.id))!==hash(transport))throw new Error('Changed stakes owner authority changed');
      };
      current();
      if(!saved){
       // Re-use the same feature/target declaration, never a player action
       // guessed from the failed click. No second GM interruption is created.
-      compiler.prepare(source,r.actorId,{...binding.input.locator,target_ref:binding.input.targetRef},{oldRequestRef:q,interactionId:b.id},current);
-      saved=actionStore.readFeatureRollReplacement(c,q);
+      if(generic)actionStore.replaceNativeOwnerActionRoll(c,q,{actorId:b.actorId,ownerUserId:b.principal,sceneId:b.sceneId,controlRevision:r.controlRevision,interactionId:b.id},{...options,check:current});else compiler.prepare(source,r.actorId,{...binding.input.locator,target_ref:binding.input.targetRef},{oldRequestRef:q,interactionId:b.id},current);
+      saved=replacement();
      }
      if(!saved||saved.oldRequestRef!==q||saved.ownerUserId!==b.principal||saved.actorId!==b.actorId||saved.sceneId!==b.sceneId||saved.sourceRef!==r.sourceRef||saved.sourceRevision!==r.sourceRevision)throw new Error('Exact replacement receipt required');
      const next=saved.newRequestRef,state=actionStore.read(c,next);
      if(['awaiting_notice','awaiting_player_roll'].includes(state?.status)&&!rollStore.readDiceAttempt(c,next)){
-      current();actionStore.inspectFeatureUseBinding(c,next,options);
+      current();inspectBinding(next);
       // Existing response-ID reconciliation is reused; an unknown send
       // cannot be repeated by pressing the old control or reconciling.
       if(state.status==='awaiting_notice')await service().publish(c,next,{signal});

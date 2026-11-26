@@ -19,7 +19,12 @@ export function deliveredFeaturePreparation(actionStore,turnStore,c,q){
  const request=actionStore.rolls.readRequest(c,q),turn=request&&turnStore.inspectNative(c,request.sourceRef);
  if(turn?.status!=='published'||turn.revision!==request.sourceRevision||turn.data.authorization?.kind!=='narrative')return false;
  const dependencies=turn.data.draft.receiptDependencies??[];
- if(actionStore.readNativeOwnerActionRollBinding?.(c,q)){const plan=actionStore.readNativeOwnerActionRollPlan(c,request.sourceRef);return !!plan&&plan.prospectiveRequest.id===q&&dependencies.some(d=>d.receiptRef==='pc-no-roll:roll-plan:'+q&&d.receiptHash===ownerRollPlanProjection(plan).receipt_hash);}
+  if(actionStore.readNativeOwnerActionRollBinding?.(c,q)){
+  const plan=actionStore.readNativeOwnerActionRollPlan(c,request.sourceRef);if(!plan)return false;
+  const root=plan.prospectiveRequest.id;let ref=q,depth=0;
+  while(ref!==root&&depth++<16){const prior=actionStore.readNativeOwnerActionPredecessor(c,ref);if(!prior||prior.rootRequestRef!==root||prior.sourceRef!==request.sourceRef||prior.sourceRevision!==request.sourceRevision)return false;ref=prior.oldRequestRef;}
+  return ref===root&&dependencies.some(d=>d.receiptRef==='pc-no-roll:roll-plan:'+root&&d.receiptHash===ownerRollPlanProjection(plan).receipt_hash);
+ }
  let ref=q,depth=0,expectedRoot=null;
  while(depth<=16){
   if(dependencies.some(d=>d.receiptRef===prefix+ref))return expectedRoot===null||expectedRoot===ref;

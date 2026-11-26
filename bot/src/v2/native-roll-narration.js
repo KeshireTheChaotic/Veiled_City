@@ -83,7 +83,7 @@ export function createNativeRollNarration({client,sceneStore,actionStore,sourceA
   // neither raw receipts, actor sheets nor hidden NPC identities.
   let plannedEffect=null;
   if(consequence.kind==='native_owner_action_intrinsic'&&result.success){
-   const plan=actionStore.readNativeOwnerActionRollPlan(c,request.sourceRef),effect=actionStore.readNativePcNoRoll(c,request.sourceRef);
+   const plan=actionStore.readNativeOwnerActionPlanForRequest(c,q),effect=actionStore.readNativePcNoRoll(c,request.sourceRef);
    if(!plan||!effect||effect.id!==consequence.effectRef||hash(effect)!==consequence.effectHash)throw Error('Exact committed planned effect required');
    if(plan.input.effect.kind==='movement')plannedEffect={movement:effect.request.distance};
    else{const condition=actionStore.readNativePcReactionConditionWindow(c,request.actorId).conditions.find(v=>v.id===effect.request.conditionRef);if(condition?.clearRef!==effect.id)throw Error('Exact cleared owner condition required');plannedEffect={condition:condition.condition,cleared:true};}
