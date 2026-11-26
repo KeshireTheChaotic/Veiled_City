@@ -2,15 +2,16 @@ import {verifyPaidHelp,helperDiceFromTerms} from './owner-help-terms.js';
 import {createHash} from 'node:crypto';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 export const paidOwnerModifierRefs=(r,kind)=>r.termProof.modifiers.filter(m=>m.kind===kind&&m.id.startsWith(kind==='experience'?'owner-action-experience:':'owner-action-help:')).map(m=>({id:m.id,hash:m.evidenceHash}));
-/** One new paid modifier per replacement; preserve the prior exact receipts and actual helper die. */
+export const inheritedHelpRefs=paid=>Array.isArray(paid?.inheritedHelps)?paid.inheritedHelps:paid?.inheritedHelp?[paid.inheritedHelp]:[];
+/** One new paid modifier per replacement; preserve prior exact receipts and actual helper dice. */
 export function verifyPaidModifierTransition(read,c,before,after,v,planRef){
  const earlier=paidOwnerModifierRefs(before,'experience'),priorHelp=paidOwnerModifierRefs(before,'helper'),current=paidOwnerModifierRefs(after,'experience'),currentHelp=paidOwnerModifierRefs(after,'helper');
  if(v.experienceRef&&v.helpRef||!v.experienceRef&&!v.helpRef&&(earlier.length||priorHelp.length))return false;
- if(v.experienceRef){const paid=read(c,v.experienceRef);if(!paid||hash(paid)!==v.experienceHash||paid.planRef!==planRef||paid.approval.requestRef!==v.oldRequestRef||paid.approval.interactionId!==v.interactionId||paid.hopeSpent!==1||paid.effectsCommitted!==true||hash(paid.inherited??[])!==hash(earlier)||hash(paid.inheritedHelp??null)!==hash(priorHelp[0]??null))return false;}
- if(v.helpRef){const cost=read(c,v.helpRef);if(!verifyPaidHelp(read,c,planRef,cost)||hash(cost)!==v.helpHash||priorHelp.length||cost.face!==helperDiceFromTerms(after)[0]||cost.authorization.approval.requestRef!==v.oldRequestRef||cost.authorization.choices[1].choice.interactionId!==v.interactionId||hash(cost.inherited??[])!==hash(earlier))return false;}
+ if(v.experienceRef){const paid=read(c,v.experienceRef);if(!paid||hash(paid)!==v.experienceHash||paid.planRef!==planRef||paid.approval.requestRef!==v.oldRequestRef||paid.approval.interactionId!==v.interactionId||paid.hopeSpent!==1||paid.effectsCommitted!==true||hash(paid.inherited??[])!==hash(earlier)||hash(inheritedHelpRefs(paid))!==hash(priorHelp))return false;}
+ if(v.helpRef){const cost=read(c,v.helpRef);if(!verifyPaidHelp(read,c,planRef,cost)||hash(cost)!==v.helpHash||hash(inheritedHelpRefs(cost))!==hash(priorHelp)||cost.face!==helperDiceFromTerms(after).at(-1)||cost.authorization.approval.requestRef!==v.oldRequestRef||cost.authorization.choices[1].choice.interactionId!==v.interactionId||hash(cost.inherited??[])!==hash(earlier))return false;}
  if(hash(current)!==hash([...earlier,...(v.experienceRef?[{id:v.experienceRef,hash:v.experienceHash}]:[])])||hash(currentHelp)!==hash([...priorHelp,...(v.helpRef?[{id:v.helpRef,hash:v.helpHash}]:[])])||[...current,...currentHelp].some(m=>hash(read(c,m.id))!==m.hash))return false;
  const faces=helperDiceFromTerms(after);if(currentHelp.length!==faces.length)return false;
- if(currentHelp.length){const cost=read(c,currentHelp[0].id);if(!verifyPaidHelp(read,c,cost.planRef,cost)||cost.face!==faces[0])return false;}
+ const helpers=new Set(),owners=new Set();for(let i=0;i<currentHelp.length;i++){const cost=read(c,currentHelp[i].id);if(!cost||!verifyPaidHelp(read,c,cost.planRef,cost)||cost.face!==faces[i])return false;const a=cost.authorization.approval;if(helpers.has(a.helperActorId)||owners.has(a.helperOwnerUserId))return false;helpers.add(a.helperActorId);owners.add(a.helperOwnerUserId);}
  return true;
 }
 /** Historical native effect proof. Called inside the same rules transaction

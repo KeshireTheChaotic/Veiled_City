@@ -8,7 +8,7 @@ export const helpDrawKey=q=>'owner-action-help-draw:'+hash(q);
 /** A saved helper die is a separate source, never a scalar bonus. */
 export function helperDiceFromTerms(terms){
  const rows=(terms?.termProof?.modifiers??[]).filter(m=>m.kind==='helper');
- if(rows.length>1||rows.some(m=>!m.id.startsWith('owner-action-help:')||!Number.isSafeInteger(m.amount)||m.amount<1||m.amount>6)||rows.length&&terms.disadvantage>terms.advantage)throw Error('Qualified single native Help die without net disadvantage required');
+ if(rows.length>16||new Set(rows.map(m=>m.id)).size!==rows.length||rows.some(m=>!m.id.startsWith('owner-action-help:')||!Number.isSafeInteger(m.amount)||m.amount<1||m.amount>6)||rows.length&&terms.disadvantage>terms.advantage)throw Error('Qualified distinct native Help dice without net disadvantage required');
  return rows.map(m=>m.amount);
 }
 /** Both choices are independently observed by the native transport.

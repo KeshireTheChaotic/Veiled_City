@@ -16,7 +16,7 @@ export function ownerRollNoticeContent(request,{legacy=false,previous=false,with
   const contextual=request.advantage>request.disadvantage?' Advantage applies.':request.disadvantage>request.advantage?' Disadvantage applies.':'';
   const paidCount=request.termProof?.modifiers?.filter(m=>m.kind==='experience'&&m.id.startsWith('owner-action-experience:')).length??0;
   const paid=paidCount>1?' '+paidCount+' Hope spent for the approved Experiences.':paidCount===1?' 1 Hope spent for the approved Experience.':'';
-  const help=helperDiceFromTerms(request),helpText=help.length?' An ally spent 1 Hope and rolled a '+help[0]+' for Help; use the highest applicable Advantage die.':'';
+  const help=helperDiceFromTerms(request),helpText=help.length>1?' '+help.length+' allies each spent 1 Hope for Help and rolled '+help.join(', ')+'; use the highest applicable Advantage die.':help.length?' An ally spent 1 Hope and rolled a '+help[0]+' for Help; use the highest applicable Advantage die.':'';
   const content=`${trait} roll, Difficulty ${request.difficulty}. Modifier ${request.modifier>=0?'+':''}${request.modifier}${request.experience?`, Experience +${request.experience}`:''}.${contextual}${paid}${helpText}\nStakes: ${request.stakes}\nAwaiting your choice to roll; nothing has been resolved.`;
   const options=commandOptions&&!withoutOptions&&!legacy&&!previous&&request.adjudicationRef?.startsWith('owner-action-plan:')?'\nRequest: '+request.id+(!request.experience?'\nOptional: /vc-roll experience (request, name, reason; costs 1 Hope if approved).':''):'';
   const offered=!legacy&&!previous&&!withoutOptions&&!commandOptions&&offer?'\nOptional: '+offer.name+' (+'+offer.amount+', 1 Hope). Select its button if you want to use it.':'';

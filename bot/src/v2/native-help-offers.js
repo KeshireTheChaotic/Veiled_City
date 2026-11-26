@@ -140,7 +140,8 @@ export function createNativeHelpOffers({client,sceneStore,actionStore,sourceAuth
   const pending=actionStore.pendingRollMetadata(c,t.recipientOwnerUserId,inv.sceneId,t.recipientActorId);
   if(pending.length!==1||pending[0].status!=='awaiting_player_roll'||pending[0].holdStatus||pending[0].entropyStatus!=='not_claimed')return null;
   const q=pending[0].id,r=rolls.readRequest(c,q),p=actionStore.readNativeOwnerActionPlanForRequest(c,q);
-  if(!r||!p||helperDiceFromTerms(r).length||r.disadvantage>r.advantage||actionStore.fear.read(c,q)||actionStore.readNativeOwnerHelpDraw(c,q))return null;
+  if(!r||!p||r.disadvantage>r.advantage||actionStore.fear.read(c,q)||actionStore.readNativeOwnerHelpDraw(c,q))return null;
+  if(actionStore.readNativeOwnerActionHelps(c,q).some(v=>v.authorization.approval.helperActorId===inv.helperActorId||v.authorization.approval.helperOwnerUserId===inv.helperOwnerUserId))return null;
   const {b}=actionStore.inspectNativeOwnerActionRollBinding(c,q,o);actionStore.inspectGmRollPass(c,q,o);
   const notice=rolls.readDelivery(c,r.noticeRef),publication=rolls.readNoticePublication(c,q),s=sa.inspectReference(r.sourceRef,r.sourceRevision),prior=readDeliveredNarrative(turnStore,c,s.id);
   if(notice?.status!=='delivered'||publication?.status!=='delivered'||notice.messageId!==publication.response?.messageId||notice.termHash!==r.termProof.hash||notice.channelId!==t.recipientChannelId||!same(notice.recipientIds,[t.recipientOwnerUserId])||prior.delivery.mode!=='private'||prior.delivery.channelId!==t.recipientChannelId||!same(prior.audience.recipients,[t.recipientOwnerUserId])||!same(s.recipients,[t.recipientOwnerUserId])||s.principal!==t.recipientOwnerUserId||s.scene!==inv.sceneId||!s.actors.includes(t.recipientActorId))fail('Exact private recipient pending roll required');
@@ -202,7 +203,7 @@ export function createNativeHelpOffers({client,sceneStore,actionStore,sourceAuth
  }
  function bind({wasObserved,interactionReceipts,sceneQueue,onError,publishRoll}){
   function paidOutcome(row,receipt){
-   const paid=actionStore.readNativeOwnerActionHelp(row.campaignId,receipt.newRequestRef);
+   const paid=actionStore.readNativeOwnerActionHelp(row.campaignId,receipt.newRequestRef,receipt.helpRef);
    if(!paid||receipt.helpRef!==paid.id||receipt.helpHash!==hash(paid)||paid.authorization.approval.id!==row.id||!same(paid.authorization.approval,row))fail('Exact paid Help outcome required');
    return paid;
   }

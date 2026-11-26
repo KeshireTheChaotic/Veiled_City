@@ -124,3 +124,45 @@ test('combined modifier history rejects a tampered inherited Help entropy audit'
 test('combined Help then newly requested Experiences with no initial offer',t=>exercise(t,'combined_help_no_initial'));
 test('combined paid Experience then Help fault preserves paid Experiences and holds helper entropy',t=>exercise(t,'combined_help_fault'));
 test('combined Help then Experience write fault preserves prior costs and permits safe Experience retry',t=>exercise(t,'combined_exp_fault'));
+
+// Three independently controlled PCs; each Help offer binds the current roll.
+async function multipleHelpers(t,mode='success'){
+ const pc=(id,owner,name)=>({id,guild_id:'c',owner_user_id:owner,status:'active',name,data:{level:2,resources:{hp:{current:0,max:6},armor:{current:3,max:3},stress:{current:0,max:6},hope:3,hope_max:6}}});
+ const f=await nativeFeatureUseFixture(t,{extraPc:pc('pc2','u2','Sable'),extraPcs:[pc('pc3','u3','Ash')],pairwiseRanges:[{first:'pc2',second:'npc',band:'Far'},{first:'pc3',second:'npc',band:'Far'}]}),root=f.f;
+ for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
+ const get=root.repository.getCharacter;root.repository.getCharacter=id=>{const p=get(id);return id==='pc'?{...p,data:{...p.data,experiences:[{name:'Acrobat',modifier:3}]}}:p;};
+ let draws=[],outcome;
+ root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=sides=>{draws.push(sides);return sides===6?(draws.filter(x=>x===6).length===1?2:5):draws.filter(x=>x===12).length===1?8:3;};
+ root.rootOptions.provider={async generate({context:c}){
+  if(c.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
+  if(c.purpose==='native_intent_adjudication'){if(c.help_offer)return {text:JSON.stringify({decision:'help',option:null,declaration:c.utterance,target:'Mira',distance:null,bands:[]})};const option=c.options.find(v=>v.kind==='movement.resolve_no_roll');return {text:JSON.stringify({decision:'roll',option:option.index,declaration:c.utterance,distance:'Very Close',bands:['Far'],trait:'Instinct',difficulty:14,stakes:'Success crosses; failure remains unresolved.',experience_offer:0})};}
+  if(c.purpose==='native_help_eligibility')return {text:'{"decision":"approve"}'};
+  if(c.purpose==='native_pending_action_review')return {text:'{"material_claims":[]}'};
+  if(c.purpose==='post_roll_gm_move')return {text:'{"move":"fiction_only"}'};
+  if(c.purpose==='post_roll_consequence'){outcome=c;return {text:'The rain lets up.',materialClaims:[]};}
+  return {text:'The walkway shifts in the rain.',materialClaims:[]};
+ }};
+ f.restart();
+ async function message(actor,text){const s=await f.authoredSource(actor,text),origin=f.options.sourceAuthority.eventForReference(s.id);root.client.emit('messageCreate',{id:origin.messageId,guildId:'c',channelId:actor==='pc'?'private':'private-'+actor,author:{id:s.principal,bot:false},content:s.text,webhookId:null,system:false});await root.root.drain();assert.deepEqual(root.errors,[]);return s;}
+ let i=0;async function click(m,user,customId=m.components[0].components[0].custom_id){m.createdTimestamp=10000;m.editedTimestamp=null;const e={id:'multi-choice-'+(++i),client:root.client,guildId:'c',channelId:m.channelId,user:{id:user,bot:false},createdTimestamp:20000,customId,message:m,isButton:()=>true,isChatInputCommand:()=>false,deferReply:async()=>{e.deferred=true;e.ephemeral=true;},editReply:async body=>{e.replied=true;root.replies.push(body);},reply:async body=>root.replies.push(body)};root.client.emit('interactionCreate',e);await root.root.drain();assert.deepEqual(root.errors,[]);return e;}
+ const notice=q=>root.sent.find(m=>m.components?.[0]?.components[0]?.custom_id==='vk2roll:'+q);
+ const s=await message('pc','I try to cross the unstable walkway.'),first=f.rules.readNativeOwnerActionRollPlan('c',s.id).prospectiveRequest.id,initial=notice(first);
+ let q=first;const helpers=[];
+ async function help(actor,user,text){notice(q).createdTimestamp=10000;const start=root.sent.length;await message(actor,text);const invite=root.sent.slice(start).find(m=>m.components?.[0]?.components[0]?.custom_id?.startsWith('vk2help:h:'));assert.ok(invite);const before=root.sent.length;await click(invite,user);const offer=root.sent.slice(before).find(m=>m.components?.[0]?.components[0]?.custom_id?.startsWith('vk2help:r:'));if(!offer)return false;await click(offer,'u');const replacement=f.rules.readNativeOwnerActionReplacement('c',q);q=replacement.newRequestRef;helpers.push(f.rules.readNativeOwnerActionHelp('c',q,replacement.helpRef));assert.ok(notice(q));return true;}
+ assert.equal(await help('pc2','u2','I steady the plank to help Mira cross.'),true);
+ if(mode==='fault'){const db=new DatabaseSync(join(root.directory,'actions.sqlite')),before=f.rules.readPcLife('c','pc3'),current=q;try{db.exec("CREATE TRIGGER fail_second_help BEFORE INSERT ON vk3_action_events WHEN json_extract(NEW.data,'$.kind')='native_owner_action_replacement' BEGIN SELECT RAISE(ABORT,'second Help write fault'); END;");await assert.rejects(()=>help('pc3','u3','I hold the rope to help Mira cross.'));assert.deepEqual(draws,[6,6]);assert.equal(f.rules.readNativeOwnerActionReplacement('c',current),null);assert.deepEqual(f.rules.readPcLife('c','pc3'),before);assert.equal(f.rules.readPcLife('c','pc2').hope.hope,2);assert.equal(f.rules.readNativeOwnerHelpDraw('c',current).status,'held');assert.deepEqual(f.rules.readNativeOwnerActionHelps('c',current),helpers);}finally{db.exec('DROP TRIGGER fail_second_help');db.close();}root.errors.length=0;f.restart();assert.equal(await help('pc3','u3','I try again to help Mira cross.'),false);assert.deepEqual(draws,[6,6]);assert.equal(f.rules.readPcLife('c','pc3').hope.hope,3);return;}
+ assert.equal(await help('pc3','u3','I hold the rope to help Mira cross.'),true);
+ assert.deepEqual(draws,[6,6]);assert.deepEqual(f.rules.readNativeOwnerActionHelps('c',q),helpers);assert.deepEqual(helpers.map(v=>v.face),[2,5]);
+ assert.match(notice(q).content,/2 allies each spent 1 Hope for Help and rolled 2, 5/);
+ assert.equal(await help('pc2','u2','I brace the plank again to help Mira cross.'),false);assert.deepEqual(draws,[6,6]);
+ assert.equal(f.rules.readPcLife('c','pc2').hope.hope,2);assert.equal(f.rules.readPcLife('c','pc3').hope.hope,2);
+ const old=q;await click(notice(q),'u','vk2exp:'+q);q=f.rules.readNativeOwnerActionReplacement('c',q).newRequestRef;
+ assert.deepEqual(f.rules.readNativeOwnerActionHelps('c',q),helpers);assert.equal(f.rules.rolls.readRequest('c',q).experience,3);
+ assert.equal(f.rules.readPcLife('c','pc').hope.hope,2);f.restart();
+ await click(initial,'u');assert.deepEqual(draws,[6,6]);assert.equal(f.rules.read('c',first).status,'cancelled');assert.equal(f.rules.read('c',old).status,'cancelled');
+ if(mode==='tamper'){const db=new DatabaseSync(join(root.directory,'actions.sqlite'));try{const r=JSON.parse(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get('c',helpers[0].drawRef).data);db.prepare('UPDATE vk3_action_events SET data=? WHERE campaign=? AND source=?').run(JSON.stringify({...r,face:6}),'c',helpers[0].drawRef);}finally{db.close();}f.restart();assert.throws(()=>f.rules.readNativeOwnerActionHelps('c',q),/Help|ancestry/);await assert.rejects(()=>click(notice(q),'u'));assert.deepEqual(draws,[6,6]);assert.equal(f.rules.readPcLife('c','pc').hope.hope,2);assert.equal(f.rules.readPcLife('c','pc2').hope.hope,2);assert.equal(f.rules.readPcLife('c','pc3').hope.hope,2);return;}
+ await click(notice(q),'u');assert.deepEqual(draws,[6,6,12,12]);assert.equal(outcome.outcome.total,21);assert.equal(f.rules.read('c',q).status,'resolved');assert.equal(f.rules.readPcLife('c','pc').hope.hope,3);assert.equal(f.rules.readPcLife('c','pc2').hope.hope,2);assert.equal(f.rules.readPcLife('c','pc3').hope.hope,2);
+}
+test('multiple helpers independently pay and use highest die, with duplicate help blocked',t=>multipleHelpers(t));
+test('multiple helpers preserve earlier Help when second Help transaction fails',t=>multipleHelpers(t,'fault'));
+test('multiple helpers reject a tampered earlier helper audit without drawing dice',t=>multipleHelpers(t,'tamper'));
