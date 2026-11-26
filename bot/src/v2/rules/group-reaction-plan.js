@@ -5,6 +5,7 @@ import {inspectNativeFeatureOccurrence} from '../../frameworks/daggerheart/nativ
 import {assertExactGroupCohort} from '../../frameworks/daggerheart/group-target-rules.js';
 import {ordinaryPcLifeReady} from './pc-resources.js';
 import {createGroupReactionActivation} from './group-reaction-activation.js';
+import {createGroupReactionRolls} from './group-reaction-rolls.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 const decode=r=>r?JSON.parse(r.data):null;
@@ -115,5 +116,6 @@ export function createGroupReactionPlans({db,tx,encounter,readPcLife,readFearPoo
 
  const activation=createGroupReactionActivation({db,tx,readPlan:read,readActiveTrigger:activeTrigger,inspectPlan:capture,readAction,readFearPool,encounter,rollStore,actionRolls,featureConditions});
  const {cancelUnannounced,...activationApi}=activation;
- return Object.freeze({...activationApi,previewGroupReactionPlan:(r,o)=>execute(r,o,true),prepareGroupReactionPlan:(r,o)=>execute(r,o),readGroupReactionPlan:read,bindGroupReactionTrigger:bindTrigger,readGroupReactionTrigger:readTrigger,readActiveGroupReactionTrigger:activeTrigger,retireGroupReactionTrigger:retireTrigger,readGroupReactionRetirement:readRetirement});
+ const reactions=createGroupReactionRolls({db,tx,encounter,readPcLife,readAction,readPlan:read,readActiveTrigger:activeTrigger,readActivation:activation.readGroupReactionActivation});
+ return Object.freeze({...activationApi,...reactions,previewGroupReactionPlan:(r,o)=>execute(r,o,true),prepareGroupReactionPlan:(r,o)=>execute(r,o),readGroupReactionPlan:read,bindGroupReactionTrigger:bindTrigger,readGroupReactionTrigger:readTrigger,readActiveGroupReactionTrigger:activeTrigger,retireGroupReactionTrigger:retireTrigger,readGroupReactionRetirement:readRetirement});
 }

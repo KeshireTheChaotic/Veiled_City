@@ -5,6 +5,7 @@ import {join} from 'node:path';
 import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs';
 import {LANES,FLASH} from '../../src/v2/rules/group-feature-rules.js';
 import {createDiscordGroupReactionAnnouncements} from '../../src/v2/discord-group-reaction-announcements.js';
+import {createDiscordGroupReactionRolls} from '../../src/v2/discord-group-reaction-rolls.js';
 async function fixture(t,faces=[1,2],feature=LANES){
  const extraPc={id:'pc2',guild_id:'c',owner_user_id:'u2',status:'active',name:'Mira2',data:{level:2,resources:{hp:{current:0,max:6},armor:{current:3,max:3},stress:{current:0,max:6},hope:3,hope_max:6}}};
  const f=await nativeFeatureUseFixture(t,{extraPc,additionalNpcs:[{actorId:'saint',profileRef:feature.slice(0,feature.lastIndexOf(':'))}],pairwiseRanges:[{first:'pc',second:'saint',band:'Close'},{first:'pc2',second:'saint',band:'Far'},{first:'pc2',second:'npc',band:'Close'}]});
@@ -132,4 +133,55 @@ test('lost send response holds the cost without blind resend or unsafe retiremen
  assert.throws(()=>f.rules.retireGroupReactionTrigger(gm,base,f.options),/reviewed recovery/);
  assert.throws(()=>f.rules.commitGroupReactionActivation({campaignId:'c',requestRef:q,activationRef:saved.id},f.options),/all exact owner reaction announcements/i);
  assert.equal(f.rules.readSpotlightCount('c',trigger.encounterId,'saint'),null);
+});
+
+test('paid group feature delivers independent private reaction terms and observed owners roll without metacurrency',async t=>{
+ const {f,input}=await fixture(t),q=input.requestRef,trigger=f.rules.bindGroupReactionTrigger(input,f.options);
+ const activationTransport=createDiscordGroupReactionAnnouncements({client:f.f.client,sceneStore:f.f.root.sceneStore,actionStore:f.rules,readGmRoleId:()=> 'gm'});
+ const prep=a=>f.rules.prepareGroupReactionRollRequest({campaignId:'c',requestRef:q,actorId:a},f.options);
+ assert.throws(()=>prep('pc'),/paid native reaction/);
+ const paid=await activationTransport.activate({campaignId:'c',requestRef:q,triggerRef:trigger.id},f.options);
+ const first=prep('pc'),second=prep('pc2');assert.equal(first.modifier,2);assert.equal(first.difficulty,14);assert.equal(first.kind,'group_reaction_roll');assert.notEqual(first.id,second.id);
+ assert.equal(first.ownerUserId,'u');assert.equal(second.ownerUserId,'u2');assert.equal(first.channelId,'private');assert.equal(second.channelId,'private-pc2');
+ assert.deepEqual(prep('pc'),first);assert.throws(()=>prep('npc'),/affected owner/);
+ assert.equal(f.rules.rolls.readRequest('c',first.id),null);
+ assert.throws(()=>f.rules.rolls.createRequest(first,{check(){}}),/roll family conflict/);
+ assert.throws(()=>f.rules.rolls.recordOwnerRoll('c',first.id,{id:'forged',ownerUserId:'u',hope:12,fear:12},{check(){}}),/native entropy/);
+ assert.throws(()=>f.rules.rolls.holdForFear('c',first.id,'fake',{check(){}}),/not an ordinary Fear/);
+ const observed=new WeakSet();let transport=createDiscordGroupReactionRolls({client:f.f.client,sceneStore:f.f.root.sceneStore,actionStore:f.rules,readGmRoleId:()=> 'gm',wasObserved:e=>observed.has(e)});
+ t.after(()=>transport.close());
+ const start=f.f.sent.length,now=Date.now(),a=await transport.publish('c',first.id,f.options),b=await transport.publish('c',second.id,f.options);
+ assert.equal(f.f.sent.length,start+2);
+ for(const m of f.f.sent.slice(start)){m.createdTimestamp=now-1000;m.editedTimestamp=null;assert.match(m.content,/Reaction Roll, Difficulty 14/);assert.match(m.content,/No Hope, Fear or Critical Stress/);assert.ok(!m.content.includes('pc2'));assert.ok(!m.content.includes('u2'));}
+ assert.deepEqual(a.recipientIds,['u']);assert.deepEqual(b.recipientIds,['u2']);
+ const event=(r,n,user,id)=>({id,client:f.f.client,guildId:'c',channelId:r.channelId,user:{id:user,bot:false},createdTimestamp:now,customId:'vk2react:'+r.id,message:{id:n.messageId},isButton:()=>true});
+ const e1=event(first,a,'u','reaction-one'),e2=event(second,b,'u2','reaction-two'),bad=event(first,a,'u2','wrong-owner');
+ const pool=f.rules.fear.readPool('c'),life1=f.rules.readPcLife('c','pc'),life2=f.rules.readPcLife('c','pc2');let draws=0;
+ const opts={...f.options,rng(){draws++;return 12;}};
+ await assert.rejects(transport.resolve(e1,opts),/observed human/);
+ observed.add(bad);f.f.client.emit('interactionCreate',bad);await assert.rejects(transport.resolve(bad,opts),/Exact owner reaction/);assert.equal(draws,0);
+ observed.add(e2);f.f.client.emit('interactionCreate',e2);const crit=await transport.resolve(e2,opts);assert.equal(crit.critical,true);assert.equal(crit.success,true);assert.equal(draws,2);
+ assert.equal(f.rules.readGroupReactionRollResult('c',first.id),null);assert.equal(f.rules.rolls.readResultForRequest('c',second.id),null);
+ observed.add(e1);f.f.client.emit('interactionCreate',e1);const fail=await transport.resolve(e1,{...f.options,rng(){draws++;return draws===3?1:2;}});
+ assert.equal(fail.critical,false);assert.equal(fail.success,false);assert.equal(fail.total,5);assert.equal(draws,4);
+ assert.deepEqual(await transport.resolve(e1,opts),fail);assert.equal(draws,4);
+ assert.deepEqual(f.rules.fear.readPool('c'),pool);assert.deepEqual(f.rules.readPcLife('c','pc'),life1);assert.deepEqual(f.rules.readPcLife('c','pc2'),life2);assert.equal(f.rules.readSpotlightCount('c',trigger.encounterId,'saint').count,1);
+ assert.equal(f.rules.read('c',q).status,'awaiting_consequence');assert.equal(paid.reactionsCommitted,false);
+ assert.throws(()=>f.rules.commitActionRoll({campaignId:'c',requestRef:first.id,rollRef:fail.id,expectedActionRevision:1,expectedHopeRevision:1,expectedLifeRevision:1},{sourceAuthority:f.options.sourceAuthority,ownerInspector:f.ownerInspector,rollStore:f.rules.rolls,readEncounter:(c,s)=>f.rules.readEncounter(c,s,f.options),check(){}}),/owner action-roll evidence/);
+ transport.close();f.restart();transport=createDiscordGroupReactionRolls({client:f.f.client,sceneStore:f.f.root.sceneStore,actionStore:f.rules,readGmRoleId:()=> 'gm',wasObserved:e=>observed.has(e)});
+ assert.deepEqual(f.rules.readGroupReactionRollResult('c',first.id),fail);assert.deepEqual(f.rules.readGroupReactionRollResult('c',second.id),crit);
+ const retry={...e1,client:f.f.client};observed.add(retry);f.f.client.emit('interactionCreate',retry);assert.deepEqual(await transport.resolve(retry,{...f.options,rng(){throw new Error('must not redraw');}}),fail);
+});
+test('reaction entropy failure remains held across restart and cannot turn silence into failure',async t=>{
+ const {f,input}=await fixture(t,[1,2],FLASH),q=input.requestRef,trigger=f.rules.bindGroupReactionTrigger(input,f.options);
+ await createDiscordGroupReactionAnnouncements({client:f.f.client,sceneStore:f.f.root.sceneStore,actionStore:f.rules,readGmRoleId:()=> 'gm'}).activate({campaignId:'c',requestRef:q,triggerRef:trigger.id},f.options);
+ const r=f.rules.prepareGroupReactionRollRequest({campaignId:'c',requestRef:q,actorId:'pc'},f.options),transport=createDiscordGroupReactionRolls({client:f.f.client,sceneStore:f.f.root.sceneStore,actionStore:f.rules,readGmRoleId:()=> 'gm',wasObserved:()=>false});
+ t.after(()=>transport.close());
+ const notice=await transport.publish('c',r.id,f.options),choice={interactionId:'reaction-entropy',campaignId:'c',requestRef:r.id,actorId:'pc',ownerUserId:'u',channelId:'private',noticeMessageId:notice.messageId},args={campaignId:'c',requestRef:r.id,interactionId:choice.interactionId};
+ const pool=f.rules.fear.readPool('c'),life=f.rules.readPcLife('c','pc');let draws=0;
+ assert.equal(f.rules.readGroupReactionRollResult('c',r.id),null);
+ assert.throws(()=>f.rules.generateGroupReactionRoll(args,{...f.options,readChoice:()=>choice,rng(){draws++;return 99;}}),/die out of range/);
+ assert.equal(draws,1);assert.equal(f.rules.readGroupReactionRollAttempt('c',r.id).status,'held');
+ f.restart();assert.throws(()=>f.rules.generateGroupReactionRoll(args,{...f.options,readChoice:()=>choice,rng(){draws++;return 12;}}),/no reroll/);
+ assert.equal(draws,1);assert.equal(f.rules.readGroupReactionRollResult('c',r.id),null);assert.deepEqual(f.rules.fear.readPool('c'),pool);assert.deepEqual(f.rules.readPcLife('c','pc'),life);
 });

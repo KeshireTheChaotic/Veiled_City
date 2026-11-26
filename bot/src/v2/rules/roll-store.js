@@ -18,19 +18,22 @@ export function openRollStore(filename=':memory:'){
 }
 /** Composes only existing native roll operations on a host-owned connection.
  * The host owns schema/transactions/close; no AI-callable mutation interface. */
-export function createRollStore({db,transact,checkNativeFeature=()=>{},beforeNativeDraw=()=>{},beforeManualRoll=()=>{},checkUncancelled=()=>{}}){
+export function createRollStore({db,transact,checkNativeFeature=()=>{},beforeNativeDraw=()=>{},beforeManualRoll=()=>{},checkUncancelled=()=>{},family='ordinary'}){
   if(typeof db?.prepare!=='function'||typeof transact!=='function')throw new TypeError('Native roll database and transaction required');
   if([checkNativeFeature,beforeNativeDraw,beforeManualRoll,checkUncancelled].some(fn=>typeof fn!=='function'))throw new TypeError('Native roll policy hooks required');
-  const request=(c,id)=>decode(db.prepare('SELECT data FROM vk3_requests WHERE campaign=? AND id=?').get(c,id));
+  if(!['ordinary','reaction'].includes(family))throw new Error('Known native roll family required');
+  const belongs=q=>id(q)&&(family==='reaction')===q.startsWith('group-reaction-roll:');
+  const request=(c,q)=>{if(!belongs(q))return null;const r=decode(db.prepare('SELECT data FROM vk3_requests WHERE campaign=? AND id=?').get(c,q));if(r&&(family==='reaction')!==(r.kind==='group_reaction_roll'))throw new Error('Native roll family conflict');return r;};
   const diceAttempt=(c,q)=>event(c,q,'native_draw');
-  const fearHold=(c,q)=>decode(db.prepare('SELECT data FROM vk3_roll_fear_holds WHERE campaign=? AND request=?').get(c,q));
-  function event(c,q,kind){const r=db.prepare('SELECT sequence,data FROM vk3_roll_events WHERE campaign=? AND request=? AND kind=?').get(c,q,kind);return r?{...decode(r),sequence:r.sequence}:null;}
+  const fearHold=(c,q)=>family==='reaction'||!belongs(q)?null:decode(db.prepare('SELECT data FROM vk3_roll_fear_holds WHERE campaign=? AND request=?').get(c,q));
+  function event(c,q,kind){if(!belongs(q))return null;const r=db.prepare('SELECT sequence,data FROM vk3_roll_events WHERE campaign=? AND request=? AND kind=?').get(c,q,kind);return r?{...decode(r),sequence:r.sequence}:null;}
   function insert(c,q,kind,id,data){
     const old=event(c,q,kind);if(old){const {sequence,...prior}=old;if(JSON.stringify(prior)!==JSON.stringify(data))throw new Error('Immutable roll evidence conflict');return old;}
     db.prepare('INSERT INTO vk3_roll_events(campaign,request,kind,id,data) VALUES(?,?,?,?,?)').run(c,q,kind,id,JSON.stringify(data));return event(c,q,kind);
   }
   function createRequest(input,{check}){
     const r=JSON.parse(JSON.stringify(input));
+    if(!belongs(r.id)||(family==='reaction')!==(r.kind==='group_reaction_roll'))throw new Error('Native roll family conflict');
     if(!['id','campaignId','sceneId','actorId','ownerUserId','controlRevision','noticeRef','stakes'].every(k=>typeof r[k]==='string'&&r[k].trim())
       ||!Number.isSafeInteger(r.difficulty)||r.difficulty<0||r.stakes.length>2000||!['modifier','experience','advantage','disadvantage'].every(k=>Number.isSafeInteger(r[k]))||r.experience<0||r.advantage<0||r.disadvantage<0||!r.termProof&&['modifier','experience','advantage','disadvantage'].some(k=>r[k]!==0))throw new Error('Ordinary native roll terms required');
     if(r.termProof){const {hash,...material}=r.termProof;if(material.version!==1||material.actorId!==r.actorId||material.ownerUserId!==r.ownerUserId||material.controlRevision!==r.controlRevision||hash!==createHash('sha256').update(JSON.stringify(material)).digest('hex'))throw new Error('Immutable native roll terms required');}
@@ -63,6 +66,7 @@ export function createRollStore({db,transact,checkNativeFeature=()=>{},beforeNat
     if(p)savePublication(c,q,{...p,status:'delivered'});return notice;
   });}
   function recordOwnerRoll(c,q,input,{check,readContinuation}){
+    if(family==='reaction'||!belongs(q))throw new Error('Reaction dice require authenticated native entropy');
     checkUncancelled(c,q);beforeManualRoll(c,q);
     if(typeof check!=='function')throw new Error('Native roll authorization required');let continuation=null;
     const current=()=>{check();if(continuation&&JSON.stringify(readContinuation(c,q))!==JSON.stringify(continuation))throw new Error('Original action continuation changed');};
@@ -91,6 +95,7 @@ export function createRollStore({db,transact,checkNativeFeature=()=>{},beforeNat
       if(!r||r.ownerUserId!==binding.ownerUserId||!r.termProof||!notice||p?.status!=='delivered'||p.id!==notice.publicationRef||p.response?.messageId!==notice.messageId||notice.termHash!==r.termProof.hash||p.requestHash!==hash(r))throw new Error('Exact published qualified owner request required');
       if(prior){if(!prior.interactionId||!prior.interactionBindingHash||prior.requestHash!==hash(r)||prior.deliveryHash!==hash(notice))throw new Error('Saved owner dice need reconciliation; no reroll');return {prior};}
       if(diceAttempt(c,q))throw new Error('Native dice attempt requires reconciliation; no reroll');
+      if(family==='reaction'&&db.prepare("SELECT 1 FROM vk3_roll_events WHERE campaign=? AND request<>? AND kind='native_draw' AND json_extract(data,'$.interactionId')=? LIMIT 1").get(c,q,binding.interactionId))throw new Error('Native interaction already claimed another roll');
       const hold=fearHold(c,q);
       if(hold&&(hold.campaignId!==c||hold.requestRef!==q||!id(hold.decisionRef)||!['held','cancelled','completed','terminated'].includes(hold.status)))throw new Error('Native Fear state requires reconciliation');
       if(hold?.status==='terminated')throw new Error('Death interruption terminated these original stakes; a fresh owner declaration is required');if(hold?.status==='held')throw new Error('Native Fear interruption holds this owner roll');
@@ -103,7 +108,7 @@ export function createRollStore({db,transact,checkNativeFeature=()=>{},beforeNat
       const attempt=insert(c,q,'native_draw',attemptId,{id:attemptId,campaignId:c,requestRef:q,ownerUserId:binding.ownerUserId,interactionId:binding.interactionId,interactionBindingHash:binding.bindingHash,requestHash:hash(r),deliveryHash:hash(notice),sourceRef:r.sourceRef,sourceRevision:r.sourceRevision,status:'claimed',faces:[],effectsCommitted:false});
       return {r,notice,publication:p,hold,attempt};
     });
-    if(plan.prior)return plan.prior;
+    if(plan.prior){if(family==='reaction'&&(plan.prior.interactionId!==binding.interactionId||plan.prior.interactionBindingHash!==binding.bindingHash))throw new Error('Reaction already rolled by another choice');return plan.prior;}
     const faces=[];
     const stable=()=>{current();if(hash(request(c,q))!==hash(plan.r)||hash(event(c,q,'notice'))!==hash(plan.notice)||hash(publication(c,q))!==hash(plan.publication)||hash(fearHold(c,q))!==hash(plan.hold)||diceAttempt(c,q)?.status!=='claimed')throw new Error('Native dice claim or roll evidence changed');};
     function saveAttempt(status){const {sequence,...row}=plan.attempt;db.prepare("UPDATE vk3_roll_events SET data=? WHERE campaign=? AND request=? AND kind='native_draw'").run(JSON.stringify({...row,status,faces:[...faces]}),c,q);}
@@ -126,7 +131,7 @@ export function createRollStore({db,transact,checkNativeFeature=()=>{},beforeNat
       if(event(c,q,'roll'))try{transact(()=>{},()=>{if(diceAttempt(c,q)?.status==='claimed')saveAttempt('recorded');});}catch{}
     }
   }
-  function holdForFear(c,q,decisionRef,{check}){return transact(check,()=>{
+  function holdForFear(c,q,decisionRef,{check}){if(family==='reaction'||!belongs(q))throw new Error('Reaction is not an ordinary Fear opportunity');return transact(check,()=>{
     if(typeof decisionRef!=='string'||!decisionRef||!request(c,q)||!event(c,q,'notice')||event(c,q,'roll'))throw new Error('Unrolled delivered native request required for Fear hold');
     const old=fearHold(c,q);if(old){if(old.decisionRef!==decisionRef)throw new Error('Immutable Fear hold conflict');return old;}
     const row={campaignId:c,requestRef:q,decisionRef,status:'held'};db.prepare('INSERT INTO vk3_roll_fear_holds VALUES(?,?,?)').run(c,q,JSON.stringify(row));return row;
