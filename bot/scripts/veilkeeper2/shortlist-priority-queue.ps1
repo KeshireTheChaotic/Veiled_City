@@ -5,7 +5,7 @@ $env:VK2_CONVERSATION_EVAL='1'
 $env:OLLAMA_NO_CLOUD='1'
 $statusPath=Join-Path $report 'qualification-queue.json'
 $models=Get-Content (Join-Path $report 'manifest.json') -Raw -Encoding UTF8|ConvertFrom-Json
-$order=@('gemma26-iq3m','gemma26-iq4xs','qwen9-q8','mistral24-iq4xs','qwen9-q6','qwen14-q5','qwen27-iq3xs')
+$order=@('gemma26-iq3m','qwen9-q8','gemma26-iq4xs','mistral24-iq4xs','qwen9-q6','qwen14-q5','qwen27-iq3xs')
 $queue=[ordered]@{startedAt=(Get-Date).ToUniversalTime().ToString('o');status='running_priority_queue';downloadPid=19836;workerPid=$PID;order=$order;downloadsConcurrent=$true;models=@()}
 function SaveQueue {$queue|ConvertTo-Json -Depth 8|Set-Content -Encoding UTF8 $statusPath}
 SaveQueue
