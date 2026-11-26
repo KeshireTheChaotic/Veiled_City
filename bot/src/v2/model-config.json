@@ -1,14 +1,14 @@
 {
   "provider": "ollama",
-  "model": "qwen3.5:9b",
+  "model": "veilkeeper-gemma26:iq3m-native",
   "geminiModel": "gemini-3.8-flash",
   "geminiThinkingLevel": "LOW",
   "geminiTimeoutMs": 60000,
   "baseUrl": "http://localhost:11434",
   "thinking": true,
-  "maxOutputTokens": 16384,
-  "timeoutMs": 90000,
-  "contextLength": 131072,
+  "maxOutputTokens": 4096,
+  "timeoutMs": 120000,
+  "contextLength": 16384,
   "batchSize": 512,
   "geminiMaxOutputTokens": 4096
 }

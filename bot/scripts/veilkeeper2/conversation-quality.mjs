@@ -14,7 +14,7 @@ if(!/^[a-z0-9-]{1,64}$/.test(label??''))throw new Error('Unique evaluation label
 if(!['plain','thinking'].includes(profile))throw new Error('Evaluation profile must be plain or thinking');
 const directory=join(root,'.reports','conversation-'+label);mkdirSync(directory); // EEXIST intentionally prevents overwrite/retry.
 const config=JSON.parse(readFileSync(join(root,'bot/src/v2/model-config.json'),'utf8'));
-const model=process.argv[4]??'qwen3.5:9b';
+const model=process.argv[4]??config.model;
 if(!/^[a-zA-Z0-9_.:/-]{1,128}$/.test(model)||model.endsWith(':cloud'))throw new Error('Explicit local evaluation model required');
 const suite=process.argv[5]??'development';if(!['development','holdout'].includes(suite))throw new Error('Explicit development or holdout suite required');
 const fixturePath='bot/tests/veilkeeper2/fixtures/'+(suite==='holdout'?'conversation-holdout-cases.json':'conversation-cases.json');
@@ -23,7 +23,7 @@ if(selection&&(!selection.length||new Set(selection).size!==selection.length||se
 const cases=selection?catalog.filter(c=>selection.includes(c.id)):catalog;
 const paths=['bot/src/v2/model-gateway.js','bot/src/v2/conversation-instructions.js','bot/src/v2/conversation-input.js','bot/src/v2/ollama-provider.js','bot/src/v2/prose-material-review.js','bot/src/v2/semantic-material.js','bot/src/v2/context-authority.js','bot/src/v2/tool-contracts.js',fixturePath,'bot/tests/veilkeeper2/helpers/conversation-fixture.mjs','bot/scripts/veilkeeper2/conversation-quality.mjs'];
 const settings={thinking:profile==='thinking',maxOutputTokens:profile==='thinking'?4096:768,...(profile==='thinking'&&model===config.model?{maxOutputTokens:config.maxOutputTokens,contextLength:config.contextLength,batchSize:config.batchSize}:{})};
-const localProvider=createOllamaProvider({model,baseUrl:config.baseUrl,timeoutMs:90000,...settings});
+const localProvider=createOllamaProvider({model,baseUrl:config.baseUrl,timeoutMs:model===config.model?config.timeoutMs:90000,...settings});
 const artifact={startedAt:new Date().toISOString(),model,label,profile,settings,suite,selection,scope:'Real local Ollama; synthetic scene data and transport. No live Discord or human acceptance. Model-supplied material findings are advisory; native checks validate claims, not their completeness.',limits:{callsPerCase:1,maxCases:cases.length,retries:0,cloudFallback:false,discordCalls:0,sends:0},hashes:paths.map(file=>({file,sha256:createHash('sha256').update(readFileSync(join(root,file))).digest('hex')})),results:[]};
 const save=()=>writeFileSync(join(directory,'result.json'),JSON.stringify(artifact,null,2)+'\n');save();
 try{

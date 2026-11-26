@@ -12,7 +12,7 @@ import {nativePartyFixture} from '../../tests/veilkeeper2/helpers/native-party-f
 if(process.env.VK2_CONVERSATION_EVAL!=='1')throw new Error('Set VK2_CONVERSATION_EVAL=1 for synthetic local-model evaluation');
 const root=fileURLToPath(new URL('../../../',import.meta.url)),label=process.argv[2],profile=process.argv[3]??'thinking';
 if(!/^[a-z0-9-]{1,64}$/.test(label??'')||!['plain','thinking'].includes(profile))throw new Error('Unique label and valid profile required');
-const config=JSON.parse(readFileSync(join(root,'bot/src/v2/model-config.json'),'utf8')),model=process.argv[4]??'qwen3.5:9b';
+const config=JSON.parse(readFileSync(join(root,'bot/src/v2/model-config.json'),'utf8')),model=process.argv[4]??config.model;
 if(!/^[a-zA-Z0-9_.:/-]{1,128}$/.test(model)||model.endsWith(':cloud'))throw new Error('Explicit local model required');
 const scenario=process.argv[5]??'tram';
 if(!['tram','sluice'].includes(scenario))throw new Error('Known synthetic scenario required');

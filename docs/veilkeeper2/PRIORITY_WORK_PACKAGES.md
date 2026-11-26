@@ -12,9 +12,9 @@ Baseline: 2026-11-25; gameplay evidence through 67ca91cc, provider/config eviden
 | P1-02 | 3 | 0 | 2 | 5 |
 | P1-03 | 3 | 0 | 2 | 5 |
 | P1-04 | 3 | 0 | 2 | 5 |
-| P1-05 | 6 | 2 | 2 | 10 |
+| P1-05 | 7 | 2 | 2 | 11 |
 | P2-04 | 3 | 0 | 4 | 7 |
-| **Total** | **38** | **3** | **18** | **59** |
+| **Total** | **39** | **3** | **18** | **60** |
 
 Seven other parent priorities are already closed within their documented scope (P0-01, P0-03, P1-01, P2-01, P2-02, P2-03, P2-05). They are excluded from this package denominator. Parent gate count remains 7 closed / 8 partial. Do not add parent and child totals or present either count as percent complete for the entire rebuild.
 
@@ -106,6 +106,7 @@ Closed = specifically named deliverable, committed evidence, scoped acceptance s
 | P1-05-H | Open | Live-turn latency/deadline and responsiveness acceptance | Actual 9B deadline failure at 119.923s; Flash-Lite quota hold; no automatic remote fallback |
 | P1-05-I | Closed | Owner-approved default Qwen 128K configuration and routine qualification alignment | QWEN_DEFAULT_PROFILE_REPORT.md; 18 distinct provider/schema checks, real 128K smoke; not behavioral acceptance |
 | P1-05-J | In progress | Owner-authorized seven-candidate GGUF shortlist acquisition, transport and actual synthetic GM comparison | SHORTLIST_QUALIFICATION_REPORT.md; downloads active and sequential evaluation queued; results and semantic review pending |
+| P1-05-K | Closed | Owner-approved temporary Gemma IQ3_M native thinking testing default and qualification alignment | GEMMA_DEFAULT_TEST_PROFILE_REPORT.md; three focused runtime checks and qualification-settings assertion; existing actual Gemma benchmark retained, not full behavioral acceptance |
 
 ## P2-04 — Deployment and migration
 

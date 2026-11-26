@@ -39,10 +39,10 @@ test('explicit Ollama backend needs no API key and retains the call cap',async()
   await assert.rejects(createProviderFromEnv({VK2_PROVIDER:'unknown'}),/VK2_PROVIDER/);await assert.rejects(createProviderFromEnv({VK2_PROVIDER:'ollama',VK2_MAX_TURNS:'101'}),/VK2_MAX_TURNS/);
 });
 
-test('the default backend dispatches to the owner-approved 9B thinking profile and cannot exceed its call budget',async t=>{
+test('the default backend dispatches to the owner-approved Gemma IQ3_M thinking profile and cannot exceed its call budget',async t=>{
   let calls=0;t.mock.method(globalThis,'fetch',async(url,options)=>{
     calls++;assert.equal(String(url),'http://localhost:11434/api/chat');const body=JSON.parse(options.body);
-    assert.equal(body.model,'qwen3.5:9b');assert.equal(body.think,true);assert.equal(body.options.num_predict,16384);assert.equal(body.options.num_ctx,131072);assert.equal(body.options.num_batch,512);
+    assert.equal(body.model,'veilkeeper-gemma26:iq3m-native');assert.equal(body.think,true);assert.equal(body.options.num_predict,4096);assert.equal(body.options.num_ctx,16384);assert.equal(body.options.num_batch,512);
     return {ok:true,json:async()=>({done:true,message:{role:'assistant',content:'The clerk waits.'}})};
   });
   const p=await createProviderFromEnv({VK2_MAX_TURNS:'1'});
@@ -61,7 +61,7 @@ test('explicit continuous local mode sustains more than the maximum qualificatio
  assert.equal(calls,101);
 });
 
-test('explicit alternative model does not inherit Qwen-specific context and batch defaults',async t=>{
+test('explicit alternative model does not inherit default-model context and batch settings',async t=>{
   t.mock.method(globalThis,'fetch',async(_url,options)=>{
     const body=JSON.parse(options.body);assert.equal(body.model,'qwen3.5:4b');assert.equal(body.options.num_predict,4096);assert.equal(body.options.num_ctx,undefined);assert.equal(body.options.num_batch,undefined);
     return {ok:true,json:async()=>({done:true,message:{role:'assistant',content:'The clerk waits.'}})};

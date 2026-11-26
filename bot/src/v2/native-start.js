@@ -13,7 +13,7 @@ import {createOpenAIResponsesProvider} from './openai-provider.js';
 import {createOllamaProvider} from './ollama-provider.js';
 import {createGeminiProvider} from './gemini-provider.js';
 import {createCallBudget} from './provider-budget.js';
-/** Inference defaults on; VK2_INFERENCE=0 disables it. model-config.json defaults to local Qwen3.5 9B.
+/** Inference defaults on; VK2_INFERENCE=0 disables it. model-config.json selects the owner-approved local testing model.
  * VK2_PROVIDER=gemini or openai explicitly selects a remote alternative. All retain
  * VK2_MAX_TURNS (1-100) for explicit qualification. For Ollama, continuous local play
  * is the default; VK2_CONTINUOUS_LOCAL=0 restores the default ten-call cap.

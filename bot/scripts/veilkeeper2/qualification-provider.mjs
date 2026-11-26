@@ -5,7 +5,7 @@ import {createCallBudget} from '../../src/v2/provider-budget.js';
 export const isGeminiQualification=model=>model==='gemini-3.5-flash-lite'||model==='gemini-3.8-flash';
 export function qualificationSettings(model,local){
  const config=JSON.parse(readFileSync(new URL('../../src/v2/model-config.json',import.meta.url),'utf8'));
- if(model===config.model&&local.thinking)return {...local,maxOutputTokens:config.maxOutputTokens,contextLength:config.contextLength,batchSize:config.batchSize};
+ if(model===config.model&&local.thinking)return {...local,maxOutputTokens:config.maxOutputTokens,contextLength:config.contextLength,batchSize:config.batchSize,timeoutMs:config.timeoutMs};
  if(!isGeminiQualification(model))return ['mimo-v2.6:9b','nemotron-3.5-bolt:e4b'].includes(model)?{...local,contextLength:32768}:local;
  if(process.env.VK2_QUALIFICATION_BACKEND!=='gemini'||process.env.VK2_CONVERSATION_EVAL!=='1')throw Error('Explicit synthetic Gemini qualification authorization required');
  return {thinkingLevel:'LOW',maxOutputTokens:4096,timeoutMs:60000};

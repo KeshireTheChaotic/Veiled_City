@@ -14,7 +14,7 @@ if(!/^[a-z0-9-]{1,64}$/.test(label??''))throw new Error('Unique label required')
 const dir=join(root,'.reports','native-post-roll-'+label);mkdirSync(dir);
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const config=JSON.parse(readFileSync(join(root,'bot/src/v2/model-config.json'),'utf8'));
-const model=process.argv[3]??'qwen3.5:9b';if(model!=='qwen3.5:9b'&&!isGeminiQualification(model))throw Error('Explicit qualification model required');const remote=isGeminiQualification(model),settings=qualificationSettings(model,{thinking:true,maxOutputTokens:4096,timeoutMs:90000});
+const model=process.argv[3]??config.model;if(model!==config.model&&model!=='qwen3.5:9b'&&!isGeminiQualification(model))throw Error('Explicit qualification model required');const remote=isGeminiQualification(model),settings=qualificationSettings(model,{thinking:true,maxOutputTokens:4096,timeoutMs:90000});
 const provider=qualificationProvider({model,baseUrl:config.baseUrl,settings,maxCalls:12});
 const artifact={model,settings,backend:remote?'gemini':'ollama',startedAt:new Date().toISOString(),scope:'Synthetic native SQLite and transport; deterministic fixture setup and dice; actual inference for GM move selection and consequence narration only.',cloudFallback:false,results:[],calls:[]};
 const save=()=>writeFileSync(join(dir,'result.json'),JSON.stringify(artifact,null,2)+'\n');save();
