@@ -1,6 +1,7 @@
 import {ButtonStyle,ComponentType} from 'discord.js';
 export const rollControlPrefix='vk2roll:';
 export const experienceControlPrefix='vk2exp:';
+export const followupExperienceControlPrefix='vk2ef:';
 export function rollControlId(ref){
   const id=rollControlPrefix+ref;
   if(typeof ref!=='string'||!ref||id.length>100)throw new Error('Native roll control reference required');
@@ -16,6 +17,10 @@ export function rollInteractionRoute(e){
     const ref=e.customId.slice(experienceControlPrefix.length);rollControlId(ref);
     return {ref,button:true,offer:true,identity:['button',null,'experience',ref]};
   }
+  if(e.isButton?.()===true&&typeof e.customId==='string'&&e.customId.startsWith(followupExperienceControlPrefix)){
+    const ref=e.customId.slice(followupExperienceControlPrefix.length);rollControlId(ref);
+    return {ref,button:true,followup:true,identity:['button',null,'experience',ref]};
+  }
   if(e.isChatInputCommand?.()!==true)return null;
   const group=e.commandName==='vc'?e.options.getSubcommandGroup(false):null;
   if(!(e.commandName==='vc-roll'||e.commandName==='vc'&&group==='roll'))return null;
@@ -30,10 +35,17 @@ export function rollInteractionRoute(e){
   return {ref,button:false,identity:[e.commandName,group,operation,ref]};
 }
 export function ownerRollComponents(request,offer=null){
-  return [{type:ComponentType.ActionRow,components:[{type:ComponentType.Button,style:ButtonStyle.Primary,custom_id:rollControlId(request.id),label:'Roll '+request.termProof.trait.name,disabled:false},...(offer?[{type:ComponentType.Button,style:ButtonStyle.Secondary,custom_id:experienceControlPrefix+request.id,label:('Use '+offer.name+' (+ '+offer.amount+', 1 Hope)').slice(0,80),disabled:false}]:[])]}];
+  return [{type:ComponentType.ActionRow,components:[{type:ComponentType.Button,style:ButtonStyle.Primary,custom_id:rollControlId(request.id),label:'Roll '+request.termProof.trait.name,disabled:false},...(offer?[{type:ComponentType.Button,style:ButtonStyle.Secondary,custom_id:experienceControlPrefix+request.id,label:('Use '+offer.name.slice(0,48)+' (+'+offer.amount+', 1 Hope)').slice(0,80),disabled:false}]:[])]}];
 }
 export function hasOwnerRollControl(message,request,offer=null){
   const rows=message?.components??[];
   const row=rows[0],expected=ownerRollComponents(request,offer)[0].components;
   return rows.length===1&&row.components.length===expected.length&&expected.every((value,i)=>{const button=row.components[i],data=button?.toJSON?.()??button?.data??button;return data?.type===value.type&&data.style===value.style&&data.custom_id===value.custom_id&&data.label===value.label&&data.disabled!==true;});
+}
+export function followupExperienceComponents(ref,offer){
+ return [{type:ComponentType.ActionRow,components:[{type:ComponentType.Button,style:ButtonStyle.Secondary,custom_id:followupExperienceControlPrefix+ref,label:('Use '+offer.name.slice(0,48)+' (+'+offer.amount+', 1 Hope)').slice(0,80),disabled:false}]}];
+}
+export function hasFollowupExperienceControl(message,ref,offer){
+ const rows=message?.components??[],button=rows[0]?.components?.[0],data=button?.toJSON?.()??button?.data??button,expected=followupExperienceComponents(ref,offer)[0].components[0];
+ return rows.length===1&&rows[0].components.length===1&&data?.type===expected.type&&data.style===expected.style&&data.custom_id===expected.custom_id&&data.label===expected.label&&data.disabled!==true;
 }

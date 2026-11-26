@@ -1,3 +1,4 @@
+import {createPendingExperienceOffers,followupExperienceReceiptPrefix} from './pending-experience-offers.js';
 import {createNativeNoRollAuthority} from './native-no-roll-authority.js';
 import {createNativeGroupReactionWorkflow} from './native-group-reaction-workflow.js';
 import {fileURLToPath} from 'node:url';
@@ -62,7 +63,8 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
   const encounterDirector=createNativeEncounterDirector({sceneStore,actionStore,sourceAuthority,gmSourceAuthority,turnStore,knowledgeStore,catalog,readActor:canonical.readActor,provider,inferenceDeadlineMs});
   const readAttackContext=createNativeAttackContext({actionStore,authorities:options,repository});
   const fearInterruption=createNativeFearInterruption({actionStore,authorities:options,readAttackContext,termReader,readAdjudication:adjudications.read});
-  const noRollAuthority=createNativeNoRollAuthority({actionStore,authorities:options});
+  const followup=createPendingExperienceOffers({client,sceneStore,actionStore,sourceAuthority,turnStore,knowledgeStore,authorities:options,readGmRoleId});
+  const noRollAuthority=createNativeNoRollAuthority({actionStore,authorities:options,followup});
   const planned=(c,q)=>actionStore.readNativeOwnerActionRollBinding(c,q);
   const readOffer=r=>r?.experience?null:actionStore.readNativeOwnerActionPlanForRequest(r.campaignId,r.id)?.input.experienceOffer??null;
   const routedPreparation={...preparation,inspectRequest:(s,q)=>planned(s.campaign,q)?actionStore.nativeOwnerActionRollPorts(s.campaign,q,options).preparation.inspectRequest(s,q):preparation.inspectRequest(s,q)};
@@ -105,10 +107,10 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
     async function renewStale(b,{signal,event=null,recoveryOnly=false}={}){
      const c=b.campaignId,q=b.requestRef,r=rollStore.readRequest(c,q),a=actionStore.read(c,q);
      const generic=!!planned(c,q),replacement=()=>generic?actionStore.readNativeOwnerActionReplacement(c,q):actionStore.readFeatureRollReplacement(c,q),readBinding=ref=>generic?actionStore.readNativeOwnerActionRollBinding(c,ref):actionStore.readFeatureUseBinding(c,ref),inspectBinding=ref=>generic?actionStore.inspectNativeOwnerActionRollBinding(c,ref,options):actionStore.inspectFeatureUseBinding(c,ref,options);
-          const interaction=event&&rollInteractionRoute(event),offered=interaction?.offer?readOffer(r):null;
+          const interaction=event&&rollInteractionRoute(event),later=interaction?.followup?await followup.confirm(c,q,event,{signal}):null,offered=later?.experience??(interaction?.offer?readOffer(r):null);
      if(interaction?.offer&&!offered)throw Error('Exact GM-approved Experience offer required');
      const choice=offered?{name:offered.name,reason:'GM-approved contextual Experience'}:interaction?.experience;
-     const currentChoice=()=>{const route=event&&rollInteractionRoute(event);return route?.offer&&hash(readOffer(r))===hash(offered)?{name:offered.name,reason:'GM-approved contextual Experience'}:route?.experience;};
+     const currentChoice=()=>{const route=event&&rollInteractionRoute(event);return (route?.followup&&later&&event.message?.id===followup.readDelivery(c,q)?.messageId||route?.offer&&hash(readOffer(r))===hash(offered))?{name:offered.name,reason:'GM-approved contextual Experience'}:route?.experience;};
      const approvalKey=id=>'native-experience-approval:'+hash([c,id]);
      const readExperienceApproval=id=>knowledgeStore.proposal(c,approvalKey(id));
      if(choice&&!generic)throw Error('Experience currently supports only generic owner Action Rolls');
@@ -120,6 +122,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
      await refreshRecovery(b,{signal});
      const source=sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision),binding=readBinding(q),delivery=rollStore.readDelivery(c,r.noticeRef),publication=rollStore.readNoticePublication(c,q);
      if(!binding||!generic&&binding.requestHash!==hash({...r,status:'awaiting_notice'})||!deliveredFeaturePreparation(actionStore,turnStore,c,q)||delivery?.status!=='delivered'||delivery.channelId!==b.channelId||delivery.termHash!==r.termProof?.hash||publication?.status!=='delivered'||publication.response?.messageId!==delivery.messageId||publication.id!==delivery.publicationRef||publication.payloadHash!==delivery.payloadHash||hash(delivery.recipientIds)!==hash([b.principal]))throw new Error('Exact original delivered preparation and stakes required for renewal');
+     if(later&&(later.requestHash!==hash(r)||later.bindingHash!==hash(binding)||later.noticeHash!==hash(delivery)||later.publicationHash!==hash(publication)))throw Error("Conversational Experience original terms changed");
      const prior=readDeliveredNarrative(turnStore,c,source.id);
      if(prior.delivery.channelId!==b.channelId||prior.delivery.mode!=='private'||hash(prior.audience.recipients)!==hash([b.principal]))throw new Error('Private original preparation required for renewal');
      const route={guildId:c,sceneId:b.sceneId,channelId:b.channelId,ownerUserId:b.principal,gmRoleId:readGmRoleId(c),mode:'private'};
@@ -131,15 +134,15 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
      const noticeRevision=notice?.editedTimestamp??notice?.createdTimestamp;
      if(!Number.isSafeInteger(notice?.createdTimestamp)||!Number.isSafeInteger(noticeRevision)||noticeRevision<notice.createdTimestamp||!text||notice?.id!==delivery.messageId||notice.guildId!==c||notice.channelId!==b.channelId||notice.author?.id!==client.user.id||notice.author.bot!==true||notice.webhookId||notice.system||notice.content!==text||[modern,buttonVersion,commandVersion].includes(text)&&!hasOwnerRollControl(notice,r,text===modern?offer:null))throw new Error('Exact historical roll notice required');
      if(!recoveryOnly&&(!event||!wasObserved(event)||event.id!==b.id||event.client!==client||rollInteractionRoute(event)?.ref!==q||!Number.isSafeInteger(event.createdTimestamp)||clock()-event.createdTimestamp>300000||event.createdTimestamp>clock()+5000||event.createdTimestamp<noticeRevision))throw new Error('Current observed owner choice required for changed stakes');
-     if(offered&&(text!==modern||!hasOwnerRollControl(notice,r,offered)||interaction.ref!==q||event.message?.id!==notice.id))throw Error("Exact delivered contextual Experience button required");
+     if(interaction?.offer&&offered&&(text!==modern||!hasOwnerRollControl(notice,r,offered)||interaction.ref!==q||event.message?.id!==notice.id))throw Error("Exact delivered contextual Experience button required");
      let approval=null;
      if(choice&&!saved){
       const active=inspectBinding(q),pc=options.readActorSnapshot(c,b.actorId),life=actionStore.readPcLife(c,b.actorId),entries=(Array.isArray(pc.data.experiences)?pc.data.experiences:[]).filter(v=>v?.name===choice.name);
       if(active.r.experience||entries.length!==1||!Number.isSafeInteger(entries[0].modifier)||entries[0].modifier<1||entries[0].modifier>20||life.hope.hope<1)throw Error('One current named sheet Experience and one available Hope required');
       actionStore.inspectGmRollPass(c,q,options);
-      const observedHash=hash(offered?['button','experience',q,event.createdTimestamp]:[event.commandName,'experience',q,event.createdTimestamp,choice.name,choice.reason]);
+      const observedHash=hash(offered?['button','experience',q,event.createdTimestamp,...(later?[event.message.id]:[])]:[event.commandName,'experience',q,event.createdTimestamp,choice.name,choice.reason]);
       if(observedHash!==b.commandHash||!sourceAuthority.revalidate(source))throw Error('Exact observed paid Experience choice required');
-      const terms={campaignId:c,id:approvalKey(b.id),kind:'native_owner_experience_approval',interactionId:b.id,requestRef:q,requestHash:hash(r),bindingHash:hash(binding),sourceRef:source.id,sourceRevision:source.revision,actorId:b.actorId,ownerUserId:b.principal,experience:{name:choice.name,amount:entries[0].modifier},hopeCost:1,reason:choice.reason,commandHash:b.commandHash};
+      const terms={campaignId:c,id:approvalKey(b.id),kind:'native_owner_experience_approval',interactionId:b.id,requestRef:q,requestHash:hash(r),bindingHash:hash(binding),sourceRef:source.id,sourceRevision:source.revision,actorId:b.actorId,ownerUserId:b.principal,experience:{name:choice.name,amount:entries[0].modifier},hopeCost:1,reason:choice.reason,commandHash:b.commandHash,...(later?{followupOfferRef:later.offerRef,followupOfferHash:later.offerHash,followupDeliveryHash:later.deliveryHash}:{})};
       const decisionCurrent=()=>{check();signal?.throwIfAborted();const selected=currentChoice(),transport=interactionReceipts.read(b.id);if(hash(selected)!==hash(choice)||!wasObserved(event)||!sourceAuthority.revalidate(source)||hash(inspectBinding(q).b)!==hash(binding)||hash(actionStore.readPcLife(c,b.actorId))!==hash(life)||hash(options.readActorSnapshot(c,b.actorId))!==hash(pc)||transport?.ack!=='deferred'||transport.processing!=='pending'||hash(transport.binding)!==hash(b))throw Error('Experience owner and terms changed');};
       decisionCurrent();
       if(offered){if(hash(terms.experience)!==hash(offered))throw Error('Current approved Experience changed');approval=knowledgeStore.propose({...terms,status:'approved',executionAuthority:false},{check:decisionCurrent});}else{
@@ -155,6 +158,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
      const fresh=await withdrawalAudiences.read(route,{signal});
      const confirmed=await channel.messages.fetch({message:delivery.messageId,force:true});
      if(confirmed?.id!==notice.id||confirmed.guildId!==c||confirmed.channelId!==b.channelId||confirmed.author?.id!==client.user.id||confirmed.author.bot!==true||confirmed.webhookId||confirmed.system||confirmed.content!==text||confirmed.createdTimestamp!==notice.createdTimestamp||(confirmed.editedTimestamp??confirmed.createdTimestamp)!==noticeRevision||[modern,buttonVersion,commandVersion].includes(text)&&!hasOwnerRollControl(confirmed,r,text===modern?offer:null))throw new Error('Historical roll notice changed during renewal');
+     if(later&&hash(await followup.confirm(c,q,event,{signal}))!==hash(later))throw Error('Conversational Experience offer changed before payment');
      await refreshRecovery(b,{signal});
      const transport=interactionReceipts.read(b.id);
      const current=()=>{
@@ -197,7 +201,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
     if(!turnStore.isLatestTurn(b.campaignId,r.sourceRef,r.sceneId))throw new Error('Unfinished roll recovery is no longer current');
     return service().resumeRecorded(b,{signal});
    }
-   return Object.freeze({defense,narration,gmConsequences,reactions,controller:Object.freeze({publish:(...args)=>service().publish(...args),resolve:(...args)=>service().resolve(...args),recoverCommitted:(...args)=>service().recoverCommitted(...args),refreshRecovery,resumeRecorded,withdraw,renewStale}),close(){reactions.close();narration.close();defense.close();choices?.close();}});
+   return Object.freeze({defense,narration,gmConsequences,reactions,controller:Object.freeze({publish:(...args)=>service().publish(...args),resolve:(...args)=>service().resolve(...args),recoverCommitted:(...args)=>service().recoverCommitted(...args),refreshRecovery,resumeRecorded,withdraw,renewStale,readFollowupExperienceDelivery:followup.readDelivery}),close(){reactions.close();narration.close();defense.close();choices?.close();}});
   }
   // Only source-qualified candidates enter private GM arbitration. Keep the
   // selected operation durable before any native decision, hold or send.
@@ -293,6 +297,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
    readDeliveredNarrative(turnStore,c,sourceRef);
    const source=sourceAuthority.inspectReference(sourceRef,row.revision),results=[];
    for(const dep of draft.receiptDependencies){
+    if(dep.receiptRef.startsWith(followupExperienceReceiptPrefix)){await followup.publish(source,dep,{signal});continue;}
     if(dep.receiptRef.startsWith('pc-no-roll:roll-plan:')){
      signal?.throwIfAborted();const q=dep.receiptRef.slice('pc-no-roll:roll-plan:'.length),action=actionStore.read(c,q);
      if(action&&!['awaiting_notice','awaiting_player_roll'].includes(action.status)||rollStore.readDiceAttempt(c,q))continue;

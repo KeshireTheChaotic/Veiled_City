@@ -5,9 +5,25 @@ const exact=(v,k)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sor
 export const noRollKind=k=>['movement.resolve_no_roll','condition.clear_no_roll'].includes(k);
 /** Model selects intent and fictional terms. Native code binds source/targets
  * and commits the existing mechanic; no language matching or new rule engine. */
-export async function adjudicateNativeIntent({source,packet,authority,generate,refresh,validate,commit,signal}){
+export async function adjudicateNativeIntent({source,packet,authority,generate,refresh,validate,commit,commitFollowup,signal}){
  let options;try{options=authority.context(source).operations;}catch{validate();return null;}
- if(!options.length)return null;
+ if(!options.length){
+  const pending=authority.followupContext?.(source);
+  if(!pending||typeof commitFollowup!=='function')return null;
+  const current=()=>{validate();signal?.throwIfAborted();if(hash(authority.followupContext(source))!==hash(pending))throw Error('Pending Experience options changed');};
+  await refresh();current();
+  let decision;
+  try{
+   const out=await generate({instructions:'The player has one unresolved Action Roll. Determine whether the CURRENT message explicitly requests a relevant listed Experience for that existing attempt. If yes, return its exact listed index; otherwise return null. Do not treat a question about a different action, hypothetical, or unrelated dialogue as consent. The owner explanation is not new world truth. This only offers a button; no Hope, dice, or action is committed. Return only {"experience_offer":null} or {"experience_offer":index}.',context:{purpose:'native_experience_followup',visibility:packet.visibility,utterance:source.text,declaration:pending.declaration,stakes:pending.stakes,experiences:pending.experiences,records:packet.records??[]},signal});
+   if(out?.toolCalls?.length||typeof out?.text!=='string'||out.text.length>4000)throw Error('Closed conversational Experience decision required');
+   decision=JSON.parse(out.text);
+   if(!exact(decision,'experience_offer')||decision.experience_offer!==null&&(!Number.isInteger(decision.experience_offer)||!pending.experiences[decision.experience_offer]))throw Error('Known pending Experience required');
+  }catch(error){signal?.throwIfAborted();return {status:'unresolved',reason:'adjudication_unavailable'};}
+  await refresh();current();
+  if(decision.experience_offer===null)return {status:'not_applicable'};
+  const receipt=commitFollowup(decision.experience_offer,pending);
+  return {status:'awaiting_roll',receipt};
+ }
  const rolled=typeof authority.prepareRolled==="function",contextual=rolled&&(packet.records??[]).some(r=>r.authorship?.kind==="gm_statement");
  const experiences=rolled?(authority.experienceOptions?.(source)??[]):[];
  const candidates=options.map((v,index)=>({index,kind:v.action.kind,description:v.reason,parameters:v.action.parameters}));

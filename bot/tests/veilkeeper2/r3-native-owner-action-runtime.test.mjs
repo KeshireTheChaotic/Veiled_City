@@ -6,15 +6,20 @@ import {createHash} from 'node:crypto';
 import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs';
 import {deliveredReactionConditionFixture} from './helpers/delivered-reaction-condition-fixture.mjs';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
-async function exercise(t,{kind='movement',faces=[12,1],gmMove='mark_stress',reject=false,omittedAgency=false,reviewFailure=false,metricsOnly=false,intentFailure=false,odds=null,revokeOdds=false,renew=null,experience=null,button=null}={}){
+async function exercise(t,{kind='movement',faces=[12,1],gmMove='mark_stress',reject=false,omittedAgency=false,reviewFailure=false,metricsOnly=false,intentFailure=false,odds=null,revokeOdds=false,renew=null,experience=null,button=null,followup=null}={}){
  const setup=kind==='condition_recovery'?await deliveredReactionConditionFixture(t):{f:await nativeFeatureUseFixture(t,odds?{generate:()=>({text:'A tall figure waits beside the door. '+(odds==='advantage'?'A handrail is intact.':'Rain coats the walkway.')})}:{hope:experience==='nohope'?0:3})},f=setup.f,root=f.f;
- if(experience||button){const original=root.repository.getCharacter;root.repository.getCharacter=id=>{const pc=original(id);return {...pc,data:{...pc.data,experiences:[{name:'Acrobat',modifier:3}]}};};}
+ if(experience||button||followup){const original=root.repository.getCharacter;root.repository.getCharacter=id=>{const pc=original(id);return {...pc,data:{...pc.data,experiences:[{name:'Acrobat',modifier:3}]}};};}
  for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
  const source=await f.authoredSource('pc',kind==='movement'?(button==='requested'?'I try to cross the narrow slippery beam. Can I use Acrobat?':'I try to cross the narrow slippery beam.'):'I try to recover my bearings amid the confusion.'),event=f.options.sourceAuthority.eventForReference(source.id);
- let draws=0,intents=0,narrations=0,gmCalls=0,reviews=0,experienceCalls=0,outcome,oddsRecord;const excerpt=odds==="advantage"?"A handrail is intact.":"Rain coats the walkway.";const expectedDraws=odds?3:2;
+ let draws=0,intents=0,narrations=0,gmCalls=0,reviews=0,experienceCalls=0,followupCalls=0,outcome,oddsRecord;const excerpt=odds==="advantage"?"A handrail is intact.":"Rain coats the walkway.";const expectedDraws=odds?3:2;
  const stakes='Success completes the attempt; failure leaves it unresolved and brings a GM consequence.';
  root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=()=>faces[draws++];
  root.rootOptions.provider={async generate(p){
+  if(p.context.purpose==='native_experience_followup'){
+   followupCalls++;assert.equal(p.context.declaration,source.text);assert.deepEqual(p.context.experiences,[{index:0,name:'Acrobat',amount:3}]);
+   assert.ok(!JSON.stringify(p.context).includes('PRIVATE_NPC_CANARY'));
+   return {text:JSON.stringify({experience_offer:followup==='decline'||followup==='unrelated'?null:followup==='invented'?9:0})};
+  }
   if(p.context.purpose==='native_experience_eligibility'){experienceCalls++;assert.equal(p.context.visibility,'gm_private');assert.deepEqual(p.context.experience,{name:'Acrobat',amount:3});assert.equal(p.context.declaration,source.text);assert.equal(p.context.reason,'I have practiced balancing on narrow beams.');if(experience==='unavailable')throw Error('Injected relevance inference failure');return {text:JSON.stringify({decision:experience==='reject'?'reject':'approve'})};}
   if(p.context.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
   if(p.context.purpose==='native_intent_adjudication'){
@@ -32,6 +37,11 @@ async function exercise(t,{kind='movement',faces=[12,1],gmMove='mark_stress',rej
   if(p.context.repair){assert.ok(omittedAgency);return {text:'The attempt remains uncertain.',materialClaims:[]};}
   if(p.context.purpose==='post_roll_gm_move'){gmCalls++;assert.deepEqual(p.context.options,['mark_stress','fiction_only','defer']);return {text:JSON.stringify({move:gmMove})};}
   if(p.context.purpose==='post_roll_consequence'){narrations++;outcome=p.context;assert.doesNotMatch(JSON.stringify(outcome),/PRIVATE_NPC_CANARY|setup-hidden-saint/);return {text:p.context.outcome.success?'The immediate danger recedes.':'The ledge remains treacherous and the danger persists.',materialClaims:[]};}
+  if(followup&&followupCalls){if(followup==='decline'||followup==='unrelated'){assert.equal(p.context.native_intent_resolution.status,'not_applicable');return {text:'The original attempt is still open.',materialClaims:[]};}
+   assert.equal(p.context.native_intent_resolution.status,'awaiting_roll');assert.equal(p.context.native_intent_resolution.receipt.operation,'owner_experience_offer');
+   if(followup==='narration_failure')throw Error('Injected offer narration failure');
+   return {text:'Your acrobatic training could help with this attempt.',materialClaims:[]};
+  }
   assert.equal(p.context.native_intent_resolution.status,'awaiting_roll');const receipt=p.context.native_intent_resolution.receipt;assert.equal(receipt.effects_committed,false);assert.equal(receipt.stakes,stakes);assert.equal(receipt.difficulty,14);assert.equal(receipt.modifier,2);if(odds){assert.equal(receipt[odds],1);assert.equal(receipt[odds==="advantage"?"disadvantage":"advantage"],0);}
   assert.equal(f.rules.rolls.readRequest('c',receipt.request_ref),null);assert.equal(f.rules.readNativePcNoRoll('c',source.id),null);assert.equal(draws,0);
   if(reject)throw Error('Injected preparation narration failure');
@@ -61,6 +71,49 @@ async function exercise(t,{kind='movement',faces=[12,1],gmMove='mark_stress',rej
   store.append({campaignId:'c',id,expectedRevision:revision,evidenceRef:'synthetic-odds-revocation',metadata:{...metadata,status:'retracted'},body:oddsRecord.text});
   f.restart();root.client.emit('interactionCreate',choice);await root.root.drain();
   assert.equal(draws,0);assert.equal(f.rules.rolls.readDiceAttempt('c',q),null);assert.equal(f.rules.readNativePcNoRoll('c',source.id),null);assert.equal(f.rules.read('c',q).status,'awaiting_player_roll');return;
+ }
+ if(followup){
+  const emit=async e=>{root.client.emit('interactionCreate',e);await root.root.drain();};
+  const life=f.rules.readPcLife('c','pc'),initial=f.rules.read('c',q),count=root.sent.length;
+  assert.equal(notice.components[0].components.length,1);
+  const text=followup==='unrelated'?'Is it still raining?':'Can I use my Acrobat Experience on that roll?';
+  const nextSource=await f.authoredSource('pc',text),e=f.options.sourceAuthority.eventForReference(nextSource.id),nextMessage={...message,id:e.messageId,content:text};
+  let originalSend,originalFetch;
+  if(followup==='lost_send'){
+   originalSend=root.channel.send;root.channel.send=async body=>{const sent=await originalSend(body);if(body.components?.[0]?.components?.[0]?.custom_id?.startsWith('vk2ef:'))throw Error('Lost Experience offer send response');return sent;};
+  }
+  if(followup==='known_response'){
+   originalFetch=root.channel.messages.fetch;root.channel.messages.fetch=async query=>{const m=await originalFetch(query);if(m.components?.[0]?.components?.[0]?.custom_id?.startsWith('vk2ef:'))throw Error('Injected offer readback failure');return m;};
+  }
+  root.client.emit('messageCreate',nextMessage);await root.root.drain();
+  assert.equal(followupCalls,1);assert.equal(intents,1);assert.equal(draws,0);assert.deepEqual(f.rules.readPcLife('c','pc'),life);assert.deepEqual(f.rules.read('c',q),initial);
+  if(['decline','unrelated','invented','narration_failure'].includes(followup)){
+   assert.equal(root.sent.length,count+1);assert.ok(!root.sent.some(m=>m.components?.[0]?.components?.[0]?.custom_id?.startsWith('vk2ef:')));assert.equal(f.rules.readNativeOwnerActionReplacement('c',q),null);return;
+  }
+  const offered=root.sent.at(-1);assert.equal(offered.components[0].components[0].custom_id,'vk2ef:'+q);assert.match(offered.content,/Acrobat.*1 Hope/);assert.doesNotMatch(offered.content,/\/vc-roll/);offered.createdTimestamp=10000;
+  const select=id=>({...choice,id,message:offered,customId:'vk2ef:'+q,user:{id:followup==='foreign'?'outsider':'u',bot:false}});
+  if(followup==='lost_send'){
+   root.channel.send=originalSend;assert.ok(root.errors.length);root.errors.length=0;
+   f.restart();root.client.emit('messageCreate',nextMessage);await root.root.drain();assert.equal(root.sent.length,count+2);assert.equal(followupCalls,1);
+   await emit(select('lost-offer'));assert.equal(draws,0);assert.deepEqual(f.rules.readPcLife('c','pc'),life);assert.equal(f.rules.readNativeOwnerActionReplacement('c',q),null);return;
+  }
+  if(followup==='known_response'){
+   root.channel.messages.fetch=originalFetch;assert.ok(root.errors.length);root.errors.length=0;
+   await emit(select('before-readback'));assert.equal(draws,0);assert.deepEqual(f.rules.readPcLife('c','pc'),life);root.errors.length=0;
+  }else assert.deepEqual(root.errors,[]);
+  assert.equal(root.sent.length,count+2);
+  f.restart();root.client.emit('messageCreate',nextMessage);await root.root.drain();assert.deepEqual(root.errors,[]);assert.equal(root.sent.length,count+2);assert.equal(followupCalls,1);
+  if(followup==='skip'){
+   await emit(choice);assert.deepEqual(root.errors,[]);assert.equal(draws,2);const after=f.rules.readPcLife('c','pc');await emit(select('after-roll'));assert.equal(draws,2);assert.deepEqual(f.rules.readPcLife('c','pc'),after);assert.equal(f.rules.readNativeOwnerActionReplacement('c',q),null);return;
+  }
+  if(followup==='tampered')offered.components[0].components[0].label='Free';
+  await emit(select('followup-select'));
+  if(['tampered','foreign'].includes(followup)){assert.ok(root.errors.length);assert.deepEqual(f.rules.readPcLife('c','pc'),life);assert.equal(draws,0);assert.equal(f.rules.readNativeOwnerActionReplacement('c',q),null);return;}
+  assert.deepEqual(root.errors,[]);assert.equal(draws,0);assert.equal(experienceCalls,0);assert.equal(root.sent.length,count+3);
+  const replacement=f.rules.readNativeOwnerActionReplacement('c',q),next=replacement.newRequestRef,paid=f.rules.readNativeOwnerActionExperience('c',next),revised=root.sent.at(-1);
+  assert.equal(paid.hopeSpent,1);assert.equal(paid.approval.followupOfferRef.startsWith('pc-no-roll:experience-followup:'),true);assert.equal(f.rules.readPcLife('c','pc').hope.hope,life.hope.hope-1);revised.createdTimestamp=10000;
+  f.restart();await emit(select('followup-repeat'));assert.deepEqual(root.errors,[]);assert.equal(root.sent.length,count+3);assert.equal(draws,0);assert.equal(f.rules.readPcLife('c','pc').hope.hope,life.hope.hope-1);
+  await emit({...choice,id:'followup-paid-roll',message:revised,customId:'vk2roll:'+next});assert.deepEqual(root.errors,[]);assert.equal(draws,2);assert.equal(outcome.outcome.total,faces[0]+faces[1]+5);assert.equal(f.rules.readPcLife('c','pc').hope.hope,life.hope.hope);assert.equal(f.rules.read('c',next).status,'resolved');assert.equal(experienceCalls,0);return;
  }
  if(button){
   const emit=async e=>{root.client.emit('interactionCreate',e);await root.root.drain();};
@@ -189,3 +242,12 @@ test('forged unoffered Experience button cannot spend Hope',t=>exercise(t,{butto
 test('altered Experience button label cannot authorize payment',t=>exercise(t,{button:'tampered'}));
 test('foreign owner cannot use contextual Experience button',t=>exercise(t,{button:'foreign'}));
 test('contextual Experience transaction fault leaves original roll and Hope intact',t=>exercise(t,{button:'fault',faces:[8,3]}));
+test('later conversational Experience request offers a button against existing terms and charges only once',t=>exercise(t,{followup:'approve',faces:[8,3]}));
+test('later conversational Experience may be ignored and cannot apply after original roll',t=>exercise(t,{followup:'skip'}));
+test('later unrelated conversation does not create an Experience offer',t=>exercise(t,{followup:'unrelated'}));
+test('later invented Experience index cannot publish a control',t=>exercise(t,{followup:'invented'}));
+test('later Experience failed narration cannot publish a control',t=>exercise(t,{followup:'narration_failure'}));
+test('later Experience tampered control cannot pay',t=>exercise(t,{followup:'tampered'}));
+test('later Experience foreign control cannot pay',t=>exercise(t,{followup:'foreign'}));
+test('later Experience lost send response cannot resend or pay',t=>exercise(t,{followup:'lost_send'}));
+test('later Experience known response recovers exact readback without a second send',t=>exercise(t,{followup:'known_response',faces:[8,3]}));
