@@ -1,0 +1,89 @@
+{
+  "model": "qwen3.5:9b",
+  "mode": "condition",
+  "settings": {
+    "thinking": true,
+    "maxOutputTokens": 4096,
+    "timeoutMs": 90000
+  },
+  "cloudFallback": false,
+  "scope": "Actual local GM interpretation/tool selection and narrative after deterministic synthetic setup; synthetic Discord transport and native SQLite. No live campaigns.",
+  "startedAt": "2026-11-26T03:18:35.127Z",
+  "hashes": [
+    {
+      "file": "bot/tests/veilkeeper2/helpers/delivered-reaction-condition-fixture.mjs",
+      "sha256": "667946d94f0d282338975e32795094a51c2b02e36ae8a7f477e4ef0623e3f0e9"
+    },
+    {
+      "file": "bot/scripts/veilkeeper2/native-no-roll-quality.mjs",
+      "sha256": "f67f335e9357d95f7b3f6129fcae7ab1b9aca6220b31891782ff55babaa35922"
+    },
+    {
+      "file": "bot/src/v2/native-no-roll-authority.js",
+      "sha256": "aa23bceaf05f5e8e2c10347dad35055901301a3ab4bf3afa35fc35663723ea04"
+    },
+    {
+      "file": "bot/src/v2/native-intent-adjudication.js",
+      "sha256": "b588e7f7e438d398c00fe561ed49608d8606350035376eb26a003af0743e980b"
+    },
+    {
+      "file": "bot/src/v2/rehearsal.js",
+      "sha256": "aad8580a42d4b50ac026522fcea80f82f736387193f4bb16c1b450ebb5a2d579"
+    },
+    {
+      "file": "bot/src/v2/rules/encounter-state.js",
+      "sha256": "eedd0692dd33730898a0a53d6a69a46d8be4770009094815e253b67d30d1a7b6"
+    },
+    {
+      "file": "bot/src/v2/rules/action-store.js",
+      "sha256": "9e20060b86c5d6786ffba05d555b7043f909acccb85ba65f9b01f993e0b6f634"
+    },
+    {
+      "file": "bot/src/v2/conversation-instructions.js",
+      "sha256": "d4890bf84efd761ff8806fda4c27818f64688cf615fcea5d97ff6dceb42f8911"
+    },
+    {
+      "file": "bot/src/v2/native-action-dispatcher.js",
+      "sha256": "ba1ba676ece6625a78a2cce344c5d0f2891fbe635ba2a7b83945ff59106b3efa"
+    },
+    {
+      "file": "bot/src/v2/native-root.js",
+      "sha256": "e8028f129ab653dab0bca6fee9838090677fcb49d69b757c14a9bfb8f793afb7"
+    },
+    {
+      "file": "bot/src/v2/discord-turn-runner.js",
+      "sha256": "232eda4dc1cc56d350256dd43543ea31c87debfe07d6c3ffec2eda13a15e78d3"
+    },
+    {
+      "file": "bot/src/v2/model-gateway.js",
+      "sha256": "86db4218e213eac754e53f3ab9bd2bf65a55f9fe7a8d328538b35aa59ea44d0e"
+    },
+    {
+      "file": "bot/src/v2/ollama-provider.js",
+      "sha256": "7b52a3bfcf0765e6a57a4a24ee5100a8abd6455867b7e9daf348ef15ec9dc233"
+    },
+    {
+      "file": "bot/tests/veilkeeper2/helpers/native-feature-use-fixture.mjs",
+      "sha256": "a20fddc75beddc6472b3a50e9c9bc02911c45b939beb53690b465f835d8eabae"
+    }
+  ],
+  "calls": [],
+  "results": [],
+  "backend": {
+    "version": "0.40.16",
+    "modelDigest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+    "details": {
+      "parent_model": "model.gguf",
+      "format": "gguf",
+      "family": "qwen35",
+      "families": [
+        "qwen35"
+      ],
+      "parameter_size": "9.0B",
+      "quantization_level": "Q4_K_M",
+      "runner": "llamacpp"
+    },
+    "templateHash": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315"
+  },
+  "failure": "Error: Exact source-owned feature identity, target Difficulty and delivered stakes required\n    at capture (file:///D:/Library/Development/Veiled_City_2/rebuild/bot/src/v2/rules/feature-usage.js:35:452)\n    at inspect (file:///D:/Library/Development/Veiled_City_2/rebuild/bot/src/v2/rules/feature-usage.js:39:65)\n    at invoke (file:///D:/Library/Development/Veiled_City_2/rebuild/bot/src/v2/rules/domain-card-catalog.js:26:34)\n    at Object.withDomainSnapshot (file:///D:/Library/Development/Veiled_City_2/rebuild/bot/src/v2/rules/domain-card-catalog.js:29:20)\n    at current (file:///D:/Library/Development/Veiled_City_2/rebuild/bot/src/v2/rules/feature-usage.js:39:287)\n    at execute (file:///D:/Library/Development/Veiled_City_2/rebuild/bot/src/v2/rules/feature-usage.js:43:11)\n    at Object.bindFeatureUse (file:///D:/Library/Development/Veiled_City_2/rebuild/bot/src/v2/rules/feature-usage.js:72:75)\n    at file:///D:/Library/Development/Veiled_City_2/rebuild/bot/src/v2/rules/action-store.js:385:103\n    at tx (file:///D:/Library/Development/Veiled_City_2/rebuild/bot/src/v2/rules/action-store.js:61:30)\n    at Object.prepareFeatureOwnerRollAction (file:///D:/Library/Development/Veiled_City_2/rebuild/bot/src/v2/rules/action-store.js:385:12)"
+}

@@ -1,0 +1,44 @@
+[
+  {
+    "file": "nov25-9b-condition-current.json",
+    "sha256": "79c1482198c1b7499fd726409382b5997064d23ccbf70747fe8fc12de0c3786e",
+    "model": "qwen3.5:9b",
+    "thinking": true,
+    "turns": 3,
+    "calls": 7,
+    "checksPassed": 29,
+    "checksTotal": 30,
+    "medianMs": 11200,
+    "errors": 2,
+    "semanticAcceptance": "not qualified",
+    "note": "Correct native condition clear; invalid expiry statement, withheld recovery prose, ambiguous recall, two encounter provider failures."
+  },
+  {
+    "file": "nov25-9b-condition.json",
+    "sha256": "748d99fe973eec4c98740d644d2f7621e2e683a29c4872e2e9765bb13a5a32d9",
+    "model": "qwen3.5:9b",
+    "thinking": true,
+    "turns": 0,
+    "calls": 0,
+    "checksPassed": 0,
+    "checksTotal": 0,
+    "medianMs": null,
+    "errors": null,
+    "semanticAcceptance": "not qualified",
+    "note": "Deterministic setup failure before inference"
+  },
+  {
+    "file": "nov25-9b-risk.json",
+    "sha256": "fe9d83b1f4f02ac3a8f71c209288382d9f86fe373b48dab8b2246f1e4847db39",
+    "model": "qwen3.5:9b",
+    "thinking": true,
+    "turns": 2,
+    "calls": 4,
+    "checksPassed": 20,
+    "checksTotal": 20,
+    "medianMs": 9927.5,
+    "errors": 0,
+    "semanticAcceptance": "not qualified",
+    "note": "Correct native unresolved and non-action decisions; duplicated PC as observer in risky prose."
+  }
+]
