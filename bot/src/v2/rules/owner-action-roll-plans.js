@@ -33,7 +33,7 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
  }
  function capture(input,o,qRef=null,planId=null){
   o.check();
-  if(!(exact(input,'declaration,difficulty,effect,stakes,trait')||exact(input,'contextual,declaration,difficulty,effect,stakes,trait')&&input.contextual)||typeof input.declaration!=='string'||!input.declaration.trim()||!Number.isSafeInteger(input.difficulty)||input.difficulty<1||input.difficulty>100||typeof input.stakes!=='string'||!input.stakes.trim()||input.stakes.length>2000||!['Agility','Strength','Finesse','Instinct','Presence','Knowledge'].includes(input.trait)||!exact(input.effect,'kind,request')||!['movement','condition_recovery'].includes(input.effect.kind))throw Error('Closed owner Action Roll plan required');
+  if(!(exact(input,'declaration,difficulty,effect,stakes,trait')||exact(input,'contextual,declaration,difficulty,effect,stakes,trait')&&input.contextual||exact(input,'declaration,difficulty,effect,experienceOffer,stakes,trait')&&input.experienceOffer||exact(input,'contextual,declaration,difficulty,effect,experienceOffer,stakes,trait')&&input.contextual&&input.experienceOffer)||typeof input.declaration!=='string'||!input.declaration.trim()||!Number.isSafeInteger(input.difficulty)||input.difficulty<1||input.difficulty>100||typeof input.stakes!=='string'||!input.stakes.trim()||input.stakes.length>2000||!['Agility','Strength','Finesse','Instinct','Presence','Knowledge'].includes(input.trait)||!exact(input.effect,'kind,request')||!['movement','condition_recovery'].includes(input.effect.kind))throw Error('Closed owner Action Roll plan required');
   const r=input.effect.request;
   if(r?.resolution!=='requires_roll'||![r.campaignId,r.actorId,r.sourceRef,r.sourceRevision].every(id))throw Error('Exact prospective rolled owner effect required');
   const c=r.campaignId,a=r.actorId,source=o.sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision),q=input.declaration;
@@ -47,6 +47,7 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
   // conditions remain unqualified, not ignored. Paid Experience is compiled from its native receipt.
   if(legacy.conditions.some(v=>v.status==='active')||native.conditions.some(v=>v.status==='active'&&!['Vulnerable','Movement Limited'].includes(v.condition)&&!v.maxMovement))throw Error('Unsupported active condition for base-trait action plan');
   if(input.effect.kind==='condition_recovery'){const condition=native.conditions.find(v=>v.id===r.conditionRef);if(!condition||inspectDeliveredCondition(c,condition.requestRef,"outcome",o)?.row?.status!=='delivered')throw Error('Delivered owner condition required before a recovery roll plan');}
+  if(input.experienceOffer&&hash(sheetExperience(o.readActorSnapshot(c,a),input.experienceOffer.name))!==hash(input.experienceOffer))throw Error("Exact GM-approved sheet Experience offer required");
   const life=readPcLife(c,a),planRef=planId??key(c,source.id),odds=modifiers(input,o,planRef);
   const adjudication={id:planRef,revision:'1',campaignId:c,sceneId:r.sceneId,actorId:a,sourceRef:source.id,sourceRevision:source.revision,status:'accepted',difficulty:input.difficulty,stakes:input.stakes,trait:input.trait,modifierRefs:odds.refs};
   const termReader=createRollTermsReader({readActorSnapshot:o.readActorSnapshot,...odds});

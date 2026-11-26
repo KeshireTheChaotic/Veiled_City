@@ -62,6 +62,12 @@ export function createNativeNoRollAuthority({actionStore,authorities:o}){
   if(!owner(s))throw Error('Condition owner changed');
   return Object.freeze({...value,receipt_hash:hash([value,rows])});
  }
+ function experienceOptions(s){
+  const a=owner(s);if(!a||actionStore.readPcLife(s.campaign,a.id)?.hope?.hope<1)return [];
+  const sheet=o.readActorSnapshot(s.campaign,a.id)?.data?.experiences;
+  if(!Array.isArray(sheet))return [];
+  return sheet.filter(v=>typeof v?.name==='string'&&v.name.trim()&&v.name.length<=100&&Number.isSafeInteger(v.modifier)&&v.modifier>0&&v.modifier<=20&&sheet.filter(x=>x?.name===v.name).length===1).slice(0,16).map((v,index)=>({index,name:v.name,amount:v.modifier}));
+ }
  function prepareRolled(s,input,decision){
   const a=owner(s),p=input.action?.parameters,kind=input.action?.kind;
   if(!a||input.source_ref!==s.id||input.actor_ref!==a.id||input.expected_revision!==s.revision||!decision||decision.decision!=='roll')throw Error('Current owner rolled action required');
@@ -74,7 +80,8 @@ export function createNativeNoRollAuthority({actionStore,authorities:o}){
    if(!exact(p,'condition_ref')||!clearable(s,a).some(v=>v.id===p.condition_ref))throw Error('Current delivered owner condition required');
    effect={kind:'condition_recovery',request:{...base,conditionRef:p.condition_ref}};
   }else throw Error('Unknown rolled owner operation');
-  const plan=actionStore.prepareNativeOwnerActionRollPlan({declaration:decision.declaration,trait:decision.trait,difficulty:decision.difficulty,stakes:decision.stakes,effect,...(decision.odds?{contextual:decision.odds}:{})},o);
+  const exp=decision.experience_offer==null?null:experienceOptions(s)[decision.experience_offer];if(decision.experience_offer!=null&&!exp)throw Error("Current GM-approved sheet Experience required");
+  const plan=actionStore.prepareNativeOwnerActionRollPlan({declaration:decision.declaration,trait:decision.trait,difficulty:decision.difficulty,stakes:decision.stakes,effect,...(decision.odds?{contextual:decision.odds}:{}),...(exp?{experienceOffer:{name:exp.name,amount:exp.amount}}:{})},o);
   return ownerRollPlanProjection(plan);
  }
  function inspect(s,receiptRef){
@@ -141,5 +148,5 @@ export function createNativeNoRollAuthority({actionStore,authorities:o}){
    return source.campaign===audience.campaign&&source.scene===audience.scene&&hash(source.recipients)===hash(audience.recipients)&&receiptDependencies.filter(d=>d.receiptRef===claim.ref&&d.receiptHash===value.receipt_hash).length===1&&value.effects.some(e=>e.kind===claim.effect&&e.resource===claim.resource&&e.amount===claim.amount);
   }catch{return false;}
  }
- return Object.freeze({supports:k=>k===move||k===clear,describe:()=>[move,clear].map(kind=>({kind,version:'1'})),context,propose,inspect,authorizeMaterial,conditionState,prepareRolled,readRollPlan:s=>owner(s)?actionStore.readNativeOwnerActionRollPlan(s.campaign,s.id):null,readNoRollReceipt:s=>owner(s)?actionStore.readNativePcNoRoll(s.campaign,s.id):null});
+ return Object.freeze({supports:k=>k===move||k===clear,describe:()=>[move,clear].map(kind=>({kind,version:'1'})),context,propose,inspect,authorizeMaterial,conditionState,prepareRolled,experienceOptions,readRollPlan:s=>owner(s)?actionStore.readNativeOwnerActionRollPlan(s.campaign,s.id):null,readNoRollReceipt:s=>owner(s)?actionStore.readNativePcNoRoll(s.campaign,s.id):null});
 }

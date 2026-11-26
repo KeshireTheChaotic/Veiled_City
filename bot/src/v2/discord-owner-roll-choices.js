@@ -10,7 +10,7 @@ const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  * The caller acknowledges the SDK command first; this read/record service sends no reply or dice.
  * The resolve command must not be registered/enabled until the full controller is composed.
  */
-export function createDiscordOwnerRollChoices({client,sceneStore,sourceAuthority,rollStore,preparation,notices,decisionStore,clock=()=>Date.now(),wasObserved=null,rebindRequest=null}){
+export function createDiscordOwnerRollChoices({client,sceneStore,sourceAuthority,rollStore,preparation,notices,decisionStore,clock=()=>Date.now(),wasObserved=null,rebindRequest=null,readOffer=()=>null}){
   if(typeof client?.on!=='function'||typeof client?.off!=='function'||typeof client?.guilds?.fetch!=='function'||typeof sceneStore?.readers?.readMessage!=='function'||['inspectReference','eventForReference'].some(k=>typeof sourceAuthority?.[k]!=='function')||['readRequest','readDelivery','readNoticePublication','readResultForRequest'].some(k=>typeof rollStore?.[k]!=='function')||typeof preparation?.inspectRequest!=='function'||typeof notices?.reconcile!=='function'||['putCommand','get','readCommand','sequenceFor'].some(k=>typeof decisionStore?.[k]!=='function')||typeof clock!=='function')throw new TypeError('Native owner choice observation dependencies required');
   if(rebindRequest!==null&&typeof rebindRequest!=='function')throw new TypeError('Native request rebinding required');
   if(wasObserved!==null&&typeof wasObserved!=='function')throw new TypeError('Native interaction observer required');
@@ -41,9 +41,9 @@ export function createDiscordOwnerRollChoices({client,sceneStore,sourceAuthority
     return r;
   }
   function noticeVersion(message,first,d){
-    const revision=message?.editedTimestamp??message?.createdTimestamp;
-    if(d.buttonMessageId!==null&&(d.buttonMessageId!==first.notice.messageId||!hasOwnerRollControl(message,first.request)))throw new Error('Exact delivered owner roll button required');
-    if(message?.id!==first.notice.messageId||message.guildId!==d.campaignId||message.channelId!==d.channelId||message.author?.id!==client.user?.id||message.author.bot!==true||message.webhookId||message.system||(![ownerRollNoticeContent(first.request),ownerRollNoticeContent(first.request,{withoutOptions:true}),ownerRollNoticeContent(first.request,{legacy:true}),ownerRollNoticeContent(first.request,{previous:true})].includes(message.content)||hash(message.content)!==first.publication.payloadHash)||!Number.isSafeInteger(message.createdTimestamp)||!Number.isSafeInteger(revision)||revision<message.createdTimestamp||d.createdAt<revision)throw new Error('Owner roll choice must follow exact delivered stakes');
+    const offer=readOffer(first.request),revision=message?.editedTimestamp??message?.createdTimestamp;
+    if(d.buttonMessageId!==null&&(d.buttonMessageId!==first.notice.messageId||!hasOwnerRollControl(message,first.request,offer)))throw new Error('Exact delivered owner roll button required');
+    if(message?.id!==first.notice.messageId||message.guildId!==d.campaignId||message.channelId!==d.channelId||message.author?.id!==client.user?.id||message.author.bot!==true||message.webhookId||message.system||(![ownerRollNoticeContent(first.request,{offer}),ownerRollNoticeContent(first.request,{commandOptions:true}),ownerRollNoticeContent(first.request,{withoutOptions:true}),ownerRollNoticeContent(first.request,{legacy:true}),ownerRollNoticeContent(first.request,{previous:true})].includes(message.content)||hash(message.content)!==first.publication.payloadHash)||!Number.isSafeInteger(message.createdTimestamp)||!Number.isSafeInteger(revision)||revision<message.createdTimestamp||d.createdAt<revision)throw new Error('Owner roll choice must follow exact delivered stakes');
     return {createdAt:message.createdTimestamp,revisionAt:revision};
   }
   // A completed mechanical receipt may change the very odds that preceded it.
