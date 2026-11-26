@@ -45,6 +45,9 @@ export function createDiscordGroupReactionAnnouncements({client,sceneStore,actio
   const commit={campaignId:c,requestRef:q,activationRef:row.id};
   if(row.status==='committed')return actionStore.commitGroupReactionActivation(commit,o);
   if(row.status!=='reserved')throw new Error('Current reserved native reaction activation required');
+  // Before any new send: an unsent notice with no verified owner channel would leave earlier
+  // notices attempted, the Fear reserved and the trigger unretirable. Fail while it can still retire.
+  if(row.notices.some(n=>n.status==='not_started'&&!sceneStore.ownerPrivateChannel(c,row.sceneId,n.ownerUserId)))throw new Error('Every affected owner needs a verified private channel before reaction notices are sent');
   for(const notice of row.notices){
    if(notice.status==='not_started')await operate(c,q,notice.actorId,o,{signal});
    else if(notice.response)await operate(c,q,notice.actorId,o,{signal,recover:true});

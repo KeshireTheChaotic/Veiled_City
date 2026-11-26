@@ -43,7 +43,8 @@ export function createAutonomousPublication({turns,sceneStore,audiences,resolveC
   for(const part of parts){
    combined.throwIfAborted();
    const message=await channel.messages.fetch({message:part.messageId,force:true});
-   if(message?.id!==part.messageId||message.guildId!==campaignId||message.channelId!==request.channelId||message.author?.id!==bot||message.author.bot!==true||message.webhookId||message.system||message.content!==part.text)throw new Error('Exact recorded native narrative readback required');
+   // Discord stores content without leading/trailing whitespace; later split parts start with a newline.
+   if(message?.id!==part.messageId||message.guildId!==campaignId||message.channelId!==request.channelId||message.author?.id!==bot||message.author.bot!==true||message.webhookId||message.system||message.content!==part.text.trim())throw new Error('Exact recorded native narrative readback required');
   }
   const final=await turns.inspectRecovery(campaignId,sourceRef,{signal:combined});
   if(!final||final.rowHash!==initial.rowHash||hash(final.parts)!==hash(parts)||hash(final.source)!==hash(source)||await verifyAudience()!==before)throw new Error('Narrative recovery evidence changed');
