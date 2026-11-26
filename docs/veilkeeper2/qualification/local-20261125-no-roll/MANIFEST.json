@@ -1,0 +1,54 @@
+[
+  {
+    "file": "nov25-9b-movement-closed-tool.json",
+    "sha256": "6db890a8fdd926e84546081230d3d468726fba40d35c2f5c9c7260534346eb39",
+    "model": "qwen3.5:9b",
+    "thinking": true,
+    "turns": 3,
+    "calls": 3,
+    "minMs": 7272,
+    "maxMs": 11951,
+    "medianMs": 7385,
+    "allRuntimeChecks": false,
+    "semanticAcceptance": false
+  },
+  {
+    "file": "nov25-9b-movement-direct.json",
+    "sha256": "a2cec36b72b19d829de102893da60417bb6fc5a4a7864dbfc2c28e35b860021d",
+    "model": "qwen3.5:9b",
+    "thinking": true,
+    "turns": 3,
+    "calls": 3,
+    "minMs": 9935,
+    "maxMs": 18351,
+    "medianMs": 9956,
+    "allRuntimeChecks": false,
+    "semanticAcceptance": false
+  },
+  {
+    "file": "nov25-9b-movement-tool-selection.json",
+    "sha256": "fdfc1c1d2bfdc73f8f4d2605c4e0d31cea0bba760f870d758960cb9872ae3353",
+    "model": "qwen3.5:9b",
+    "thinking": true,
+    "turns": 3,
+    "calls": 4,
+    "minMs": 5550,
+    "maxMs": 23954,
+    "medianMs": 8112.5,
+    "allRuntimeChecks": false,
+    "semanticAcceptance": false
+  },
+  {
+    "file": "nov25-9b-movement.json",
+    "sha256": "9c04502554ddb013df88c40dd6d1e6b17407948666473c2ce002cc817ce904f8",
+    "model": "qwen3.5:9b",
+    "thinking": true,
+    "turns": 3,
+    "calls": 3,
+    "minMs": 5684,
+    "maxMs": 12731,
+    "medianMs": 6664,
+    "allRuntimeChecks": false,
+    "semanticAcceptance": false
+  }
+]
