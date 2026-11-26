@@ -57,7 +57,7 @@ test('durable pre-roll pass requires native GM provenance and excludes a competi
 });
 
 test('native root routes the contextual roll button through private durable transport receipts exactly once',async t=>{
- const f=await nativeFeatureUseFixture(t,over),r=f.prepare({atomic:true});let draws=0;
+ const f=await nativeFeatureUseFixture(t),r=f.prepare({atomic:true});let draws=0;
  const event={id:'route-choice',client:f.f.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},createdTimestamp:20000,isChatInputCommand:()=>true,commandName:'vc-roll',options:{getSubcommand:()=> 'resolve',getString:()=>r.request.id},deferReply:async body=>f.f.replies.push({defer:body}),editReply:async body=>f.f.replies.push(body)};
  const listeners=f.f.client.listenerCount('interactionCreate');
  let release,started;const hold=new Promise(resolve=>release=resolve),publicationStarted=new Promise(resolve=>started=resolve);t.after(()=>release());
