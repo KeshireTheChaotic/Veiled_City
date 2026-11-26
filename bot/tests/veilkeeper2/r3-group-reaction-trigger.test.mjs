@@ -463,7 +463,11 @@ test('known reaction outcome response is reconciled without resend; unknown resp
  assert.deepEqual(f.rules.inspectGroupReactionOwnerPublication('c',peer.r.id,'outcome',f.options).row,held);
 });
 test('default native root routes independent reaction buttons through the shared scene queue and completes the bound cohort',async t=>{
- const {f,input}=await fixture(t),{q,trigger}=await activateReactions(f,input),r=f.rules.prepareGroupReactionRollRequest({campaignId:'c',requestRef:q,actorId:'pc'},f.options),temp=createDiscordGroupReactionRolls({client:f.f.client,sceneStore:f.f.root.sceneStore,actionStore:f.rules,readGmRoleId:()=> 'gm',wasObserved:()=>false});
+ const packets=[],failureText='The air presses in like a wall of stalled traffic.',successText='The pressure breaks around you like water around a stone.';
+ const {f,input}=await fixture(t,[1,2],LANES,{generate:async p=>{
+  if(p.context.purpose==='post_reaction_consequence'){packets.push(p);return {text:p.context.outcome.success?successText:failureText,materialClaims:[]};}
+  return {text:'A tall figure waits beside the door.'};
+ }}),{q,trigger}=await activateReactions(f,input),r=f.rules.prepareGroupReactionRollRequest({campaignId:'c',requestRef:q,actorId:'pc'},f.options),temp=createDiscordGroupReactionRolls({client:f.f.client,sceneStore:f.f.root.sceneStore,actionStore:f.rules,readGmRoleId:()=> 'gm',wasObserved:()=>false});
  const n=await temp.publish('c',r.id,f.options);temp.close();
  const listeners=f.f.client.listenerCount('interactionCreate'),pool=f.rules.fear.readPool('c');
  for(const [key,value] of Object.entries(f.conditions))if(!Object.hasOwn(f.f.repository,key)&&key!=='close')f.f.repository[key]=value;
@@ -480,13 +484,17 @@ test('default native root routes independent reaction buttons through the shared
  assert.equal(draws,2);assert.equal(f.rules.readGroupReactionEffect('c',r.id).condition.condition,'Movement limited');
  const peerRef='group-reaction-roll:'+createHash('sha256').update(JSON.stringify([q,'pc2'])).digest('hex'),peer=f.rules.readGroupReactionRollRequest('c',peerRef),delivery=f.rules.readGroupReactionRollDelivery('c',peer.noticeRef);
  assert.equal(f.rules.readGroupReactionRollResult('c',peerRef),null);assert.equal(f.rules.read('c',q).status,'awaiting_consequence');
+ assert.equal(packets.length,1);assert.equal(packets[0].context.committedEffect.condition.name,'Movement limited');assert.equal(f.f.sent.filter(m=>m.content===failureText&&m.channelId==='private').length,1);assert.equal(f.f.sent.filter(m=>m.content===failureText&&m.channelId==='private-pc2').length,0);
  const sent=f.f.sent.length;await emit(first);assert.equal(draws,2);assert.equal(f.f.sent.length,sent);
  const second=event(peer,delivery,'root-group-second');await emit(second);
  assert.deepEqual(f.f.errors,[]);assert.equal(draws,4);assert.equal(f.rules.readGroupReactionRollResult('c',peerRef).critical,true);assert.equal(f.rules.readGroupReactionCompletion('c',q).actionAfter.status,'resolved');
+ assert.equal(packets.length,2);assert.equal(packets[1].context.committedEffect.condition,null);assert.equal(f.f.sent.filter(m=>m.content===successText&&m.channelId==='private-pc2').length,1);
+ for(const p of packets){assert.equal(p.context.visibility,'recipients');assert.ok(!p.tools?.length);assert.ok(p.materialProtocol);assert.doesNotMatch(JSON.stringify(p.context),/PRIVATE_NPC|group-reaction-roll:|gm-source:|pc2|u2/);}
+ for(const ref of [r.id,peerRef]){const source=f.rules.readGroupReactionOwnerSource('c',ref).sourceRef,turn=f.turns.inspectNative('c',source);assert.equal(turn.status,'published');assert.equal(turn.data.draft.audience.recipients.length,1);assert.equal(turn.data.draft.receiptDependencies[0].receiptRef,'reaction-narration:'+ref);}
  assert.deepEqual(f.rules.fear.readPool('c'),pool);assert.equal(f.rules.readSpotlightCount('c',trigger.encounterId,'saint').count,1);
  assert.ok(f.f.sent.some(m=>m.channelId==='private'&&m.content.includes('movement limit')));assert.ok(f.f.sent.some(m=>m.channelId==='private-pc2'&&m.content.includes('Critical success')));
  assert.ok(f.f.replies.filter(r=>r.content).every(r=>!r.content.includes(q)));assert.ok(!f.f.replies.find(v=>v.content?.includes(r.id))?.content.includes(peerRef));
- f.restart();const count=f.f.sent.length;await emit(second);assert.equal(draws,4);assert.equal(f.f.sent.length,count);
+ f.restart();const count=f.f.sent.length;await emit(second);assert.equal(draws,4);assert.equal(f.f.sent.length,count);assert.equal(packets.length,2);
 });
 test('autonomous post-roll GM selects only a qualified native group move, then private owner controls finish it',async t=>{
  let proposal,generated=0,gmCalls=0,draws=0,preCalls=0,selected;
@@ -499,6 +507,7 @@ test('autonomous post-roll GM selects only a qualified native group move, then p
    selected=p.context.group_reactions[0].move;assert.ok(p.context.options.includes(selected));return {text:JSON.stringify({move:selected})};
   }
   if(p.context.purpose==='post_roll_consequence')throw new Error('Group result cannot use ordinary narration');
+  if(p.context.purpose==='post_reaction_consequence')return {text:'The pressure hangs in the air.',materialClaims:[]};
   if(!proposal)return {text:'A tall figure waits beside the door.'};
   if(!generated++)return {toolCalls:[{id:'prepare',name:'action_propose',arguments:proposal}]};
   return {text:'The figure turns toward you. The attempt remains unresolved.'};
@@ -563,4 +572,31 @@ test('root reaction choice automatically presents death controls and resolved al
  assert.match(f.f.sent.at(-1).content,/Your death move is your choice/);assert.equal(f.rules.read('c',q).status,'awaiting_consequence');assert.equal(draws,2);
  await choose('I reviewed these risks');await choose('Risk It All');assert.equal(draws,4);assert.equal(f.rules.readIncomingDeathOutcome('c',effect.id).status,'awaiting_allocation');assert.equal(f.rules.read('c',q).status,'awaiting_consequence');
  await choose('Clear 6 HP, 4 Stress');assert.equal(draws,4);assert.equal(f.rules.readIncomingDeathOutcome('c',effect.id).status,'resolved');assert.equal(f.rules.readGroupReactionCompletion('c',q).actionAfter.status,'resolved');assert.ok(f.rules.readGroupReactionCompletion('c',q).children[0].deathHash);
+});
+for(const mode of ['fresh repair','cold valid','cold invalid'])test('reaction narration '+mode+' preserves native results and private publication',async t=>{
+ const calls=[],bad='You choose to surrender.',good='A white flash bleaches the edges of the room.';
+ const {f,input}=await fixture(t,[1,2],FLASH,{generate:async p=>{
+  if(p.context.purpose==='post_reaction_consequence'){
+   calls.push(p);
+   return mode==='cold valid'||p.context.repair?{text:good,materialClaims:[]}:{text:bad,materialClaims:[{segment:0,kind:'pc_agency',excerpt:bad,receipt:null}]};
+  }
+  return {text:'A tall figure waits beside the door.'};
+ }}),{q}=await activateReactions(f,input),r=f.rules.prepareGroupReactionRollRequest({campaignId:'c',requestRef:q,actorId:'pc'},f.options),transport=createDiscordGroupReactionRolls({client:f.f.client,sceneStore:f.f.root.sceneStore,actionStore:f.rules,readGmRoleId:()=> 'gm',wasObserved:()=>false}),n=await transport.publish('c',r.id,f.options);transport.close();
+ for(const [key,value] of Object.entries(f.conditions))if(!Object.hasOwn(f.f.repository,key)&&key!=='close')f.f.repository[key]=value;
+ let draws=0;f.f.rootOptions.nativeFeatureRollsEnabled=true;f.f.rootOptions.rng=()=>[1,2][draws++];f.restart();
+ const make=e=>{e.deferReply=async()=>{e.deferred=true;e.ephemeral=true;};e.editReply=async body=>{e.replied=true;f.f.replies.push(body);};e.reply=async body=>f.f.replies.push(body);return e;},emit=async e=>{f.f.client.emit('interactionCreate',e);await f.f.root.drain();};
+ const first=make(reactionEvent(f,r,n,'root-reaction-prose-fault')),sourceRef='source:'+createHash('sha256').update(JSON.stringify(['c',first.id,'pc'])).digest('hex'),fetch=f.f.guild.channels.fetch;
+ if(mode!=='fresh repair')f.f.guild.channels.fetch=async (...args)=>{if(f.turns.inspectNative('c',sourceRef)?.status==='draft_saved'&&!f.turns.inspectNative('c',sourceRef)?.data.review)throw new Error('Narration route interrupted');return fetch(...args);};
+ await emit(first);assert.equal(draws,2);assert.equal(f.rules.readGroupReactionCompletion('c',q).actionAfter.status,'resolved');
+ if(mode==='fresh repair'){assert.deepEqual(f.f.errors,[]);assert.equal(calls.length,2);assert.ok(calls[1].context.repair);assert.equal(f.turns.inspectNative('c',sourceRef).status,'published');assert.equal(f.f.sent.filter(m=>m.content===good&&m.channelId==='private').length,1);assert.ok(!f.f.sent.some(m=>m.content===bad));return;}
+ assert.equal(calls.length,1);
+ assert.equal(f.turns.inspectNative('c',sourceRef).status,'draft_saved');assert.ok(f.f.errors.some(v=>v.stage==='native_group_reaction_narration'));assert.ok(!f.f.sent.some(m=>m.content===bad));
+ f.f.guild.channels.fetch=fetch;f.f.errors.length=0;f.restart();
+ const recover=make({id:'root-prose-reconcile',client:f.f.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},createdTimestamp:Date.now(),commandName:'vc-roll',isButton:()=>false,isChatInputCommand:()=>true,options:{getSubcommand:()=> 'reconcile',getString:()=>r.id}});
+ await emit(recover);assert.deepEqual(f.f.errors,[]);assert.equal(draws,2);
+ // Cold recovery revalidates the saved material, never repeats inference or starts a repair call.
+ assert.equal(calls.length,1);const turn=f.turns.inspectNative('c',sourceRef);assert.equal(turn.status,'published');
+ assert.equal(turn.data.authorization.kind,mode==='cold valid'?'narrative':'system_notice');
+ assert.equal(f.f.sent.filter(m=>m.content===good&&m.channelId==='private').length,mode==='cold valid'?1:0);assert.ok(!f.f.sent.some(m=>m.content===bad));
+ const sent=f.f.sent.length;f.restart();await emit({...recover,id:'root-prose-reconcile-again',deferred:false,replied:false});assert.equal(draws,2);assert.equal(calls.length,1);assert.equal(f.f.sent.length,sent);
 });

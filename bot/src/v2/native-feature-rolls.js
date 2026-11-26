@@ -66,7 +66,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
    check();if(bound)throw new Error('Native roll service already bound');bound=true;
    // Client.user is unavailable until login. Build transport lazily on use.
    defense=createDiscordIncomingDefense({client,sceneStore,actionStore,authorities:options,coordinator:fearInterruption,knowledgeStore,decisionStore,interactionReceipts,wasObserved,sceneQueue,readGmRoleId,rng,clock,onError});
-   const reactions=createNativeGroupReactionWorkflow({client,sceneStore,actionStore,authorities:options,readGmRoleId,clock,rng,wasObserved,sceneQueue,interactionReceipts,onError,presentDeath});
+   const reactions=createNativeGroupReactionWorkflow({client,sceneStore,actionStore,authorities:options,readGmRoleId,clock,rng,wasObserved,sceneQueue,interactionReceipts,onError,presentDeath,narrateReaction:(...args)=>narration.narrateReaction(...args)});
    const gmConsequences=createNativeGmRollConsequence({client,sceneStore,actionStore,authorities:options,knowledgeStore,turnStore,provider,readGmRoleId,inferenceDeadlineMs,interactionReceipts,reactions});
    const narration=createNativeRollNarration({client,sceneStore,actionStore,sourceAuthority,readers:{...canonical.readers,readActor:canonical.readConversationActor,sourceRegistry:registry},repository,turnStore,knowledgeStore,decisionStore,interactionReceipts,provider,readGmRoleId,inferenceDeadlineMs,onDelivered:onRollNarrative,authorities:options});
    let controller;
