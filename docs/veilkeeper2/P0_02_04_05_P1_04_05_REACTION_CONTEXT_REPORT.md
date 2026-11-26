@@ -1,0 +1,12 @@
+# P0-02/P0-04/P0-05/P1-04/P1-05 - Private reaction dependencies, parent recovery and recording-order context
+
+Gameplay commit 9598426e. Scoped native implementation, not full priority closure.
+
+- Owner-private advisory dependency projection only after the exact owner notice is delivered; covers activation, terms, notice, roll, entropy hold, choice, effect and death stages. No peer counts, dice, parent reference or GM source. Settled owner dependencies disappear independently. No party-channel projection.
+- Terminal receipt reader reconstructs the exact child and death ancestry, original action and resulting action. Corrupt terminal records fail closed. Original owner roll recovery accepts the verified continuation without changing the intrinsic receipt hash or replaying entropy or GM selection. Single-owner narration holds for group-specific delivery rather than inferring or publishing a substitute.
+- Relevance selection remains unchanged. Entitled attributed testimony gets dense packet-local recording-order ordinals, without private sequence gaps. Order is recording chronology, not proof of fictional event time or truth. No schema change or new model capability.
+- Integration uses existing SQLite, authority, native reaction and publication fixtures. No live Discord or actual local-model call in this checkpoint.
+
+Evidence: reaction/conversation PID 26448 passed 36/36; expanded knowledge/conversation PID 29920 passed 91/91 (16 overlapping tests, 111 distinct). Separate parent recovery PID 7948 passed 1/1, bringing confirmed total to 112 distinct; targeted metadata PID 16956 passed 1/1 (already included). Additional owner-roll/narration suite PID 12552 initiated; final result not yet confirmed at report drafting. Git diff check passed.
+
+Remaining: generic native movement/condition clearing executor does not yet exist; do not treat an unrelated successful roll as authorization. Group result/choice delivery, independent group outcome narration, automatic selection/orchestration and special death flows remain open. Existing owner-source checks still apply to parent recovery; no new historical disclosure authority after source/control changes. Recording order does not establish reliable local-model recap behavior; rerun unseen semantic evaluation separately. P1-02/P1-03 and deployment/migration gates remain open. Priority totals unchanged: 7 complete scoped, 8 partial. No cutover.
