@@ -28,5 +28,6 @@ export function createNativeActionDispatcher({sourceAuthority,authorities}){
   }
   current(source);return {status:'available',targets:[...result.values()],effects_committed:false};
  }
- return Object.freeze({supports:kind=>operations.has(kind),describe:()=>[...operations].map(([kind,{version}])=>({kind,version})),propose,inspect,context,targets,verifyDependencies});
+ function authorizeMaterial(candidate){try{const handler=handlerFor(candidate?.receipt?.ref);return handler?.authorizeMaterial?.(candidate)===true;}catch{return false;}}
+ return Object.freeze({authorizeMaterial,supports:kind=>operations.has(kind),describe:()=>[...operations].map(([kind,{version}])=>({kind,version})),propose,inspect,context,targets,verifyDependencies});
 }

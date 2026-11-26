@@ -660,3 +660,38 @@ test('native no-roll condition recovery clears only the qualified owner conditio
  assert.throws(()=>f.rules.commitNativePcConditionClear(next,f.options),/already cleared/);
  assert.deepEqual(f.rules.readNativePcReactionConditionWindow('c','pc').conditions[0],cleared);
 });
+
+test('default root resolves delivered owner condition recovery via generic action and receipt-bound narration',async t=>{
+ const {f,input}=await fixture(t,[1,2],FLASH),{q}=await activateReactions(f,input),{r}=await rollReaction(f,q,'pc',[1,2]);
+ const effect=f.rules.settleGroupReactionEffect(effectInput(r),f.options);
+ f.rules.completeGroupReaction({campaignId:'c',requestRef:q},f.options);
+ const source=await f.authoredSource('pc','I recover my bearings and steady myself in safety.');
+ const {createNativeNoRollAuthority}=await import('../../src/v2/native-no-roll-authority.js');
+ const native=()=>createNativeNoRollAuthority({actionStore:f.rules,authorities:f.options});
+ assert.equal(native().context(source).operations.some(v=>v.action.kind==='condition.clear_no_roll'),false);
+ const delivery=createDiscordGroupReactionOutcomes({client:f.f.client,sceneStore:f.f.root.sceneStore,actionStore:f.rules,readGmRoleId:()=> 'gm',wasObserved:()=>false});
+ try{await delivery.advance('c',r.id,f.options);}finally{delivery.close();}
+ const option=native().context(source).operations.find(v=>v.action.kind==='condition.clear_no_roll');assert.ok(option);assert.equal(option.action.parameters.condition_ref,effect.condition.id);
+ const calls=[];let receipt;const before=f.rules.readPcLife('c','pc');
+ for(const [key,value] of Object.entries(f.conditions))if(!Object.hasOwn(f.f.repository,key)&&key!=='close')f.f.repository[key]=value;
+ f.f.rootOptions.nativeFeatureRollsEnabled=true;f.f.rootOptions.provider={async generate(p){
+  if(p.context.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
+  calls.push(p);
+  if(!p.history?.length)return {toolCalls:[{id:'discover-clear',name:'context_read',arguments:{topic:'actions'}}]};
+  if(p.history.length===1){
+   const operation=p.history[0].toolResults[0].result.operations.find(v=>v.action.kind==='condition.clear_no_roll');
+   assert.deepEqual(operation,option);assert.doesNotMatch(JSON.stringify(operation),/PRIVATE_NPC|group-reaction-roll:/);
+   return {toolCalls:[{id:'clear',name:'action_propose',arguments:operation}]};
+  }
+  receipt=p.history[1].toolResults[0].result;assert.equal(receipt.operation,'condition_recovery');assert.equal(receipt.condition,'Vulnerable');
+  const text='The blinding disorientation subsides; you are no longer Vulnerable.';
+  return {text,materialClaims:[{segment:0,kind:'mechanical_result',excerpt:text,receipt:{ref:receipt.receipt_ref,effect:'condition_cleared',resource:'Vulnerable',amount:1}}]};
+ }};
+ f.restart();const origin=f.options.sourceAuthority.eventForReference(source.id),message={id:origin.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:source.text,webhookId:null,system:false};
+ f.f.client.emit('messageCreate',message);await f.f.root.drain();assert.deepEqual(f.f.errors,[]);assert.equal(calls.length,3);
+ const turn=f.turns.inspectNative('c',source.id),cleared=f.rules.readNativePcReactionConditionWindow('c','pc').conditions[0];
+ assert.equal(cleared.status,'cleared');assert.equal(cleared.clearRef,receipt.receipt_ref);assert.equal(turn.data.authorization.kind,'narrative');assert.equal(turn.data.draft.receiptDependencies[0].receiptRef,receipt.receipt_ref);
+ assert.deepEqual(f.rules.readPcLife('c','pc'),before);assert.deepEqual(f.rules.readGroupReactionEffect('c',r.id),effect);
+ const sent=f.f.sent.length;f.restart();f.f.client.emit('messageCreate',message);await f.f.root.drain();assert.equal(calls.length,3);assert.equal(f.f.sent.length,sent);
+ assert.deepEqual(native().propose(source,option),receipt);
+});

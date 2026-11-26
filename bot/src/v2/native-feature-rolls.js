@@ -1,3 +1,4 @@
+import {createNativeNoRollAuthority} from './native-no-roll-authority.js';
 import {createNativeGroupReactionWorkflow} from './native-group-reaction-workflow.js';
 import {fileURLToPath} from 'node:url';
 import {join} from 'node:path';
@@ -266,6 +267,6 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
    }
    return results;
   }
-  return Object.freeze({registration:{authority,receiptPrefix:'feature-preparation:'},bind,publishPrepared,encounterDirector,fearInterruption,close(){if(closed)return;closed=true;choices?.close();adjudications.close();}});
+  return Object.freeze({registration:{authority,receiptPrefix:'feature-preparation:'},noRollRegistration:{authority:createNativeNoRollAuthority({actionStore,authorities:options}),receiptPrefix:'pc-no-roll:'},bind,publishPrepared,encounterDirector,fearInterruption,close(){if(closed)return;closed=true;choices?.close();adjudications.close();}});
  }catch(error){adjudications.close();throw error;}
 }

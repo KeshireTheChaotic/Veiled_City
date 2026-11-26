@@ -124,7 +124,7 @@ export function createNativeRoot({client,directory,characterRepository,campaignR
       sourceAuthority:conversationAuthority,actionStore,narrativeSourceAuthority:conversationAuthority,narrativeStore:turnStore,...canonical.readers
     }):null;
     const featureRolls=nativeFeatureRollsEnabled?open(createNativeFeatureRolls,{directory,client,sceneStore,actionStore,canonical,sourceAuthority:conversationAuthority,registry,turnStore,decisionStore,readAlliedActors:allyContext.readAlliedActors,repository:characterRepository,campaignRepository,readGmRoleId:c=>readPolicy(c).gmRoleId,rng,clock,knowledgeStore,provider,inferenceDeadlineMs,onRollNarrative:(c,ref)=>{publicationMemory.capture(c,ref);}}):null;
-    const factories=featureRolls?{...r3FamilyFactories,rolls:()=>featureRolls.registration}:r3FamilyFactories;
+    const factories=featureRolls?{...r3FamilyFactories,rolls:()=>featureRolls.registration,...(!Object.hasOwn(r3FamilyFactories,"movement_access")?{movement_access:()=>featureRolls.noRollRegistration}:{})}:r3FamilyFactories;
     const r3=createR3Scaffold({sourceAuthority:conversationAuthority,services:{actionStore,actorReaders:canonical,sceneReaders:sceneStore.readers,knowledgeStore},baseActions:baseNativeActions,factories,targetingAuthority});
     const nativeActions=r3.actions;
     const readOwnerSession=createOwnerSessionReader({sceneStore,repository:characterRepository,readPolicy});

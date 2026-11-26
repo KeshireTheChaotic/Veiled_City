@@ -1,0 +1,108 @@
+import {createHash} from 'node:crypto';
+import {RANGE_BANDS} from './rules/encounter-state.js';
+const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
+const exact=(v,k)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===k;
+const prefix='pc-no-roll:',move='movement.resolve_no_roll',clear='condition.clear_no_roll';
+/** One generic no-roll family using existing owner/GM adjudication and native
+ * consequences. Model selects fictional terms, never raw actor or range IDs. */
+export function createNativeNoRollAuthority({actionStore,authorities:o}){
+ const {sourceAuthority:sa,gmSourceAuthority:ga}=o;
+ function owner(source){
+  o.check();if(!sa.revalidate(source)||source.recipients?.length!==1||source.recipients[0]!==source.principal)return null;
+  const control=sa.inspectControl(source);if(control.role!=='owner'||control.kind!=='pc')return null;
+  const event=sa.eventForReference(source.id),message=o.readMessage(source.campaign,event.messageId),a=o.readActor(source.campaign,control.actorId);
+  if(control.role!=='owner'||control.kind!=='pc'||a?.status!=='active'||a.ownerUserId!==source.principal||a.controllerUserId!==source.principal||a.sceneId!==source.scene||message?.origin==='discord_component'||message?.deleted!==false)return null;
+  return a;
+ }
+ const ref=s=>prefix+hash([s.campaign,s.id]);
+ function terms(s,a){const gm=ga.authenticate(ga.issueWorldFrame({campaignId:s.campaign,sceneId:s.scene}));return {campaignId:s.campaign,sceneId:s.scene,actorId:a.id,sourceRef:s.id,sourceRevision:s.revision,gmSourceRef:gm.id,gmSourceRevision:gm.revision,resolution:'resolved_no_roll'};}
+ function ranges(s,a){
+  const encounter=actionStore.readEncounter(s.campaign,s.scene,o);
+  if(!encounter?.actorIds.includes(a.id))return [];
+  const npcs=encounter.actorIds.filter(id=>o.readActor(s.campaign,id)?.kind==='npc'&&o.readActor(s.campaign,id)?.controllerUserId===null);
+  if(!npcs.length||npcs.length>16)return [];
+  const contacts=actionStore.describeTargets(s,o).targets.map(t=>actionStore.inspectTarget(s,t.target_ref,o));
+  const rows=[];
+  for(const npcId of npcs){
+   const matches=contacts.filter(t=>t.targetActorId===npcId);
+   if(matches.length!==1)return []; // Do not expose the size or identity of the missing roster.
+   const target=matches[0],range=actionStore.inspectEncounterRange(s.campaign,s.scene,a.id,npcId,o);
+   rows.push({npcId,targetRef:target.targetRef,label:target.label,range});
+  }
+  return rows.sort((a,b)=>a.targetRef.localeCompare(b.targetRef));
+ }
+ function clearable(s,a){
+  const c=s.campaign,window=actionStore.readNativePcReactionConditionWindow(c,a.id);
+  if(window.complete!==true||window.family!=='native_pc_reaction_condition')return [];
+  return window.conditions.filter(condition=>{
+   if(condition.ownerUserId!==s.principal||condition.sceneId!==s.scene||condition.status!=='active'||condition.expiry!=='until_cleared')return false;
+   const effect=actionStore.readGroupReactionEffect(c,condition.requestRef),r=actionStore.readGroupReactionRollRequest(c,condition.requestRef);
+   if(!effect||!r||!actionStore.readGroupReactionCompletion(c,effect.parentRef))return false;
+   const {row}=actionStore.inspectGroupReactionOwnerPublication(c,r.id,'outcome',o);
+   return row?.status==='delivered'&&r.ownerUserId===s.principal&&r.actorId===a.id;
+  });
+ }
+ function inspect(s,receiptRef){
+  const a=owner(s);if(!a||receiptRef!==ref(s))throw Error('Exact private no-roll source required');
+  const row=actionStore.readNativePcNoRoll(s.campaign,s.id),r=row?.request;
+  if(!row||row.id!==receiptRef||row.ownerUserId!==s.principal||row.actorId!==a.id||row.sceneId!==s.scene||r.sourceRef!==s.id||r.sourceRevision!==s.revision||r.actorId!==a.id||r.resolution!=='resolved_no_roll'||row.effectsCommitted!==true||row.publicationAuthority!==false)throw Error('Exact committed no-roll receipt required');
+  const gm=ga.inspectRecordedOrigin(r.gmSourceRef,r.gmSourceRevision);
+  if(gm.role!=='ai_gm'||gm.campaignId!==s.campaign||gm.sceneId!==s.scene||gm.actorIds.length!==0)throw Error('Native no-roll GM origin changed');
+  let result;
+  if(row.kind==='native_pc_movement'){
+   if(!RANGE_BANDS.includes(r.distance)||!Array.isArray(row.before)||!Array.isArray(row.after)||row.before.length!==r.updates.length||row.after.length!==row.before.length||row.before.some((v,i)=>{const u=r.updates.find(x=>x.npcId===(v.first===a.id?v.second:v.first));return !u||![v.first,v.second].includes(a.id)||u.expectedRangeHash!==hash(v)||hash(row.after[i])!==hash({...v,band:u.band,authority:'native_owner_movement',movementRef:row.id});}))throw Error('Native movement receipt ancestry changed');
+   result={operation:'movement_resolution',distance:r.distance,effects:[{kind:'movement_resolved',resource:'position',amount:1}]};
+  }else if(row.kind==='native_pc_condition_clear'){
+   const condition=actionStore.readNativePcReactionConditionWindow(s.campaign,a.id).conditions.find(v=>v.id===r.conditionRef);
+   if(condition?.status!=='cleared'||condition.clearRef!==row.id||condition.ownerUserId!==s.principal)throw Error('Exact native condition release required');
+   result={operation:'condition_recovery',condition:condition.condition,effects:[{kind:'condition_cleared',resource:condition.condition,amount:1}]};
+  }else throw Error('Unknown native no-roll receipt');
+  const value={receipt_ref:row.id,status:'resolved_no_roll',source_ref:s.id,source_revision:s.revision,actor_ref:a.id,...result,effects_committed:true,disclosure:{recipient_ids:[s.principal],npc_knowledge:false}};
+  if(!owner(s))throw Error('No-roll owner changed');
+  return Object.freeze({...value,receipt_hash:hash(value)});
+ }
+ function propose(s,input){
+  const a=owner(s),p=input.action?.parameters,kind=input.action?.kind;
+  if(!a||input.source_ref!==s.id||input.actor_ref!==a.id)throw Error('Current private declared action required');
+  // Replay the exact submitted decision, not a second movement using new ranges.
+  const prior=actionStore.readNativePcNoRoll(s.campaign,s.id);
+  if(prior){
+   const projection=inspect(s,ref(s));
+   if(kind===move&&prior.kind==='native_pc_movement'&&exact(p,'distance,updates')&&p.distance===prior.request.distance&&Array.isArray(p.updates)&&p.updates.length===prior.request.updates.length){
+    const rows=ranges(s,a);if(rows.length===p.updates.length&&new Set(p.updates.map(v=>v.target_ref)).size===p.updates.length&&p.updates.every(v=>exact(v,'band,target_ref')&&prior.request.updates.some(u=>u.npcId===rows.find(x=>x.targetRef===v.target_ref)?.npcId&&u.band===v.band)))return projection;
+   }
+   if(kind===clear&&prior.kind==='native_pc_condition_clear'&&exact(p,'condition_ref')&&p.condition_ref===prior.request.conditionRef)return projection;
+   throw Error('Native no-roll declaration already resolved');
+  }
+  if(kind===move){
+   if(!exact(p,'distance,updates')||!RANGE_BANDS.includes(p.distance)||!Array.isArray(p.updates)||p.updates.some(v=>!exact(v,'band,target_ref')||!RANGE_BANDS.includes(v.band))||new Set(p.updates.map(v=>v.target_ref)).size!==p.updates.length)throw Error('Closed movement terms required');
+   const rows=ranges(s,a);if(!rows.length||rows.length!==p.updates.length||rows.some(v=>!p.updates.some(u=>u.target_ref===v.targetRef)))throw Error('Complete entitled movement terms required');
+   const request={...terms(s,a),distance:p.distance,updates:rows.map(v=>({npcId:v.npcId,band:p.updates.find(u=>u.target_ref===v.targetRef).band,expectedRangeHash:hash(v.range)}))};
+   actionStore.commitNativePcMovement(request,o);
+  }else if(kind===clear){
+   if(!exact(p,'condition_ref')||!clearable(s,a).some(v=>v.id===p.condition_ref))throw Error('Current delivered owner condition required');
+   actionStore.commitNativePcConditionClear({...terms(s,a),conditionRef:p.condition_ref},o);
+  }else throw Error('Unknown native no-roll operation');
+  return inspect(s,ref(s));
+ }
+ function context(s){
+  const result={status:'available',operations:[],effects_committed:false},a=owner(s);
+  if(!a||actionStore.readNativePcNoRoll(s.campaign,s.id)||actionStore.pendingRollMetadata(s.campaign,s.principal,s.scene,a.id).length)return result;
+  const base={source_ref:s.id,actor_ref:a.id,expected_revision:s.revision};
+  let rows=[];try{rows=ranges(s,a);}catch{}
+  if(rows.length)result.operations.push({...base,action:{kind:move,parameters:{distance:null,updates:rows.map(v=>({target_ref:v.targetRef,band:v.range.band}))}},reason:'Only for the current explicit owner movement declaration when the GM judges it needs no roll. Set distance to the actual travel band and update every listed target range based on the established fiction. Current targets: '+rows.map(v=>v.targetRef+' = '+v.label+' ('+v.range.band+')').join('; ')});
+  try{for(const v of clearable(s,a))result.operations.push({...base,action:{kind:clear,parameters:{condition_ref:v.id}},reason:'Only for an explicit owner attempt to recover from '+v.condition+' when the GM judges it succeeds without a roll.'});}catch{}
+  result.operations=result.operations.filter(v=>v.reason.length<=2000);
+  if(result.operations.length>16)throw Error('Native no-roll opportunity window requires curation');
+  return result;
+ }
+ function authorizeMaterial(candidate){
+  try{
+   const {audience,receiptDependencies,receipt:claim}=candidate;
+   if(candidate.kind!=='mechanical_result'||!claim||!Array.isArray(receiptDependencies))return false;
+   const source=sa.inspectReference(audience.source_ref,audience.revision),value=inspect(source,claim.ref);
+   return source.campaign===audience.campaign&&source.scene===audience.scene&&hash(source.recipients)===hash(audience.recipients)&&receiptDependencies.filter(d=>d.receiptRef===claim.ref&&d.receiptHash===value.receipt_hash).length===1&&value.effects.some(e=>e.kind===claim.effect&&e.resource===claim.resource&&e.amount===claim.amount);
+  }catch{return false;}
+ }
+ return Object.freeze({supports:k=>k===move||k===clear,describe:()=>[move,clear].map(kind=>({kind,version:'1'})),context,propose,inspect,authorizeMaterial});
+}
