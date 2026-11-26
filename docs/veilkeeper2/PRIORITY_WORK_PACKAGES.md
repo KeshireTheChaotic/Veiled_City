@@ -49,9 +49,9 @@ These are a decomposition of the existing P0-02-J scope, not new requirements or
 | P0-02-J.03 | Closed | Source-bound situational Advantage/Disadvantage and real d6 | 69a1fe72; P0_02_J_CONTEXTUAL_ODDS_REPORT.md |
 | P0-02-J.04 | Closed | Changed printed odds without changed fiction; immutable replacement and owner re-choice | d8c0054c; P0_02_J_GENERIC_REPLACEMENT_REPORT.md |
 | P0-02-J.05 | Closed | Single paid Experience, initial/later contextual choices and one alternative, including situational odds composition | 9156cfa6, 1e6c9a2b, 33ae9cb3, 95fe66f3; respective reports |
-| P0-02-J.06 | Closed | Multiple distinct paid Experiences on the same roll, individually approved and paid, durable ancestry | 8a12f0d3; P0_02_J_EXPERIENCE_STACKING_REPORT.md; 9/9 affected and 51/51 compatibility; deterministic scope only |
+| P0-02-J.06 | Closed | Multiple distinct paid Experiences on the same roll, individually approved and paid, durable ancestry | 8a12f0d3; P0_02_J_EXPERIENCE_STACKING_REPORT.md; 9/9 affected and 51/51 compatibility; actual Gemma IQ3_M thinking relevance 4/4 synthetic classifier cases, not full GM acceptance |
 | P0-02-J.07 | Closed | Single helper Help, independent two-owner consent, actual helper d6/cost, contextual transport/recovery | 7a665610, 67ca91cc; native foundation and contextual Help reports |
-| P0-02-J.08 | Open | Combine paid Experience(s) and allied Help on one roll | Preserve each prior receipt and independent costs/consent, current owner choice, actual dice and recovery |
+| P0-02-J.08 | In progress | Combine paid Experience(s) and allied Help on one roll | Extend the existing replacement chain for both approval orders; preserve each prior receipt and independent costs/consent, current owner choice, actual dice and recovery. Integration and compatibility qualification pending |
 | P0-02-J.09 | Open | Broader Help scope and applicable odds composition | Multiple helpers and net Disadvantage require source-qualified native semantics |
 | P0-02-J.10 | Open | Changed fictional stakes following interruption | Fresh autonomous adjudication, exact authority, new owner response opportunity; no blind continuation |
 | P0-02-J.11 | Open | Fresh directional access following successful movement or changed fiction | Reacquire entitlement and verify current access; reject stale access |
