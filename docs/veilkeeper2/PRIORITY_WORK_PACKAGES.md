@@ -1,6 +1,6 @@
 # Veilkeeper 2 — Priority work packages
 
-Baseline: 2026-11-25; gameplay evidence through 67ca91cc, provider/config evidence through 2f0fc0b9. This is a finite tracking decomposition of the eight partial parent priorities in [PRIORITY_ITEMS.md](PRIORITY_ITEMS.md), not a new scope mandate, weighted project estimate or claim of full SRD parity. R0–R2 closed; R3–R8 remain open.
+Baseline: 2026-11-25; current gameplay and provider/config checkpoints are recorded in the individual evidence rows and RESUME_HANDOFF.md. This is a finite tracking decomposition of the eight partial parent priorities in [PRIORITY_ITEMS.md](PRIORITY_ITEMS.md), not a new scope mandate, weighted project estimate or claim of full SRD parity. R0–R2 closed; R3–R8 remain open.
 
 ## Current accounting
 
@@ -16,7 +16,7 @@ Baseline: 2026-11-25; gameplay evidence through 67ca91cc, provider/config eviden
 | P2-04 | 3 | 0 | 4 | 7 |
 | **Total** | **39** | **3** | **18** | **60** |
 
-Seven other parent priorities are already closed within their documented scope (P0-01, P0-03, P1-01, P2-01, P2-02, P2-03, P2-05). They are excluded from this package denominator. Parent gate count remains 7 closed / 8 partial. Do not add parent and child totals or present either count as percent complete for the entire rebuild.
+Closed parent priorities without tracked child packages: P0-01, P0-03, P1-01, P2-01, P2-02, P2-03, P2-05. They are excluded from this package denominator. Parent gate count: 7 closed / 8 partial / 0 outstanding. Do not add parent and child totals or present either count as percent complete for the entire rebuild.
 
 Closed = specifically named deliverable, committed evidence, scoped acceptance satisfied. For evidence-only packages, closure means the evaluation/artifact delivery happened, not that the model passed it. Open = acceptance still outstanding; may include partial groundwork. In progress = current selected package with unqualified edits. Each package has one primary parent; related work may be mentioned elsewhere as a dependency, not a second independent achievement. Counts describe packages, not effort or test count.
 
@@ -37,6 +37,26 @@ Closed = specifically named deliverable, committed evidence, scoped acceptance s
 | P0-02-K | Open | Shared/public and lethal reaction narration and wider reaction/attack/defense/feature coverage | P0_02_04_05_P1_05_REACTION_NARRATION_REPORT.md; RULE_PARITY_MATRIX.md |
 | P0-02-L | Open | Blaze final-action execution and broader interrupted-action/death paths | PRIORITY_ITEMS.md; R3_BLAZE_TERMINAL_REPORT.md (historical evidence only) |
 | P0-02-M | Open | Remaining SRD/house mechanics: movement, equipment/economy, downtime/advancement, PvP/consent and fixed-RNG parity | RULE_PARITY_MATRIX.md; R3_IMPLEMENTATION_AUDIT.json (historical inventory); qualify missing families individually |
+
+### P0-02-J acceptance subitems (not additional work packages)
+
+These are a decomposition of the existing P0-02-J scope, not new requirements or additional package closures. The accounting utility reports them separately. Close a subitem only on its scoped committed evidence; the full P0-02-J package remains in progress until all applicable acceptance is satisfied.
+
+| Subitem | Status | Defined scope | Evidence / remaining acceptance |
+|---|---|---|---|
+| P0-02-J.01 | Closed | Generic pre-roll Fear interruption: miss continuation, hit stale hold/withdrawal and revoked unspent reservation | 965d90f5; P0_02_J_GENERIC_FEAR_GROUP_REPORT.md |
+| P0-02-J.02 | Closed | Generic failed-roll range-based group reaction selection/activation and successful intrinsic movement preservation | 965d90f5; P0_02_J_GENERIC_FEAR_GROUP_REPORT.md |
+| P0-02-J.03 | Closed | Source-bound situational Advantage/Disadvantage and real d6 | 69a1fe72; P0_02_J_CONTEXTUAL_ODDS_REPORT.md |
+| P0-02-J.04 | Closed | Changed printed odds without changed fiction; immutable replacement and owner re-choice | d8c0054c; P0_02_J_GENERIC_REPLACEMENT_REPORT.md |
+| P0-02-J.05 | Closed | Single paid Experience, initial/later contextual choices and one alternative, including situational odds composition | 9156cfa6, 1e6c9a2b, 33ae9cb3, 95fe66f3; respective reports |
+| P0-02-J.06 | In progress | Multiple distinct paid Experiences on the same roll, individually approved and paid, durable ancestry | Prior focused/compatibility tests passed; final affected compatibility running; commit pending |
+| P0-02-J.07 | Closed | Single helper Help, independent two-owner consent, actual helper d6/cost, contextual transport/recovery | 7a665610, 67ca91cc; native foundation and contextual Help reports |
+| P0-02-J.08 | Open | Combine paid Experience(s) and allied Help on one roll | Preserve each prior receipt and independent costs/consent, current owner choice, actual dice and recovery |
+| P0-02-J.09 | Open | Broader Help scope and applicable odds composition | Multiple helpers and net Disadvantage require source-qualified native semantics |
+| P0-02-J.10 | Open | Changed fictional stakes following interruption | Fresh autonomous adjudication, exact authority, new owner response opportunity; no blind continuation |
+| P0-02-J.11 | Open | Fresh directional access following successful movement or changed fiction | Reacquire entitlement and verify current access; reject stale access |
+| P0-02-J.12 | Open | Broader successful group follow-up | Qualify source-owned selection and terminal dependencies across applicable generic success paths |
+
 
 ## P0-04 — Concurrent intentions
 
@@ -123,7 +143,7 @@ Closed = specifically named deliverable, committed evidence, scoped acceptance s
 ## Maintenance and closure discipline
 
 - Select a finite package ID before implementation. Keep the scope and its acceptance test explicit; close only when committed evidence supports the named scope.
-- Update this table, its derived counts, parent summary and handoff at every checkpoint. Report packages closed since the last checkpoint and remaining package IDs, not only parent totals.
+- Update this table, its derived counts, parent summary and handoff at every checkpoint. Run `node bot/scripts/veilkeeper2/priority-accounting.mjs --write`, then run it without `--write` for a zero-drift check. Nested subitem IDs document progress inside a work package and are excluded from parent/package totals. Report packages closed since the last checkpoint and remaining package IDs, not only parent totals.
 - If new requirements are discovered, add a new stable ID with rationale and update the denominator explicitly. Never silently widen a closed package to absorb unrelated work or mark an unevidenced package closed to improve the count.
 - Keep individual regression and actual-inference results in immutable reports. Do not aggregate overlapping tests or turn a failed/partial evaluation into behavioral acceptance. Preserve deterministic / actual model / live qualification distinctions.
 - A parent closes only when its packages and original parent acceptance are satisfied; R-phase closure and release remain separate. Uncommitted changes and pending tests do not close packages.
