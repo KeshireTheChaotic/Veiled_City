@@ -10,9 +10,10 @@ import {openLegacyReadOnlyRepository} from './legacy-readonly-repository.js';
 import {createNativeRoot} from './native-root.js';
 import {createOpenAIResponsesProvider} from './openai-provider.js';
 import {createOllamaProvider} from './ollama-provider.js';
+import {createGeminiProvider} from './gemini-provider.js';
 import {createCallBudget} from './provider-budget.js';
 /** Inference defaults on; VK2_INFERENCE=0 disables it. model-config.json defaults to local Ollama.
- * VK2_PROVIDER=openai explicitly selects the existing remote/ChatGPT path. Both retain
+ * VK2_PROVIDER=openai or gemini explicitly selects a remote provider. All retain
  * VK2_MAX_TURNS (1-100) for explicit qualification. Continuous local play
  * is the default; VK2_CONTINUOUS_LOCAL=0 restores the default ten-call cap.
  * Remote calls always retain the qualification cap. Live turns publish autonomously.
@@ -32,7 +33,13 @@ export async function createProviderFromEnv(env){
   const config=JSON.parse(readFileSync(new URL('./model-config.json',import.meta.url),'utf8'));
   const provider=String(env.VK2_PROVIDER??config.provider).trim().toLowerCase();
   if(provider==='openai')return createOpenAIProviderFromEnv(env);
-  if(provider!=='ollama')throw new Error('VK2_PROVIDER must be ollama or openai');
+  if(provider==='gemini'){
+    if(env.VK2_CONTINUOUS_LOCAL==='1')throw new Error('Continuous inference is restricted to local Ollama');
+    const maxCalls=Number(env.VK2_MAX_TURNS??10);
+    if(!Number.isSafeInteger(maxCalls)||maxCalls<1||maxCalls>100)throw new Error('VK2_MAX_TURNS must be 1-100');
+    return createCallBudget(createGeminiProvider({apiKey:env.GEMINI_API_KEY,model:env.VK2_MODEL||'gemini-3.8-flash',thinkingLevel:env.VK2_GEMINI_THINKING_LEVEL||'LOW',maxOutputTokens:4096,timeoutMs:60000}),{maxCalls});
+  }
+  if(provider!=='ollama')throw new Error('VK2_PROVIDER must be ollama, openai or gemini');
   if(env.VK2_CONTINUOUS_LOCAL!==undefined&&!['0','1'].includes(env.VK2_CONTINUOUS_LOCAL))throw new Error('VK2_CONTINUOUS_LOCAL must be 0 or 1');
   const continuous=enabled(env,'VK2_CONTINUOUS_LOCAL',env.VK2_MAX_TURNS===undefined);
   if(continuous&&env.VK2_MAX_TURNS!==undefined)throw new Error('Continuous local play and VK2_MAX_TURNS qualification cap are mutually exclusive');
@@ -64,6 +71,7 @@ export async function startNative({env=process.env,createClient=()=>new Client({
   if(!enabled(env,'VK2_NATIVE'))throw new Error('VK2_NATIVE=0 disables native startup; use npm run start:legacy explicitly if needed');
   // Optional legacy .env: loaded by path, never read, printed or copied; existing environment values win.
   if(env.VK2_ENV_FILE)loadEnvFile(env.VK2_ENV_FILE);
+  if(String(env.VK2_PROVIDER??'').trim().toLowerCase()==='gemini'&&env.VK2_GEMINI_ALLOW_LIVE!=='1')throw new Error('Gemini live startup requires explicit VK2_GEMINI_ALLOW_LIVE=1 after reviewing cloud data-use terms');
   const settings=nativeOptions(env);
   if(!settings.native)throw new Error('VK2_NATIVE=0 disables native startup');
   const {VK2_NATIVE_DIR:directory,VK2_LEGACY_DB:legacyDb,DISCORD_TOKEN:token,VK2_ALLOWED_GUILD_ID:guildId}=env;
