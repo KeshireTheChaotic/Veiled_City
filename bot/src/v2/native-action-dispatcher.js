@@ -29,5 +29,5 @@ export function createNativeActionDispatcher({sourceAuthority,authorities}){
   current(source);return {status:'available',targets:[...result.values()],effects_committed:false};
  }
  function authorizeMaterial(candidate){try{const handler=handlerFor(candidate?.receipt?.ref);return handler?.authorizeMaterial?.(candidate)===true;}catch{return false;}}
- return Object.freeze({authorizeMaterial,readNoRollReceipt:source=>{current(source);return routes.find(r=>r.prefix==="pc-no-roll:")?.authority.readNoRollReceipt?.(source)??null;},supports:kind=>operations.has(kind),describe:()=>[...operations].map(([kind,{version}])=>({kind,version})),propose,inspect,context,targets,verifyDependencies});
+ return Object.freeze({authorizeMaterial,readNoRollConditionState:source=>{current(source);const value=routes.find(r=>r.prefix==="pc-no-roll:")?.authority.conditionState?.(source)??null;current(source);return value;},readNoRollReceipt:source=>{current(source);return routes.find(r=>r.prefix==="pc-no-roll:")?.authority.readNoRollReceipt?.(source)??null;},supports:kind=>operations.has(kind),describe:()=>[...operations].map(([kind,{version}])=>({kind,version})),propose,inspect,context,targets,verifyDependencies});
 }

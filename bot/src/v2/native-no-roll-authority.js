@@ -31,18 +31,34 @@ export function createNativeNoRollAuthority({actionStore,authorities:o}){
   }
   return rows.sort((a,b)=>a.targetRef.localeCompare(b.targetRef));
  }
- function clearable(s,a){
+ function deliveredConditions(s,a){
   const c=s.campaign,window=actionStore.readNativePcReactionConditionWindow(c,a.id);
   if(window.complete!==true||window.family!=='native_pc_reaction_condition')return [];
   return window.conditions.filter(condition=>{
-   if(condition.ownerUserId!==s.principal||condition.sceneId!==s.scene||condition.status!=='active'||condition.expiry!=='until_cleared')return false;
+   if(condition.ownerUserId!==s.principal||condition.sceneId!==s.scene)return false;
    const effect=actionStore.readGroupReactionEffect(c,condition.requestRef),r=actionStore.readGroupReactionRollRequest(c,condition.requestRef);
-   if(!effect||!r||!actionStore.readGroupReactionCompletion(c,effect.parentRef))return false;
+   if(!effect||!r)return false;
    const {row}=actionStore.inspectGroupReactionOwnerPublication(c,r.id,'outcome',o);
    return row?.status==='delivered'&&r.ownerUserId===s.principal&&r.actorId===a.id;
   });
  }
+ function clearable(s,a){
+  return deliveredConditions(s,a).filter(v=>v.status==='active'&&v.expiry==='until_cleared'&&actionStore.readGroupReactionCompletion(s.campaign,actionStore.readGroupReactionEffect(s.campaign,v.requestRef).parentRef));
+ }
+ // Owner-private current condition state is read-only evidence, not a new
+ // effect. Bind it to the same source and publication dependency machinery.
+ const conditionRef=s=>prefix+'condition-window:'+hash([s.campaign,s.id]);
+ function conditionState(s){
+  const a=owner(s);if(!a)return null;
+  const rows=deliveredConditions(s,a);
+  if(!rows.length)return null;
+  if(rows.length>32)throw Error('Native delivered condition window requires curation');
+  const value={receipt_ref:conditionRef(s),operation:'condition_state',source_ref:s.id,source_revision:s.revision,actor_ref:a.id,status:'available',conditions:rows.map(v=>({condition:v.condition,status:v.status,expiry:v.expiry,...(v.maxMovement?{max_movement:v.maxMovement}:{})})),effects_committed:false,disclosure:{recipient_ids:[s.principal],npc_knowledge:false}};
+  if(!owner(s))throw Error('Condition owner changed');
+  return Object.freeze({...value,receipt_hash:hash([value,rows])});
+ }
  function inspect(s,receiptRef){
+  if(receiptRef===conditionRef(s)){const state=conditionState(s);if(!state)throw Error('Current delivered condition state required');return state;}
   const a=owner(s);if(!a||receiptRef!==ref(s))throw Error('Exact private no-roll source required');
   const row=actionStore.readNativePcNoRoll(s.campaign,s.id),r=row?.request;
   if(!row||row.id!==receiptRef||row.ownerUserId!==s.principal||row.actorId!==a.id||row.sceneId!==s.scene||r.sourceRef!==s.id||r.sourceRevision!==s.revision||r.actorId!==a.id||r.resolution!=='resolved_no_roll'||row.effectsCommitted!==true||row.publicationAuthority!==false)throw Error('Exact committed no-roll receipt required');
@@ -104,5 +120,5 @@ export function createNativeNoRollAuthority({actionStore,authorities:o}){
    return source.campaign===audience.campaign&&source.scene===audience.scene&&hash(source.recipients)===hash(audience.recipients)&&receiptDependencies.filter(d=>d.receiptRef===claim.ref&&d.receiptHash===value.receipt_hash).length===1&&value.effects.some(e=>e.kind===claim.effect&&e.resource===claim.resource&&e.amount===claim.amount);
   }catch{return false;}
  }
- return Object.freeze({supports:k=>k===move||k===clear,describe:()=>[move,clear].map(kind=>({kind,version:'1'})),context,propose,inspect,authorizeMaterial,readNoRollReceipt:s=>owner(s)?actionStore.readNativePcNoRoll(s.campaign,s.id):null});
+ return Object.freeze({supports:k=>k===move||k===clear,describe:()=>[move,clear].map(kind=>({kind,version:'1'})),context,propose,inspect,authorizeMaterial,conditionState,readNoRollReceipt:s=>owner(s)?actionStore.readNativePcNoRoll(s.campaign,s.id):null});
 }

@@ -84,7 +84,9 @@ export function createRehearsal({readers,records,provider,selectContext=()=>[],o
       return rememberReceipt(source,result);
     }}):null;
     const intentElapsed=performance.now()-intentStart;
-    const draft=await gateway.generate(grant,{signal,capabilities,validateContext,intent});
+    // Read after adjudication so a committed clear cannot invalidate its own snapshot.
+    const conditionState=adjudicateIntent?rememberReceipt(source,actionAuthority.readNoRollConditionState?.(source)??null):null;
+    const draft=await gateway.generate(grant,{signal,capabilities,validateContext,intent,conditionState});
     const publication=publications.queue(draft,{additionalGrants:extraGrants,receiptDependencies:receiptDependencies(source)});
     const {traceId,modelCalls,toolCalls,elapsedMs,usage}=gateway.inspect(draft);
     return Object.freeze({publication,sourceHandle:handle,metrics:Object.freeze({traceId,modelCalls:modelCalls+(intent?1:0),toolCalls,elapsedMs:elapsedMs+(intent?intentElapsed:0),usage})});
