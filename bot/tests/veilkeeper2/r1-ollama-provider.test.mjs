@@ -34,9 +34,9 @@ test('errors, truncated output, unknown tools and cancellation do not retry or f
   await assert.rejects(createOllamaProvider({model:'m',fetchImpl:async()=>{calls++;}}).generate({...input,signal:controller.signal}));assert.equal(calls,0);
   assert.throws(()=>createOllamaProvider({model:'m',baseUrl:'https://example.com'}),/Local Ollama/);
 });
-test('native backend defaults to local Ollama without an API key and retains the call cap',async()=>{
-  const p=await createProviderFromEnv({VK2_MAX_TURNS:'2',AI_AUTH_MODE:'chatgpt',OPENAI_GM_MODEL:'ignored-legacy-model'});assert.equal(p.remaining,2);assert.equal(typeof p.generate,'function');
-  await assert.rejects(createProviderFromEnv({VK2_PROVIDER:'unknown'}),/VK2_PROVIDER/);await assert.rejects(createProviderFromEnv({VK2_MAX_TURNS:'101'}),/VK2_MAX_TURNS/);
+test('explicit Ollama backend needs no API key and retains the call cap',async()=>{
+  const p=await createProviderFromEnv({VK2_PROVIDER:'ollama',VK2_MAX_TURNS:'2',AI_AUTH_MODE:'chatgpt',OPENAI_GM_MODEL:'ignored-legacy-model'});assert.equal(p.remaining,2);assert.equal(typeof p.generate,'function');
+  await assert.rejects(createProviderFromEnv({VK2_PROVIDER:'unknown'}),/VK2_PROVIDER/);await assert.rejects(createProviderFromEnv({VK2_PROVIDER:'ollama',VK2_MAX_TURNS:'101'}),/VK2_MAX_TURNS/);
 });
 
 test('the opt-in backend dispatches to the owner-approved 27B thinking profile and cannot exceed its call budget',async t=>{
@@ -45,18 +45,18 @@ test('the opt-in backend dispatches to the owner-approved 27B thinking profile a
     assert.equal(body.model,'qwen3.5:27b');assert.equal(body.think,true);assert.equal(body.options.num_predict,4096);
     return {ok:true,json:async()=>({done:true,message:{role:'assistant',content:'The clerk waits.'}})};
   });
-  const p=await createProviderFromEnv({VK2_MAX_TURNS:'1'});
+  const p=await createProviderFromEnv({VK2_PROVIDER:'ollama',VK2_MAX_TURNS:'1'});
   assert.equal((await p.generate(input)).text,'The clerk waits.');assert.equal(p.remaining,0);
   await assert.rejects(p.generate(input),/budget/);assert.equal(calls,1);
 });
 
 test('explicit continuous local mode sustains more than the maximum qualification budget without allowing remote spend',async t=>{
  let calls=0;t.mock.method(globalThis,'fetch',async()=>{calls++;return {ok:true,json:async()=>({done:true,message:{role:'assistant',content:'The clerk waits.'}})};});
- const p=await createProviderFromEnv({});
+ const p=await createProviderFromEnv({VK2_PROVIDER:'ollama'});
  for(let i=0;i<101;i++)assert.equal((await p.generate(input)).text,'The clerk waits.');
  assert.equal(calls,101);assert.equal(p.remaining,undefined);
- await assert.rejects(createProviderFromEnv({VK2_CONTINUOUS_LOCAL:'1',VK2_MAX_TURNS:'2'}),/mutually exclusive/);
- await assert.rejects(createProviderFromEnv({VK2_CONTINUOUS_LOCAL:'true'}),/must be 0 or 1/);
+ await assert.rejects(createProviderFromEnv({VK2_PROVIDER:'ollama',VK2_CONTINUOUS_LOCAL:'1',VK2_MAX_TURNS:'2'}),/mutually exclusive/);
+ await assert.rejects(createProviderFromEnv({VK2_PROVIDER:'ollama',VK2_CONTINUOUS_LOCAL:'true'}),/must be 0 or 1/);
  await assert.rejects(createProviderFromEnv({VK2_PROVIDER:'openai',VK2_CONTINUOUS_LOCAL:'1'}),/restricted to local/);
  assert.equal(calls,101);
 });

@@ -1,6 +1,7 @@
 import {pathToFileURL} from 'node:url';
 import {readFileSync,existsSync} from 'node:fs';
 import {join} from 'node:path';
+import {parseEnv} from 'node:util';
 import {enabled,nativeOptions} from './runtime-options.js';
 import {prepareRuntimeDirectory} from './runtime-directory.js';
 import {acquireGuildRuntimeLease,defaultGuildLeaseDirectory} from './guild-runtime-lease.js';
@@ -12,9 +13,9 @@ import {createOpenAIResponsesProvider} from './openai-provider.js';
 import {createOllamaProvider} from './ollama-provider.js';
 import {createGeminiProvider} from './gemini-provider.js';
 import {createCallBudget} from './provider-budget.js';
-/** Inference defaults on; VK2_INFERENCE=0 disables it. model-config.json defaults to local Ollama.
- * VK2_PROVIDER=openai or gemini explicitly selects a remote provider. All retain
- * VK2_MAX_TURNS (1-100) for explicit qualification. Continuous local play
+/** Inference defaults on; VK2_INFERENCE=0 disables it. model-config.json defaults to Gemini Flash.
+ * VK2_PROVIDER=ollama or openai explicitly selects an alternative. All retain
+ * VK2_MAX_TURNS (1-100) for explicit qualification. For Ollama, continuous local play
  * is the default; VK2_CONTINUOUS_LOCAL=0 restores the default ten-call cap.
  * Remote calls always retain the qualification cap. Live turns publish autonomously.
  * VK2_NO_SEND=1 is shadow mode.
@@ -28,16 +29,25 @@ export async function createOpenAIProviderFromEnv(env){
   const client=chatgpt?(await import('../frameworks/ai-provider/public.js')).createChatGptClient({timeoutMs:60000}):new (await import('openai')).default({apiKey});
   return createCallBudget(createOpenAIResponsesProvider({client,model,maxOutputTokens:1024,timeoutMs:60000}),{maxCalls});
 }
-/** Rebuild default is the locally configured Ollama model; remote providers require explicit selection. */
+const readModelConfig=()=>JSON.parse(readFileSync(new URL('./model-config.json',import.meta.url),'utf8'));
+const selectedProvider=(env,config=readModelConfig())=>String(env.VK2_PROVIDER??config.provider).trim().toLowerCase();
+function geminiKey(env){
+  if(env.GEMINI_API_KEY!==undefined)return env.GEMINI_API_KEY;
+  const file=env.VK2_GEMINI_ENV_FILE||(env.LOCALAPPDATA?join(env.LOCALAPPDATA,'Veilkeeper','Secrets','gemini.env'):null);
+  if(!file)return undefined;
+  try{return parseEnv(readFileSync(file,'utf8')).GEMINI_API_KEY;}
+  catch{throw new Error('Gemini key file unavailable; configure GEMINI_API_KEY or VK2_GEMINI_ENV_FILE');}
+}
+/** Gemini is the default; alternate providers remain explicit and never automatic fallback. */
 export async function createProviderFromEnv(env){
-  const config=JSON.parse(readFileSync(new URL('./model-config.json',import.meta.url),'utf8'));
-  const provider=String(env.VK2_PROVIDER??config.provider).trim().toLowerCase();
+  const config=readModelConfig();
+  const provider=selectedProvider(env,config);
   if(provider==='openai')return createOpenAIProviderFromEnv(env);
   if(provider==='gemini'){
     if(env.VK2_CONTINUOUS_LOCAL==='1')throw new Error('Continuous inference is restricted to local Ollama');
     const maxCalls=Number(env.VK2_MAX_TURNS??10);
     if(!Number.isSafeInteger(maxCalls)||maxCalls<1||maxCalls>100)throw new Error('VK2_MAX_TURNS must be 1-100');
-    return createCallBudget(createGeminiProvider({apiKey:env.GEMINI_API_KEY,model:env.VK2_MODEL||'gemini-3.8-flash',thinkingLevel:env.VK2_GEMINI_THINKING_LEVEL||'LOW',maxOutputTokens:4096,timeoutMs:60000}),{maxCalls});
+    return createCallBudget(createGeminiProvider({apiKey:geminiKey(env),model:env.VK2_MODEL||config.model,thinkingLevel:env.VK2_GEMINI_THINKING_LEVEL||config.geminiThinkingLevel,maxOutputTokens:config.maxOutputTokens,timeoutMs:config.geminiTimeoutMs}),{maxCalls});
   }
   if(provider!=='ollama')throw new Error('VK2_PROVIDER must be ollama, openai or gemini');
   if(env.VK2_CONTINUOUS_LOCAL!==undefined&&!['0','1'].includes(env.VK2_CONTINUOUS_LOCAL))throw new Error('VK2_CONTINUOUS_LOCAL must be 0 or 1');
@@ -45,7 +55,7 @@ export async function createProviderFromEnv(env){
   if(continuous&&env.VK2_MAX_TURNS!==undefined)throw new Error('Continuous local play and VK2_MAX_TURNS qualification cap are mutually exclusive');
   const maxCalls=Number(env.VK2_MAX_TURNS??10);
   if(!Number.isSafeInteger(maxCalls)||maxCalls<1||maxCalls>100)throw new Error('VK2_MAX_TURNS must be 1-100');
-  const local=createOllamaProvider({model:env.VK2_MODEL||env.OLLAMA_MODEL||config.model,baseUrl:env.OLLAMA_HOST||config.baseUrl,thinking:config.thinking??false,maxOutputTokens:config.maxOutputTokens??1024,timeoutMs:config.timeoutMs??120000});
+  const local=createOllamaProvider({model:env.VK2_MODEL||env.OLLAMA_MODEL||config.ollamaModel,baseUrl:env.OLLAMA_HOST||config.baseUrl,thinking:config.thinking??false,maxOutputTokens:config.maxOutputTokens??1024,timeoutMs:config.timeoutMs??120000});
   return continuous?local:createCallBudget(local,{maxCalls});
 }
 /** Explicit GM configuration for campaigns whose record names no GM role: VK2_GM_ROLE_ID, VK2_GM_USER_IDS
@@ -71,8 +81,8 @@ export async function startNative({env=process.env,createClient=()=>new Client({
   if(!enabled(env,'VK2_NATIVE'))throw new Error('VK2_NATIVE=0 disables native startup; use npm run start:legacy explicitly if needed');
   // Optional legacy .env: loaded by path, never read, printed or copied; existing environment values win.
   if(env.VK2_ENV_FILE)loadEnvFile(env.VK2_ENV_FILE);
-  if(String(env.VK2_PROVIDER??'').trim().toLowerCase()==='gemini'&&env.VK2_GEMINI_ALLOW_LIVE!=='1')throw new Error('Gemini live startup requires explicit VK2_GEMINI_ALLOW_LIVE=1 after reviewing cloud data-use terms');
   const settings=nativeOptions(env);
+  if(settings.inference&&selectedProvider(env)==='gemini'&&env.VK2_GEMINI_ALLOW_LIVE!=='1')throw new Error('Gemini live startup requires explicit VK2_GEMINI_ALLOW_LIVE=1 after reviewing cloud data-use terms');
   if(!settings.native)throw new Error('VK2_NATIVE=0 disables native startup');
   const {VK2_NATIVE_DIR:directory,VK2_LEGACY_DB:legacyDb,DISCORD_TOKEN:token,VK2_ALLOWED_GUILD_ID:guildId}=env;
   const inferenceDeadlineMs=Number(env.VK2_TURN_INFERENCE_DEADLINE_MS??120000);
