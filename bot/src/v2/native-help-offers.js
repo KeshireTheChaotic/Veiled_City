@@ -140,7 +140,7 @@ export function createNativeHelpOffers({client,sceneStore,actionStore,sourceAuth
   const pending=actionStore.pendingRollMetadata(c,t.recipientOwnerUserId,inv.sceneId,t.recipientActorId);
   if(pending.length!==1||pending[0].status!=='awaiting_player_roll'||pending[0].holdStatus||pending[0].entropyStatus!=='not_claimed')return null;
   const q=pending[0].id,r=rolls.readRequest(c,q),p=actionStore.readNativeOwnerActionPlanForRequest(c,q);
-  if(!r||!p||r.experience||p.input.experienceOffer||helperDiceFromTerms(r).length||r.disadvantage>r.advantage||actionStore.fear.read(c,q)||actionStore.readNativeOwnerHelpDraw(c,q))return null;
+  if(!r||!p||helperDiceFromTerms(r).length||r.disadvantage>r.advantage||actionStore.fear.read(c,q)||actionStore.readNativeOwnerHelpDraw(c,q))return null;
   const {b}=actionStore.inspectNativeOwnerActionRollBinding(c,q,o);actionStore.inspectGmRollPass(c,q,o);
   const notice=rolls.readDelivery(c,r.noticeRef),publication=rolls.readNoticePublication(c,q),s=sa.inspectReference(r.sourceRef,r.sourceRevision),prior=readDeliveredNarrative(turnStore,c,s.id);
   if(notice?.status!=='delivered'||publication?.status!=='delivered'||notice.messageId!==publication.response?.messageId||notice.termHash!==r.termProof.hash||notice.channelId!==t.recipientChannelId||!same(notice.recipientIds,[t.recipientOwnerUserId])||prior.delivery.mode!=='private'||prior.delivery.channelId!==t.recipientChannelId||!same(prior.audience.recipients,[t.recipientOwnerUserId])||!same(s.recipients,[t.recipientOwnerUserId])||s.principal!==t.recipientOwnerUserId||s.scene!==inv.sceneId||!s.actors.includes(t.recipientActorId))fail('Exact private recipient pending roll required');
@@ -150,8 +150,9 @@ export function createNativeHelpOffers({client,sceneStore,actionStore,sourceAuth
   const c=inv.campaignId,r=rolls.readRequest(c,terms.requestRef),s=sa.inspectReference(terms.recipientSourceRef,terms.recipientSourceRevision),notice=rolls.readDelivery(c,r.noticeRef),publication=rolls.readNoticePublication(c,r.id),row={...inv,...t};
   await refreshSource(row,'r',s,signal);
   const first=await audiences.read(route(row,'r'),{signal}),ch=await channel(row,'r'),m=await ch.messages.fetch({message:notice.messageId,force:true}),last=await audiences.read(route(row,'r'),{signal});
-  const modern=ownerRollNoticeContent(r),old=[modern,ownerRollNoticeContent(r,{commandOptions:true}),ownerRollNoticeContent(r,{withoutOptions:true})].find(text=>hash(text)===publication.payloadHash);
-  if(first.fingerprint!==publication.audienceFingerprint||last.fingerprint!==publication.audienceFingerprint||!old||!Number.isSafeInteger(m?.createdTimestamp)||!Number.isSafeInteger(m.editedTimestamp??m.createdTimestamp)||(m.editedTimestamp??m.createdTimestamp)<m.createdTimestamp||m?.id!==notice.messageId||m.guildId!==c||m.channelId!==t.recipientChannelId||m.author?.id!==client.user.id||m.author.bot!==true||m.webhookId||m.system||m.content!==old||!hasOwnerRollControl(m,r)||!same(target(inv,t),terms))fail('Exact original Help target notice changed');
+  const offer=r.experience?null:actionStore.readNativeOwnerActionPlanForRequest(c,r.id)?.input.experienceOffer??null;
+  const modern=ownerRollNoticeContent(r,{offer}),old=[modern,ownerRollNoticeContent(r,{commandOptions:true}),ownerRollNoticeContent(r,{withoutOptions:true})].find(text=>hash(text)===publication.payloadHash);
+  if(first.fingerprint!==publication.audienceFingerprint||last.fingerprint!==publication.audienceFingerprint||!old||!Number.isSafeInteger(m?.createdTimestamp)||!Number.isSafeInteger(m.editedTimestamp??m.createdTimestamp)||(m.editedTimestamp??m.createdTimestamp)<m.createdTimestamp||m?.id!==notice.messageId||m.guildId!==c||m.channelId!==t.recipientChannelId||m.author?.id!==client.user.id||m.author.bot!==true||m.webhookId||m.system||m.content!==old||!hasOwnerRollControl(m,r,old===modern?offer:null)||!same(target(inv,t),terms))fail('Exact original Help target notice changed');
  }
  function readChoice(c,ref){return read(c,choiceKey(ref))?.choice??null;}
  function acceptedHelper(inv,interactionReceipts){
