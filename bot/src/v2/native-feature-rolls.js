@@ -141,7 +141,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
      let approval=null;
      if(choice&&!saved){
       const active=inspectBinding(q),pc=options.readActorSnapshot(c,b.actorId),life=actionStore.readPcLife(c,b.actorId),entries=(Array.isArray(pc.data.experiences)?pc.data.experiences:[]).filter(v=>v?.name===choice.name);
-      if(active.r.experience||helperDiceFromTerms(active.r).length||entries.length!==1||!Number.isSafeInteger(entries[0].modifier)||entries[0].modifier<1||entries[0].modifier>20||life.hope.hope<1)throw Error('One current named sheet Experience and one available Hope required');
+      if(active.r.termProof.modifiers.some(m=>m.stackKey==='owner-experience:'+choice.name)||helperDiceFromTerms(active.r).length||entries.length!==1||!Number.isSafeInteger(entries[0].modifier)||entries[0].modifier<1||entries[0].modifier>20||life.hope.hope<1)throw Error('One current named sheet Experience and one available Hope required');
       actionStore.inspectGmRollPass(c,q,options);
       const observedHash=hash(offered?['button','experience',q,event.createdTimestamp,...(later?[event.message.id]:[])]:[event.commandName,'experience',q,event.createdTimestamp,choice.name,choice.reason]);
       if(observedHash!==b.commandHash||!sourceAuthority.revalidate(source))throw Error('Exact observed paid Experience choice required');

@@ -14,7 +14,8 @@ export function ownerRollNoticeContent(request,{legacy=false,previous=false,with
   const trait=request?.termProof?.trait?.name;
   if(typeof trait!=='string'||!trait||!Number.isSafeInteger(request.difficulty)||request.difficulty<0||typeof request.stakes!=='string'||!request.stakes.trim()||!Object.values(odds(request)).every(Number.isSafeInteger))throw new Error('Qualified native roll notice terms required');
   const contextual=request.advantage>request.disadvantage?' Advantage applies.':request.disadvantage>request.advantage?' Disadvantage applies.':'';
-  const paid=request.termProof?.modifiers?.some(m=>m.kind==='experience'&&m.id.startsWith('owner-action-experience:'))?' 1 Hope spent for the approved Experience.':'';
+  const paidCount=request.termProof?.modifiers?.filter(m=>m.kind==='experience'&&m.id.startsWith('owner-action-experience:')).length??0;
+  const paid=paidCount>1?' '+paidCount+' Hope spent for the approved Experiences.':paidCount===1?' 1 Hope spent for the approved Experience.':'';
   const help=helperDiceFromTerms(request),helpText=help.length?' An ally spent 1 Hope and rolled a '+help[0]+' for Help; use the highest applicable Advantage die.':'';
   const content=`${trait} roll, Difficulty ${request.difficulty}. Modifier ${request.modifier>=0?'+':''}${request.modifier}${request.experience?`, Experience +${request.experience}`:''}.${contextual}${paid}${helpText}\nStakes: ${request.stakes}\nAwaiting your choice to roll; nothing has been resolved.`;
   const options=commandOptions&&!withoutOptions&&!legacy&&!previous&&request.adjudicationRef?.startsWith('owner-action-plan:')?'\nRequest: '+request.id+(!request.experience?'\nOptional: /vc-roll experience (request, name, reason; costs 1 Hope if approved).':''):'';
