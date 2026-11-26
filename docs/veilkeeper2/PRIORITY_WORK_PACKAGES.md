@@ -105,7 +105,7 @@ Closed = specifically named deliverable, committed evidence, scoped acceptance s
 | P1-05-G | Open | Fresh unseen multi-turn NPC, post-roll, multiplayer, recall, privacy and creative-quality acceptance | Actual local 9B thinking; optional 27B comparison; do not count mocks as behavioral evidence |
 | P1-05-H | Open | Live-turn latency/deadline and responsiveness acceptance | Actual 9B deadline failure at 119.923s; Flash-Lite quota hold; no automatic remote fallback |
 | P1-05-I | Closed | Owner-approved default Qwen 128K configuration and routine qualification alignment | QWEN_DEFAULT_PROFILE_REPORT.md; 18 distinct provider/schema checks, real 128K smoke; not behavioral acceptance |
-| P1-05-J | In progress | Owner-authorized seven-candidate GGUF shortlist acquisition, transport and actual synthetic GM comparison | SHORTLIST_QUALIFICATION_REPORT.md; downloads active and sequential evaluation queued; results and semantic review pending |
+| P1-05-J | In progress | Owner-authorized seven-candidate GGUF shortlist acquisition, transport and actual synthetic GM comparison | SHORTLIST_QUALIFICATION_REPORT.md; seven downloads and initial/repair evaluations complete; native two-owner comparison active, semantic review pending |
 | P1-05-K | Closed | Owner-approved temporary Gemma IQ3_M native thinking testing default and qualification alignment | GEMMA_DEFAULT_TEST_PROFILE_REPORT.md; three focused runtime checks and qualification-settings assertion; existing actual Gemma benchmark retained, not full behavioral acceptance |
 
 ## P2-04 — Deployment and migration

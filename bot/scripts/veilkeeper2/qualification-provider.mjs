@@ -6,6 +6,7 @@ export const isGeminiQualification=model=>model==='gemini-3.5-flash-lite'||model
 export function qualificationSettings(model,local){
  const config=JSON.parse(readFileSync(new URL('../../src/v2/model-config.json',import.meta.url),'utf8'));
  if(model===config.model&&local.thinking)return {...local,maxOutputTokens:config.maxOutputTokens,contextLength:config.contextLength,batchSize:config.batchSize,timeoutMs:config.timeoutMs};
+ if(['veilkeeper-gemma26:iq3m-native','veilkeeper-qwen9:q6-native','veilkeeper-qwen9:q8-native','veilkeeper-qwen27:iq3xs-native'].includes(model))return {...local,maxOutputTokens:4096,contextLength:16384,batchSize:512,timeoutMs:120000};
  if(!isGeminiQualification(model))return ['mimo-v2.6:9b','nemotron-3.5-bolt:e4b'].includes(model)?{...local,contextLength:32768}:local;
  if(process.env.VK2_QUALIFICATION_BACKEND!=='gemini'||process.env.VK2_CONVERSATION_EVAL!=='1')throw Error('Explicit synthetic Gemini qualification authorization required');
  return {thinkingLevel:'LOW',maxOutputTokens:4096,timeoutMs:60000};
