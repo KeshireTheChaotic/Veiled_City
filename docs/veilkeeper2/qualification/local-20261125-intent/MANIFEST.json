@@ -1,0 +1,44 @@
+[
+  {
+    "file": "nov25-27b-intent-comparison.json",
+    "sha256": "a4ee01a66c1f3f5d1bbf54fba2cc96e2027cfce9d4d25484329731b31ebd5932",
+    "model": "qwen3.5:27b",
+    "thinking": true,
+    "turns": 0,
+    "callsStarted": 2,
+    "callsCompleted": 1,
+    "finished": false,
+    "medianMs": 61442,
+    "allRuntimeChecks": false,
+    "semanticAcceptance": "not qualified",
+    "note": "Stopped after 9B passed; first completed 27B classification fenced JSON rejected by raw parser."
+  },
+  {
+    "file": "nov25-9b-intent-adjudication.json",
+    "sha256": "10c507b6765cf839a45d13547e31a53ff2be07261f5fae0590d5e64ae2099adf",
+    "model": "qwen3.5:9b",
+    "thinking": true,
+    "turns": 3,
+    "callsStarted": 6,
+    "callsCompleted": 6,
+    "finished": true,
+    "medianMs": 10060,
+    "allRuntimeChecks": false,
+    "semanticAcceptance": "not qualified",
+    "note": "Initial parser defect plus explicit move provider truncation; not qualified."
+  },
+  {
+    "file": "nov25-9b-intent-corrected.json",
+    "sha256": "85e43b201e88dd9f02b37dfb4779be824684f1580d4215db781ea745d419c226",
+    "model": "qwen3.5:9b",
+    "thinking": true,
+    "turns": 3,
+    "callsStarted": 6,
+    "callsCompleted": 6,
+    "finished": true,
+    "medianMs": 10504.5,
+    "allRuntimeChecks": true,
+    "semanticAcceptance": "scoped scenario passed",
+    "note": "Actual successful path before subsequent deterministic failure handling and deadline corrections."
+  }
+]
