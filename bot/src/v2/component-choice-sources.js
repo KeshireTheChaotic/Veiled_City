@@ -1,3 +1,4 @@
+import {groupReactionChoiceText} from './rules/group-reaction-effects.js';
 import {createSourceAuthority} from './source-authority.js';
 const data=row=>{const {revision,...rest}=row;return rest;};
 const stable=row=>JSON.stringify(Object.fromEntries(Object.entries(row).sort(([a],[b])=>a.localeCompare(b)).map(([key,value])=>[key,Array.isArray(value)?[...value].sort():value])));
@@ -12,9 +13,14 @@ export function createComponentChoiceSources({decisionReader,sceneStore,sourceAu
     const audience=await audienceReader.read({guildId:decision.campaignId,channelId:decision.channelId,sceneId:decision.sceneId,mode:channel.kind,ownerUserId:channel.ownerUserId??null,gmRoleId:decision.audienceGmRoleId??null},{signal});
     if(stable(data(channel))!==stable(audience.channelRecord))throw new Error('Component audience requires reconciliation');
     if(decision.audienceFingerprint!==undefined&&decision.audienceFingerprint!==audience.fingerprint)throw new Error('Observed component audience changed');
-    const labels={reaction_roll:'reaction roll',death_review:'death risk review',death_choice:'death move choice',death_allocation:'death recovery allocation',incoming_defense_review:'incoming attack review',incoming_defense_choice:'incoming defense',incoming_armor_choice:'incoming Armor'},purpose=decision.purpose;
+    const labels={reaction_roll:'reaction roll',reaction_consequence:'reaction consequence',death_review:'death risk review',death_choice:'death move choice',death_allocation:'death recovery allocation',incoming_defense_review:'incoming attack review',incoming_defense_choice:'incoming defense',incoming_armor_choice:'incoming Armor'},purpose=decision.purpose;
     if(purpose!==undefined&&!Object.hasOwn(labels,purpose))throw new Error('Supported native owner decision purpose required');
-    const event={campaignId:decision.campaignId,messageId:interactionId,userId:decision.principal,actorId:decision.actorId},message={id:interactionId,campaignId:decision.campaignId,userId:decision.principal,channelId:decision.channelId,deleted:false,text:`Native owner ${purpose===undefined?'cost':labels[purpose]} decision: ${decision.decision}`,origin:'discord_component'};
+    let reactionText=null;
+    if(purpose==='reaction_consequence'){
+      if(!/^group-reaction-roll:[a-f0-9]{64}$/.test(decision.requestRef??'')||typeof decision.resultRef!=='string'||!decision.resultRef.startsWith('owner-roll:')||decision.resultRef.length>256||!['vulnerable','stress'].includes(decision.decision))throw new Error('Exact reaction consequence component decision required');
+      reactionText=groupReactionChoiceText(decision.requestRef,decision.resultRef,decision.decision);
+    }
+    const event={campaignId:decision.campaignId,messageId:interactionId,userId:decision.principal,actorId:decision.actorId},message={id:interactionId,campaignId:decision.campaignId,userId:decision.principal,channelId:decision.channelId,deleted:false,text:reactionText??`Native owner ${purpose===undefined?'cost':labels[purpose]} decision: ${decision.decision}`,origin:'discord_component'};
     const old=sceneStore.readers.readMessage(event.campaignId,interactionId);
     if(old&&stable(data(old))!==stable(message))throw new Error('Component source identity conflict');
     const candidate=createSourceAuthority({...sceneStore.readers,readMessage:(c,id)=>c===event.campaignId&&id===interactionId?{...message,revision:old?.revision??'1'}:null});

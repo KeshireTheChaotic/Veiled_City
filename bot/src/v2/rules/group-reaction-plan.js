@@ -1,3 +1,4 @@
+import {createGroupReactionPublications} from './group-reaction-publications.js';
 import {createHash} from 'node:crypto';
 import {RANGE_BANDS} from './encounter-state.js';
 import {groupFeaturePolicies,groupFeatureCostPlan,groupFeatureStakes} from './group-feature-rules.js';
@@ -119,5 +120,6 @@ export function createGroupReactionPlans({db,tx,encounter,readPcLife,readFearPoo
  const {cancelUnannounced,...activationApi}=activation;
  const reactions=createGroupReactionRolls({db,tx,encounter,readPcLife,readAction,readPlan:read,readActiveTrigger:activeTrigger,readActivation:activation.readGroupReactionActivation});
  const effects=createGroupReactionEffects({db,tx,readPcLife,readAction,readPlan:read,readActiveTrigger:activeTrigger,readActivation:activation.readGroupReactionActivation,reactions,actionRolls,recordFinalHpEligibility,readDeathOutcome});
- return Object.freeze({...activationApi,...reactions,...effects,previewGroupReactionPlan:(r,o)=>execute(r,o,true),prepareGroupReactionPlan:(r,o)=>execute(r,o),readGroupReactionPlan:read,bindGroupReactionTrigger:bindTrigger,readGroupReactionTrigger:readTrigger,readActiveGroupReactionTrigger:activeTrigger,retireGroupReactionTrigger:retireTrigger,readGroupReactionRetirement:readRetirement});
+ const publications=createGroupReactionPublications({db,tx,reactions,effects,readPlan:read,readActiveTrigger:activeTrigger,readActivation:activation.readGroupReactionActivation});
+ return Object.freeze({...activationApi,...reactions,...effects,...publications,previewGroupReactionPlan:(r,o)=>execute(r,o,true),prepareGroupReactionPlan:(r,o)=>execute(r,o),readGroupReactionPlan:read,bindGroupReactionTrigger:bindTrigger,readGroupReactionTrigger:readTrigger,readActiveGroupReactionTrigger:activeTrigger,retireGroupReactionTrigger:retireTrigger,readGroupReactionRetirement:readRetirement});
 }

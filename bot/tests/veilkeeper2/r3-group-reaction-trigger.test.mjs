@@ -1,3 +1,4 @@
+import {createDiscordGroupReactionOutcomes} from '../../src/v2/discord-group-reaction-outcomes.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -412,4 +413,52 @@ test('announced reaction dependencies enter only the affected owner private cont
   db.prepare('UPDATE vk3_action_events SET data=? WHERE campaign=? AND source=?').run(JSON.stringify(terminal),'c',terminal.id);
  }finally{db.close();}
  assert.deepEqual(f.rules.readGroupReactionCompletion('c',q),terminal);
+});
+
+test('private reaction choice buttons require delivered exact owner evidence and publish the committed outcome once',async t=>{
+ const {f,input}=await fixture(t,[1,2],FLASH),{q}=await activateReactions(f,input),{r,result}=await rollReaction(f,q,'pc',[9,5]),before=f.rules.readPcLife('c','pc');
+ const seen=new WeakSet(),make=()=>createDiscordGroupReactionOutcomes({client:f.f.client,sceneStore:f.f.root.sceneStore,actionStore:f.rules,readGmRoleId:()=> 'gm',wasObserved:e=>seen.has(e)});
+ let transport=make();t.after(()=>transport.close());const start=f.f.sent.length;
+ await assert.rejects(transport.publish('c',r.id,'outcome',f.options),/publication stage/);
+ const choice=await transport.advance('c',r.id,f.options),message=f.f.sent.at(-1);
+ assert.equal(choice.status,'delivered');assert.equal(message.channelId,'private');assert.match(message.content,/Hope die 9 \| Fear die 5/);assert.match(message.content,/Choose your consequence/);
+ assert.equal(message.components[0].components.length,2);assert.ok(message.components[0].components.every(b=>b.custom_id.length<=100));assert.deepEqual(f.rules.readPcLife('c','pc'),before);
+ assert.ok(!message.content.includes(q));assert.ok(!message.content.includes('saint'));assert.ok(!message.content.includes('pc2'));
+ const now=Date.now();message.createdTimestamp=now-1000;message.editedTimestamp=null;
+ const e={id:'choice-native-vulnerable',client:f.f.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},createdTimestamp:now,customId:message.components[0].components[0].custom_id,message,isButton:()=>true};
+ await assert.rejects(transport.resolve(e,f.options),/observed human/);
+ const wrong={...e,id:'wrong-native-owner',user:{id:'u2',bot:false}};seen.add(wrong);await assert.rejects(transport.resolve(wrong,f.options),/private reaction consequence/);
+ const bad={...e,id:'wrong-message',message:{id:'fake'}};seen.add(bad);await assert.rejects(transport.resolve(bad,f.options),/private reaction consequence/);
+ const originalLabel=message.components[0].components[0].label;message.components[0].components[0].label='Edited control';seen.add(e);
+ await assert.rejects(transport.resolve(e,f.options),/Exact delivered reaction outcome/);
+ message.components[0].components[0].label=originalLabel;
+ assert.equal(f.rules.readGroupReactionEffect('c',r.id),null);
+ transport.close();f.restart();transport=make();seen.add(e);
+ assert.deepEqual(await transport.reconcile('c',r.id,'choice',f.options),choice);
+ const effect=await transport.resolve(e,f.options);assert.equal(effect.condition.condition,'Vulnerable');assert.deepEqual(effect.after,before);
+ assert.deepEqual(await transport.resolve(e,f.options),effect);
+ const other={...e,id:'choice-native-stress',customId:message.components[0].components[1].custom_id};seen.add(other);await assert.rejects(transport.resolve(other,f.options),/already chosen/);assert.equal(f.options.readMessage('c',other.id),null);
+ assert.equal(f.rules.readGroupReactionEffect('c',r.id).choice.resultHash,createHash('sha256').update(JSON.stringify(result)).digest('hex'));
+ const terminal=f.rules.completeGroupReaction({campaignId:'c',requestRef:q},f.options);assert.equal(terminal.actionAfter.status,'resolved');
+ const outcome=await transport.advance('c',r.id,f.options),sent=f.f.sent.at(-1);
+ assert.equal(outcome.status,'delivered');assert.equal(sent.channelId,'private');assert.match(sent.content,/Condition applied: Vulnerable/);assert.deepEqual(sent.components,[]);
+ assert.equal(f.f.sent.length,start+2);transport.close();f.restart();transport=make();
+ assert.deepEqual(await transport.advance('c',r.id,f.options),outcome);
+ await assert.rejects(transport.publish('c',r.id,'outcome',f.options),/no resend/);assert.equal(f.f.sent.length,start+2);
+});
+test('known reaction outcome response is reconciled without resend; unknown response remains held',async t=>{
+ const {f,input}=await fixture(t),{q}=await activateReactions(f,input),first=await rollReaction(f,q,'pc',[1,1]),peer=await rollReaction(f,q,'pc2',[1,2]);
+ const make=()=>createDiscordGroupReactionOutcomes({client:f.f.client,sceneStore:f.f.root.sceneStore,actionStore:f.rules,readGmRoleId:()=> 'gm',wasObserved:()=>false});
+ let transport=make();t.after(()=>transport.close());const start=f.f.sent.length,channel=f.f.channel,fetch=channel.messages.fetch;
+ channel.messages.fetch=async args=>{if(f.f.sent.slice(start).some(m=>m.id===args.message))throw new Error('Readback unavailable');return fetch(args);};
+ await assert.rejects(transport.advance('c',first.r.id,f.options),/Readback unavailable/);
+ const row=f.rules.inspectGroupReactionOwnerPublication('c',first.r.id,'outcome',f.options).row;assert.equal(row.status,'delivering');assert.ok(row.response.messageId);
+ channel.messages.fetch=fetch;transport.close();f.restart();transport=make();
+ assert.equal((await transport.reconcile('c',first.r.id,'outcome',f.options)).status,'delivered');assert.equal(f.f.sent.length,start+1);
+ const extra=await f.f.guild.channels.fetch('private-pc2'),send=extra.send;extra.send=async body=>{await send(body);throw new Error('Lost response');};
+ await assert.rejects(transport.advance('c',peer.r.id,f.options),/Lost response/);extra.send=send;
+ assert.ok(f.rules.readGroupReactionEffect('c',peer.r.id));const held=f.rules.inspectGroupReactionOwnerPublication('c',peer.r.id,'outcome',f.options).row;assert.equal(held.status,'delivering');assert.equal(held.response,null);
+ transport.close();f.restart();transport=make();
+ await assert.rejects(transport.reconcile('c',peer.r.id,'outcome',f.options),/no resend/);await assert.rejects(transport.publish('c',peer.r.id,'outcome',f.options),/no resend/);assert.equal(f.f.sent.length,start+2);
+ assert.deepEqual(f.rules.inspectGroupReactionOwnerPublication('c',peer.r.id,'outcome',f.options).row,held);
 });
