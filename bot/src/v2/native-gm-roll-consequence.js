@@ -9,7 +9,7 @@ export function createNativeGmRollConsequence({client,sceneStore,actionStore,aut
  const {sourceAuthority,gmSourceAuthority}=authorities,rolls=actionStore.rolls;
  async function settle(c,q,interactionId,result,{signal,recoverOnly=false}={}){
   if(result.status!=='awaiting_consequence')return null;
-  const request=rolls.readRequest(c,q),action=actionStore.read(c,q),intrinsic=actionStore.readFeatureConditionConsequence(c,q),settlement=actionStore.readActionRollSettlement(c,q),dice=rolls.readResultForRequest(c,q),receipt=interactionReceipts.read(interactionId);
+  const request=rolls.readRequest(c,q),action=actionStore.read(c,q),intrinsic=actionStore.readFeatureConditionConsequence(c,q)??actionStore.readNativeOwnerActionIntrinsic(c,q),settlement=actionStore.readActionRollSettlement(c,q),dice=rolls.readResultForRequest(c,q),receipt=interactionReceipts.read(interactionId);
   if(!request||!intrinsic||!settlement||dice?.interactionId!==interactionId||dice.id!==result.rollRef||intrinsic.id!==result.consequenceRef||receipt?.processing!=='committed'||receipt.receipt?.hash!==hash(result)||receipt.binding.requestRef!==q||receipt.binding.principal!==request.ownerUserId||receipt.binding.actorId!==request.actorId)throw new Error('Exact committed owner result required for GM consequence');
   const prior=actionStore.readGmRollConsequence(c,q);if(prior)return prior;
   if(actionStore.readActiveGroupReactionTrigger?.(c,q)){
@@ -34,7 +34,7 @@ export function createNativeGmRollConsequence({client,sceneStore,actionStore,aut
   try{fiction=actionStore.previewGmFictionConsequence(gm,input,opts);}catch(error){if(op)throw error;return null;}
   try{candidate=actionStore.previewGmStressConsequence(gm,input,opts);}catch{}
   function discover(){
-   if(!reactions||!actionStore.discoverGroupReactionPlans)return [];
+   if(intrinsic.kind==="native_owner_action_intrinsic"||!reactions||!actionStore.discoverGroupReactionPlans)return [];
    current();const refs=sceneStore.sceneNpcRefs(c,source.scene);
    if(refs.length>32)return [];
    return actionStore.discoverGroupReactionPlans({campaignId:c,sceneId:source.scene,actorId:request.actorId,requestRef:q,npcIds:refs},opts).filter(v=>v.request.targetActorIds.every(actorId=>{const actor=authorities.readActor(c,actorId),ch=actor&&sceneStore.ownerPrivateChannel(c,source.scene,actor.ownerUserId);return ch?.kind==='private'&&ch.permissionsVerified===true&&ch.ownerUserId===actor.ownerUserId&&hash(ch.recipientIds)===hash([actor.ownerUserId])&&ch.writerIds.includes(actor.ownerUserId);}));

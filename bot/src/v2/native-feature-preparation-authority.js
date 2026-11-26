@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+import {ownerRollPlanProjection} from './native-no-roll-authority.js';
 const kind='feature.prepare',prefix='feature-preparation:';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 /** Internal family behind action_propose. No additional AI capability or
@@ -18,6 +19,7 @@ export function deliveredFeaturePreparation(actionStore,turnStore,c,q){
  const request=actionStore.rolls.readRequest(c,q),turn=request&&turnStore.inspectNative(c,request.sourceRef);
  if(turn?.status!=='published'||turn.revision!==request.sourceRevision||turn.data.authorization?.kind!=='narrative')return false;
  const dependencies=turn.data.draft.receiptDependencies??[];
+ if(actionStore.readNativeOwnerActionRollBinding?.(c,q)){const plan=actionStore.readNativeOwnerActionRollPlan(c,request.sourceRef);return !!plan&&plan.prospectiveRequest.id===q&&dependencies.some(d=>d.receiptRef==='pc-no-roll:roll-plan:'+q&&d.receiptHash===ownerRollPlanProjection(plan).receipt_hash);}
  let ref=q,depth=0,expectedRoot=null;
  while(depth<=16){
   if(dependencies.some(d=>d.receiptRef===prefix+ref))return expectedRoot===null||expectedRoot===ref;

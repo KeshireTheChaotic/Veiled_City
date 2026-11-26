@@ -5,6 +5,11 @@ const exact=(v,k)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sor
 const prefix='pc-no-roll:',move='movement.resolve_no_roll',clear='condition.clear_no_roll';
 /** One generic no-roll family using existing owner/GM adjudication and native
  * consequences. Model selects fictional terms, never raw actor or range IDs. */
+/** Stable read-only preparation projection, never an executed action. */
+export function ownerRollPlanProjection(plan){
+ const t=plan.prospectiveRequest,value={receipt_ref:'pc-no-roll:roll-plan:'+t.id,operation:'owner_action_roll_preparation',status:'awaiting_notice',source_ref:t.sourceRef,source_revision:t.sourceRevision,actor_ref:t.actorId,request_ref:t.id,trait:plan.input.trait,difficulty:t.difficulty,modifier:t.modifier,stakes:t.stakes,plan_hash:hash(plan),effects_committed:false,activation_authorized:false,disclosure:{recipient_ids:[t.ownerUserId],npc_knowledge:false}};
+ return Object.freeze({...value,receipt_hash:hash(value)});
+}
 export function createNativeNoRollAuthority({actionStore,authorities:o}){
  const {sourceAuthority:sa,gmSourceAuthority:ga}=o;
  function owner(source){
@@ -57,7 +62,23 @@ export function createNativeNoRollAuthority({actionStore,authorities:o}){
   if(!owner(s))throw Error('Condition owner changed');
   return Object.freeze({...value,receipt_hash:hash([value,rows])});
  }
+ function prepareRolled(s,input,decision){
+  const a=owner(s),p=input.action?.parameters,kind=input.action?.kind;
+  if(!a||input.source_ref!==s.id||input.actor_ref!==a.id||input.expected_revision!==s.revision||!decision||decision.decision!=='roll')throw Error('Current owner rolled action required');
+  const base={...terms(s,a),resolution:'requires_roll'};let effect;
+  if(kind===move){
+   if(!exact(p,'distance,updates')||!RANGE_BANDS.includes(p.distance)||!Array.isArray(p.updates)||p.updates.some(v=>!exact(v,'band,target_ref')||!RANGE_BANDS.includes(v.band))||new Set(p.updates.map(v=>v.target_ref)).size!==p.updates.length)throw Error('Closed movement terms required');
+   const rows=ranges(s,a);if(!rows.length||rows.length!==p.updates.length||rows.some(v=>!p.updates.some(u=>u.target_ref===v.targetRef)))throw Error('Complete entitled movement terms required');
+   effect={kind:'movement',request:{...base,distance:p.distance,updates:rows.map(v=>({npcId:v.npcId,band:p.updates.find(u=>u.target_ref===v.targetRef).band,expectedRangeHash:hash(v.range)}))}};
+  }else if(kind===clear){
+   if(!exact(p,'condition_ref')||!clearable(s,a).some(v=>v.id===p.condition_ref))throw Error('Current delivered owner condition required');
+   effect={kind:'condition_recovery',request:{...base,conditionRef:p.condition_ref}};
+  }else throw Error('Unknown rolled owner operation');
+  const plan=actionStore.prepareNativeOwnerActionRollPlan({declaration:decision.declaration,trait:decision.trait,difficulty:decision.difficulty,stakes:decision.stakes,effect},o);
+  return ownerRollPlanProjection(plan);
+ }
  function inspect(s,receiptRef){
+  if(receiptRef.startsWith(prefix+'roll-plan:')){const a=owner(s),plan=a&&actionStore.readNativeOwnerActionRollPlan(s.campaign,s.id);if(!plan||plan.prospectiveRequest.sourceRevision!==s.revision||plan.actorId!==a.id||plan.ownerUserId!==s.principal||receiptRef!==ownerRollPlanProjection(plan).receipt_ref)throw Error('Exact owner roll plan receipt required');const q=plan.prospectiveRequest.id;if(actionStore.readNativeOwnerActionRollBinding(s.campaign,q))actionStore.inspectNativeOwnerActionRollBinding(s.campaign,q,o);else actionStore.inspectNativeOwnerActionRollPlan(s.campaign,s.id,o);return ownerRollPlanProjection(plan);}
   if(receiptRef===conditionRef(s)){const state=conditionState(s);if(!state)throw Error('Current delivered condition state required');return state;}
   const a=owner(s);if(!a||receiptRef!==ref(s))throw Error('Exact private no-roll source required');
   const row=actionStore.readNativePcNoRoll(s.campaign,s.id),r=row?.request;
@@ -79,7 +100,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o}){
  }
  function propose(s,input){
   const a=owner(s),p=input.action?.parameters,kind=input.action?.kind;
-  if(!a||input.source_ref!==s.id||input.actor_ref!==a.id)throw Error('Current private declared action required');
+  if(!a||input.source_ref!==s.id||input.actor_ref!==a.id||actionStore.readNativeOwnerActionRollPlan?.(s.campaign,s.id))throw Error('Current private declared action required');
   // Replay the exact submitted decision, not a second movement using new ranges.
   const prior=actionStore.readNativePcNoRoll(s.campaign,s.id);
   if(prior){
@@ -106,8 +127,8 @@ export function createNativeNoRollAuthority({actionStore,authorities:o}){
   if(!a||actionStore.readNativePcNoRoll(s.campaign,s.id)||actionStore.pendingRollMetadata(s.campaign,s.principal,s.scene,a.id).length)return result;
   const base={source_ref:s.id,actor_ref:a.id,expected_revision:s.revision};
   let rows=[];try{rows=ranges(s,a);}catch{}
-  if(rows.length)result.operations.push({...base,action:{kind:move,parameters:{distance:null,updates:rows.map(v=>({target_ref:v.targetRef,band:v.range.band}))}},reason:'Only for the current explicit owner movement declaration when the GM judges it needs no roll. Set distance to the actual travel band and update every listed target range based on the established fiction. Current targets: '+rows.map(v=>v.targetRef+' = '+v.label+' ('+v.range.band+')').join('; ')});
-  try{for(const v of clearable(s,a))result.operations.push({...base,action:{kind:clear,parameters:{condition_ref:v.id}},reason:'Only for an explicit owner attempt to recover from '+v.condition+' when the GM judges it succeeds without a roll.'});}catch{}
+  if(rows.length)result.operations.push({...base,action:{kind:move,parameters:{distance:null,updates:rows.map(v=>({target_ref:v.targetRef,band:v.range.band}))}},reason:'Only for the current explicit owner movement declaration when the GM adjudicates whether it needs a roll. Set distance to the actual travel band and update every listed target range based on the established fiction. Current targets: '+rows.map(v=>v.targetRef+' = '+v.label+' ('+v.range.band+')').join('; ')});
+  try{for(const v of clearable(s,a))result.operations.push({...base,action:{kind:clear,parameters:{condition_ref:v.id}},reason:'Only for an explicit owner attempt to recover from '+v.condition+' when the GM adjudicates whether it needs a roll.'});}catch{}
   result.operations=result.operations.filter(v=>v.reason.length<=2000);
   if(result.operations.length>16)throw Error('Native no-roll opportunity window requires curation');
   return result;
@@ -120,5 +141,5 @@ export function createNativeNoRollAuthority({actionStore,authorities:o}){
    return source.campaign===audience.campaign&&source.scene===audience.scene&&hash(source.recipients)===hash(audience.recipients)&&receiptDependencies.filter(d=>d.receiptRef===claim.ref&&d.receiptHash===value.receipt_hash).length===1&&value.effects.some(e=>e.kind===claim.effect&&e.resource===claim.resource&&e.amount===claim.amount);
   }catch{return false;}
  }
- return Object.freeze({supports:k=>k===move||k===clear,describe:()=>[move,clear].map(kind=>({kind,version:'1'})),context,propose,inspect,authorizeMaterial,conditionState,readNoRollReceipt:s=>owner(s)?actionStore.readNativePcNoRoll(s.campaign,s.id):null});
+ return Object.freeze({supports:k=>k===move||k===clear,describe:()=>[move,clear].map(kind=>({kind,version:'1'})),context,propose,inspect,authorizeMaterial,conditionState,prepareRolled,readRollPlan:s=>owner(s)?actionStore.readNativeOwnerActionRollPlan(s.campaign,s.id):null,readNoRollReceipt:s=>owner(s)?actionStore.readNativePcNoRoll(s.campaign,s.id):null});
 }

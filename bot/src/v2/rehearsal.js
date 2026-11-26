@@ -43,7 +43,7 @@ export function createRehearsal({readers,records,provider,selectContext=()=>[],o
     for(const receipt of receipts)rememberReceipt(source,receipt);
     return packet;
   }
-  const nativeActions=actionAuthority?{...(typeof actionAuthority.context==='function'?{context:source=>actionAuthority.context(source)}:{}),...(typeof actionAuthority.targets==='function'?{targets:scopedTargets}:{}),supports:kind=>actionAuthority.supports(kind),describe:()=>actionAuthority.describe(),propose:(source,input)=>{if(adjudicateIntent&&noRollKind(input.action?.kind))throw Error("No-roll decisions belong to native intent adjudication");return rememberReceipt(source,actionAuthority.propose(source,input));},inspect:(source,ref)=>rememberReceipt(source,actionAuthority.inspect(source,ref))}:null;
+  const nativeActions=actionAuthority?{...(typeof actionAuthority.context==='function'?{context:source=>actionAuthority.context(source)}:{}),...(typeof actionAuthority.targets==='function'?{targets:scopedTargets}:{}),supports:kind=>actionAuthority.supports(kind),describe:()=>actionAuthority.describe(),propose:(source,input)=>{if(adjudicateIntent&&actionAuthority.readRollPlan?.(source))throw Error("Current declaration already has an Action Roll plan");if(adjudicateIntent&&noRollKind(input.action?.kind))throw Error("No-roll decisions belong to native intent adjudication");return rememberReceipt(source,actionAuthority.propose(source,input));},inspect:(source,ref)=>rememberReceipt(source,actionAuthority.inspect(source,ref))}:null;
   function receiptDependencies(source){
     const result=[];
     for(const [receiptRef,receiptHash] of receiptReads.get(JSON.stringify([source.id,source.revision]))??[]){if(actionAuthority.inspect(source,receiptRef).receipt_hash!==receiptHash)throw new Error('Native receipt dependency changed');result.push({receiptRef,receiptHash});}
@@ -76,11 +76,11 @@ export function createRehearsal({readers,records,provider,selectContext=()=>[],o
     }}});
     const validateContext=()=>{for(const extra of extraGrants)context.inspect(extra);receiptDependencies(source);};
     const intentStart=performance.now();
-    const intent=adjudicateIntent?await adjudicateIntent({source,packet:context.inspect(grant),signal,validate:()=>{context.inspect(grant);validateContext();},commit:proposal=>{
+    const intent=adjudicateIntent?await adjudicateIntent({source,packet:context.inspect(grant),signal,validate:()=>{context.inspect(grant);validateContext();},commit:(proposal,decision)=>{
       if(!noRollKind(proposal.action?.kind))throw Error('Native intent operation required');
       // The code-owned dispatcher checks the exact source and actor binding;
       // the existing operation revalidates authority and commits atomically.
-      let result;try{result=actionAuthority.propose(source,proposal);}catch(error){if(actionAuthority.readNoRollReceipt?.(source))throw error;return {status:'blocked'};}
+      let result;try{result=decision?.decision==="roll"?actionAuthority.prepareRolled(source,proposal,decision):actionAuthority.propose(source,proposal);}catch(error){if(actionAuthority.readRollPlan?.(source)||actionAuthority.readNoRollReceipt?.(source))throw error;return {status:'blocked'};}
       return rememberReceipt(source,result);
     }}):null;
     const intentElapsed=performance.now()-intentStart;

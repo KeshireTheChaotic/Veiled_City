@@ -12,6 +12,8 @@ async function fixture(t,{dice=[1,3],bad=false,fail=false,interrupt=null,gmMove=
  let proposal,generated=0,draws=0,calls=0,gmCalls=0,packet,peerBefore;
  const extraPc=multiplayer?{id:'pc2',guild_id:'c',owner_user_id:'u2',status:'active',name:'Other Owner',data:{level:2,resources:{hp:{current:0,max:6},armor:{current:3,max:3},stress:{current:0,max:6},hope:3,hope_max:6},gm_private:'PEER_PRIVATE_CANARY'}}:null;
  const f=await nativeFeatureUseFixture(t,{stressMarked,hpMarked,extraPc,pairwiseRanges:multiplayer?[{first:"pc2",second:"npc",band:"Close"}]:[],generate:async p=>{
+  // Scripted contract fixture: a Jinx declaration is outside movement/recovery.
+  if(p.context.purpose==='native_intent_adjudication')return {text:JSON.stringify({decision:'none',option:null,declaration:null,distance:null,bands:[]})};
   if(p.context.purpose==='post_roll_gm_move'){
    gmCalls++;assert.ok(!p.tools?.length);assert.deepEqual(p.context.options,['mark_stress','fiction_only','defer']);
    return {text:JSON.stringify({move:gmMove})};

@@ -62,7 +62,10 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
   const encounterDirector=createNativeEncounterDirector({sceneStore,actionStore,sourceAuthority,gmSourceAuthority,turnStore,knowledgeStore,catalog,readActor:canonical.readActor,provider,inferenceDeadlineMs});
   const readAttackContext=createNativeAttackContext({actionStore,authorities:options,repository});
   const fearInterruption=createNativeFearInterruption({actionStore,authorities:options,readAttackContext,termReader,readAdjudication:adjudications.read});
-  const lifecycle=createRollActionLifecycle({sourceAuthority,preparation,rollStore,actionStore,ownerInspector});
+  const noRollAuthority=createNativeNoRollAuthority({actionStore,authorities:options});
+  const planned=(c,q)=>actionStore.readNativeOwnerActionRollBinding(c,q);
+  const routedPreparation={...preparation,inspectRequest:(s,q)=>planned(s.campaign,q)?actionStore.nativeOwnerActionRollPorts(s.campaign,q,options).preparation.inspectRequest(s,q):preparation.inspectRequest(s,q)};
+  const lifecycle=createRollActionLifecycle({sourceAuthority,preparation:routedPreparation,rollStore,actionStore,ownerInspector});
   function bind({wasObserved,interactionReceipts,sceneQueue,onError,presentDeath}){
    check();if(bound)throw new Error('Native roll service already bound');bound=true;
    // Client.user is unavailable until login. Build transport lazily on use.
@@ -72,8 +75,8 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
    const narration=createNativeRollNarration({client,sceneStore,actionStore,sourceAuthority,readers:{...canonical.readers,readActor:canonical.readConversationActor,sourceRegistry:registry},repository,turnStore,knowledgeStore,decisionStore,interactionReceipts,provider,readGmRoleId,inferenceDeadlineMs,onDelivered:onRollNarrative,authorities:options});
    let controller;
    function service(){check();if(!controller){
-    const notices=createDiscordRollNotices({client,sceneStore,sourceAuthority,rollStore,preparation,readGmRoleId});
-    choices=createDiscordOwnerRollChoices({client,sceneStore,sourceAuthority,rollStore,preparation,notices,decisionStore,clock,wasObserved,rebindRequest:(source,request)=>actionStore.inspectFeatureUseBinding(source.campaign,request.id,options)});
+    const notices=createDiscordRollNotices({client,sceneStore,sourceAuthority,rollStore,preparation:routedPreparation,readGmRoleId});
+    choices=createDiscordOwnerRollChoices({client,sceneStore,sourceAuthority,rollStore,preparation:routedPreparation,notices,decisionStore,clock,wasObserved,rebindRequest:(source,request)=>planned(source.campaign,request.id)?actionStore.inspectNativeOwnerActionRollBinding(source.campaign,request.id,options):actionStore.inspectFeatureUseBinding(source.campaign,request.id,options)});
     controller=createOwnerRollController({actionStore,sourceAuthority,preparation,lifecycle,ownerInspector,notices,choices,featureOptions:options,readContinuation:fearInterruption.inspectContinuation,rng});
    }return controller;}
    const recoveryIntake=createDiscordIntake({sceneStore,messageReader:createDiscordMessageReader({client})});
@@ -100,6 +103,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
     }
     async function renewStale(b,{signal,event=null,recoveryOnly=false}={}){
      const c=b.campaignId,q=b.requestRef,r=rollStore.readRequest(c,q),a=actionStore.read(c,q);
+     if(planned(c,q))return null; // Generic changed-stakes continuation is not qualified.
      let saved=actionStore.readFeatureRollReplacement(c,q);
      if(!r||!a||!saved&&(recoveryOnly||a.status!=='awaiting_player_roll'||rollStore.readDiceAttempt(c,q)||rollStore.readResultForRequest(c,q)||rollStore.readFearHold(c,q)||actionStore.fear.read(c,q)))return null;
      if(!saved){
@@ -175,7 +179,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
    current();
    const frame=gmSourceAuthority.authenticate(gmSourceAuthority.issueWorldFrame({campaignId:c,sceneId:source.scene}));
    const pool=actionStore.ensureCampaignFear(c,{readCampaign:campaignRepository.getCampaign.bind(campaignRepository),check:current});
-   const request=preparation.inspectRequest(source,q),binding=actionStore.inspectFeatureUseBinding(c,q,options);
+   const generic=planned(c,q),request=routedPreparation.inspectRequest(source,q),binding=generic?actionStore.inspectNativeOwnerActionRollBinding(c,q,options).b:actionStore.inspectFeatureUseBinding(c,q,options);
    const before=knowledgeStore.proposal(c,opportunity);
    function qualify(npcId){
     const gm=gmSourceAuthority.authenticate(gmSourceAuthority.issueFrame({campaignId:c,sceneId:source.scene,actorIds:[npcId]}));
@@ -188,7 +192,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
     if(hold)throw new Error('Existing native Fear hold requires reconciliation');
     // Earlier abandoned claims may finish with a pass, never repeat inference.
     const candidates=[];
-    if(!before&&defense&&pool.available>0){
+    if(!generic&&!before&&defense&&pool.available>0){
      const refs=sceneStore.sceneNpcRefs(c,source.scene);
      if(refs.length>32)throw new Error('Native attack candidate window requires curation');
           const scene=options.readScene(c,source.scene),opening=scene.authorityRevision??scene.revision;
@@ -255,6 +259,14 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
    readDeliveredNarrative(turnStore,c,sourceRef);
    const source=sourceAuthority.inspectReference(sourceRef,row.revision),results=[];
    for(const dep of draft.receiptDependencies){
+    if(dep.receiptRef.startsWith('pc-no-roll:roll-plan:')){
+     signal?.throwIfAborted();const q=dep.receiptRef.slice('pc-no-roll:roll-plan:'.length),action=actionStore.read(c,q);
+     if(action&&!['awaiting_notice','awaiting_player_roll'].includes(action.status)||rollStore.readDiceAttempt(c,q))continue;
+     const projection=noRollAuthority.inspect(source,dep.receiptRef);if(projection.receipt_hash!==dep.receiptHash)throw Error('Published owner roll plan receipt changed');
+     if(!action)actionStore.activateNativeOwnerActionRoll(c,sourceRef,options);
+     if(actionStore.read(c,q).status==='awaiting_notice')results.push(await controller.publish(c,q,{signal}));
+     await arbitrate(c,q,source,{signal,refreshSource});continue;
+    }
     if(!dep.receiptRef.startsWith('feature-preparation:'))continue;
     signal?.throwIfAborted();const q=dep.receiptRef.slice('feature-preparation:'.length),action=actionStore.read(c,q);
     // Completed notice attempts are not resent, nor are completed actions
@@ -267,6 +279,6 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
    }
    return results;
   }
-  return Object.freeze({registration:{authority,receiptPrefix:'feature-preparation:'},noRollRegistration:{authority:createNativeNoRollAuthority({actionStore,authorities:options}),receiptPrefix:'pc-no-roll:'},bind,publishPrepared,encounterDirector,fearInterruption,close(){if(closed)return;closed=true;choices?.close();adjudications.close();}});
+  return Object.freeze({registration:{authority,receiptPrefix:'feature-preparation:'},noRollRegistration:{authority:noRollAuthority,receiptPrefix:'pc-no-roll:'},bind,publishPrepared,encounterDirector,fearInterruption,close(){if(closed)return;closed=true;choices?.close();adjudications.close();}});
  }catch(error){adjudications.close();throw error;}
 }
