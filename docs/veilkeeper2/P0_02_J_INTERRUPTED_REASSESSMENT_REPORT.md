@@ -27,6 +27,20 @@ Explicit edge case: if the held roll already carries paid Experience or Help, th
 - r3-native-owner-action-fear: 5/5 (three existing J.01 cases unchanged, continue re-adjudication with renewed owner roll and intrinsic settlement, fresh-declaration hold); added invalid Difficulty 50 reassessment hold then retry success 1/1.
 - Compatibility (same worktree, before the P1-05-F split commit b3820f29): r3-native-contextual-help, r3-native-help-disadvantage, r3-native-interrupted-action-ancestry, r3-native-owner-help, r3-native-owner-action-group-reaction, r3-discord-roll-notices and r1-discord-turn-runner 63/63; replacement-chain dependent r3-native-owner-action-roll-plans and r3-native-owner-action-runtime within the 89/89 P1-05-F batch. Overlapping suites are not counted as additional acceptance.
 
+## Constrained reassessment grammar and actual local call
+
+`native-response-schema.js` now constrains `native_interrupted_action_adjudication` to `{decision:"continue",difficulty:5-30,stakes}` or `{decision:"fresh_declaration"|"unresolved"}`. The grammar restricts syntax only; the handler still validates exact keys and range. Schema suite 6/6 (one new case).
+
+Actual local Gemma IQ3_M native thinking (digest f5a54fe0…, owner-approved testing profile), harness `bot/scripts/veilkeeper2/native-interrupted-action-quality.mjs`, one real call per run with deterministic surrounding fixture:
+
+| Run (UTC 2026-11-27) | Result |
+|---|---|
+| Three 2026-11-26 attempts | Zero model calls; harness located the Roll notice by message order and did not clear the expected pre-defense error. Harness corrected (lookup by button; same error handling as the deterministic test). Not model evidence. |
+| 15-56-58 (no grammar) | 26.784s; substantively `continue`, Difficulty 16, concrete stakes, but wrapped in a Markdown fence; production parser rejected it, so the safe-hold path applied. Structural failure. |
+| 15-58-03 (grammar) | 47.628s, 2655 eval tokens; `continue`, Difficulty 18, stakes "Success completes the crossing; failure means falling or being stranded on the walkway."; replacement prepared and new owner Roll published; no dice drawn, Hope unchanged. Structural pass. |
+
+Behavioral observation, not acceptance: both samples raised Difficulty above the original 14 because of the injury. The SRD prefers advantage/disadvantage for situational edges rather than inflating Difficulty; whether an injury changes the obstacle itself is a judgment call. One sample per condition; latency within the 120s deadline. Artifacts retained under `.reports/interrupted-action-gemma26-iq3m-*`.
+
 ## Not covered
 
-Actual Gemma reassessment quality; paid-modifier end-to-end case; lethal or action-blocking interruptions (already closed by existing death/withdrawal routes); feature (non-generic) rolls.
+Repeated/actual behavioral acceptance of reassessment quality (P1-05); paid-modifier end-to-end case; lethal or action-blocking interruptions (already closed by existing death/withdrawal routes); feature (non-generic) rolls.

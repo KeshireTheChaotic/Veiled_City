@@ -50,3 +50,11 @@ test('Help-only schema and intent admit an explicit conversational request but n
  for(const bad of [{...valid,target:'Unknown'},{...valid,declaration:'I already helped.'},{...valid,option:0},{...valid,hope_cost:0}])assert.equal((await run(bad)).status,'unresolved');
  assert.equal(commits,0);assert.equal((await run(valid)).status,'awaiting_roll');assert.equal(commits,1);
 });
+
+test('interrupted-action reassessment grammar admits only closed continue terms or a no-terms hold',()=>{
+ const schema=nativeResponseSchema({purpose:'native_interrupted_action_adjudication',visibility:'gm_private'},false);
+ const [cont,hold]=schema.anyOf;
+ assert.deepEqual(cont.required,['decision','difficulty','stakes']);assert.equal(cont.additionalProperties,false);
+ assert.deepEqual(cont.properties.decision.enum,['continue']);assert.equal(cont.properties.difficulty.minimum,5);assert.equal(cont.properties.difficulty.maximum,30);
+ assert.deepEqual(hold.required,['decision']);assert.equal(hold.additionalProperties,false);assert.deepEqual(hold.properties.decision.enum,['fresh_declaration','unresolved']);
+});
