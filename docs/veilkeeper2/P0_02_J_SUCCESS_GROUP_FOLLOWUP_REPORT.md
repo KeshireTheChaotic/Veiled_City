@@ -42,3 +42,11 @@ In the final run, post-roll narration ended with `done_reason: length`: thinking
 - bot/tests/veilkeeper2/r3-native-owner-action-recovery-group.test.mjs (new)
 - bot/tests/veilkeeper2/helpers/delivered-reaction-condition-fixture.mjs (optional fixture options pass-through; defaults unchanged)
 - bot/scripts/veilkeeper2/native-recovery-group-quality.mjs (new actual-model harness)
+
+## P0-02-J residual closure (2026-11-27)
+
+1. **Owner is told what the success achieved on group paths.** Narration's exact committed-effect lookup is now one method (`committedOwnerActionEffect` in `native-roll-narration.js`) used both by post-roll narration and by the owner's private roll result in `discord-roll-commands.js`. The result now lists, for example, "Vulnerable cleared" or "Moved Very Close" before resource changes, also when a group reaction owns the narration. This is deterministic text from the verified intrinsic receipt; no inference. Prose narration of the parent success on group paths is still not produced and remains a P1-01/P1-05 quality item.
+2. **J.10 paid-modifier edge.** Reachability analysis: Fear arbitration runs only when the original roll notice is published (`publishPrepared`), never for replacement rolls; every paid Experience/Help replacement goes through `replace()`, which refuses a roll with a Fear hold except the J.10 re-adjudication path. So a paid roll cannot later be interrupted, and the J.10 paid-modifier hold is defense in depth. New end-to-end case: an offered Experience pressed during a pre-roll Fear hold makes no relevance call, spends no Hope, creates no replacement and draws no dice; the hold and Fear reservation stay intact.
+3. **Stale fixture found while testing.** `r3-owner-roll-controller` "code-owned native root completes default feature roll…" failed identically with the committed code: its mock handed the scripted feature proposal to the default intent adjudication. The mock now answers intent adjudication with "none". Test-only change.
+
+Evidence: recovery-group (now asserting "Vulnerable cleared"), owner-action Fear (incl. new paid-during-hold case), owner-action runtime, owner-action group reaction, roll narration, roll notices, access reacquisition and owner-roll controller suites: 113/113 after the controller fixture update (112/113 before; the failure reproduced on committed code).

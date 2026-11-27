@@ -34,6 +34,7 @@ async function exercise(t,duality){
  const intrinsic=f.rules.readNativeOwnerActionIntrinsic('c',q);assert.equal(intrinsic.result.success,true);assert.equal(intrinsic.result.duality,duality);assert.equal(intrinsic.effectsCommitted,true);
  const cleared=()=>f.rules.readNativePcReactionConditionWindow('c','pc').conditions.find(v=>v.id===original.id);
  assert.equal(cleared().status,'cleared','the recovered condition is cleared by the owner roll');
+ assert.match(root.replies.find(v=>v.content?.includes('Success with '+duality))?.content??'',new RegExp(original.condition+' cleared'),'owner result names the committed recovery');
  if(duality==='Hope'){
   assert.equal(gmCalls,0);assert.equal(f.rules.readActiveGroupReactionTrigger('c',q),null);assert.equal(f.rules.readGroupReactionActivation('c',q),null);
   assert.equal(f.rules.read('c',q).status,'resolved');assert.equal(f.rules.fear.readPool('c').amount,fearBefore);assert.equal(narrations,1);return;

@@ -98,6 +98,8 @@ test('code-owned native root completes default feature roll without an unavailab
  const f=await nativeFeatureUseFixture(t,{generate:async packet=>{
   if(packet.context.visibility==='gm_private'){arbitrations++;throw new Error('Unavailable interruption must not invoke inference');}
   if(!proposal)return {text:'A tall figure waits beside the door.'};
+  // Default native intent adjudication runs first; a feature cast is not a movement/recovery operation.
+  if(packet.context.purpose==='native_intent_adjudication')return {text:JSON.stringify({decision:'none',option:null,declaration:null,distance:null,bands:[]})};
   if(calls++===0)return {toolCalls:[{id:'prepare',name:'action_propose',arguments:proposal}]};
   return {text:'The figure turns toward you. The attempt remains unresolved.'};
  }});

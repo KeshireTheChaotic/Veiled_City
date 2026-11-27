@@ -111,6 +111,9 @@ export function createDiscordRollCommands({client,sceneStore,rollStore,controlle
    if(gmConsequences)try{gmConsequence=await gmConsequences.settle(binding.campaignId,binding.requestRef,event.id,result,{signal});}catch(error){gmFailed=true;report(error,event,'gm_consequence');}
    current();
    const r=result.roll,changes=[result.resources.hopeGain?'Hope +'+result.resources.hopeGain:null,result.resources.fearGain?'Fear +'+result.resources.fearGain:null,result.resources.stressCleared?'Stress cleared '+result.resources.stressCleared:null,gmConsequence?.stressMarked?'Stress marked '+gmConsequence.stressMarked:null,gmConsequence?.hpMarked?'HP marked '+gmConsequence.hpMarked+' (Stress overflow)':null,gmConsequence?.stressVulnerable?'Vulnerable while Stress is full':null].filter(Boolean);
+   // Name what the successful action achieved, so it is reported even when a group reaction owns the narration.
+   let effect=null;try{effect=narration?.committedOwnerActionEffect?.(binding.campaignId,binding.requestRef)??null;}catch(error){report(error,event,'committed_effect');}
+   if(effect?.movement)changes.unshift('Moved '+effect.movement);else if(effect?.cleared)changes.unshift(effect.condition+' cleared');
    await reply('Hope die '+r.hope+' | Fear die '+r.fear+'\nTotal '+r.total+' vs Difficulty '+r.difficulty+' — '+(r.duality==='Critical'?'Critical success':(r.success?'Success':'Failure')+' with '+r.duality)+'.'+(changes.length?'\n'+changes.join(' · '):'')+'\n'+(result.status==='resolved'||gmConsequence?.allActionConsequencesCommitted?'Native action resolved.':'Intrinsic effects settled; GM consequences remain open.')+(gmConsequence?.deathRequestRef?'\nDeath move pending. Use /vc-player death-review request:'+gmConsequence.deathRequestRef+'.':''));
    // Mechanical reply is already durable. A prose failure must not relabel
    // a committed roll as failed or encourage another dice attempt.

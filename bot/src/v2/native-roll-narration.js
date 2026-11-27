@@ -19,6 +19,16 @@ export function createNativeRollNarration({client,sceneStore,actionStore,sourceA
  const intake=createDiscordIntake({sceneStore,messageReader:createDiscordMessageReader({client})});
  const audiences=createDiscordAudienceReader({client}),review=createSceneProseReview({sceneStore,characterRepository:repository});
  let closed=false;
+ // Exact committed intrinsic effect of a successful generic owner Action Roll.
+ function committedOwnerActionEffect(c,q){
+  const request=actionStore.rolls.readRequest(c,q),consequence=actionStore.readNativeOwnerActionIntrinsic?.(c,q);
+  if(!request||consequence?.kind!=='native_owner_action_intrinsic'||consequence.result?.success!==true)return null;
+  const plan=actionStore.readNativeOwnerActionPlanForRequest(c,q),effect=actionStore.readNativePcNoRoll(c,request.sourceRef);
+  if(!plan||!effect||effect.id!==consequence.effectRef||hash(effect)!==consequence.effectHash)throw Error('Exact committed planned effect required');
+  if(plan.input.effect.kind==='movement')return {movement:effect.request.distance};
+  const condition=actionStore.readNativePcReactionConditionWindow(c,request.actorId).conditions.find(v=>v.id===effect.request.conditionRef);if(condition?.clearRef!==effect.id)throw Error('Exact cleared owner condition required');
+  return {condition:condition.condition,cleared:true};
+ }
  async function narrate(c,q,interactionId,{signal,recoverOnly=false}={}){
   signal?.throwIfAborted();if(closed)throw new Error('Native roll narration closed');
   const rolls=actionStore.rolls,request=rolls.readRequest(c,q),dice=rolls.readResultForRequest(c,q),settlement=actionStore.readActionRollSettlement(c,q),consequence=intrinsic(c,q);
@@ -81,13 +91,7 @@ export function createNativeRollNarration({client,sceneStore,actionStore,sourceA
   }
   // Only owner-safe committed outcome fields enter inference. The model gets
   // neither raw receipts, actor sheets nor hidden NPC identities.
-  let plannedEffect=null;
-  if(consequence.kind==='native_owner_action_intrinsic'&&result.success){
-   const plan=actionStore.readNativeOwnerActionPlanForRequest(c,q),effect=actionStore.readNativePcNoRoll(c,request.sourceRef);
-   if(!plan||!effect||effect.id!==consequence.effectRef||hash(effect)!==consequence.effectHash)throw Error('Exact committed planned effect required');
-   if(plan.input.effect.kind==='movement')plannedEffect={movement:effect.request.distance};
-   else{const condition=actionStore.readNativePcReactionConditionWindow(c,request.actorId).conditions.find(v=>v.id===effect.request.conditionRef);if(condition?.clearRef!==effect.id)throw Error('Exact cleared owner condition required');plannedEffect={condition:condition.condition,cleared:true};}
-  }
+  const plannedEffect=consequence.kind==='native_owner_action_intrinsic'&&result.success?committedOwnerActionEffect(c,q):null;
   const facts={purpose:'post_roll_consequence',visibility:'recipients',originalDeclaration:original.text,previousNarration:prior.text,stakes:request.stakes,outcome:projection.roll,committedIntrinsicEffect:plannedEffect??(consequence.condition?{condition:consequence.condition.condition,duration:consequence.condition.duration}:consequence.alreadyPresent?{alreadyPresent:true}:null),mechanicalConsequencesPending:status==='awaiting_consequence'&&!gmConsequence&&!fiction,...(fiction?{fictionOnlyGmMove:true}:{}),...(gmConsequence?{committedGmConsequence:{stressMarked:gmConsequence.stressMarked,...(gmConsequence.stressVulnerable?{stressVulnerable:true}:{}),...(gmConsequence.hpMarked?{hpMarked:gmConsequence.hpMarked,deathChoiceRequired:gmConsequence.deathChoiceRequired}: {})}}:{})};
   const guardedProvider={async generate(input){
    current();
@@ -184,5 +188,5 @@ export function createNativeRollNarration({client,sceneStore,actionStore,sourceA
    return delivered;
   }finally{publisher.close();}
  }
- return Object.freeze({narrate,narrateReaction,close(){closed=true;}});
+ return Object.freeze({narrate,narrateReaction,committedOwnerActionEffect,close(){closed=true;}});
 }
