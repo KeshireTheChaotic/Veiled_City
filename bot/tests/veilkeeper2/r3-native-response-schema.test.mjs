@@ -58,3 +58,12 @@ test('interrupted-action reassessment grammar admits only closed continue terms 
  assert.deepEqual(cont.properties.decision.enum,['continue']);assert.equal(cont.properties.difficulty.minimum,5);assert.equal(cont.properties.difficulty.maximum,30);
  assert.deepEqual(hold.required,['decision']);assert.equal(hold.additionalProperties,false);assert.deepEqual(hold.properties.decision.enum,['fresh_declaration','unresolved']);
 });
+
+test('encounter adjudication grammar limits contacts and access to entitled candidates',()=>{
+ const existing=nativeResponseSchema({purpose:'encounter_adjudication',visibility:'gm_private',existingEncounter:{id:'e'},independentNpcs:[{actorId:'npc'},{actorId:'other'}],candidateContacts:[],staleAttackAccess:[{actorId:'npc',band:'Melee'}],profiles:[]},false);
+ assert.deepEqual(existing.required,['npcs','ranges','contacts','attackAccess']);assert.equal(existing.additionalProperties,false);
+ assert.equal(existing.properties.npcs.maxItems,0);assert.equal(existing.properties.ranges.maxItems,0);assert.equal(existing.properties.contacts.maxItems,0);
+ assert.deepEqual(existing.properties.attackAccess.items.properties.actorId.enum,['npc']);assert.deepEqual(existing.properties.attackAccess.items.properties.availability.enum,['available','unavailable']);
+ const fresh=nativeResponseSchema({purpose:'encounter_adjudication',visibility:'gm_private',existingEncounter:null,independentNpcs:[{actorId:'npc'}],candidateContacts:['npc'],profiles:[{profileRef:'adversary:x'}]},false);
+ assert.deepEqual(fresh.properties.npcs.items.properties.profileRef.enum,['adversary:x']);assert.deepEqual(fresh.properties.contacts.items.properties.actorId.enum,['npc']);assert.deepEqual(fresh.properties.attackAccess.items.properties.actorId.enum,['npc']);
+});

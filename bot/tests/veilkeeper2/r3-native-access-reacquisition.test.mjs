@@ -38,7 +38,7 @@ async function exercise(t,answer){
  assert.throws(()=>f.rules.inspectEncounterAttackAccess('c','s','npc','pc',f.options),/Current directional native attack access/);
  const contact=f.rules.readTargetingHead('c','s','1','pc','npc');
  await say(await f.authoredSource('pc','I keep my eyes on the figure.'));assert.deepEqual(root.errors,[]);
- assert.equal(encounterCalls,1);assert.equal(packet.visibility,'gm_private');assert.deepEqual(packet.candidateContacts,[]);assert.deepEqual(packet.staleAttackAccess,[{actorId:'npc',band:'Very Close'}]);
+ assert.equal(encounterCalls,1);assert.equal(packet.visibility,'gm_private');assert.deepEqual(packet.candidateContacts,[]);assert.deepEqual(packet.staleAttackAccess,[{actorId:'npc',band:'Very Close',standardAttack:'Compact Pistol — Close — 1d6+2 physical'}]);
  assert.deepEqual(f.rules.readTargetingHead('c','s','1','pc','npc'),contact,'contact is not rewritten by access reacquisition');
  assert.equal(draws,2);
  if(answer==='omit'){
