@@ -10,7 +10,7 @@ const decisions=s=>s.anyOf.map(v=>v.properties.decision.enum[0]);
 test('native grammar constrains closed intent choices, with rolled variant only when supported',()=>{
  const schema=nativeResponseSchema(context,false);assert.deepEqual(decisions(schema),['none','unresolved','resolve','roll']);
  assert.deepEqual(decisions(nativeResponseSchema({...context,rolled_actions:false},false)),['none','unresolved','resolve']);
- const roll=schema.anyOf[3];assert.equal(roll.additionalProperties,false);assert.deepEqual(roll.properties.option.enum,[0]);assert.ok(roll.required.includes('stakes'));assert.equal(roll.properties.difficulty.maximum,100);
+ const roll=schema.anyOf[3];assert.equal(roll.additionalProperties,false);assert.deepEqual(roll.properties.option.enum,[0]);assert.ok(roll.required.includes('stakes'));assert.equal(roll.properties.difficulty.minimum,5);assert.equal(roll.properties.difficulty.maximum,30);
  assert.throws(()=>nativeResponseSchema({...context,options:[{index:9}]},false),/candidate indices/);
  assert.equal(nativeResponseSchema({utterance:'hello'},false),null);assert.equal(nativeResponseSchema(context,true),MATERIAL_SCHEMA);
 });
@@ -26,7 +26,7 @@ test('schema is not authority: forged evidence and invalid roll terms still fail
  const source={id:'source',revision:'r',text:context.utterance},option={source_ref:source.id,actor_ref:'pc',expected_revision:'r',reason:'Qualified movement',action:{kind:'movement.resolve_no_roll',parameters:{distance:null,updates:[{target_ref:'target',band:'Close'}]}}};
  const valid={decision:'roll',option:0,declaration:source.text,distance:'Very Close',bands:['Close'],trait:'Agility',difficulty:12,stakes:'Success crosses; failure remains here.'};
  let commits=0;const run=decision=>adjudicateNativeIntent({source,packet:{visibility:'recipients',records:[]},authority:{context:()=>({operations:[option]}),prepareRolled(){}},generate:async()=>({text:JSON.stringify(decision)}),refresh:async()=>{},validate(){},commit(){commits++;return {operation:'owner_action_roll_preparation',effects_committed:false};}});
- for(const bad of [{...valid,declaration:'I succeeded.'},{...valid,option:1},{...valid,bands:[]},{...valid,difficulty:101},{...valid,trait:'Invented'},{...valid,receipt_ref:'forged'}])assert.equal((await run(bad)).status,'unresolved');
+ for(const bad of [{...valid,declaration:'I succeeded.'},{...valid,option:1},{...valid,bands:[]},{...valid,difficulty:4},{...valid,difficulty:31},{...valid,difficulty:100},{...valid,trait:'Invented'},{...valid,receipt_ref:'forged'}])assert.equal((await run(bad)).status,'unresolved');
  assert.equal(commits,0);assert.equal((await run(valid)).status,'awaiting_roll');assert.equal(commits,1);
 });
 test('contextual odds schema accepts only a listed GM statement quotation and native revision, never a scalar or player assertion',async()=>{

@@ -69,3 +69,9 @@ test('explicit alternative model does not inherit default-model context and batc
   await (await createProviderFromEnv({VK2_MODEL:'qwen3.5:4b'})).generate(input);
   for(const settings of [{contextLength:0},{contextLength:262145},{batchSize:0},{batchSize:2049},{batchSize:1.5}])assert.throws(()=>createOllamaProvider({model:'m',...settings}),/Bounded local context and batch/);
 });
+test('per-call thinking override can use fast review mode without changing the default model profile',async()=>{
+ const modes=[];const p=createOllamaProvider({model:'veilkeeper-gemma26:iq3m-native',thinking:true,fetchImpl:async(url,options)=>{modes.push(JSON.parse(options.body).think);return {ok:true,json:async()=>({done:true,message:{role:'assistant',content:'{}'}})};}});
+ await p.generate({...input,thinking:false});await p.generate(input);
+ assert.deepEqual(modes,[false,true]);
+ await assert.rejects(p.generate({...input,thinking:'false'}),/boolean/);assert.deepEqual(modes,[false,true]);
+});

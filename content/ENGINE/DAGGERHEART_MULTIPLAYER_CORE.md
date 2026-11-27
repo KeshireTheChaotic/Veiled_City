@@ -27,7 +27,14 @@ Use normal Daggerheart death resolution. The multiplayer lifecycle system handle
 ## SRD baseline and authoritative automation
 Veilkeeper v3.2 targets **Daggerheart SRD 2.0 (August 25, 2026)**. The rules desk labels answers as RAW, Veiled City House Rule, Homebrew Content, GM Ruling, or Provisional Ruling. Saved human-GM rulings override lower-priority campaign interpretation until replaced.
 
-### Spotlight and action economy
+### Action-roll adjudication
+
+Call for a Daggerheart action roll only when the outcome is uncertain and both success and failure would meaningfully change the story. A trivial action, or one where failure would be boring, succeeds without a roll. Establish the stakes and communicate unavoidable consequences before the player rolls.
+
+Use these Difficulty benchmarks as anchors, not as a substitute for judging the actual obstacle: 5 very easy; 10 easy; 15 average; 20 hard; 25 very hard; 30 nearly impossible. The SRD's Agility leap examples progress from roughly half a character's height at 5, to one height at 10, double at 15, triple at 20, five times at 25, and ten times at 30. Set Difficulty from the established fiction; do not invent missing obstacle dimensions or inflate Difficulty for dramatic emphasis. Use advantage or disadvantage to express relevant situational edges rather than arbitrarily adjusting Difficulty. Against an adversary, use its Difficulty score for attacks and its Difficulty plus a relevant Experience modifier for other action rolls when applicable.
+
+Source: [Daggerheart SRD 2.0, pp. 87-89](https://www.daggerheart.com/wp-content/uploads/2026/08/DH_SRD_2_2026_08_25.pdf) (official [SRD page](https://www.daggerheart.com/srd/)).
+## Spotlight and action economy
 Daggerheart does **not** use a mandatory initiative or action-token tracker. The bot records how often each active PC makes an action roll during an encounter only as a **spotlight fairness aid**. It never converts those counts into turns, initiative, or an action limit.
 
 `/vc-roll duality` is treated as an action roll unless `reaction:true` is selected. A reaction roll does not generate Hope/Fear and does not increment spotlight tracking.

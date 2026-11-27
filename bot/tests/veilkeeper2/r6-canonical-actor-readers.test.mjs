@@ -16,7 +16,7 @@ function fixture(t,{bootstrap=true,cap=6}={}){
   function open(){scenes=openSceneStore(join(dir,'scenes.sqlite'));actions=openActionStore(join(dir,'actions.sqlite'));registry=openSourceRegistry(join(dir,'sources.sqlite'));sheets=new DatabaseSync(join(dir,'characters.sqlite'));sheets.exec('CREATE TABLE IF NOT EXISTS characters(id TEXT PRIMARY KEY,guild_id TEXT,owner_user_id TEXT,status TEXT,character_json TEXT)');projection=createCanonicalActorReaders({sceneStore:scenes,actionStore:actions,characterRepository:{getCharacter(id){const row=sheets.prepare('SELECT * FROM characters WHERE id=?').get(id);return row?{...row,data:JSON.parse(row.character_json)}:null;}}});authority=createSourceAuthority({...projection.readers,sourceRegistry:registry});}
   function close(){sheets.close();registry.close();actions.close();scenes.close();}
   open();t.after(()=>{close();assert.ok(resolve(dir).startsWith(resolve(tmpdir())+sep));rmSync(dir,{recursive:true,force:true});});
-  const data={level:2,death_state:null,resources:{hp:{current:0,max:6},armor:{current:3,max:3},stress:{current:0,max:6},hope:6,hope_max:6,gold:7},features:['Native feature'],inventory:[{name:'Keepsake'}],location:'Old office',gm_private:'Hidden patron hook'};
+  const data={name:'Mira',level:2,death_state:null,resources:{hp:{current:0,max:6},armor:{current:3,max:3},stress:{current:0,max:6},hope:6,hope_max:6,gold:7},features:['Native feature'],inventory:[{name:'Keepsake'}],location:'Old office',gm_private:'Hidden patron hook'};
   sheets.prepare('INSERT INTO characters VALUES(?,?,?,?,?)').run('pc','c','u','active',JSON.stringify(data));
   const records=[{kind:'session',data:{id:'session',campaignId:'c',status:'active'}},{kind:'scene',data:{id:'s',campaignId:'c',sessionId:'session',status:'active',participants:[{actorId:'pc',userId:'u',presence:'present'}]}},{kind:'actor',data:{id:'pc',campaignId:'c',sceneId:'s',kind:'pc',status:'active',ownerUserId:'u',controllerUserId:'u',controlRole:'owner'}},{kind:'channel',data:{id:'private',campaignId:'c',sceneId:'s',kind:'private',ownerUserId:'u',permissionsVerified:true,recipientIds:['u'],writerIds:['u']}}];for(const id of ['attempt','armor','review','choice'])records.push({kind:'message',data:{id,campaignId:'c',userId:'u',channelId:'private',deleted:false,text:`Native owner ${id} source`}});
   scenes.commitSnapshot({campaignId:'c',principal:'admin',sourceRef:'setup',records:records.map(r=>({...r,expectedRevision:null}))},{check});
@@ -57,7 +57,9 @@ test('conversation control requires current ownership but no native resource boo
   const f=fixture(t,{bootstrap:false}),conversation=createSourceAuthority({...f.projection.readers,readActor:f.projection.readConversationActor});
   const source=conversation.authenticate(f.event('attempt'));
   assert.equal(f.projection.readConversationActor('c','pc').status,'active');
+  assert.equal(f.projection.readActorName('c','pc'),'Mira');
   assert.equal(JSON.stringify(source).includes('Hidden patron'),false);
+  assert.equal(JSON.stringify(f.projection.readActorName('c','pc')).includes('Hidden patron'),false);
   assert.equal(f.actions.readPcLife('c','pc'),null);
   assert.throws(()=>f.authority.authenticate(f.event('attempt')));
   f.editSheet(c=>c.owner_user_id='other');assert.equal(conversation.revalidate(source),false);
@@ -68,4 +70,11 @@ test('native death revokes mechanical effects while registered owner conversatio
   assert.equal(conversation.authenticate(f.event('attempt')).principal,'u');
   assert.equal(f.projection.readActor('c','pc').status,'dead');assert.equal(f.authority.revalidate(sources.choice),false);
   f.editSheet(c=>c.guild_id='other');assert.throws(()=>conversation.authenticate(f.event('attempt')));
+});
+
+test('conversation name projection returns only the current public NPC display name',t=>{
+  const f=fixture(t,{bootstrap:false});
+  f.scenes.commitSnapshot({campaignId:'c',principal:'admin',sourceRef:'npc-name',records:[{kind:'actor',data:{id:'guide',campaignId:'c',sceneId:'s',kind:'npc',status:'active',name:'the guide'},expectedRevision:null}]},{check:()=>{}});
+  assert.equal(f.projection.readActorName('c','guide'),'the guide');
+  assert.equal(f.projection.readActorName('c','pc'),'Mira');
 });

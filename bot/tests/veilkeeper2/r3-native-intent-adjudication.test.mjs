@@ -7,7 +7,7 @@ const none={decision:'none',option:null,declaration:null,distance:null,bands:[]}
 const move={decision:'resolve',option:0,declaration:source.text,distance:'Very Close',bands:['Close']};
 function fixture(decision,initial=[option]){
  let options=initial,commits=[],calls=0,refreshes=0;
- const args={source,packet,authority:{context:()=>({operations:structuredClone(options)})},generate:async p=>{calls++;assert.equal(p.context.purpose,'native_intent_adjudication');assert.ok(!p.tools);return {text:JSON.stringify(decision)};},refresh:async()=>{refreshes++;},validate(){},commit(p){commits.push(p);return {effects_committed:true,receipt_ref:'receipt'};}};
+ const args={source,packet,authority:{context:()=>({operations:structuredClone(options)}),prepareRolled(){}},generate:async p=>{calls++;assert.equal(p.context.purpose,'native_intent_adjudication');assert.equal(p.thinking,false);assert.match(p.instructions,/even minor injury is meaningful/);assert.match(p.instructions,/easy Difficulty 5 or 10 does not mean automatic success/);assert.match(p.instructions,/jump equal to the character height is Difficulty 10/);assert.match(p.instructions,/prospective successful movement only/);assert.match(p.instructions,/5 very easy, 10 easy, 15 average, 20 hard, 25 very hard, 30 nearly impossible/);assert.match(p.instructions,/lowest benchmark/);assert.ok(!p.tools);return {text:JSON.stringify(decision)};},refresh:async()=>{refreshes++;},validate(){},commit(p){commits.push(p);return {effects_committed:true,receipt_ref:'receipt'};}};
  return {args,commits,get calls(){return calls;},get refreshes(){return refreshes;},change(v){options=v;}};
 }
 test('no candidate incurs no inference; non-action and uncertain intent never commit',async()=>{
@@ -25,4 +25,13 @@ test('changed options after inference revoke the action, and blocked native effe
  const f=fixture(move);f.args.refresh=async()=>{if(f.calls)f.change([{...option,reason:'Changed'}]);};
  await assert.rejects(adjudicateNativeIntent(f.args),/options changed/);assert.equal(f.commits.length,0);
  const g=fixture(move);g.args.commit=()=>({status:'blocked'});assert.equal((await adjudicateNativeIntent(g.args)).status,'unresolved');
+});
+
+test('uncertain equal-height Agility leap prepares a Difficulty 10 owner roll with concrete stakes',async()=>{
+ const decision={decision:'roll',option:0,declaration:source.text,distance:'Very Close',bands:['Close'],trait:'Agility',difficulty:10,stakes:'Success: land on the far side. Failure: fall into the shallow pit and suffer a minor injury.'};
+ const f=fixture(decision);f.args.commit=(proposal,actual)=>{f.commits.push({proposal,actual});return {operation:'owner_action_roll_preparation',effects_committed:false,receipt_ref:'prepared-roll'};};
+ const result=await adjudicateNativeIntent(f.args);
+ assert.equal(result.status,'awaiting_roll');assert.equal(result.receipt.receipt_ref,'prepared-roll');
+ assert.equal(f.commits.length,1);assert.equal(f.commits[0].actual.decision,'roll');assert.equal(f.commits[0].actual.trait,'Agility');assert.equal(f.commits[0].actual.difficulty,10);
+ assert.equal(f.commits[0].proposal.action.parameters.distance,'Very Close');assert.equal(f.commits[0].proposal.action.parameters.updates[0].band,'Close');
 });

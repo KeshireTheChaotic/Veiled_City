@@ -50,6 +50,32 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
     let spotlight=null;
     if(readSpotlight)try{spotlight=readSpotlight(source,nativeRequest);}catch(error){onRelatedError(error);}
     let generationFailed=false,deadline=null,pendingReviewFacts=null;
+    const reviewControl=draftText=>{
+      const control=authority.inspectControl(source),readers=applicationOptions?.readers;
+      const readActor=typeof readers?.readActor==='function'?actorId=>readers.readActor(source.campaign,actorId):()=>null;
+      const nameOf=actor=>{const value=typeof readers?.readActorName==='function'?readers.readActorName(source.campaign,actor.id):actor?.name;return typeof value==='string'&&value.trim()?value:null;};
+      const describe=(actor,role=actor.controlRole)=>({actor_ref:actor.id,name:nameOf(actor)??actor.id,kind:actor.kind,control_role:role});
+      const current=readActor(control.actorId),currentName=current?nameOf(current):null,speaker={actor_ref:control.actorId,name:currentName??control.actorId,kind:control.kind,control_role:control.role};
+      let controlledActors=[speaker],gmControlledNpcs=[],rosterComplete=false;
+      if(typeof readers?.readScene==='function'){
+        const scene=readers.readScene(source.campaign,source.scene),seen=new Set();let npcIds=[],npcRosterAvailable=false;
+        try{if(typeof readers.sceneNpcRefs==='function'){npcIds=readers.sceneNpcRefs(source.campaign,source.scene);npcRosterAvailable=true;}}catch{npcRosterAvailable=false;}
+        const participantIds=Array.isArray(scene?.participants)?scene.participants.map(v=>v?.actorId):[];
+        const actorIds=[...participantIds,...npcIds];rosterComplete=npcRosterAvailable&&!!currentName&&!!scene&&scene.id===source.scene&&scene.campaignId===source.campaign&&Array.isArray(scene.participants)&&scene.participants.length<=256&&actorIds.length<=512;
+        for(const actorId of actorIds){
+          if(typeof actorId!=='string'||!actorId||seen.has(actorId)){if(typeof actorId!=='string'||!actorId)rosterComplete=false;continue;}seen.add(actorId);
+          const actor=readActor(actorId);if(!actor||actor.id!==actorId||actor.campaignId!==source.campaign||actor.sceneId!==source.scene){rosterComplete=false;continue;}
+          const owner=actor.kind==='pc'&&actor.controlRole==='owner',proxy=actor.kind==='npc'&&actor.controlRole==='proxy'&&actor.proxyAuthorized===true;
+          const gmNpc=actor.kind==='npc'&&(actor.controlRole===undefined||actor.controlRole===null||actor.controlRole==='gm');
+          if(owner||proxy){const displayName=nameOf(actor);if(!displayName)rosterComplete=false;const entry=describe(actor),prior=controlledActors.find(v=>v.actor_ref===entry.actor_ref);if(prior){if(JSON.stringify(prior)!==JSON.stringify(entry))rosterComplete=false;}else controlledActors.push(entry);}
+          else if(gmNpc){const displayName=nameOf(actor),publicInDraft=!!displayName&&typeof draftText==='string'&&draftText.toLocaleLowerCase().includes(displayName.toLocaleLowerCase());if(!publicInDraft){rosterComplete=false;continue;}const entry=describe(actor,'gm'),prior=gmControlledNpcs.find(v=>v.actor_ref===entry.actor_ref);if(prior){if(JSON.stringify(prior)!==JSON.stringify(entry))rosterComplete=false;}else gmControlledNpcs.push(entry);}
+          else rosterComplete=false;
+        }
+      }
+      if(current&&(current.id!==control.actorId||current.kind!==control.kind||current.controlRole!==control.role))throw new Error('Current speaker control identity changed before semantic review');
+      if(!controlledActors.some(v=>v.actor_ref===speaker.actor_ref))controlledActors.unshift(speaker);
+      return {speaker,controlledActors,gmControlledNpcs,rosterComplete};
+    };
     const invocations={intent:0,narration:0,review:0,repair:0},providerUsage={};
     const invoke=async(kind,input)=>{
       invocations[kind]++;
@@ -69,6 +95,7 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
         try{portrayal=npcPortrayal.select(source,historyRecords);}catch(error){onRelatedError(error);}
       }
       validate();
+      if(input.context?.native_intent_resolution?.status==='awaiting_roll')input={...input,instructions:input.instructions+' A native owner action roll is prepared but has not been rolled. The player has declared an attempt, but the attempt has not happened in the fiction yet. Do not narrate any PC movement, posture, preparation, gesture, speech, action execution, success or failure. Do not write that the PC crouches, jumps, crosses, lands, falls or otherwise begins the attempt. The PC remains at the current position and no range, resource, condition or outcome changes are committed. Do not mention the PC by name, use second-person address, or describe the PC through pronouns. Describe only the obstacle, atmosphere, independent NPC reactions and the concrete success/failure stakes. Stop before the PC acts and leave the roll to the player. The pending plan is not an outcome or permission to narrate the attempt.'};
       if(portrayal)input={...input,context:{...input.context,npc_speech_opportunity:portrayal.cue},instructions:input.instructions+' The native NPC speech opportunity is an independent conversational inclination, not a command or established event. If fiction permits, let that NPC initiate, question or decline as indicated, using only audience-entitled facts. Do not mention the cue or infer hidden motives. Use the existing NPC testimony proposal for actual spoken words. Do not force a PC response, introduce hidden facts, or invent mechanical effects.'};
       if(source.actors?.length===1)input={...input,context:{...input.context,current_speaker_actor_ref:source.actors[0]},instructions:input.instructions+' The current_speaker_actor_ref is the human-controlled character whose message you are answering. In an in-character reply, second-person address refers to that character, not a queued peer. Never portray that character as another person looking at or waiting for the speaker. If a character name cannot be confidently bound to its actor reference, avoid guessing. For a PC-directed question, leave a quiet beat for the other player; an NPC may interrupt only for a material immediate fictional reason, not merely because an NPC is present. For a recap, use recorded_order on attributed testimony when present (ascending means earlier recorded). Record array order is relevance, not chronology. Recording order is not proof of fictional event time or truth, and duplicate accounts of one delivery are not new events. Report delivered testimony without inventing a new action or reversing its established chronology.'};
       if(spotlight){
@@ -87,12 +114,12 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
         }else result=await invoke(input.context?.repair?"repair":"narration",input);
         if(input.materialProtocol&&!result?.toolCalls?.length){
           const parsed=parseMaterialOutput(result);
-          if(!input.context?.repair)pendingReviewFacts=pendingActionReviewFacts(input.context);
+          if(!input.context?.repair)pendingReviewFacts=pendingActionReviewFacts(input.context,reviewControl(parsed.text));
           if(pendingReviewFacts){
             await refresh();validate();await refreshContext?.(source,refs,{signal});validate();
             const reviewSignal=deadline?(input.signal?AbortSignal.any([input.signal,deadline]):deadline):input.signal;
             reviewSignal?.throwIfAborted();
-            result=await reviewPendingAction({provider:{generate:input=>invoke("review",input)},facts:pendingReviewFacts,parsed:{...parsed,usage:result.usage},signal:reviewSignal,validate});
+            result=await reviewPendingAction({provider:{generate:input=>invoke("review",input)},facts:pendingReviewFacts,parsed:{...parsed,usage:result.usage},signal:reviewSignal,validate,thinking:false});
           }
         }
       }catch(error){

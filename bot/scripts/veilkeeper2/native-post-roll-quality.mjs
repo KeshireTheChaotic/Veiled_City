@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {performance} from 'node:perf_hooks';
 import assert from 'node:assert/strict';
-import {isGeminiQualification,qualificationSettings,qualificationProvider} from './qualification-provider.mjs';
+import {qualificationSettings,qualificationProvider} from './qualification-provider.mjs';
 
 import {nativeFeatureUseFixture} from '../../tests/veilkeeper2/helpers/native-feature-use-fixture.mjs';
 
@@ -14,9 +14,9 @@ if(!/^[a-z0-9-]{1,64}$/.test(label??''))throw new Error('Unique label required')
 const dir=join(root,'.reports','native-post-roll-'+label);mkdirSync(dir);
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const config=JSON.parse(readFileSync(join(root,'bot/src/v2/model-config.json'),'utf8'));
-const model=process.argv[3]??config.model;if(model!==config.model&&model!=='qwen3.5:9b'&&!isGeminiQualification(model))throw Error('Explicit qualification model required');const remote=isGeminiQualification(model),settings=qualificationSettings(model,{thinking:true,maxOutputTokens:4096,timeoutMs:90000});
+const model=process.argv[3]??config.model;if(!['veilkeeper-gemma26:iq3m-native','veilkeeper-qwen9:q8-native'].includes(model))throw Error('Owner-selected finalist model required');const remote=false,profile=process.argv[4]??(model===config.model?'thinking':'plain');if(!['thinking','plain'].includes(profile))throw Error('Known local thinking profile required');const settings=qualificationSettings(model,{thinking:profile==='thinking',maxOutputTokens:4096,timeoutMs:120000});
 const provider=qualificationProvider({model,baseUrl:config.baseUrl,settings,maxCalls:12});
-const artifact={model,settings,backend:remote?'gemini':'ollama',startedAt:new Date().toISOString(),scope:'Synthetic native SQLite and transport; deterministic fixture setup and dice; actual inference for GM move selection and consequence narration only.',cloudFallback:false,results:[],calls:[]};
+const artifact={model,profile,settings,backend:remote?'gemini':'ollama',startedAt:new Date().toISOString(),scope:'Synthetic native SQLite and transport; deterministic fixture setup and dice; actual inference for GM move selection and consequence narration only.',cloudFallback:false,results:[],calls:[]};
 const save=()=>writeFileSync(join(dir,'result.json'),JSON.stringify(artifact,null,2)+'\n');save();
 for(const scenario of [{id:'failure-fear',dice:[1,3],success:false},{id:'success-fear',dice:[9,12],success:true}]){
  const cleanup=[],t={after(fn){cleanup.push(fn);}},calls=[],result={id:scenario.id};artifact.results.push(result);

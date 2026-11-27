@@ -43,6 +43,16 @@ export function createCanonicalActorReaders({sceneStore,actionStore,characterRep
     // Opaque lifecycle epoch invalidates pre-death drafts without denying fresh speech.
     return {...structuredClone(control),...(life&&(life.status!=='active'||life.deathState!==null)?{conversationRevision:hash([life.status,life.deathState])}:{})};
   }
-  const readers=Object.freeze({...sceneStore.readers,readActor});
-  return Object.freeze({readers,readActor,readActorSnapshot,readCharacterExport,readConversationActor});
+  /** Public display-name projection for same-scene speaker attribution only. */
+  function readActorName(campaignId,actorId){
+    const control=readConversationActor(campaignId,actorId);if(!control)return null;
+    if(control.kind==='npc'){if(typeof control.name!=='string'||!control.name.trim())return null;if(hash(readConversationActor(campaignId,actorId))!==hash(control))throw new Error('Conversation NPC display name changed during projection');return control.name;}
+    if(control.kind!=='pc'||control.controlRole!=='owner')return null;
+    const identity=()=>{const c=characterRepository.getCharacter(actorId);return c?{id:c.id,campaignId:c.guild_id,ownerUserId:c.owner_user_id,status:c.status,name:typeof c.name==='string'?c.name:typeof c.data?.name==='string'?c.data.name:null}:null;};
+    const before=identity();if(before?.id!==actorId||before.campaignId!==campaignId||before.ownerUserId!==control.ownerUserId||!['active','reserve','guest','dead'].includes(before.status)||typeof before.name!=='string'||!before.name.trim())return null;
+    if(hash(readConversationActor(campaignId,actorId))!==hash(control)||hash(identity())!==hash(before))throw new Error('Conversation actor display name changed during projection');
+    return before.name;
+  }
+  const readers=Object.freeze({...sceneStore.readers,readActor,readActorName});
+  return Object.freeze({readers,readActor,readActorName,readActorSnapshot,readCharacterExport,readConversationActor});
 }

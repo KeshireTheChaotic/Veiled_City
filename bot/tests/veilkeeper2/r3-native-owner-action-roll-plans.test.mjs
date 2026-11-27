@@ -22,6 +22,8 @@ test('rolled movement plan uses canonical trait and exact prospective range, per
  assert.throws(()=>f.rules.commitNativePcMovement(request,f.options),/no-roll adjudication/);
  assert.throws(()=>f.rules.prepareNativeOwnerActionRollPlan({...input,declaration:'I succeed'},f.options),/declaration evidence/);
  assert.throws(()=>f.rules.prepareNativeOwnerActionRollPlan({...input,trait:'Agility'},f.options),/sheet trait/);
+ assert.throws(()=>f.rules.prepareNativeOwnerActionRollPlan({...input,difficulty:4},f.options),/Closed owner Action Roll plan/);
+ assert.throws(()=>f.rules.prepareNativeOwnerActionRollPlan({...input,difficulty:31},f.options),/Closed owner Action Roll plan/);
  assert.throws(()=>f.rules.prepareNativeOwnerActionRollPlan({...input,effect:{kind:'movement',request:{...request,updates:[{...request.updates[0],expectedRangeHash:'b'.repeat(64)}]}}},f.options),/range revision/);
  assert.deepEqual(readFileSync(file),before);
  const preview=f.rules.previewNativeOwnerActionRollPlan(input,f.options);assert.equal(preview.status,'preview');assert.equal(preview.executionAuthority,false);assert.equal(preview.effectsCommitted,false);assert.deepEqual(readFileSync(file),before);

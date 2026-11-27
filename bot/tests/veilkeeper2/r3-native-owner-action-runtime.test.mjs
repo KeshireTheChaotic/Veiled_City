@@ -24,12 +24,12 @@ async function exercise(t,{kind='movement',faces=[12,1],gmMove='mark_stress',rej
   if(p.context.purpose==='native_experience_eligibility'){experienceCalls++;assert.equal(p.context.visibility,'gm_private');assert.deepEqual(p.context.experience,{name:'Acrobat',amount:3});assert.equal(p.context.declaration,source.text);assert.equal(p.context.reason,'I have practiced balancing on narrow beams.');if(experience==='unavailable')throw Error('Injected relevance inference failure');return {text:JSON.stringify({decision:experience==='reject'?'reject':'approve'})};}
   if(p.context.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
   if(p.context.purpose==='native_intent_adjudication'){
-   intents++;if(intentFailure)throw Error('Injected intent transport failure');const selected=p.context.options.find(v=>v.kind===(kind==='movement'?'movement.resolve_no_roll':'condition.clear_no_roll'));assert.ok(selected);
+   intents++;assert.equal(p.thinking,false);assert.match(p.instructions,/prospective successful movement only/);if(intentFailure)throw Error('Injected intent transport failure');const selected=p.context.options.find(v=>v.kind===(kind==='movement'?'movement.resolve_no_roll':'condition.clear_no_roll'));assert.ok(selected);
    if(odds){assert.equal(p.context.contextual_odds,true);oddsRecord=p.context.records.find(r=>r.authorship?.kind==='gm_statement'&&r.text.includes(excerpt));assert.ok(oddsRecord);}
    return {text:JSON.stringify({decision:'roll',option:selected.index,declaration:source.text,distance:kind==='movement'?'Very Close':null,bands:kind==='movement'?['Far']:[],trait:'Instinct',difficulty:14,stakes,...(button?{experience_offer:button==="unoffered"?null:0}:{}),...(odds?{odds:{kind:odds,record_ref:oddsRecord.ref,excerpt}}:{})}),usage:{inputTokens:5,outputTokens:2}};
   }
   if(p.context.purpose==='native_pending_action_review'){
-   reviews++;
+   reviews++;assert.equal(p.thinking,false);assert.deepEqual(p.context.speaker,{actor_ref:'pc',name:'Mira',kind:'pc',control_role:'owner'});assert.ok(p.context.human_controlled_actors.some(v=>v.actor_ref==='pc'&&v.name==='Mira'));assert.deepEqual(p.context.gm_controlled_npcs,[]);assert.equal(p.context.actor_roster_complete,false);assert.equal(JSON.stringify(p.context).includes('PRIVATE_NPC_CANARY'),false);
    if(reviewFailure)throw Error('Independent review unavailable');
    const draft=p.context.fragments[0].text;
    const claims=draft.includes('You crouch and leap.')?[{segment:0,kind:'pc_agency',excerpt:'You crouch and leap.',receipt:null}]:[];
@@ -43,7 +43,7 @@ async function exercise(t,{kind='movement',faces=[12,1],gmMove='mark_stress',rej
    if(followup==='narration_failure')throw Error('Injected offer narration failure');
    return {text:alternative?'Your urban exploration experience could help with this attempt.':'Your acrobatic training could help with this attempt.',materialClaims:[]};
   }
-  assert.equal(p.context.native_intent_resolution.status,'awaiting_roll');const receipt=p.context.native_intent_resolution.receipt;assert.equal(receipt.effects_committed,false);assert.equal(receipt.stakes,stakes);assert.equal(receipt.difficulty,14);assert.equal(receipt.modifier,2);if(odds){assert.equal(receipt[odds],1);assert.equal(receipt[odds==="advantage"?"disadvantage":"advantage"],0);}
+  assert.equal(p.context.native_intent_resolution.status,'awaiting_roll');assert.match(p.instructions,/native owner action roll is prepared but has not been rolled/i);assert.match(p.instructions,/do not narrate any PC movement/i);assert.match(p.instructions,/leave the roll to the player/i);const receipt=p.context.native_intent_resolution.receipt;assert.equal(receipt.effects_committed,false);assert.equal(receipt.stakes,stakes);assert.equal(receipt.difficulty,14);assert.equal(receipt.modifier,2);if(odds){assert.equal(receipt[odds],1);assert.equal(receipt[odds==="advantage"?"disadvantage":"advantage"],0);}
   assert.equal(f.rules.rolls.readRequest('c',receipt.request_ref),null);assert.equal(f.rules.readNativePcNoRoll('c',source.id),null);assert.equal(draws,0);
   if(reject)throw Error('Injected preparation narration failure');
   return {text:omittedAgency?'You crouch and leap.':'The attempt is uncertain; the outcome is not yet determined.',materialClaims:[],usage:{inputTokens:11,outputTokens:4}};

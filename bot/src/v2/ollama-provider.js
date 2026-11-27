@@ -12,8 +12,9 @@ export function createOllamaProvider({model,baseUrl='http://localhost:11434',fet
   if(contextLength!==undefined&&(!Number.isSafeInteger(contextLength)||contextLength<1||contextLength>262144)||batchSize!==undefined&&(!Number.isSafeInteger(batchSize)||batchSize<1||batchSize>2048))throw new TypeError('Bounded local context and batch settings required');
   if(typeof thinking!=='boolean')throw new TypeError('Explicit boolean thinking setting required');
   const continuations=new WeakMap();
-  async function generate({instructions,context,tools=[],history=[],continuation,signal,materialProtocol=false}){
+  async function generate({instructions,context,tools=[],history=[],continuation,signal,materialProtocol=false,thinking:requestThinking}){
     signal?.throwIfAborted();
+    if(requestThinking!==undefined&&typeof requestThinking!=='boolean')throw new TypeError('Per-call thinking override must be boolean');
     if(typeof instructions!=='string'||!context||!Array.isArray(history)||history.length>5||!Array.isArray(tools)||tools.length&&JSON.stringify(tools)!==JSON.stringify(GENERIC_TOOL_CONTRACTS))throw fail('invalid_provider_request');
     const format=nativeResponseSchema(context,materialProtocol);const binding=hash([instructions,context,tools,materialProtocol]);let messages=[{role:'system',content:instructions},{role:'user',content:conversationInput(context)}];
     if(continuation){
@@ -29,7 +30,7 @@ export function createOllamaProvider({model,baseUrl='http://localhost:11434',fet
     try{
       // Repeated names and scene facts are essential continuity, not repetition to punish.
       // Explicit settings avoid inheriting a model's high novelty/presence defaults.
-      const result=await fetchImpl(new URL('/api/chat',url),{method:'POST',headers:{'Content-Type':'application/json'},signal:requestSignal,body:JSON.stringify({model,messages,stream:false,think:thinking,...(format?{format}:{}),options:{num_predict:maxOutputTokens,...(contextLength===undefined?{}:{num_ctx:contextLength}),...(batchSize===undefined?{}:{num_batch:batchSize}),temperature:0.7,top_p:0.8,top_k:20,presence_penalty:0,repeat_penalty:1},...(tools.length?{tools:tools.map(t=>({type:'function',function:t}))}:{})})});
+      const result=await fetchImpl(new URL('/api/chat',url),{method:'POST',headers:{'Content-Type':'application/json'},signal:requestSignal,body:JSON.stringify({model,messages,stream:false,think:requestThinking??thinking,...(format?{format}:{}),options:{num_predict:maxOutputTokens,...(contextLength===undefined?{}:{num_ctx:contextLength}),...(batchSize===undefined?{}:{num_batch:batchSize}),temperature:0.7,top_p:0.8,top_k:20,presence_penalty:0,repeat_penalty:1},...(tools.length?{tools:tools.map(t=>({type:'function',function:t}))}:{})})});
       if(!result.ok)throw new Error();response=await result.json();
     }catch{throw fail(signal?.aborted?'provider_aborted':'provider_request_failed');}
     signal?.throwIfAborted();
