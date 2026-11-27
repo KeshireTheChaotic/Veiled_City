@@ -4,6 +4,15 @@ import {createHash} from 'node:crypto';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 export const paidOwnerModifierRefs=(r,kind)=>r.termProof.modifiers.filter(m=>m.kind===kind&&m.id.startsWith(kind==='experience'?'owner-action-experience:':'owner-action-help:')).map(m=>({id:m.id,hash:m.evidenceHash}));
 export const inheritedHelpRefs=paid=>Array.isArray(paid?.inheritedHelps)?paid.inheritedHelps:paid?.inheritedHelp?[paid.inheritedHelp]:[];
+export function verifyInterruptedActionReAdjudication(receipt,before,after){
+ const v=receipt?.reAdjudication;
+ if(!v||Object.keys(v).sort().join(',')!=='decisionHash,interruptionHash,interruptionRef,kind,newInputHash,oldInputHash'||v.kind!=='completed_fear_hit'||typeof v.interruptionRef!=='string'||!v.interruptionRef||!['decisionHash','interruptionHash','newInputHash','oldInputHash'].every(k=>typeof v[k]==='string'&&/^[a-f0-9]{64}$/.test(v[k]))||!before?.input||!after?.input||v.oldInputHash!==hash(before.input)||v.newInputHash!==hash(after.input)||before.prospectiveRequest?.experience!==0||after.prospectiveRequest?.experience!==0)return false;
+ let previousHelpers,currentHelpers;try{previousHelpers=helperDiceFromTerms(before.prospectiveRequest);currentHelpers=helperDiceFromTerms(after.prospectiveRequest);}catch{return false;}if(previousHelpers.length||currentHelpers.length)return false;
+ const {difficulty:oldDifficulty,stakes:oldStakes,...oldRest}=before.input,{difficulty:newDifficulty,stakes:newStakes,...newRest}=after.input;
+ if(hash(oldRest)!==hash(newRest)||!Number.isSafeInteger(newDifficulty)||newDifficulty<5||newDifficulty>30||typeof newStakes!=='string'||!newStakes.trim()||newStakes.length>2000)return false;
+ return v.decisionHash===hash({decision:'continue',difficulty:newDifficulty,stakes:newStakes});
+}
+
 /** One new paid modifier per replacement; preserve prior exact receipts and actual helper dice. */
 export function verifyPaidModifierTransition(read,c,before,after,v,planRef){
  const earlier=paidOwnerModifierRefs(before,'experience'),priorHelp=paidOwnerModifierRefs(before,'helper'),current=paidOwnerModifierRefs(after,'experience'),currentHelp=paidOwnerModifierRefs(after,'helper');
@@ -28,7 +37,7 @@ export function verifyOwnerRolledEffect(db,row){
  let currentBinding=binding,currentPlan=plan,currentRef=proof.requestRef,depth=null;
  for(let i=0;currentBinding.planRef&&i<16;i++){
   const predecessor=read('owner-action-predecessor:'+hash(currentRef)),pointer=predecessor&&read('owner-action-replacement:'+hash(predecessor.oldRequestRef)),old=predecessor&&read('owner-action-binding:'+hash(predecessor.oldRequestRef)),oldPlan=old&&read(old.planRef??'owner-action-plan:'+hash([c,r.sourceRef]));
-  if(!predecessor||!old||!oldPlan||predecessor.newBindingHash!==hash(currentBinding)||predecessor.oldBindingHash!==hash(old)||old.planHash!==hash(oldPlan)||predecessor.newRequestRef!==currentRef||pointer?.receiptHash!==hash(predecessor)||pointer.newRequestRef!==currentRef||old.sourceRef!==binding.sourceRef||old.sourceRevision!==binding.sourceRevision||old.ownerUserId!==binding.ownerUserId||hash(oldPlan.input)!==hash(currentPlan.input)||!Number.isSafeInteger(predecessor.depth)||predecessor.depth<1||predecessor.depth>16||depth!==null&&predecessor.depth!==depth||!verifyPaidModifierTransition((_c,k)=>read(k),c,oldPlan.prospectiveRequest,currentPlan.prospectiveRequest,predecessor,currentBinding.planRef))return false;
+  if(!predecessor||!old||!oldPlan||predecessor.newBindingHash!==hash(currentBinding)||predecessor.oldBindingHash!==hash(old)||old.planHash!==hash(oldPlan)||predecessor.newRequestRef!==currentRef||pointer?.receiptHash!==hash(predecessor)||pointer.newRequestRef!==currentRef||old.sourceRef!==binding.sourceRef||old.sourceRevision!==binding.sourceRevision||old.ownerUserId!==binding.ownerUserId||hash(oldPlan.input)!==hash(currentPlan.input)&&!verifyInterruptedActionReAdjudication(predecessor,oldPlan,currentPlan)||!Number.isSafeInteger(predecessor.depth)||predecessor.depth<1||predecessor.depth>16||depth!==null&&predecessor.depth!==depth||!verifyPaidModifierTransition((_c,k)=>read(k),c,oldPlan.prospectiveRequest,currentPlan.prospectiveRequest,predecessor,currentBinding.planRef))return false;
   depth=predecessor.depth-1;currentBinding=old;currentPlan=oldPlan;currentRef=predecessor.oldRequestRef;
  }
  if(currentBinding.planRef||depth!==null&&depth!==0)return false;
