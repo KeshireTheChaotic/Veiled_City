@@ -231,9 +231,9 @@ test('recovered owner can declare fresh feature stakes and resolve a new native 
  root.rootOptions.provider={generate:async p=>{
   if(p.context.purpose==='fear_arbitration')return {text:'{"npcId":null}'};
   if(p.context.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[{"actorId":"npc","label":"A tall figure"}]}'};
-  if(p.context.purpose==='post_roll_consequence')return {text:'The figure staggers as the hex takes hold.'};
+  if(p.context.purpose==='post_roll_consequence')return {text:'The figure staggers as the hex takes hold.',materialClaims:[]};
   if(proposal&&!proposed){proposed=true;return {toolCalls:[{id:'fresh-feature',name:'action_propose',arguments:proposal}]};}
-  return {text:'A tall figure waits beside the door.'};
+  return {text:'A tall figure waits beside the door.',materialClaims:[]};
  }};
  f.restart();
  const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
@@ -254,10 +254,11 @@ test('recovered owner can declare fresh feature stakes and resolve a new native 
  // The provider receives the authenticated source revision, not a player-supplied one.
  root.rootOptions.provider.generate=async p=>{
   if(p.context.purpose==='fear_arbitration')return {text:'{"npcId":null}'};
-  if(p.context.purpose==='post_roll_consequence')return {text:'The figure staggers as the hex takes hold.'};
+  if(p.context.purpose==='post_roll_consequence')return {text:'The figure staggers as the hex takes hold.',materialClaims:[]};
   if(p.context.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
+  if(p.context.purpose==='native_intent_adjudication')return {text:JSON.stringify({decision:'none',option:null,declaration:null,distance:null,bands:[]})};
   if(!proposed){proposed=true;return {toolCalls:[{id:'fresh-feature',name:'action_propose',arguments:{source_ref:p.context.source_ref,actor_ref:'pc',expected_revision:authority.authenticate({campaignId:'c',messageId:m.id,userId:'u',actorId:'pc'}).revision,action:{kind:'feature.prepare',parameters:{...f.locator,target_ref:contact.targetRef}}}}]};}
-  return {text:'The figure turns toward you. The attempt remains unresolved.'};
+  return {text:'The figure turns toward you. The attempt remains unresolved.',materialClaims:[]};
  };
  root.client.emit('messageCreate',m);await root.root.drain();assert.deepEqual(root.errors,[]);
  const ref='source:'+hash(['c',m.id,'pc']),draft=f.turns.inspectNative('c',ref).data.draft,dep=draft.receiptDependencies.find(d=>d.receiptRef.startsWith('feature-preparation:'));
