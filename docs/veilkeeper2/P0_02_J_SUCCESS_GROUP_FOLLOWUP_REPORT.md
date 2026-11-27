@@ -1,0 +1,44 @@
+# P0-02-J.12 — Broader successful group follow-up (2026-11-27)
+
+Scoped acceptance for the last P0-02-J subitem. The encompassing P0-02-J package's remaining acceptance is reviewed in the package register.
+
+## Applicable generic success paths
+
+The native trigger (`group-reaction-plan.js`) already admits a post-roll group reaction after a failure or a success with Fear, and rejects success with Hope; the GM move selector (`native-gm-roll-consequence.js`) discovers candidates without outcome-specific gating. Per generic family:
+
+| Success path | Group follow-up | Evidence |
+|---|---|---|
+| Movement, success with Fear | Excluded: movement changes range, so range-bound access is stale at post-roll time (correct); later reacquisition is J.11 | J.02 (965d90f5), J.11 |
+| Condition recovery, success with Fear | Range is unchanged and access stays current, so a source-owned group reaction may be selected | New, this report |
+| Any generic action, success with Hope | No GM move and no group reaction | New, this report |
+
+No product code change was needed: the missing piece was qualification evidence for the recovery path and the Hope exclusion. No new mechanic was added.
+
+## Deterministic evidence (mocked inference; not behavioral evidence)
+
+`bot/tests/veilkeeper2/r3-native-owner-action-recovery-group.test.mjs` 2/2, built on the delivered-condition fixture (the PC is Vulnerable from a delivered Flashbang reaction by an Aster-Vale Contractor):
+
+- Success with Fear (Hope 5, Fear 12, total 19 vs Difficulty 14): recovery clears the condition; the GM move options include exactly one group reaction (the Contractor's Flashbang, one target); the trigger binds to the intrinsic action revision; activation is paid in NPC Stress, and the Fear pool rises by the one Fear from the result. The owner-private Reaction Roll fails (1/2), applying a new Vulnerable and 1 Stress. The group completion is terminal and the action is resolved. The original recovered condition stays cleared (the reaction adds a new condition; it does not undo the recovery). One reaction narration; no private NPC identity leaks. A restart and replay of the original Roll press changes nothing.
+- Success with Hope (12/5): no GM move call, no trigger or activation, action resolved, Fear unchanged.
+
+## Finding: parent success is not narrated on the group path
+
+When a group trigger is bound, native roll narration hands off to the group chain (`awaiting_group_reactions`) and never narrates the owner's own result, and reaction narration is instructed not to settle the originating action. The owner's private result says "Success with Fear … Intrinsic effects settled; GM consequences remain open", without naming the cleared condition. This predates J.12 (it applies to the J.02 failure path too). Recorded as a narration gap for P1-01/P1-05, not fixed here.
+
+## Actual local-model evidence
+
+Harness `bot/scripts/veilkeeper2/native-recovery-group-quality.mjs`: every GM call goes to actual local Gemma IQ3_M native thinking. The PC sheet is Tyrell Williams, the active character in the authorized test-guild copy of the legacy database (read-only; native stores initialized from that sheet's level and Hope). Dice fixed (owner Hope 5 / Fear 12; Reaction Roll 1/2). The GM's move is not scripted: any legal move is accepted and recorded; integrity checks are strict.
+
+| Run (UTC 2026-11-27) | Result |
+|---|---|
+| 17-45-07 | "I blink away the afterimages…" classified `none`. The delivered fiction it saw was only "A tall figure waits beside the door." (setup applied the flashbang without narration). Defensible; scenario defect. |
+| 17-46-24 | Explicit "shake off the daze … no longer Vulnerable" resolved without a roll. Defensible GM judgment in a calm scene with no stakes. |
+| 17-47-31 (opening narration establishes the flashbang and a hostile shape in the smoke) | Instinct recovery roll, Difficulty 15, concrete stakes; owner Roll control delivered; success with Fear cleared the condition; GM options included the group reaction; GM chose `fiction_only` (legal). All integrity checks pass: no dice before the owner choice, recovery cleared, group offered on success with Fear, private NPC name not published, only fixed dice. |
+
+In the final run, post-roll narration ended with `done_reason: length`: thinking consumed the full 4096-token generation ceiling and produced no content. The runtime published an operational notice and held the fiction-only consequence (`awaiting_consequence`) rather than completing it without delivered fiction: safe, but incomplete. This identifies the likely cause of the post-roll narration failures seen in the J.11 actual runs and is recorded for P1-05 (thinking budget on narration calls), not counted as J.12 behavior. The group path itself was not chosen by the actual GM in this sample; its execution is covered by the deterministic test. Timings: intent 3.1s, narration 38.6s, review 1.7s, GM move 23.4s, post-roll narration 76.3s (exhausted).
+
+## Files
+
+- bot/tests/veilkeeper2/r3-native-owner-action-recovery-group.test.mjs (new)
+- bot/tests/veilkeeper2/helpers/delivered-reaction-condition-fixture.mjs (optional fixture options pass-through; defaults unchanged)
+- bot/scripts/veilkeeper2/native-recovery-group-quality.mjs (new actual-model harness)

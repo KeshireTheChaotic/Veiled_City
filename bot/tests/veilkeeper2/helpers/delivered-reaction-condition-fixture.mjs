@@ -4,9 +4,9 @@ import {createDiscordGroupReactionAnnouncements} from '../../../src/v2/discord-g
 import {createDiscordGroupReactionRolls} from '../../../src/v2/discord-group-reaction-rolls.js';
 import {createDiscordGroupReactionOutcomes} from '../../../src/v2/discord-group-reaction-outcomes.js';
 /** Synthetic deterministic setup; no GM behavior is qualified by fixture prose. */
-export async function deliveredReactionConditionFixture(t){
+export async function deliveredReactionConditionFixture(t,options={}){
  const extraPc={id:'pc2',guild_id:'c',owner_user_id:'u2',status:'active',name:'Mira2',data:{level:2,resources:{hp:{current:0,max:6},armor:{current:3,max:3},stress:{current:0,max:6},hope:3,hope_max:6}}};
- const f=await nativeFeatureUseFixture(t,{extraPc,additionalNpcs:[{actorId:'saint',profileRef:FLASH.slice(0,FLASH.lastIndexOf(':'))}],pairwiseRanges:[{first:'pc',second:'saint',band:'Close'},{first:'pc2',second:'saint',band:'Far'},{first:'pc2',second:'npc',band:'Close'}]});
+ const f=await nativeFeatureUseFixture(t,{extraPc,additionalNpcs:[{actorId:'saint',profileRef:FLASH.slice(0,FLASH.lastIndexOf(':'))}],pairwiseRanges:[{first:'pc',second:'saint',band:'Close'},{first:'pc2',second:'saint',band:'Far'},{first:'pc2',second:'npc',band:'Close'}],...options});
  const {request}=f.prepare({atomic:true});await f.publish(request);
  let i=0;const roll=f.rules.rolls.generateOwnerRoll('c',request.id,{interactionId:'setup-cast',ownerUserId:'u',bindingHash:'a'.repeat(64)},{check(){},rng:()=>[1,2][i++]});
  f.lifecycle.ownerRolled(f.source,request.id,roll.id);
