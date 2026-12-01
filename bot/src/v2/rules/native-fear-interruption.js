@@ -9,8 +9,9 @@ export function createNativeFearInterruption({actionStore, authorities, readAtta
   const {readActor, readActorSnapshot, sourceAuthority} = authorities;
   const rollStore = actionStore.rolls;
   const fearStore = actionStore.fear;
+  const readSpotlightAnchor = (c, q) => actionStore.readNpcSpotlightAnchor?.(c, q) ?? null;
   const opportunityReader = createFearOpportunityReader({
-    sourceAuthority, rollStore, readActor,
+    sourceAuthority, rollStore, readActor, readSpotlightAnchor,
     inspectGmDecision: (campaign, request) => actionStore.inspectGmAttackDecision(campaign, request, authorities)
   });
   const readCandidate = createStandardAttackCandidateReader({
@@ -19,7 +20,7 @@ export function createNativeFearInterruption({actionStore, authorities, readAtta
   // Compile a prospective decision through exactly the same native readers.
   // This is a private preflight, not an attack or Fear reservation.
   function previewAttack(gm,c,q,npcId){
-    const reader=createFearOpportunityReader({sourceAuthority,rollStore,readActor,
+    const reader=createFearOpportunityReader({sourceAuthority,rollStore,readActor,readSpotlightAnchor,
       inspectGmDecision:(campaign,request)=>actionStore.previewGmAttackDecision(gm,{campaignId:campaign,requestRef:request,npcId},authorities)});
     return createStandardAttackCandidateReader({opportunityReader:reader,encounter:actionStore,encounterOptions:authorities,readActorSnapshot,readAttackContext})(c,q);
   }
@@ -48,7 +49,7 @@ export function createNativeFearInterruption({actionStore, authorities, readAtta
     return termReader.inspect(source,a);
   }};
   const continuationOptions = {...authorities, readActor:readContinuationActor, termReader:routedTerms, readAdjudication:routedAdjudication};
-  const coordinator = createPreRollFearCoordinator({rollStore, fearStore, opportunityReader, sourceAuthority,
+  const coordinator = createPreRollFearCoordinator({rollStore, fearStore, opportunityReader, sourceAuthority, readSpotlightAnchor,
     readActor:readContinuationActor, termReader:routedTerms, readAdjudication:routedAdjudication,
     readContinuationReview:(campaign, request)=>actionStore.inspectFearContinuationReview(campaign, request, continuationOptions)});
 

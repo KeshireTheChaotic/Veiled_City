@@ -3,12 +3,14 @@ const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 /** Native ordering across opt-in stores. A failed reservation deliberately leaves
  * a durable roll hold for reconciliation. No spending, attack or general unlock.
  */
-export function createPreRollFearCoordinator({rollStore,fearStore,opportunityReader,sourceAuthority,readActor,readAdjudication,termReader=null,readContinuationReview=null}){
+export function createPreRollFearCoordinator({rollStore,fearStore,opportunityReader,sourceAuthority,readActor,readAdjudication,termReader=null,readContinuationReview=null,readSpotlightAnchor=()=>null}){
   if(typeof rollStore?.holdForFear!=='function'||typeof rollStore?.releaseCancelledFear!=='function'||typeof fearStore?.reserve!=='function'||typeof opportunityReader?.read!=='function')throw new TypeError('Native pre-roll coordination dependencies required');
   function reserve(c,q,{check}){
     if(typeof check!=='function')throw new Error('Native Fear authority required');
     const initial=opportunityReader.read(c,q),fingerprint=JSON.stringify(initial);
     const current=()=>{check();if(JSON.stringify(opportunityReader.read(c,q))!==fingerprint)throw new Error('Fear opportunity changed during coordination');};
+    // A spotlight attack interrupts no owner roll, so there is no roll hold.
+    if(readSpotlightAnchor(c,q))return fearStore.reserve(c,q,{readOpportunity:opportunityReader.read,check:current});
     const hold=rollStore.holdForFear(c,q,initial.decision.id,{check:current});
     if(hold.status!=='held')throw new Error('Fear hold already closed');
     return fearStore.reserve(c,q,{readOpportunity:opportunityReader.read,check:()=>{current();const h=rollStore.readFearHold(c,q);if(h?.status!=='held'||h.decisionRef!==hold.decisionRef)throw new Error('Current native Fear hold required');}});
@@ -23,7 +25,9 @@ export function createPreRollFearCoordinator({rollStore,fearStore,opportunityRea
   }
   function heldAuthority(c,q,check){
     if(typeof check!=='function')throw new Error('Native Fear authority required');
-    return ()=>{check();const row=fearStore.read(c,q),hold=rollStore.readFearHold(c,q);
+    return ()=>{check();const row=fearStore.read(c,q),anchor=readSpotlightAnchor(c,q);
+      if(anchor){if(row?.terms.campaignId!==c||row.terms.requestRef!==q||row.terms.npcId!==anchor.npcId||row.terms.actorId!==anchor.actorId)throw new Error('Matching native spotlight attack reservation required');return;}
+      const hold=rollStore.readFearHold(c,q);
       if(hold?.status!=='held'||hold.campaignId!==c||hold.requestRef!==q||row?.terms.campaignId!==c||row.terms.requestRef!==q||hold.decisionRef!==row.terms.decisionRef)throw new Error('Matching active native Fear hold required');
     };
   }

@@ -20,7 +20,7 @@ export function createStandardAttackCandidateReader({opportunityReader, encounte
   function capture(campaignId, requestRef) {
     const {sceneId, owner, npc, request, decision} = opportunityReader.read(campaignId, requestRef);
     if (request?.campaignId !== campaignId || request.id !== requestRef || request.sceneId !== sceneId ||
-        request.status !== 'awaiting_player_roll' || request.rollRef !== null || owner?.kind !== 'pc' ||
+        !['awaiting_player_roll', 'npc_spotlight'].includes(request.status) || request.rollRef !== null || owner?.kind !== 'pc' ||
         owner.campaignId !== campaignId || owner.sceneId !== sceneId || owner.status !== 'active' ||
         owner.id !== request.actorId || owner.controlRole !== 'owner' || owner.ownerUserId !== request.ownerUserId ||
         owner.controllerUserId !== owner.ownerUserId || owner.controlRevision !== request.controlRevision ||

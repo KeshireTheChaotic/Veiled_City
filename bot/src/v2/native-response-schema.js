@@ -25,7 +25,7 @@ export function nativeResponseSchema(context,materialProtocol){
   return object({npcs:fresh?arrayOf(v=>object({actorId:{enum:v},profileRef:{enum:profileRefs}}),npcIds):{type:'array',maxItems:0},ranges:fresh?{type:'array',items:object({first:str,second:str,band}),maxItems:64}:{type:'array',maxItems:0},contacts:arrayOf(v=>object({actorId:{enum:v},label:str}),contactIds),attackAccess:arrayOf(v=>object({actorId:{enum:v},availability:select('available','unavailable')}),accessIds)});
  }
  if(context?.purpose==='native_interrupted_action_adjudication')return {anyOf:[object({decision:select('continue'),difficulty:{type:'integer',minimum:5,maximum:30},stakes:str}),object({decision:select('fresh_declaration','unresolved')})]};
- if(context?.purpose==='post_roll_gm_move'&&Array.isArray(context.options)&&context.options.length>0&&context.options.length<=32&&context.options.every(v=>typeof v==='string'&&v.length>0&&v.length<=256))
+ if(['post_roll_gm_move','npc_spotlight'].includes(context?.purpose)&&Array.isArray(context.options)&&context.options.length>0&&context.options.length<=32&&context.options.every(v=>typeof v==='string'&&v.length>0&&v.length<=256))
   return object({move:{type:'string',enum:[...new Set(context.options)]}});
  return null;
 }

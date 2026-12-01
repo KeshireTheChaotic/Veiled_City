@@ -17,6 +17,7 @@ test('default root resolves owner movement through separate intent adjudication 
  const option=createNativeNoRollAuthority({actionStore:f.rules,authorities:f.options}).context(source).operations[0];
  activate(f,{async generate(p){
   if(p.context.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
+  if(p.context.purpose==='npc_spotlight')return {text:'{"move":"pass"}'};
   calls.push(p);
   if(p.context.purpose==='native_intent_adjudication'){
    assert.ok(!p.tools?.length);assert.doesNotMatch(JSON.stringify(p.context),/PRIVATE_NPC_CANARY/);
@@ -59,6 +60,7 @@ test('narration cannot bypass a non-action GM decision through action_propose',a
  const proposal=authority.context(source).operations[0];proposal.action.parameters.distance='Very Close';let calls=0;
  activate(f,{async generate(p){
   if(p.context.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
+  if(p.context.purpose==='npc_spotlight')return {text:'{"move":"pass"}'};
   calls++;
   if(p.context.purpose==='native_intent_adjudication')return {text:JSON.stringify({decision:'none',option:null,declaration:null,distance:null,bands:[]})};
   assert.equal(p.context.native_intent_resolution.status,'not_applicable');

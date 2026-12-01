@@ -1,0 +1,119 @@
+import {createHash} from 'node:crypto';
+import {readDeliveredNarrative} from './publication-memory.js';
+import {createDiscordAudienceReader} from './discord-audience-reader.js';
+import {RANGE_BANDS} from './rules/encounter-state.js';
+const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
+const independent=a=>a?.kind==='npc'&&a.status==='active'&&a.controllerUserId===null&&a.ownerUserId==null&&a.controlRole==null&&a.delegationRef==null&&a.proxyAuthorized!==true;
+const INSTRUCTIONS='You are the independent Daggerheart GM deciding whether to spend Fear to make a GM move outside any player roll, after the delivered narration. Spending Fear lets an adversary take the spotlight. Fear is scarce: choose pass unless the established fiction gives a listed NPC a clear reason to act now. Each listed move is a qualified independent NPC action against this PC; native code owns its cost (1 Fear), legality and effects. move:<npcId>:<band> moves that NPC one range band, closer to or farther from this PC, and does nothing else. attack:<npcId> makes the standard attack of that NPC (listed with each NPC) against this PC; the player then reviews defenses, and native dice, Armor and damage follow. Never choose a move to settle the player\'s own action, move the PC, or invent damage, conditions or other effects. Return only JSON with one key move and a listed value.';
+
+/** P1-02-D: after a delivered private owner turn in an active encounter, the
+ * GM may spend Fear so that an independent NPC takes the spotlight. The model
+ * selects only among native-qualified moves; native code commits the cost and
+ * effect atomically and publishes a fixed owner-private notice. A claimed
+ * inference or an uncertain send is never repeated. */
+export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAuthority,gmSourceAuthority,turnStore,knowledgeStore,readActor,catalog,provider,readGmRoleId,inferenceDeadlineMs=120000,beginAttack}){
+ const readers={...sceneStore.readers,readActor};
+ const options={...readers,sourceAuthority,gmSourceAuthority,narrativeSourceAuthority:sourceAuthority,narrativeStore:turnStore,catalog};
+ const audiences=createDiscordAudienceReader({client});
+ function scope(c,ref,proof,source,observer){
+  if(!sourceAuthority.revalidate(source)||hash(readDeliveredNarrative(turnStore,c,ref))!==hash(proof)||!turnStore.isLatestTurn(c,ref,source.scene))throw new Error('Delivered spotlight source changed');
+  const encounter=actionStore.readEncounter(c,source.scene,options);
+  // A campaign whose native Fear pool is not yet initialized has no Fear to spend.
+  let fear=null;try{fear=actionStore.fear.readPool(c);}catch{}
+  if(!encounter?.actorIds.includes(observer)||!(fear?.available>=1))return null;
+  // Only NPCs this PC currently perceives may act visibly; the notice names
+  // them by the delivered description, never by private identity.
+  const visible=actionStore.describeTargets(source,options).targets.map(t=>actionStore.inspectTarget(source,t.target_ref,options)).filter(t=>encounter.actorIds.includes(t.targetActorId)&&independent(readActor(c,t.targetActorId)));
+  return visible.length?visible:null;
+ }
+ function candidates(c,ref,proof,source,observer,gm){
+  const visible=scope(c,ref,proof,source,observer)??[],rows=[];
+  for(const t of visible){
+   const range=actionStore.inspectEncounterRange(c,source.scene,t.targetActorId,observer,options),i=RANGE_BANDS.indexOf(range.band);
+   for(const band of [RANGE_BANDS[i-1],RANGE_BANDS[i+1]].filter(Boolean)){
+    const input={campaignId:c,id:'npc-spotlight:'+hash([c,ref,proof.revision,t.targetActorId,band]),sceneId:source.scene,npcId:t.targetActorId,actorId:observer,band,expectedRangeHash:hash(range),gmSourceRef:gm.id,gmSourceRevision:gm.revision};
+    try{actionStore.previewNpcSpotlightMovement(input,{...options,check:()=>{}});}catch{continue;}
+    rows.push({move:'move:'+t.targetActorId+':'+band,input,label:t.label,from:range.band,closer:RANGE_BANDS.indexOf(band)<i});
+   }
+  }
+  // A standard attack needs current GM-recorded access and reach. The full
+  // attack legality is compiled again before any Fear is reserved.
+  if(!actionStore.readOwnerSpotlightBusy(c,observer))for(const t of visible)try{
+   const npc=actionStore.inspectEncounterNpc(c,source.scene,t.targetActorId,options),access=actionStore.inspectEncounterAttackAccess(c,source.scene,t.targetActorId,observer,options);
+   const standard=catalog.findAdversary(npc.profileRef)?.template?.standard??'',reach=/[—–]\s*(Melee|Very Close|Close|Far|Very Far)\s*[—–]/u.exec(standard)?.[1],range=actionStore.inspectEncounterRange(c,source.scene,t.targetActorId,observer,options);
+   if(access.availability!=='available'||npc.hp.current<=0||!reach||RANGE_BANDS.indexOf(range.band)>RANGE_BANDS.indexOf(reach))continue;
+   rows.push({move:'attack:'+t.targetActorId,attack:standard,input:{requestRef:'npc-spotlight-attack:'+hash([c,ref,proof.revision,t.targetActorId]),npcId:t.targetActorId,accessRef:access.id,rangeHash:hash(range)},label:t.label,from:range.band});
+  }catch{}
+  return rows;
+ }
+ async function consider(c,ref,{signal,refreshSource}={}){
+  signal?.throwIfAborted();
+  let proof,source;
+  try{proof=readDeliveredNarrative(turnStore,c,ref);source=sourceAuthority.inspectReference(ref,proof.revision);}catch{return {status:'source_not_current'};}
+  if(source.campaign!==c||source.recipients.length!==1||source.recipients[0]!==source.principal)return {status:'not_private'};
+  // An edited or revoked source is already reported by the turn; no GM move follows it.
+  try{if(!sourceAuthority.revalidate(source)||!turnStore.isLatestTurn(c,ref,source.scene))return {status:'source_not_current'};}catch{return {status:'source_not_current'};}
+  const control=sourceAuthority.inspectControl(source);
+  if(control.role!=='owner'||control.kind!=='pc')return {status:'not_owner'};
+  const observer=control.actorId,attempt='npc-spotlight:'+hash([c,ref,proof.revision]);
+  const prior=knowledgeStore.proposal(c,attempt);
+  if(prior)return resume(c,attempt,{signal});
+  const visible=scope(c,ref,proof,source,observer);
+  if(!visible)return {status:'no_spotlight_move'};
+  const gm=gmSourceAuthority.authenticate(gmSourceAuthority.issueFrame({campaignId:c,sceneId:source.scene,actorIds:visible.map(t=>t.targetActorId).sort()}));
+  const initial=candidates(c,ref,proof,source,observer,gm);
+  if(!initial.length)return {status:'no_spotlight_move'};
+  const fear=actionStore.fear.readPool(c),evidence=hash(initial.map(v=>v.input)),current=()=>{signal?.throwIfAborted();if(hash(candidates(c,ref,proof,source,observer,gm).map(v=>v.input))!==evidence)throw new Error('Spotlight evidence changed');};
+  if(!knowledgeStore.propose({id:attempt,campaignId:c,kind:'native_npc_spotlight_opportunity',sourceRef:ref,sourceRevision:proof.revision,gmSourceRef:gm.id,gmSourceRevision:gm.revision,evidenceHash:evidence,executionAuthority:false},{check:current,claim:true}).created)return {status:'already_considered'};
+  const moves=['pass',...initial.map(v=>v.move)],deadline=AbortSignal.timeout(inferenceDeadlineMs),combined=signal?AbortSignal.any([signal,deadline]):deadline;
+  let selection='pass';
+  try{
+   const result=await provider.generate({instructions:INSTRUCTIONS,context:{visibility:'gm_private',purpose:'npc_spotlight',deliveredNarration:proof.text,playerDeclaration:source.text,fear:{available:fear.available},npcs:[...new Map(initial.map(v=>[v.input.npcId,{npcId:v.input.npcId,description:v.label,range:v.from,name:readActor(c,v.input.npcId)?.name??null,standardAttack:initial.find(x=>x.attack&&x.input.npcId===v.input.npcId)?.attack??null}])).values()],options:moves},signal:combined});
+   combined.throwIfAborted();const value=JSON.parse(result.text);
+   if(!result.toolCalls?.length&&Object.keys(value).join(',')==='move'&&moves.includes(value.move))selection=value.move;
+  }catch{signal?.throwIfAborted();}
+  if(typeof refreshSource!=='function')throw new Error('Native spotlight transport refresh required');
+  await refreshSource({signal});
+  const chosen=candidates(c,ref,proof,source,observer,gm).find(v=>v.move===selection&&hash(v.input)===hash(initial.find(x=>x.move===selection)?.input));
+  if(selection!=='pass'&&!chosen)selection='pass';
+  knowledgeStore.propose({id:attempt+':decision',campaignId:c,kind:'native_npc_spotlight_selection',sourceRef:ref,move:selection,...(chosen?{input:chosen.input,label:chosen.label,closer:chosen.closer}:{}),executionAuthority:false},{check:()=>{signal?.throwIfAborted();authoritiesCurrent(source);}});
+  return resume(c,attempt,{signal});
+ }
+ function authoritiesCurrent(source){if(!sourceAuthority.revalidate(source))throw new Error('Spotlight source revoked');}
+ // Commit and deliver an already saved selection. The commit is idempotent;
+ // a claimed notice without a recorded send response stays uncertain.
+ async function resume(c,attempt,{signal}={}){
+  const op=knowledgeStore.proposal(c,attempt),saved=knowledgeStore.proposal(c,attempt+':decision');
+  if(!saved)return {status:'already_considered'};
+  if(saved.move==='pass')return {status:'passed'};
+  const source=sourceAuthority.inspectReference(op.sourceRef,op.sourceRevision),check=()=>{signal?.throwIfAborted();authoritiesCurrent(source);};
+  if(saved.move.startsWith('attack:')){
+   // The existing incoming-attack flow owns Fear, announcement, owner
+   // defense and Armor controls, dice, damage and death from here.
+   const q=saved.input.requestRef;
+   if(!actionStore.readNpcSpotlightAnchor(c,q)){
+    const gm=gmSourceAuthority.inspectReference(op.gmSourceRef,op.gmSourceRevision);
+    actionStore.recordNpcSpotlightAttack(gm,{campaignId:c,requestRef:q,npcId:saved.input.npcId,actorId:sourceAuthority.inspectControl(source).actorId,sourceRef:source.id,sourceRevision:source.revision},{...options,check});
+   }
+   const started=await beginAttack(c,q,{signal});
+   return {status:'attack_started',move:saved.move,requestRef:q,presented:started?.status??null};
+  }
+  const row=actionStore.readNpcSpotlightMovement(c,saved.input.id)??actionStore.commitNpcSpotlightMovement(saved.input,{...options,check});
+  const owner=source.principal,channel=sceneStore.ownerPrivateChannel(c,source.scene,owner);
+  if(channel?.permissionsVerified!==true||channel.recipientIds.length!==1||channel.recipientIds[0]!==owner)throw new Error('Owner-private spotlight route required');
+  const content='The GM spends 1 Fear. "'+saved.label+'" moves '+(saved.closer?'closer to':'away from')+' you, now at '+saved.input.band+' range.';
+  const key=attempt+':notice',route={guildId:c,sceneId:source.scene,channelId:channel.id,ownerUserId:owner,gmRoleId:readGmRoleId(c),mode:'private'};
+  const claim=knowledgeStore.proposal(c,key),response=knowledgeStore.proposal(c,key+':response');
+  if(response)return {status:'delivered',move:saved.move,receiptRef:row.id,messageId:response.messageId};
+  if(claim)return {status:'notice_uncertain',move:saved.move,receiptRef:row.id};
+  const audience=await audiences.read(route,{signal});check();
+  if(!knowledgeStore.propose({id:key,campaignId:c,kind:'native_npc_spotlight_notice',receiptRef:row.id,receiptHash:hash(row),channelId:channel.id,content,audienceFingerprint:audience.fingerprint,publicationAuthority:false},{check,claim:true}).created)return {status:'notice_uncertain',move:saved.move,receiptRef:row.id};
+  const guild=await client.guilds.fetch({guild:c,force:true}),target=await guild.channels.fetch(channel.id,{force:true});
+  if(target?.id!==channel.id||typeof target.send!=='function')throw new Error('Owner-private spotlight channel unavailable');
+  const sent=await target.send({content,allowedMentions:{parse:[]},nonce:hash(key).slice(0,24),enforceNonce:true});
+  if(typeof sent?.id!=='string'||!sent.id)throw new Error('Spotlight notice send acknowledgement missing');
+  knowledgeStore.propose({id:key+':response',campaignId:c,kind:'native_npc_spotlight_notice_response',messageId:sent.id,audienceFingerprint:audience.fingerprint},{check:()=>{}});
+  return {status:'delivered',move:saved.move,receiptRef:row.id,messageId:sent.id};
+ }
+ return Object.freeze({consider});
+}

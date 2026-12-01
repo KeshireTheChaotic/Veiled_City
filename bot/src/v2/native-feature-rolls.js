@@ -9,6 +9,7 @@ import {readDeliveredNarrative,createPublicationMemory} from './publication-memo
 import {domainFeatureLocators} from './rules/domain-feature-rules.js';
 import {createGmSourceAuthority} from './gm-source-authority.js';
 import {createNativeEncounterDirector} from './native-encounter-director.js';
+import {createNativeNpcSpotlight} from './native-npc-spotlight.js';
 import {createNativeAttackContext} from './rules/native-attack-context.js';
 import {createNativeFearInterruption} from './rules/native-fear-interruption.js';
 import {createDiscordIncomingDefense} from './discord-incoming-defense.js';
@@ -62,6 +63,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
    return locators.flatMap(locator=>targets.map(target=>({source_ref:source.id,actor_ref:actor.actorId,action:{kind:'feature.prepare',parameters:{...locator,target_ref:target.target_ref}}})));
   }});
   const encounterDirector=createNativeEncounterDirector({sceneStore,actionStore,sourceAuthority,gmSourceAuthority,turnStore,knowledgeStore,catalog,readActor:canonical.readActor,provider,inferenceDeadlineMs});
+  const npcSpotlight=createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAuthority,gmSourceAuthority,turnStore,knowledgeStore,readActor:canonical.readActor,catalog,provider,readGmRoleId,inferenceDeadlineMs,beginAttack:(c,q,o)=>{if(!defense)throw Error('Native incoming defense is not bound');return defense.begin(c,q,o);}});
   const readAttackContext=createNativeAttackContext({actionStore,authorities:options,repository});
   const fearInterruption=createNativeFearInterruption({actionStore,authorities:options,readAttackContext,termReader,readAdjudication:adjudications.read});
   const followup=createPendingExperienceOffers({client,sceneStore,actionStore,sourceAuthority,turnStore,knowledgeStore,authorities:options,readGmRoleId});
@@ -355,6 +357,6 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
    }
    return results;
   }
-  return Object.freeze({registration:{authority,receiptPrefix:'feature-preparation:'},noRollRegistration:{authority:noRollAuthority,receiptPrefix:'pc-no-roll:'},bind,publishPrepared,encounterDirector,fearInterruption,close(){if(closed)return;closed=true;choices?.close();adjudications.close();}});
+  return Object.freeze({registration:{authority,receiptPrefix:'feature-preparation:'},noRollRegistration:{authority:noRollAuthority,receiptPrefix:'pc-no-roll:'},bind,publishPrepared,encounterDirector,npcSpotlight,fearInterruption,close(){if(closed)return;closed=true;choices?.close();adjudications.close();}});
  }catch(error){adjudications.close();throw error;}
 }

@@ -1,0 +1,92 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs';
+import {readDeliveredNarrative} from '../../src/v2/publication-memory.js';
+const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
+
+// P1-02-D: outside any PC roll, the GM may spend one Fear so that a visible
+// independent NPC takes the spotlight and moves one range band.
+async function exercise(t,{answer,fear=5,faces=[]}={}){
+ const f=await nativeFeatureUseFixture(t,{armorMarked:0}),root=f.f,original=root.repository.getCharacter;
+ // An attackable sheet: the fixture default has no Evasion or damage thresholds.
+ root.repository.getCharacter=id=>{const pc=original(id);pc.data={...pc.data,evasion:12,thresholds:{major:5,severe:10}};return pc;};
+ for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
+ const gm=f.options.gmSourceAuthority.authenticate(f.options.gmSourceAuthority.issueFrame({campaignId:'c',sceneId:'s',actorIds:['npc']}));
+ // Drain Fear through real spotlight commits when the case needs an empty pool.
+ for(let i=0;i<5-fear;i++){const r=f.rules.inspectEncounterRange('c','s','pc','npc',f.options);f.rules.commitNpcSpotlightMovement({campaignId:'c',id:'drain-'+i,sceneId:'s',npcId:'npc',actorId:'pc',band:r.band==='Close'?'Very Close':'Close',expectedRangeHash:hash(r),gmSourceRef:gm.id,gmSourceRevision:gm.revision},f.options);}
+ f.rules.recordEncounterAttackAccess({campaignId:'c',sceneId:'s',id:'spotlight-access',sourceRef:gm.id,sourceRevision:gm.revision,npcId:'npc',actorId:'pc',availability:'available',expectedRevision:0},f.options);
+ let calls=0,packet=null;
+ root.rootOptions.nativeFeatureRollsEnabled=true;const draws=[];root.rootOptions.rng=()=>{if(draws.length>=faces.length)throw Error('no dice');draws.push(faces[draws.length]);return draws.at(-1);};
+ root.rootOptions.provider={async generate(p){
+  const c=p.context;
+  if(c.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
+  if(c.purpose==='native_intent_adjudication')return {text:JSON.stringify({decision:'none',option:null,declaration:null,distance:null,bands:[]})};
+  if(c.purpose==='npc_spotlight'){calls++;packet=c;return {text:typeof answer==='function'?answer(c):JSON.stringify({move:answer})};}
+  return {text:'The tall figure studies you from beside the door.',materialClaims:[]};
+ }};
+ f.restart();
+ const say=async source=>{const origin=f.options.sourceAuthority.eventForReference(source.id);root.client.emit('messageCreate',{id:origin.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:source.text,webhookId:null,system:false});await root.root.drain();};
+ const before=f.rules.inspectEncounterRange('c','s','pc','npc',f.options),poolBefore=f.rules.fear.readPool('c').amount,sentBefore=root.sent.length;
+ const source=await f.authoredSource('pc','I keep my eyes on the figure.');
+ await say(source);assert.deepEqual(root.errors,[]);
+ return {f,root,source,say,before,poolBefore,sentBefore,draws,calls:()=>calls,packet:()=>packet};
+}
+test('GM spends one Fear so a visible NPC moves one band closer, with a recipient-safe notice and stale access',async t=>{
+ const {f,root,source,say,before,poolBefore,sentBefore,calls,packet}=await exercise(t,{answer:'move:npc:Very Close'});
+ assert.equal(calls(),1);const p=packet();assert.equal(p.visibility,'gm_private');
+ assert.deepEqual(p.options,['pass','move:npc:Very Close','move:npc:Far','attack:npc']);assert.equal(p.npcs[0].standardAttack,'Compact Pistol — Close — 1d6+2 physical');assert.equal(p.npcs[0].range,'Close');assert.equal(p.fear.available,5);
+ const after=f.rules.inspectEncounterRange('c','s','pc','npc',f.options);assert.equal(before.band,'Close');assert.equal(after.band,'Very Close');assert.equal(after.authority,'native_npc_spotlight_movement');
+ assert.equal(f.rules.fear.readPool('c').amount,poolBefore-1,'exactly one Fear spent');
+ const notice=root.sent.slice(sentBefore).find(m=>/spends 1 Fear/.test(m.content??''));assert.ok(notice);
+ assert.equal(notice.content,'The GM spends 1 Fear. "A tall figure waits beside the door." moves closer to you, now at Very Close range.');
+ assert.doesNotMatch(JSON.stringify(root.sent),/PRIVATE_NPC_CANARY/);
+ assert.throws(()=>f.rules.inspectEncounterAttackAccess('c','s','npc','pc',f.options),/Current directional native attack access/,'range change makes access stale');
+ // Replay of the same delivered turn never spends or announces again.
+ const sent=root.sent.length;f.restart();await say(source);assert.deepEqual(root.errors,[]);
+ assert.equal(calls(),1);assert.equal(f.rules.fear.readPool('c').amount,poolBefore-1);assert.equal(root.sent.length,sent);
+});
+test('GM pass spends nothing, moves nothing and sends no notice',async t=>{
+ const {f,root,before,poolBefore,sentBefore,calls}=await exercise(t,{answer:'pass'});
+ assert.equal(calls(),1);assert.deepEqual(f.rules.inspectEncounterRange('c','s','pc','npc',f.options),before);assert.equal(f.rules.fear.readPool('c').amount,poolBefore);
+ assert.ok(!root.sent.slice(sentBefore).some(m=>/Fear/.test(m.content??'')));
+});
+test('an unlisted or malformed selection is a pass',async t=>{
+ for(const answer of ['move:npc:Melee',()=>'not json']){
+  const {f,poolBefore,before,calls}=await exercise(t,{answer});
+  assert.equal(calls(),1);assert.deepEqual(f.rules.inspectEncounterRange('c','s','pc','npc',f.options),before);assert.equal(f.rules.fear.readPool('c').amount,poolBefore);
+ }
+});
+test('no unreserved Fear means no spotlight inference',async t=>{
+ const {calls}=await exercise(t,{answer:'move:npc:Far',fear:0});assert.equal(calls(),0);
+});
+test('native commit refuses a two-band jump and a stale range, and is idempotent',async t=>{
+ const f=await nativeFeatureUseFixture(t),gm=f.options.gmSourceAuthority.authenticate(f.options.gmSourceAuthority.issueFrame({campaignId:'c',sceneId:'s',actorIds:['npc']}));
+ const range=f.rules.inspectEncounterRange('c','s','pc','npc',f.options),base={campaignId:'c',id:'direct',sceneId:'s',npcId:'npc',actorId:'pc',band:'Very Close',expectedRangeHash:hash(range),gmSourceRef:gm.id,gmSourceRevision:gm.revision};
+ assert.throws(()=>f.rules.commitNpcSpotlightMovement({...base,band:'Melee'},f.options),/one-band/);
+ assert.throws(()=>f.rules.commitNpcSpotlightMovement({...base,expectedRangeHash:'0'.repeat(64)},f.options),/one-band/);
+ const row=f.rules.commitNpcSpotlightMovement(base,f.options);assert.equal(row.cost.fear,1);assert.equal(row.spotlight.actorId,'npc');
+ assert.deepEqual(f.rules.commitNpcSpotlightMovement(base,f.options),row,'idempotent');
+ assert.throws(()=>f.rules.commitNpcSpotlightMovement({...base,id:'other'},f.options),/one-band/,'old range hash is stale after the move');
+});
+test('GM spends one Fear on a spotlight standard attack; the owner reviews defenses and Armor before native dice and damage',async t=>{
+ const {f,root,source,poolBefore,draws,calls}=await exercise(t,{answer:'attack:npc',faces:[20,6]});
+ assert.equal(calls(),1);
+ const q='npc-spotlight-attack:'+hash(['c',source.id,readDeliveredNarrative(f.turns,'c',source.id).revision,'npc']),anchor=f.rules.readNpcSpotlightAnchor('c',q);
+ assert.equal(anchor.actorId,'pc');assert.equal(anchor.npcId,'npc');assert.equal(anchor.sourceRef,source.id);
+ assert.equal(f.rules.fear.read('c',q).status,'announced');assert.equal(f.rules.fear.readPool('c').reserved,1);assert.equal(f.rules.fear.readPool('c').amount,poolBefore);assert.deepEqual(draws,[]);
+ assert.ok(root.sent.some(m=>m.content==='The GM spends 1 Fear: an NPC takes the spotlight to attack you. Review your defenses below before the GM rolls.'));
+ assert.ok(f.rules.readOwnerSpotlightBusy('c','pc'),'a pending spotlight attack blocks further spotlight moves');
+ const emit=async e=>{root.client.emit('interactionCreate',e);await root.root.drain();};
+ const component=(message,customId,id)=>{message.createdTimestamp=Date.now()-1000;return {id,client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},message,customId,isButton:()=>true,createdTimestamp:Date.now(),deferReply:async b=>root.replies.push({defer:b}),editReply:async b=>root.replies.push(b),reply:async b=>root.replies.push(b)};};
+ const press=async(decision,id)=>{const m=root.sent.at(-1),button=m.components?.[0].components.find(b=>b.custom_id.endsWith(':'+decision));assert.ok(button,decision);await emit(component(m,button.custom_id,id));};
+ const hp=f.rules.readPcDefenses('c','pc').hp.current;
+ await press('review','spotlight-review');assert.deepEqual(root.errors,[]);assert.deepEqual(draws,[]);
+ await press('confirm','spotlight-confirm');assert.deepEqual(root.errors,[]);assert.deepEqual(draws,[20,6]);assert.equal(f.rules.fear.read('c',q).status,'executing');
+ assert.equal(f.rules.fear.readPool('c').amount,poolBefore-1,'the reserved Fear is spent with the attack roll');
+ await press('noarmor','spotlight-no-armor');assert.deepEqual(root.errors,[]);
+ assert.equal(f.rules.fear.read('c',q).status,'completed');assert.ok(f.rules.readPcDefenses('c','pc').hp.current>hp);
+ assert.match(root.replies.at(-1).content,/The attack is resolved/);
+ assert.equal(f.rules.fear.readPool('c').reserved,0);assert.equal(f.rules.readOwnerSpotlightBusy('c','pc'),false);
+ assert.doesNotMatch(JSON.stringify(root.sent),/PRIVATE_NPC_CANARY/);
+});

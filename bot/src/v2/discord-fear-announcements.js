@@ -1,6 +1,9 @@
 import {createHash} from 'node:crypto';
 import {createDiscordAudienceReader} from './discord-audience-reader.js';
-const content='The GM reserves 1 Fear for an NPC interruption before your pending roll. Wait for the interruption to resolve before rolling.';
+const interruption='The GM reserves 1 Fear for an NPC interruption before your pending roll. Wait for the interruption to resolve before rolling.';
+const spotlight='The GM spends 1 Fear: an NPC takes the spotlight to attack you. Review your defenses below before the GM rolls.';
+// Fixed text by anchor family; a spotlight attack interrupts no roll.
+const contentFor=q=>q.startsWith('npc-spotlight-attack:')?spotlight:interruption;
 /** Opt-in native transport. Never installed by default; no model arguments or
  * prose enter this path. A claimed/uncertain attempt is never automatically retried.
  */
@@ -21,12 +24,12 @@ export function createDiscordFearAnnouncements({client,coordinator,fearStore,rea
       if(guild.id!==c||channel?.guildId!==c||channel.id!==route.channelId||typeof channel.send!=='function'||typeof channel.messages?.fetch!=='function')throw new Error('Native Fear publication channel unavailable');
       const fresh=await audiences.read(request,{signal});current();
       if(fresh.fingerprint!==before.fingerprint)throw new Error('Fear announcement audience changed');
-      const sent=await channel.send({content,allowedMentions:{parse:[]},nonce:createHash('sha256').update(attempt.attemptId).digest('hex').slice(0,24),enforceNonce:true});
+      const sent=await channel.send({content:contentFor(q),allowedMentions:{parse:[]},nonce:createHash('sha256').update(attempt.attemptId).digest('hex').slice(0,24),enforceNonce:true});
       if(typeof sent?.id!=='string'||!sent.id)throw new Error('Native Fear send acknowledgement missing');
       const response={campaignId:c,requestRef:q,attemptId:attempt.attemptId,channelId:route.channelId,messageId:sent.id,audienceFingerprint:before.fingerprint};
       coordinator.recordAnnouncementResponse(c,q,attempt.attemptId,{check:current,readResponse:()=>response});
       const message=await channel.messages.fetch({message:sent.id,force:true}),after=await audiences.read(request,{signal});current();
-      if(after.fingerprint!==before.fingerprint||message?.id!==sent.id||message.guildId!==c||message.channelId!==route.channelId||message.author?.id!==client.user?.id||message.author.bot!==true||message.webhookId||message.system||message.content!==content)throw new Error('Exact native Fear delivery evidence unavailable');
+      if(after.fingerprint!==before.fingerprint||message?.id!==sent.id||message.guildId!==c||message.channelId!==route.channelId||message.author?.id!==client.user?.id||message.author.bot!==true||message.webhookId||message.system||message.content!==contentFor(q))throw new Error('Exact native Fear delivery evidence unavailable');
       const notice={attemptId:attempt.attemptId,status:'delivered',kind:'pre_roll_fear',requestRef:q,bindingHash:row.bindingHash,baseCost:1,printedFearCost:0,npcId:row.terms.npcId,actorId:row.terms.actorId,recipientIds:[route.ownerUserId],messageId:message.id};
       return coordinator.acknowledgeAnnouncement(c,q,{check:current,readNotice:()=>notice});
     }catch(error){
@@ -49,7 +52,7 @@ export function createDiscordFearAnnouncements({client,coordinator,fearStore,rea
     const message=await channel.messages.fetch({message:response.messageId,force:true}),after=await audiences.read(request,{signal});
     const current=()=>{check();signal?.throwIfAborted();if(JSON.stringify(readRoute(c,q))!==JSON.stringify(route)||JSON.stringify(fearStore.readPublication(c,q)?.response)!==JSON.stringify(response))throw new Error('Fear response or route changed');};
     current();
-    if(before.fingerprint!==response.audienceFingerprint||before.fingerprint!==after.fingerprint||message?.id!==response.messageId||message.guildId!==c||message.channelId!==route.channelId||message.author?.id!==client.user?.id||message.author.bot!==true||message.webhookId||message.system||message.content!==content)throw new Error('Exact native Fear reconciliation evidence unavailable');
+    if(before.fingerprint!==response.audienceFingerprint||before.fingerprint!==after.fingerprint||message?.id!==response.messageId||message.guildId!==c||message.channelId!==route.channelId||message.author?.id!==client.user?.id||message.author.bot!==true||message.webhookId||message.system||message.content!==contentFor(q))throw new Error('Exact native Fear reconciliation evidence unavailable');
     const notice={attemptId:publication.attemptId,status:'delivered',kind:'pre_roll_fear',requestRef:q,bindingHash:row.bindingHash,baseCost:1,printedFearCost:0,npcId:row.terms.npcId,actorId:row.terms.actorId,recipientIds:[route.ownerUserId],messageId:message.id};
     return coordinator.acknowledgeAnnouncement(c,q,{check:current,readNotice:()=>notice});
   }

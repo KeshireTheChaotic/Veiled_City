@@ -40,6 +40,8 @@ export function createGmAttackDecisions({db, tx, rollStore, readAction, readFeat
       throw new Error('Current independent native attacker required');
     }
 
+    const anchor = readSpotlightAnchor(campaignId, requestRef);
+    if (anchor) return spotlightDecision(source, anchor, npc, options);
     const request = rollStore.readRequest(campaignId, requestRef);
     const action = readAction(campaignId, requestRef);
     const notice = request && rollStore.readDelivery(campaignId, request.noticeRef);
@@ -69,6 +71,67 @@ export function createGmAttackDecisions({db, tx, rollStore, readAction, readFeat
       gmSourceRef: source.id, gmSourceRevision: source.revision,
       evidenceHash: hash([request, action, notice, npc.controlRevision, owner.controlRevision])
     };
+  }
+
+  // P1-02-D: an independent NPC spotlight attack outside any owner roll. The
+  // anchor stands where the pending owner request stands for an interruption:
+  // it names the affected owner and their delivered private source. It never
+  // holds, resumes or replaces an owner action.
+  const anchorKey = requestRef => 'npc-spotlight-anchor:' + hash(requestRef);
+  function readSpotlightAnchor(c, q) {
+    const row = db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c, anchorKey(q));
+    const anchor = row ? JSON.parse(row.data) : null;
+    if (anchor && (anchor.kind !== 'native_npc_spotlight_attack' || anchor.id !== q || anchor.campaignId !== c || anchor.status !== 'npc_spotlight' || anchor.rollRef !== null)) throw new Error('Native spotlight attack anchor requires reconciliation');
+    return anchor;
+  }
+  function spotlightOwner(anchor, options) {
+    const {sourceAuthority, readActor} = options;
+    const owner = sourceAuthority.inspectReference(anchor.sourceRef, anchor.sourceRevision), actor = readActor(anchor.campaignId, anchor.actorId);
+    if (owner.campaign !== anchor.campaignId || owner.scene !== anchor.sceneId || owner.principal !== anchor.ownerUserId || !owner.actors.includes(anchor.actorId) ||
+        owner.recipients?.length !== 1 || owner.recipients[0] !== owner.principal || actor?.kind !== 'pc' || actor.status !== 'active' ||
+        actor.sceneId !== anchor.sceneId || actor.controlRole !== 'owner' || actor.ownerUserId !== anchor.ownerUserId ||
+        actor.controllerUserId !== actor.ownerUserId || actor.controlRevision !== anchor.controlRevision) {
+      throw new Error('Current private affected owner for NPC spotlight required');
+    }
+    return actor;
+  }
+  function spotlightDecision(source, anchor, npc, options) {
+    if (anchor.sceneId !== source.scene || anchor.npcId !== npc.id) throw new Error('Current spotlight attacker required');
+    const owner = spotlightOwner(anchor, options);
+    return {
+      id: key(anchor.id), kind: 'native_gm_attack_decision', status: 'gm_action_ready', issuer: 'native_gm_decision',
+      campaignId: anchor.campaignId, sceneId: source.scene, requestRef: anchor.id, npcId: npc.id, targetActorId: owner.id,
+      operation: 'commit_adversary_attack', feature: 'standard_attack', advantage: false, disadvantage: false,
+      experienceRef: null, printedFearCost: 0, gmSourceRef: source.id, gmSourceRevision: source.revision,
+      evidenceHash: hash([anchor, npc.controlRevision, owner.controlRevision])
+    };
+  }
+  // Anchor and GM decision commit together. The decision capture still checks
+  // the current GM frame, attacker and private owner source.
+  function recordSpotlightAttack(source, input, options) {
+    if (!input || Object.keys(input).sort().join(',') !== 'actorId,campaignId,npcId,requestRef,sourceRef,sourceRevision' || !Object.values(input).every(id) || !input.requestRef.startsWith('npc-spotlight-attack:')) {
+      throw new Error('Exact native spotlight attack references required');
+    }
+    const {campaignId: c, requestRef: q} = input, owner = options.readActor(c, input.actorId);
+    const anchor = {id: q, kind: 'native_npc_spotlight_attack', status: 'npc_spotlight', rollRef: null, campaignId: c, sceneId: source.scene, actorId: input.actorId,
+      ownerUserId: owner?.ownerUserId, controlRevision: owner?.controlRevision, npcId: input.npcId, sourceRef: input.sourceRef, sourceRevision: input.sourceRevision};
+    let decision;
+    const current = () => {
+      options.check();spotlightOwner(anchor, options);
+      const npc = options.readActor(c, input.npcId), control = options.gmSourceAuthority.inspectControl(source);
+      if (options.gmSourceAuthority.revalidate(source) !== true || source.campaign !== c || control.role !== 'ai_gm' || control.kind !== 'independent_npc' || !control.actorIds.includes(input.npcId) ||
+          npc?.kind !== 'npc' || npc.status !== 'active' || npc.controllerUserId !== null || npc.sceneId !== source.scene) throw new Error('Current independent spotlight attacker required');
+      const next = spotlightDecision(source, anchor, npc, options);
+      if (decision && hash(next) !== hash(decision)) throw new Error('Native spotlight attack evidence changed');
+      decision = next;
+    };
+    return tx(current, () => {
+      const prior = readSpotlightAnchor(c, q);
+      if (prior) { if (hash(prior) !== hash(anchor) || hash(read(c, q)) !== hash(decision)) throw new Error('Immutable native spotlight attack conflict'); return {anchor: prior, decision}; }
+      db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c, anchorKey(q), JSON.stringify(anchor));
+      db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c, decision.id, JSON.stringify(decision));
+      return {anchor, decision};
+    });
   }
 
   function record(source, input, options) {
@@ -149,5 +212,5 @@ export function createGmAttackDecisions({db, tx, rollStore, readAction, readFeat
     if(hash(capture(source,input,options))!==hash(decision))throw new Error('Native GM attack evidence changed');
     return decision;
   }
-  return Object.freeze({previewGmAttackDecision:preview,recordGmAttackDecision:record,inspectGmAttackDecision:inspect,recordGmRollPass,inspectGmRollPass});
+  return Object.freeze({previewGmAttackDecision:preview,recordGmAttackDecision:record,inspectGmAttackDecision:inspect,recordGmRollPass,inspectGmRollPass,recordNpcSpotlightAttack:recordSpotlightAttack,readNpcSpotlightAnchor:readSpotlightAnchor});
 }

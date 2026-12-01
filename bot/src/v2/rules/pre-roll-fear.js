@@ -6,7 +6,7 @@ export function preRollFearTerms({campaignId,sceneId,owner,request,npc,decision,
   if(owner?.kind!=='pc'||owner.campaignId!==campaignId||owner.sceneId!==sceneId||owner.status!=='active'||typeof owner.ownerUserId!=='string'||!owner.ownerUserId
     ||owner.controllerUserId!==owner.ownerUserId||owner.controlRole!=='owner'||typeof owner.controlRevision!=='string'||!owner.controlRevision
     ||request?.campaignId!==campaignId||request.sceneId!==sceneId||request.actorId!==owner.id||request.ownerUserId!==owner.ownerUserId||request.controlRevision!==owner.controlRevision
-    ||request.status!=='awaiting_player_roll'||request.rollRef!==null||typeof request.id!=='string'||!request.id
+    ||!['awaiting_player_roll','npc_spotlight'].includes(request.status)||request.rollRef!==null||typeof request.id!=='string'||!request.id
     ||npc?.kind!=='npc'||npc.status!=='active'||npc.campaignId!==campaignId||npc.sceneId!==sceneId||npc.controllerUserId!==null||npc.proxyAuthorized===true
     ||decision?.status!=='gm_action_ready'||decision.issuer!=='native_gm_decision'||decision.campaignId!==campaignId||decision.sceneId!==sceneId||decision.requestRef!==request.id
     ||decision.npcId!==npc.id||decision.targetActorId!==owner.id||decision.operation!=='commit_adversary_attack'||decision.feature!=='standard_attack'

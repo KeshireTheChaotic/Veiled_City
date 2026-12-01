@@ -26,8 +26,8 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
  const journal=(c,key)=>knowledgeStore.proposal(c,'incoming-prompt:'+key);
  const save=(row,options)=>knowledgeStore.propose(row,options);
  function scope(c,q){
-  check();const r=rolls.readRequest(c,q),row=fear.read(c,q),actor=r&&readActor(c,r.actorId),source=r&&sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision),channel=r&&sceneStore.ownerPrivateChannel(c,r.sceneId,r.ownerUserId);
-  if(!r||!row||!source||source.campaign!==c||source.scene!==r.sceneId||source.principal!==r.ownerUserId||source.recipients.length!==1||source.recipients[0]!==r.ownerUserId||!source.actors.includes(r.actorId)||actor?.kind!=='pc'||actor.status!=='active'||actor.ownerUserId!==r.ownerUserId||actor.controllerUserId!==r.ownerUserId||actor.controlRole!=='owner'||actor.controlRevision!==r.controlRevision||!channel||channel.permissionsVerified!==true||channel.recipientIds.length!==1||channel.recipientIds[0]!==r.ownerUserId||!channel.writerIds.includes(r.ownerUserId)||rolls.readDelivery(c,r.noticeRef)?.channelId!==channel.id)throw new Error('Current private affected owner and interrupted action required');
+  check();const spot=actionStore.readNpcSpotlightAnchor?.(c,q)??null,r=spot??rolls.readRequest(c,q),row=fear.read(c,q),actor=r&&readActor(c,r.actorId),source=r&&sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision),channel=r&&sceneStore.ownerPrivateChannel(c,r.sceneId,r.ownerUserId);
+  if(!r||!row||!source||source.campaign!==c||source.scene!==r.sceneId||source.principal!==r.ownerUserId||source.recipients.length!==1||source.recipients[0]!==r.ownerUserId||!source.actors.includes(r.actorId)||actor?.kind!=='pc'||actor.status!=='active'||actor.ownerUserId!==r.ownerUserId||actor.controllerUserId!==r.ownerUserId||actor.controlRole!=='owner'||actor.controlRevision!==r.controlRevision||!channel||channel.permissionsVerified!==true||channel.recipientIds.length!==1||channel.recipientIds[0]!==r.ownerUserId||!channel.writerIds.includes(r.ownerUserId)||!spot&&rolls.readDelivery(c,r.noticeRef)?.channelId!==channel.id)throw new Error('Current private affected owner and interrupted action required');
   const route={guildId:c,sceneId:r.sceneId,channelId:channel.id,ownerUserId:r.ownerUserId,gmRoleId:readGmRoleId(c),mode:'private'};
   return {r,row,source,route,actor};
  }
@@ -98,7 +98,7 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
  // Host entrypoint requires an existing authoritative GM attack decision.
  // Autonomous selection is intentionally separate from this transport.
  async function begin(c,q,{signal,expectedCandidateHash=null}={}){
-  const r=rolls.readRequest(c,q);if(!r)throw new Error('Native interrupted request required');
+  const r=actionStore.readNpcSpotlightAnchor?.(c,q)??rolls.readRequest(c,q);if(!r)throw new Error('Native interrupted request required');
   const current=()=>{check();signal?.throwIfAborted();sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision);if(expectedCandidateHash!==null&&hash(coordinator.readCandidate(c,q))!==expectedCandidateHash)throw new Error("Selected native attack changed before defense dispatch");};
   const source=sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision),ch=sceneStore.ownerPrivateChannel(c,r.sceneId,r.ownerUserId),event=sourceAuthority.eventForReference(source.id);
   if(!ch)throw new Error('Native incoming owner route required');
@@ -132,6 +132,7 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   const row=fear.read(c,q),i=row.incoming;
   if(i.result.roll.success&&actionStore.readIncomingDamage(c,i.terms.id)?.outcome.deathChoiceRequired)return {status:'death_pending',content:'Damage committed. Your death move is pending. Use /vc-player death-review request:incoming-death:'+i.terms.id+'. Your original action remains held.'};
   const completion=row.status==='completed'?row.completion:coordinator.completeIncoming(c,q,{check:current,readDamage:actionStore.readIncomingDamage,readDeathEligibility:actionStore.readIncomingDeath,readDeathOutcome:actionStore.readIncomingDeathOutcome});
+  if(actionStore.readNpcSpotlightAnchor?.(c,q))return {status:'completed',completion,content:i.result.roll.success?'The attack is resolved.':'The attack misses. It is resolved.'};
   try{
    const gm=gmSourceAuthority.authenticate(gmSourceAuthority.issueWorldFrame({campaignId:c,sceneId:i.terms.sceneId}));
    if(actionStore.readNativeOwnerActionRollBinding?.(c,q))actionStore.inspectNativeOwnerActionRollBinding(c,q,authorities);else actionStore.inspectFeatureUseBinding(c,q,authorities);
@@ -172,6 +173,9 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
  async function recoverProgress(binding,{signal,staleOnly=false}={}){
   const c=binding.campaignId,q=binding.requestRef;
   if(actionStore.read(c,q)?.status==='cancelled')return {status:'cancelled',content:'Your original action is closed. No new roll or interruption will be generated.'};
+  const spot=actionStore.readNpcSpotlightAnchor?.(c,q);
+  if(spot&&(spot.actorId!==binding.actorId||spot.sceneId!==binding.sceneId||spot.ownerUserId!==binding.principal))throw new Error('Exact private spotlight attack owner required');
+  if(spot&&!fear.read(c,q)){const next=await begin(c,q,{signal});return {...next,content:'The saved spotlight attack is restored. No dice were redrawn.'};}
   if(!fear.read(c,q)){
    const hold=rolls.readFearHold(c,q),r=rolls.readRequest(c,q);
    if(hold?.status!=='held')return {status:'no_interruption',content:'No recorded incoming interruption to recover.'};
@@ -191,7 +195,7 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   if(saved.status==='announced'&&!saved.incoming?.drawAttempt&&!saved.incoming?.result){
    try{access=actionStore.inspectEncounterAttackAccess(c,saved.terms.sceneId,saved.terms.npcId,saved.terms.actorId,authorities);}catch{}
   }
-  if(revoked||access?.availability==='unavailable'){
+  if(!spot&&(revoked||access?.availability==='unavailable')){
    const ownerScope=()=>{
     check();signal?.throwIfAborted();
     const r=rolls.readRequest(c,q),a=r&&readActor(c,r.actorId),s=r&&sceneStore.readers.readScene(c,r.sceneId),ch=r&&sceneStore.ownerPrivateChannel(c,r.sceneId,r.ownerUserId);
