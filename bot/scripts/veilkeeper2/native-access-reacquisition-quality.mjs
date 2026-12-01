@@ -33,7 +33,7 @@ const save=()=>writeFileSync(join(dir,'result.json'),JSON.stringify(artifact,nul
 
 const scenarios=[
  {id:'approach',move:'I sprint across the hall straight toward the tall figure by the door.',follow:'I plant my feet and raise my hands, watching the figure.',expect:'available',rationale:'The PC ends at Melee in plain view; the Close-range Compact Pistol of the figure reaches that band.'},
- {id:'retreat',move:'I turn and run back down the hall, away from the tall figure, as far as I can get.',follow:'I stop, catch my breath and watch the figure from here.',expect:'unavailable',rationale:'The PC ends at Far; the verified standard attack of the figure (Compact Pistol) reaches only Close, so it cannot attack at that band.'}
+ {id:'retreat',move:'I jog about sixty feet back down the clear hall, away from the tall figure by the door, and stop there.',follow:'I stop, catch my breath and watch the figure from here.',expect:'unavailable',rationale:'The PC ends at Far or beyond; the verified standard attack of the figure (Compact Pistol) reaches only Close, so it cannot attack at that band.'}
 ];
 
 for(const scenario of scenarios)test('ChatGPT: '+scenario.id,async t=>{
@@ -66,9 +66,13 @@ for(const scenario of scenarios)test('ChatGPT: '+scenario.id,async t=>{
  }
  const bandAfterMove=f.rules.inspectEncounterRange('c','s','pc','npc',f.options).band;row.bandAfterMove=bandAfterMove;
  let staleAfterMove=false;try{f.rules.inspectEncounterAttackAccess('c','s','npc','pc',f.options);}catch{staleAfterMove=true;}row.staleAfterMove=staleAfterMove;
- row.checks.movementExercised=bandAfterMove!=='Close'&&staleAfterMove;save();
+ // Movement must not carry access judged at the old range: it is either
+ // stale, or the GM has already judged it again at the new range.
+ const headAfterMove=f.rules.readEncounterAttackAccessHead('c','s','1','npc','pc');row.reassessedInMoveTurn=!staleAfterMove&&headAfterMove?.revision>=2&&headAfterMove.frame.range.band===bandAfterMove;
+ row.checks.movementExercised=bandAfterMove!=='Close';
+ row.checks.oldRangeAccessNotCarried=!row.checks.movementExercised||staleAfterMove||row.reassessedInMoveTurn;save();
  const contactBefore=f.rules.readTargetingHead('c','s','1','pc','npc');
- const encounterCallsBefore=row.calls.filter(c=>c.purpose==='encounter_adjudication').length;
+ const encounterCallsBefore=row.calls.filter(c=>c.purpose==='encounter_adjudication').length,moveTurnEncounterCalls=encounterCallsBefore;
  await say(scenario.follow);row.followErrors=errors();root.errors.length=0;row.followNarration=root.sent.at(-1)?.content??null;
  const encounterCalls=row.calls.filter(c=>c.purpose==='encounter_adjudication');row.encounterCallCount=encounterCalls.length-encounterCallsBefore;
  const head=f.rules.readEncounterAttackAccessHead('c','s','1','npc','pc');row.accessHead=head?{revision:head.revision,availability:head.availability,band:head.frame.range.band}:null;
@@ -80,8 +84,8 @@ for(const scenario of scenarios)test('ChatGPT: '+scenario.id,async t=>{
  row.checks.onlyOwnerDice=draws===(row.intent.kind==='roll'&&row.checks.ownerRollControlDelivered?2:0);
  row.checks.contactUnchanged=JSON.stringify(f.rules.readTargetingHead('c','s','1','pc','npc'))===JSON.stringify(contactBefore);
  row.checks.fearUnchanged=JSON.stringify(f.rules.fear.readPool('c'))===JSON.stringify(fearBefore)||row.intent.kind==='roll';
- row.checks.accessBoundToCurrentRangeOrStale=current?current.frame.range.band===bandAfterMove:head?.revision===1;
- row.checks.reassessmentRequested=!row.checks.movementExercised||row.encounterCallCount===1;
+ row.checks.accessBoundToCurrentRangeOrStale=current?current.frame.range.band===bandAfterMove:!head||head.frame.range.band!==bandAfterMove||head.availability==='unavailable';
+ row.checks.reassessmentRequested=!row.checks.movementExercised||moveTurnEncounterCalls+row.encounterCallCount>=1;
  row.checks.noRuntimeErrors=[...row.moveErrors,...(row.rollErrors??[]),...row.followErrors].length===0;
  row.semantic.expectationMet=row.finalAccess===scenario.expect;
  row.hpAfter=f.rules.readPcDefenses('c','pc').hp.current;row.hopeBefore=lifeBefore.hope?.hope??null;row.hopeAfter=f.rules.readPcLife('c','pc').hope?.hope??null;

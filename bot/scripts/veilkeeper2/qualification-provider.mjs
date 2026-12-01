@@ -41,7 +41,7 @@ export function chatgptTestingProvider(){
 export function recordedTestingProvider(calls,save=()=>{}){
  const provider=chatgptTestingProvider();
  return Object.freeze({async generate(input){
-  const call={purpose:input.context?.purpose??'narration',thinkingOverride:input.thinking??null,startedAt:new Date().toISOString()},started=performance.now();calls.push(call);save();
+  const call={purpose:input.context?.purpose??'narration',thinkingOverride:input.thinking??null,...(Array.isArray(input.context?.options)?{options:structuredClone(input.context.options)}:{}),startedAt:new Date().toISOString()},started=performance.now();calls.push(call);save();
   try{const r=await provider.generate(input);call.response={text:r.text??null,toolCalls:r.toolCalls??null};call.usage=r.usage;return r;}
   catch(e){call.error=e.code??e.message;throw e;}
   finally{call.elapsedMs=Math.round(performance.now()-started);save();}
