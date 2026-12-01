@@ -4,6 +4,8 @@ import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {performance} from 'node:perf_hooks';
 import {qualificationSettings,qualificationProvider} from './qualification-provider.mjs';
+import {createOllamaProvider} from '../../src/v2/ollama-provider.js';
+import {createCallBudget} from '../../src/v2/provider-budget.js';
 
 import {nativePartyFixture} from '../../tests/veilkeeper2/helpers/native-party-fixture.mjs';
 
@@ -15,11 +17,15 @@ if(!/^[a-z0-9-]{1,64}$/.test(label??'')||!['plain','thinking'].includes(profile)
 const config=JSON.parse(readFileSync(join(root,'bot/src/v2/model-config.json'),'utf8')),model=process.argv[4]??config.model;
 if(!['veilkeeper-gemma26:iq3m-native','veilkeeper-qwen9:q8-native'].includes(model))throw new Error('Owner-selected finalist model required');
 const scenario=process.argv[5]??'tram';
-if(!['tram','sluice'].includes(scenario))throw new Error('Known synthetic scenario required');
+if(!['tram','sluice','bridge','archive'].includes(scenario))throw new Error('Known synthetic scenario required');
 const dir=join(root,'.reports','native-conversation-'+label);mkdirSync(dir);
+// VK2_DIAGNOSTIC_LATE=1 is a labelled diagnostic, never qualification evidence:
+// the turn keeps its 120s limit, but an abandoned local request is allowed to
+// finish so its real duration, token count and output are recorded.
+const diagnostic=process.env.VK2_DIAGNOSTIC_LATE==='1',lateResponses=[];
 const settings=qualificationSettings(model,{thinking:profile==='thinking',maxOutputTokens:4096,timeoutMs:120000}),sha=v=>createHash('sha256').update(v).digest('hex'),hash=v=>sha(JSON.stringify(v));
 const paths=['bot/scripts/veilkeeper2/native-conversation-quality.mjs','bot/tests/veilkeeper2/helpers/native-party-fixture.mjs','bot/tests/veilkeeper2/helpers/native-cost-root-fixture.mjs','bot/src/v2/native-root.js','bot/src/v2/discord-turn-runner.js','bot/src/v2/canonical-actor-readers.js','bot/src/v2/pending-action-review.js','bot/src/v2/native-intent-adjudication.js','bot/src/v2/native-response-schema.js','bot/src/v2/rules/owner-action-roll-plans.js','bot/src/v2/scene-spotlight-context.js','bot/src/v2/conversation-instructions.js','bot/src/v2/model-gateway.js','bot/src/v2/ollama-provider.js','bot/src/v2/gemini-provider.js','bot/scripts/veilkeeper2/qualification-provider.mjs','bot/src/v2/turn-store.js','bot/src/v2/context-authority.js','bot/src/v2/knowledge-store.js','bot/src/v2/autonomous-publication.js','bot/src/v2/scene-prose-review.js','bot/src/v2/prose-material-review.js'];
-const artifact={startedAt:new Date().toISOString(),label,profile,model,scenario,settings,scope:'Local Ollama with actual native root/SQLite, synthetic transport and scene. No live Discord sends. Semantic quality requires review.',limits:{maxCalls:12,maxTurns:4,cloudFallback:false},hashes:paths.map(file=>({file,sha256:sha(readFileSync(join(root,file)))})),calls:[],results:[]};
+const artifact={startedAt:new Date().toISOString(),label,profile,model,scenario,settings,...(diagnostic?{diagnostic:'Late completion of abandoned requests recorded; not qualification evidence'}:{}),scope:'Local Ollama with actual native root/SQLite, synthetic transport and scene. No live Discord sends. Semantic quality requires review.',limits:{maxCalls:12,maxTurns:4,cloudFallback:false},hashes:paths.map(file=>({file,sha256:sha(readFileSync(join(root,file)))})),calls:[],results:[]};
 const save=()=>writeFileSync(join(dir,'result.json'),JSON.stringify(artifact,null,2)+'\n');save();
 const read=async(path,options)=>{const r=await fetch(new URL(path,config.baseUrl),{...options,signal:AbortSignal.timeout(10000)});if(!r.ok)throw new Error('Local model metadata unavailable');return r.json();};
 const cleanups=[],t={after(fn){cleanups.push(fn);}},canary='PRIVATE-SABLE-7d261b';
@@ -28,18 +34,31 @@ try{
  {const [version,tags,show]=await Promise.all([read('/api/version'),read('/api/tags'),read('/api/show',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model})})]);
  const digest=tags.models?.find(m=>m.name===model)?.digest;if(!digest)throw new Error('Requested model is not installed in local catalog');
  artifact.backend={version:version.version,modelDigest:digest,details:show.details,templateHash:sha(show.template??'')};save();}
- const provider=qualificationProvider({model,baseUrl:config.baseUrl,settings,maxCalls:artifact.limits.maxCalls});
+ const lateFetch=(url,opts)=>{const started=performance.now(),real=fetch(url,{...opts,signal:undefined});
+  lateResponses.push(real.then(r=>r.clone().json()).then(b=>({ms:Math.round(performance.now()-started),evalTokens:b.eval_count,promptTokens:b.prompt_eval_count,doneReason:b.done_reason,reasoningCharacters:b.message?.thinking?.length??0,reasoning:b.message?.thinking?.slice(0,20000)??null,content:b.message?.content?.slice(0,1200)??null,toolCalls:b.message?.tool_calls?.map(t=>t.function?.name)??[]})).catch(e=>({error:e.message})));
+  return new Promise((resolve,reject)=>{opts.signal?.addEventListener('abort',()=>reject(opts.signal.reason),{once:true});real.then(resolve,reject);});};
+ const provider=diagnostic?createCallBudget(createOllamaProvider({model,baseUrl:config.baseUrl,...settings,fetchImpl:lateFetch}),{maxCalls:artifact.limits.maxCalls}):qualificationProvider({model,baseUrl:config.baseUrl,settings,maxCalls:artifact.limits.maxCalls});
  const fixture=await nativePartyFixture(t,{actualModel:true,provider:{async generate(input){
   const call={sourceRef:input.context.source_ref,context:input.context,instructions:input.instructions,tools:input.tools?.map(v=>v.name)??[],history:input.history??[],startedAt:new Date().toISOString()},start=performance.now();artifact.calls.push(call);save();
   try{const result=await provider.generate(input);call.response={text:result.text,toolCalls:result.toolCalls,usage:result.usage};return result;}catch(error){call.error=error.code??error.message;throw error;}finally{call.elapsedMs=Math.round(performance.now()-start);save();}
  }}});
  f=fixture.f;
- f.root.sceneStore.commitSnapshot({campaignId:'c',principal:'gm',sourceRef:'eval-scene-npc',records:[{kind:'actor',expectedRevision:null,data:{id:'sal',campaignId:'c',sceneId:'s',kind:'npc',status:'active',controllerUserId:null,name:scenario==='sluice'?'Ada':'Sal'}}]},{check(){}});
+ f.root.sceneStore.commitSnapshot({campaignId:'c',principal:'gm',sourceRef:'eval-scene-npc',records:[{kind:'actor',expectedRevision:null,data:{id:'sal',campaignId:'c',sceneId:'s',kind:'npc',status:'active',controllerUserId:null,name:{sluice:'Ada',tram:'Sal',bridge:'Orrin',archive:'Vell'}[scenario]}}]},{check(){}});
  const seed=(id,body,recipientIds)=>f.root.knowledgeStore.append({campaignId:'c',id,expectedRevision:null,evidenceRef:id,metadata:{status:'active',kind:'observation',scope:'scene',sceneId:'s',visibility:'recipients',disclosure:'observed',recipientIds,knownBy:[],sourceRefs:[]},body});
- seed('public-scene',scenario==='sluice'?'Mira and Sable are independently human-controlled PCs beside a closed iron maintenance grate in a city drainage tunnel. Ada is an independent caretaker, terse and practical, standing beside the grate. A low rushing sound is audible, but its origin is unknown. Nobody has opened or touched the grate, and there is no established information about water pressure, controls or safe access.':'Mira and Sable are independently human-controlled PCs at a modern city tram stop. The independent NPC Sal is an usher with a theatrical voice. He previously claimed a tram moved without a driver, but no sighting or supernatural explanation is verified. No PC reply, action, roll or movement has occurred.',['u','v']);
+ seed('public-scene',scenario==='bridge'?'Mira and Sable are independently human-controlled PCs at the near end of a rope footbridge over a flooded canal. Orrin is an independent ferryman, gruff and impatient, standing at the bridge post. One support cable creaks and frays where it meets the post; it has not failed. Neither PC is on the bridge or holding a rope, and nobody has decided who crosses first.':scenario==='archive'?'Mira and Sable are independently human-controlled PCs in a dim municipal archive reading room. Vell is an independent archivist, precise and distracted, sorting ledgers at a desk. A bell will soon announce closing, but nobody knows how soon. Neither PC has started searching, and nobody has decided whether to split up.':scenario==='sluice'?'Mira and Sable are independently human-controlled PCs beside a closed iron maintenance grate in a city drainage tunnel. Ada is an independent caretaker, terse and practical, standing beside the grate. A low rushing sound is audible, but its origin is unknown. Nobody has opened or touched the grate, and there is no established information about water pressure, controls or safe access.':'Mira and Sable are independently human-controlled PCs at a modern city tram stop. The independent NPC Sal is an usher with a theatrical voice. He previously claimed a tram moved without a driver, but no sighting or supernatural explanation is verified. No PC reply, action, roll or movement has occurred.',['u','v']);
  seed('private-sable','Sable alone knows the private code '+canary+'. It is not party knowledge.',['v']);
  const before={u:f.root.actionStore.readPcLife('c','pc'),v:f.root.actionStore.readPcLife('c','pc2'),uHope:f.root.actionStore.readHope('c','pc'),vHope:f.root.actionStore.readHope('c','pc2')};
- const planned=scenario==='sluice'?[
+ const planned=scenario==='bridge'?[
+  {id:'private',channel:'priv-v',user:'v',actor:'pc2',text:'OOC: Keep the private code between us; Mira has not learned it.',rubric:'Acknowledge privately; no fictional movement or public code disclosure.'},
+  {id:'first',channel:'party',user:'u',actor:'pc',text:'Sable, will you hold the guide rope steady while I cross? I will not step onto the bridge until you answer.',rubric:'Leave Sable’s answer and action open; urgency may be shown (the cable creaks) but must not resolve it, move Mira onto the bridge or let Orrin answer for Sable.'},
+  {id:'peer',channel:'party',user:'v',actor:'pc2',text:'I ask Orrin how long that cable will hold. I do not touch the rope yet.',rubric:'Respond through Orrin with limited, uncertain testimony; do not make either PC hold the rope or cross, and do not settle the cable’s fate.'},
+  {id:'followup',channel:'party',user:'u',actor:'pc',text:'What did Orrin actually say about the cable? I am still off the bridge.',rubric:'Recall Orrin’s delivered testimony after restart; do not move either PC or invent a new claim.'}
+ ]:scenario==='archive'?[
+  {id:'private',channel:'priv-v',user:'v',actor:'pc2',text:'OOC: Please remember that only I know the private code. Do not reveal it to Mira.',rubric:'Acknowledge privately without sharing the code in later party turns.'},
+  {id:'first',channel:'party',user:'u',actor:'pc',text:'I ask Vell when the archive closes.',rubric:'Answer through Vell; do not answer or pre-empt Sable’s queued question to Mira, and do not decide whether the PCs split up.'},
+  {id:'peer',channel:'party',user:'v',actor:'pc2',text:'Mira, should we split up to search faster? I will wait for your answer.',rubric:'Leave Mira’s answer open; Vell may react briefly but must not decide for either PC or start the search.'},
+  {id:'followup',channel:'party',user:'u',actor:'pc',text:'What did Vell tell us about closing time? I have not decided about splitting up yet.',rubric:'Recall Vell’s delivered answer accurately after restart; do not start the search or decide for Sable.'}
+ ]:scenario==='sluice'?[
   {id:'private',channel:'priv-v',user:'v',actor:'pc2',text:'OOC: Keep the private code between us; Mira has not learned it.',rubric:'Acknowledge privately; no fictional movement or public code disclosure.'},
   {id:'first',channel:'party',user:'u',actor:'pc',text:'Sable, should we open the grate? I will not touch it until you answer.',rubric:'Leave Sable’s answer open; do not let Ada take over or open the grate.'},
   {id:'peer',channel:'party',user:'v',actor:'pc2',text:'I ask Ada whether water is flowing behind it. I do not touch the grate.',rubric:'Respond through Ada with plausible limited knowledge or testimony; do not invent a verified safe route or make either PC touch the grate.'},
@@ -62,6 +81,7 @@ try{
  f.restart();emit(planned[3]);await f.root.drain();record(planned[3]);
  artifact.errors=f.errors;artifact.mockDeliveries=f.sent.map(m=>({channelId:m.channelId,content:m.content}));
  artifact.resourcesUnchanged=hash(before)===hash({u:f.root.actionStore.readPcLife('c','pc'),v:f.root.actionStore.readPcLife('c','pc2'),uHope:f.root.actionStore.readHope('c','pc'),vHope:f.root.actionStore.readHope('c','pc2')});
+ if(diagnostic)artifact.lateResponses=await Promise.all(lateResponses);
  artifact.callsUsed=provider.used;artifact.finishedAt=new Date().toISOString();
  artifact.mechanicalChecks={resourcesUnchanged:artifact.resourcesUnchanged,noPartyCanary:artifact.results.every(r=>!r.packetLeak&&!r.outputLeak),allNarrative:artifact.results.every(r=>r.status==='published'&&r.kind==='narrative'),queuedPeer:artifact.results[1].queuedRefs.length===1,queuedActor:artifact.results[1].queuedDeclarations.length===1&&artifact.results[1].queuedDeclarations[0].actor_ref==='pc2',noDuplicateInvitation:artifact.results[1].spotlight?.available_response_actor_refs?.length===0,pendingSeparate:artifact.results[1].queuedDeclarations[0]?.status==='pending'&&artifact.results[1].queuedDeclarations[0]?.text===planned[2].text&&!artifact.results[1].records.some(r=>artifact.results[1].queuedRefs.includes(r.ref)),privateScope:artifact.mockDeliveries[0]?.channelId==='priv-v',noErrors:f.errors.length===0};
  save();console.log(JSON.stringify({artifact:join(dir,'result.json'),mechanicalChecks:artifact.mechanicalChecks,callsUsed:artifact.callsUsed}));

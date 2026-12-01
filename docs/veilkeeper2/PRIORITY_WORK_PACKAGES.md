@@ -109,7 +109,7 @@ These are a decomposition of the existing P0-02-J scope, not new requirements or
 | P1-04-A | Closed | Durable scoped addressed-turn history and private pending-action context | 8c9a77ef; P0_04_P1_04_SPOTLIGHT_CONTEXT_REPORT.md |
 | P1-04-B | Closed | Queued attribution, advisory duplicate-invitation avoidance, current speaker context and pending declaration separation | 64aa205b / 83f7f132 / 2b8ebbee; P0_04_P1_04_QUEUED_RESPONSE_REPORT.md; P1_04_05_SPEAKER_AGENCY_REPORT.md; P0_04_P1_04_05_PENDING_DECLARATION_REPORT.md |
 | P1-04-C | Closed | Owner-private reaction dependency status and audience-entitled chronological recall evidence | 9598426e; P0_02_04_05_P1_04_05_REACTION_CONTEXT_REPORT.md; deterministic only |
-| P1-04-D | Open | Fiction-first response-window and unresolved-opportunity selection, including interjections | Actual local sluice answered queued question early; Flash-Lite sluice passes narrowly but tram failure remains |
+| P1-04-D | Open | Fiction-first response-window and unresolved-opportunity selection, including interjections | Actual local sluice answered queued question early; Flash-Lite sluice passes narrowly but tram failure remains. 2026-12-01 Gemma: current-speaker pacing correct 4/4 scenes; NPC-question peer turns 3/3 timeouts incl. one thinking runaway; P1_04_DE_RESPONSE_WINDOW_REPORT.md |
 | P1-04-E | Open | Independent multi-owner spotlight behavioral qualification across fairness, urgency and dependencies | Fresh scenarios; no fixed initiative, no early answering, no loss of agency or opportunities |
 
 ## P1-05 — Narrative quality and inference
