@@ -50,3 +50,17 @@ In the final run, post-roll narration ended with `done_reason: length`: thinking
 3. **Stale fixture found while testing.** `r3-owner-roll-controller` "code-owned native root completes default feature roll…" failed identically with the committed code: its mock handed the scripted feature proposal to the default intent adjudication. The mock now answers intent adjudication with "none". Test-only change.
 
 Evidence: recovery-group (now asserting "Vulnerable cleared"), owner-action Fear (incl. new paid-during-hold case), owner-action runtime, owner-action group reaction, roll narration, roll notices, access reacquisition and owner-roll controller suites: 113/113 after the controller fixture update (112/113 before; the failure reproduced on committed code).
+
+## P1-05 follow-up: post-roll narration repair loop (2026-11-27 / 2026-11-30)
+
+Root cause of the actual post-roll narration failures: post-roll narration used a material review with the default `authorizeMaterial: () => false`. Any truthful `mechanical_result` claim (for example the committed movement or cleared condition the narrator was asked to describe) was always withheld and sent to repair. The repair, with thinking on, then exhausted the 4096-token ceiling or the 120s deadline. Across today's actual runs the first narration always returned valid prose (700-1150 characters, 33-49s); every failure was in the forced repair.
+
+Change (`native-roll-narration.js`):
+- Post-roll narration offers exactly one citable receipt for its committed intrinsic effect (`committedReceipt`: `post-roll:<request>`, effect `movement`/`condition_cleared`/`condition_applied`, resource, amount 1). A narration-scoped review authorizes a `mechanical_result` claim only when its receipt equals that receipt exactly; all other claims are still withheld. Publication still verifies the exact receipt dependencies.
+- Repairs (post-roll and reaction narration) are constrained rewrites and use the existing per-call `thinking:false` override, like intent and review.
+
+Deterministic: recovery-group suite 4/4 (exact citation publishes without repair; forged amount is withheld and repaired with thinking off); narration-dependent compatibility 132/132 (roll narration, owner-action runtime, Fear, group reaction, owner-roll controller, incoming defense).
+
+Actual (Gemma IQ3_M thinking, Tyrell Williams), run 2026-11-27T19-10-20 before the slowdown described below: recovery success with Fear, GM `fiction_only`; post-roll narration cited the committed receipt on its first attempt (69.7s, `done_reason: stop`), was published with no repair, and the fiction-only consequence completed (action resolved). Previously the same scenario exhausted the token limit and held.
+
+Invalid runs 2026-12-01T04-05-38 and 04-14-31 (J.11 harness): generation throughput during the runs was a median 5.5 and 7.0 tokens/s, against about 38 tokens/s on 2026-11-27. Pre-roll narration timed out at the 120s deadline before any roll, so the changed code path was never reached. A short probe ran at 61.7 tokens/s, but a ~9,000-token thinking probe did not return within 5 minutes. This is a machine-level GPU contention or performance problem, not model or code evidence; the J.11 confirmation run is pending until normal long-context throughput returns.

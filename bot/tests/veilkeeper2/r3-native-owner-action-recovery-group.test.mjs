@@ -7,12 +7,12 @@ const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 // P0-02-J.12: a successful generic condition recovery keeps range-bound access
 // current, so a success with Fear may lead to a source-owned group reaction.
 // Success with Hope gives the GM no move.
-async function exercise(t,duality){
+async function exercise(t,duality,claim=null){
  const {f}=await deliveredReactionConditionFixture(t),root=f.f;
  for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
  const source=await f.authoredSource('pc','I try to recover my bearings amid the confusion.'),event=f.options.sourceAuthority.eventForReference(source.id);
  // Owner roll: Hope/Fear d12 pair; group Reaction Roll [1,2] fails.
- const faces=duality==='Fear'?[5,12,1,2]:[12,5];let draws=0,gmCalls=0,reactionNarrations=0,narrations=0,gmOptions=null;
+ const faces=duality==='Fear'?[5,12,1,2]:[12,5];let draws=0,gmCalls=0,reactionNarrations=0,narrations=0,repairs=0,gmOptions=null,receipt=null;
  root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=()=>faces[draws++];
  root.rootOptions.provider={async generate(p){const c=p.context;
   if(c.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
@@ -20,6 +20,8 @@ async function exercise(t,duality){
   if(c.purpose==='native_pending_action_review')return {text:'{"material_claims":[]}'};
   if(c.purpose==='fear_arbitration')return {text:'{"npcId":null}'};
   if(c.purpose==='post_roll_gm_move'){gmCalls++;gmOptions=c;assert.equal(c.visibility,'gm_private');return {text:JSON.stringify({move:c.options.find(o=>o.startsWith('group_reaction:'))})};}
+  if(c.purpose==='post_roll_consequence'&&c.repair){repairs++;assert.equal(p.thinking,false,'repair is a constrained rewrite without thinking');return {text:'The hall comes back into focus.',materialClaims:[]};}
+  if(c.purpose==='post_roll_consequence'&&claim){narrations++;receipt=c.committedReceipt;assert.deepEqual(Object.keys(receipt).sort(),['amount','effect','ref','resource']);assert.equal(receipt.effect,'condition_cleared');return {text:'You steady yourself and the daze is gone.',materialClaims:[{segment:0,kind:'mechanical_result',excerpt:'the daze is gone.',receipt:claim==='cited'?receipt:{...receipt,amount:2}}]};}
   if(c.purpose==='post_roll_consequence'){narrations++;assert.equal(c.outcome.success,true);assert.doesNotMatch(JSON.stringify(c),/PRIVATE_NPC_CANARY|setup-hidden-saint/);return {text:'The ringing in your ears fades and the hall comes back into focus.',materialClaims:[]};}
   if(c.purpose==='post_reaction_consequence'){reactionNarrations++;assert.equal(c.visibility,'recipients');assert.doesNotMatch(JSON.stringify(c),/PRIVATE_NPC_CANARY|group-reaction-roll:/);return {text:'A second burst of light washes over you.',materialClaims:[]};}
   return {text:'The confusion presses in; the outcome is not yet determined.',materialClaims:[]};
@@ -37,7 +39,9 @@ async function exercise(t,duality){
  assert.match(root.replies.find(v=>v.content?.includes('Success with '+duality))?.content??'',new RegExp(original.condition+' cleared'),'owner result names the committed recovery');
  if(duality==='Hope'){
   assert.equal(gmCalls,0);assert.equal(f.rules.readActiveGroupReactionTrigger('c',q),null);assert.equal(f.rules.readGroupReactionActivation('c',q),null);
-  assert.equal(f.rules.read('c',q).status,'resolved');assert.equal(f.rules.fear.readPool('c').amount,fearBefore);assert.equal(narrations,1);return;
+  assert.equal(f.rules.read('c',q).status,'resolved');assert.equal(f.rules.fear.readPool('c').amount,fearBefore);assert.equal(narrations,1);
+  if(claim){const published=root.sent.at(-1).content;assert.equal(repairs,claim==='cited'?0:1);assert.equal(published.includes('the daze is gone.'),claim==='cited');assert.ok(!/couldn't finish/.test(published));}
+  return;
  }
  assert.equal(gmCalls,1);assert.equal(gmOptions.group_reactions.length,1);assert.equal(gmOptions.group_reactions[0].npcId,'saint');assert.equal(gmOptions.group_reactions[0].targetCount,1);
  const trigger=f.rules.readActiveGroupReactionTrigger('c',q),paid=f.rules.readGroupReactionActivation('c',q);assert.ok(trigger);assert.equal(paid.status,'committed');assert.deepEqual(trigger.actionBefore,intrinsic.actionAfter);
@@ -56,3 +60,5 @@ async function exercise(t,duality){
 }
 test('generic recovery success with Fear keeps access current and completes one source-owned group reaction without undoing the recovery',t=>exercise(t,'Fear'));
 test('generic recovery success with Hope gives the GM no move and no group reaction',t=>exercise(t,'Hope'));
+test('narration citing the exact committed recovery receipt publishes without repair',t=>exercise(t,'Hope','cited'));
+test('narration with a forged committed receipt is withheld and repaired without thinking',t=>exercise(t,'Hope','forged'));
