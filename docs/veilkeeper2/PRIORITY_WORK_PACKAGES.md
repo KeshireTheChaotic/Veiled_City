@@ -9,12 +9,12 @@ Baseline: 2026-11-25; current gameplay and provider/config checkpoints are recor
 | P0-02 | 10 | 0 | 3 | 13 |
 | P0-04 | 4 | 0 | 2 | 6 |
 | P0-05 | 7 | 0 | 1 | 8 |
-| P1-02 | 3 | 0 | 2 | 5 |
+| P1-02 | 4 | 0 | 1 | 5 |
 | P1-03 | 3 | 0 | 2 | 5 |
 | P1-04 | 3 | 0 | 2 | 5 |
 | P1-05 | 8 | 1 | 2 | 11 |
 | P2-04 | 3 | 0 | 4 | 7 |
-| **Total** | **41** | **1** | **18** | **60** |
+| **Total** | **42** | **1** | **17** | **60** |
 
 Closed parent priorities without tracked child packages: P0-01, P0-03, P1-01, P2-01, P2-02, P2-03, P2-05. They are excluded from this package denominator. Parent gate count: 7 closed / 8 partial / 0 outstanding. Do not add parent and child totals or present either count as percent complete for the entire rebuild.
 
@@ -89,7 +89,7 @@ These are a decomposition of the existing P0-02-J scope, not new requirements or
 | P1-02-A | Closed | NPC-owned motivations, private cognition and ordered opening Director | 9d08e190; P1_02_03_NPC_MOTIVATION_REPORT.md; 69/69 |
 | P1-02-B | Closed | Audience-safe independent speech initiative with historical receipt recovery | 12c8f22e / 25416f3d; P1_02_NPC_PORTRAYAL_REPORT.md; P0_05_P1_02_PORTRAYAL_RECOVERY_REPORT.md |
 | P1-02-C | Closed | Supported independent NPC post-roll group reaction selection and execution | 9187941a; P0_02_04_05_P1_02_GROUP_RUNTIME_REPORT.md; 104/104 broader suite |
-| P1-02-D | Open | Independent mechanical NPC plans outside a triggering PC roll | Execute only source-qualified moves, including costs, spotlight and recipient-safe effects |
+| P1-02-D | Closed | Independent mechanical NPC plans outside a triggering PC roll | 0967a363; P1_02_D_NPC_SPOTLIGHT_REPORT.md; Fear-spent one-band movement and standard attack via spotlight anchor; 6/6 plus per-file regressions; actual Gemma valid run chose pass in both scenes |
 | P1-02-E | Open | Autonomous faction/world pressure, introductions, broader perception and response opportunities | Qualify independent goals and consequences over multiple scenes without taking PC control |
 
 ## P1-03 — Invention and weighted persistence
@@ -147,7 +147,7 @@ These are a decomposition of the existing P0-02-J scope, not new requirements or
 - If new requirements are discovered, add a new stable ID with rationale and update the denominator explicitly. Never silently widen a closed package to absorb unrelated work or mark an unevidenced package closed to improve the count.
 - Keep individual regression and actual-inference results in immutable reports. Do not aggregate overlapping tests or turn a failed/partial evaluation into behavioral acceptance. Preserve deterministic / actual model / live qualification distinctions.
 - A parent closes only when its packages and original parent acceptance are satisfied; R-phase closure and release remain separate. Uncommitted changes and pending tests do not close packages.
-- Current next: confirm 80062109 (post-roll narration cites committed receipt; repairs without thinking) with the J.11 actual harness once long-context GPU throughput is normal (2026-12-01 runs invalid at 5-7 tok/s); then P1-02-D (independently initiated NPC mechanics), P1-04-D/E. P0-02-J closed at ea49be22; P0-02-J.01–.12 closed in scoped deterministic acceptance; the encompassing P0-02-J remains in progress; P1-05-F (actual structured decision/agency/recovery; historical Qwen first-call timeout and partial isolated reviewer result; actual Gemma testing now the temporary default) remains in progress; P0-02-I closed at ae666a9b; P0-05-G closed at d84389f0; then P1-02-D (independently initiated NPC mechanics), P1-04-D/E (response windows), P1-03-D/E (invention and promotion), and remaining packages. Dependency-driven sequencing may change without changing scope.
+- Current next: P1-02-D closed at 0967a363 (NPC spotlight movement and standard attack outside a PC roll). Next P1-04-D/E. Still pending: confirm 80062109 (post-roll narration cites committed receipt; repairs without thinking) with the J.11 actual harness once long-context GPU throughput is normal (2026-12-01 runs invalid at 5-7 tok/s); then P1-02-D (independently initiated NPC mechanics), P1-04-D/E. P0-02-J closed at ea49be22; P0-02-J.01–.12 closed in scoped deterministic acceptance; the encompassing P0-02-J remains in progress; P1-05-F (actual structured decision/agency/recovery; historical Qwen first-call timeout and partial isolated reviewer result; actual Gemma testing now the temporary default) remains in progress; P0-02-I closed at ae666a9b; P0-05-G closed at d84389f0; then P1-02-D (independently initiated NPC mechanics), P1-04-D/E (response windows), P1-03-D/E (invention and promotion), and remaining packages. Dependency-driven sequencing may change without changing scope.
 
 ## Audit provenance
 
