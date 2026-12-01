@@ -6,7 +6,9 @@ import {createOpenAIResponsesProvider} from '../../src/v2/openai-provider.js';
 import {createChatGptOAuthClient} from '../../src/v2/chatgpt-oauth-client.js';
 import {performance} from 'node:perf_hooks';
 export const isGeminiQualification=model=>model==='gemini-3.5-flash-lite'||model==='gemini-3.8-flash';
+export const isChatgptTesting=model=>model==='chatgpt';
 export function qualificationSettings(model,local){
+ if(isChatgptTesting(model))return CHATGPT_TESTING;
  const config=JSON.parse(readFileSync(new URL('../../src/v2/model-config.json',import.meta.url),'utf8'));
  if(model===config.model&&local.thinking)return {...local,maxOutputTokens:config.maxOutputTokens,contextLength:config.contextLength,batchSize:config.batchSize,timeoutMs:config.timeoutMs};
  if(['veilkeeper-gemma26:iq3m-native','veilkeeper-qwen9:q8-native'].includes(model))return {...local,maxOutputTokens:4096,contextLength:16384,batchSize:512,timeoutMs:120000};
@@ -15,6 +17,7 @@ export function qualificationSettings(model,local){
  return {thinkingLevel:'LOW',maxOutputTokens:4096,timeoutMs:60000};
 }
 export function qualificationProvider({model,baseUrl,settings,maxCalls}){
+  if(isChatgptTesting(model))return createCallBudget(chatgptTestingProvider(),{maxCalls});
   if(!isGeminiQualification(model))return createCallBudget(createOllamaProvider({model,baseUrl,...settings}),{maxCalls});
  const limit=Number(process.env.VK2_MAX_TURNS??maxCalls);
  if(!Number.isSafeInteger(limit)||limit<1||limit>maxCalls)throw Error('Invalid remote fixture request budget');

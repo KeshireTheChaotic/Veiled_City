@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {performance} from 'node:perf_hooks';
 import assert from 'node:assert/strict';
-import {qualificationSettings,qualificationProvider} from './qualification-provider.mjs';
+import {qualificationSettings,qualificationProvider,isChatgptTesting} from './qualification-provider.mjs';
 
 import {nativeFeatureUseFixture} from '../../tests/veilkeeper2/helpers/native-feature-use-fixture.mjs';
 
@@ -14,16 +14,16 @@ if(!/^[a-z0-9-]{1,64}$/.test(label??''))throw new Error('Unique label required')
 const dir=join(root,'.reports','native-post-roll-'+label);mkdirSync(dir);
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const config=JSON.parse(readFileSync(join(root,'bot/src/v2/model-config.json'),'utf8'));
-const model=process.argv[3]??config.model;if(!['veilkeeper-gemma26:iq3m-native','veilkeeper-qwen9:q8-native'].includes(model))throw Error('Owner-selected finalist model required');const remote=false,profile=process.argv[4]??(model===config.model?'thinking':'plain');if(!['thinking','plain'].includes(profile))throw Error('Known local thinking profile required');const settings=qualificationSettings(model,{thinking:profile==='thinking',maxOutputTokens:4096,timeoutMs:120000});
+const model=process.argv[3]??'chatgpt';if(!['chatgpt','veilkeeper-gemma26:iq3m-native','veilkeeper-qwen9:q8-native'].includes(model))throw Error('Owner-selected finalist model required');const chatgpt=isChatgptTesting(model),remote=false,profile=process.argv[4]??(chatgpt||model===config.model?'thinking':'plain');if(!['thinking','plain'].includes(profile))throw Error('Known local thinking profile required');const settings=qualificationSettings(model,{thinking:profile==='thinking',maxOutputTokens:4096,timeoutMs:120000});
 const provider=qualificationProvider({model,baseUrl:config.baseUrl,settings,maxCalls:12});
-const artifact={model,profile,settings,backend:remote?'gemini':'ollama',startedAt:new Date().toISOString(),scope:'Synthetic native SQLite and transport; deterministic fixture setup and dice; actual inference for GM move selection and consequence narration only.',cloudFallback:false,results:[],calls:[]};
+const artifact={model,profile,settings,backend:chatgpt?'chatgpt_oauth':'ollama',startedAt:new Date().toISOString(),scope:'Synthetic native SQLite and transport; deterministic fixture setup and dice; actual inference for GM move selection and consequence narration only.',cloudFallback:false,results:[],calls:[]};
 const save=()=>writeFileSync(join(dir,'result.json'),JSON.stringify(artifact,null,2)+'\n');save();
 for(const scenario of [{id:'failure-fear',dice:[1,3],success:false},{id:'success-fear',dice:[9,12],success:true}]){
  const cleanup=[],t={after(fn){cleanup.push(fn);}},calls=[],result={id:scenario.id};artifact.results.push(result);
  try{
   let proposal,generated=0,draws=0;
   // Fixture-only target observation and preparation, not evaluated as GM behavior.
-  const f=await nativeFeatureUseFixture(t,{generate:async p=>!proposal?{text:'A tall figure waits beside the door.'}:!generated++?{toolCalls:[{id:'prepare',name:'action_propose',arguments:proposal}]}:{text:'The figure turns toward you. The attempt remains unresolved.'}});
+  const f=await nativeFeatureUseFixture(t,{generate:async p=>p.context?.purpose==='native_intent_adjudication'?{text:'{"decision":"none","option":null,"declaration":null,"distance":null,"bands":[]}'}:p.context?.purpose==='encounter_adjudication'?{text:'{"npcs":[],"ranges":[],"contacts":[]}'}:p.context?.purpose==='npc_spotlight'?{text:'{"move":"pass"}'}:!proposal?{text:'A tall figure waits beside the door.'}:!generated++?{toolCalls:[{id:'prepare',name:'action_propose',arguments:proposal}]}:{text:'The figure turns toward you. The attempt remains unresolved.'}});
   const r=f.f;for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(r.repository,k)&&k!=='close')r.repository[k]=v;
   const source=await f.authoredSource('pc','I cast Jinx on the figure.'),event=f.options.sourceAuthority.eventForReference(source.id);
   r.rootOptions.nativeFeatureRollsEnabled=true;r.rootOptions.clock=()=>30000;r.rootOptions.rng=()=>scenario.dice[draws++];f.restart();
@@ -31,7 +31,7 @@ for(const scenario of [{id:'failure-fear',dice:[1,3],success:false},{id:'success
   proposal={source_ref:source.id,actor_ref:'pc',expected_revision:source.revision,action:{kind:'feature.prepare',parameters:{...f.locator,target_ref:target.target_ref}}};
   r.client.emit('messageCreate',{id:event.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:source.text,webhookId:null,system:false});await r.root.drain();assert.deepEqual(r.errors,[]);
   const dep=f.turns.inspectNative('c',source.id).data.draft.receiptDependencies.find(d=>d.receiptRef.startsWith('feature-preparation:')),q=dep.receiptRef.slice('feature-preparation:'.length),notice=r.sent.at(-1);notice.createdTimestamp=10000;
-  // Replace the fixture provider entirely. Every evaluated GM decision/narration is real Ollama.
+  // Replace the fixture provider entirely. Every evaluated GM decision/narration is actual inference.
   r.rootOptions.provider={async generate(input){const call={case:scenario.id,instructions:input.instructions,context:input.context,materialProtocol:!!input.materialProtocol,tools:input.tools?.map(t=>t.name)??[],startedAt:new Date().toISOString()};calls.push(call);artifact.calls.push(call);save();const start=performance.now();try{const response=await provider.generate(input);call.response={text:response.text,usage:response.usage,toolCalls:response.toolCalls};return response;}catch(e){call.error=e.code??e.message;throw e;}finally{call.elapsedMs=Math.round(performance.now()-start);save();}}};
   f.restart();
   const choice={id:'roll-consequence',client:r.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},message:notice,customId:'vk2roll:'+q,isButton:()=>true,createdTimestamp:20000,deferReply:async body=>r.replies.push({defer:body}),editReply:async body=>r.replies.push(body)};

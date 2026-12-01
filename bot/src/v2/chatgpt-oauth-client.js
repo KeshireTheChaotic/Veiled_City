@@ -20,7 +20,8 @@ export function createChatGptOAuthClient({authFile=join(homedir(),'.codex','auth
   const combined=signal&&deadline?AbortSignal.any([signal,deadline]):signal??deadline??undefined;
   const response=await fetchImpl(baseUrl+'/responses',{method:'POST',signal:combined,headers:{'Content-Type':'application/json',Accept:'text/event-stream',Authorization:'Bearer '+token,'chatgpt-account-id':account,originator:'codex_cli_rs'},body:JSON.stringify({...body,stream:true})});
   if(response.status===401||response.status===403)throw error('chatgpt_auth_rejected');
-  if(!response.ok)throw error('chatgpt_http_'+response.status);
+  // The server's error text names the rejected field; it never contains the token.
+  if(!response.ok)throw Object.assign(error('chatgpt_http_'+response.status),{detail:(await response.text()).slice(0,500)});
   let completed=null;
   for(const line of (await response.text()).split('\n')){
    if(!line.startsWith('data:'))continue;

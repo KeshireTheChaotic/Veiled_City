@@ -32,15 +32,15 @@ test('missing sign-in, rejected sign-in and incomplete streams fail with codes t
   await assert.rejects(c.responses.create({}),e=>e.code===code&&!e.message.includes(TOKEN));
  }
 });
-test('provider applies an object-root native grammar, omits a choice root and lowers reasoning for a thinking:false rewrite',async t=>{
- const bodies=[];const client={responses:{create:async b=>{bodies.push(b);return completed('{"move":"pass"}');}}};
+test('provider applies native grammars strictly, wraps a choice root and lowers reasoning for a thinking:false rewrite',async t=>{
+ const bodies=[];const client={responses:{create:async b=>{bodies.push(b);return completed(b.text?.format?.schema?.required?.[0]==='result'?'{"result":{"decision":"unresolved"}}':'{"move":"pass"}');}}};
  const p=createOpenAIResponsesProvider({client,model:'m',maxOutputTokens:4096,timeoutMs:120000,reasoningEffort:'medium'});
  await p.generate({instructions:'x',context:{visibility:'gm_private',purpose:'npc_spotlight',options:['pass','move:npc:Far']}});
  const f=bodies[0].text.format;assert.equal(f.type,'json_schema');assert.equal(f.strict,true);assert.deepEqual(f.schema.properties.move.enum,['pass','move:npc:Far']);
  assert.deepEqual(bodies[0].reasoning,{effort:'medium'});
  await p.generate({instructions:'x',context:{purpose:'post_roll_consequence'},materialProtocol:true,thinking:false});
  assert.equal(bodies[1].text.format.name,'gm_narrative');assert.deepEqual(bodies[1].reasoning,{effort:'low'});
- await p.generate({instructions:'x',context:{purpose:'native_interrupted_action_adjudication'}});
- assert.equal(bodies[2].text,undefined,'a grammar with a choice-of-shapes root is not sent');
+ assert.equal((await p.generate({instructions:'x',context:{purpose:'native_interrupted_action_adjudication'}})).text,'{"decision":"unresolved"}','the wrapper is removed before the game sees the answer');
+ assert.deepEqual(bodies[2].text.format.schema.required,['result'],'a choice-of-shapes root is wrapped in one field');assert.equal(bodies[2].text.format.strict,true);
  assert.throws(()=>createOpenAIResponsesProvider({client,model:'m',reasoningEffort:'max'}),TypeError);
 });
