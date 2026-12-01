@@ -2,6 +2,9 @@ import {readFileSync} from 'node:fs';
 import {createGeminiProvider} from '../../src/v2/gemini-provider.js';
 import {createOllamaProvider} from '../../src/v2/ollama-provider.js';
 import {createCallBudget} from '../../src/v2/provider-budget.js';
+import {createOpenAIResponsesProvider} from '../../src/v2/openai-provider.js';
+import {createChatGptOAuthClient} from '../../src/v2/chatgpt-oauth-client.js';
+import {performance} from 'node:perf_hooks';
 export const isGeminiQualification=model=>model==='gemini-3.5-flash-lite'||model==='gemini-3.8-flash';
 export function qualificationSettings(model,local){
  const config=JSON.parse(readFileSync(new URL('../../src/v2/model-config.json',import.meta.url),'utf8'));
@@ -20,5 +23,24 @@ export function qualificationProvider({model,baseUrl,settings,maxCalls}){
  return Object.freeze({get used(){return remote.used;},get remaining(){return remote.remaining;},async generate(input){
   if(stop)throw Object.assign(new Error('Gemini qualification held after '+stop),{code:stop});
   try{return await remote.generate(input);}catch(e){if(['gemini_http_401','gemini_http_403','gemini_http_404','gemini_http_429'].includes(e.code))stop=e.code;throw e;}
+ }});
+}
+
+// Owner direction 2026-12-01: inference testing uses ChatGPT through the
+// Codex CLI sign-in. The model and effort default to the Codex configuration
+// and may be overridden for a labelled comparison. Tokens are never recorded.
+export const CHATGPT_TESTING=Object.freeze({backend:'chatgpt_oauth',model:process.env.VK2_CHATGPT_MODEL??'gpt-6.2-sol',reasoningEffort:process.env.VK2_CHATGPT_EFFORT??'medium',maxOutputTokens:4096,timeoutMs:120000});
+export function chatgptTestingProvider(){
+ const {model,reasoningEffort,maxOutputTokens,timeoutMs}=CHATGPT_TESTING;
+ return createOpenAIResponsesProvider({client:createChatGptOAuthClient(),model,reasoningEffort,maxOutputTokens,timeoutMs});
+}
+// Records each call's purpose, timing, usage and returned text or tool calls.
+export function recordedTestingProvider(calls,save=()=>{}){
+ const provider=chatgptTestingProvider();
+ return Object.freeze({async generate(input){
+  const call={purpose:input.context?.purpose??'narration',thinkingOverride:input.thinking??null,startedAt:new Date().toISOString()},started=performance.now();calls.push(call);save();
+  try{const r=await provider.generate(input);call.response={text:r.text??null,toolCalls:r.toolCalls??null};call.usage=r.usage;return r;}
+  catch(e){call.error=e.code??e.message;throw e;}
+  finally{call.elapsedMs=Math.round(performance.now()-started);save();}
  }});
 }

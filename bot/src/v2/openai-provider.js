@@ -1,4 +1,4 @@
-import {MATERIAL_SCHEMA} from './semantic-material.js';
+import {nativeResponseSchema} from './native-response-schema.js';
 import {createHash} from 'node:crypto';
 import {GENERIC_TOOL_CONTRACTS} from './tool-contracts.js';
 import {conversationInput} from './conversation-input.js';
@@ -8,16 +8,16 @@ const error=code=>Object.assign(new Error(code),{code});
 /** Explicit SDK dependency and model selection; no environment reads or automatic
  * retries. Continuations preserve provider reasoning privately, bound to one packet.
  */
-export function createOpenAIResponsesProvider({client,model,maxOutputTokens=2048,timeoutMs=60000}){
+export function createOpenAIResponsesProvider({client,model,maxOutputTokens=2048,timeoutMs=60000,reasoningEffort=null}){
   if(typeof client?.responses?.create!=='function'||typeof model!=='string'||!model.trim()
     ||!Number.isSafeInteger(maxOutputTokens)||maxOutputTokens<1||maxOutputTokens>32000
-    ||!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>120000)throw new TypeError('Explicit Responses client/model and bounded settings required');
+    ||!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>120000||reasoningEffort!==null&&!['low','medium','high'].includes(reasoningEffort))throw new TypeError('Explicit Responses client/model and bounded settings required');
   const continuations=new WeakMap();
-  async function generate({instructions,context,tools=[],history=[],continuation,signal,materialProtocol=false}){
+  async function generate({instructions,context,tools=[],history=[],continuation,signal,materialProtocol=false,thinking}){
     signal?.throwIfAborted();
     if(typeof instructions!=='string'||!context||!Array.isArray(history)||history.length>5
       ||!Array.isArray(tools)||tools.length&&JSON.stringify(tools)!==JSON.stringify(GENERIC_TOOL_CONTRACTS))throw error('invalid_provider_request');
-    const binding=hash([instructions,context,tools,materialProtocol]),previous=continuation&&continuations.get(continuation);
+    const format=nativeResponseSchema(context,materialProtocol),binding=hash([instructions,context,tools,materialProtocol]),previous=continuation&&continuations.get(continuation);
     let input=[{role:'user',content:conversationInput(context)}];
     if(continuation){
       if(!previous||previous.binding!==binding||history.length!==previous.historyLength+1||hash(history.slice(0,-1))!==previous.historyHash)throw error('invalid_provider_continuation');
@@ -30,7 +30,11 @@ export function createOpenAIResponsesProvider({client,model,maxOutputTokens=2048
       input=[...previous.input,...previous.output,...outputs];
     }else if(history.length)throw error('missing_provider_continuation');
     let response;
-    try{response=await client.responses.create({model,instructions,input,store:false,max_output_tokens:maxOutputTokens,...(materialProtocol?{text:{format:{type:"json_schema",name:"gm_narrative",schema:MATERIAL_SCHEMA,strict:true}}}:{}),
+    try{response=await client.responses.create({model,instructions,input,store:false,max_output_tokens:maxOutputTokens,// The Responses API accepts only an object root. A grammar whose root is a
+      // choice of shapes is not sent; native validation still closes the result.
+      ...(format?.type==='object'?{text:{format:{type:'json_schema',name:materialProtocol?'gm_narrative':'native_decision',schema:format,strict:true}}}:{}),
+      // A per-call thinking:false (constrained rewrites) uses the lowest effort.
+      ...(reasoningEffort?{reasoning:{effort:thinking===false?'low':reasoningEffort}}:{}),
       include:['reasoning.encrypted_content'],...(tools.length?{tools:tools.map(t=>({type:'function',...t,strict:false})),parallel_tool_calls:false}:{})},
       {signal,timeout:timeoutMs,maxRetries:0});}
     catch{throw error(signal?.aborted?'provider_aborted':'provider_request_failed');}

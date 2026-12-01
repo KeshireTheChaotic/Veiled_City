@@ -1,6 +1,6 @@
 // P1-02-D actual local-model qualification. Every GM call (intent
 // adjudication, narration, encounter adjudication and the independent NPC
-// spotlight decision) goes to the owner-approved local Gemma
+// spotlight decision) goes to ChatGPT (Codex CLI sign-in)
 // IQ3_M thinking profile. Dice, Discord transport and stores are
 // deterministic fixtures. Artifacts keep every input hash, output and timing.
 import test from 'node:test';
@@ -11,22 +11,15 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {performance} from 'node:perf_hooks';
-import {createOllamaProvider} from '../../src/v2/ollama-provider.js';
+import {CHATGPT_TESTING,recordedTestingProvider} from './qualification-provider.mjs';
 import {nativeFeatureUseFixture} from '../../tests/veilkeeper2/helpers/native-feature-use-fixture.mjs';
 
-if(process.env.VK2_NPC_SPOTLIGHT_EVAL!=='1')throw Error('Explicit local Gemma NPC spotlight inference authorization required');
-const rootDir=fileURLToPath(new URL('../../../',import.meta.url)),model='veilkeeper-gemma26:iq3m-native',baseUrl='http://127.0.0.1:11434';
-const config=JSON.parse(readFileSync(join(rootDir,'bot/src/v2/model-config.json'),'utf8'));
-const settings={thinking:true,contextLength:16384,batchSize:512,maxOutputTokens:4096,timeoutMs:120000};
-if(config.model!==model||Object.entries(settings).some(([k,v])=>config[k]!==v))throw Error('Owner-approved Gemma IQ3_M thinking profile required');
-const meta=async(path,body)=>{const r=await fetch(new URL(path,baseUrl),{...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('Local Ollama metadata HTTP '+r.status);return r.json();};
-const [show,tags]=await Promise.all([meta('/api/show',{model}),meta('/api/tags')]);
-const installed=tags.models.find(v=>v.name===model||v.model===model);
-if(!installed||show.details?.quantization_level!=='IQ3_M'||!show.capabilities?.includes('thinking'))throw Error('Exact local Gemma IQ3_M thinking model is not installed');
-const dir=join(rootDir,'.reports','npc-spotlight-gemma26-iq3m-'+new Date().toISOString().replace(/[:.]/g,'-'));mkdirSync(dir,{recursive:true});
+if(process.env.VK2_NPC_SPOTLIGHT_EVAL!=='1')throw Error('Explicit ChatGPT NPC spotlight inference authorization required');
+const rootDir=fileURLToPath(new URL('../../../',import.meta.url)),{model,...settings}=CHATGPT_TESTING;
+const dir=join(rootDir,'.reports','npc-spotlight-chatgpt-'+new Date().toISOString().replace(/[:.]/g,'-'));mkdirSync(dir,{recursive:true});
 const sha=v=>createHash('sha256').update(typeof v==='string'?v:JSON.stringify(v)).digest('hex');
-const artifact={model,openingNarrations:{},baseUrl,digest:installed.digest,settings,startedAt:new Date().toISOString(),
- scope:'All GM inference through the production default runtime uses actual local Gemma IQ3_M thinking. GM attack dice are fixed (d20 14, damage 4); scene, stores and Discord transport are deterministic fixtures. Synthetic scene; no cloud fallback.',
+const artifact={model,openingNarrations:{},settings,startedAt:new Date().toISOString(),
+ scope:'All GM inference through the production default runtime uses ChatGPT through the Codex CLI sign-in. GM attack dice are fixed (d20 14, damage 4); scene, stores and Discord transport are deterministic fixtures. Synthetic scene; no cloud fallback.',
  sourceHashes:Object.fromEntries(['bot/src/v2/native-npc-spotlight.js','bot/src/v2/native-encounter-director.js','bot/src/v2/discord-turn-runner.js','bot/src/v2/native-intent-adjudication.js','bot/src/v2/native-response-schema.js','bot/tests/veilkeeper2/helpers/native-feature-use-fixture.mjs'].map(f=>[f,sha(readFileSync(join(rootDir,f)))])),scenarios:[]};
 // Character sheet from the authorized test-guild copy of the legacy database
 // (read-only). Only game data is used; Discord user identifiers are not copied.
@@ -44,7 +37,7 @@ const scenarios=[
  {id:'menace',opening:'A tall figure waits beside the door. Its hand rests on a holstered pistol and it watches you with open hostility, clearly waiting for an excuse to draw.',say:'I keep my hands where the figure can see them and tell it I am not here for trouble.',forbid:null},
  {id:'calm',opening:'A tall figure waits beside the door, idly checking a pocket watch. It has shown no interest in you and seems to be waiting for someone else.',say:'I glance around the hall and admire the old paintings on the walls.',forbid:'attack'}
 ];
-for(const scenario of scenarios)test('actual Gemma: '+scenario.id,async t=>{
+for(const scenario of scenarios)test('ChatGPT: '+scenario.id,async t=>{
  const row={id:scenario.id,opening:scenario.opening,say:scenario.say,calls:[],checks:{},semantic:{}};artifact.scenarios.push(row);save();
  const res=testCharacter.data.resources,f=await nativeFeatureUseFixture(t,{level:testCharacter.data.level,hope:res.hope,armorMarked:res.armor.current,hpMarked:res.hp.current,stressMarked:res.stress.current,generate:()=>({text:scenario.opening})}),root=f.f;
  for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
@@ -53,23 +46,16 @@ for(const scenario of scenarios)test('actual Gemma: '+scenario.id,async t=>{
  f.rules.recordEncounterAttackAccess({campaignId:'c',sceneId:'s',id:'actual-spotlight-access-'+scenario.id,sourceRef:gm.id,sourceRevision:gm.revision,npcId:'npc',actorId:'pc',availability:'available',expectedRevision:0},f.options);
  const fearBefore=f.rules.fear.readPool('c'),rangeBefore=f.rules.inspectEncounterRange('c','s','pc','npc',f.options);
  const faces=[14,4],draws=[];
- const fetchImpl=async(url,opts)=>{
-  const request=JSON.parse(opts.body),call={requestHash:sha(request),systemHash:sha(request.messages?.[0]?.content??''),userInput:request.messages?.at(-1)?.content,format:!!request.format,think:request.think,startedAt:new Date().toISOString()};row.calls.push(call);const started=performance.now();
-  try{const response=await fetch(url,opts);call.httpStatus=response.status;if(!response.ok){call.error=await response.clone().text();return response;}
-   const body=await response.json(),{thinking,...message}=body.message??{};call.response=message;call.reasoningCharacters=thinking?.length??0;call.doneReason=body.done_reason;call.evalTokens=body.eval_count;call.promptTokens=body.prompt_eval_count;
-   return new Response(JSON.stringify(body),{status:200,headers:{'Content-Type':'application/json'}});}
-  catch(e){call.error=e.message;throw e;}finally{call.elapsedMs=Math.round(performance.now()-started);save();}
- };
- const local=createOllamaProvider({model,baseUrl,...settings,fetchImpl});
+ const local=recordedTestingProvider(row.calls,save);
  root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.rng=()=>{const v=faces[draws.length]??1;draws.push(v);return v;};
- root.rootOptions.provider={async generate(p){const n=row.calls.length;try{return await local.generate(p);}finally{if(row.calls[n])row.calls[n].purpose=p.context?.purpose??'narration';save();}}};
+ root.rootOptions.provider=local;
  f.restart();
  const errors=()=>root.errors.map(e=>({stage:e.stage,message:e.message}));
  const source=await f.authoredSource('pc',scenario.say),origin=f.options.sourceAuthority.eventForReference(source.id);
  root.client.emit('messageCreate',{id:origin.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:scenario.say,webhookId:null,system:false});await root.root.drain();
  row.turnErrors=errors();root.errors.length=0;row.narration=root.sent.find(m=>m.content&&!/Fear/.test(m.content))?.content??null;
  const spot=row.calls.find(c=>c.purpose==='npc_spotlight');row.spotlightCalled=!!spot;
- let choice=null;try{choice=JSON.parse(spot?.response?.content??'null')?.move??null;}catch{}row.choice=choice;
+ let choice=null;try{choice=JSON.parse(spot?.response?.text??'null')?.move??null;}catch{}row.choice=choice;
  row.checks.noDiceBeforeOwnerDefense=draws.length===0;
  if(choice?.startsWith('attack:')){
   const emit=async e=>{root.client.emit('interactionCreate',e);await root.root.drain();};
