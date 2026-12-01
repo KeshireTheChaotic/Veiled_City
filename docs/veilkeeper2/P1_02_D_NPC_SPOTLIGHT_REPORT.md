@@ -33,6 +33,8 @@ Regression after the change, per file: encounter initialization 15/15, access re
 
 Actual local model (Gemma IQ3_M native thinking, Tyrell Williams from the test-guild copy, harness `native-npc-spotlight-quality.mjs`, artifact `.reports/npc-spotlight-gemma26-iq3m-2026-12-01T12-22-56-645Z`): valid run. Both scenes offered `pass`, both moves and `attack:npc`. Menace scene (hostile armed figure; player de-escalates): `pass` in 17.3s. Calm scene: `pass` in 49.2s. All integrity checks held (no dice, no Fear, no range change, no private name, no runtime errors). Passing in both is defensible sparing Fear use, but the actual model did not choose a move in this sample, so model-chosen execution is covered only by the deterministic tests. Throughput was still below the 27 November level (probe: prompt 44 tokens/s, generation 23 tokens/s); call latencies were within the 120s limit.
 
+ChatGPT testing backend (`gpt-6.2-sol`, medium; artifact `.reports/npc-spotlight-chatgpt-2026-12-01T17-17-23-661Z`): same two scenes, `pass` in both (about 1.5s per decision), all integrity checks held. Model-chosen execution remains covered only by the deterministic tests.
+
 ## Known limits
 
 - One move per spotlight; movement is one band. Other adversary features, Fear features and multi-target moves are not offered.

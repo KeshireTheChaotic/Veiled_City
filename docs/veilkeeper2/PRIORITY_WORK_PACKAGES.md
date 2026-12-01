@@ -11,10 +11,10 @@ Baseline: 2026-11-25; current gameplay and provider/config checkpoints are recor
 | P0-05 | 7 | 0 | 1 | 8 |
 | P1-02 | 4 | 0 | 1 | 5 |
 | P1-03 | 3 | 0 | 2 | 5 |
-| P1-04 | 3 | 0 | 2 | 5 |
+| P1-04 | 5 | 0 | 0 | 5 |
 | P1-05 | 8 | 1 | 2 | 11 |
 | P2-04 | 3 | 0 | 4 | 7 |
-| **Total** | **42** | **1** | **17** | **60** |
+| **Total** | **44** | **1** | **15** | **60** |
 
 Closed parent priorities without tracked child packages: P0-01, P0-03, P1-01, P2-01, P2-02, P2-03, P2-05. They are excluded from this package denominator. Parent gate count: 7 closed / 8 partial / 0 outstanding. Do not add parent and child totals or present either count as percent complete for the entire rebuild.
 
@@ -109,8 +109,8 @@ These are a decomposition of the existing P0-02-J scope, not new requirements or
 | P1-04-A | Closed | Durable scoped addressed-turn history and private pending-action context | 8c9a77ef; P0_04_P1_04_SPOTLIGHT_CONTEXT_REPORT.md |
 | P1-04-B | Closed | Queued attribution, advisory duplicate-invitation avoidance, current speaker context and pending declaration separation | 64aa205b / 83f7f132 / 2b8ebbee; P0_04_P1_04_QUEUED_RESPONSE_REPORT.md; P1_04_05_SPEAKER_AGENCY_REPORT.md; P0_04_P1_04_05_PENDING_DECLARATION_REPORT.md |
 | P1-04-C | Closed | Owner-private reaction dependency status and audience-entitled chronological recall evidence | 9598426e; P0_02_04_05_P1_04_05_REACTION_CONTEXT_REPORT.md; deterministic only |
-| P1-04-D | Open | Fiction-first response-window and unresolved-opportunity selection, including interjections | Actual local sluice answered queued question early; Flash-Lite sluice passes narrowly but tram failure remains. 2026-12-01 Gemma: current-speaker pacing correct 4/4 scenes; NPC-question peer turns 3/3 timeouts incl. one thinking runaway; P1_04_DE_RESPONSE_WINDOW_REPORT.md |
-| P1-04-E | Open | Independent multi-owner spotlight behavioral qualification across fairness, urgency and dependencies | Fresh scenarios; no fixed initiative, no early answering, no loss of agency or opportunities |
+| P1-04-D | Closed | Fiction-first response-window and unresolved-opportunity selection, including interjections | P1_04_DE_RESPONSE_WINDOW_REPORT.md; ChatGPT testing backend sluice and tram 8/8 turns, no early answering; Gemma pacing 4/4 with NPC-question timeouts recorded |
+| P1-04-E | Closed | Independent multi-owner spotlight behavioral qualification across fairness, urgency and dependencies | P1_04_DE_RESPONSE_WINDOW_REPORT.md; fresh bridge (urgency, dependency) and archive (NPC question with queued PC question) 8/8 turns on ChatGPT testing backend |
 
 ## P1-05 — Narrative quality and inference
 
@@ -147,7 +147,7 @@ These are a decomposition of the existing P0-02-J scope, not new requirements or
 - If new requirements are discovered, add a new stable ID with rationale and update the denominator explicitly. Never silently widen a closed package to absorb unrelated work or mark an unevidenced package closed to improve the count.
 - Keep individual regression and actual-inference results in immutable reports. Do not aggregate overlapping tests or turn a failed/partial evaluation into behavioral acceptance. Preserve deterministic / actual model / live qualification distinctions.
 - A parent closes only when its packages and original parent acceptance are satisfied; R-phase closure and release remain separate. Uncommitted changes and pending tests do not close packages.
-- Current next: P1-02-D closed at 0967a363 (NPC spotlight movement and standard attack outside a PC roll). Next P1-04-D/E. Still pending: confirm 80062109 (post-roll narration cites committed receipt; repairs without thinking) with the J.11 actual harness once long-context GPU throughput is normal (2026-12-01 runs invalid at 5-7 tok/s); then P1-02-D (independently initiated NPC mechanics), P1-04-D/E. P0-02-J closed at ea49be22; P0-02-J.01–.12 closed in scoped deterministic acceptance; the encompassing P0-02-J remains in progress; P1-05-F (actual structured decision/agency/recovery; historical Qwen first-call timeout and partial isolated reviewer result; actual Gemma testing now the temporary default) remains in progress; P0-02-I closed at ae666a9b; P0-05-G closed at d84389f0; then P1-02-D (independently initiated NPC mechanics), P1-04-D/E (response windows), P1-03-D/E (invention and promotion), and remaining packages. Dependency-driven sequencing may change without changing scope.
+- Current next: inference testing switched to ChatGPT via Codex CLI sign-in (owner direction 2026-12-01). P1-04-D/E closed on ChatGPT evidence. P1-02-D closed at 0967a363 (NPC spotlight movement and standard attack outside a PC roll). Next P1-04-D/E. Still pending: confirm 80062109 (post-roll narration cites committed receipt; repairs without thinking) with the J.11 actual harness once long-context GPU throughput is normal (2026-12-01 runs invalid at 5-7 tok/s); then P1-02-D (independently initiated NPC mechanics), P1-04-D/E. P0-02-J closed at ea49be22; P0-02-J.01–.12 closed in scoped deterministic acceptance; the encompassing P0-02-J remains in progress; P1-05-F (actual structured decision/agency/recovery; historical Qwen first-call timeout and partial isolated reviewer result; actual Gemma testing now the temporary default) remains in progress; P0-02-I closed at ae666a9b; P0-05-G closed at d84389f0; then P1-02-D (independently initiated NPC mechanics), P1-04-D/E (response windows), P1-03-D/E (invention and promotion), and remaining packages. Dependency-driven sequencing may change without changing scope.
 
 ## Audit provenance
 
