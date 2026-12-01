@@ -2,9 +2,10 @@ import {createHash} from 'node:crypto';
 import {availableSheetExperiences,followupExperienceReceiptPrefix} from './pending-experience-offers.js';
 import {helpInvitationPrefix} from './native-help-offers.js';
 import {RANGE_BANDS} from './rules/encounter-state.js';
+import {createBlazeFinalAction,pendingBlaze,blazeActionRef} from './native-blaze-final-action.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const exact=(v,k)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===k;
-const prefix='pc-no-roll:',move='movement.resolve_no_roll',clear='condition.clear_no_roll';
+const prefix='pc-no-roll:',move='movement.resolve_no_roll',clear='condition.clear_no_roll',blazeKind='blaze.final_action';
 /** One generic no-roll family using existing owner/GM adjudication and native
  * consequences. Model selects fictional terms, never raw actor or range IDs. */
 /** Stable read-only preparation projection, never an executed action. */
@@ -14,7 +15,13 @@ export function ownerRollPlanProjection(plan){
 }
 export function createNativeNoRollAuthority({actionStore,authorities:o,followup=null,help=null}){
  const {sourceAuthority:sa,gmSourceAuthority:ga}=o;
- function owner(source){
+ // A dead owner may only read back their own completed Blaze final action:
+ // its exact authenticated source names them, and live control has ended.
+ function owner(source,allowDead=false){
+  if(allowDead){
+   o.check();const a=source.actors?.length===1&&o.readActor(source.campaign,source.actors[0]);
+   if(a?.kind==='pc'&&actionStore.readPcLife(source.campaign,a.id)?.life?.status==='dead'&&a.ownerUserId===source.principal&&source.recipients?.length===1&&source.recipients[0]===source.principal)return a;
+  }
   o.check();if(!sa.revalidate(source)||source.recipients?.length!==1||source.recipients[0]!==source.principal)return null;
   const control=sa.inspectControl(source);if(control.role!=='owner'||control.kind!=='pc')return null;
   const event=sa.eventForReference(source.id),message=o.readMessage(source.campaign,event.messageId),a=o.readActor(source.campaign,control.actorId);
@@ -22,6 +29,14 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   return a;
  }
  const ref=s=>prefix+hash([s.campaign,s.id]);
+ const blaze=createBlazeFinalAction({actionStore,sourceAuthority:sa,readActorSnapshot:o.readActorSnapshot}),blazeRef=s=>prefix+'blaze:'+hash([s.campaign,s.id,s.revision]);
+ // A completed Blaze final action from this exact owner declaration, if any.
+ function blazeReceipt(s,a){
+  const request=actionStore.readPcLife(s.campaign,a.id)?.life?.deathState?.request;
+  if(typeof request!=='string'||!request.startsWith('incoming-death:'))return null;
+  const final=actionStore.readIncomingDeathOutcome(s.campaign,request.slice('incoming-death:'.length))?.blazeFinal;
+  return final?.proof?.actionRef===blazeActionRef(s.campaign,s)?final:null;
+ }
  function terms(s,a){const gm=ga.authenticate(ga.issueWorldFrame({campaignId:s.campaign,sceneId:s.scene}));return {campaignId:s.campaign,sceneId:s.scene,actorId:a.id,sourceRef:s.id,sourceRevision:s.revision,gmSourceRef:gm.id,gmSourceRevision:gm.revision,resolution:'resolved_no_roll'};}
  function ranges(s,a){
   const encounter=actionStore.readEncounter(s.campaign,s.scene,o);
@@ -87,6 +102,11 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   if(receiptRef.startsWith(helpInvitationPrefix)&&help)return help.inspect(s,receiptRef);
   if(receiptRef.startsWith(followupExperienceReceiptPrefix)&&followup)return followup.inspect(s,receiptRef);
   if(receiptRef.startsWith(prefix+'roll-plan:')){const a=owner(s),plan=a&&actionStore.readNativeOwnerActionRollPlan(s.campaign,s.id);if(!plan||plan.prospectiveRequest.sourceRevision!==s.revision||plan.actorId!==a.id||plan.ownerUserId!==s.principal||receiptRef!==ownerRollPlanProjection(plan).receipt_ref)throw Error('Exact owner roll plan receipt required');const q=plan.prospectiveRequest.id;if(actionStore.readNativeOwnerActionRollBinding(s.campaign,q))actionStore.inspectNativeOwnerActionRollBinding(s.campaign,q,o);else actionStore.inspectNativeOwnerActionRollPlan(s.campaign,s.id,o);return ownerRollPlanProjection(plan);}
+  if(receiptRef===blazeRef(s)){
+   const a=owner(s,true),final=a&&blazeReceipt(s,a);if(!final)throw Error('Exact completed Blaze final action required');
+   const value={receipt_ref:receiptRef,status:'resolved_no_roll',source_ref:s.id,source_revision:s.revision,actor_ref:a.id,operation:'blaze_final_action',final_action:'automatic critical success',after:'the character dies',effects:[{kind:'critical_success',resource:'final_action',amount:1},{kind:'death',resource:'life',amount:1}],effects_committed:true,disclosure:{recipient_ids:[s.principal],npc_knowledge:false}};
+   return Object.freeze({...value,receipt_hash:hash([value,final.id,hash(final)])});
+  }
   if(receiptRef===conditionRef(s)){const state=conditionState(s);if(!state)throw Error('Current delivered condition state required');return state;}
   const a=owner(s);if(!a||receiptRef!==ref(s))throw Error('Exact private no-roll source required');
   const row=actionStore.readNativePcNoRoll(s.campaign,s.id),r=row?.request;
@@ -108,6 +128,13 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
  }
  function propose(s,input){
   const a=owner(s),p=input.action?.parameters,kind=input.action?.kind;
+  if(kind===blazeKind){
+   // A completed Blaze is replayed for its dead owner; otherwise the owner must be current.
+   const b=owner(s,true);if(!b||input.source_ref!==s.id||input.actor_ref!==b.id)throw Error('Current private declared action required');
+   if(!exact(p,''))throw Error('Closed Blaze final action required');
+   if(!blazeReceipt(s,b)){if(!owner(s))throw Error('Current private declared action required');const pending=pendingBlaze(actionStore,s.campaign,b.id);if(!pending)throw Error('Pending Blaze of Glory final action required');blaze.execute(s,b.id,pending.attackRef,{check:o.check});}
+   return inspect(s,blazeRef(s));
+  }
   if(!a||input.source_ref!==s.id||input.actor_ref!==a.id||actionStore.readNativeOwnerActionRollPlan?.(s.campaign,s.id))throw Error('Current private declared action required');
   // Replay the exact submitted decision, not a second movement using new ranges.
   const prior=actionStore.readNativePcNoRoll(s.campaign,s.id);
@@ -132,7 +159,10 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
  }
  function context(s){
   const result={status:'available',operations:[],effects_committed:false},a=owner(s);
-  if(!a||actionStore.readNativePcNoRoll(s.campaign,s.id)||actionStore.pendingRollMetadata(s.campaign,s.principal,s.scene,a.id).length)return result;
+  if(!a)return result;
+  // While a Blaze final action is pending, it is the only action offered.
+  if(pendingBlaze(actionStore,s.campaign,a.id)){result.operations.push({source_ref:s.id,actor_ref:a.id,expected_revision:s.revision,action:{kind:blazeKind,parameters:{}},reason:'This character chose Blaze of Glory and has exactly one final action. Select resolve only when the current message explicitly declares one concrete final action by this character: it automatically critically succeeds, and then the character dies. Use none for questions, OOC, speech without an action or hypothetical plans; use unresolved for several actions or for an outcome that is not an action of this character.'});return result;}
+  if(actionStore.readNativePcNoRoll(s.campaign,s.id)||actionStore.pendingRollMetadata(s.campaign,s.principal,s.scene,a.id).length)return result;
   const base={source_ref:s.id,actor_ref:a.id,expected_revision:s.revision};
   let rows=[];try{rows=ranges(s,a);}catch{}
   if(rows.length)result.operations.push({...base,action:{kind:move,parameters:{distance:null,updates:rows.map(v=>({target_ref:v.targetRef,band:v.range.band}))}},reason:'Only for the current explicit owner movement declaration when the GM adjudicates whether it needs a roll. Set distance to the actual travel band and update every listed target range based on the established fiction. Current targets: '+rows.map(v=>v.targetRef+' = '+v.label+' ('+v.range.band+')').join('; ')});
@@ -149,5 +179,5 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
    return source.campaign===audience.campaign&&source.scene===audience.scene&&hash(source.recipients)===hash(audience.recipients)&&receiptDependencies.filter(d=>d.receiptRef===claim.ref&&d.receiptHash===value.receipt_hash).length===1&&value.effects.some(e=>e.kind===claim.effect&&e.resource===claim.resource&&e.amount===claim.amount);
   }catch{return false;}
  }
- return Object.freeze({supports:k=>k===move||k===clear,describe:()=>[move,clear].map(kind=>({kind,version:'1'})),context,propose,inspect,authorizeMaterial,conditionState,prepareRolled,experienceOptions,helpContext:s=>help?.context(s)??null,prepareHelp:(s,d,scope)=>help.prepare(s,d,scope),followupContext:s=>followup?.context(s)??null,prepareFollowup:(s,index,scope)=>followup.prepare(s,index,scope),readRollPlan:s=>owner(s)?actionStore.readNativeOwnerActionRollPlan(s.campaign,s.id):null,readNoRollReceipt:s=>owner(s)?actionStore.readNativePcNoRoll(s.campaign,s.id):null});
+ return Object.freeze({supports:k=>k===move||k===clear||k===blazeKind,describe:()=>[move,clear,blazeKind].map(kind=>({kind,version:'1'})),context,propose,inspect,authorizeMaterial,conditionState,prepareRolled,experienceOptions,helpContext:s=>help?.context(s)??null,prepareHelp:(s,d,scope)=>help.prepare(s,d,scope),followupContext:s=>followup?.context(s)??null,prepareFollowup:(s,index,scope)=>followup.prepare(s,index,scope),readRollPlan:s=>owner(s)?actionStore.readNativeOwnerActionRollPlan(s.campaign,s.id):null,readNoRollReceipt:s=>owner(s)?actionStore.readNativePcNoRoll(s.campaign,s.id):null});
 }
