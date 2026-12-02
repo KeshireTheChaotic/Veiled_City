@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {join} from 'node:path';
 import {sheetWeapons,pcWeaponDamage,npcHpMarks} from '../../src/v2/rules/pc-attack.js';
 import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs';
+import {openKnowledgeStore} from '../../src/v2/knowledge-store.js';
+import {createWorldKnowledgeAuthority} from '../../src/v2/world-knowledge.js';
 const equippedPistol={id:'owned-pistol',name:'Compact Pistol',equipped:true,trait:'Finesse',range:'Close',damage_die:8,damage_modifier:0,damage_type:'physical'};
 
 // P0-02-M.01: SRD player attacks on NPCs.
@@ -39,13 +42,24 @@ test('structured equipped weapons supersede old text, reject ambiguous copies, a
  assert.notEqual(weapon.itemHash,sheetWeapons({inventory:[{...equippedPistol,id:'other-copy'}]})[0].itemHash);
 });
 
-async function attack(t,faces,{weaponFeature='',profileRef,inventory}={}){
- const f=await nativeFeatureUseFixture(t,{armorMarked:0,profileRef}),root=f.f,original=root.repository.getCharacter;
+async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=false}={}){
+ const f=await nativeFeatureUseFixture(t,{armorMarked:0,profileRef,...(localMesh?{additionalNpcs:[{actorId:'relay',profileRef:'adversary:choir-relay'}],pairwiseRanges:[{first:'npc',second:'relay',band:'Close'}]}:{})}),root=f.f,original=root.repository.getCharacter;
  root.repository.getCharacter=id=>{const pc=original(id);if(id==='pc')pc.data={...pc.data,proficiency:1,traits:{Agility:0,Strength:0,Finesse:2,Instinct:2,Presence:0,Knowledge:0},inventory:inventory??['Compact Pistol — Finesse, Close, 1d8 physical, One-Handed; Concealable'+weaponFeature]};return pc;};
  for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
+ if(localMesh){
+  const scope=()=>({campaignId:'c',sceneId:'s',revision:'qualified-test-scope',complete:true,entities:[{id:'pc',type:'pc',name:'Mira',status:'active'},...['npc','relay'].map(id=>({id,type:'npc',name:id,status:'active',controllerUserId:null}))]});
+  root.rootOptions.worldScopeReader=scope;
+  const authority=f.options.gmSourceAuthority,frame=authority.authenticate(authority.issueWorldFrame({campaignId:'c',sceneId:'s'}));
+  const store=openKnowledgeStore(join(root.directory,'knowledge.sqlite'));
+  try{
+   const world=createWorldKnowledgeAuthority({store,sourceAuthority:authority,readScope:scope});
+   for(const [from,to] of [['npc','relay'],['relay','npc']])world.propose(frame,{source_ref:frame.id,kind:'relationship',subject_ref:from,claim:`PRIVATE_MESH_CANARY ${from} trusts ${to}`,record:{key:`${from}:${to}`,attributes:{target_ref:to,type:'ally'}}});
+  }finally{store.close();}
+ }
  const source=await f.authoredSource('pc','I draw my pistol and shoot the tall figure.');let draws=0,option=null,narration=null;
  root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=()=>faces[draws++];
  root.rootOptions.provider={async generate(p){const c=p.context;
+  if(c.visibility==='recipients')assert.doesNotMatch(JSON.stringify(c),/PRIVATE_MESH_CANARY/);
   if(c.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
   if(c.purpose==='npc_spotlight')return {text:'{"move":"pass"}'};
   if(c.purpose==='native_intent_adjudication'){option=c.options.find(v=>v.kind==='attack.npc');assert.ok(option,'attack offered for the visible target in pistol range');return {text:JSON.stringify({decision:'roll',option:option.index,declaration:source.text,distance:null,bands:[],trait:'Strength',difficulty:25,stakes:'On a hit the shot strikes the figure; on a miss it ducks behind the door.'})};}
@@ -101,6 +115,14 @@ test('weapon attacks use the same source-owned defensive Difficulty as Spellcast
  assert.equal(plan.input.difficulty,15,'Stack Formation increases base Difficulty 14 at full HP');
  assert.equal(f.rules.readPcAttack('c',q),null,'14 would have hit without the source-owned modifier');
  assert.equal(draws(),2);
+});
+test('the runtime reads existing private world relationships for Local Mesh without disclosing them',async t=>{
+ const profileRef='adversary:static-wraith';
+ const {f,root,q,plan,draws}=await attack(t,[3,5],{profileRef,localMesh:true});
+ assert.equal(plan.input.difficulty,f.catalog.findAdversary(profileRef).template.difficulty+1);
+ assert.equal(f.rules.readPcAttack('c',q),null);
+ assert.equal(draws(),2);
+ assert.doesNotMatch(JSON.stringify(root.sent),/PRIVATE_MESH_CANARY|world-authorship/);
 });
 test('a miss draws no damage and leaves the target untouched',async t=>{
  const {f,q,hpBefore,draws}=await attack(t,[1,3]);

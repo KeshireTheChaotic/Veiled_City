@@ -1,0 +1,7 @@
+# P0-02-M.07 world-backed defensive Difficulty
+
+The native roll runtime now reads the existing private world snapshot when a rules calculation needs it. The Local Mesh calculation still requires its pinned stat block, eligible current NPCs, explicit pairwise range and source-qualified world records. It introduces no relationship authoring or player-facing world disclosure. Attack discovery and preparation now qualify the selected target's contact and range even if there are other unseen encounter NPCs. Movement still requires its complete range set.
+
+The first integration run passed 13/14. The new Local Mesh case exposed the complete-roster check that prevented attacks on visible NPCs. After the fix, all nine weapon attack tests and four movement authority tests passed. The five independent Local Mesh rules checks and five world-authoring and audience checks also passed. The integration exercised an owner-private attack with a hidden relay, the correct Difficulty and two native dice on a miss. It checked that the raw world record was absent from player-facing packets and Discord output. These were controlled fixtures. See `P0_02_M07_WORLD_DEFENSE_EVIDENCE.json`.
+
+There are no new stored fields or schema changes. Existing receipts remain readable. Rolling back removes the live world reader, which can hold unrolled Signal-target preparations pending reconciliation. No populated rollback rehearsal was performed. Further passive, reaction and environment effects remain open.

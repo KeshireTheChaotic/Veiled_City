@@ -1,0 +1,27 @@
+{
+  "subphase": "P0-02-M.07",
+  "closed": false,
+  "baseCommit": "8c8777cb323dd1a5d4f48db9f74f6f2d1860bbda",
+  "sha256": {
+    "bot/src/v2/native-feature-rolls.js": "5054e4fd6afda1653a0ab30479263e44df18d228d167720610f791d5b27d5561",
+    "bot/src/v2/native-no-roll-authority.js": "2a21aece9e1020868b87ea681d22b6613957059260910c8ee521b8802a98a56d",
+    "bot/src/v2/native-root.js": "5088005e2ba6cb7557d1d899620f91801fc7eced13582ed5d42d3c8d8d54976a",
+    "bot/src/v2/world-authoring.js": "39a30f28333781b631be43f92aa170b13a02fae75c4a642f6b9bd451cb542b89",
+    "bot/tests/veilkeeper2/r3-native-pc-attack.test.mjs": "cfcf2188dd697e8bccc7ff36402dbfe052f6ecc9de53c09a7300bd2810b64349",
+    "bot/tests/veilkeeper2/r3-local-mesh-world.test.mjs": "d19e5e743bc64bf293d4d01c4d466a432fde66c783356f42e41d221d7143a053",
+    "bot/tests/veilkeeper2/r3-world-authoring-root.test.mjs": "19ec0a1bc47469b7a8174205140d45ad75a9bab36710f80529c8288b1a7ff9de",
+    "bot/tests/veilkeeper2/r3-world-knowledge-audience.test.mjs": "c0f57a73b77ac81b45f6660a08074f69600c1b95e63a9a17fb130c4de09e5377",
+    "bot/tests/veilkeeper2/r3-native-no-roll-authority.test.mjs": "ee92bdbbd4bc9b13cc4929194bef41b7a5d08d5067df67a5f8f545d02ceb8f8f",
+    ".reports/p0-02-m07-world-defense.txt": "ed3ea1b1292efeae777c7b40b00295c0dd5f2dd1ee06d1152feca452cfe5e1b8",
+    ".reports/p0-02-m07-world-defense-final.txt": "35e80382d7b5b5d0bb27d9ed16d6e5e6a7f1e3560d79b0850fcad8874a0022aa",
+    ".reports/p0-02-m07-world-defense-no-roll.txt": "3071d5cacaca089c1eef7408eee66e5be76edc9fba65cc50cbf0130644e19f98",
+    ".reports/p0-02-m07-world-defense-audience.txt": "25ef97595468e50c36cff0829eeaccb64125f4b066b18c0015fa09c5d2e1a8de"
+  },
+  "initialPassed": 13,
+  "initialFailed": 1,
+  "finalAttackPassed": 9,
+  "movementAuthorityPassed": 4,
+  "scopedLocalMeshPassed": 5,
+  "worldAudiencePassed": 5,
+  "dataMigration": false
+}

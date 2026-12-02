@@ -39,17 +39,19 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   return final?.proof?.actionRef===blazeActionRef(s.campaign,s)?final:null;
  }
  function terms(s,a){const gm=ga.authenticate(ga.issueWorldFrame({campaignId:s.campaign,sceneId:s.scene}));return {campaignId:s.campaign,sceneId:s.scene,actorId:a.id,sourceRef:s.id,sourceRevision:s.revision,gmSourceRef:gm.id,gmSourceRevision:gm.revision,resolution:'resolved_no_roll'};}
- function ranges(s,a){
+ function ranges(s,a,{complete=true}={}){
   const encounter=actionStore.readEncounter(s.campaign,s.scene,o);
   if(!encounter?.actorIds.includes(a.id))return [];
   const npcs=encounter.actorIds.filter(id=>o.readActor(s.campaign,id)?.kind==='npc'&&o.readActor(s.campaign,id)?.controllerUserId===null);
-  if(!npcs.length||npcs.length>16)return [];
   const contacts=actionStore.describeTargets(s,o).targets.map(t=>actionStore.inspectTarget(s,t.target_ref,o));
+  const eligible=complete?npcs:npcs.filter(npcId=>contacts.some(t=>t.targetActorId===npcId));
+  if(!eligible.length||eligible.length>16)return [];
   const rows=[];
-  for(const npcId of npcs){
+  for(const npcId of eligible){
    const matches=contacts.filter(t=>t.targetActorId===npcId);
-   if(matches.length!==1)return []; // Do not expose the size or identity of the missing roster.
-   const target=matches[0],range=actionStore.inspectEncounterRange(s.campaign,s.scene,a.id,npcId,o);
+   if(matches.length!==1){if(complete)return [];continue;}
+   const target=matches[0];let range;
+   try{range=actionStore.inspectEncounterRange(s.campaign,s.scene,a.id,npcId,o);}catch(error){if(complete)throw error;continue;}
    rows.push({npcId,targetRef:target.targetRef,label:target.label,range});
   }
   return rows.sort((a,b)=>a.targetRef.localeCompare(b.targetRef));
@@ -97,7 +99,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   }else if(kind===attackKind){
    // SRD attack roll: the weapon trait against the target Difficulty, both native.
    if(!exact(p,'target_ref,weapon'))throw Error('Closed attack terms required');
-   const row=ranges(s,a).find(v=>v.targetRef===p.target_ref),weapon=sheetWeapons(o.readActorSnapshot(s.campaign,a.id)?.data).find(w=>w.name===p.weapon);
+   const row=ranges(s,a,{complete:false}).find(v=>v.targetRef===p.target_ref),weapon=sheetWeapons(o.readActorSnapshot(s.campaign,a.id)?.data).find(w=>w.name===p.weapon);
    if(!row||!weapon)throw Error('Current visible target and sheet weapon required');
    const request={...base,npcId:row.npcId,weapon,expectedRangeHash:hash(row.range)},preview=actionStore.previewPcAttack(request,o);
    effect={kind:'attack',request};decision={...decision,trait:preview.trait,difficulty:preview.difficulty};
@@ -175,7 +177,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   let rows=[];try{rows=ranges(s,a);}catch{}
   if(rows.length)result.operations.push({...base,action:{kind:move,parameters:{distance:null,updates:rows.map(v=>({target_ref:v.targetRef,band:v.range.band}))}},reason:'Only for the current explicit owner movement declaration when the GM adjudicates whether it needs a roll. Set distance to the actual travel band and update every listed target range based on the established fiction. Current targets: '+rows.map(v=>v.targetRef+' = '+v.label+' ('+v.range.band+')').join('; ')});
   // Attacks are offered for each visible target within reach of a sheet weapon.
-  try{const weapons=sheetWeapons(o.readActorSnapshot(s.campaign,a.id)?.data);for(const v of rows)for(const w of weapons)if(RANGE_BANDS.indexOf(v.range.band)<=RANGE_BANDS.indexOf(w.range))result.operations.push({...base,action:{kind:attackKind,parameters:{target_ref:v.targetRef,weapon:w.name}},reason:'Only for an explicit current attack on '+v.label+' ('+v.range.band+') with '+w.name+' ('+w.trait+', '+w.range+', '+w.damage+' '+w.damageType+(w.features.length?'; '+w.features.join(', '):'')+'). An attack always rolls: choose roll and write the stakes; the trait and Difficulty are set by the weapon and the target.'});}catch{}
+  try{const weapons=sheetWeapons(o.readActorSnapshot(s.campaign,a.id)?.data);for(const v of ranges(s,a,{complete:false}))for(const w of weapons)if(RANGE_BANDS.indexOf(v.range.band)<=RANGE_BANDS.indexOf(w.range))result.operations.push({...base,action:{kind:attackKind,parameters:{target_ref:v.targetRef,weapon:w.name}},reason:'Only for an explicit current attack on '+v.label+' ('+v.range.band+') with '+w.name+' ('+w.trait+', '+w.range+', '+w.damage+' '+w.damageType+(w.features.length?'; '+w.features.join(', '):'')+'). An attack always rolls: choose roll and write the stakes; the trait and Difficulty are set by the weapon and the target.'});}catch{}
   try{for(const v of clearable(s,a))result.operations.push({...base,action:{kind:clear,parameters:{condition_ref:v.id}},reason:'Only for an explicit owner attempt to recover from '+v.condition+' when the GM adjudicates whether it needs a roll.'});}catch{}
   result.operations=result.operations.filter(v=>v.reason.length<=2000);
   if(result.operations.length>16)throw Error('Native no-roll opportunity window requires curation');

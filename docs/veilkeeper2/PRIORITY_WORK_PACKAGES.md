@@ -51,7 +51,7 @@ A decomposition of the existing P0-02-M scope (remaining SRD/house rule families
 | P0-02-M.04 | Open | Equipment, armor and economy (gold, consumables, loot) | Native attacks read exact equipped sheet records (10/10 attack and mitigation tests). See P0_02_M04_EQUIPPED_WEAPON_REPORT.md. Equip/consume/transfer, armor features and economy remain. |
 | P0-02-M.05 | Open | Downtime, rests and advancement | Owner choices and native resources |
 | P0-02-M.06 | Open | PvP with consent | Explicit consent receipts before any PC-to-PC effect |
-| P0-02-M.07 | Open | Wider reaction, defense and adversary/environment feature coverage | Spotlight filters standard attacks through execution preflight. Six additional pinned profiles and generic Vulnerable-based damage qualification. Final 12/12 spotlight and 6/6 directly affected compiler and context tests. See P0_02_M07_STANDARD_ATTACK_REPORT.md. Wider defenses, reactions and environmental mechanics remain. |
+| P0-02-M.07 | Open | Wider reaction, defense and adversary/environment feature coverage | Native attack preflight, six additional standard attack profiles, conditional damage and Local Mesh through the runtime's private world reader. See P0_02_M07_STANDARD_ATTACK_REPORT.md and P0_02_M07_WORLD_DEFENSE_REPORT.md. Wider defenses, reactions and environmental mechanics remain. |
 | P0-02-M.08 | Open | Fixed-RNG parity with the legacy rules | 13/13 fresh native-versus-legacy comparisons of dice, equipped weapon damage and adversary thresholds. Runtime settlement, replay and remaining mechanics still need comparison. See P0_02_M08_FIXED_RNG_REPORT.md. |
 
 ### P0-02-J acceptance subitems (not additional work packages)

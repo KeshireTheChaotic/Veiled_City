@@ -17,6 +17,11 @@ export function createWorldAuthoring({sceneStore,sourceRegistry,store,readScope,
   if(scene?.campaignId!==campaign||scene.status!=='active'||origin?.record.status!=='active'||!origin.sourceRef)throw new Error('Committed native scene opening required');
   return {id:'world-authoring:'+hash([campaign,sceneId,epoch,origin.sourceRef]),epoch};
  }
+ function readMechanicalSnapshot(campaign,sceneId){
+  opening(campaign,sceneId);
+  const source=authority.authenticate(authority.issueWorldFrame({campaignId:campaign,sceneId}));
+  return knowledge.snapshot(source);
+ }
  // Replay only the deterministic projection of already accepted world
  // records. An abandoned inference claim is never permission to infer again.
  function recoverScene(campaign,sceneId,{signal,expectedOpening=null,force=false}={}){
@@ -68,5 +73,5 @@ export function createWorldAuthoring({sceneStore,sourceRegistry,store,readScope,
    return outcome;
   })();pending.add(job);return job.finally(()=>pending.delete(job));
  }
- return Object.freeze({considerScene,recoverScene,knownOrigin:knowledge.knownOrigin,async drain(){await Promise.allSettled([...pending]);},close(){if(closed)return;closed=true;controller.abort();}});
+ return Object.freeze({considerScene,recoverScene,readMechanicalSnapshot,knownOrigin:knowledge.knownOrigin,async drain(){await Promise.allSettled([...pending]);},close(){if(closed)return;closed=true;controller.abort();}});
 }
