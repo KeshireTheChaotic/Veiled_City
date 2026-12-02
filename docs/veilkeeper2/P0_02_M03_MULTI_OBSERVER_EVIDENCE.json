@@ -1,0 +1,19 @@
+{
+  "subphase": "P0-02-M.03",
+  "closed": false,
+  "baseCommit": "7627e66fb198cf1d978107f3d666261b05393c2a",
+  "sha256": {
+    "bot/src/v2/native-npc-spotlight.js": "394a47d14ff8452e47c2f6ddb110e0dfed7e100806321df5ea5692d04b11751f",
+    "bot/src/v2/rules/encounter-state.js": "7dcabb21033e732195d0580af6c19a3b276271172d2eaf74fcddd4365a58305b",
+    "bot/tests/veilkeeper2/r3-native-npc-spotlight.test.mjs": "3429c2c36b86b8e6d84cdf2fcbb9c8bdaecaa157f3531e0355495147d2312a4d",
+    "bot/tests/veilkeeper2/r3-targeting-state.test.mjs": "53ba4841f566bca4441c55f3306016070dc2c5e1b2360d6bd1930c4a8f5978f8",
+    "bot/tests/veilkeeper2/r3-encounter-initialization.test.mjs": "8339cffe23c17d8c7da2faae5211caf8d161114ebcacd409de6ee71a7342953e",
+    "bot/tests/veilkeeper2/r3-native-encounter-director.test.mjs": "245a900ea6edc0eac06481edefeb45b08ce889c8fc1da996586cb428efd182a5",
+    ".reports/p0-02-m03-multi-observer.txt": "66be341e1d5a81b7d02caf21e3943be41ff64b6da1c10387253741e9cb1e08a6",
+    ".reports/p0-02-m03-multi-observer-compat.txt": "29df180d753a58fbe2134992089b2ed048c5e4510cb135c4bbc0ad1fb9baad31"
+  },
+  "spotlightPassed": 9,
+  "compatibilityPassed": 37,
+  "schemaChanged": false,
+  "dataMigration": false
+}

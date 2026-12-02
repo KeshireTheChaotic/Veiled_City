@@ -106,7 +106,9 @@ export function createEncounterState({db,tx}){
   if(!head)return base;
   const move=event(c,head.receiptRef),after=move?.after?.find(r=>r.first===a&&r.second===b);
   if(move?.kind==='native_npc_spotlight_movement'){
-   if(move.id!==npcMoveKey(c,move.request?.id)||move.campaignId!==c||move.sceneId!==s||move.encounterId!==frame.row.id||move.openingRevision!==frame.row.openingRevision||hash([move.npcId,move.actorId].sort())!==hash([a,b])||move.requestHash!==hash(move.request)||move.effectsCommitted!==true||hash(move)!==head.receiptHash||!after||!RANGE_BANDS.includes(after.band)||after.movementRef!==move.id)throw new Error('Native NPC movement range ancestry requires reconciliation');
+   const other=move.npcId===a?b:move.npcId===b?a:null;
+   const band=other===move.actorId?move.request?.band:move.request?.rangeUpdates?.find(u=>u.actorId===other)?.band;
+   if(!other||!band||move.id!==npcMoveKey(c,move.request?.id)||move.campaignId!==c||move.sceneId!==s||move.encounterId!==frame.row.id||move.openingRevision!==frame.row.openingRevision||move.requestHash!==hash(move.request)||move.effectsCommitted!==true||hash(move)!==head.receiptHash||after?.band!==band||!RANGE_BANDS.includes(band)||after.movementRef!==move.id)throw new Error('Native NPC movement range ancestry requires reconciliation');
    const gm=o.gmSourceAuthority.inspectRecordedOrigin(move.request.gmSourceRef,move.request.gmSourceRevision);
    if(gm.campaignId!==c||gm.sceneId!==s||gm.role!=='ai_gm'||!gm.actorIds.includes(move.npcId))throw new Error('Native NPC movement GM ancestry changed');
    return after;
@@ -170,20 +172,32 @@ export function createEncounterState({db,tx}){
    ||db.prepare("SELECT 1 FROM vk3_fear_reservations WHERE campaign=? AND request LIKE 'npc-spotlight-attack:%' AND json_extract(data,'$.terms.actorId')=? AND json_extract(data,'$.status') NOT IN ('completed','cancelled') LIMIT 1").get(c,a)
    ||db.prepare("SELECT 1 FROM vk3_action_events a WHERE a.campaign=? AND a.source LIKE 'npc-spotlight-anchor:%' AND json_extract(a.data,'$.actorId')=? AND NOT EXISTS (SELECT 1 FROM vk3_fear_reservations f WHERE f.campaign=a.campaign AND f.request=json_extract(a.data,'$.id') AND json_extract(f.data,'$.status') IN ('completed','cancelled')) LIMIT 1").get(c,a));
  }
- function npcMovementConditions(c,actor,o){
+ function npcMovementConditions(c,actor,o,distance){
   const historical=o.readHistoricalNpcConditionWindow?.(c,actor),native=o.readNativeNpcConditionWindow?.(c,actor);
   if(historical?.family!=='native_mixed_condition'||historical.complete!==true||!Array.isArray(historical.conditions)||historical.conditions.length!==historical.refs?.length||
      historical.conditions.some(row=>row.actor_key!==actor||row.data?.target?.kind!=='npc'||row.data.target.key!==actor)||
      native?.family!=='native_npc_condition'||native.complete!==true||!Array.isArray(native.conditions)||native.conditions.some(row=>row.targetActorId!==actor))throw Error('Complete native NPC movement condition history required');
   const active=[...historical.conditions.filter(row=>row.status==='active'),...native.conditions.filter(row=>row.status==='active').map(row=>({data:{condition:row.condition}}))];
-  // These offers describe a relative range change. They do not establish the
-  // actual distance travelled, which a distance-based condition would need.
-  const issue=movementConditionIssue(active,{rangeBands:RANGE_BANDS});
+  const issue=movementConditionIssue(active,{range:distance,rangeBands:RANGE_BANDS});
   if(issue)throw new Error(issue);
   return hash([historical,native]);
  }
+ function trackedNpcRanges(frame,npc,o){
+  const active=new Set(frame.actors.map(a=>a.id));
+  return frame.row.ranges.flatMap(({first,second})=>{
+   const actorId=first===npc?second:second===npc?first:null;
+   return active.has(actorId)?[{actorId,range:currentRange(frame,npc,actorId,o)}]:[];
+  });
+ }
+ function inspectNpcMovementRanges(c,s,npc,o){
+  const frame=currentScope(c,s,o);
+  if(!frame?.actors.some(a=>a.id===npc)||!frame.row.npcs.some(a=>a.actorId===npc))throw new Error('Current independent encounter NPC required');
+  return trackedNpcRanges(frame,npc,o);
+ }
  function resolveNpcSpotlightMovement(input,o,preview=false){
-  if(!exact(input,'actorId,band,campaignId,expectedRangeHash,gmSourceRef,gmSourceRevision,id,npcId,sceneId')||!['actorId','campaignId','gmSourceRef','gmSourceRevision','id','npcId','sceneId'].every(k=>id(input[k]))||!RANGE_BANDS.includes(input.band)||!/^[a-f0-9]{64}$/.test(input.expectedRangeHash??'')||typeof o?.check!=='function'||typeof o.readFearPool!=='function'||typeof o.readActor!=='function')throw new Error('Closed native NPC spotlight movement required');
+  const simple=exact(input,'actorId,band,campaignId,expectedRangeHash,gmSourceRef,gmSourceRevision,id,npcId,sceneId');
+  const complete=exact(input,'actorId,band,campaignId,distance,expectedRangeHash,gmSourceRef,gmSourceRevision,id,npcId,rangeUpdates,sceneId')&&RANGE_BANDS.includes(input.distance)&&Array.isArray(input.rangeUpdates)&&input.rangeUpdates.length<=288&&input.rangeUpdates.every(u=>exact(u,'actorId,band,expectedRangeHash')&&id(u.actorId)&&RANGE_BANDS.includes(u.band));
+  if((!simple&&!complete)||!['actorId','campaignId','gmSourceRef','gmSourceRevision','id','npcId','sceneId'].every(k=>id(input[k]))||!RANGE_BANDS.includes(input.band)||!/^[a-f0-9]{64}$/.test(input.expectedRangeHash??'')||typeof o?.check!=='function'||typeof o.readFearPool!=='function'||typeof o.readActor!=='function')throw new Error('Closed native NPC spotlight movement required');
   const r=structuredClone(input),signature=hash(r),c=r.campaignId,s=r.sceneId,ref=npcMoveKey(c,r.id);
   let before,saved,pool;
   function capture(){
@@ -192,31 +206,42 @@ export function createEncounterState({db,tx}){
    const frame=currentScope(c,s,o),pc=o.readActor(c,r.actorId);
    if(!frame||!frame.row.npcs.some(v=>v.actorId===r.npcId)||!frame.row.humans.some(v=>v.actorId===r.actorId)||![r.npcId,r.actorId].every(x=>frame.actors.some(v=>v.id===x))||pc?.kind!=='pc'||pc.status!=='active'||pc.controlRole!=='owner'||pc.ownerUserId!==pc.controllerUserId)throw new Error('Current encounter NPC and owned PC required');
    if(inspectEncounterNpc(c,s,r.npcId,o).hp.current<=0)throw new Error('Defeated NPC cannot take the spotlight');
-   const conditionHash=npcMovementConditions(c,r.npcId,o);
-   const range=currentRange(frame,r.actorId,r.npcId,o);
+   const conditionHash=npcMovementConditions(c,r.npcId,o,r.distance);
+   const ranges=trackedNpcRanges(frame,r.npcId,o),range=ranges.find(v=>v.actorId===r.actorId)?.range;
+   if(!range)throw new Error('Current explicit native range required');
    if(hash(range)!==r.expectedRangeHash||Math.abs(RANGE_BANDS.indexOf(range.band)-RANGE_BANDS.indexOf(r.band))!==1)throw new Error('Current range and one-band NPC movement required');
+   const peers=ranges.filter(v=>v.actorId!==r.actorId),updates=new Map((r.rangeUpdates??[]).map(u=>[u.actorId,u]));
+   if(updates.size!==peers.length||updates.size!==(r.rangeUpdates??[]).length||peers.some(v=>updates.get(v.actorId)?.expectedRangeHash!==hash(v.range)))throw new Error('Complete current NPC movement ranges required');
    // Never change distance under a pending owner action or spotlight attack.
-   if(ownerBusy(c,r.actorId))throw new Error('Pending owner action blocks NPC spotlight movement');
+   if(ownerBusy(c,r.actorId)||peers.some(v=>updates.get(v.actorId).band!==v.range.band&&ownerBusy(c,v.actorId)))throw new Error('Pending owner action blocks NPC spotlight movement');
    const fear=o.readFearPool(c);
    if(!Number.isSafeInteger(fear?.available)||fear.available<1)throw new Error('One unreserved Fear required');
-   return {frame,range,fear,pcControl:pc.controlRevision,conditionHash};
+   return {frame,ranges,fear,conditionHash};
   }
   const check=()=>{
    o.check();
-   if(saved){if(hash(event(c,ref))!==hash(saved)||hash(o.readFearPool(c))!==hash(pool)||npcMovementConditions(c,r.npcId,o)!==before.conditionHash)throw new Error('Native NPC spotlight movement changed');}
+   if(saved){
+    const frame=currentScope(c,s,o);
+    const gm=o.gmSourceAuthority.inspectReference(r.gmSourceRef,r.gmSourceRevision);
+    const ranges=trackedNpcRanges(frame,r.npcId,o).map(v=>v.range);
+    if(hash(frame)!==hash(before.frame)||!o.gmSourceAuthority.revalidate(gm)||hash(event(c,ref))!==hash(saved)||hash(o.readFearPool(c))!==hash(pool)||npcMovementConditions(c,r.npcId,o,r.distance)!==before.conditionHash||hash(ranges)!==hash(saved.after))throw new Error('Native NPC spotlight movement changed');
+   }
    else if(before&&hash(capture())!==hash(before))throw new Error('Native NPC spotlight frame changed');
   };
   return tx(check,()=>{
    const prior=event(c,ref);
    if(prior){if(prior.kind!=='native_npc_spotlight_movement'||prior.requestHash!==signature)throw new Error('Immutable NPC spotlight movement conflict');return prior;}
    before=capture();
-   const {frame,range,fear}=before,after={...range,band:r.band,authority:'native_npc_spotlight_movement',movementRef:ref};
-   const row={id:ref,kind:'native_npc_spotlight_movement',campaignId:c,sceneId:s,npcId:r.npcId,actorId:r.actorId,encounterId:frame.row.id,openingRevision:frame.row.openingRevision,request:r,requestHash:signature,before:[range],after:[after],cost:{fear:1,fearBefore:fear.amount,fearAfter:fear.amount-1},effectsCommitted:true,publicationAuthority:false};
+   const {frame,ranges,fear}=before,after=ranges.map(({actorId,range})=>{
+    const band=actorId===r.actorId?r.band:r.rangeUpdates.find(u=>u.actorId===actorId).band;
+    return band===range.band?range:{...range,band,authority:'native_npc_spotlight_movement',movementRef:ref};
+   });
+   const row={id:ref,kind:'native_npc_spotlight_movement',campaignId:c,sceneId:s,npcId:r.npcId,actorId:r.actorId,encounterId:frame.row.id,openingRevision:frame.row.openingRevision,request:r,requestHash:signature,before:ranges.map(v=>v.range),after,cost:{fear:1,fearBefore:fear.amount,fearAfter:fear.amount-1},effectsCommitted:true,publicationAuthority:false};
    if(preview)return {...row,status:'preview',effectsCommitted:false};
    db.prepare('UPDATE vk3_fear_pool SET amount=? WHERE campaign=?').run(fear.amount-1,c);
    const spotlight=advanceNativeSpotlight(db,c,s,frame.row.id,r.npcId),done={...row,spotlight};
    db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,ref,JSON.stringify(done));
-   db.prepare('INSERT OR REPLACE INTO vk3_action_events VALUES(?,?,?)').run(c,rangeKey(s,frame.row.openingRevision,after.first,after.second),JSON.stringify({receiptRef:ref,receiptHash:hash(done)}));
+   for(const range of after)if(range.movementRef===ref)db.prepare('INSERT OR REPLACE INTO vk3_action_events VALUES(?,?,?)').run(c,rangeKey(s,frame.row.openingRevision,range.first,range.second),JSON.stringify({receiptRef:ref,receiptHash:hash(done)}));
    saved=done;pool=o.readFearPool(c);return done;
   });
  }
@@ -270,5 +295,5 @@ export function createEncounterState({db,tx}){
  }
  // Native-private readers only; no audience, target entitlement or generic AI
  // state_inspect adapter is minted by these internal mechanics operations.
- return Object.freeze({initializeEncounter:(input,options)=>execute(input,options),previewEncounter:(input,options)=>execute(input,options,true),readEncounterOpening:read,readEncounter,inspectEncounterNpc,inspectEncounterRange,recordEncounterAttackAccess,inspectEncounterAttackAccess,readEncounterAttackAccessHead:readAccessHead,resolveMovement,previewNpcSpotlightMovement:(input,options)=>resolveNpcSpotlightMovement(input,options,true),commitNpcSpotlightMovement:(input,options)=>resolveNpcSpotlightMovement(input,options),readNpcSpotlightMovement,readOwnerSpotlightBusy:ownerBusy});
+ return Object.freeze({initializeEncounter:(input,options)=>execute(input,options),previewEncounter:(input,options)=>execute(input,options,true),readEncounterOpening:read,readEncounter,inspectEncounterNpc,inspectEncounterRange,inspectNpcMovementRanges,recordEncounterAttackAccess,inspectEncounterAttackAccess,readEncounterAttackAccessHead:readAccessHead,resolveMovement,previewNpcSpotlightMovement:(input,options)=>resolveNpcSpotlightMovement(input,options,true),commitNpcSpotlightMovement:(input,options)=>resolveNpcSpotlightMovement(input,options),readNpcSpotlightMovement,readOwnerSpotlightBusy:ownerBusy});
 }

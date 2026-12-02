@@ -4,11 +4,12 @@ import {createHash} from 'node:crypto';
 import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs';
 import {readDeliveredNarrative} from '../../src/v2/publication-memory.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
+const peer={id:'pc2',guild_id:'c',owner_user_id:'u2',status:'active',name:'Other Owner',data:{level:2,resources:{hp:{current:0,max:6},armor:{current:3,max:3},stress:{current:0,max:6},hope:3,hope_max:6}}};
 
 // P1-02-D: outside any PC roll, the GM may spend one Fear so that a visible
 // independent NPC takes the spotlight and moves one range band.
-async function exercise(t,{answer,fear=5,faces=[]}={}){
- const f=await nativeFeatureUseFixture(t,{armorMarked:0}),root=f.f,original=root.repository.getCharacter;
+async function exercise(t,{answer,fear=5,faces=[],multiplayer=false}={}){
+ const f=await nativeFeatureUseFixture(t,{armorMarked:0,...(multiplayer?{extraPc:peer,pairwiseRanges:[{first:'pc2',second:'npc',band:'Very Close'}]}:{})}),root=f.f,original=root.repository.getCharacter;
  // An attackable sheet: the fixture default has no Evasion or damage thresholds.
  root.repository.getCharacter=id=>{const pc=original(id);pc.data={...pc.data,evasion:12,thresholds:{major:5,severe:10}};return pc;};
  for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
@@ -45,6 +46,26 @@ test('GM spends one Fear so a visible NPC moves one band closer, with a recipien
  // Replay of the same delivered turn never spends or announces again.
  const sent=root.sent.length;f.restart();await say(source);assert.deepEqual(root.errors,[]);
  assert.equal(calls(),1);assert.equal(f.rules.fear.readPool('c').amount,poolBefore-1);assert.equal(root.sent.length,sent);
+});
+test('one NPC move updates both tracked owner distances while publishing only the initiating owner projection',async t=>{
+ const {f,root,poolBefore,packet}=await exercise(t,{multiplayer:true,answer:c=>{
+  assert.deepEqual(c.npcs[0].otherRanges,[{actorId:'pc2',band:'Very Close'}]);
+  return JSON.stringify({move:'move:npc:Very Close',distance:'Very Close',bands:[{actorId:'pc2',band:'Close'}]});
+ }});
+ assert.equal(packet().visibility,'gm_private');
+ assert.equal(f.rules.inspectEncounterRange('c','s','pc','npc',f.options).band,'Very Close');
+ assert.equal(f.rules.inspectEncounterRange('c','s','pc2','npc',f.options).band,'Close');
+ assert.equal(f.rules.fear.readPool('c').amount,poolBefore-1);
+ const notice=root.sent.find(m=>/spends 1 Fear/.test(m.content??''));
+ assert.match(notice.content,/now at Very Close range/);
+ assert.doesNotMatch(notice.content,/pc2|Other Owner/);
+});
+test('an incomplete multi-observer move holds both distances and Fear',async t=>{
+ const {f,poolBefore,before,calls}=await exercise(t,{multiplayer:true,answer:'move:npc:Very Close'});
+ assert.equal(calls(),1);
+ assert.deepEqual(f.rules.inspectEncounterRange('c','s','pc','npc',f.options),before);
+ assert.equal(f.rules.inspectEncounterRange('c','s','pc2','npc',f.options).band,'Very Close');
+ assert.equal(f.rules.fear.readPool('c').amount,poolBefore);
 });
 test('GM pass spends nothing, moves nothing and sends no notice',async t=>{
  const {f,root,before,poolBefore,sentBefore,calls}=await exercise(t,{answer:'pass'});
