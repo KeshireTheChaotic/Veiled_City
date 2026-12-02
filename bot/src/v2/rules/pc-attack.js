@@ -3,6 +3,7 @@ import {diceSpec,parseDice} from './dice.js';
 import {RANGE_BANDS} from './encounter-state.js';
 import {readTargetDefenseDifficulty} from './intrinsic-defense-difficulty.js';
 import {damageAfterMitigation,profileDamageMitigation} from './damage-mitigation.js';
+import {sourcedThrowProfile} from './srd-throw-profiles.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 const exact=(v,k)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===k;
@@ -36,13 +37,21 @@ export function sheetWeapons(sheet){
  for(const weapon of [...weapons,...UNARMED])counts.set(weapon.name,(counts.get(weapon.name)??0)+1);
  return [...weapons.filter(w=>counts.get(w.name)===1),...UNARMED];
 }
-/** Returning, stockpiled and other special throws need their own sourced terms. */
-export function ordinaryThrownWeapon(sheet,weapon){
+/** Closed ordinary and source-qualified special throw terms. */
+export function compileWeaponThrow(sheet,weapon){
  if(!weapon?.itemHash||!Array.isArray(sheet?.inventory))return null;
  const item=sheet.inventory.find(item=>item?.equipped===true&&hash(item)===weapon.itemHash);
  if(!id(item?.id)||sheet.inventory.filter(entry=>entry?.id===item.id).length!==1||item.disposition||
-    item.feature||item.features!==undefined&&(!Array.isArray(item.features)||item.features.some(feature=>!AUTOMATIC.includes(feature))))return null;
- return item;
+    item.features!==undefined&&!Array.isArray(item.features)||item.feature&&typeof item.feature!=='string')return null;
+ const profile=sourcedThrowProfile(weapon);
+ if(profile===false)return null;
+ const declared=[...(item.features??[]),...(item.feature?[item.feature.split(':',1)[0].trim()]:[])];
+ if(profile){
+  if(declared.some(feature=>feature!==profile.feature))return null;
+  return {item,trait:profile.throwTrait,range:profile.throwRange,retention:profile.retention,feature:profile.feature};
+ }
+ if(item.feature||declared.some(feature=>!AUTOMATIC.includes(feature)))return null;
+ return {item,trait:'Finesse',range:'Very Close',retention:'dropped'};
 }
 /** SRD: weapon damage dice equal Proficiency; a critical adds the dice maximum.
  * Powerful/Massive roll one extra die and drop the lowest; Brutal adds a die
@@ -97,17 +106,18 @@ export function createPcAttack({db,tx,encounter}){
    const {features,...old}=w;
    return features.length===0&&hash(old)===hash(r.weapon);
   }))throw Error('Exact sheet weapon required');
-  if(r.thrown&&!ordinaryThrownWeapon(sheet.data,r.weapon))throw Error('Current structured weapon and ordinary throw required');
+  const thrown=r.thrown?compileWeaponThrow(sheet.data,r.weapon):null;
+  if(r.thrown&&!thrown)throw Error('Current structured weapon and supported throw required');
   const npc=encounter.inspectEncounterNpc(c,s,r.npcId,o),range=encounter.inspectEncounterRange(c,s,r.actorId,r.npcId,o),profile=o.catalog.findAdversary(npc.profileRef);
   if(npc.hp.current<=0)throw Error('Living NPC target required');
-  if(hash(range)!==r.expectedRangeHash||RANGE_BANDS.indexOf(range.band)>RANGE_BANDS.indexOf(r.thrown?'Very Close':r.weapon.range))throw Error('Target within current weapon range required');
+  if(hash(range)!==r.expectedRangeHash||RANGE_BANDS.indexOf(range.band)>RANGE_BANDS.indexOf(thrown?.range??r.weapon.range))throw Error('Target within current weapon range required');
   const defense=readTargetDefenseDifficulty(npc,{...o,encounter});
   if(!profile||profile.sourceHash!==npc.profileHash||hash(profile.template)!==npc.profileHash||
     (damageThresholds(profile.template.thresholds)===null)!==(profile.template.type==='Minion'))throw Error('Exact adversary defense profile required');
   const mitigation=profileDamageMitigation(profile.template.damageDefenses,[r.weapon.damageType]);
-  return {npc,range,profile,defense,mitigation,proficiency:sheet.data.proficiency,agility:sheet.data.traits?.Agility??0};
+  return {npc,range,profile,defense,mitigation,thrown,proficiency:sheet.data.proficiency,agility:sheet.data.traits?.Agility??0};
  }
- function preview(r,o){const q=qualify(r,o),defense=q.defense;return {status:'preview',effectsCommitted:false,npcId:r.npcId,difficulty:defense.difficulty,trait:r.thrown?'Finesse':r.weapon.trait,rangeHash:hash(q.range),...(defense.evidence||defense.auraEvidence||q.mitigation!=='none'?{defenseHash:hash([defense,q.mitigation,q.profile.sourceHash])}:{})};}
+ function preview(r,o){const q=qualify(r,o),defense=q.defense;return {status:'preview',effectsCommitted:false,npcId:r.npcId,difficulty:defense.difficulty,trait:q.thrown?.trait??r.weapon.trait,rangeHash:hash(q.range),...(q.thrown?.feature?{throwFeature:q.thrown.feature,weaponRetention:q.thrown.retention}:{}),...(defense.evidence||defense.auraEvidence||q.mitigation!=='none'?{defenseHash:hash([defense,q.mitigation,q.profile.sourceHash])}:{})};}
  // A separate committed claim precedes the damage draw. An existing claim
  // without a saved attack means an earlier attempt may have drawn: never redraw.
  function claim(c,q,{check}){return tx(check,()=>{if(read(c,claimKey(q)))throw Error('Damage claim requires reconciliation; no redraw');const row={id:claimKey(q),kind:'native_pc_attack_damage_claim',campaignId:c,requestRef:q,status:'claimed'};db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,row.id,JSON.stringify(row));return row;});}

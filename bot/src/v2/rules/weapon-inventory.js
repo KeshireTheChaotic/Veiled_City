@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto';
 import {tierForLevel} from '../../frameworks/daggerheart/encounter-budget.js';
 import {nativeResourcePlan} from './native-resource-plan.js';
 import {ordinaryPcLifeReady} from './pc-resources.js';
-import {ordinaryThrownWeapon,sheetWeapons} from './pc-attack.js';
+import {compileWeaponThrow,sheetWeapons} from './pc-attack.js';
 
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const id=value=>typeof value==='string'&&value.length>0&&value.length<=256;
@@ -161,14 +161,17 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy}){
   const sheet=o.readCharacter(a),base=sheet?.data?.inventory;
   if(sheet?.id!==a||sheet.guild_id!==c||sheet.owner_user_id!==source.principal||!Array.isArray(base))throw Error('Current native weapon inventory required');
   const {inventory,revision}=state(c,a,source.principal,base);
-  const item=ordinaryThrownWeapon({inventory},input.weapon);
-  if(!item||input.thrown!==true||!id(proof?.requestRef))throw Error('Current exact thrown weapon required');
+  const rule=compileWeaponThrow({inventory},input.weapon);
+  if(!rule||input.thrown!==true||!id(proof?.requestRef))throw Error('Current exact thrown weapon required');
+  const {item,retention,feature}=rule;
   const ref=throwKey(proof.requestRef),disposition={kind:'thrown',sceneId:s,receiptRef:ref};
-  const inventoryAfter=inventory.map(entry=>entry?.id===item.id?{...entry,equipped:false,disposition}:entry);
+  const dropped=retention==='dropped';
+  const inventoryAfter=dropped?inventory.map(entry=>entry?.id===item.id?{...entry,equipped:false,disposition}:entry):inventory;
   const row={id:ref,kind:'native_weapon_throw',campaignId:c,actorId:a,ownerUserId:source.principal,input,
-   proof,itemId:item.id,baseHash:hash(base),revision:revision+1,inventoryAfter,effectsCommitted:true,publicationAuthority:false};
+   proof,itemId:item.id,baseHash:hash(base),revision:revision+Number(dropped),inventoryAfter,
+   ...(feature?{feature,retention}:{}),effectsCommitted:true,publicationAuthority:false};
   insert.run(c,ref,JSON.stringify(row));
-  setHead.run(c,headKey(a),JSON.stringify({ref,hash:hash(row),revision:row.revision}));
+  if(dropped)setHead.run(c,headKey(a),JSON.stringify({ref,hash:hash(row),revision:row.revision}));
   return row;
  }
  return Object.freeze({projectWeaponInventory:(c,a,u,inventory)=>state(c,a,u,inventory).inventory,

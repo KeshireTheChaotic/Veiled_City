@@ -1,0 +1,24 @@
+{
+  "subphase": "P0-02-M.02",
+  "closed": false,
+  "baseCommit": "be8436fc154b5a977b8d1d74f82c52bbe44b3d15",
+  "sha256": {
+    "bot/src/v2/rules/srd-throw-profiles.js": "81349f7d7090089f0eaf88fcca1e3dd402a3b1a7ee2c7a962a7c8518f7639808",
+    "bot/src/v2/rules/pc-attack.js": "1fa060fd81373cb6a192a2556c3eba5bdfbbe305f5aada4779fcf7899fbb4d03",
+    "bot/src/v2/rules/weapon-inventory.js": "627a29d37d9fcb18485359a156b097aa7353944fe08a0b387aefed2908d01b9b",
+    "bot/src/v2/native-no-roll-authority.js": "ef8c9cdcae6b83da7219a41efbc9d7ee854f37e58454f461be890cd37da5cf04",
+    "bot/src/v2/native-roll-narration.js": "dc88298d4cdcb2f21a2e33de368f6c15d036290132d09ce35c65698dfdceb1e5",
+    "bot/src/v2/discord-roll-commands.js": "cf78ba0524d0403eda7cc241be0043b585ee8aec5b48d3e98a4b831835bd3649",
+    "bot/tests/veilkeeper2/r3-native-pc-attack.test.mjs": "3cced7a6c5e5e876b2ee0b28e51aaa4b223ddd9ef44d10590c286c689ead1b1d",
+    "bot/tests/veilkeeper2/p0-02-m08-fixed-rng.test.mjs": "f7d43ece17641cc713f6823ab1023835695c0a3d5221d6bcd16a1257c4c0f70f",
+    "bot/tests/veilkeeper2/r3-pc-attack-damage-mitigation.test.mjs": "33621e02eb221f980464e6a89105a74ba42a4879cea4d325bf692997b3846a8a",
+    ".reports/p0-02-m02-special-throw.txt": "b92dc21f0bad97c2172ee312e1d3a7681f88073d014ba84ded1e9c4778931c27",
+    ".reports/p0-02-m02-special-throw-profile.txt": "a24a65e9fa795c4efb2279a303e7dbb6a8147ed9c6168d1b11cbc5726a1a78e3",
+    ".reports/p0-02-m02-special-throw-compat.txt": "3ca335f35de0444c899205d498553e09bca961ea1a099ba2aea16fe4c86e0ad6"
+  },
+  "runtimeAndProfilePassed": 6,
+  "finalProfilePassed": 2,
+  "deterministicCompatibilityPassed": 15,
+  "schemaChanged": false,
+  "liveDiscordTested": false
+}

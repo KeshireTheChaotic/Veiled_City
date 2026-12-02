@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {join} from 'node:path';
-import {ordinaryThrownWeapon,sheetWeapons,pcWeaponDamage,npcHpMarks} from '../../src/v2/rules/pc-attack.js';
+import {compileWeaponThrow,sheetWeapons,pcWeaponDamage,npcHpMarks} from '../../src/v2/rules/pc-attack.js';
 import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs';
 import {openKnowledgeStore} from '../../src/v2/knowledge-store.js';
 import {createWorldKnowledgeAuthority} from '../../src/v2/world-knowledge.js';
@@ -43,7 +43,7 @@ test('structured equipped weapons supersede old text, reject ambiguous copies, a
  assert.notEqual(weapon.itemHash,sheetWeapons({inventory:[{...equippedPistol,id:'other-copy'}]})[0].itemHash);
 });
 
-async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=false,thrown=false}={}){
+async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=false,thrown=false,throwRange='Very Close',throwTrait='Finesse',retention='dropped'}={}){
  const f=await nativeFeatureUseFixture(t,{armorMarked:0,profileRef,...(localMesh?{additionalNpcs:[{actorId:'relay',profileRef:'adversary:choir-relay'}],pairwiseRanges:[{first:'npc',second:'relay',band:'Close'}]}:{})}),root=f.f,original=root.repository.getCharacter;
  root.repository.getCharacter=id=>{const pc=original(id);if(id==='pc')pc.data={...pc.data,proficiency:1,traits:{Agility:0,Strength:0,Finesse:2,Instinct:2,Presence:0,Knowledge:0},inventory:inventory??['Compact Pistol — Finesse, Close, 1d8 physical, One-Handed; Concealable'+weaponFeature]};return pc;};
  for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
@@ -60,10 +60,10 @@ async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=f
  if(thrown){
   const gm=f.options.gmSourceAuthority.authenticate(f.options.gmSourceAuthority.issueFrame({campaignId:'c',sceneId:'s',actorIds:['npc']}));
   const range=f.rules.inspectEncounterRange('c','s','pc','npc',f.options);
-  f.rules.commitNpcSpotlightMovement({campaignId:'c',id:'throw-range',sceneId:'s',npcId:'npc',actorId:'pc',band:'Very Close',
+  f.rules.commitNpcSpotlightMovement({campaignId:'c',id:'throw-range',sceneId:'s',npcId:'npc',actorId:'pc',band:throwRange,
    expectedRangeHash:createHash('sha256').update(JSON.stringify(range)).digest('hex'),gmSourceRef:gm.id,gmSourceRevision:gm.revision},f.options);
  }
- const source=await f.authoredSource('pc',thrown?'I throw my axe at the tall figure.':'I draw my pistol and shoot the tall figure.');let draws=0,option=null,narration=null;
+ const source=await f.authoredSource('pc',thrown?`I throw my ${inventory[0].name} at the tall figure.`:'I draw my pistol and shoot the tall figure.');let draws=0,option=null,narration=null;
  root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=()=>faces[draws++];
  root.rootOptions.provider={async generate(p){const c=p.context;
   if(c.visibility==='recipients')assert.doesNotMatch(JSON.stringify(c),/PRIVATE_MESH_CANARY/);
@@ -80,10 +80,10 @@ async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=f
  const event=f.options.sourceAuthority.eventForReference(source.id);
  root.client.emit('messageCreate',{id:event.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:source.text,webhookId:null,system:false});await root.root.drain();assert.deepEqual(root.errors,[]);
  const plan=f.rules.readNativeOwnerActionRollPlan('c',source.id);assert.ok(plan);
- assert.equal(plan.input.effect.kind,'attack');assert.equal(plan.input.trait,'Finesse','the weapon trait, not the model trait');assert.equal(draws,0);
+ assert.equal(plan.input.effect.kind,'attack');assert.equal(plan.input.trait,throwTrait,'the native trait, not the model trait');assert.equal(draws,0);
  if(thrown){
   assert.equal(plan.input.effect.request.thrown,true);
-  assert.match(plan.input.stakes,/unequipped whether the attack hits or misses/);
+  assert.match(plan.input.stakes,retention==='returned'?/returns to your hand/:retention==='stockpiled'?/stock remains ready/:/unequipped whether the attack hits or misses/);
   assert.equal(f.options.readActorSnapshot('c','pc').data.inventory[0].equipped,true);
  }
  const q=plan.prospectiveRequest.id,notice=root.sent.find(m=>m.components?.some(r=>r.components.some(b=>b.custom_id==='vk2roll:'+q)));notice.createdTimestamp=10000;
@@ -93,14 +93,46 @@ async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=f
  return {f,root,q,plan,hpBefore,draws:()=>draws,narration:()=>narration};
 }
 test('ordinary weapon throws hold special features and require exact owned item identity',()=>{
- const sort=(inventory)=>ordinaryThrownWeapon({inventory},sheetWeapons({inventory})[0]);
- assert.equal(sort([equippedPistol]).id,equippedPistol.id);
+ const sort=(inventory)=>compileWeaponThrow({inventory},sheetWeapons({inventory})[0]);
+ assert.equal(sort([equippedPistol]).item.id,equippedPistol.id);
  assert.equal(sort([{...equippedPistol,features:['Returning']}]),null);
  assert.equal(sort([{...equippedPistol,features:['Stockpiled']}]),null);
  assert.equal(sort([{...equippedPistol,feature:'Ricochet'}]),null);
  assert.equal(sort([{...equippedPistol,id:null}]),null);
  assert.equal(sort([equippedPistol,{id:equippedPistol.id,name:'Other asset'}]),null);
 });
+const returningAxe={...equippedPistol,id:'returning-axe',name:'Returning Axe',trait:'Agility',damage_die:6,damage_modifier:4,features:['Returning']};
+const javelins={...equippedPistol,id:'javelins',name:'Javelins',trait:'Agility',range:'Very Close',damage_die:6,damage_modifier:6,features:['Stockpiled']};
+test('special throws require the exact printed profile and use its native throw rule',()=>{
+ const compile=item=>compileWeaponThrow({inventory:[item]},sheetWeapons({inventory:[item]})[0]);
+ assert.equal(compile(returningAxe).retention,'returned');
+ assert.equal(compile({...returningAxe,damage_modifier:5}),null);
+ assert.equal(compile({...returningAxe,features:['Stockpiled']}),null);
+ assert.equal(compile({...equippedPistol,name:'Enchanted Chakram'}),null);
+ assert.equal(compile(javelins).range,'Far');
+ const knives={...equippedPistol,id:'knives',name:'Throwing Knives',range:'Melee',features:['Stockpiled']};
+ assert.equal(compile(knives).range,'Close');
+ assert.equal(compile(knives).trait,'Finesse');
+});
+for(const item of [
+ {weapon:returningAxe,faces:[1,3],trait:'Finesse',range:'Very Close',retention:'returned',reply:'Thrown weapon returned'},
+ {weapon:javelins,faces:[12,5,6],trait:'Agility',range:'Far',retention:'stockpiled',reply:'Stockpiled weapon remains ready'}
+]){
+ test(`special throw retains ${item.weapon.name} through a verified owner roll`,async t=>{
+  const {f,root,q,draws,narration}=await attack(t,item.faces,{inventory:[item.weapon],thrown:true,
+   throwTrait:item.trait,throwRange:item.range,retention:item.retention});
+  const receipt=f.rules.readThrow('c',q);
+  assert.equal(receipt.retention,item.retention);
+  assert.equal(receipt.revision,0,'unchanged carried inventory does not create a new revision');
+  assert.equal(draws(),item.faces.length);
+  assert.equal(narration().committedIntrinsicEffect.weaponRetention,item.retention);
+  assert.ok(root.replies.some(row=>row.content?.includes(item.reply)));
+  f.restart();
+  const snapshot=f.options.readActorSnapshot('c','pc');
+  assert.deepEqual(snapshot.data.inventory,[item.weapon]);
+  assert.equal(f.rules.readNativeOwnerActionIntrinsic('c',q).weaponDispositionRef,receipt.id);
+ });
+}
 for(const [name,faces,hit] of [['hit',[12,5,6],true],['miss',[1,3],false]]){
  test(`ordinary weapon throw persists its disposition on a ${name}`,async t=>{
   const inventory=[{id:'axe',name:'Axe',equipped:true,weapon_slot:'primary',hands:1,tier:1,trait:'Strength',range:'Melee',damage_die:8,damage_modifier:0,damage_type:'physical'}];

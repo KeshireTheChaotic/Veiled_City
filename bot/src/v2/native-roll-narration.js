@@ -23,7 +23,8 @@ export function createNativeRollNarration({client,sceneStore,actionStore,sourceA
  function committedOwnerActionEffect(c,q){
   const request=actionStore.rolls.readRequest(c,q),consequence=actionStore.readNativeOwnerActionIntrinsic?.(c,q);
   if(!request||consequence?.kind!=='native_owner_action_intrinsic')return null;
-  const disposition=consequence.weaponDispositionRef?{weaponThrown:true}:null;
+  const thrown=consequence.weaponDispositionRef?actionStore.readThrow(c,q):null;
+  const disposition=thrown?{weaponThrown:true,...(thrown.retention?{weaponRetention:thrown.retention}:{})}:null;
   if(consequence.result?.success!==true)return disposition;
   const plan=actionStore.readNativeOwnerActionPlanForRequest(c,q);
   if(plan?.input.effect.kind==='attack'){

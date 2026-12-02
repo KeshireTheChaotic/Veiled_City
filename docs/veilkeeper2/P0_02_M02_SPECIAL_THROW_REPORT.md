@@ -1,0 +1,9 @@
+# P0-02-M.02 Returning and Stockpiled weapons
+
+Returning Blade variants and Returning Axe return immediately after a legal throw, including a miss. This implementation applies the ordinary Very Close throwing limit to Returning. The printed feature explicitly governs when the weapon returns. Javelins use their explicit Far-range Agility throw. Throwing Knives and their listed tier variants use their explicit Close-range Finesse throw. Both Stockpiled profiles leave another weapon ready. The compiler matches the named owned item to its printed attack trait, range, damage die, modifier and damage type before applying the feature. A mismatched or unsupported profile cannot opt into a special throw by its feature name alone. [Daggerheart SRD 2.0](https://www.daggerheart.com/srd/)
+
+All profiles use the existing attack compiler, owner roll, settlement and private result. Settlement records the special outcome and its original roll proof. A returning or stockpiled weapon keeps its equipped state and does not advance the inventory revision. Ordinary throws continue to create a recoverable disposition. No database schema changes were required.
+
+The controlled throw runtime and profile suite passed 6/6, including Returning Axe on a miss and Javelins at Far range. The final profile checks passed 2/2 after strengthening the unsupported-profile guard. Fixed-RNG and damage mitigation compatibility passed 15/15. See `P0_02_M02_SPECIAL_THROW_EVIDENCE.json` for sources and log hashes.
+
+Ricochet and Rebounding remain held pending their voluntary extra-target and reroll choices. Other paid and equipment-dependent weapon features, multi-target damage and Minion overflow remain open. Older runtimes cannot be used to prepare or resume a new special throw. Retain the runtime or restore a verified pre-feature snapshot when downgrading. A populated restoration rehearsal and live Discord qualification remain open.

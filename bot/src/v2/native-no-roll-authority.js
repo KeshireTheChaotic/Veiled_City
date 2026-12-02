@@ -3,7 +3,7 @@ import {availableSheetExperiences,followupExperienceReceiptPrefix} from './pendi
 import {helpInvitationPrefix} from './native-help-offers.js';
 import {RANGE_BANDS} from './rules/encounter-state.js';
 import {createBlazeFinalAction,pendingBlaze,blazeActionRef} from './native-blaze-final-action.js';
-import {ordinaryThrownWeapon,sheetWeapons} from './rules/pc-attack.js';
+import {compileWeaponThrow,sheetWeapons} from './rules/pc-attack.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const exact=(v,k)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===k;
 const prefix='pc-no-roll:',move='movement.resolve_no_roll',clear='condition.clear_no_roll',blazeKind='blaze.final_action',attackKind='attack.npc';
@@ -103,7 +103,9 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
    if(!row||!weapon)throw Error('Current visible target and sheet weapon required');
    const request={...base,npcId:row.npcId,weapon,expectedRangeHash:hash(row.range),...(p.thrown?{thrown:true}:{})},preview=actionStore.previewPcAttack(request,o);
    effect={kind:'attack',request};decision={...decision,trait:preview.trait,difficulty:preview.difficulty};
-   if(p.thrown)decision.stakes+=' The thrown weapon is unequipped whether the attack hits or misses.';
+   if(p.thrown)decision.stakes+=preview.weaponRetention==='returned'?' The weapon returns to your hand on a hit or miss.':
+    preview.weaponRetention==='stockpiled'?' Another weapon from the stock remains ready on a hit or miss.':
+    ' The thrown weapon is unequipped whether the attack hits or misses.';
   }else throw Error('Unknown rolled owner operation');
   const exp=decision.experience_offer==null?null:experienceOptions(s)[decision.experience_offer];if(decision.experience_offer!=null&&!exp)throw Error("Current GM-approved sheet Experience required");
   const plan=actionStore.prepareNativeOwnerActionRollPlan({declaration:decision.declaration,trait:decision.trait,difficulty:decision.difficulty,stakes:decision.stakes,effect,...(decision.odds?{contextual:decision.odds}:{}),...(exp?{experienceOffer:{name:exp.name,amount:exp.amount}}:{})},o);
@@ -182,7 +184,8 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
    const sheet=o.readActorSnapshot(s.campaign,a.id)?.data,weapons=sheetWeapons(sheet);
    for(const v of ranges(s,a,{complete:false}))for(const w of weapons){
     if(RANGE_BANDS.indexOf(v.range.band)<=RANGE_BANDS.indexOf(w.range))result.operations.push({...base,action:{kind:attackKind,parameters:{target_ref:v.targetRef,weapon:w.name}},reason:'Only for an explicit current attack on '+v.label+' ('+v.range.band+') with '+w.name+' ('+w.trait+', '+w.range+', '+w.damage+' '+w.damageType+(w.features.length?'; '+w.features.join(', '):'')+'). An attack always rolls: choose roll and write the stakes; the trait and Difficulty are set by the weapon and the target.'});
-    if(RANGE_BANDS.indexOf(v.range.band)<=RANGE_BANDS.indexOf('Very Close')&&ordinaryThrownWeapon(sheet,w))result.operations.push({...base,action:{kind:attackKind,parameters:{target_ref:v.targetRef,thrown:true,weapon:w.name}},reason:'Only when the owner explicitly throws '+w.name+' at '+v.label+'. Use Finesse. The weapon is unequipped on a hit or miss.'});
+    const thrown=compileWeaponThrow(sheet,w);
+    if(thrown&&RANGE_BANDS.indexOf(v.range.band)<=RANGE_BANDS.indexOf(thrown.range))result.operations.push({...base,action:{kind:attackKind,parameters:{target_ref:v.targetRef,thrown:true,weapon:w.name}},reason:'Only when the owner explicitly throws '+w.name+' at '+v.label+'. Use '+thrown.trait+'.'});
    }
   }catch{}
   try{for(const v of clearable(s,a))result.operations.push({...base,action:{kind:clear,parameters:{condition_ref:v.id}},reason:'Only for an explicit owner attempt to recover from '+v.condition+' when the GM adjudicates whether it needs a roll.'});}catch{}
