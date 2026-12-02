@@ -21,8 +21,11 @@ const effects=new Map([
  ['Grindletooth Venom',{coating:{damageType:'physical',sides:6}}],
  ['Improved Grindletooth Venom',{coating:{damageType:'physical',sides:8}}],
  ['Redthorn Saliva',{coating:{damageType:'physical',sides:12}}],
- ['Mythic Dust',{coating:{damageType:'magic',sides:12}}]
+ ['Mythic Dust',{coating:{damageType:'magic',sides:12}}],
+ ['Midas Flask',{transmute:true}]
 ]);
+
+export const transmutationConsumable=name=>effects.get(name)?.transmute===true;
 
 export function consumableDamageCoating(name){
  const coating=effects.get(name)?.coating;
@@ -72,5 +75,5 @@ export function planConsumable(name,amount,pc,rng){
  }:defenses;
  const traitBonus=consumableTraitBonus(name);
  const coating=consumableDamageCoating(name);
- return {plans,after:{life:lifeAfter,defenses:defensesAfter,hope:hopeAfter},...(roll?{roll}:{}),...(traitBonus?{traitBonus}:{}),...(coating?{coating}:{})};
+ return {plans,after:{life:lifeAfter,defenses:defensesAfter,hope:hopeAfter},...(roll?{roll}:{}),...(traitBonus?{traitBonus}:{}),...(coating?{coating}:{}),...(effect.transmute?{transmute:true}:{})};
 }

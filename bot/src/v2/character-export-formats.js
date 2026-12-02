@@ -49,6 +49,9 @@ export function playerMarkdown(payload){
     `- **Stress:** ${r.stress?.current??"—"}/${r.stress?.max??"—"}`,
     `- **Hope:** ${r.hope??"—"}`,
     `- **Armor:** ${r.armor?.current??"—"}/${r.armor?.max??"—"}`,
+    ...([r.gold?.handfuls,r.gold?.bags,r.gold?.chests].every(Number.isSafeInteger)?[
+      `- **Gold:** ${r.gold.handfuls} handful${r.gold.handfuls===1?'':'s'}, ${r.gold.bags} bag${r.gold.bags===1?'':'s'}, ${r.gold.chests} chest${r.gold.chests===1?'':'s'}`
+    ]:[]),
     `- **Major / Severe:** ${th.major??"—"} / ${th.severe??"—"}`,
     ``,
     section("Experiences",normalizeExperiences(payload.experiences||[])),

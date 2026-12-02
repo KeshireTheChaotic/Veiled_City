@@ -1,0 +1,26 @@
+{
+  "subphase": "P0-02-M.04",
+  "closed": false,
+  "baseCommit": "b9ca70a4eb40a8ba6c2ef709de9659971ca6f912",
+  "sha256": {
+    "bot/src/v2/canonical-actor-readers.js": "af1c2c18ee738ac24174d3d6c65e3236f20ff4e718138e73971ecd2c80d7a361",
+    "bot/src/v2/character-export-formats.js": "d850ed1864b9646e49f96170ced6933fb60e71987b1a13f8f2c24827d71cbcb0",
+    "bot/src/v2/native-weapon-swap-offers.js": "e08c4ef0192af4faf2c2e62ba19a47d2b9048d7edcdbce42676b7ddc0c8b2693",
+    "bot/src/v2/rules/action-store.js": "68f837ad1fcf444c360bc48ecffb49f4c3c86c29d2a2100a655d694c081d966e",
+    "bot/src/v2/rules/gold-wallet.js": "5ea685293384355d80de34b49ec7e608c1f35bc7621ffa615c7e035bc5833380",
+    "bot/src/v2/rules/srd-consumable-effects.js": "8c15c05dd397184bac19538117c62877602947e4a2a7852ca8f1f6e98360511d",
+    "bot/src/v2/rules/weapon-inventory.js": "3cb2c3efa1087be3e290017c43abe07ed7c116fe027e7bafd2c92b0995459f16",
+    "bot/tests/veilkeeper2/p0-02-m04-gold-transmutation.test.mjs": "90d6d060cb688779349a127ba12df0f581b233778cc89c8a4d3bfbbf42b8ceba",
+    "bot/tests/veilkeeper2/r6-canonical-actor-readers.test.mjs": "055121c01d0a1c8a68a594d5af2b424e246546bf10c301abda2d5a992475a5d7",
+    "bot/tests/veilkeeper2/r6-character-export-formats.test.mjs": "463f76a58dfc98c54d0a09d2bffe471d2e8e0b3513864dc748c08404ee7d84d6",
+    "bot/tests/veilkeeper2/r6-character-exports.test.mjs": "1b6c42d0ebfee22d215edc2cf58cb9d0f05f594d128467344e4c33eb0a83b2c7",
+    "bot/tests/veilkeeper2/r6-gm-character-exports.test.mjs": "33bca39365a7050816efd72f2135f4062e5410d9409f0ae3a0555312e5816b2f",
+    "localReference:content/SRD/24-consumables-and-gold.md": "37140bd8ce9b3f7f0db604144ad2de29d749e4ec1e0fe60894bbcb9e6ac0ec88"
+  },
+  "finalGoldAndExportFormatsPassed": 9,
+  "canonicalAndExportCompatibilityPassed": 43,
+  "notes": "The seven export-format checks appeared in both runs and passed again after the display wording change.",
+  "schemaChanged": false,
+  "liveDiscordTested": false,
+  "populatedDowngradeRehearsed": false
+}

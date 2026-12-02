@@ -18,6 +18,7 @@ import {createGmAttackDecisions} from './gm-attack-decision.js';
 import {createPcAttack} from './pc-attack.js';
 import {createWeaponInventory} from './weapon-inventory.js';
 import {createWeaponConsumableDamage} from './weapon-consumable-damage.js';
+import {createGoldWallet} from './gold-wallet.js';
 import {createTraitConsumableBonuses} from './trait-consumable-bonuses.js';
 import {createFearContinuationReviews} from './fear-continuation-review.js';
 import {createGroupReactionPlans} from './group-reaction-plan.js';
@@ -229,7 +230,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
   const {resolveMovement:internalMovement,...encounterApi}=encounters??{};
   const {resolvePlannedCondition:internalClear,...groupApi}=groupReactions??{};
   const weaponCoatings=rulesEnabled?createWeaponConsumableDamage(db):null;
-  const {settleThrow,...equipment}=rulesEnabled?createWeaponInventory({db,tx,readPcLife:pcLife.readPcLife,ownerBusy:encounters.readOwnerSpotlightBusy,traitConsumables,weaponCoatings}):{};
+  const {settleThrow,...equipment}=rulesEnabled?createWeaponInventory({db,tx,readPcLife:pcLife.readPcLife,ownerBusy:encounters.readOwnerSpotlightBusy,traitConsumables,weaponCoatings,goldWallet:createGoldWallet(db)}):{};
   const pcAttack=rulesEnabled?createPcAttack({db,tx,encounter:encounters,weaponCoatings}):null;
   const moveOptions=o=>({...o,readPcLife:pcLife.readPcLife,readNativePcReactionConditionWindow:groupReactions.readNativePcReactionConditionWindow});
   const ownerActionPlans=rulesEnabled?createOwnerActionRollPlans({db,tx,rollStore:nativeRolls,readAction:read,transition,prepareRequest:prepareOwnerRollAction,withdrawOwnerRoll,commitActionRoll:actionRolls.commitActionRoll,readEncounter:encounters.readEncounter,inspectPass:(c,q,o)=>rules.inspectGmRollPass(c,q,o),readPcLife:pcLife.readPcLife,readNativeWindow:groupReactions.readNativePcReactionConditionWindow,inspectDeliveredCondition:groupReactions.inspectGroupReactionOwnerPublication,previewMovement:(r,o,q)=>internalMovement(r,moveOptions(o),true,q?{requestRef:q}:null),previewClear:(r,o,q)=>internalClear(r,o,true,q?{requestRef:q}:null),commitMovement:(r,o,ctx)=>internalMovement(r,moveOptions(o),false,ctx),commitClear:(r,o,ctx)=>internalClear(r,o,false,ctx),pcAttack,settleThrow,readThrow:equipment.readThrow,readTraitConsumableModifier:traitConsumables.modifier}):null;

@@ -6,6 +6,7 @@ import {compileWeaponThrow,sheetWeapons} from './pc-attack.js';
 import {armorProfile,armorStats,projectArmorDefense} from './srd-armor-profiles.js';
 import {planConsumable} from './srd-consumable-effects.js';
 import {d} from './dice.js';
+import {planGoldChange} from './gold-wallet.js';
 
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const id=value=>typeof value==='string'&&value.length>0&&value.length<=256;
@@ -18,7 +19,8 @@ const recoveryTerms=input=>exact(input,'actorId,campaignId,equip,itemId,sceneId,
 const equipTerms=input=>exact(input,'actorId,campaignId,equipItemId,sceneId,sourceRef,sourceRevision');
 const armorTerms=input=>exact(input,'actorId,armorItemId,campaignId,sceneId,sourceRef,sourceRevision');
 const consumableTerms=input=>(exact(input,'actorId,amount,campaignId,consumeItemId,sceneId,sourceRef,sourceRevision')||
- exact(input,'actorId,amount,campaignId,consumeItemId,sceneId,sourceRef,sourceRevision,weaponItemId'))&&
+ exact(input,'actorId,amount,campaignId,consumeItemId,sceneId,sourceRef,sourceRevision,weaponItemId')||
+ exact(input,'actorId,amount,campaignId,consumeItemId,sceneId,sourceRef,sourceRevision,targetItemId'))&&
  (input.amount===null||Number.isSafeInteger(input.amount));
 const weaponSlots=['primary','secondary'];
 const isWeapon=item=>item&&weaponSlots.includes(item.weapon_slot)&&id(item.id)&&
@@ -27,7 +29,7 @@ const isWeapon=item=>item&&weaponSlots.includes(item.weapon_slot)&&id(item.id)&&
  sheetWeapons({inventory:[{...item,equipped:true}]}).some(weapon=>weapon.itemHash);
 
 /** Typed native effects on owned equipment and existing native PC pools. */
-export function createWeaponInventory({db,tx,readPcLife,ownerBusy,traitConsumables,weaponCoatings}){
+export function createWeaponInventory({db,tx,readPcLife,ownerBusy,traitConsumables,weaponCoatings,goldWallet}){
  const select=db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?');
  const read=(c,key)=>{const row=select.get(c,key);return row?JSON.parse(row.data):null;};
  const insert=db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)');
@@ -89,7 +91,7 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy,traitConsumabl
    defensesAfter:{...pc.defenses,armorSlots:{current,max},revision:pc.defenses.revision+1}};
  }
 
- function captureConsumable(input,inventory,pc,drawClaim){
+ function captureConsumable(input,inventory,pc,drawClaim,baseGold){
   const selected=inventory.filter(item=>item?.id===input.consumeItemId);
   const [item]=selected;
   if(selected.length!==1||item?.category!=='consumable'||item.storage||item.disposition||
@@ -111,11 +113,22 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy,traitConsumabl
     throw Error('Uncoated equipped owned weapon of the printed damage type required');
    effect.coating={...effect.coating,itemId:weapon.id,name:weapon.name};
   }else if(Object.hasOwn(input,'weaponItemId'))throw Error('Only weapon coating effects take a weapon');
+  let target,gold;
+  if(effect.transmute){
+   target=inventory.find(entry=>entry?.id===input.targetItemId);
+   if(!(exact(target,'category,id,name')||exact(target,'category,id,name,quantity')&&Number.isSafeInteger(target.quantity)&&target.quantity>0)||
+    target.category!=='mundane'||!id(target.name)||inventory.filter(entry=>entry?.id===target.id).length!==1)
+    throw Error('Exact owned mundane item required for transmutation');
+   const before=goldWallet.project(input.campaignId,input.actorId,pc.life.ownerUserId,baseGold);
+   gold={targetItemId:target.id,targetName:target.name,baseHash:hash([baseGold]),before,after:planGoldChange(before,1)};
+  }else if(Object.hasOwn(input,'targetItemId'))throw Error('Only transmutation takes a mundane item');
   if(hash(read(input.campaignId,itemDrawKey(input.actorId,item.id)))!==hash(drawClaim))
    throw Error('Pending consumable dice require reconciliation before reuse');
-  const inventoryAfter=item.quantity===1?inventory.filter(entry=>entry!==item):
-   inventory.map(entry=>entry===item?{...item,quantity:item.quantity-1}:entry);
-  return {item,...effect,inventoryAfter,before:pc};
+  const inventoryAfter=inventory.flatMap(entry=>{
+   if(entry!==item&&(!target||entry!==target))return [entry];
+   return entry.quantity>1?[{...entry,quantity:entry.quantity-1}]:[];
+  });
+  return {item,...effect,inventoryAfter,before:pc,gold,baseGold};
  }
 
  function capture(input,o,drawClaim=null){
@@ -132,14 +145,15 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy,traitConsumabl
    throw Error('Current equipment opportunity and native owner state required');
   const base=sheet.data.inventory,{inventory,revision}=state(c,a,source.principal,base);
   if(consume){
-   const consumable=captureConsumable(input,inventory,pc,drawClaim);
+   const consumable=captureConsumable(input,inventory,pc,drawClaim,sheet.data.resources?.gold);
    const terms={input:structuredClone(input),ownerUserId:source.principal,controlRevision:actor.controlRevision,
     opportunity:structuredClone(opportunity),inventoryRevision:revision,inventoryHash:hash(inventory),baseHash:hash(base),
     resourceHash:hash(pc),incoming:{id:consumable.item.id,name:consumable.item.name},outgoing:null,
     stressCost:consumable.plans.stress?.delta??0,consumableEffects:consumable.plans,
     ...(consumable.draw?{consumableDraw:consumable.draw}:{}),
     ...(consumable.traitBonus?{traitBonus:consumable.traitBonus}:{}),
-    ...(consumable.coating?{weaponCoating:consumable.coating}:{})};
+    ...(consumable.coating?{weaponCoating:consumable.coating}:{}),
+    ...(consumable.gold?{gold:consumable.gold}:{})};
    return {terms,inventory,life:pc.life,consumable};
   }
   if(armor){
@@ -214,6 +228,7 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy,traitConsumabl
      saved.consumable&&saved.consumable.afterHash!==hash(readPcLife(c,a))||
      saved.consumable?.traitBonus&&traitConsumables.modifier(c,a,saved.ownerUserId,saved.consumable.controlRevision,saved.consumable.traitBonus.trait,null)?.evidenceHash!==hash(saved)||
      saved.consumable?.coating&&weaponCoatings.inspect(c,{actorId:a,ownerUserId:saved.ownerUserId,controlRevision:saved.consumable.controlRevision},saved.inventoryAfter.find(item=>item?.id===saved.consumable.coating.itemId))?.hash!==hash(saved)||
+     saved.consumable?.gold&&hash([goldWallet.project(c,a,saved.ownerUserId,o.readCharacter(a)?.data?.resources?.gold)])!==hash([saved.consumable.gold.after])||
      drawClaim&&read(c,drawClaim.id)||
      saved.defensesAfterHash&&saved.defensesAfterHash!==hash([readPcLife(c,a)?.defenses,o.readCharacter(a)?.data?.thresholds,o.readCharacter(a)?.data?.evasion])||
      hash(o.readCharacter(a)?.data?.inventory)!==saved.baseHash||hash(o.inspectEquipmentOpportunity(original))!==hash(opportunity))
@@ -278,6 +293,7 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy,traitConsumabl
     ...(consumable?{consumable:{effects:consumable.plans,remaining:consumable.item.quantity-1,afterHash:hash(consumable.after),
      ...(consumable.traitBonus?{traitBonus:consumable.traitBonus,name:consumable.item.name,controlRevision:terms.controlRevision}:{}),
      ...(consumable.coating?{coating:consumable.coating,name:consumable.item.name,controlRevision:terms.controlRevision}:{}),
+     ...(consumable.gold?{gold:consumable.gold,name:consumable.item.name}:{}),
      ...(consumable.roll?{roll:consumable.roll,drawClaim}: {})}}:{}),
     stressCost:terms.stressCost,lifeAfterHash:hash(lifeAfter),effectsCommitted:true,publicationAuthority:false};
    insert.run(c,ref,JSON.stringify(saved));
@@ -290,6 +306,7 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy,traitConsumabl
     if(before.defenses!==after.defenses)db.prepare('UPDATE vk3_pc_defenses SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(after.defenses),c,a);
     if(consumable.traitBonus)traitConsumables.activate(saved);
     if(consumable.coating)weaponCoatings.activate(saved);
+    if(consumable.gold)goldWallet.creditFromTransmutation(saved,consumable.baseGold);
    }
    if(drawClaim)db.prepare('DELETE FROM vk3_action_events WHERE campaign=? AND source=?').run(c,drawClaim.id);
    return saved;
@@ -325,6 +342,6 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy,traitConsumabl
   if(dropped)setHead.run(c,headKey(a),JSON.stringify({ref,hash:hash(row),revision:row.revision}));
   return row;
  }
- return Object.freeze({projectWeaponInventory:(c,a,u,inventory)=>state(c,a,u,inventory).inventory,
+ return Object.freeze({projectWeaponInventory:(c,a,u,inventory)=>state(c,a,u,inventory).inventory,projectGoldBalance:goldWallet.project,
   previewWeaponSwap:preview,commitWeaponSwap:commit,settleThrow,readThrow:(c,q)=>read(c,throwKey(q))});
 }
