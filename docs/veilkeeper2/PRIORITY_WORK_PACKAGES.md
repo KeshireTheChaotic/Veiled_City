@@ -39,6 +39,21 @@ Closed = specifically named deliverable, committed evidence, scoped acceptance s
 | P0-02-L | Closed | Blaze final-action execution and broader interrupted-action/death paths | P0_02_L_BLAZE_FINAL_ACTION_REPORT.md; Blaze lifecycle wired to the intent path (autonomous AI-GM approval, automatic Critical, death); 3/3 plus related suites; ChatGPT intent 4/4; group-reaction Blaze and NPC damage left to P0-02-M |
 | P0-02-M | Open | Remaining SRD/house mechanics: movement, equipment/economy, downtime/advancement, PvP/consent and fixed-RNG parity; plus wider reaction/attack/defense/feature coverage moved from P0-02-K | RULE_PARITY_MATRIX.md; R3_IMPLEMENTATION_AUDIT.json (historical inventory); qualify missing families individually |
 
+### P0-02-M acceptance subitems (not additional work packages)
+
+A decomposition of the existing P0-02-M scope (remaining SRD/house rule families, including the wider reaction/attack/defense/feature coverage moved from P0-02-K). Close a subitem only on its scoped committed evidence.
+
+| Subitem | Status | Defined scope | Evidence / remaining acceptance |
+|---|---|---|---|
+| P0-02-M.01 | Closed | Player weapon attacks on independent encounter NPCs: SRD attack roll, Proficiency damage, critical damage, thresholds and Minion defeat | P0_02_M01_PC_ATTACK_REPORT.md; 3/3 plus 90/90 regressions; ChatGPT 3/3 |
+| P0-02-M.02 | Open | Weapon features, unarmed and thrown attacks, resistance/immunity, multi-target and Minion overflow | Qualify each from SRD text |
+| P0-02-M.03 | Open | Remaining movement cases | Qualify against SRD movement rules |
+| P0-02-M.04 | Open | Equipment, armor and economy (gold, consumables, loot) | Source-verified items only |
+| P0-02-M.05 | Open | Downtime, rests and advancement | Owner choices and native resources |
+| P0-02-M.06 | Open | PvP with consent | Explicit consent receipts before any PC-to-PC effect |
+| P0-02-M.07 | Open | Wider reaction, defense and adversary/environment feature coverage | One reusable family per mechanic, not per content entry |
+| P0-02-M.08 | Open | Fixed-RNG parity with the legacy rules | Deterministic replay comparison |
+
 ### P0-02-J acceptance subitems (not additional work packages)
 
 These are a decomposition of the existing P0-02-J scope, not new requirements or additional package closures. The accounting utility reports them separately. Close a subitem only on its scoped committed evidence; the full P0-02-J package remains in progress until all applicable acceptance is satisfied.

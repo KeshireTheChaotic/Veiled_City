@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {sheetWeapons,pcWeaponDamage,npcHpMarks} from '../../src/v2/rules/pc-attack.js';
+import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs';
+
+// P0-02-M.01: SRD player attacks on NPCs.
+test('weapon lines, Proficiency damage, critical bonus and threshold marks follow the SRD',()=>{
+ const weapons=sheetWeapons({inventory:['Compact Pistol — Finesse, Close, 1d8 physical, One-Handed; Concealable','Folding Knife — Finesse, Melee, d6+1 physical, One-Handed','Lantern','Reinforced Streetwear — base thresholds 5/11, Armor Score 3']});
+ assert.deepEqual(weapons,[{name:'Compact Pistol',trait:'Finesse',range:'Close',damage:'d8',damageType:'physical'},{name:'Folding Knife',trait:'Finesse',range:'Melee',damage:'d6+1',damageType:'physical'}]);
+ const faces=[3,5];let i=0;const rng=()=>faces[i++];
+ assert.deepEqual(pcWeaponDamage(weapons[1],2,false,rng),{expression:'2d6+1',dice:[3,5],modifier:1,criticalBonus:0,total:9});
+ i=0;assert.equal(pcWeaponDamage(weapons[1],2,true,rng).total,9+12,'a critical adds the dice maximum');
+ assert.equal(npcHpMarks('8 / 15',7,6),1);assert.equal(npcHpMarks('8 / 15',8,6),2);assert.equal(npcHpMarks('8 / 15',15,6),3);assert.equal(npcHpMarks('8 / 15',0,6),0);
+ assert.equal(npcHpMarks('—',1,1),1,'a Minion is defeated by any damage');
+});
+async function attack(t,faces){
+ const f=await nativeFeatureUseFixture(t,{armorMarked:0}),root=f.f,original=root.repository.getCharacter;
+ root.repository.getCharacter=id=>{const pc=original(id);if(id==='pc')pc.data={...pc.data,proficiency:1,traits:{Agility:0,Strength:0,Finesse:2,Instinct:2,Presence:0,Knowledge:0},inventory:['Compact Pistol — Finesse, Close, 1d8 physical, One-Handed; Concealable']};return pc;};
+ for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
+ const source=await f.authoredSource('pc','I draw my pistol and shoot the tall figure.');let draws=0,option=null,narration=null;
+ root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=()=>faces[draws++];
+ root.rootOptions.provider={async generate(p){const c=p.context;
+  if(c.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
+  if(c.purpose==='npc_spotlight')return {text:'{"move":"pass"}'};
+  if(c.purpose==='native_intent_adjudication'){option=c.options.find(v=>v.kind==='attack.npc');assert.ok(option,'attack offered for the visible target in pistol range');return {text:JSON.stringify({decision:'roll',option:option.index,declaration:source.text,distance:null,bands:[],trait:'Strength',difficulty:25,stakes:'On a hit the shot strikes the figure; on a miss it ducks behind the door.'})};}
+  if(c.purpose==='native_pending_action_review')return {text:'{"material_claims":[]}'};
+  if(c.purpose==='fear_arbitration')return {text:'{"npcId":null}'};
+  if(c.purpose==='post_roll_gm_move')return {text:JSON.stringify({move:c.options.includes('fiction_only')?'fiction_only':c.options[0]})};
+  if(c.purpose==='post_roll_consequence'){narration=c;return {text:'The shot lands and the figure crumples against the door.',materialClaims:c.committedReceipt?[{segment:0,kind:'mechanical_result',excerpt:'the figure crumples against the door.',receipt:c.committedReceipt}]:[]};}
+  return {text:'The tall figure tenses beside the door.',materialClaims:[]};
+ }};
+ f.restart();
+ const event=f.options.sourceAuthority.eventForReference(source.id);
+ root.client.emit('messageCreate',{id:event.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:source.text,webhookId:null,system:false});await root.root.drain();assert.deepEqual(root.errors,[]);
+ const plan=f.rules.readNativeOwnerActionRollPlan('c',source.id);assert.ok(plan);
+ assert.equal(plan.input.effect.kind,'attack');assert.equal(plan.input.trait,'Finesse','the weapon trait, not the model trait');assert.equal(plan.input.difficulty,10,'the target Difficulty, not the model Difficulty');assert.equal(draws,0);
+ const q=plan.prospectiveRequest.id,notice=root.sent.find(m=>m.components?.some(r=>r.components.some(b=>b.custom_id==='vk2roll:'+q)));notice.createdTimestamp=10000;
+ const hpBefore=f.rules.inspectEncounterNpc('c','s','npc',f.options).hp.current;
+ root.client.emit('interactionCreate',{id:'attack-roll',client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},message:notice,customId:'vk2roll:'+q,isButton:()=>true,createdTimestamp:20000,deferReply:async()=>{},editReply:async b=>root.replies.push(b)});
+ await root.root.drain();assert.deepEqual(root.errors,[]);
+ return {f,root,q,hpBefore,draws:()=>draws,narration:()=>narration};
+}
+test('a hit draws Proficiency damage once and marks the minion target, which is defeated',async t=>{
+ const {f,root,q,hpBefore,draws,narration}=await attack(t,[12,5,6]);
+ assert.equal(draws(),3,'two Duality Dice and one damage die');
+ const hit=f.rules.readPcAttack('c',q);assert.equal(hit.damage.total,6);assert.equal(hit.marks,hpBefore);assert.equal(hit.defeated,true);
+ assert.equal(f.rules.inspectEncounterNpc('c','s','npc',f.options).hp.current,0);
+ assert.match(root.replies.find(v=>v.content?.includes('Success with Hope'))?.content??'',/Hit: 6 physical damage, target marks 1 HP and is defeated/);
+ assert.deepEqual(narration().committedIntrinsicEffect.attack,{damage:6,damageType:'physical',hpMarked:1,defeated:true});
+ assert.equal(narration().committedReceipt.effect,'npc_defeated');
+ assert.ok(root.sent.some(m=>m.content==='The shot lands and the figure crumples against the door.'),'the cited defeat publishes without repair');
+ assert.doesNotMatch(JSON.stringify(root.sent),/PRIVATE_NPC_CANARY/);
+});
+test('a miss draws no damage and leaves the target untouched',async t=>{
+ const {f,q,hpBefore,draws}=await attack(t,[1,3]);
+ assert.equal(draws(),2);assert.equal(f.rules.readPcAttack('c',q),null);assert.equal(f.rules.inspectEncounterNpc('c','s','npc',f.options).hp.current,hpBefore);
+});
