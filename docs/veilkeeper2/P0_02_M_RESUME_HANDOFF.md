@@ -38,6 +38,8 @@ The additional regression for `r3-native-owner-action-runtime.test.mjs` and `r3-
 
 ## Latest checkpoint
 
+Work paused at the owner's requested usage threshold. The five-hour window showed 98% used and the weekly window showed 31% used. No Discord transfer workflow edits were started after the native checkpoint. Resume at the private transfer offer and controls below.
+
 The rebuild branch has the native gold transfer checkpoint `65b59846`. It passed the controlled gold transfer and transmutation suite 3/3 and package accounting reported zero drift. The Git index was clear after commit. No subphase closed in this checkpoint, so its commits are local. The working tree still contains unrelated README, configuration, content, model harness and Hope consent changes. Preserve those files during the next scoped commit.
 
 | M.04 work | Commit and verification |
