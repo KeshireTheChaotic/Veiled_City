@@ -8,4 +8,10 @@ The canonical actor suite passed 13/13, the generic runtime composition suite pa
 
 No schema migration is needed to open older stores. Existing imported sheets without a native equipment receipt project unchanged. Native swaps require structured weapons with stable item IDs, weapon slots, hands and tiers. If the imported inventory changes after a swap, the projection holds for reconciliation. The older runtime does not understand the inventory overlay. Retain the new reader or restore a verified snapshot before the first native swap if downgrading. Populated rollback has not been rehearsed.
 
-M.04 remains open. The next integration is a private contextual offer with exact delivered component evidence and a production opportunity reader, followed by the weapon disposition and retrieval needed for M.02. Armor swaps, consumables, loot and currency exchange require their own typed effects. The current Discord turn path does not offer a weapon swap.
+## Contextual owner control
+
+The default native Discord turn now discovers eligible swaps through `context_read`. The GM uses `action_propose` to offer a swap from the current owner declaration and judge whether it is calm or pressured. The published turn must contain the exact offer receipt before the runtime can deliver the private confirmation. The interaction rechecks the original source, current scene, exact live button and audience before it uses the existing component-source and interaction receipt stores. The action store owns the swap and any Stress cost.
+
+The end-to-end fixture and five composition regressions passed. The fixture exercises discovery, confirmation, no effect before the click, wrong owner, altered button, exact replay after restart and a second click with a different interaction ID. Discord and model responses are controlled fixtures. An uncertain send is held without resending. A failed processing receipt remains available for investigation. There is no equipment-specific recovery command.
+
+M.04 remains open for weapon disposition and retrieval, Armor swaps, consumables, loot and currency exchange. Structured weapon terms are still required for swap offers. See `P0_02_M04_PRIVATE_WEAPON_SWAP_EVIDENCE.json` for runtime source and test hashes.

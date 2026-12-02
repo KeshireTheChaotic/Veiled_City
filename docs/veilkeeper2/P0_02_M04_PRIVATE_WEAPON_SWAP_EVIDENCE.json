@@ -1,0 +1,19 @@
+{
+  "subphase": "P0-02-M.04",
+  "closed": false,
+  "baseCommit": "86ac5f3a19645055f11d2f3c78ee157d7f447030",
+  "sha256": {
+    "bot/src/v2/native-weapon-swap-offers.js": "9c2196d2f17ca804316570208a17e428ee79c4eec3a27cc3987bee6feb174335",
+    "bot/src/v2/native-root.js": "ed65f7b970dbc350bd5055579bf97ba9ba867bfdd1b6b5ac7ae77fe69127352a",
+    "bot/src/v2/native-feature-rolls.js": "d97913611abecf845ce6707a4b1346a535a15207776c81ea76f5331cfc311adf",
+    "bot/src/v2/component-choice-sources.js": "99fa079ab709f88a3495029881f18b0abceb4911dcc801374cb873f74244ff70",
+    "bot/src/v2/discord-interaction-router.js": "477d72eeb025f577b3a7f3ba59535fa1493523b8245b1c8e020eeaeaa3439837",
+    "bot/tests/veilkeeper2/p0-02-m04-weapon-swap-runtime.test.mjs": "c5a5353070105b1ebb6d4894db1c7ce8652e948b3c6f9d13731bb51d56075658",
+    "bot/tests/veilkeeper2/r3-scaffold.test.mjs": "01181573ebd5de7392eefecafd9fb573c2a64877a9ff2fb836c12023f06dc933",
+    ".reports/p0-02-m04-private-swap-final.txt": "921712317980710a8822b1ba82e5617d421e185a0afe3954b6158ada07f3043a"
+  },
+  "runtimePassed": 1,
+  "compositionPassed": 5,
+  "databaseSchemaChanged": false,
+  "liveDiscordTested": false
+}

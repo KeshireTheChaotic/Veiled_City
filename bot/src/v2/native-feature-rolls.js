@@ -1,4 +1,5 @@
 import {createNativeHelpOffers,helpInvitationPrefix} from './native-help-offers.js';
+import {createNativeWeaponSwapOffers,weaponSwapReceiptPrefix} from './native-weapon-swap-offers.js';
 import {createPendingExperienceOffers,followupExperienceReceiptPrefix} from './pending-experience-offers.js';
 import {createNativeNoRollAuthority} from './native-no-roll-authority.js';
 import {createNativeGroupReactionWorkflow} from './native-group-reaction-workflow.js';
@@ -36,7 +37,7 @@ import {createDiscordAudienceReader} from './discord-audience-reader.js';
 /** Code-owned composition of the qualified condition feature family.
  * No simulated condition history, target, difficulty or dice input.
  * Requires an existing native encounter and delivered target contact. */
-export function createNativeFeatureRolls({directory,client,sceneStore,actionStore,canonical,sourceAuthority,registry,turnStore,decisionStore,readAlliedActors,readWorldSnapshot,repository,campaignRepository,readGmRoleId,rng,clock,knowledgeStore,provider,inferenceDeadlineMs,onRollNarrative}){
+export function createNativeFeatureRolls({directory,client,sceneStore,actionStore,canonical,sourceAuthority,registry,turnStore,decisionStore,readAlliedActors,readWorldSnapshot,repository,campaignRepository,readGmRoleId,rng,clock,knowledgeStore,provider,inferenceDeadlineMs,onRollNarrative,weaponSwapsEnabled=true}){
  const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
  const catalog=Object.freeze({...createDomainCardCatalog(fileURLToPath(new URL('../../../content/CARDS/domain_cards.json',import.meta.url))),...createAdversaryCatalog(fileURLToPath(new URL('../../../content/GM_PRIVATE/ADVERSARIES/adversaries.json',import.meta.url)))});
  const gmSourceAuthority=createGmSourceAuthority({...sceneStore.readers,sourceRegistry:registry}),rollStore=actionStore.rolls;
@@ -69,6 +70,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
   const followup=createPendingExperienceOffers({client,sceneStore,actionStore,sourceAuthority,turnStore,knowledgeStore,authorities:options,readGmRoleId});
   const help=createNativeHelpOffers({client,sceneStore,actionStore,sourceAuthority,turnStore,knowledgeStore,authorities:options,repository,readGmRoleId,provider,inferenceDeadlineMs,rng,clock});
   const noRollAuthority=createNativeNoRollAuthority({actionStore,authorities:options,followup,help});
+  const weaponSwaps=weaponSwapsEnabled?createNativeWeaponSwapOffers({client,sceneStore,actionStore,sourceAuthority,turnStore,knowledgeStore,authorities:options,repository,readGmRoleId}):null;
   const planned=(c,q)=>actionStore.readNativeOwnerActionRollBinding(c,q);
   const readOffer=r=>r?.experience?null:actionStore.readNativeOwnerActionPlanForRequest(r.campaignId,r.id)?.input.experienceOffer??null;
   const routedPreparation={...preparation,inspectRequest:(s,q)=>planned(s.campaign,q)?actionStore.nativeOwnerActionRollPorts(s.campaign,q,options).preparation.inspectRequest(s,q):preparation.inspectRequest(s,q)};
@@ -239,7 +241,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
      actionStore.recordGmRollPass(gm,{campaignId:c,requestRef:q},{...options,check(){check();signal?.throwIfAborted();}});
     }
    }});
-   return Object.freeze({defense,narration,gmConsequences,reactions,help:helpControls,controller:Object.freeze({publish:(...args)=>service().publish(...args),resolve:(...args)=>service().resolve(...args),recoverCommitted:(...args)=>service().recoverCommitted(...args),refreshRecovery,resumeRecorded,withdraw,renewStale,readFollowupExperienceDelivery:followup.readDelivery}),close(){reactions.close();narration.close();defense.close();choices?.close();}});
+   return Object.freeze({defense,narration,gmConsequences,reactions,help:helpControls,weaponSwaps:weaponSwaps?.bind({wasObserved,interactionReceipts,sceneQueue}),controller:Object.freeze({publish:(...args)=>service().publish(...args),resolve:(...args)=>service().resolve(...args),recoverCommitted:(...args)=>service().recoverCommitted(...args),refreshRecovery,resumeRecorded,withdraw,renewStale,readFollowupExperienceDelivery:followup.readDelivery}),close(){reactions.close();narration.close();defense.close();choices?.close();}});
   }
   // Only source-qualified candidates enter private GM arbitration. Keep the
   // selected operation durable before any native decision, hold or send.
@@ -335,6 +337,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
    readDeliveredNarrative(turnStore,c,sourceRef);
    const source=sourceAuthority.inspectReference(sourceRef,row.revision),results=[];
    for(const dep of draft.receiptDependencies){
+    if(weaponSwaps&&dep.receiptRef.startsWith(weaponSwapReceiptPrefix)){await weaponSwaps.publish(source,dep,{signal});continue;}
     if(dep.receiptRef.startsWith(helpInvitationPrefix)){await help.publish(source,dep,{signal});continue;}
     if(dep.receiptRef.startsWith(followupExperienceReceiptPrefix)){await followup.publish(source,dep,{signal});continue;}
     if(dep.receiptRef.startsWith('pc-no-roll:roll-plan:')){
@@ -357,6 +360,6 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
    }
    return results;
   }
-  return Object.freeze({registration:{authority,receiptPrefix:'feature-preparation:'},noRollRegistration:{authority:noRollAuthority,receiptPrefix:'pc-no-roll:'},bind,publishPrepared,encounterDirector,npcSpotlight,fearInterruption,close(){if(closed)return;closed=true;choices?.close();adjudications.close();}});
+  return Object.freeze({registration:{authority,receiptPrefix:'feature-preparation:'},noRollRegistration:{authority:noRollAuthority,receiptPrefix:'pc-no-roll:'},weaponSwapRegistration:weaponSwaps?{authority:weaponSwaps.authority,receiptPrefix:weaponSwapReceiptPrefix}:null,bind,publishPrepared,encounterDirector,npcSpotlight,fearInterruption,close(){if(closed)return;closed=true;choices?.close();adjudications.close();}});
  }catch(error){adjudications.close();throw error;}
 }

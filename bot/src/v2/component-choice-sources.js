@@ -13,7 +13,7 @@ export function createComponentChoiceSources({decisionReader,sceneStore,sourceAu
     const audience=await audienceReader.read({guildId:decision.campaignId,channelId:decision.channelId,sceneId:decision.sceneId,mode:channel.kind,ownerUserId:channel.ownerUserId??null,gmRoleId:decision.audienceGmRoleId??null},{signal});
     if(stable(data(channel))!==stable(audience.channelRecord))throw new Error('Component audience requires reconciliation');
     if(decision.audienceFingerprint!==undefined&&decision.audienceFingerprint!==audience.fingerprint)throw new Error('Observed component audience changed');
-    const labels={reaction_roll:'reaction roll',reaction_consequence:'reaction consequence',death_review:'death risk review',death_choice:'death move choice',death_allocation:'death recovery allocation',incoming_defense_review:'incoming attack review',incoming_defense_choice:'incoming defense',incoming_armor_choice:'incoming Armor'},purpose=decision.purpose;
+    const labels={reaction_roll:'reaction roll',reaction_consequence:'reaction consequence',death_review:'death risk review',death_choice:'death move choice',death_allocation:'death recovery allocation',incoming_defense_review:'incoming attack review',incoming_defense_choice:'incoming defense',incoming_armor_choice:'incoming Armor',weapon_swap:'weapon swap'},purpose=decision.purpose;
     if(purpose!==undefined&&!Object.hasOwn(labels,purpose))throw new Error('Supported native owner decision purpose required');
     let reactionText=null;
     if(purpose==='reaction_consequence'){
