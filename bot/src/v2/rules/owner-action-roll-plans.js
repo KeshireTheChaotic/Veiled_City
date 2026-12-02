@@ -1,4 +1,5 @@
 import {helpCostKey,helpDrawKey,helperDiceFromTerms,captureHelpAuthorization,verifyPaidHelp} from './owner-help-terms.js';
+import {secondaryWeaponBonus} from './srd-secondary-weapon-profiles.js';
 import {helpRulingStackKey} from './help-disadvantage-policy.js';
 import {pcEffectResource} from './pc-resources.js';
 import {ownerContextualTermReader} from './owner-contextual-odds.js';
@@ -26,9 +27,14 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
  // SRD Reliable: +1 to attack rolls with that weapon, as a native flat modifier.
  function modifiers(input,o,ref){
   const base=baseModifiers(input,o,ref),weapon=input.effect.kind==='attack'?input.effect.request.weapon:null;
-  if(!weapon?.features?.includes('Reliable'))return base;
-  const wref='weapon-feature:reliable:'+hash(ref),row={id:wref,revision:'1',stackKey:'weapon:reliable',kind:'flat',amount:1,evidenceHash:hash(weapon)};
-  return {refs:[...base.refs,wref],readMandatoryRefs:(s,a,actor)=>[...base.readMandatoryRefs(s,a,actor),wref],inspectModifier:(s,a,r,actor)=>r===wref?{...row}:base.inspectModifier(s,a,r,actor)};
+  if(!weapon||input.effect.request.thrown)return base;
+  // SRD Trusty: an equipped secondary weapon adds +1 to primary weapon attack rolls.
+  const slot=secondaryWeaponBonus(o.readActorSnapshot(input.effect.request.campaignId,input.effect.request.actorId)?.data,weapon),trusty=slot?.attack?slot:null;
+  const rows=[...(weapon.features?.includes('Reliable')?[{id:'weapon-feature:reliable:'+hash(ref),revision:'1',stackKey:'weapon:reliable',kind:'flat',amount:1,evidenceHash:hash(weapon)}]:[]),
+   ...(trusty?[{id:'weapon-feature:trusty:'+hash(ref),revision:'1',stackKey:'weapon:trusty',kind:'flat',amount:trusty.attack,evidenceHash:hash([weapon,trusty.itemHash])}]:[])];
+  if(!rows.length)return base;
+  const ids=rows.map(r=>r.id);
+  return {refs:[...base.refs,...ids],readMandatoryRefs:(s,a,actor)=>[...base.readMandatoryRefs(s,a,actor),...ids],inspectModifier:(s,a,r,actor)=>{const row=rows.find(v=>v.id===r);return row?{...row}:base.inspectModifier(s,a,r,actor);}};
  }
  function baseModifiers(input,o,ref){
   const contextual=ownerContextualTermReader(input,o,ref),c=input.effect.request.campaignId,paid=read(c,costKey(ref));

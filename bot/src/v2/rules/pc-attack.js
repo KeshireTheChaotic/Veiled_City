@@ -4,6 +4,7 @@ import {RANGE_BANDS} from './encounter-state.js';
 import {readTargetDefenseDifficulty} from './intrinsic-defense-difficulty.js';
 import {damageAfterMitigation,profileDamageMitigation} from './damage-mitigation.js';
 import {sourcedThrowProfile} from './srd-throw-profiles.js';
+import {secondaryWeaponBonus} from './srd-secondary-weapon-profiles.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 const exact=(v,k)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===k;
@@ -117,9 +118,11 @@ export function createPcAttack({db,tx,encounter,weaponCoatings}){
   const mitigation=profileDamageMitigation(profile.template.damageDefenses,[r.weapon.damageType]);
   const item=equipped?sheet.data.inventory.find(item=>item?.equipped===true&&hash(item)===r.weapon.itemHash):null;
   const coating=weaponCoatings?.inspect(c,sheet,item,q);
-  return {npc,range,profile,defense,mitigation,thrown,coating,proficiency:sheet.data.proficiency,agility:sheet.data.traits?.Agility??0};
+  // An equipped secondary weapon may add printed damage to primary weapon attacks (Paired, Focused, Double Duty); not to throws.
+  const slot=thrown?null:secondaryWeaponBonus(sheet.data,r.weapon,range.band);
+  return {npc,range,profile,defense,mitigation,thrown,coating,slotDamage:slot?.damage?slot:null,proficiency:sheet.data.proficiency,agility:sheet.data.traits?.Agility??0};
  }
- function preview(r,o,requestRef){const q=qualify(r,o,requestRef),defense=q.defense;return {status:'preview',effectsCommitted:false,npcId:r.npcId,difficulty:defense.difficulty,trait:q.thrown?.trait??r.weapon.trait,rangeHash:hash(q.range),...(q.thrown?.feature?{throwFeature:q.thrown.feature,weaponRetention:q.thrown.retention}:{}),...(q.coating?{coating:q.coating}:{}),...(defense.evidence||defense.auraEvidence||q.mitigation!=='none'?{defenseHash:hash([defense,q.mitigation,q.profile.sourceHash])}:{})};}
+ function preview(r,o,requestRef){const q=qualify(r,o,requestRef),defense=q.defense;return {status:'preview',effectsCommitted:false,npcId:r.npcId,difficulty:defense.difficulty,trait:q.thrown?.trait??r.weapon.trait,rangeHash:hash(q.range),...(q.thrown?.feature?{throwFeature:q.thrown.feature,weaponRetention:q.thrown.retention}:{}),...(q.coating?{coating:q.coating}:{}),...(q.slotDamage?{secondaryDamage:{feature:q.slotDamage.feature,amount:q.slotDamage.damage}}:{}),...(defense.evidence||defense.auraEvidence||q.mitigation!=='none'?{defenseHash:hash([defense,q.mitigation,q.profile.sourceHash])}:{})};}
  // A separate committed claim precedes the damage draw. An existing claim
  // without a saved attack means an earlier attempt may have drawn: never redraw.
  function claim(c,q,{check,request,options}){return tx(check,()=>{
@@ -135,7 +138,7 @@ export function createPcAttack({db,tx,encounter,weaponCoatings}){
   const c=r.campaignId,prior=read(c,effectKey(q));if(prior)return prior;
   const k=read(c,claimKey(q));if(k?.status!=='claimed')throw Error('Damage claim requires reconciliation; no redraw');
   if(typeof o.rng!=='function')throw Error('Native RNG authority required');
-  const {npc,profile,mitigation,proficiency,agility,coating}=qualify(r,o,q);
+  const {npc,profile,mitigation,proficiency,agility,coating,slotDamage}=qualify(r,o,q);
   if(hash(coating??null)!==hash(k.coating??null))throw Error('Claimed weapon damage coating changed');
   const damage=pcWeaponDamage(r.weapon,proficiency,critical,o.rng,{agility});
   if(coating){
@@ -145,6 +148,7 @@ export function createPcAttack({db,tx,encounter,weaponCoatings}){
    damage.total+=die+criticalBonus;
    weaponCoatings.consume(c,r.actorId,coating,q);
   }
+  if(slotDamage){damage.secondary={feature:slotDamage.feature,amount:slotDamage.damage,itemHash:slotDamage.itemHash};damage.total+=slotDamage.damage;}
   const pool=read(c,resourceKey(r.npcId));
   if(!pool||pool.revision!==npc.resourceRevision||hash(pool.hp)!==hash(npc.hp))throw Error('Current NPC resources required');
   const appliedDamage=damageAfterMitigation(Math.max(0,damage.total),mitigation);

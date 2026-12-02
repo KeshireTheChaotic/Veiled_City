@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {secondaryWeaponBonus} from '../../src/v2/rules/srd-secondary-weapon-profiles.js';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {join} from 'node:path';
@@ -320,4 +321,28 @@ test('the runtime reads existing private world relationships for Local Mesh with
 test('a miss draws no damage and leaves the target untouched',async t=>{
  const {f,q,hpBefore,draws}=await attack(t,[1,3]);
  assert.equal(draws(),2);assert.equal(f.rules.readPcAttack('c',q),null);assert.equal(f.rules.inspectEncounterNpc('c','s','npc',f.options).hp.current,hpBefore);
+});
+
+// P0-02-M.02: printed secondary-weapon slot features for primary weapon attacks.
+test('secondary weapon slot features follow the printed SRD row, range and slots',async t=>{
+ const {createHash}=await import('node:crypto'),hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
+ const primary={...equippedPistol,weapon_slot:'primary',hands:1,tier:1},weapon={itemHash:hash(primary)};
+ const shortsword={id:'blade',name:'Shortsword',equipped:true,weapon_slot:'secondary',hands:1,tier:1,trait:'Agility',range:'Melee',damage_die:8,damage_modifier:0,damage_type:'physical'};
+ const sheet=extra=>({inventory:[primary,...extra]});
+ assert.deepEqual(secondaryWeaponBonus(sheet([shortsword]),weapon,'Melee'),{feature:'Paired',damage:2,itemHash:hash(shortsword)});
+ assert.equal(secondaryWeaponBonus(sheet([shortsword]),weapon,'Very Close'),null,'Paired applies only within Melee');
+ assert.equal(secondaryWeaponBonus(sheet([{...shortsword,damage_modifier:3}]),weapon,'Melee'),null,'a mismatched profile gets no printed feature');
+ assert.equal(secondaryWeaponBonus(sheet([{...shortsword,equipped:false}]),weapon,'Melee'),null,'an unequipped secondary grants nothing');
+ assert.equal(secondaryWeaponBonus(sheet([shortsword]),{itemHash:hash(shortsword)},'Melee'),null,'only attacks with the primary weapon benefit');
+ const runes={id:'runes',name:'Improved Focus Runes',equipped:true,weapon_slot:'secondary',hands:1,tier:2,trait:'Instinct',range:'Very Close',damage_die:6,damage_modifier:2,damage_type:'magic'};
+ assert.equal(secondaryWeaponBonus(sheet([runes]),weapon,'Very Close').damage,1);assert.equal(secondaryWeaponBonus(sheet([runes]),weapon,'Close'),null);
+ const shield={id:'shield',name:'Spiked Shield',equipped:true,weapon_slot:'secondary',hands:1,tier:2,trait:'Strength',range:'Melee',damage_die:6,damage_modifier:2,damage_type:'physical'};
+ assert.equal(secondaryWeaponBonus(sheet([shield]),weapon,'Melee').feature,'Double Duty');
+});
+test('Trusty adds +1 to attack rolls with the primary weapon through native roll terms',async t=>{
+ const hammer={id:'hammer',name:'Tinker’s Hammer',equipped:true,weapon_slot:'secondary',hands:1,tier:3,trait:'Strength',range:'Melee',damage_die:8,damage_modifier:4,damage_type:'physical'};
+ const {f,q,plan}=await attack(t,[4,3,6],{inventory:[{...equippedPistol,weapon_slot:'primary',hands:1,tier:1},hammer]});
+ assert.equal(plan.input.effect.request.weapon.name,'Compact Pistol');
+ assert.equal(plan.prospectiveRequest.modifier,3,'Finesse 2 plus Trusty 1');
+ assert.equal(f.rules.readPcAttack('c',q).defeated,true,'the +1 turns an exact tie into a hit');
 });
