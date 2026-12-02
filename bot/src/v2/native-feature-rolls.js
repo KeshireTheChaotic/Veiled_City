@@ -63,9 +63,9 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
    return locators.flatMap(locator=>targets.map(target=>({source_ref:source.id,actor_ref:actor.actorId,action:{kind:'feature.prepare',parameters:{...locator,target_ref:target.target_ref}}})));
   }});
   const encounterDirector=createNativeEncounterDirector({sceneStore,actionStore,sourceAuthority,gmSourceAuthority,turnStore,knowledgeStore,catalog,readActor:canonical.readActor,provider,inferenceDeadlineMs});
-  const npcSpotlight=createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAuthority,gmSourceAuthority,turnStore,knowledgeStore,readActor:canonical.readActor,catalog,readHistoricalNpcConditionWindow:modifiers.readHistoricalNpcConditionWindow,provider,readGmRoleId,inferenceDeadlineMs,beginAttack:(c,q,o)=>{if(!defense)throw Error('Native incoming defense is not bound');return defense.begin(c,q,o);}});
   const readAttackContext=createNativeAttackContext({actionStore,authorities:options,repository});
   const fearInterruption=createNativeFearInterruption({actionStore,authorities:options,readAttackContext,termReader,readAdjudication:adjudications.read});
+  const npcSpotlight=createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAuthority,gmSourceAuthority,turnStore,knowledgeStore,readActor:canonical.readActor,catalog,readHistoricalNpcConditionWindow:modifiers.readHistoricalNpcConditionWindow,provider,readGmRoleId,inferenceDeadlineMs,previewAttack:fearInterruption.previewSpotlightAttack,beginAttack:(c,q,o)=>{if(!defense)throw Error('Native incoming defense is not bound');return defense.begin(c,q,o);}});
   const followup=createPendingExperienceOffers({client,sceneStore,actionStore,sourceAuthority,turnStore,knowledgeStore,authorities:options,readGmRoleId});
   const help=createNativeHelpOffers({client,sceneStore,actionStore,sourceAuthority,turnStore,knowledgeStore,authorities:options,repository,readGmRoleId,provider,inferenceDeadlineMs,rng,clock});
   const noRollAuthority=createNativeNoRollAuthority({actionStore,authorities:options,followup,help});

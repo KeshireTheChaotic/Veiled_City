@@ -10,7 +10,14 @@ const base={sourceRef:'base',resistance:'none',armorReduction:1,armorAllowed:tru
 // Only qualified standard-attack families. Other content requires a real
 // source implementation, not default zero modifiers.
 const standardPolicies=new Map([
- ['adversary:pale-court-thrall',{sourceHash:'b84f4192e2c4632ac103115bac62461c08251eb6f61610ece4329e9421c29906',nearbySameProfile:'adversary:pale-court-thrall:pack-pressure'}]
+ ['adversary:pale-court-thrall',{sourceHash:'b84f4192e2c4632ac103115bac62461c08251eb6f61610ece4329e9421c29906',nearbySameProfile:'adversary:pale-court-thrall:pack-pressure'}],
+ // These source versions have no compulsory outgoing standard-attack
+ // modifier. Their distinct actions and defensive passives keep their own timing.
+ ['adversary:pale-court-fixer',{sourceHash:'af98ed2fad3b9caa86fc9353a5409779ce9df91b38597b4f8ce6795837ebc325'}],
+ ['adversary:thorn-hound-of-the-green',{sourceHash:'635605d21fb6678134b9c6c825a216849d8ca4b8ec854ad719ccb1207103e861'}],
+ ['adversary:ritual-enforcement-team',{sourceHash:'4ff707aa710c7a898736ed4a302cd5113d8f48a9f248480e47c6cd3733f68157'}],
+ ['adversary:blacksite-null-team',{sourceHash:'103206298c3232ba9f286fd2a0b94454b8504bc8d4dee70c46d84f0b3fea16a7'}],
+ ['adversary:veil-anchor-sentinel',{sourceHash:'8a9352c6cabf6c9cdf2dbdb5e3c2c84f66a66cf22c8ce95a8bde600f806a729a'}]
 ]);
 const baseDefense=createPvpDamageDefense({fail}).validatePvpDamageDefense;
 /** Current directional access, ancestry-qualified conditions, and packaged
@@ -42,7 +49,7 @@ export function createNativeAttackContext({actionStore,authorities,repository}){
   const encounter=actionStore.readEncounter(c,s,authorities),scene=authorities.readScene(c,s),opening=actionStore.readEncounterOpening(c,s,scene.authorityRevision??scene.revision);
   if(!encounter||encounter.id!==npc.encounterId||!opening)fail('Complete native encounter roster required');
   const allies=[];
-  for(const binding of opening.npcs.filter(n=>n.actorId!==npc.actorId&&n.profileRef===npc.profileRef&&encounter.actorIds.includes(n.actorId))){
+  for(const binding of policy.nearbySameProfile?opening.npcs.filter(n=>n.actorId!==npc.actorId&&n.profileRef===npc.profileRef&&encounter.actorIds.includes(n.actorId)):[]){
    const ally=actionStore.inspectEncounterNpc(c,s,binding.actorId,authorities);
    if(ally.hp.current<=0)continue;
    const distance=actionStore.inspectEncounterRange(c,s,ally.actorId,pc.actorId,authorities);
@@ -50,8 +57,8 @@ export function createNativeAttackContext({actionStore,authorities,repository}){
    const sight=actionStore.inspectEncounterAttackAccess(c,s,ally.actorId,pc.actorId,authorities);
    allies.push({ally,distance,sight,eligible:sight.availability==='available'});
   }
-  const modifier=nativeFeatureModifierPlan(profile,policy.nearbySameProfile,{count:allies.filter(a=>a.eligible).length});
-  return {complete:true,targetAccessible:true,bonus:modifier.value,advantage:stressVulnerable(pc.data.resources.stress)||active.some(r=>r.data.cause.condition==='Vulnerable')||reactionConditions.conditions.some(r=>r.status==='active'&&r.condition==='Vulnerable'),disadvantage:false,defenses:{...base},evidenceHash:hash({c,s,requestRef,npc,pc,range,access,conditions,historicalNpc,nativeNpc,...(reactionConditions.conditions.length?{reactionConditions}:{}),...(expiry?.conditions.some(edge=>edge.allyProof)?{expiry}:{}),allies,modifier})};
+  const modifier=policy.nearbySameProfile?nativeFeatureModifierPlan(profile,policy.nearbySameProfile,{count:allies.filter(a=>a.eligible).length}):null;
+  return {complete:true,targetAccessible:true,bonus:modifier?.value??0,advantage:stressVulnerable(pc.data.resources.stress)||active.some(r=>r.data.cause.condition==='Vulnerable')||reactionConditions.conditions.some(r=>r.status==='active'&&r.condition==='Vulnerable'),disadvantage:false,defenses:{...base},evidenceHash:hash({c,s,requestRef,npc,pc,range,access,conditions,historicalNpc,nativeNpc,...(reactionConditions.conditions.length?{reactionConditions}:{}),...(expiry?.conditions.some(edge=>edge.allyProof)?{expiry}:{}),allies,modifier})};
  }
  return input=>{
   const result=capture(input);

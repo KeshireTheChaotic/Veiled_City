@@ -8,8 +8,8 @@ const peer={id:'pc2',guild_id:'c',owner_user_id:'u2',status:'active',name:'Other
 
 // P1-02-D: outside any PC roll, the GM may spend one Fear so that a visible
 // independent NPC takes the spotlight and moves one range band.
-async function exercise(t,{answer,fear=5,faces=[],multiplayer=false}={}){
- const f=await nativeFeatureUseFixture(t,{armorMarked:0,...(multiplayer?{extraPc:peer,pairwiseRanges:[{first:'pc2',second:'npc',band:'Very Close'}]}:{})}),root=f.f,original=root.repository.getCharacter;
+async function exercise(t,{answer,fear=5,faces=[],multiplayer=false,profileRef}={}){
+ const f=await nativeFeatureUseFixture(t,{armorMarked:0,profileRef,...(multiplayer?{extraPc:peer,pairwiseRanges:[{first:'pc2',second:'npc',band:'Very Close'}]}:{})}),root=f.f,original=root.repository.getCharacter;
  // An attackable sheet: the fixture default has no Evasion or damage thresholds.
  root.repository.getCharacter=id=>{const pc=original(id);pc.data={...pc.data,evasion:12,thresholds:{major:5,severe:10}};return pc;};
  for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
@@ -80,6 +80,26 @@ test('an unlisted or malformed selection is a pass',async t=>{
 });
 test('no unreserved Fear means no spotlight inference',async t=>{
  const {calls}=await exercise(t,{answer:'move:npc:Far',fear:0});assert.equal(calls(),0);
+});
+test('a source-qualified standard attack uses the same private defense route for a second stat block',async t=>{
+ const {f,source,packet,draws,poolBefore}=await exercise(t,{profileRef:'adversary:ritual-enforcement-team',answer:'attack:npc'});
+ const revision=readDeliveredNarrative(f.turns,'c',source.id).revision;
+ const q='npc-spotlight-attack:'+hash(['c',source.id,revision,'npc']);
+ assert.equal(packet().npcs[0].standardAttack,'Coordinated Fire — Far — 2d8+3 physical');
+ assert.equal(f.rules.fear.read('c',q).incoming.terms.damageExpression,'2d8+3');
+ assert.equal(f.rules.fear.readPool('c').amount,poolBefore);
+ assert.equal(f.rules.fear.readPool('c').reserved,1);
+ assert.deepEqual(draws,[]);
+});
+test('unqualified automatic attack effects prevent offering the standard attack or reserving Fear',async t=>{
+ const {f,source,packet,draws,poolBefore}=await exercise(t,{profileRef:'adversary:wraith-pack',answer:'attack:npc'});
+ const revision=readDeliveredNarrative(f.turns,'c',source.id).revision;
+ const q='npc-spotlight-attack:'+hash(['c',source.id,revision,'npc']);
+ assert.ok(!packet().options.includes('attack:npc'));
+ assert.equal(f.rules.readNpcSpotlightAnchor('c',q),null);
+ assert.equal(f.rules.fear.readPool('c').amount,poolBefore);
+ assert.equal(f.rules.fear.readPool('c').reserved,0);
+ assert.deepEqual(draws,[]);
 });
 test('native commit refuses a two-band jump and a stale range, and is idempotent',async t=>{
  const f=await nativeFeatureUseFixture(t),gm=f.options.gmSourceAuthority.authenticate(f.options.gmSourceAuthority.issueFrame({campaignId:'c',sceneId:'s',actorIds:['npc']}));

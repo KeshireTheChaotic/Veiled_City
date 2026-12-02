@@ -24,7 +24,7 @@ function movementTerms(candidate,selection){
  * selects only among native-qualified moves; native code commits the cost and
  * effect atomically and publishes a fixed owner-private notice. A claimed
  * inference or an uncertain send is never repeated. */
-export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAuthority,gmSourceAuthority,turnStore,knowledgeStore,readActor,readHistoricalNpcConditionWindow,catalog,provider,readGmRoleId,inferenceDeadlineMs=120000,beginAttack}){
+export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAuthority,gmSourceAuthority,turnStore,knowledgeStore,readActor,readHistoricalNpcConditionWindow,catalog,provider,readGmRoleId,inferenceDeadlineMs=120000,previewAttack,beginAttack}){
  const readers={...sceneStore.readers,readActor};
  const options={...readers,sourceAuthority,gmSourceAuthority,narrativeSourceAuthority:sourceAuthority,narrativeStore:turnStore,catalog,readHistoricalNpcConditionWindow};
  const audiences=createDiscordAudienceReader({client});
@@ -51,13 +51,13 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
     rows.push({move:'move:'+t.targetActorId+':'+band,input,label:t.label,from:range.band,closer:RANGE_BANDS.indexOf(band)<i});
    }
   }
-  // A standard attack needs current GM-recorded access and reach. The full
-  // attack legality is compiled again before any Fear is reserved.
+  // Use the same compiler as execution before offering the move.
   if(!actionStore.readOwnerSpotlightBusy(c,observer))for(const t of visible)try{
-   const npc=actionStore.inspectEncounterNpc(c,source.scene,t.targetActorId,options),access=actionStore.inspectEncounterAttackAccess(c,source.scene,t.targetActorId,observer,options);
-   const standard=catalog.findAdversary(npc.profileRef)?.template?.standard??'',reach=/[—–]\s*(Melee|Very Close|Close|Far|Very Far)\s*[—–]/u.exec(standard)?.[1],range=actionStore.inspectEncounterRange(c,source.scene,t.targetActorId,observer,options);
-   if(access.availability!=='available'||npc.hp.current<=0||!reach||RANGE_BANDS.indexOf(range.band)>RANGE_BANDS.indexOf(reach))continue;
-   rows.push({move:'attack:'+t.targetActorId,attack:standard,input:{requestRef:'npc-spotlight-attack:'+hash([c,ref,proof.revision,t.targetActorId]),npcId:t.targetActorId,accessRef:access.id,rangeHash:hash(range)},label:t.label,from:range.band});
+   const npcId=t.targetActorId,requestRef='npc-spotlight-attack:'+hash([c,ref,proof.revision,npcId]);
+   const terms=previewAttack(gm,{campaignId:c,requestRef,npcId,actorId:observer,sourceRef:source.id,sourceRevision:source.revision});
+   const npc=actionStore.inspectEncounterNpc(c,source.scene,npcId,options),standard=catalog.findAdversary(npc.profileRef).template.standard;
+   const range=actionStore.inspectEncounterRange(c,source.scene,npcId,observer,options);
+   rows.push({move:'attack:'+npcId,attack:standard,input:{requestRef,npcId,candidateHash:hash(terms)},label:t.label,from:range.band});
   }catch{}
   return rows;
  }
@@ -113,9 +113,11 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
    const q=saved.input.requestRef;
    if(!actionStore.readNpcSpotlightAnchor(c,q)){
     const gm=gmSourceAuthority.inspectReference(op.gmSourceRef,op.gmSourceRevision);
-    actionStore.recordNpcSpotlightAttack(gm,{campaignId:c,requestRef:q,npcId:saved.input.npcId,actorId:sourceAuthority.inspectControl(source).actorId,sourceRef:source.id,sourceRevision:source.revision},{...options,check});
+    const input={campaignId:c,requestRef:q,npcId:saved.input.npcId,actorId:sourceAuthority.inspectControl(source).actorId,sourceRef:source.id,sourceRevision:source.revision};
+    if(saved.input.candidateHash&&hash(previewAttack(gm,input))!==saved.input.candidateHash)throw new Error('Selected spotlight attack changed before recording');
+    actionStore.recordNpcSpotlightAttack(gm,input,{...options,check});
    }
-   const started=await beginAttack(c,q,{signal});
+   const started=await beginAttack(c,q,{signal,expectedCandidateHash:actionStore.fear.read(c,q)?null:saved.input.candidateHash??null});
    return {status:'attack_started',move:saved.move,requestRef:q,presented:started?.status??null};
   }
   const row=actionStore.readNpcSpotlightMovement(c,saved.input.id)??actionStore.commitNpcSpotlightMovement(saved.input,{...options,check});

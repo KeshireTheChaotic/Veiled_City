@@ -1,0 +1,24 @@
+{
+  "subphase": "P0-02-M.07",
+  "closed": false,
+  "baseCommit": "0a995ae80e682b237e50c9e6cbd51c78e794d649",
+  "sha256": {
+    "bot/src/v2/native-feature-rolls.js": "090d844c558ec4de5e4a3703ae4d1d38869c7dc8984bab3433e5b09e7835468f",
+    "bot/src/v2/native-npc-spotlight.js": "5add0f1768c3e8e3b7e0112f752b186d2bebeec203ec71eb4612125f2dd02872",
+    "bot/src/v2/rules/gm-attack-decision.js": "ef781701258d8ff25fcb41c47dee896814acf267293a05ad7657a57a6eda223a",
+    "bot/src/v2/rules/native-attack-context.js": "e860a0c221eb64792a08ad78225196ac950113176ea677f8f97d014811399c28",
+    "bot/src/v2/rules/native-fear-interruption.js": "1183d907828e99ff96b2e46d8a996d269db80201be0384a524054313c7d7c938",
+    "content/GM_PRIVATE/ADVERSARIES/adversaries.json": "846386ded200f84e487f69c1b82adf4387dcb41526cb60e8ee777e48727fca9c",
+    "bot/tests/veilkeeper2/r3-native-npc-spotlight.test.mjs": "48fbd6c9321bdf93bebf68685343e607de3db9b37fd079378d7b532c105d4bdc",
+    "bot/tests/veilkeeper2/r3-standard-attack-candidate.test.mjs": "77148cf6cf38e96e47e4391028a77bea72e0fb3edac9c8eb3b515b7b4adf423a",
+    "bot/tests/veilkeeper2/r3-native-fear-interruption.test.mjs": "1d245d45d302d28bb016b7eab81235b1d1aaed54f427958bbfe2a6cfcb65066a",
+    "bot/tests/veilkeeper2/r3-native-attack-context.test.mjs": "58e351ab89c1fa4b7a35dd03689572f233dd7f0b2b331e0ce4d6df50553bb64e",
+    "bot/tests/veilkeeper2/r3-pre-roll-fear.test.mjs": "c091f35aac1ed36cdd42b1ca79089cea733fb24386a3350415f2b21f2dc9edcf",
+    ".reports/p0-02-m07-standard-spotlight.txt": "67aa014b88aebaabac54e6548148c4a6279a6acfbfa9f55b749a647f5a2a9543",
+    ".reports/p0-02-m07-standard-compat.txt": "e3607c9c24d450b473ba8bed118f3b2474526612552000c83ce00ec59a553cee"
+  },
+  "spotlightPassed": 11,
+  "compatibilityPassed": 10,
+  "schemaChanged": false,
+  "dataMigration": false
+}

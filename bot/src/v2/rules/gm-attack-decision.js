@@ -108,7 +108,7 @@ export function createGmAttackDecisions({db, tx, rollStore, readAction, readFeat
   }
   // Anchor and GM decision commit together. The decision capture still checks
   // the current GM frame, attacker and private owner source.
-  function recordSpotlightAttack(source, input, options) {
+  function recordSpotlightAttack(source, input, options, preview = false) {
     if (!input || Object.keys(input).sort().join(',') !== 'actorId,campaignId,npcId,requestRef,sourceRef,sourceRevision' || !Object.values(input).every(id) || !input.requestRef.startsWith('npc-spotlight-attack:')) {
       throw new Error('Exact native spotlight attack references required');
     }
@@ -128,6 +128,7 @@ export function createGmAttackDecisions({db, tx, rollStore, readAction, readFeat
     return tx(current, () => {
       const prior = readSpotlightAnchor(c, q);
       if (prior) { if (hash(prior) !== hash(anchor) || hash(read(c, q)) !== hash(decision)) throw new Error('Immutable native spotlight attack conflict'); return {anchor: prior, decision}; }
+      if (preview) return {anchor, decision};
       db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c, anchorKey(q), JSON.stringify(anchor));
       db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c, decision.id, JSON.stringify(decision));
       return {anchor, decision};
@@ -212,5 +213,5 @@ export function createGmAttackDecisions({db, tx, rollStore, readAction, readFeat
     if(hash(capture(source,input,options))!==hash(decision))throw new Error('Native GM attack evidence changed');
     return decision;
   }
-  return Object.freeze({previewGmAttackDecision:preview,recordGmAttackDecision:record,inspectGmAttackDecision:inspect,recordGmRollPass,inspectGmRollPass,recordNpcSpotlightAttack:recordSpotlightAttack,readNpcSpotlightAnchor:readSpotlightAnchor});
+  return Object.freeze({previewGmAttackDecision:preview,recordGmAttackDecision:record,inspectGmAttackDecision:inspect,recordGmRollPass,inspectGmRollPass,recordNpcSpotlightAttack:recordSpotlightAttack,previewNpcSpotlightAttack:(source,input,options)=>recordSpotlightAttack(source,input,options,true),readNpcSpotlightAnchor:readSpotlightAnchor});
 }
