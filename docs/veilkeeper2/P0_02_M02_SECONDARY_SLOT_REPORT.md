@@ -19,7 +19,7 @@ The SRD's Devastating feature lets the owner mark a Stress before the attack rol
 
 The earlier implementation reported 83 controlled regression passes and 3/3 synthetic ChatGPT choices. The review added checks for observing the marked slot before the first die, using the last unmarked slot on a hit, paying on a miss, and clearing paid Stress on a critical. Completed receipts from the earlier implementation remain readable. A previously drawn Devastating attack without a matching pre-roll payment needs reconciliation. The schema is unchanged.
 
-The final focused Devastating suite passed 3/3 with no failed or skipped checks. Source and test SHA-256 hashes follow.
+The final focused Devastating suite passed 3/3 and the attack, owner action-roll plan and damage mitigation regression run passed 31/31 on the Devastating correction. The model qualification script now uses a printed Bec de Corbin fixture and passed the syntax check. This revision did not repeat the online model run. Source and test SHA-256 hashes follow.
 
 | File | SHA-256 |
 |---|---|
