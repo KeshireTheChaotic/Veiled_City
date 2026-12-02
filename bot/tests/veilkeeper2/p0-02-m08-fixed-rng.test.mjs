@@ -2,6 +2,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as legacy from '../../src/frameworks/daggerheart/dice.js';
 import * as native from '../../src/v2/rules/dice.js';
+import {hpMarksForDamage} from '../../src/frameworks/daggerheart/combat.js';
+import {createPvpAttackTerms} from '../../src/frameworks/daggerheart/pvp-attack-terms.js';
+import {npcHpMarks, pcWeaponDamage, sheetWeapons} from '../../src/v2/rules/pc-attack.js';
+import {RANGE_BANDS} from '../../src/v2/rules/encounter-state.js';
 
 function withDice(sequence, resolve) {
   let index = 0;
@@ -47,3 +51,26 @@ for (const [name, input, dice] of gmCases) {
     assert.deepEqual(run(native), run(legacy));
   });
 }
+
+const legacyWeaponTerms=createPvpAttackTerms({fail:reason=>{throw new Error(reason);},rangeBands:RANGE_BANDS});
+for(const [modifier, label] of [[-2,'negative modifier'],[0,'no modifier'],[3,'positive modifier']]){
+  test(`fixed RNG equipped damage parity: ${label}`,()=>{
+    const item={name:'Fixture Weapon',equipped:true,trait:'Strength',range:'Close',damage_die:8,damage_modifier:modifier,damage_type:'physical'};
+    const data={inventory:[item],proficiency:2};
+    const terms=legacyWeaponTerms.calculatePvpAttackTerms({kind:'weapon',weapon:item.name,trait:item.trait},{data},{data:{evasion:15}},'Close');
+    const [weapon]=sheetWeapons(data);
+    const faces=[[8,2],[8,5]];
+    const before=withDice(faces,rng=>legacy.parseDice(terms.damage,rng));
+    const {criticalBonus,...after}=withDice(faces,rng=>pcWeaponDamage(weapon,data.proficiency,false,rng));
+    assert.equal(criticalBonus,0);
+    assert.equal(weapon.range,terms.range);
+    assert.equal(weapon.damageType,terms.damage_type);
+    assert.deepEqual(after,before);
+  });
+}
+
+test('adversary threshold parity includes zero, exact boundaries and a one-HP Minion',()=>{
+  const standard={role:'Standard',major_threshold:9,severe_threshold:14};
+  for(const damage of [0,1,8,9,13,14,30])assert.equal(npcHpMarks('9 / 14',damage,6),hpMarksForDamage(standard,damage));
+  for(const damage of [0,1,30])assert.equal(npcHpMarks('—',damage,1),hpMarksForDamage({role:'Minion'},damage));
+});
