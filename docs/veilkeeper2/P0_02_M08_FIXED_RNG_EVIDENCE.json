@@ -1,0 +1,14 @@
+{
+  "subphase": "P0-02-M.08",
+  "closed": false,
+  "baseCommit": "d286a9672cf64624fa2d552ee9b09741cc94cc59",
+  "sha256": {
+    "bot/src/frameworks/daggerheart/dice.js": "6534195eb0441d0c9982616a5d79e71f5067ddc863883a4cabda17072b6c865c",
+    "bot/src/v2/rules/dice.js": "9347c42929b8cc534b04b37bc9b6f0745a0f97db22e2db61032b18257988a451",
+    "bot/tests/veilkeeper2/p0-02-m08-fixed-rng.test.mjs": "1a36c6ece1dfedeb200427891f1a79a98324fa19c651020d82d44ae875fa8568",
+    ".reports/p0-02-m08-fixed-rng.txt": "085c0ef0a4a1d5ef065aed3a19cd521ec36c06cd392ffe465c90c466da0450c3"
+  },
+  "passed": 9,
+  "failed": 0,
+  "dataMigration": false
+}
