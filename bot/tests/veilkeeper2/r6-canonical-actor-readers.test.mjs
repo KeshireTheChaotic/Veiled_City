@@ -11,9 +11,10 @@ import {openSourceRegistry} from '../../src/v2/source-registry.js';
 import {createSourceAuthority} from '../../src/v2/source-authority.js';
 import {createCanonicalActorReaders} from '../../src/v2/canonical-actor-readers.js';
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
-function fixture(t,{bootstrap=true,cap=6}={}){
+function fixture(t,{bootstrap=true,cap=6,rulesEnabled=false}={}){
   const dir=mkdtempSync(join(tmpdir(),'vk3-canonical-actor-')),check=()=>{};let scenes,actions,registry,sheets,projection,authority;
-  function open(){scenes=openSceneStore(join(dir,'scenes.sqlite'));actions=openActionStore(join(dir,'actions.sqlite'));registry=openSourceRegistry(join(dir,'sources.sqlite'));sheets=new DatabaseSync(join(dir,'characters.sqlite'));sheets.exec('CREATE TABLE IF NOT EXISTS characters(id TEXT PRIMARY KEY,guild_id TEXT,owner_user_id TEXT,status TEXT,character_json TEXT)');projection=createCanonicalActorReaders({sceneStore:scenes,actionStore:actions,characterRepository:{getCharacter(id){const row=sheets.prepare('SELECT * FROM characters WHERE id=?').get(id);return row?{...row,data:JSON.parse(row.character_json)}:null;}}});authority=createSourceAuthority({...projection.readers,sourceRegistry:registry});}
+  function readCharacter(id){const row=sheets.prepare('SELECT * FROM characters WHERE id=?').get(id);return row?{...row,data:JSON.parse(row.character_json)}:null;}
+  function open(){scenes=openSceneStore(join(dir,'scenes.sqlite'));actions=openActionStore(join(dir,'actions.sqlite'),{rulesEnabled});registry=openSourceRegistry(join(dir,'sources.sqlite'));sheets=new DatabaseSync(join(dir,'characters.sqlite'));sheets.exec('CREATE TABLE IF NOT EXISTS characters(id TEXT PRIMARY KEY,guild_id TEXT,owner_user_id TEXT,status TEXT,character_json TEXT)');projection=createCanonicalActorReaders({sceneStore:scenes,actionStore:actions,characterRepository:{getCharacter:readCharacter}});authority=createSourceAuthority({...projection.readers,sourceRegistry:registry});}
   function close(){sheets.close();registry.close();actions.close();scenes.close();}
   open();t.after(()=>{close();assert.ok(resolve(dir).startsWith(resolve(tmpdir())+sep));rmSync(dir,{recursive:true,force:true});});
   const data={name:'Mira',level:2,death_state:null,resources:{hp:{current:0,max:6},armor:{current:3,max:3},stress:{current:0,max:6},hope:6,hope_max:6,gold:7},features:['Native feature'],inventory:[{name:'Keepsake'}],location:'Old office',gm_private:'Hidden patron hook'};
@@ -27,8 +28,62 @@ function fixture(t,{bootstrap=true,cap=6}={}){
     const sources=Object.fromEntries(['attempt','armor','review','choice'].map(id=>[id,authority.authenticate(event(id))])),attack={id:'attack',campaignId:'c',sceneId:'s',actorId:'pc',ownerUserId:'u',controlRevision:'1',resultRef:'saved-hit',resultHash:'native-hit',termsHash:'native-terms',sourceRef:sources.attempt.id,sourceRevision:sources.attempt.revision,damage:10,major:8,severe:16,defenses:{resistance:'none',armorReduction:1,armorAllowed:true}},armor={id:'armor',kind:'incoming_armor_choice',campaignId:'c',sceneId:'s',attackRef:'attack',actorId:'pc',ownerUserId:'u',controlRevision:'1',resultRef:'saved-hit',resultHash:'native-hit',termsHash:'native-terms',sourceRef:sources.armor.id,sourceRevision:sources.armor.revision,useArmor:false};
     actions.commitIncomingDamage({campaignId:'c',attackRef:'attack',expectedRevision:1},{check,readAttack:()=>attack,readArmorChoice:()=>armor});const eligible=actions.readIncomingDeath('c','attack'),base={campaignId:'c',sceneId:'s',actorId:'pc',ownerUserId:'u',controlRevision:'1',requestRef:eligible.id,eligibilityHash:hash(eligible),resourceRevision:2,actorSnapshotHash:hash(projection.readActorSnapshot('c','pc'))},review={...base,id:'review',kind:'incoming_death_review',sequence:1,sourceRef:sources.review.id,sourceRevision:sources.review.revision},choice={...base,id:'choice',kind:'incoming_death_choice',sequence:2,reviewRef:'review',move,sourceRef:sources.choice.id,sourceRevision:sources.choice.revision};actions.recordIncomingDeathReview('c','attack',{check,sourceAuthority:authority,readEvidence:()=>review});actions.recordIncomingDeathChoice('c','attack',{check,sourceAuthority:authority,readEvidence:()=>choice});return sources;
   }
-  return {data,event,death,editSheet,get scenes(){return scenes;},get actions(){return actions;},get projection(){return projection;},get authority(){return authority;},get options(){return {check,sourceAuthority:authority,readActorSnapshot:projection.readActorSnapshot};},reopen(){close();open();}};
+  return {data,event,death,editSheet,readCharacter,get scenes(){return scenes;},get actions(){return actions;},get projection(){return projection;},get authority(){return authority;},get options(){return {check,sourceAuthority:authority,readActorSnapshot:projection.readActorSnapshot};},reopen(){close();open();}};
 }
+
+function weaponSwapFixture(t,{pressure='pressured',incoming={}}={}){
+  const f=fixture(t,{rulesEnabled:true});
+  const weapon=(id,equipped)=>({id,name:id,weapon_slot:'primary',hands:1,tier:1,equipped,trait:'Finesse',range:'Close',damage_die:6,damage_modifier:0,damage_type:'physical'});
+  f.editSheet(row=>{row.data.inventory=[weapon('blade',true),{...weapon('sling',false),...incoming},{...weapon('shield',true),weapon_slot:'secondary'}];});
+  f.scenes.commitSnapshot({campaignId:'c',principal:'u',sourceRef:'weapon-choice-receipt',records:[{kind:'message',expectedRevision:null,data:{id:'weapon-choice',campaignId:'c',userId:'u',channelId:'private',deleted:false,text:'Selected weapon swap.',origin:'discord_component'}}]},{check(){}});
+  const origin=f.authority.authenticate(f.event('attempt')),selection=f.authority.authenticate(f.event('weapon-choice'));
+  let choice,revision='1';
+  const options=()=>({...f.options,...f.projection.readers,readCharacter:f.readCharacter,
+    inspectEquipmentOpportunity:()=>({pressure,revision}),readEquipmentChoice:()=>choice});
+  const input={campaignId:'c',sceneId:'s',actorId:'pc',sourceRef:origin.id,sourceRevision:origin.revision,incomingItemId:'sling',outgoingItemId:'blade'};
+  return {f,input,options,accept(termsHash){choice={decision:'accept',sourceRef:selection.id,sourceRevision:selection.revision,termsHash};},changeOpportunity(){revision='2';}};
+}
+test('exact weapon swap choice marks Stress once and updates the canonical inventory across restart',t=>{
+  const x=weaponSwapFixture(t),{f,input}=x,before=f.projection.readActorSnapshot('c','pc');
+  const plan=f.actions.previewWeaponSwap(input,x.options());
+  assert.equal(plan.effectsCommitted,false);
+  assert.equal(plan.terms.stressCost,1);
+  assert.deepEqual(f.projection.readActorSnapshot('c','pc'),before);
+  assert.throws(()=>f.actions.commitWeaponSwap(input,'weapon-choice',x.options()),/delivered weapon swap choice/);
+  x.accept(plan.termsHash);
+  const done=f.actions.commitWeaponSwap(input,'weapon-choice',x.options());
+  f.reopen();
+  assert.deepEqual(f.actions.commitWeaponSwap(input,'weapon-choice',x.options()),done);
+  const after=f.projection.readActorSnapshot('c','pc');
+  assert.deepEqual(after.data.inventory.map(item=>item.equipped),[false,true,true]);
+  assert.equal(after.data.resources.stress.current,before.data.resources.stress.current+1);
+  assert.deepEqual(after.data.resources.armor,before.data.resources.armor);
+  assert.deepEqual(f.projection.readCharacterExport('c','pc').data.inventory,after.data.inventory);
+  assert.equal(f.readCharacter('pc').data.inventory[0].equipped,true);
+});
+test('calm swap costs no Stress and stale or overburdened choices cannot write',t=>{
+  const x=weaponSwapFixture(t,{pressure:'calm'}),{f,input}=x;
+  const plan=f.actions.previewWeaponSwap(input,x.options());
+  assert.equal(plan.terms.stressCost,0);
+  x.accept(plan.termsHash);
+  x.changeOpportunity();
+  assert.throws(()=>f.actions.commitWeaponSwap(input,'weapon-choice',x.options()),/differs from the delivered choice/);
+  x.accept(f.actions.previewWeaponSwap(input,x.options()).termsHash);
+  const before=f.actions.readPcLife('c','pc').life;
+  f.actions.commitWeaponSwap(input,'weapon-choice',x.options());
+  assert.deepEqual(f.actions.readPcLife('c','pc').life,before);
+  const burden=weaponSwapFixture(t,{incoming:{hands:2}});
+  assert.throws(()=>burden.f.actions.previewWeaponSwap(burden.input,burden.options()),/exceed active slots or hands/);
+});
+test('revoked choice rolls both weapon state and Stress back and permits an exact retry',t=>{
+  const x=weaponSwapFixture(t),{f,input}=x;
+  x.accept(f.actions.previewWeaponSwap(input,x.options()).termsHash);
+  const before=f.projection.readActorSnapshot('c','pc'),options=x.options();
+  let reads=0;
+  assert.throws(()=>f.actions.commitWeaponSwap(input,'weapon-choice',{...options,readEquipmentChoice:ref=>++reads===1?options.readEquipmentChoice(ref):null}),/delivered weapon swap choice/);
+  assert.deepEqual(f.projection.readActorSnapshot('c','pc'),before);
+  assert.equal(f.actions.commitWeaponSwap(input,'weapon-choice',x.options()).revision,1);
+});
 test('canonical projection overlays current resources while preserving native sheet fields without exposing them in source metadata',t=>{
   const f=fixture(t),snapshot=f.projection.readActorSnapshot('c','pc');assert.deepEqual(snapshot.data.resources.hp,{current:5,max:6});assert.deepEqual(snapshot.data.resources.armor,{current:0,max:3});assert.deepEqual(snapshot.data.resources.stress,{current:3,max:6});assert.equal(snapshot.data.resources.hope,3);assert.equal(snapshot.data.resources.gold,7);assert.equal(snapshot.data.gm_private,'Hidden patron hook');assert.equal(snapshot.data.location,'Old office');assert.deepEqual(snapshot.data.inventory,[{name:'Keepsake'}]);const metadata=f.projection.readActor('c','pc');assert.equal(metadata.data,undefined);assert.equal(JSON.stringify(metadata).includes('Hidden patron'),false);snapshot.data.inventory[0].name='Edited returned value';assert.equal(f.projection.readActorSnapshot('c','pc').data.inventory[0].name,'Keepsake');
 });

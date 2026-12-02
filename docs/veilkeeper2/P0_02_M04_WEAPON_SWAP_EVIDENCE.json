@@ -1,0 +1,25 @@
+{
+  "subphase": "P0-02-M.04",
+  "closed": false,
+  "baseCommit": "2d1657c60c2814b8a9298e191f14295b36754415",
+  "sha256": {
+    "bot/src/v2/rules/weapon-inventory.js": "4dbe2a2d09b2cc4ca86d74d0c2dabcc7efd7b512b4f005677f48e3aaf4d33029",
+    "bot/src/v2/rules/action-store.js": "f1e9d4d043850c4125ce08bdb40aaed465a4bd08881b796fbd7871694de0c58b",
+    "bot/src/v2/canonical-actor-readers.js": "5416431854f800d6339860d813fea8adbf707e959b2762913734e0dc1d214591",
+    "bot/src/v2/rules/r3-family-contracts.js": "82d215afb39bbe76f0d4b3a2b2a1d43c41a442d701ce4d122a3629ac1c117619",
+    "bot/tests/veilkeeper2/r6-canonical-actor-readers.test.mjs": "055121c01d0a1c8a68a594d5af2b424e246546bf10c301abda2d5a992475a5d7",
+    "bot/tests/veilkeeper2/r3-scaffold.test.mjs": "01181573ebd5de7392eefecafd9fb573c2a64877a9ff2fb836c12023f06dc933",
+    "bot/tests/veilkeeper2/r3-native-pc-attack.test.mjs": "cfcf2188dd697e8bccc7ff36402dbfe052f6ecc9de53c09a7300bd2810b64349",
+    "bot/tests/veilkeeper2/r3-pc-attack-damage-mitigation.test.mjs": "33621e02eb221f980464e6a89105a74ba42a4879cea4d325bf692997b3846a8a",
+    ".reports/p0-02-m04-weapon-inventory.txt": "2cfbd3f2f77d6f222bb512f439d63c01b358061b68076392ef79e35ed3a9dede",
+    ".reports/p0-02-m04-equipment-family.txt": "e23c4ec9f2d51d9d6974c40cac54a33c2490c86d4b38bca1d2606454a89d5d95",
+    ".reports/p0-02-m04-weapon-inventory-compat.txt": "a80714b90aa2c87058eee370dbd125bf25497d07594457a20bcc20e5f767b207",
+    ".reports/p0-02-m-current-owner-compat.txt": "c128b342aaccd3efc7b0761ed998e24c1a13e4d394eb98ec65d94f9efe3b0c06"
+  },
+  "canonicalPassed": 13,
+  "compositionPassed": 5,
+  "attackCompatibilityPassed": 11,
+  "previousOwnerActionPassed": 55,
+  "databaseSchemaChanged": false,
+  "discordChoiceIntegrated": false
+}

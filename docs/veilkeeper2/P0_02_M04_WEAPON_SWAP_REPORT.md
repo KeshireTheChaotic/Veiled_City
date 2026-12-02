@@ -1,0 +1,11 @@
+# P0-02-M.04 native weapon swap settlement
+
+The native action store can now preview and settle a swap between an owned active weapon and an owned inventory weapon. It uses the existing PC life table for voluntary Stress and stores the equipment receipt and inventory revision in the same transaction. The rules check structured weapon terms, unique item identity, active slots, hands, tier, available Stress and current private ownership. The commit requires the exact component decision and matching offered terms. Calm costs no Stress. Pressure costs one Stress. The trusted opportunity reader supplies the current pressure state.
+
+Canonical weapon reads and character exports project the settled inventory, preserving the imported sheet and marked Armor. Restart replay returns the existing receipt. Stale terms, excess burden and revoked authorization hold the swap. The revocation regression checks that inventory and Stress roll back together and that an exact retry can settle.
+
+The canonical actor suite passed 13/13, the generic runtime composition suite passed 5/5 and the attack and mitigation compatibility run passed 11/11. These are deterministic fixtures using the real native action and scene stores with controlled opportunity and choice readers. The previous owner-action compatibility run finished 55/55 on `14d5285f`, before this inventory change. See `P0_02_M04_WEAPON_SWAP_EVIDENCE.json` and the [Daggerheart SRD 2.0](https://www.daggerheart.com/srd/).
+
+No schema migration is needed to open older stores. Existing imported sheets without a native equipment receipt project unchanged. Native swaps require structured weapons with stable item IDs, weapon slots, hands and tiers. If the imported inventory changes after a swap, the projection holds for reconciliation. The older runtime does not understand the inventory overlay. Retain the new reader or restore a verified snapshot before the first native swap if downgrading. Populated rollback has not been rehearsed.
+
+M.04 remains open. The next integration is a private contextual offer with exact delivered component evidence and a production opportunity reader, followed by the weapon disposition and retrieval needed for M.02. Armor swaps, consumables, loot and currency exchange require their own typed effects. The current Discord turn path does not offer a weapon swap.
