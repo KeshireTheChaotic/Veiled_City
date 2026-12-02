@@ -164,7 +164,7 @@ export function createEncounterState({db,tx}){
   });
  }
  // P1-02-D: an independent NPC spends the GM's Fear to take the spotlight and
- // move one range band relative to one owned PC. Fear, spotlight count and the
+ // reposition relative to an owned PC. Fear, spotlight count and the
  // range head commit together; access recorded at the old range becomes stale.
  const npcMoveKey=(c,ref)=>'npc-spotlight-move:'+hash([c,ref]);
  function ownerBusy(c,a){
@@ -209,7 +209,8 @@ export function createEncounterState({db,tx}){
    const conditionHash=npcMovementConditions(c,r.npcId,o,r.distance);
    const ranges=trackedNpcRanges(frame,r.npcId,o),range=ranges.find(v=>v.actorId===r.actorId)?.range;
    if(!range)throw new Error('Current explicit native range required');
-   if(hash(range)!==r.expectedRangeHash||Math.abs(RANGE_BANDS.indexOf(range.band)-RANGE_BANDS.indexOf(r.band))!==1)throw new Error('Current range and one-band NPC movement required');
+   const difference=Math.abs(RANGE_BANDS.indexOf(range.band)-RANGE_BANDS.indexOf(r.band));
+   if(hash(range)!==r.expectedRangeHash||difference===0||simple&&difference!==1)throw new Error('Current range and one-band NPC movement or explicit travel required');
    const peers=ranges.filter(v=>v.actorId!==r.actorId),updates=new Map((r.rangeUpdates??[]).map(u=>[u.actorId,u]));
    if(updates.size!==peers.length||updates.size!==(r.rangeUpdates??[]).length||peers.some(v=>updates.get(v.actorId)?.expectedRangeHash!==hash(v.range)))throw new Error('Complete current NPC movement ranges required');
    // Never change distance under a pending owner action or spotlight attack.

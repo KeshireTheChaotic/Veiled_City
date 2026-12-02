@@ -1,0 +1,22 @@
+{
+  "subphase": "P0-02-M.03",
+  "closed": false,
+  "baseCommit": "01bc6f7ca5b1458f47465ddf2304252bd544ad45",
+  "sha256": {
+    "bot/src/v2/native-npc-spotlight.js": "06b361375bf68e8731a04984c34d4e256429c19af80e7e2b13c77f9f91b1f345",
+    "bot/src/v2/native-response-schema.js": "c277685957e8e7190e48fc18d347f5d7d4ce7060076392a268128c3a806cfeb6",
+    "bot/src/v2/rules/encounter-state.js": "b7471a7dd04cdcd2dac9ea6bd5a1b00c074a561055437c9cc6edfbf96a7e88e0",
+    "bot/tests/veilkeeper2/r1-openai-provider.test.mjs": "93464e80774bb2829dca662692bf4a1eb09f3b7e65a1f30f26a9fb5e09f45c2b",
+    "bot/tests/veilkeeper2/r3-native-npc-spotlight.test.mjs": "7dbef9e96efc0b2e6258cf91722496e0727b2504247dd3475f11d52a7d846133",
+    "bot/scripts/veilkeeper2/native-npc-spotlight-quality.mjs": "7278b7f09f1d3816b51b1db12559bfac110fd75b3c1189499ae9c292a3a09483",
+    ".reports/p0-02-m03-wide-movement.txt": "38de8c8a24e4654e00d9977205a90a4d916bbd43a2890f3b76583b25ab51eea7",
+    ".reports/p0-02-m03-wide-movement-provider.txt": "bd723ec1336850b5963fb48e4ae9bc775ee3ccad44697446210f2f7a08c4ba1b",
+    ".reports/p0-02-m03-wide-movement-online.json": "3924633b2e949979170f708f57925a5a79cd158c2160c28fbd4e9d6d105731a8"
+  },
+  "spotlightPassed": 13,
+  "providerPassed": 14,
+  "syntheticChatGPTPassed": 1,
+  "elapsedMs": 1999,
+  "databaseSchemaChanged": false,
+  "dataMigration": false
+}

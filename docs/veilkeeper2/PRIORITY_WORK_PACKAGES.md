@@ -47,7 +47,7 @@ A decomposition of the existing P0-02-M scope (remaining SRD/house rule families
 |---|---|---|---|
 | P0-02-M.01 | Closed | Player weapon attacks on independent encounter NPCs: SRD attack roll, Proficiency damage, critical damage, thresholds and Minion defeat | P0_02_M01_PC_ATTACK_REPORT.md; 3/3 plus 90/90 regressions; ChatGPT 3/3 |
 | P0-02-M.02 | Open | Weapon features, unarmed and thrown attacks, resistance/immunity, multi-target and Minion overflow | Automatic weapon features, unarmed terms, defensive Difficulty and typed resistance/immunity have focused coverage. See P0_02_M02_WEAPON_REPORT.md. Equipped and paid features, thrown weapons, multi-target attacks and Minion overflow remain. |
-| P0-02-M.03 | Open | Remaining movement cases | NPC spotlight movement checks conditions and updates every tracked active range together (9/9 spotlight, 37/37 compatibility). See P0_02_M03_NPC_MOVEMENT_REPORT.md. Bundled movement and wider repositioning remain. |
+| P0-02-M.03 | Open | Remaining movement cases | Conditional, multi-observer and wider separate NPC movement qualified (13/13 spotlight, 14/14 directly affected provider tests, synthetic ChatGPT decision passed). See P0_02_M03_NPC_MOVEMENT_REPORT.md. Movement bundled with an action remains. |
 | P0-02-M.04 | Open | Equipment, armor and economy (gold, consumables, loot) | Native attacks read exact equipped sheet records (10/10 attack and mitigation tests). See P0_02_M04_EQUIPPED_WEAPON_REPORT.md. Equip/consume/transfer, armor features and economy remain. |
 | P0-02-M.05 | Open | Downtime, rests and advancement | Owner choices and native resources |
 | P0-02-M.06 | Open | PvP with consent | Explicit consent receipts before any PC-to-PC effect |

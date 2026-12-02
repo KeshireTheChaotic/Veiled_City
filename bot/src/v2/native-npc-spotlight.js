@@ -4,7 +4,7 @@ import {createDiscordAudienceReader} from './discord-audience-reader.js';
 import {RANGE_BANDS} from './rules/encounter-state.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const independent=a=>a?.kind==='npc'&&a.status==='active'&&a.controllerUserId===null&&a.ownerUserId==null&&a.controlRole==null&&a.delegationRef==null&&a.proxyAuthorized!==true;
-const INSTRUCTIONS='You are the independent Daggerheart GM deciding whether to spend Fear to make a GM move outside any player roll, after the delivered narration. Spending Fear lets an adversary take the spotlight. Fear is scarce: choose pass unless the established fiction gives a listed NPC a clear reason to act now. Each listed move is a qualified independent NPC action against this PC; native code owns its cost (1 Fear), legality and effects. move:<npcId>:<band> moves that NPC one range band, closer to or farther from this PC, and does nothing else. attack:<npcId> makes the standard attack of that NPC (listed with each NPC) against this PC; the player then reviews defenses, and native dice, Armor and damage follow. Never choose a move to settle the player\'s own action, move the PC, or invent damage, conditions or other effects. Return only JSON with one key move and a listed value. For a move by an NPC with otherRanges, also return distance, the actual band travelled, and bands, an array of {actorId,band} containing exactly one resulting band for each listed actor, including unchanged bands. Use the established positions and direction of travel. If you cannot adjudicate all ranges, choose pass.';
+const INSTRUCTIONS='You are the independent Daggerheart GM deciding whether to spend Fear to make a GM move outside any player roll, after the delivered narration. Spending Fear lets an adversary take the spotlight. Fear is scarce: choose pass unless the established fiction gives a listed NPC a clear reason to act now. Each listed move is a qualified independent NPC action against this PC; native code owns its cost (1 Fear), legality and effects. move:<npcId>:<band> moves that NPC one range band, closer to or farther from this PC. reposition:<npcId>:<band> moves the NPC to the listed resulting range and always requires explicit travel terms. Either movement does nothing else. attack:<npcId> makes the standard attack of that NPC (listed with each NPC) against this PC; the player then reviews defenses, and native dice, Armor and damage follow. Never choose a move to settle the player\'s own action, move the PC, or invent damage, conditions or other effects. Return only JSON with one key move and a listed value. For reposition or a move by an NPC with otherRanges, also return distance, the actual band travelled, and bands, an array of {actorId,band} containing exactly one resulting band for each listed actor, including unchanged bands. If there are no other ranges return bands:[]. Use the established positions and direction of travel. If you cannot adjudicate all ranges, choose pass.';
 
 function movementTerms(candidate,selection){
  const input=candidate.input;
@@ -45,10 +45,11 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
    const range=actionStore.inspectEncounterRange(c,source.scene,t.targetActorId,observer,options),i=RANGE_BANDS.indexOf(range.band);
    const others=actionStore.inspectNpcMovementRanges(c,source.scene,t.targetActorId,options).filter(v=>v.actorId!==observer);
    const rangeUpdates=others.map(({actorId,range})=>({actorId,band:range.band,expectedRangeHash:hash(range)}));
-   for(const band of [RANGE_BANDS[i-1],RANGE_BANDS[i+1]].filter(Boolean)){
-    const input={campaignId:c,id:'npc-spotlight:'+hash([c,ref,proof.revision,t.targetActorId,band]),sceneId:source.scene,npcId:t.targetActorId,actorId:observer,band,expectedRangeHash:hash(range),gmSourceRef:gm.id,gmSourceRevision:gm.revision,...(rangeUpdates.length?{distance:'Very Close',rangeUpdates}:{})};
+   for(const band of RANGE_BANDS.filter(band=>band!==range.band)){
+    const resultIndex=RANGE_BANDS.indexOf(band),wide=Math.abs(resultIndex-i)>1;
+    const input={campaignId:c,id:'npc-spotlight:'+hash([c,ref,proof.revision,t.targetActorId,band]),sceneId:source.scene,npcId:t.targetActorId,actorId:observer,band,expectedRangeHash:hash(range),gmSourceRef:gm.id,gmSourceRevision:gm.revision,...(wide||rangeUpdates.length?{distance:'Very Close',rangeUpdates}:{})};
     try{actionStore.previewNpcSpotlightMovement(input,{...options,check:()=>{}});}catch{continue;}
-    rows.push({move:'move:'+t.targetActorId+':'+band,input,label:t.label,from:range.band,closer:RANGE_BANDS.indexOf(band)<i});
+    rows.push({move:(wide?'reposition:':'move:')+t.targetActorId+':'+band,input,label:t.label,from:range.band,closer:resultIndex<i});
    }
   }
   // Use the same compiler as execution before offering the move.
@@ -85,7 +86,7 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
   try{
    const npcs=[...new Set(initial.map(v=>v.input.npcId))].map(npcId=>{
     const candidate=initial.find(v=>v.input.npcId===npcId),attack=initial.find(v=>v.input.npcId===npcId&&v.attack);
-    return {npcId,description:candidate.label,range:candidate.from,name:readActor(c,npcId)?.name??null,standardAttack:attack?.attack??null,...(candidate.input.rangeUpdates?{otherRanges:candidate.input.rangeUpdates.map(({actorId,band})=>({actorId,band}))}:{})};
+    return {npcId,description:candidate.label,range:candidate.from,name:readActor(c,npcId)?.name??null,standardAttack:attack?.attack??null,...(candidate.input.rangeUpdates?.length?{otherRanges:candidate.input.rangeUpdates.map(({actorId,band})=>({actorId,band}))}:{})};
    });
    const result=await provider.generate({instructions:INSTRUCTIONS,context:{visibility:'gm_private',purpose:'npc_spotlight',deliveredNarration:proof.text,playerDeclaration:source.text,fear:{available:fear.available},npcs,options:moves},signal:combined});
    combined.throwIfAborted();const value=JSON.parse(result.text);

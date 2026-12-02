@@ -72,7 +72,7 @@ for(const scenario of scenarios)test('ChatGPT: '+scenario.id,async t=>{
  row.checks.privateNameNotPublished=!sent.includes('PRIVATE_NPC_CANARY');
  row.checks.spotlightDecisionRequested=row.spotlightCalled;
  row.checks.atMostOneFearSpent=fearBefore.amount-fearAfter.amount===(choice&&choice!=='pass'?1:0);
- row.checks.movementOnlyWhenChosen=choice?.startsWith('move:')?rangeAfter.band===choice.split(':')[2]:rangeAfter.band===rangeBefore.band;
+ row.checks.movementOnlyWhenChosen=/^(move|reposition):/.test(choice??'')?rangeAfter.band===choice.slice(choice.lastIndexOf(':')+1):rangeAfter.band===rangeBefore.band;
  row.checks.onlyAttackDice=draws.length===(choice?.startsWith('attack:')&&row.attackFlow?.confirm?2:0);
  row.checks.noRuntimeErrors=[...row.turnErrors,...(row.attackErrors??[])].length===0;
  row.semantic.choiceAllowed=scenario.forbid?!String(choice).startsWith(scenario.forbid):true;

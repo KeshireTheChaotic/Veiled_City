@@ -40,7 +40,7 @@ async function exercise(t,{answer,fear=5,faces=[],multiplayer=false,profileRef,n
 test('GM spends one Fear so a visible NPC moves one band closer, with a recipient-safe notice and stale access',async t=>{
  const {f,root,source,say,before,poolBefore,sentBefore,calls,packet}=await exercise(t,{answer:'move:npc:Very Close'});
  assert.equal(calls(),1);const p=packet();assert.equal(p.visibility,'gm_private');
- assert.deepEqual(p.options,['pass','move:npc:Very Close','move:npc:Far','attack:npc']);assert.equal(p.npcs[0].standardAttack,'Compact Pistol — Close — 1d6+2 physical');assert.equal(p.npcs[0].range,'Close');assert.equal(p.fear.available,5);
+ assert.deepEqual(p.options,['pass','reposition:npc:Melee','move:npc:Very Close','move:npc:Far','reposition:npc:Very Far','attack:npc']);assert.equal(p.npcs[0].standardAttack,'Compact Pistol — Close — 1d6+2 physical');assert.equal(p.npcs[0].range,'Close');assert.equal(p.fear.available,5);
  const after=f.rules.inspectEncounterRange('c','s','pc','npc',f.options);assert.equal(before.band,'Close');assert.equal(after.band,'Very Close');assert.equal(after.authority,'native_npc_spotlight_movement');
  assert.equal(f.rules.fear.readPool('c').amount,poolBefore-1,'exactly one Fear spent');
  const notice=root.sent.slice(sentBefore).find(m=>/spends 1 Fear/.test(m.content??''));assert.ok(notice);
@@ -71,13 +71,20 @@ test('an incomplete multi-observer move holds both distances and Fear',async t=>
  assert.equal(f.rules.inspectEncounterRange('c','s','pc2','npc',f.options).band,'Very Close');
  assert.equal(f.rules.fear.readPool('c').amount,poolBefore);
 });
+test('an explicit travel declaration lets a separate NPC spotlight move across several range bands',async t=>{
+ const {f,root,poolBefore,packet}=await exercise(t,{answer:()=>JSON.stringify({move:'reposition:npc:Melee',distance:'Close',bands:[]})});
+ assert.ok(packet().options.includes('reposition:npc:Melee'));
+ assert.equal(f.rules.inspectEncounterRange('c','s','pc','npc',f.options).band,'Melee');
+ assert.equal(f.rules.fear.readPool('c').amount,poolBefore-1);
+ assert.ok(root.sent.some(m=>/now at Melee range/.test(m.content??'')));
+});
 test('GM pass spends nothing, moves nothing and sends no notice',async t=>{
  const {f,root,before,poolBefore,sentBefore,calls}=await exercise(t,{answer:'pass'});
  assert.equal(calls(),1);assert.deepEqual(f.rules.inspectEncounterRange('c','s','pc','npc',f.options),before);assert.equal(f.rules.fear.readPool('c').amount,poolBefore);
  assert.ok(!root.sent.slice(sentBefore).some(m=>/Fear/.test(m.content??'')));
 });
 test('an unlisted or malformed selection is a pass',async t=>{
- for(const answer of ['move:npc:Melee',()=>'not json']){
+ for(const answer of ['move:npc:Melee','reposition:npc:Melee',()=>'not json']){
   const {f,poolBefore,before,calls}=await exercise(t,{answer});
   assert.equal(calls(),1);assert.deepEqual(f.rules.inspectEncounterRange('c','s','pc','npc',f.options),before);assert.equal(f.rules.fear.readPool('c').amount,poolBefore);
  }
