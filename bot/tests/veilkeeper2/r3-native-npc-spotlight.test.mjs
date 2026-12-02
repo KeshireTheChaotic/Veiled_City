@@ -8,12 +8,16 @@ const peer={id:'pc2',guild_id:'c',owner_user_id:'u2',status:'active',name:'Other
 
 // P1-02-D: outside any PC roll, the GM may spend one Fear so that a visible
 // independent NPC takes the spotlight and moves one range band.
-async function exercise(t,{answer,fear=5,faces=[],multiplayer=false,profileRef}={}){
- const f=await nativeFeatureUseFixture(t,{armorMarked:0,profileRef,...(multiplayer?{extraPc:peer,pairwiseRanges:[{first:'pc2',second:'npc',band:'Very Close'}]}:{})}),root=f.f,original=root.repository.getCharacter;
+async function exercise(t,{answer,fear=5,faces=[],multiplayer=false,profileRef,near=false,stressMarked=0}={}){
+ const f=await nativeFeatureUseFixture(t,{armorMarked:0,profileRef,stressMarked,...(multiplayer?{extraPc:peer,pairwiseRanges:[{first:'pc2',second:'npc',band:'Very Close'}]}:{})}),root=f.f,original=root.repository.getCharacter;
  // An attackable sheet: the fixture default has no Evasion or damage thresholds.
  root.repository.getCharacter=id=>{const pc=original(id);pc.data={...pc.data,evasion:12,thresholds:{major:5,severe:10}};return pc;};
  for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
  const gm=f.options.gmSourceAuthority.authenticate(f.options.gmSourceAuthority.issueFrame({campaignId:'c',sceneId:'s',actorIds:['npc']}));
+ if(near){
+  const range=f.rules.inspectEncounterRange('c','s','pc','npc',f.options);
+  f.rules.commitNpcSpotlightMovement({campaignId:'c',id:'setup-nearby-attacker',sceneId:'s',npcId:'npc',actorId:'pc',band:'Very Close',expectedRangeHash:hash(range),gmSourceRef:gm.id,gmSourceRevision:gm.revision},f.options);
+ }
  // Drain Fear through real spotlight commits when the case needs an empty pool.
  for(let i=0;i<5-fear;i++){const r=f.rules.inspectEncounterRange('c','s','pc','npc',f.options);f.rules.commitNpcSpotlightMovement({campaignId:'c',id:'drain-'+i,sceneId:'s',npcId:'npc',actorId:'pc',band:r.band==='Close'?'Very Close':'Close',expectedRangeHash:hash(r),gmSourceRef:gm.id,gmSourceRevision:gm.revision},f.options);}
  f.rules.recordEncounterAttackAccess({campaignId:'c',sceneId:'s',id:'spotlight-access',sourceRef:gm.id,sourceRevision:gm.revision,npcId:'npc',actorId:'pc',availability:'available',expectedRevision:0},f.options);
@@ -100,6 +104,17 @@ test('unqualified automatic attack effects prevent offering the standard attack 
  assert.equal(f.rules.fear.readPool('c').amount,poolBefore);
  assert.equal(f.rules.fear.readPool('c').reserved,0);
  assert.deepEqual(draws,[]);
+});
+test('a source-pinned conditional damage bonus uses current native Vulnerable evidence',async t=>{
+ for(const [stressMarked,damage,advantage] of [[0,'4d12+12',false],[6,'4d12+14',true]]){
+  const {f,source,draws}=await exercise(t,{profileRef:'adversary:pale-court-executioner',near:true,stressMarked,answer:'attack:npc'});
+  const revision=readDeliveredNarrative(f.turns,'c',source.id).revision;
+  const q='npc-spotlight-attack:'+hash(['c',source.id,revision,'npc']);
+  const terms=f.rules.fear.read('c',q).incoming.terms;
+  assert.equal(terms.damageExpression,damage);
+  assert.equal(terms.advantage,advantage);
+  assert.deepEqual(draws,[]);
+ }
 });
 test('native commit refuses a two-band jump and a stale range, and is idempotent',async t=>{
  const f=await nativeFeatureUseFixture(t),gm=f.options.gmSourceAuthority.authenticate(f.options.gmSourceAuthority.issueFrame({campaignId:'c',sceneId:'s',actorIds:['npc']}));

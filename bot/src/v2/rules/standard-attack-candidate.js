@@ -67,14 +67,17 @@ export function createStandardAttackCandidateReader({opportunityReader, encounte
         typeof defenses.armorAllowed !== 'boolean' || typeof defenses.sourceRef !== 'string' || !defenses.sourceRef) {
       throw new Error('Complete native attack access, modifiers and defense context required');
     }
-    diceSpec(attack[2]);
+    const {count,sides,mod}=diceSpec(attack[2]);
+    const damageBonus=context.damageBonus??0,damageModifier=mod+damageBonus;
+    if(!Number.isSafeInteger(damageBonus)||!Number.isSafeInteger(damageModifier))throw new Error('Verified native damage modifier required');
+    const damageExpression=damageBonus===0?attack[2]:`${count}d${sides}${damageModifier>=0?'+':''}${damageModifier}`;
     return {
       id: 'standard-attack:' + hash([campaignId, requestRef, decision.id]), campaignId, sceneId, requestRef,
       decisionRef: decision.id, actorId: owner.id, ownerUserId: owner.ownerUserId, controlRevision: owner.controlRevision,
       npcId: npc.id, sourceRef: request.sourceRef, sourceRevision: request.sourceRevision, targetRevision: owner.revision,
       encounterRevision: attacker.encounterId, statblockRevision: profile.sourceHash,
       ruleFingerprint: hash([attacker, target, range, decision, context]),
-      damageExpression: attack[2], damageType: attack[3], attackBonus, evasion, major, severe,
+      damageExpression, damageType: attack[3], attackBonus, evasion, major, severe,
       advantage: context.advantage, disadvantage: context.disadvantage, defenses: structuredClone(defenses)
     };
   }

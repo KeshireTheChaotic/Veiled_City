@@ -1,0 +1,19 @@
+{
+  "subphase": "P0-02-M.07",
+  "closed": false,
+  "baseCommit": "636f26e2e56521177a0bbb1ccf792f0415120ab5",
+  "sha256": {
+    "bot/src/v2/rules/native-attack-context.js": "2110080622af603e762b0cb2026437beaaf8c6a313d07a33c882511d39345cf0",
+    "bot/src/v2/rules/standard-attack-candidate.js": "b8e7675fc78a1bf737433c3247f65ff3e6a46dab2afea8e29a035b0a6b3f57de",
+    "bot/src/frameworks/daggerheart/native-feature-operations.json": "3b7decec28e9a36fe70bf3beeeae33379ae34ec609023e572476dfd328a51a2c",
+    "bot/tests/veilkeeper2/r3-native-npc-spotlight.test.mjs": "a31a9b7dfa29ff257ad37ef8d53603d9036225ead94a7fc3ff5fe3561fc02954",
+    "bot/tests/veilkeeper2/r3-native-attack-context.test.mjs": "58e351ab89c1fa4b7a35dd03689572f233dd7f0b2b331e0ce4d6df50553bb64e",
+    "bot/tests/veilkeeper2/r3-standard-attack-candidate.test.mjs": "77148cf6cf38e96e47e4391028a77bea72e0fb3edac9c8eb3b515b7b4adf423a",
+    ".reports/p0-02-m07-conditional-damage.txt": "f54807613b3e93adeb054dc40fd40f0bf5c34e07cb61e850ad1c7e59a1364af1",
+    ".reports/p0-02-m07-conditional-damage-compat.txt": "7f0ccc9bdc32bb981a5932a35405cd6a0b9b7dea09c8e1f2faedeb0971666e3f"
+  },
+  "spotlightPassed": 12,
+  "compatibilityPassed": 6,
+  "schemaChanged": false,
+  "dataMigration": false
+}

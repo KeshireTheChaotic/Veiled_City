@@ -17,7 +17,8 @@ const standardPolicies=new Map([
  ['adversary:thorn-hound-of-the-green',{sourceHash:'635605d21fb6678134b9c6c825a216849d8ca4b8ec854ad719ccb1207103e861'}],
  ['adversary:ritual-enforcement-team',{sourceHash:'4ff707aa710c7a898736ed4a302cd5113d8f48a9f248480e47c6cd3733f68157'}],
  ['adversary:blacksite-null-team',{sourceHash:'103206298c3232ba9f286fd2a0b94454b8504bc8d4dee70c46d84f0b3fea16a7'}],
- ['adversary:veil-anchor-sentinel',{sourceHash:'8a9352c6cabf6c9cdf2dbdb5e3c2c84f66a66cf22c8ce95a8bde600f806a729a'}]
+ ['adversary:veil-anchor-sentinel',{sourceHash:'8a9352c6cabf6c9cdf2dbdb5e3c2c84f66a66cf22c8ce95a8bde600f806a729a'}],
+ ['adversary:pale-court-executioner',{sourceHash:'ec35d5f7a7f19a5c41df6a53b3e54511dc2b2e84a856051d6bce00e1e1a6c7c7',vulnerableDamage:'adversary:pale-court-executioner:sentence-carried-out'}]
 ]);
 const baseDefense=createPvpDamageDefense({fail}).validatePvpDamageDefense;
 /** Current directional access, ancestry-qualified conditions, and packaged
@@ -58,7 +59,9 @@ export function createNativeAttackContext({actionStore,authorities,repository}){
    allies.push({ally,distance,sight,eligible:sight.availability==='available'});
   }
   const modifier=policy.nearbySameProfile?nativeFeatureModifierPlan(profile,policy.nearbySameProfile,{count:allies.filter(a=>a.eligible).length}):null;
-  return {complete:true,targetAccessible:true,bonus:modifier?.value??0,advantage:stressVulnerable(pc.data.resources.stress)||active.some(r=>r.data.cause.condition==='Vulnerable')||reactionConditions.conditions.some(r=>r.status==='active'&&r.condition==='Vulnerable'),disadvantage:false,defenses:{...base},evidenceHash:hash({c,s,requestRef,npc,pc,range,access,conditions,historicalNpc,nativeNpc,...(reactionConditions.conditions.length?{reactionConditions}:{}),...(expiry?.conditions.some(edge=>edge.allyProof)?{expiry}:{}),allies,modifier})};
+  const vulnerable=stressVulnerable(pc.data.resources.stress)||active.some(r=>r.data.cause.condition==='Vulnerable')||reactionConditions.conditions.some(r=>r.status==='active'&&r.condition==='Vulnerable');
+  const damageModifier=policy.vulnerableDamage?nativeFeatureModifierPlan(profile,policy.vulnerableDamage,{eligible:vulnerable}):null;
+  return {complete:true,targetAccessible:true,bonus:modifier?.value??0,advantage:vulnerable,disadvantage:false,defenses:{...base},...(damageModifier?{damageBonus:damageModifier.value}:{}),evidenceHash:hash({c,s,requestRef,npc,pc,range,access,conditions,historicalNpc,nativeNpc,...(reactionConditions.conditions.length?{reactionConditions}:{}),...(expiry?.conditions.some(edge=>edge.allyProof)?{expiry}:{}),allies,modifier,...(damageModifier?{damageModifier}:{})})};
  }
  return input=>{
   const result=capture(input);
