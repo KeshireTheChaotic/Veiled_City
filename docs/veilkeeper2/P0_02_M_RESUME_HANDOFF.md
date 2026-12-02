@@ -1,4 +1,4 @@
-# P0-02-M continuation — December 1, 2026
+# P0-02-M continuation — December 2, 2026
 
 The active objective is to implement and close all eight P0-02-M subphases. M.01 is closed. M.02 through M.08 remain open. The current implementation is on `rebuild/veilkeeper2-audience-first` in `D:\Library\Development\Veiled_City_2\rebuild`. The baseline checkout and production were untouched. None of the major phase gates closed during this run, so the checkpoint commits were not pushed.
 
@@ -35,3 +35,23 @@ The additional regression for `r3-native-owner-action-runtime.test.mjs` and `r3-
 2. Continue with the two-owner private gold transfer offer and buttons detailed in `P0_02_M04_GOLD_TRANSFER_REPORT.md`, or with voluntary Ricochet, Rebounding and paid weapon terms in M.02. Build through the normal owner and GM runtime paths and keep four generic AI-callable capabilities. Keep NPC portrayal and ordinary fiction with the autonomous GM. Verify owner choices at the native authority boundary.
 3. Run fresh tests for changed code and dependencies. Reuse existing evidence for passed unchanged suites. Run the priority accounting script with `--write`, then without it, before checkpoint commits. Commit only owned paths. Check exact stored-data compatibility before changing phase status. Publish completed major phases to `origin/rebuild/veilkeeper2-audience-first`. The worktree is already on that branch, so no self-merge or baseline merge is needed.
 4. Use the authorized synthetic ChatGPT backend or isolated Discord test guild where relevant. Never log credentials, publish fixture data to production, start production or retry an ambiguous dice or delivery operation. Observe the standing usage pause threshold of 98% used in either account window.
+
+## Latest checkpoint
+
+The rebuild branch has the native gold transfer checkpoint `65b59846`. It passed the controlled gold transfer and transmutation suite 3/3 and package accounting reported zero drift. The Git index was clear after commit. No subphase closed in this checkpoint, so its commits are local. The working tree still contains unrelated README, configuration, content, model harness and Hope consent changes. Preserve those files during the next scoped commit.
+
+| M.04 work | Commit and verification |
+|---|---|
+| Owner equipment and Armor | `86ac5f3a`, `ee11e9d8`, `1568fb4d`, `ed24cfe3` cover weapons and supported calm Armor changes. Armor marked slots survive an equipment round trip. |
+| Immediate and rolled consumables | `f560ae0b` covers Varik Leaves, Snap Powder and Armor Stitcher. `8993f3ce` covers six Health and Stamina Potions and durable failed-draw holds. |
+| Next-roll effects | `0c1cb31f` implements six trait potions. `b9ca70a4` implements four weapon coatings. The reports record fixed-dice verification, one pending effect per applicable trait or weapon, and source limits. |
+| Gold | `7e12ead9` credits Midas Flask transmutation and exports canonical carried gold. `65b59846` adds native atomic transfers between two different present owners. Rollback on final authority change and exact replay after restart passed in controlled tests. |
+
+## Next implementation checkpoint
+
+1. Register a generic action proposal for an explicit owner's gift of gold. Derive the payer from the authenticated owner source, and resolve the recipient from a current same-scene identity the payer can address. Keep model-supplied data limited to the recipient reference, amount and exact declaration. The native preview owns capacity and balance checks. Current entry points are `previewGoldTransfer` and `commitGoldTransfer` in `bot/src/v2/rules/gold-transfer.js`.
+2. Reuse the durable private publication and interaction patterns from `bot/src/v2/native-weapon-swap-offers.js`. Render recipient-specific prompt payloads with the amount and counterpart. Keep both balances and exact terms hashes in native storage. Use the supported `gold_transfer` purpose in `bot/src/v2/component-choice-sources.js` to bind each observed interaction to its current private owner source. Authenticate both messages and audiences before the final commit. Route through the existing scene queue so concurrent spending and the second confirmation cannot race.
+3. Add a composition test that creates the offer from natural speech, confirms independently in both private channels, and demonstrates zero writes with one choice, wrong owners, changed amounts, stale balances and audience revocation. Verify the same transfer through process restart and replay. Retain evidence for the native suite and rerun suites whose code actually changes under the fresh-test protocol.
+4. Continue with source-backed awards, sales and item transfers once private gold transfer is composed. The wallet currently projects only Midas Flask credits and verified native transfers. Other settlement types need typed source receipts with scope-specific validators. Imported balances must be verified. Optional coins, off-character storage, time-limited consumables, and equipment outside the tested rules families remain open.
+
+The open register still has one closed subphase and seven open subphases. No live Discord or populated campaign migration and rollback result was established by these checkpoints. Existing action tables were reused. An older runtime cannot project the latest wallet or equipment effects without their receipt logic. Retain the rebuild runtime or restore a verified complete pre-feature snapshot when downgrading.
