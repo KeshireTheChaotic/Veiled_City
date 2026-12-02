@@ -15,8 +15,8 @@ export function groupReactionRollContent(r){
 }
 // Same durable native notice/entropy engine, separate namespace. No ordinary
 // action row, Fear interruption, manual faces, or metacurrency settlement.
-export function createGroupReactionRolls({db,tx,encounter,readPcLife,readAction,readPlan,readActiveTrigger,readActivation}){
- const rolls=createRollStore({db,transact:tx,family:'reaction'});
+export function createGroupReactionRolls({db,tx,encounter,readPcLife,readAction,readPlan,readActiveTrigger,readActivation,traitConsumables}){
+ const rolls=createRollStore({db,transact:tx,family:'reaction',beforeNativeDraw:(c,_q,r,attempt)=>traitConsumables?.claim(c,r,attempt)});
  const sourceKey=ref=>'group-reaction-owner-source:'+hash(ref);
  const sourceRow=(c,ref)=>{const row=db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,sourceKey(ref));return row?JSON.parse(row.data):null;};
  function ownerSource(c,ref){
@@ -42,9 +42,10 @@ export function createGroupReactionRolls({db,tx,encounter,readPcLife,readAction,
   if(source.campaignId!==c||source.sceneId!==s||!source.actorIds.includes(npc.actorId)||feature.status!=='verified_source'||feature.feature.source_hash!==plan.frame.sourceHash||npc.profileHash!==plan.frame.profileHash||npc.hp.current<=0||scope?.id!==trigger.encounterId||!scope.actorIds.includes(a)||scene?.status!=='active'||(scene.authorityRevision??scene.revision)!==plan.frame.openingRevision||attendance?.length!==1||!['present','late','guest'].includes(attendance[0].presence)||(scene.participantRevisions?.[a]??scene.revision)!==t.attendanceRevision||actor?.kind!=='pc'||actor.status!=='active'||actor.ownerUserId!==t.ownerUserId||actor.controllerUserId!==t.ownerUserId||actor.controlRole!=='owner'||actor.controlRevision!==t.controlRevision||!ordinaryPcLifeReady(life?.life)||hash(life)!==t.lifeHash||hash(sheet)!==t.sheetHash||hash(encounter.inspectEncounterRange(c,s,npc.actorId,a,o))!==hash(t.range)||hash(encounter.inspectEncounterAttackAccess(c,s,npc.actorId,a,o))!==hash(t.access))throw new Error('Current individual reaction evidence changed');
   const channel=o.readChannel(c,notice.channelId);
   if(channel?.id!==notice.channelId||channel.kind!=='private'||channel.sceneId!==s||channel.ownerUserId!==t.ownerUserId||channel.permissionsVerified!==true||hash(channel.recipientIds)!==hash([t.ownerUserId])||hash(channel)!==notice.channelHash)throw new Error('Current exact owner reaction channel required');
-  const material={version:1,actorId:a,ownerUserId:t.ownerUserId,controlRevision:t.controlRevision,trait:{name:rules.trait,value:t.baseTrait},mandatoryRefs:[],modifiers:[],activationHash:hash(paid),targetHash:hash(t),sourceHash:plan.frame.sourceHash};
   const ref=key(q,a);
-  return {id:ref,kind:'group_reaction_roll',campaignId:c,sceneId:s,actorId:a,ownerUserId:t.ownerUserId,controlRevision:t.controlRevision,sourceRef:plan.request.sourceRef,sourceRevision:plan.request.sourceRevision,parentRef:q,channelId:channel.id,noticeRef:'reaction-notice:'+hash(ref),difficulty:rules.difficulty,stakes:groupFeatureStakes(plan.request.feature),modifier:t.baseTrait,experience:0,advantage:0,disadvantage:0,termProof:{...material,hash:hash(material)},status:'awaiting_notice'};
+  const bonus=traitConsumables?.modifier(c,a,t.ownerUserId,t.controlRevision,rules.trait,ref,ref);
+  const material={version:1,actorId:a,ownerUserId:t.ownerUserId,controlRevision:t.controlRevision,trait:{name:rules.trait,value:t.baseTrait},mandatoryRefs:bonus?[bonus.id]:[],modifiers:bonus?[bonus]:[],activationHash:hash(paid),targetHash:hash(t),sourceHash:plan.frame.sourceHash};
+  return {id:ref,kind:'group_reaction_roll',campaignId:c,sceneId:s,actorId:a,ownerUserId:t.ownerUserId,controlRevision:t.controlRevision,sourceRef:plan.request.sourceRef,sourceRevision:plan.request.sourceRevision,parentRef:q,channelId:channel.id,noticeRef:'reaction-notice:'+hash(ref),difficulty:rules.difficulty,stakes:groupFeatureStakes(plan.request.feature),modifier:t.baseTrait+(bonus?.amount??0),experience:0,advantage:0,disadvantage:0,termProof:{...material,hash:hash(material)},status:'awaiting_notice'};
  }
  function inspect(c,ref,o){
   const r=rolls.readRequest(c,ref);

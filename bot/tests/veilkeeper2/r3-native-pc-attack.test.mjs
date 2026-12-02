@@ -43,9 +43,9 @@ test('structured equipped weapons supersede old text, reject ambiguous copies, a
  assert.notEqual(weapon.itemHash,sheetWeapons({inventory:[{...equippedPistol,id:'other-copy'}]})[0].itemHash);
 });
 
-async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=false,thrown=false,throwRange='Very Close',throwTrait='Finesse',retention='dropped'}={}){
+async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=false,thrown=false,throwRange='Very Close',throwTrait='Finesse',retention='dropped',potion=false}={}){
  const f=await nativeFeatureUseFixture(t,{armorMarked:0,profileRef,...(localMesh?{additionalNpcs:[{actorId:'relay',profileRef:'adversary:choir-relay'}],pairwiseRanges:[{first:'npc',second:'relay',band:'Close'}]}:{})}),root=f.f,original=root.repository.getCharacter;
- root.repository.getCharacter=id=>{const pc=original(id);if(id==='pc')pc.data={...pc.data,proficiency:1,traits:{Agility:0,Strength:0,Finesse:2,Instinct:2,Presence:0,Knowledge:0},inventory:inventory??['Compact Pistol — Finesse, Close, 1d8 physical, One-Handed; Concealable'+weaponFeature]};return pc;};
+ root.repository.getCharacter=id=>{const pc=original(id);if(id==='pc')pc.data={...pc.data,proficiency:1,traits:{Agility:0,Strength:0,Finesse:2,Instinct:2,Presence:0,Knowledge:0},inventory:[...(inventory??['Compact Pistol — Finesse, Close, 1d8 physical, One-Handed; Concealable'+weaponFeature]),...(potion?[{category:'consumable',id:'control',name:'Control Potion',quantity:1}]:[])]};return pc;};
  for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
  if(localMesh){
   const scope=()=>({campaignId:'c',sceneId:'s',revision:'qualified-test-scope',complete:true,entities:[{id:'pc',type:'pc',name:'Mira',status:'active'},...['npc','relay'].map(id=>({id,type:'npc',name:id,status:'active',controllerUserId:null}))]});
@@ -63,6 +63,7 @@ async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=f
   f.rules.commitNpcSpotlightMovement({campaignId:'c',id:'throw-range',sceneId:'s',npcId:'npc',actorId:'pc',band:throwRange,
    expectedRangeHash:createHash('sha256').update(JSON.stringify(range)).digest('hex'),gmSourceRef:gm.id,gmSourceRevision:gm.revision},f.options);
  }
+ if(potion)await drinkControlPotion(f,root);
  const source=await f.authoredSource('pc',thrown?`I throw my ${inventory[0].name} at the tall figure.`:'I draw my pistol and shoot the tall figure.');let draws=0,option=null,narration=null;
  root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=()=>faces[draws++];
  root.rootOptions.provider={async generate(p){const c=p.context;
@@ -92,6 +93,54 @@ async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=f
  await root.root.drain();assert.deepEqual(root.errors,[]);
  return {f,root,q,plan,hpBefore,draws:()=>draws,narration:()=>narration};
 }
+
+async function drinkControlPotion(f,root){
+ const source=await f.authoredSource('pc','I drink the Control Potion.');
+ root.rootOptions.nativeFeatureRollsEnabled=true;
+ root.rootOptions.rng=()=>{throw Error('Consuming a Control Potion does not draw dice');};
+ root.rootOptions.provider={async generate({context,history}){
+  if(context.purpose==='native_intent_adjudication')return {text:'{"decision":"none","option":null,"declaration":null,"distance":null,"bands":[]}'};
+  if(context.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
+  if(context.purpose==='npc_spotlight')return {text:'{"move":"pass"}'};
+  if(!history?.length)return {toolCalls:[{id:'gear',name:'context_read',arguments:{topic:'actions'}}]};
+  if(history.length===1){
+   const option=history[0].toolResults[0].result.operations.find(entry=>entry.action.kind==='equipment.offer_consume');
+   assert.ok(option);
+   const {reason,...proposal}=option;
+   proposal.action.parameters={...proposal.action.parameters,pressure:'calm',declaration:source.text};
+   return {toolCalls:[{id:'potion',name:'action_propose',arguments:proposal}]};
+  }
+  assert.deepEqual(history[1].toolResults[0].result.next_trait_bonus,{trait:'finesse',amount:1});
+  return {text:'The small glass vial rests in your hand.',materialClaims:[]};
+ }};
+ f.restart();
+ const event=f.options.sourceAuthority.eventForReference(source.id);
+ root.client.emit('messageCreate',{id:event.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:source.text,webhookId:null,system:false});
+ await root.root.drain();
+ assert.deepEqual(root.errors,[]);
+ const message=root.sent.find(entry=>entry.content?.includes('Use one Control Potion? Gain +1 to your next Finesse roll.'));
+ assert.ok(message);
+ const customId=message.components[0].components[0].custom_id;
+ root.client.emit('interactionCreate',{id:'consume-control',client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},
+  message,customId,isButton:()=>true,deferReply:async()=>{},editReply:async b=>root.replies.push(b)});
+ await root.root.drain();
+ assert.deepEqual(root.errors,[]);
+ assert.equal(f.options.readActorSnapshot('c','pc').data.inventory.some(entry=>entry?.id==='control'),false);
+ assert.equal(f.rules.readTraitConsumableModifier('c','pc','u','1','Strength','different-trait'),null);
+ assert.equal(f.rules.readTraitConsumableModifier('c','pc','u','1','Finesse','preview').amount,1);
+}
+
+test('Control Potion applies to the next matching owner roll and survives restart as exact roll evidence',async t=>{
+ const {f,q,plan,draws}=await attack(t,[12,5,6],{potion:true});
+ const bonus=plan.prospectiveRequest.termProof.modifiers.find(row=>row.stackKey==='consumable-trait:finesse');
+ assert.equal(bonus.amount,1);
+ assert.equal(plan.prospectiveRequest.modifier,3);
+ assert.equal(draws(),3);
+ f.restart();
+ assert.equal(f.rules.readTraitConsumableModifier('c','pc','u','1','Finesse','next-roll'),null);
+ assert.deepEqual(f.rules.readTraitConsumableModifier('c','pc','u','1','Finesse',plan.id),bonus);
+ assert.equal(f.rules.readNativeOwnerActionIntrinsic('c',q).result.success,true);
+});
 test('ordinary weapon throws hold special features and require exact owned item identity',()=>{
  const sort=(inventory)=>compileWeaponThrow({inventory},sheetWeapons({inventory})[0]);
  assert.equal(sort([equippedPistol]).item.id,equippedPistol.id);

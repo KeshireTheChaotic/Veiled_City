@@ -26,7 +26,7 @@ const isWeapon=item=>item&&weaponSlots.includes(item.weapon_slot)&&id(item.id)&&
  sheetWeapons({inventory:[{...item,equipped:true}]}).some(weapon=>weapon.itemHash);
 
 /** Typed native effects on owned equipment and existing native PC pools. */
-export function createWeaponInventory({db,tx,readPcLife,ownerBusy}){
+export function createWeaponInventory({db,tx,readPcLife,ownerBusy,traitConsumables}){
  const select=db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?');
  const read=(c,key)=>{const row=select.get(c,key);return row?JSON.parse(row.data):null;};
  const insert=db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)');
@@ -99,6 +99,8 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy}){
   if(stacks.some(stack=>stack?.category!=='consumable'||!id(stack.id)||!Number.isSafeInteger(stack.quantity)||stack.quantity<1)||
    stacks.reduce((sum,stack)=>sum+stack.quantity,0)>5)throw Error('Verified carried consumable quantity required');
   const effect=planConsumable(item.name,input.amount,pc);
+  if(effect.traitBonus&&!traitConsumables.available(input.campaignId,input.actorId,effect.traitBonus.trait))
+   throw Error('A potion bonus for this trait is already pending');
   if(hash(read(input.campaignId,itemDrawKey(input.actorId,item.id)))!==hash(drawClaim))
    throw Error('Pending consumable dice require reconciliation before reuse');
   const inventoryAfter=item.quantity===1?inventory.filter(entry=>entry!==item):
@@ -125,7 +127,8 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy}){
     opportunity:structuredClone(opportunity),inventoryRevision:revision,inventoryHash:hash(inventory),baseHash:hash(base),
     resourceHash:hash(pc),incoming:{id:consumable.item.id,name:consumable.item.name},outgoing:null,
     stressCost:consumable.plans.stress?.delta??0,consumableEffects:consumable.plans,
-    ...(consumable.draw?{consumableDraw:consumable.draw}:{})};
+    ...(consumable.draw?{consumableDraw:consumable.draw}:{}),
+    ...(consumable.traitBonus?{traitBonus:consumable.traitBonus}:{})};
    return {terms,inventory,life:pc.life,consumable};
   }
   if(armor){
@@ -198,6 +201,7 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy}){
     if(choice.termsHash!==saved.termsHash||hash(read(c,ref))!==hash(saved)||
      read(c,headKey(a))?.hash!==hash(saved)||hash(readPcLife(c,a)?.life)!==saved.lifeAfterHash||
      saved.consumable&&saved.consumable.afterHash!==hash(readPcLife(c,a))||
+     saved.consumable?.traitBonus&&traitConsumables.modifier(c,a,saved.ownerUserId,saved.consumable.controlRevision,saved.consumable.traitBonus.trait,null)?.evidenceHash!==hash(saved)||
      drawClaim&&read(c,drawClaim.id)||
      saved.defensesAfterHash&&saved.defensesAfterHash!==hash([readPcLife(c,a)?.defenses,o.readCharacter(a)?.data?.thresholds,o.readCharacter(a)?.data?.evasion])||
      hash(o.readCharacter(a)?.data?.inventory)!==saved.baseHash||hash(o.inspectEquipmentOpportunity(original))!==hash(opportunity))
@@ -260,6 +264,7 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy}){
     termsHash:choice.termsHash,baseHash:terms.baseHash,revision:terms.inventoryRevision+1,inventoryAfter,
     ...(defensesAfter?{defensesAfterHash:hash([defensesAfter,...armorBaseline])}:{}),
     ...(consumable?{consumable:{effects:consumable.plans,remaining:consumable.item.quantity-1,afterHash:hash(consumable.after),
+     ...(consumable.traitBonus?{traitBonus:consumable.traitBonus,name:consumable.item.name,controlRevision:terms.controlRevision}:{}),
      ...(consumable.roll?{roll:consumable.roll,drawClaim}: {})}}:{}),
     stressCost:terms.stressCost,lifeAfterHash:hash(lifeAfter),effectsCommitted:true,publicationAuthority:false};
    insert.run(c,ref,JSON.stringify(saved));
@@ -270,6 +275,7 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy}){
     const {before,after}=consumable;
     if(before.hope!==after.hope)db.prepare('UPDATE vk3_action_hope SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(after.hope),c,a);
     if(before.defenses!==after.defenses)db.prepare('UPDATE vk3_pc_defenses SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(after.defenses),c,a);
+    if(consumable.traitBonus)traitConsumables.activate(saved);
    }
    if(drawClaim)db.prepare('DELETE FROM vk3_action_events WHERE campaign=? AND source=?').run(c,drawClaim.id);
    return saved;

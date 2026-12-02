@@ -13,7 +13,7 @@ const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 /** Non-executable, immutable GM intent and prospective success effect.
  * Reuse native no-effect previews and the ordinary sheet/terms compiler.
  * Activation is a separate native operation; no model-callable permission. */
-export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativeWindow,inspectDeliveredCondition,previewMovement,previewClear,commitMovement,commitClear,pcAttack=null,settleThrow,readThrow,prepareRequest,withdrawOwnerRoll,readAction,transition,commitActionRoll,readEncounter,inspectPass}){
+export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativeWindow,inspectDeliveredCondition,previewMovement,previewClear,commitMovement,commitClear,pcAttack=null,settleThrow,readThrow,prepareRequest,withdrawOwnerRoll,readAction,transition,commitActionRoll,readEncounter,inspectPass,readTraitConsumableModifier}){
  const read=(c,key)=>{const row=db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,key);return row?JSON.parse(row.data):null;};
  const key=(c,s)=>'owner-action-plan:'+hash([c,s]);
  const costKey=ref=>'owner-action-experience:'+hash(ref);
@@ -74,7 +74,7 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
   if(input.experienceOffer&&hash(sheetExperience(o.readActorSnapshot(c,a),input.experienceOffer.name))!==hash(input.experienceOffer))throw Error("Exact GM-approved sheet Experience offer required");
   const life=readPcLife(c,a),planRef=planId??key(c,source.id),odds=modifiers(input,o,planRef);
   const adjudication={id:planRef,revision:'1',campaignId:c,sceneId:r.sceneId,actorId:a,sourceRef:source.id,sourceRevision:source.revision,status:'accepted',difficulty:input.difficulty,stakes:input.stakes,trait:input.trait,modifierRefs:odds.refs};
-  const termReader=createRollTermsReader({readActorSnapshot:o.readActorSnapshot,...odds});
+  const termReader=createRollTermsReader({readActorSnapshot:o.readActorSnapshot,readTraitConsumableModifier,...odds});
   const preparation=createOrdinaryRollPreparation({sourceAuthority:o.sourceAuthority,readAdjudication:(campaign,ref)=>campaign===c&&ref===planRef?adjudication:null,readActor:o.readActor,rollStore,termReader});
   const terms=preparation.previewRequest(source,a,{adjudication_ref:planRef});
   return {id:planRef,kind:'native_owner_action_roll_plan',campaignId:c,sceneId:r.sceneId,actorId:a,ownerUserId:source.principal,input:structuredClone(input),inputHash:hash(input),adjudication,prospectiveRequest:terms,effectPreviewHash:hash(preview),conditionHash:hash([legacy,native]),lifeHash:hash(life),status:'planned',executionAuthority:false,effectsCommitted:false,publicationAuthority:false};
@@ -276,7 +276,7 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
  }
  function ports(c,q,o){
   const {p}=arm(c,q,o),a=p.adjudication;
-  const termReader=createRollTermsReader({readActorSnapshot:o.readActorSnapshot,...modifiers(p.input,o,p.id)});
+  const termReader=createRollTermsReader({readActorSnapshot:o.readActorSnapshot,readTraitConsumableModifier,...modifiers(p.input,o,p.id)});
   const readAdjudication=(campaign,ref)=>campaign===c&&ref===a.id?a:null;
   return {termReader,preparation:createOrdinaryRollPreparation({sourceAuthority:o.sourceAuthority,readAdjudication,readActor:o.readActor,rollStore,termReader}),ownerInspector:createOwnerRollEvidence({sourceAuthority:o.sourceAuthority,readAdjudication,readActor:o.readActor,readRequest:rollStore.readRequest,readRoll:rollStore.readRoll,readDelivery:rollStore.readDelivery,termReader})};
  }

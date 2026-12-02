@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {createTraitConsumableBonuses} from '../../src/v2/rules/trait-consumable-bonuses.js';
+import {consumableTraitBonus} from '../../src/v2/rules/srd-consumable-effects.js';
+
+test('printed trait potions supply only their matching +1',()=>{
+ for(const [name,trait] of [
+  ['Stride','agility'],['Bolster','strength'],['Control','finesse'],
+  ['Attune','instinct'],['Charm','presence'],['Enlighten','knowledge']
+ ])assert.deepEqual(consumableTraitBonus(name+' Potion'),{trait,amount:1});
+ assert.equal(consumableTraitBonus('Major Stride Potion'),null);
+});
+
+test('an authenticated dice claim binds the bonus to one request and later potions cannot rewrite its terms',t=>{
+ const db=new DatabaseSync(':memory:');
+ t.after(()=>db.close());
+ db.exec('CREATE TABLE vk3_action_events(campaign TEXT,source TEXT,data TEXT,PRIMARY KEY(campaign,source)); CREATE TABLE vk3_roll_events(campaign TEXT,request TEXT,kind TEXT,id TEXT)');
+ const bonusStore=createTraitConsumableBonuses(db);
+ const record=db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)');
+ const dice=db.prepare('INSERT INTO vk3_roll_events VALUES(?,?,?,?)');
+ function activate(id){
+  const receipt={id,campaignId:'c',actorId:'pc',ownerUserId:'u',kind:'native_consumable_use',effectsCommitted:true,
+   consumable:{name:'Stride Potion',controlRevision:'1',traitBonus:{trait:'agility',amount:1}}};
+  record.run('c',id,JSON.stringify(receipt));
+  bonusStore.activate(receipt);
+ }
+ const modifier=(adjudication,request)=>bonusStore.modifier('c','pc','u','1','Agility',adjudication,request);
+ dice.run('c','prior','roll','prior-roll');
+ activate('first-item-use');
+ assert.equal(modifier('prior','prior'),null);
+ assert.equal(bonusStore.modifier('c','pc','u','1','Finesse','first','first'),null);
+ assert.throws(()=>bonusStore.modifier('c','pc','other','1','Agility','first','first'),/requires reconciliation/);
+ const expected=modifier('first','first');
+ const request={id:'first',actorId:'pc',ownerUserId:'u',controlRevision:'1',termProof:{trait:{name:'Agility'},modifiers:[]}};
+ assert.throws(()=>bonusStore.claim('c',request,'draw-first'),/must match/);
+ assert.equal(bonusStore.available('c','pc','agility'),false);
+ db.exec('BEGIN');
+ bonusStore.claim('c',{...request,termProof:{...request.termProof,modifiers:[expected]}},'draw-first');
+ dice.run('c','first','native_draw','draw-first');
+ db.exec('COMMIT');
+ assert.equal(bonusStore.available('c','pc','agility'),true);
+ assert.deepEqual(modifier('first','first'),expected);
+ assert.equal(modifier('second','second'),null);
+ activate('second-item-use');
+ assert.deepEqual(modifier('first','first'),expected);
+ assert.equal(modifier('prior','prior'),null);
+ assert.notEqual(modifier('second','second').evidenceHash,expected.evidenceHash);
+});

@@ -1,5 +1,6 @@
 import {createHash} from 'node:crypto';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
+export const ordinaryRollRequestId=(source,adjudication)=>`roll-request:${hash([source.id,source.revision,adjudication.id,adjudication.revision,adjudication.actorId])}`;
 /** Generic dispatcher preparation only. Native adjudication supplies all terms;
  * the model supplies a reference, never faces, Difficulty or modifier patches.
  */
@@ -16,7 +17,7 @@ export function createOrdinaryRollPreparation({sourceAuthority,readAdjudication,
       ||!termReader&&['modifier','experience','advantage','disadvantage'].some(k=>a[k]!==0))throw new Error('Current native ordinary roll adjudication required');
     if(termReader&&['modifier','experience','advantage','disadvantage'].some(k=>Object.hasOwn(a,k)))throw new Error('Native modifier references required, not scalar adjudication bonuses');
     const values=termReader?termReader.inspect(source,a):{modifier:0,experience:0,advantage:0,disadvantage:0};
-    const id=`roll-request:${hash([source.id,source.revision,a.id,a.revision,actorId])}`;
+    const id=ordinaryRollRequestId(source,a);
     return {id,campaignId:source.campaign,sceneId:source.scene,actorId,ownerUserId:source.principal,controlRevision:pc.controlRevision,noticeRef:`${id}:notice`,
       stakes:a.stakes,difficulty:a.difficulty,...values,sourceRef:source.id,sourceRevision:source.revision,adjudicationRef:a.id,adjudicationRevision:a.revision};
   }

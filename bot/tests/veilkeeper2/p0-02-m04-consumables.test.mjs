@@ -33,7 +33,7 @@ test('the exact delivered private owner choice consumes once and commits its exi
   const item=(id,name,quantity)=>({id,name,quantity,category:'consumable'});
   return {...character,data:{...character.data,inventory:[
    item('leaves','Varik Leaves',2),item('powder','Snap Powder',1),item('stitcher','Armor Stitcher',1),
-   item('excess','Armor Stitcher',5),item('unimplemented','Stride Potion',1),
+   item('excess','Armor Stitcher',5),item('unimplemented','Potion of Stability',1),
    item('healing','Major Health Potion',2),item('stamina','Stamina Potion',1)
   ].filter(entry=>entry.id!=='excess'||overLimit)}};
  };

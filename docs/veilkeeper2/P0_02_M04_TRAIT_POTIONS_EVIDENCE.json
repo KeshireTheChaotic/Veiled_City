@@ -1,0 +1,30 @@
+{
+  "subphase": "P0-02-M.04",
+  "closed": false,
+  "baseCommit": "8993f3cea2a293111ffc597f172b24a0cd87149b",
+  "sha256": {
+    "bot/src/v2/native-feature-rolls.js": "15190631b6f5c293d0a562a290da05a8b404c47292272eb885251dce20ee980a",
+    "bot/src/v2/native-weapon-swap-offers.js": "33f7e365f303ac5c08b7a066d637196459ca0dadbcea02c537c3166090ffef10",
+    "bot/src/v2/rules/action-store.js": "9159302ef5b3dc95a3c93db1b370a4eeef5c355e1a20a7661e789f9f0d567c39",
+    "bot/src/v2/rules/group-reaction-plan.js": "922743a121552f9e4cb9575f97cf8dcf68130c85d9ad6c258c68c564861e3a0f",
+    "bot/src/v2/rules/group-reaction-rolls.js": "ddfd48857d58f83a6bd7c53d91aa0d644ffb71441bacf5f3bf4811ef286a6a7a",
+    "bot/src/v2/rules/ordinary-roll-preparation.js": "9da87b3b7eb96d03dc7b66f3a581b9ea6031216deb4e758c4330e09585f780c1",
+    "bot/src/v2/rules/owner-action-roll-plans.js": "4f3a86062cf4dc8838d635a5d167548a932cb92d14a87c752363ca90b2b368c1",
+    "bot/src/v2/rules/roll-terms.js": "c3c8090270a2dc3ea8b3048fd621e322d1825bcaf9f120518fb5efd895ba000f",
+    "bot/src/v2/rules/srd-consumable-effects.js": "e8f218dedc96be755d30268a65f940025cb0d8e93da4c844f0f31edf0768532c",
+    "bot/src/v2/rules/trait-consumable-bonuses.js": "afbc51c67d925662a6ce7b2dd33fa2f3d6288da8fab89ebeb91698316da35636",
+    "bot/src/v2/rules/weapon-inventory.js": "d761b8774c7a0a86510806a27f91744dc388f2a8efea6cacecd759b816f3f622",
+    "bot/tests/veilkeeper2/p0-02-m04-consumables.test.mjs": "e7f1e3e8ad7334a34e16387f4181aecc5ae2743f01b6bc026b7319c83c4b40dc",
+    "bot/tests/veilkeeper2/p0-02-m04-trait-consumable-bonuses.test.mjs": "7d49de7243c7b3540862c61fda859eeaae4e0006db173f0c72389bc2f76b79a7",
+    "bot/tests/veilkeeper2/r3-native-pc-attack.test.mjs": "a4b706750e90bbe65e7c3bde380dc12722154df72bf95dbaaebe0d7dcf8f39b9",
+    "bot/tests/veilkeeper2/r3-roll-terms.test.mjs": "1cb069a8b8608a3ecb741450ca88f0f304a8ee0e4b888961be0b8d435595ddcc",
+    "bot/tests/veilkeeper2/r3-native-owner-action-group-reaction.test.mjs": "491bd11d8998bee2c7193352c641add416970ff1d402c63deeefdbc9a5298f9c",
+    "localReference:content/SRD/24-consumables-and-gold.md": "37140bd8ce9b3f7f0db604144ad2de29d749e4ec1e0fe60894bbcb9e6ac0ec88"
+  },
+  "traitMappingClaimAndOwnerAttackPassed": 3,
+  "finalRollTermsAndReactionRegressionPassed": 13,
+  "intermediateIntegrationPassed": 22,
+  "schemaChanged": false,
+  "liveDiscordTested": false,
+  "populatedDowngradeRehearsed": false
+}

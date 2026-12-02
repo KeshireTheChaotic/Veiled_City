@@ -11,8 +11,19 @@ const effects=new Map([
  ['Major Health Potion',{clear:'hp',dice:'1d4+2'}],
  ['Minor Stamina Potion',{clear:'stress',dice:'1d4'}],
  ['Stamina Potion',{clear:'stress',dice:'1d4+1'}],
- ['Major Stamina Potion',{clear:'stress',dice:'1d4+2'}]
+ ['Major Stamina Potion',{clear:'stress',dice:'1d4+2'}],
+ ['Stride Potion',{trait:'agility'}],
+ ['Bolster Potion',{trait:'strength'}],
+ ['Control Potion',{trait:'finesse'}],
+ ['Attune Potion',{trait:'instinct'}],
+ ['Charm Potion',{trait:'presence'}],
+ ['Enlighten Potion',{trait:'knowledge'}]
 ]);
+
+export function consumableTraitBonus(name){
+ const trait=effects.get(name)?.trait;
+ return trait?{trait,amount:1}:null;
+}
 
 export function consumableChoices(name,maxSpend){
  const effect=effects.get(name);
@@ -50,5 +61,6 @@ export function planConsumable(name,amount,pc,rng){
   ...defenses,hp:plans.hp?{...defenses.hp,current:plans.hp.after}:defenses.hp,
   armorSlots:plans.armor?{...defenses.armorSlots,current:plans.armor.after}:defenses.armorSlots,revision:defenses.revision+1
  }:defenses;
- return {plans,after:{life:lifeAfter,defenses:defensesAfter,hope:hopeAfter},...(roll?{roll}:{})};
+ const traitBonus=consumableTraitBonus(name);
+ return {plans,after:{life:lifeAfter,defenses:defensesAfter,hope:hopeAfter},...(roll?{roll}:{}),...(traitBonus?{traitBonus}:{})};
 }
