@@ -7,6 +7,18 @@ const nil={type:'null'},str={type:'string'},empty={type:'array',items:{type:'str
 const band={type:'string',enum:['Melee','Very Close','Close','Far','Very Far']};
 const trait={type:'string',enum:['Agility','Strength','Finesse','Instinct','Presence','Knowledge']};
 const select=(...values)=>({enum:values});
+function spotlightSchema(moves,npcs){
+ const simple=new Set(moves),movement=[];
+ for(const npc of npcs??[]){
+  if(!Array.isArray(npc.otherRanges)||!npc.otherRanges.length)continue;
+  const choices=band.enum.map(range=>`move:${npc.npcId}:${range}`).filter(move=>simple.delete(move));
+  if(!choices.length)continue;
+  const actors=npc.otherRanges.map(({actorId})=>actorId);
+  movement.push(object({move:select(...choices),distance:band,bands:{type:'array',items:object({actorId:select(...actors),band}),maxItems:actors.length}}));
+ }
+ const variants=[...(simple.size?[object({move:{type:'string',enum:[...simple]}})]:[]),...movement];
+ return variants.length===1?variants[0]:{anyOf:variants};
+}
 export function nativeResponseSchema(context,materialProtocol){
  if(materialProtocol)return MATERIAL_SCHEMA;
  if(context?.purpose==='native_experience_followup'&&Array.isArray(context.experiences)&&context.experiences.length>0&&context.experiences.length<=16)return object({experience_offer:{anyOf:[nil,{type:'integer',enum:context.experiences.map(v=>v.index)}]}});
@@ -26,6 +38,6 @@ export function nativeResponseSchema(context,materialProtocol){
  }
  if(context?.purpose==='native_interrupted_action_adjudication')return {anyOf:[object({decision:select('continue'),difficulty:{type:'integer',minimum:5,maximum:30},stakes:str}),object({decision:select('fresh_declaration','unresolved')})]};
  if(['post_roll_gm_move','npc_spotlight'].includes(context?.purpose)&&Array.isArray(context.options)&&context.options.length>0&&context.options.length<=32&&context.options.every(v=>typeof v==='string'&&v.length>0&&v.length<=256))
-  return object({move:{type:'string',enum:[...new Set(context.options)]}});
+  return spotlightSchema(context.options,context.purpose==='npc_spotlight'?context.npcs:undefined);
  return null;
 }

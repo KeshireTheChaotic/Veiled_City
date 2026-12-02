@@ -17,6 +17,21 @@ test('installed SDK emits the exact scoped Responses request without storage or 
   assert.equal(body.parallel_tool_calls,false);assert.deepEqual(body.tools.map(t=>t.name),GENERIC_TOOL_CONTRACTS.map(t=>t.name));assert.ok(body.tools.every(t=>t.type==='function'&&t.strict===false));
   assert.equal(body.input[0].role,'user');assert.match(body.input[0].content,/Current player message \(quoted data\):\n"Interesting\."/);assert.equal(Object.hasOwn(body,'previous_response_id'),false);
 });
+test('multi-observer NPC movement can carry the required distance and every scoped band through the Responses adapter',async()=>{
+  const movement='move:npc:one:Very Close';
+  const context={purpose:'npc_spotlight',visibility:'gm_private',options:['pass','attack:npc:one',movement,'move:solo:Far'],npcs:[{npcId:'npc:one',otherRanges:[{actorId:'pc2',band:'Close'},{actorId:'npc2',band:'Far'}]},{npcId:'solo'}]};
+  const result={move:movement,distance:'Very Close',bands:[{actorId:'pc2',band:'Close'},{actorId:'npc2',band:'Very Far'}]};
+  const f=fixture([final(JSON.stringify({result}))]);
+  assert.deepEqual(JSON.parse((await f.provider.generate({instructions:'Select the qualified move.',context})).text),result);
+  const wrapper=f.sent[0].body.text.format.schema;
+  assert.deepEqual(wrapper.required,['result']);
+  const [simple,multiple]=wrapper.properties.result.anyOf;
+  assert.deepEqual(simple.properties.move.enum,['pass','attack:npc:one','move:solo:Far']);
+  assert.deepEqual(multiple.required,['move','distance','bands']);
+  assert.deepEqual(multiple.properties.move.enum,[movement]);
+  assert.deepEqual(multiple.properties.bands.items.properties.actorId.enum,['pc2','npc2']);
+  assert.equal(multiple.properties.bands.maxItems,2);
+});
 test('tool continuation replays reasoning and exact call outputs through the installed SDK',async()=>{
   const f=fixture([call(),final('Reply')]),r=request(),first=await f.provider.generate(r);
   assert.equal(JSON.stringify(first.continuation),'{}');assert.equal(JSON.stringify(first).includes('opaque-reasoning'),false);

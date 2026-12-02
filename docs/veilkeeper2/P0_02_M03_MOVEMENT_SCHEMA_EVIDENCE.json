@@ -1,0 +1,22 @@
+{
+  "subphase": "P0-02-M.03",
+  "closed": false,
+  "baseCommit": "0629c91c060098f46f1bb5df9f3816166c4f44dd",
+  "sha256": {
+    "bot/src/v2/native-response-schema.js": "5e70fa94a28b9347d799c0ec5ed559e4fb8a49d94dd9a8ad63efbd101adacb68",
+    "bot/src/v2/openai-provider.js": "3d7e59fd160ab48e8faab42324404a1f2ca097a701c0296b8a66dc6474e5c5d2",
+    "bot/src/v2/chatgpt-oauth-client.js": "cb1e32711c0e82736f838da061842b229ccccd54301140b42c525d532445e78e",
+    "bot/tests/veilkeeper2/r1-openai-provider.test.mjs": "32c437aeaa40bf93a1a5a9ef91dba2e1be19c22e06105bf5215a9ac9f4d737c9",
+    "bot/tests/veilkeeper2/r3-native-response-schema.test.mjs": "5feb3cf5518fee1cf7b5777590566adeabb59faef23c82736adeedb75870ba9c",
+    "bot/tests/veilkeeper2/r1-ollama-provider.test.mjs": "c5c66e704cb3c942217d7c6d7ba0d6731f69e3030f770e9acba140a12f578aa1",
+    "bot/tests/veilkeeper2/r1-gemini-provider.test.mjs": "04b1b75fd3ee71f9098708f5438ebfc05ead75f7af9d2ef38a8a3db045e65e8c",
+    ".reports/p0-02-m03-movement-schema.txt": "b478d4eaaf871932f1ed4f092436faf5c444cc11d20a84c2d378041127915d00",
+    ".reports/p0-02-m03-movement-schema-online.json": "eba359503058f007ed625aa553e541a5ccb3f52054e0d5e0db2d20f6523afbf8"
+  },
+  "providerTestsPassed": 29,
+  "syntheticChatGPTPassed": 1,
+  "elapsedMs": 2496,
+  "restrictedNetworkFailure": "ENOTFOUND",
+  "schemaChanged": false,
+  "dataMigration": false
+}
