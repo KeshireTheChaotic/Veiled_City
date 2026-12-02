@@ -49,6 +49,10 @@ The rebuild branch has the native gold transfer checkpoint `65b59846`. It passed
 | Next-roll effects | `0c1cb31f` implements six trait potions. `b9ca70a4` implements four weapon coatings. The reports record fixed-dice verification, one pending effect per applicable trait or weapon, and source limits. |
 | Gold | `7e12ead9` credits Midas Flask transmutation and exports canonical carried gold. `65b59846` adds native atomic transfers between two different present owners. Rollback on final authority change and exact replay after restart passed in controlled tests. |
 
+## Checkpoint 2026-12-02
+
+`be552891` composes private two-owner gold gifts: spoken offer through the generic action capability (`economy` family), one private control per owner, settlement on the second observed acceptance in the scene queue. Composition test 1/1; transfer and weapon swap 2/2; native root and scaffold 10/10. Steps 1-3 below are done; continue at step 4 (source-backed awards, sales and item transfers) or with M.02 voluntary weapon terms.
+
 ## Next implementation checkpoint
 
 1. Register a generic action proposal for an explicit owner's gift of gold. Derive the payer from the authenticated owner source, and resolve the recipient from a current same-scene identity the payer can address. Keep model-supplied data limited to the recipient reference, amount and exact declaration. The native preview owns capacity and balance checks. Current entry points are `previewGoldTransfer` and `commitGoldTransfer` in `bot/src/v2/rules/gold-transfer.js`.
