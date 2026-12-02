@@ -48,7 +48,15 @@ test('a conversational gold gift needs both private owner confirmations and sett
  await emit(press('payee-stale','u2',payee));root.errors.length=0;
  assert.deepEqual(gold('pc2'),nine,'a changed payer balance makes the offer stale');
  payerGold=nine;
- await emit(press('payee-accept','u2',payee));assert.deepEqual(root.errors,[]);
+ const originalPayerContent=payer.content;
+ payer.content='Give 20 handfuls of gold to Ivo?';
+ await emit(press('payee-accept','u2',payee));
+ assert.match(root.errors.at(-1)?.message,/Exact delivered gold transfer control/);
+ assert.deepEqual(gold('pc'),nine);assert.deepEqual(gold('pc2'),nine);
+ payer.content=originalPayerContent;
+ root.errors.length=0;
+ f.restart();
+ await emit(press('payee-resume','u2',payee));assert.deepEqual(root.errors,[]);
  assert.deepEqual(gold('pc'),{handfuls:7,bags:0,chests:0});assert.deepEqual(gold('pc2'),{handfuls:1,bags:1,chests:0});
  assert.ok(root.replies.some(r=>r.content==='Received 2 handfuls of gold from Mira.'));
  f.restart();await emit(press('payee-accept','u2',payee));await emit(press('payer-again','u',payer));root.errors.length=0;

@@ -143,15 +143,27 @@ export function createNativeGoldTransferOffers({client,sceneStore,actionStore,so
      const choices=createComponentChoiceSources({sceneStore,sourceAuthority,audienceReader:audiences,decisionReader:{readNative:id=>read(c,choiceKey(id))}});
      const confirmed=await choices.ingest(binding.id,{signal});
      // The first acceptance per side is final; a second press on that side is the same choice.
-     const acceptance=record({id:row.id+':accepted:'+side,campaignId:c,interactionId:binding.id,sourceRef:confirmed.id,sourceRevision:confirmed.revision},transactionCheck,true);
+     const acceptanceRef=row.id+':accepted:'+side;
+     if(!read(c,acceptanceRef))record({id:acceptanceRef,campaignId:c,interactionId:binding.id,sourceRef:confirmed.id,sourceRevision:confirmed.revision},transactionCheck,true);
      const mine=read(c,row.id+':accepted:'+side),other=read(c,row.id+':accepted:'+(side==='from'?'to':'from'));
      let content;
      // Until both sides accept, this press's committed result is its own acceptance.
-     if(!other||!acceptance.created&&mine.interactionId!==binding.id)interactionReceipts.complete(binding.id,{id:mine.id,hash:hash(mine)},{check:authorities.check});
-     if(!acceptance.created&&mine.interactionId!==binding.id)content='You already confirmed this gold transfer.';
-     else if(!other)content=side==='from'?`Confirmed. Waiting for ${safeName(row.toName)}'s player to accept.`:`Accepted. Waiting for ${safeName(row.fromName)}'s player to confirm.`;
+     if(!other){
+      interactionReceipts.complete(binding.id,{id:mine.id,hash:hash(mine)},{check:authorities.check});
+      content=side==='from'?`Confirmed. Waiting for ${safeName(row.toName)}'s player to accept.`:`Accepted. Waiting for ${safeName(row.fromName)}'s player to confirm.`;
+     }
      else{
       const ids={from:side==='from'?mine:other,to:side==='to'?mine:other};
+      // A previous acceptance may outlive an edit or an audience change.
+      // Verify both live controls before spending either saved acceptance.
+      await Promise.all(Object.entries(ids).map(async ([acceptedSide,accepted])=>{
+       const destination=route(c,row.input.sceneId,row.owners[acceptedSide]);
+       const saved=read(c,row.id+':delivery:'+acceptedSide+':response');
+       if(saved?.offerHash!==hash(row)||saved.channelId!==destination.channelId)throw Error('Current gold transfer delivery required');
+       await verify(destination,saved,await channelFor(destination),signal);
+       const current=await choices.ingest(accepted.interactionId,{signal});
+       if(current.id!==accepted.sourceRef||current.revision!==accepted.sourceRevision)throw Error('Gold transfer acceptance source changed');
+      }));
       const receipt=actionStore.commitGoldTransfer(row.input,{fromInteractionId:ids.from.interactionId,toInteractionId:ids.to.interactionId},{...o,check:transactionCheck,readGoldTransferChoice:id=>{
        const accepted=[ids.from,ids.to].find(v=>v.interactionId===id),decision=read(c,choiceKey(id));
        return accepted&&decision?{decision:decision.decision,sourceRef:accepted.sourceRef,sourceRevision:accepted.sourceRevision,termsHash:decision.termsHash}:null;
