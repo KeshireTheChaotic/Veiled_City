@@ -1,0 +1,15 @@
+{
+  "subphase": "P0-02-M.04",
+  "closed": false,
+  "baseCommit": "cf971aac62d6f537c66b76c4cc971f69204c92c6",
+  "sha256": {
+    "bot/src/v2/rules/pc-attack.js": "8c19f046085c4eeb8f7d8b8230ab9ffb2e592b36c591eb21393422efaa991880",
+    "bot/src/frameworks/daggerheart/pvp-attack-terms.js": "263d6e806553832b2d36f169fac5187b650261fe3010af0f3a397488567ed4a2",
+    "bot/tests/veilkeeper2/r3-native-pc-attack.test.mjs": "813053ca662331abc8bd914dddf0bdb642c1d0887a4942206fc28d19122d501f",
+    "bot/tests/veilkeeper2/r3-pc-attack-damage-mitigation.test.mjs": "33621e02eb221f980464e6a89105a74ba42a4879cea4d325bf692997b3846a8a",
+    ".reports/p0-02-m04-equipped-attacks.txt": "fb044d2a59860c7197661930ba1c5cf29e67ae53bc5509fa3e9073f36a5f6715"
+  },
+  "passed": 10,
+  "schemaChanged": false,
+  "dataMigration": false
+}

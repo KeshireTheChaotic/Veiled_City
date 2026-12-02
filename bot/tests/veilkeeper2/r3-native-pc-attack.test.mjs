@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {sheetWeapons,pcWeaponDamage,npcHpMarks} from '../../src/v2/rules/pc-attack.js';
 import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs';
+const equippedPistol={id:'owned-pistol',name:'Compact Pistol',equipped:true,trait:'Finesse',range:'Close',damage_die:8,damage_modifier:0,damage_type:'physical'};
 
 // P0-02-M.01: SRD player attacks on NPCs.
 test('automatic SRD weapon features change damage and marks as printed',()=>{
@@ -24,9 +25,23 @@ test('weapon lines, Proficiency damage, critical bonus and threshold marks follo
  assert.equal(npcHpMarks('—',1,1),1,'a Minion is defeated by any damage');
  for(const malformed of [undefined,'','bogus','18 / 10','0 / 5'])assert.throws(()=>npcHpMarks(malformed,1,6),/thresholds/);
 });
-async function attack(t,faces,{weaponFeature='',profileRef}={}){
+test('structured equipped weapons supersede old text, reject ambiguous copies, and omit unavailable items',()=>{
+ const text='Compact Pistol — Finesse, Close, d8 physical';
+ const inactive={...equippedPistol,equipped:false};
+ const names=inventory=>sheetWeapons({inventory}).map(w=>w.name);
+ assert.ok(!names([inactive,text]).includes('Compact Pistol'));
+ assert.ok(!names([{...equippedPistol,active:false},text]).includes('Compact Pistol'));
+ assert.ok(!names([equippedPistol,{...equippedPistol,id:'second'}]).includes('Compact Pistol'));
+ assert.ok(!names([{...equippedPistol,damage_die:NaN},text]).includes('Compact Pistol'));
+ const [weapon]=sheetWeapons({inventory:[equippedPistol,text]});
+ assert.equal(weapon.damage,'d8');
+ assert.match(weapon.itemHash,/^[a-f0-9]{64}$/);
+ assert.notEqual(weapon.itemHash,sheetWeapons({inventory:[{...equippedPistol,id:'other-copy'}]})[0].itemHash);
+});
+
+async function attack(t,faces,{weaponFeature='',profileRef,inventory}={}){
  const f=await nativeFeatureUseFixture(t,{armorMarked:0,profileRef}),root=f.f,original=root.repository.getCharacter;
- root.repository.getCharacter=id=>{const pc=original(id);if(id==='pc')pc.data={...pc.data,proficiency:1,traits:{Agility:0,Strength:0,Finesse:2,Instinct:2,Presence:0,Knowledge:0},inventory:['Compact Pistol — Finesse, Close, 1d8 physical, One-Handed; Concealable'+weaponFeature]};return pc;};
+ root.repository.getCharacter=id=>{const pc=original(id);if(id==='pc')pc.data={...pc.data,proficiency:1,traits:{Agility:0,Strength:0,Finesse:2,Instinct:2,Presence:0,Knowledge:0},inventory:inventory??['Compact Pistol — Finesse, Close, 1d8 physical, One-Handed; Concealable'+weaponFeature]};return pc;};
  for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
  const source=await f.authoredSource('pc','I draw my pistol and shoot the tall figure.');let draws=0,option=null,narration=null;
  root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=()=>faces[draws++];
@@ -69,6 +84,16 @@ test('Reliable supplies the qualifying +1 and lets the owner hit on an exact tie
  assert.equal(plan.prospectiveRequest.modifier,3);
  assert.equal(f.rules.readPcAttack('c',q).defeated,true);
  assert.equal(draws(),3);
+});
+
+test('the owner can roll and settle an attack with a structured equipped sheet item',async t=>{
+ const {f,q,plan,draws,narration}=await attack(t,[12,5,6],{inventory:[equippedPistol]});
+ const hit=f.rules.readPcAttack('c',q);
+ assert.equal(hit.damage.total,6);
+ assert.equal(draws(),3);
+ assert.match(plan.input.effect.request.weapon.itemHash,/^[a-f0-9]{64}$/);
+ assert.equal(hit.weapon.itemHash,plan.input.effect.request.weapon.itemHash);
+ assert.ok(!JSON.stringify(narration()).includes(hit.weapon.itemHash));
 });
 
 test('weapon attacks use the same source-owned defensive Difficulty as Spellcast',async t=>{

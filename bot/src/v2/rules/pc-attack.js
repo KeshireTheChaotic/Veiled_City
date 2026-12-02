@@ -15,13 +15,26 @@ const AUTOMATIC=['Reliable','Powerful','Massive','Brutal','Serrated','Piercing',
 // SRD: unarmed attacks use Strength or Finesse (the GM's choice) and deal Proficiency d4.
 const UNARMED=['Strength','Finesse'].map(trait=>({name:'Unarmed ('+trait+')',trait,range:'Melee',damage:'d4',damageType:'physical',features:[]}));
 
-/** Weapons listed on the sheet inventory as "Name — Trait, Range, dN+M type, ...; Feature: ...", plus unarmed attacks. */
+/** Reads current equipped records and the older sheet format. Structured
+ * records supersede matching text so an old description cannot equip a weapon. */
 export function sheetWeapons(sheet){
- return [...(Array.isArray(sheet?.inventory)?sheet.inventory:[]).flatMap(item=>{
-  const m=typeof item==='string'?WEAPON.exec(item):null;if(!m)return [];
-  const die=m[4].startsWith('d')?m[4]:m[4].replace(/^\d+/,''),features=AUTOMATIC.filter(f=>m[6].split(/[;,]/).some(part=>part.trim().split(/[\s:]/)[0]===f));
-  return [{name:m[1].trim(),trait:m[2],range:m[3],damage:die,damageType:m[5],features}];
- }),...UNARMED];
+ const inventory=Array.isArray(sheet?.inventory)?sheet.inventory:[];
+ const recorded=new Set(inventory.filter(item=>item&&typeof item==='object'&&Object.hasOwn(item,'equipped')).map(item=>item.name));
+ const weapons=inventory.flatMap(item=>{
+  if(typeof item==='string'){
+   const m=WEAPON.exec(item),name=m?.[1].trim();if(!m||recorded.has(name))return [];
+   const damage=m[4].replace(/^\d+(?=d)/,''),features=AUTOMATIC.filter(f=>m[6].split(/[;,]/).some(part=>part.trim().split(/[\s:]/)[0]===f));
+   return [{name,trait:m[2],range:m[3],damage,damageType:m[5],features}];
+  }
+  if(item?.equipped!==true||item.active===false||!id(item.name)||item.name!==item.name.trim()||!TRAITS.includes(item.trait)||!RANGE_BANDS.includes(item.range)||!['physical','magic'].includes(item.damage_type)||!Number.isSafeInteger(item.damage_die)||item.damage_die<2||item.damage_die>1000||!Number.isSafeInteger(item.damage_modifier)||Math.abs(item.damage_modifier)>100)return [];
+  const modifier=item.damage_modifier;
+  const damage='d'+item.damage_die+(modifier>0?'+'+modifier:modifier<0?String(modifier):'');
+  const features=AUTOMATIC.filter(feature=>Array.isArray(item.features)&&item.features.includes(feature));
+  return [{name:item.name,trait:item.trait,range:item.range,damage,damageType:item.damage_type,features,itemHash:hash(item)}];
+ });
+ const counts=new Map();
+ for(const weapon of [...weapons,...UNARMED])counts.set(weapon.name,(counts.get(weapon.name)??0)+1);
+ return [...weapons.filter(w=>counts.get(w.name)===1),...UNARMED];
 }
 /** SRD: weapon damage dice equal Proficiency; a critical adds the dice maximum.
  * Powerful/Massive roll one extra die and drop the lowest; Brutal adds a die
@@ -67,9 +80,14 @@ export function createPcAttack({db,tx,encounter}){
  const read=(c,k)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,k));
  function qualify(r,o){
   const legacyWeapon=exact(r?.weapon,'damage,damageType,name,range,trait');
-  if(!exact(r,'actorId,campaignId,expectedRangeHash,gmSourceRef,gmSourceRevision,npcId,resolution,sceneId,sourceRef,sourceRevision,weapon')||r.resolution!=='requires_roll'||!['actorId','campaignId','npcId','sceneId','sourceRef','sourceRevision'].every(k=>id(r[k]))||!legacyWeapon&&(!exact(r.weapon,'damage,damageType,features,name,range,trait')||!Array.isArray(r.weapon.features))||!TRAITS.includes(r.weapon.trait)||!RANGE_BANDS.includes(r.weapon.range))throw Error('Closed native PC attack terms required');
+  const equipped=exact(r?.weapon,'damage,damageType,features,itemHash,name,range,trait')&&/^[a-f0-9]{64}$/.test(r.weapon.itemHash);
+  if(!exact(r,'actorId,campaignId,expectedRangeHash,gmSourceRef,gmSourceRevision,npcId,resolution,sceneId,sourceRef,sourceRevision,weapon')||r.resolution!=='requires_roll'||!['actorId','campaignId','npcId','sceneId','sourceRef','sourceRevision'].every(k=>id(r[k]))||!legacyWeapon&&(!(equipped||exact(r.weapon,'damage,damageType,features,name,range,trait'))||!Array.isArray(r.weapon.features))||!TRAITS.includes(r.weapon.trait)||!RANGE_BANDS.includes(r.weapon.range))throw Error('Closed native PC attack terms required');
   const c=r.campaignId,s=r.sceneId,sheet=o.readActorSnapshot(c,r.actorId);
-  if(!sheetWeapons(sheet?.data).some(({features,...w})=>legacyWeapon?features.length===0&&hash(w)===hash(r.weapon):hash({...w,features})===hash(r.weapon)))throw Error('Exact sheet weapon required');
+  if(!sheetWeapons(sheet?.data).some(w=>{
+   if(!legacyWeapon)return hash(w)===hash(r.weapon);
+   const {features,...old}=w;
+   return features.length===0&&hash(old)===hash(r.weapon);
+  }))throw Error('Exact sheet weapon required');
   const npc=encounter.inspectEncounterNpc(c,s,r.npcId,o),range=encounter.inspectEncounterRange(c,s,r.actorId,r.npcId,o),profile=o.catalog.findAdversary(npc.profileRef);
   if(npc.hp.current<=0)throw Error('Living NPC target required');
   if(hash(range)!==r.expectedRangeHash||RANGE_BANDS.indexOf(range.band)>RANGE_BANDS.indexOf(r.weapon.range))throw Error('Target within current weapon range required');
