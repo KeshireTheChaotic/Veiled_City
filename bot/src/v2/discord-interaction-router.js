@@ -1,5 +1,6 @@
 import {helpControlPrefix} from './native-help-offers.js';
 import {weaponSwapControlPrefix} from './native-weapon-swap-offers.js';
+import {goldTransferControlPrefix} from './native-gold-transfer-offers.js';
 import {createDiscordAllyRoster} from './discord-ally-roster.js';
 import {createDiscordRollCommands} from './discord-roll-commands.js';
 import {rollControlPrefix,experienceControlPrefix,followupExperienceControlPrefix} from './discord-roll-control.js';
@@ -69,6 +70,7 @@ export function createDiscordInteractionRouter({client,nativeDeath,nativeRoll=nu
         if(gmSession&&gmSession.claimsRoute(event)){await gmSession.handle(event);return;}
         if(!closed)await handleOtherCommand(event,{signal:controller.signal});
       }else if(typeof event.customId==='string'){
+        if(event.customId.startsWith(goldTransferControlPrefix)){if(rollService?.goldTransfers)await rollService.goldTransfers.handle(event,{signal:controller.signal});else await deny(event);return;}
         if(event.customId.startsWith(weaponSwapControlPrefix)){if(rollService?.weaponSwaps)await rollService.weaponSwaps.handle(event,{signal:controller.signal});else await deny(event);return;}
         if(event.customId.startsWith(helpControlPrefix)){if(rollService?.help)await rollService.help.handle(event,{signal:controller.signal});else await deny(event);return;}
         if(event.customId.startsWith('vk2react:')||event.customId.startsWith('vk2rc:')){if(rollService?.reactions)await rollService.reactions.handle(event,{signal:controller.signal});else await deny(event);return;}
