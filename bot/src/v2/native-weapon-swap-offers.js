@@ -11,6 +11,8 @@ const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex
 const operation='equipment.offer_swap';
 const recoveryOperation='equipment.offer_recovery';
 const equipOperation='equipment.offer_equip';
+const armorOperation='equipment.offer_armor';
+const armorChange=row=>Object.hasOwn(row.input,'armorItemId');
 export const weaponSwapReceiptPrefix='weapon-swap-offer:';
 export const weaponSwapControlPrefix='vk2swap:';
 const offerKey=source=>weaponSwapReceiptPrefix+hash([source.id,source.revision]);
@@ -43,7 +45,7 @@ export function createNativeWeaponSwapOffers({client,sceneStore,actionStore,sour
   return {campaignId:source.campaign,sceneId:source.scene,actorId,sourceRef:source.id,sourceRevision:source.revision,...change};
  }
  function project(row){
-  return {receipt_ref:row.id,receipt_hash:hash(row),operation:row.recovery?'weapon_recovery_offer':row.input.equipItemId?'weapon_equip_offer':'weapon_swap_offer',status:'awaiting_owner',effects_committed:false,
+  return {receipt_ref:row.id,receipt_hash:hash(row),operation:armorChange(row)?'armor_change_offer':row.recovery?'weapon_recovery_offer':row.input.equipItemId?'weapon_equip_offer':'weapon_swap_offer',status:'awaiting_owner',effects_committed:false,
    incoming:row.incoming,outgoing:row.outgoing,stress_cost:row.stressCost};
  }
  function inspect(source,ref){
@@ -76,22 +78,31 @@ export function createNativeWeaponSwapOffers({client,sceneStore,actionStore,sour
     action:{kind:equipOperation,parameters:{item:item.id,pressure:null,declaration:null}},
     reason:`Only offer for an explicit current attempt to equip ${item.name} in an available active slot. Set pressure from the scene and declaration to an exact quote. The owner must confirm.`});
   }
+  const armor=inventory.filter(item=>item?.category==='armor'&&item.equipped===false&&item.storage==='stowed');
+  for(const item of [null,...armor]){
+   let plan;
+   try{plan=actionStore.previewWeaponSwap(terms(source,actorId,{armorItemId:item?.id??null}),options('calm',authorities.check));}catch{continue;}
+   const change=item?`equip ${plan.terms.incoming.name} from accessible storage`:`unequip and stow ${plan.terms.outgoing.name}`;
+   operations.push({source_ref:source.id,expected_revision:source.revision,actor_ref:actorId,
+    action:{kind:armorOperation,parameters:{item:item?.id??null,pressure:null,declaration:null}},
+    reason:`Only offer for an explicit current attempt to ${change}. Verify a moment of calm and established access to storage. Set pressure to calm and declaration to an exact quote. The owner must confirm.`});
+  }
   return {status:'available',effects_committed:false,operations};
  }
  function propose(source,input){
-  const actorId=owner(source),p=input.action.parameters,recovery=input.action.kind===recoveryOperation,directEquip=input.action.kind===equipOperation;
+  const actorId=owner(source),p=input.action.parameters,recovery=input.action.kind===recoveryOperation,directEquip=input.action.kind===equipOperation,armor=input.action.kind===armorOperation;
   if(!actorId||actorId!==input.actor_ref||input.expected_revision!==source.revision||
-   Object.keys(p??{}).sort().join(',')!==(recovery?'declaration,equip,item,pressure':directEquip?'declaration,item,pressure':'declaration,incoming_item,outgoing_item,pressure')||
+   Object.keys(p??{}).sort().join(',')!==(recovery?'declaration,equip,item,pressure':directEquip||armor?'declaration,item,pressure':'declaration,incoming_item,outgoing_item,pressure')||
    recovery&&typeof p.equip!=='boolean'||
    !['calm','pressured'].includes(p.pressure)||typeof p.declaration!=='string'||!p.declaration.trim()||
    !source.text.includes(p.declaration)||source.text.indexOf(p.declaration)!==source.text.lastIndexOf(p.declaration))
    throw Error('Current declared owner weapon swap required');
-  const change=recovery?{itemId:p.item,equip:p.equip}:directEquip?{equipItemId:p.item}:{incomingItemId:p.incoming_item,outgoingItemId:p.outgoing_item};
+  const change=armor?{armorItemId:p.item}:recovery?{itemId:p.item,equip:p.equip}:directEquip?{equipItemId:p.item}:{incomingItemId:p.incoming_item,outgoingItemId:p.outgoing_item};
   const request=terms(source,actorId,change);
   const o=options(p.pressure,authorities.check);
   const plan=actionStore.previewWeaponSwap(request,o);
   const row={id:offerKey(source),campaignId:source.campaign,kind:'native_weapon_swap_offer',input:request,pressure:p.pressure,
-   termsHash:plan.termsHash,incoming:plan.terms.incoming.name,outgoing:plan.terms.outgoing?.name??null,stressCost:plan.terms.stressCost,
+   termsHash:plan.termsHash,incoming:plan.terms.incoming?.name??null,outgoing:plan.terms.outgoing?.name??null,stressCost:plan.terms.stressCost,
    ...(recovery?{recovery:true}:{})};
   record(row,()=>{if(actionStore.previewWeaponSwap(request,o).termsHash!==row.termsHash)throw Error('Weapon swap offer changed');});
   return project(row);
@@ -132,9 +143,11 @@ export function createNativeWeaponSwapOffers({client,sceneStore,actionStore,sour
    hash(proof.audience.recipients)!==hash([source.principal]))throw Error('Weapon swap narrative audience changed');
   const prior=read(source.campaign,ref+':response');
   if(prior){await verify(destination,prior,channel,signal);return prior;}
-  const description=row.recovery?`Retrieve ${safeName(row.incoming)}${row.input.equip?' and equip it':''}`:row.input.equipItemId?`Equip ${safeName(row.incoming)}`:`Swap ${safeName(row.outgoing)} for ${safeName(row.incoming)}`;
+  const description=armorChange(row)
+   ?row.incoming?`Equip ${safeName(row.incoming)}${row.outgoing?` and stow ${safeName(row.outgoing)}`:''}`:`Unequip and stow ${safeName(row.outgoing)}`
+   :row.recovery?`Retrieve ${safeName(row.incoming)}${row.input.equip?' and equip it':''}`:row.input.equipItemId?`Equip ${safeName(row.incoming)}`:`Swap ${safeName(row.outgoing)} for ${safeName(row.incoming)}`;
   const payload={content:`${description}? ${row.stressCost?'Mark 1 Stress.':'No Stress cost.'}`,
-   components:[{type:1,components:[{type:2,style:1,label:row.recovery?'Confirm recovery':row.input.equipItemId?'Confirm equip':'Confirm swap',custom_id:weaponSwapControlPrefix+row.id.slice(weaponSwapReceiptPrefix.length)}]}]};
+   components:[{type:1,components:[{type:2,style:1,label:armorChange(row)?'Confirm Armor change':row.recovery?'Confirm recovery':row.input.equipItemId?'Confirm equip':'Confirm swap',custom_id:weaponSwapControlPrefix+row.id.slice(weaponSwapReceiptPrefix.length)}]}]};
   const check=()=>{signal?.throwIfAborted();currentTerms(source,row);};
   const audience=await audiences.read(destination,{signal});
   const claim={id:ref,campaignId:source.campaign,offerHash:hash(row),audienceFingerprint:audience.fingerprint,
@@ -192,8 +205,8 @@ export function createNativeWeaponSwapOffers({client,sceneStore,actionStore,sour
     stage='receipt';
     interactionReceipts.claimReply(binding.id,{check});
     try{
-     const result=row.recovery&&!row.input.equip?'Recovered':'Equipped';
-     await event.editReply({content:`${result} ${safeName(row.incoming)}.${receipt.stressCost?' Marked 1 Stress.':''}`,allowedMentions:{parse:[]}});
+     const result=row.incoming?(row.recovery&&!row.input.equip?'Recovered':'Equipped'):'Stowed';
+     await event.editReply({content:`${result} ${safeName(row.incoming??row.outgoing)}.${receipt.stressCost?' Marked 1 Stress.':''}`,allowedMentions:{parse:[]}});
      interactionReceipts.finishReply(binding.id,'delivered',{check:authorities.check});
     }catch(error){interactionReceipts.finishReply(binding.id,'uncertain',{check:authorities.check});throw error;}
     });
@@ -206,6 +219,6 @@ export function createNativeWeaponSwapOffers({client,sceneStore,actionStore,sour
   }
   return {handle};
  }
- const kinds=[operation,recoveryOperation,equipOperation];
+ const kinds=[operation,recoveryOperation,equipOperation,armorOperation];
  return {authority:{describe:()=>kinds.map(kind=>({kind,version:'1'})),supports:kind=>kinds.includes(kind),context,propose,inspect},publish,bind};
 }

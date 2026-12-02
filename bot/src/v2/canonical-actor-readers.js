@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+import {projectArmorDefense} from './rules/srd-armor-profiles.js';
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const object=value=>value&&typeof value==='object'&&!Array.isArray(value);
 /** Native-only sheet/rules projection. Never expose full actor snapshots through
@@ -12,7 +13,7 @@ export function createCanonicalActorReaders({sceneStore,actionStore,characterRep
     if(a?.id!==actorId||a.campaignId!==campaignId||a.kind!=='pc'||!(archived?['active','closed']:['active']).includes(a.status)||a.controlRole!=='owner'||a.controllerUserId!==a.ownerUserId||c?.id!==actorId||c.guild_id!==campaignId||c.owner_user_id!==a.ownerUserId||!(archived?['active','reserve','guest','dead','retired']:['active','reserve','guest','dead']).includes(c.status)||!object(d)||!object(d.resources)||!s||!['active','dead'].includes(s.life.status)||[s.life,s.defenses,s.hope].some(r=>r.campaignId!==campaignId||r.actorId!==actorId||r.ownerUserId!==a.ownerUserId)||s.life.controlRevision!==a.controlRevision||s.defenses.controlRevision!==a.controlRevision||d.level!==s.life.level||c.status==='dead'&&s.life.status!=='dead'||d.death_state!=null&&s.life.deathState==null||s.hope.cap===0&&s.life.status!=='dead')throw new Error('Canonical owner actor migration or identity review required; no healthy defaults');
     const inventory=()=>actionStore.projectWeaponInventory?.(campaignId,actorId,a.ownerUserId,d.inventory)??d.inventory;
     const equipped=inventory();
-    const snapshot={actorId,ownerUserId:a.ownerUserId,controlRevision:a.controlRevision,status:s.life.status,data:{...structuredClone(d),...(equipped===undefined?{}:{inventory:structuredClone(equipped)}),level:s.life.level,death_state:structuredClone(s.life.deathState),resources:{...structuredClone(d.resources),hp:structuredClone(s.defenses.hp),armor:structuredClone(s.defenses.armorSlots),stress:structuredClone(s.life.stress),hope:s.hope.hope,hope_max:s.hope.cap}}};
+    const snapshot={actorId,ownerUserId:a.ownerUserId,controlRevision:a.controlRevision,status:s.life.status,data:{...structuredClone(d),...projectArmorDefense(d,equipped,s.defenses.armorSlots),...(equipped===undefined?{}:{inventory:structuredClone(equipped)}),level:s.life.level,death_state:structuredClone(s.life.deathState),resources:{...structuredClone(d.resources),hp:structuredClone(s.defenses.hp),armor:structuredClone(s.defenses.armorSlots),stress:structuredClone(s.life.stress),hope:s.hope.hope,hope_max:s.hope.cap}}};
     if(hash(inputs(campaignId,actorId))!==hash(before)||hash([inventory()])!==hash([equipped]))throw new Error('Native actor projection changed during read');return {snapshot,character:structuredClone(c)};
   }
   const readActorSnapshot=(campaignId,actorId)=>project(campaignId,actorId).snapshot;

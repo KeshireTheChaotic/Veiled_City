@@ -1,0 +1,19 @@
+{
+  "subphase": "P0-02-M.04",
+  "closed": false,
+  "baseCommit": "3a657708b1e88161698c52f10a2a0e2f99c1cecf",
+  "sha256": {
+    "bot/src/v2/rules/srd-armor-profiles.js": "9e7290986d1b4f5ac8db7294ed3c8df72232c160476ceb4f312a4a8a56653c03",
+    "bot/src/v2/rules/weapon-inventory.js": "ab4861f36c0febaf4e7618954f7c3f5f689925a1a91a507b4fb9ac021163e5e6",
+    "bot/src/v2/native-weapon-swap-offers.js": "8a3966f4c100815070de4541d77eafcdcb608b574e5d0a9720bf02471f31274b",
+    "bot/src/v2/canonical-actor-readers.js": "8e2288f2c130f88cab262ed3f8e7dbfbce71cc9353dda5b0937478b559cb2931",
+    "bot/tests/veilkeeper2/p0-02-m04-armor-equipment.test.mjs": "3adabba11a9441b1b6cd4baf5e8cbb0ff37f7c0a31e6268029d63ef902e0e893",
+    "bot/tests/veilkeeper2/p0-02-m04-weapon-swap-runtime.test.mjs": "c5a5353070105b1ebb6d4894db1c7ce8652e948b3c6f9d13731bb51d56075658",
+    "bot/tests/veilkeeper2/r6-canonical-actor-readers.test.mjs": "055121c01d0a1c8a68a594d5af2b424e246546bf10c301abda2d5a992475a5d7"
+  },
+  "controlledArmorRuntimePassed": 1,
+  "weaponSwapAndCanonicalCompatibilityPassed": 14,
+  "schemaChanged": false,
+  "liveDiscordTested": false,
+  "populatedDowngradeRehearsed": false
+}
