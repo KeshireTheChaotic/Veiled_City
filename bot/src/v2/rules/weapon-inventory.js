@@ -5,6 +5,7 @@ import {ordinaryPcLifeReady} from './pc-resources.js';
 import {compileWeaponThrow,sheetWeapons} from './pc-attack.js';
 import {armorProfile,armorStats,projectArmorDefense} from './srd-armor-profiles.js';
 import {planConsumable} from './srd-consumable-effects.js';
+import {d} from './dice.js';
 
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const id=value=>typeof value==='string'&&value.length>0&&value.length<=256;
@@ -12,6 +13,7 @@ const exact=(value,keys)=>value&&typeof value==='object'&&!Array.isArray(value)&
 const headKey=actorId=>'weapon-inventory:'+hash(actorId);
 const swapKey=choiceRef=>'weapon-swap:'+hash(choiceRef);
 const throwKey=requestRef=>'weapon-throw:'+hash(requestRef);
+const itemDrawKey=(actorId,itemId)=>'equipment-draw-hold:'+hash([actorId,itemId]);
 const recoveryTerms=input=>exact(input,'actorId,campaignId,equip,itemId,sceneId,sourceRef,sourceRevision')&&typeof input.equip==='boolean';
 const equipTerms=input=>exact(input,'actorId,campaignId,equipItemId,sceneId,sourceRef,sourceRevision');
 const armorTerms=input=>exact(input,'actorId,armorItemId,campaignId,sceneId,sourceRef,sourceRevision');
@@ -86,7 +88,7 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy}){
    defensesAfter:{...pc.defenses,armorSlots:{current,max},revision:pc.defenses.revision+1}};
  }
 
- function captureConsumable(input,inventory,pc){
+ function captureConsumable(input,inventory,pc,drawClaim){
   const selected=inventory.filter(item=>item?.id===input.consumeItemId);
   const [item]=selected;
   if(selected.length!==1||item?.category!=='consumable'||item.storage||item.disposition||
@@ -96,13 +98,15 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy}){
   const stacks=inventory.filter(candidate=>(typeof candidate==='string'?candidate:candidate?.name)===item.name);
   if(stacks.some(stack=>stack?.category!=='consumable'||!id(stack.id)||!Number.isSafeInteger(stack.quantity)||stack.quantity<1)||
    stacks.reduce((sum,stack)=>sum+stack.quantity,0)>5)throw Error('Verified carried consumable quantity required');
-  const {plans,after}=planConsumable(item.name,input.amount,pc);
+  const effect=planConsumable(item.name,input.amount,pc);
+  if(hash(read(input.campaignId,itemDrawKey(input.actorId,item.id)))!==hash(drawClaim))
+   throw Error('Pending consumable dice require reconciliation before reuse');
   const inventoryAfter=item.quantity===1?inventory.filter(entry=>entry!==item):
    inventory.map(entry=>entry===item?{...item,quantity:item.quantity-1}:entry);
-  return {item,plans,after,inventoryAfter,before:pc};
+  return {item,...effect,inventoryAfter,before:pc};
  }
 
- function capture(input,o){
+ function capture(input,o,drawClaim=null){
   const recovery=recoveryTerms(input),directEquip=equipTerms(input),armor=armorTerms(input),consume=consumableTerms(input);
   if(!recovery&&!directEquip&&!armor&&!consume&&(!exact(input,'actorId,campaignId,incomingItemId,outgoingItemId,sceneId,sourceRef,sourceRevision')||input.incomingItemId===input.outgoingItemId)||
    !Object.entries(input).every(([key,value])=>key==='equip'||consume&&key==='amount'||key==='armorItemId'&&value===null||id(value)))throw Error('Exact owned equipment change terms required');
@@ -116,11 +120,12 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy}){
    throw Error('Current equipment opportunity and native owner state required');
   const base=sheet.data.inventory,{inventory,revision}=state(c,a,source.principal,base);
   if(consume){
-   const consumable=captureConsumable(input,inventory,pc);
+   const consumable=captureConsumable(input,inventory,pc,drawClaim);
    const terms={input:structuredClone(input),ownerUserId:source.principal,controlRevision:actor.controlRevision,
     opportunity:structuredClone(opportunity),inventoryRevision:revision,inventoryHash:hash(inventory),baseHash:hash(base),
     resourceHash:hash(pc),incoming:{id:consumable.item.id,name:consumable.item.name},outgoing:null,
-    stressCost:consumable.plans.stress?.delta??0,consumableEffects:consumable.plans};
+    stressCost:consumable.plans.stress?.delta??0,consumableEffects:consumable.plans,
+    ...(consumable.draw?{consumableDraw:consumable.draw}:{})};
    return {terms,inventory,life:pc.life,consumable};
   }
   if(armor){
@@ -175,7 +180,7 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy}){
   if(!id(choiceRef))throw Error('Verified owner equipment choice required');
   input=structuredClone(input);
   const c=input?.campaignId,a=input?.actorId,ref=swapKey(choiceRef);
-  let saved,opportunity;
+  let saved,opportunity,drawClaim,face=null;
   function consent(){
    const choice=o.readEquipmentChoice(choiceRef);
    if(!exact(choice,'decision,sourceRef,sourceRevision,termsHash')||choice.decision!=='accept'||
@@ -193,20 +198,51 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy}){
     if(choice.termsHash!==saved.termsHash||hash(read(c,ref))!==hash(saved)||
      read(c,headKey(a))?.hash!==hash(saved)||hash(readPcLife(c,a)?.life)!==saved.lifeAfterHash||
      saved.consumable&&saved.consumable.afterHash!==hash(readPcLife(c,a))||
+     drawClaim&&read(c,drawClaim.id)||
      saved.defensesAfterHash&&saved.defensesAfterHash!==hash([readPcLife(c,a)?.defenses,o.readCharacter(a)?.data?.thresholds,o.readCharacter(a)?.data?.evasion])||
      hash(o.readCharacter(a)?.data?.inventory)!==saved.baseHash||hash(o.inspectEquipmentOpportunity(original))!==hash(opportunity))
      throw Error('Weapon swap authority changed during settlement');
    }
   };
-  return tx(check,()=>{
+  function authorizedCapture(choice,source){
+   const plan=capture(input,o,drawClaim??null);
+   const {terms,life}=plan;
+   if(hash(terms)!==choice.termsHash||terms.ownerUserId!==source.principal||terms.controlRevision!==life.controlRevision)
+    throw Error('Current equipment change differs from the delivered choice');
+   return plan;
+  }
+  if(consumableTerms(input)&&!read(c,ref)){
+   check();
+   const {choice,source}=consent();
+   const {terms,consumable}=authorizedCapture(choice,source);
+   if(consumable.draw){
+    // Persist an item-scoped hold before any entropy is drawn. It survives
+    // revocation, rollback, restart and a fresh declaration of the same use.
+    const claim={id:itemDrawKey(a,input.consumeItemId),campaignId:c,actorId:a,ownerUserId:source.principal,
+     itemId:input.consumeItemId,termsHash:choice.termsHash,choiceRef,draw:consumable.draw,status:'claimed'};
+    tx(check,()=>{
+     const current=consent();
+     if(hash(authorizedCapture(current.choice,current.source).terms)!==hash(terms))throw Error('Consumable terms changed before dice claim');
+     insert.run(c,claim.id,JSON.stringify(claim));
+    });
+    drawClaim=claim;
+   }
+  }
+  function apply(){
    const {choice,source}=consent(),prior=read(c,ref);
    if(prior){
     if(prior.termsHash!==choice.termsHash||hash(prior.input)!==hash(input)||prior.ownerUserId!==source.principal)throw Error('Immutable weapon swap replay conflict');
     return prior;
    }
-   const {terms,inventory,life,stress,inventoryAfter:armorInventory,defensesAfter,armorBaseline,consumable}=capture(input,o);
-   if(hash(terms)!==choice.termsHash||terms.ownerUserId!==source.principal||terms.controlRevision!==life.controlRevision)
-    throw Error('Current weapon swap differs from the delivered choice');
+   const {terms,inventory,life,stress,inventoryAfter:armorInventory,defensesAfter,armorBaseline,consumable}=authorizedCapture(choice,source);
+   if(consumable?.draw){
+    if(!drawClaim||drawClaim.termsHash!==choice.termsHash)throw Error('Exact consumable dice claim required');
+    Object.assign(consumable,planConsumable(consumable.item.name,input.amount,consumable.before,sides=>{
+     const value=(o.rng??d)(sides);
+     face=Number.isSafeInteger(value)?value:null;
+     return value;
+    }));
+   }
    opportunity=terms.opportunity;
    const recovered=recoveryTerms(input),directEquip=equipTerms(input);
    const inventoryAfter=consumable?.inventoryAfter??armorInventory??inventory.map(item=>{
@@ -223,7 +259,8 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy}){
    saved={id:ref,kind:consumable?'native_consumable_use':defensesAfter?'native_armor_change':recovered?'native_weapon_recovery':directEquip?'native_weapon_equip':'native_weapon_swap',campaignId:c,actorId:a,ownerUserId:source.principal,input:terms.input,
     termsHash:choice.termsHash,baseHash:terms.baseHash,revision:terms.inventoryRevision+1,inventoryAfter,
     ...(defensesAfter?{defensesAfterHash:hash([defensesAfter,...armorBaseline])}:{}),
-    ...(consumable?{consumable:{effects:consumable.plans,remaining:consumable.item.quantity-1,afterHash:hash(consumable.after)}}:{}),
+    ...(consumable?{consumable:{effects:consumable.plans,remaining:consumable.item.quantity-1,afterHash:hash(consumable.after),
+     ...(consumable.roll?{roll:consumable.roll,drawClaim}: {})}}:{}),
     stressCost:terms.stressCost,lifeAfterHash:hash(lifeAfter),effectsCommitted:true,publicationAuthority:false};
    insert.run(c,ref,JSON.stringify(saved));
    setHead.run(c,headKey(a),JSON.stringify({ref,hash:hash(saved),revision:saved.revision}));
@@ -234,8 +271,18 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy}){
     if(before.hope!==after.hope)db.prepare('UPDATE vk3_action_hope SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(after.hope),c,a);
     if(before.defenses!==after.defenses)db.prepare('UPDATE vk3_pc_defenses SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(after.defenses),c,a);
    }
+   if(drawClaim)db.prepare('DELETE FROM vk3_action_events WHERE campaign=? AND source=?').run(c,drawClaim.id);
    return saved;
-  });
+  }
+  try{return tx(check,apply);}
+  catch(error){
+   if(drawClaim){
+    try{tx(()=>{},()=>{
+     if(hash(read(c,drawClaim.id))===hash(drawClaim))setHead.run(c,drawClaim.id,JSON.stringify({...drawClaim,status:'held',face}));
+    });}catch{/* The committed claim still prevents a second draw. */}
+   }
+   throw error;
+  }
  }
  // The roll planner calls this inside the owner settlement transaction, even
  // when damage missed. It is intentionally absent from the public store API.

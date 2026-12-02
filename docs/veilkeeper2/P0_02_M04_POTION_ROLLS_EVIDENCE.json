@@ -1,0 +1,20 @@
+{
+  "subphase": "P0-02-M.04",
+  "closed": false,
+  "baseCommit": "f560ae0b94305d8bbdc1bc871458455cf390a22d",
+  "sha256": {
+    "bot/src/v2/rules/srd-consumable-effects.js": "d43641bd5d3dd83b10fd77cf7e44037e5c1d8a0a8701edd18cd46ce5471b1cb7",
+    "bot/src/v2/rules/weapon-inventory.js": "8f1ef7cd4977fc8cb7ac26f7c9837b1183caf125353d35e2eb36d2d18f7d969b",
+    "bot/src/v2/native-feature-rolls.js": "749a786e8ad31a46680608a07918848f18a14aa597e13a2621a8c996a3548b70",
+    "bot/src/v2/native-weapon-swap-offers.js": "ef2fe2d92149e9a5a44bc59460c2020874f02536e1d90f783fc6a2438f049169",
+    "bot/tests/veilkeeper2/p0-02-m04-consumables.test.mjs": "9ccaa9c229f2e83e133bb1c071b73c7d2735b9246ff41a1a21a81185118340a0",
+    "bot/tests/veilkeeper2/p0-02-m04-armor-equipment.test.mjs": "3adabba11a9441b1b6cd4baf5e8cbb0ff37f7c0a31e6268029d63ef902e0e893",
+    "bot/tests/veilkeeper2/p0-02-m04-weapon-swap-runtime.test.mjs": "c5a5353070105b1ebb6d4894db1c7ce8652e948b3c6f9d13731bb51d56075658",
+    "bot/tests/veilkeeper2/r6-canonical-actor-readers.test.mjs": "055121c01d0a1c8a68a594d5af2b424e246546bf10c301abda2d5a992475a5d7",
+    "localReference:content/SRD/24-consumables-and-gold.md": "37140bd8ce9b3f7f0db604144ad2de29d749e4ec1e0fe60894bbcb9e6ac0ec88"
+  },
+  "consumableAndEquipmentCompatibilityPassed": 17,
+  "schemaChanged": false,
+  "liveDiscordTested": false,
+  "populatedDowngradeRehearsed": false
+}

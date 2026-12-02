@@ -70,7 +70,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
   const followup=createPendingExperienceOffers({client,sceneStore,actionStore,sourceAuthority,turnStore,knowledgeStore,authorities:options,readGmRoleId});
   const help=createNativeHelpOffers({client,sceneStore,actionStore,sourceAuthority,turnStore,knowledgeStore,authorities:options,repository,readGmRoleId,provider,inferenceDeadlineMs,rng,clock});
   const noRollAuthority=createNativeNoRollAuthority({actionStore,authorities:options,followup,help});
-  const weaponSwaps=weaponSwapsEnabled?createNativeWeaponSwapOffers({client,sceneStore,actionStore,sourceAuthority,turnStore,knowledgeStore,authorities:options,repository,readGmRoleId}):null;
+  const weaponSwaps=weaponSwapsEnabled?createNativeWeaponSwapOffers({client,sceneStore,actionStore,sourceAuthority,turnStore,knowledgeStore,authorities:options,repository,readGmRoleId,rng}):null;
   const planned=(c,q)=>actionStore.readNativeOwnerActionRollBinding(c,q);
   const readOffer=r=>r?.experience?null:actionStore.readNativeOwnerActionPlanForRequest(r.campaignId,r.id)?.input.experienceOffer??null;
   const routedPreparation={...preparation,inspectRequest:(s,q)=>planned(s.campaign,q)?actionStore.nativeOwnerActionRollPorts(s.campaign,q,options).preparation.inspectRequest(s,q):preparation.inspectRequest(s,q)};

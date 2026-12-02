@@ -13,6 +13,15 @@ test('immediate consumable plans cap Hope and validate exact owner choices and c
  assert.throws(()=>planConsumable('Varik Leaves',2,pc),/owner amount/);
  assert.throws(()=>planConsumable('Snap Powder',null,{...pc,life:{stress:{current:6,max:6}}}),/capacity/);
  assert.throws(()=>planConsumable('Unknown',null,pc),/supported consumable/);
+ for(const [name,resource,bonus] of [
+  ['Minor Health Potion','hp',0],['Health Potion','hp',1],['Major Health Potion','hp',2],
+  ['Minor Stamina Potion','stress',0],['Stamina Potion','stress',1],['Major Stamina Potion','stress',2]
+ ]){
+  assert.deepEqual(planConsumable(name,null,pc).draw,{expression:'1d4'+(bonus?`+${bonus}`:''),clear:resource});
+  const settled=planConsumable(name,null,pc,sides=>{assert.equal(sides,4);return 3;});
+  assert.equal(settled.roll.total,3+bonus);
+  assert.equal(settled.plans[resource].after,0);
+ }
 });
 
 test('the exact delivered private owner choice consumes once and commits its existing pools together',async t=>{
@@ -24,13 +33,17 @@ test('the exact delivered private owner choice consumes once and commits its exi
   const item=(id,name,quantity)=>({id,name,quantity,category:'consumable'});
   return {...character,data:{...character.data,inventory:[
    item('leaves','Varik Leaves',2),item('powder','Snap Powder',1),item('stitcher','Armor Stitcher',1),
-   item('excess','Armor Stitcher',5),item('unimplemented','Stride Potion',1)
+   item('excess','Armor Stitcher',5),item('unimplemented','Stride Potion',1),
+   item('healing','Major Health Potion',2),item('stamina','Stamina Potion',1)
   ].filter(entry=>entry.id!=='excess'||overLimit)}};
  };
  for(const [key,value] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,key)&&key!=='close')root.repository[key]=value;
- let overLimit=true,source,item,amount;
+ let overLimit=true,expectHeld=false,source,item,amount,draws=0;
  root.rootOptions.nativeFeatureRollsEnabled=true;
- root.rootOptions.rng=()=>{throw Error('Immediate pool consumables do not draw dice');};
+ root.rootOptions.rng=sides=>{
+  assert.equal(sides,4);
+  return [3,2,0][draws++];
+ };
  root.rootOptions.provider={async generate({context,history}){
   if(context.purpose==='native_intent_adjudication')return {text:'{"decision":"none","option":null,"declaration":null,"distance":null,"bands":[]}'};
   if(context.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
@@ -41,6 +54,7 @@ test('the exact delivered private owner choice consumes once and commits its exi
    assert.ok(choices.every(v=>v.action.parameters.item!=='unimplemented'&&(!overLimit||!['stitcher','excess'].includes(v.action.parameters.item))));
    if(overLimit)return {text:'Your pack is beside you.',materialClaims:[]};
    const option=choices.find(v=>v.action.parameters.item===item&&v.action.parameters.amount===amount);
+   if(expectHeld){assert.equal(option,undefined);return {text:'The vial remains in your pack.',materialClaims:[]};}
    assert.ok(option);
    const {reason,...proposal}=option;
    proposal.action.parameters={...proposal.action.parameters,pressure:'pressured',declaration:source.text};
@@ -108,4 +122,39 @@ test('the exact delivered private owner choice consumes once and commits its exi
  assert.equal(pools().hope.hope,4);
  assert.equal(pools().defenses.armorSlots.current,1);
  assert.equal(inventory().some(entry=>entry.id==='stitcher'),false);
+ assert.equal(draws,0);
+ const health=await offer('healing',null,'I drink one of my Major Health Potions.');
+ assert.match(health.content,/Roll 1d4\+2 to clear HP/);
+ assert.equal(draws,0);
+ await accept(health,'health-roll');
+ assert.deepEqual(root.errors,[]);
+ assert.equal(draws,1);
+ assert.equal(pools().defenses.hp.current,0);
+ assert.equal(inventory().find(entry=>entry.id==='healing').quantity,1);
+ assert.ok(root.replies.some(reply=>reply.content==='Used one Major Health Potion. Rolled 5 (1d4+2, die 3). Clear 1 HP. 1 left in this stack.'));
+ f.restart();
+ await accept(health,'health-roll');
+ assert.deepEqual(root.errors,[]);
+ assert.equal(draws,1);
+ const stamina=await offer('stamina',null,'I drink the Stamina Potion.');
+ assert.match(stamina.content,/Roll 1d4\+1 to clear Stress/);
+ await accept(stamina,'stamina-roll');
+ assert.deepEqual(root.errors,[]);
+ assert.equal(draws,2);
+ assert.equal(pools().life.stress.current,0);
+ assert.equal(inventory().some(entry=>entry.id==='stamina'),false);
+ const invalid=await offer('healing',null,'I drink my remaining Major Health Potion.');
+ const beforeInvalid=pools();
+ await accept(invalid,'invalid-die');
+ assert.equal(root.errors.length,1);
+ assert.match(root.errors[0].message,/die out of range/);
+ root.errors.length=0;
+ assert.equal(draws,3);
+ assert.deepEqual(pools(),beforeInvalid);
+ assert.equal(inventory().find(entry=>entry.id==='healing').quantity,1);
+ f.restart();
+ expectHeld=true;
+ assert.equal(await offer('healing',null,'I try to drink that same Major Health Potion again.'),undefined);
+ assert.equal(draws,3);
+ assert.deepEqual(pools(),beforeInvalid);
 });
