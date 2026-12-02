@@ -1,0 +1,18 @@
+{
+  "subphase": "P0-02-M.04",
+  "closed": false,
+  "baseCommit": "7e12ead948374ac5c16886a3c9d323b7e803c29e",
+  "sha256": {
+    "bot/src/v2/component-choice-sources.js": "ebd59628a285b862a2e2b4efb8d56ce8c8caf9bb6132094168b9bf77ba418278",
+    "bot/src/v2/rules/action-store.js": "6c2d354885f9df2059fd4ab57b7a8963e389b3f5e77536bf384519a4b0b5a660",
+    "bot/src/v2/rules/gold-wallet.js": "d640b8effe516b140398b2d70cbf29427992686610cff5b35569858cb18bdd42",
+    "bot/src/v2/rules/gold-transfer.js": "2c46eb248caf174672a2d0b03614167ca8053c169d3fe3294e46072b814d50e9",
+    "bot/tests/veilkeeper2/p0-02-m04-gold-transfer.test.mjs": "86215e958726b4b882558dad9dcf0289811d4499d7d9ecfec53d570c706aa529",
+    "bot/tests/veilkeeper2/p0-02-m04-gold-transmutation.test.mjs": "90d6d060cb688779349a127ba12df0f581b233778cc89c8a4d3bfbbf42b8ceba"
+  },
+  "goldTransferAndTransmutationPassed": 3,
+  "discordTransferDeliveryImplemented": false,
+  "schemaChanged": false,
+  "liveDiscordTested": false,
+  "populatedDowngradeRehearsed": false
+}

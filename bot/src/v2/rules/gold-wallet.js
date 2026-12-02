@@ -27,11 +27,23 @@ export function createGoldWallet(db){
  function project(c,a,u,base){
   const head=read(c,headKey(a));
   if(!head)return base;
-  const receipt=read(c,head.ref),use=receipt?.consumable,gold=use?.gold;
-  if(receipt?.id!==head.ref||hash(receipt)!==head.hash||receipt.kind!=='native_consumable_use'||
-   receipt.campaignId!==c||receipt.actorId!==a||receipt.ownerUserId!==u||receipt.effectsCommitted!==true||
-   use?.name!=='Midas Flask'||!gold?.targetItemId||gold.baseHash!==hash([base])||
-   hash(planGoldChange(gold.before,1))!==hash(gold.after))
+  const receipt=read(c,head.ref);
+  let gold,delta;
+  if(receipt?.kind==='native_consumable_use'&&receipt.actorId===a&&receipt.ownerUserId===u&&
+   receipt.consumable?.name==='Midas Flask'&&receipt.consumable.gold?.targetItemId){
+   gold=receipt.consumable.gold;
+   delta=1;
+  }
+  if(receipt?.kind==='native_gold_transfer'){
+   const payer=receipt.terms.from.actorId===a&&receipt.terms.from.ownerUserId===u;
+   const recipient=receipt.terms.to.actorId===a&&receipt.terms.to.ownerUserId===u;
+   if(payer||recipient){
+    gold=payer?receipt.terms.from:receipt.terms.to;
+    delta=receipt.terms.input.handfuls*(payer?-1:1);
+   }
+  }
+  if(receipt?.id!==head.ref||hash(receipt)!==head.hash||receipt.campaignId!==c||receipt.effectsCommitted!==true||
+   !gold||gold.baseHash!==hash([base])||hash(planGoldChange(gold.before,delta))!==hash(gold.after))
    throw Error('Native gold history or imported gold requires reconciliation');
   return gold.after;
  }
@@ -43,5 +55,15 @@ export function createGoldWallet(db){
    throw Error('Exact current gold settlement required');
   upsert.run(c,headKey(a),JSON.stringify({ref:receipt.id,hash:hash(receipt)}));
  }
- return {project,creditFromTransmutation};
+ function settleTransfer(receipt,fromBase,toBase){
+  const {campaignId:c,terms:{from,to,input}}=receipt;
+  for(const [side,base,delta] of [[from,fromBase,-input.handfuls],[to,toBase,input.handfuls]]){
+   if(side.baseHash!==hash([base])||hash([side.before])!==hash([project(c,side.actorId,side.ownerUserId,base)])||
+    hash(planGoldChange(side.before,delta))!==hash(side.after))throw Error('Current exact gold transfer balance required');
+  }
+  const link=JSON.stringify({ref:receipt.id,hash:hash(receipt)});
+  upsert.run(c,headKey(from.actorId),link);
+  upsert.run(c,headKey(to.actorId),link);
+ }
+ return {project,creditFromTransmutation,settleTransfer};
 }
