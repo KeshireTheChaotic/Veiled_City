@@ -92,3 +92,18 @@ test('listener planning failure leaves delivered testimony intact and is not ret
 });
 
 test('explicit speech evidence survives creative attribution and requires exact unique delivery',async t=>{for(const text of ['"The parcel is harmless," Ilex insists.','Ilex taps the counter. "The parcel is harmless."','The words tumble out of Ilex: The parcel is harmless.']){const f=await fixture(t,{text,authoredQuote:'The parcel is harmless'});await f.dispatch();assert.deepEqual(f.errors,[]);assert.equal(f.refs().length,1);const row=f.root.knowledgeStore.metadata('c',f.refs()[0]);assert.equal(f.root.npcSpeech.validate(row),true);}for(const text of ['Ilex waits.','Ilex insists: Trust me. Ilex insists: Trust me.']){const f=await fixture(t,{text,authoredQuote:'Trust me.',renderedPassage:'Ilex insists: Trust me.'});await f.dispatch();assert.deepEqual(f.errors,[]);assert.deepEqual(f.refs(),[]);}});
+// P0-05-H: a narration recovered after an interrupted publication records the
+// NPC's delivered speech, but never infers listeners from later perception.
+test('recovered delivery records NPC speech without inferring who heard it',async t=>{
+ const {DatabaseSync}=await import('node:sqlite'),{join}=await import('node:path');
+ const f=await fixture(t);senses(f);
+ const db=new DatabaseSync(join(f.directory,'turns.sqlite'));
+ db.exec("CREATE TRIGGER fixture_crash BEFORE UPDATE ON vk2_turns WHEN NEW.status='published' BEGIN SELECT RAISE(ABORT,'Injected delivery commit fault'); END");
+ try{await f.dispatch();}finally{db.exec('DROP TRIGGER fixture_crash');db.close();}
+ assert.deepEqual(f.refs(),[],'no speech evidence before the delivery is confirmed');
+ f.errors.length=0;f.restart();await f.dispatch();
+ const spoken=f.refs();assert.equal(spoken.length,1,JSON.stringify(f.errors));assert.ok(spoken[0].startsWith('npc-speech:'));
+ assert.deepEqual(f.root.knowledgeStore.npcKnownRefs('c','s','guard'),[],'no hearing is inferred for a recovered delivery');
+ const event=f.root.knowledgeStore.proposal('c',spoken[0]);assert.deepEqual(event.listeners,[]);assert.equal(event.recovered,true);
+ f.restart();await f.dispatch();assert.deepEqual(f.refs(),spoken,'replay records nothing new');
+});

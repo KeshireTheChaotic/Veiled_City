@@ -97,3 +97,17 @@ test('the no-roll intent path offers only the Blaze final action, commits it onc
   assert.deepEqual(authority.propose(source,ops[0]),receipt,'replay returns the same receipt');
   assert.deepEqual(authority.inspect(source,receipt.receipt_ref),receipt);
 });
+// P0-05-H: a crash at any point of the Blaze sequence resumes to exactly one
+// approval, one Critical and one death; nothing is redone or doubled.
+test('Blaze final action resumes after an interruption at any stage without doubling records',async t=>{
+  for(let failAt=1;failAt<=12;failAt++){
+    const {f,source,blaze}=await blazePending(t);let calls=0;
+    const crash=()=>{if(++calls===failAt)throw new Error('Injected crash');};
+    let crashed=false;try{blaze.execute(source,'pc','attack',{check:crash});}catch(e){crashed=e.message==='Injected crash';}
+    const receipt=blaze.execute(source,'pc','attack',{check:()=>{}});
+    assert.equal(receipt.effectsCommitted,true,'stage '+failAt);assert.equal(f.actions.readPcLife('c','pc').life.status,'dead');
+    assert.equal(f.actions.readIncomingBlazeCritical('c','attack').duality,'Critical');
+    assert.deepEqual(blaze.execute(source,'pc','attack',{check:()=>{}}),receipt);
+    if(!crashed)break; // every lifecycle stage has been interrupted once
+  }
+});

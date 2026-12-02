@@ -37,10 +37,12 @@ export function createBlazeFinalAction({actionStore,sourceAuthority,readActorSna
   if(saved)return saved;
   if(pendingBlaze(actionStore,c,actorId)?.attackRef!==a)throw Error('Pending Blaze of Glory final action required');
   const r=readers(source,actorId,a),base={check,sourceAuthority,readActorSnapshot,readOwnerAction:r.readOwnerAction,actionRef:r.ref};
-  const body=actionStore.adjudicateIncomingBlaze(c,a,{...base,inspectFinalActionPlan:r.inspectFinalActionPlan});
-  const grant={...base,approvalRef:body.id,inspectGmApproval:()=>actionStore.inspectIncomingBlazeAdjudication(c,a)};
-  actionStore.approveIncomingBlaze(c,a,grant);
-  actionStore.createIncomingBlazeCritical(c,a,grant);
+  // Resume from the last saved stage: a saved approval or Critical is never redone.
+  const approved=actionStore.readIncomingBlazeApproval(c,a);
+  const approvalRef=approved?.binding.gmApproval.id??actionStore.adjudicateIncomingBlaze(c,a,{...base,inspectFinalActionPlan:r.inspectFinalActionPlan}).id;
+  const grant={...base,approvalRef,inspectGmApproval:()=>actionStore.inspectIncomingBlazeAdjudication(c,a)};
+  if(!approved)actionStore.approveIncomingBlaze(c,a,grant);
+  if(!actionStore.readIncomingBlazeCritical(c,a))actionStore.createIncomingBlazeCritical(c,a,grant);
   return actionStore.completeIncomingBlaze(c,a,{...grant,inspectTerminalAction:r.inspectTerminalAction});
  }
  return Object.freeze({execute});

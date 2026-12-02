@@ -7,14 +7,14 @@ Baseline: 2026-11-25; current gameplay and provider/config checkpoints are recor
 | Parent | Closed scoped packages | In progress | Open | Total |
 |---|---:|---:|---:|---:|
 | P0-02 | 12 | 0 | 2 | 14 |
-| P0-04 | 4 | 0 | 2 | 6 |
-| P0-05 | 7 | 0 | 1 | 8 |
+| P0-04 | 6 | 0 | 0 | 6 |
+| P0-05 | 8 | 0 | 0 | 8 |
 | P1-02 | 4 | 0 | 1 | 5 |
 | P1-03 | 3 | 0 | 2 | 5 |
 | P1-04 | 5 | 0 | 0 | 5 |
 | P1-05 | 8 | 1 | 2 | 11 |
 | P2-04 | 3 | 0 | 4 | 7 |
-| **Total** | **46** | **1** | **14** | **61** |
+| **Total** | **49** | **1** | **11** | **61** |
 
 Closed parent priorities without tracked child packages: P0-01, P0-03, P1-01, P2-01, P2-02, P2-03, P2-05. They are excluded from this package denominator. Parent gate count: 7 closed / 8 partial / 0 outstanding. Do not add parent and child totals or present either count as percent complete for the entire rebuild.
 
@@ -67,8 +67,8 @@ These are a decomposition of the existing P0-02-J scope, not new requirements or
 | P0-04-B | Closed | Scoped multiplayer single-owner effects and shared-target stale odds protection | e39c29c3 / 926f4477; P0_02_04_MULTIPLAYER_CONSEQUENCES_REPORT.md; P0_02_04_PC_ALLY_CONTEXT_REPORT.md |
 | P0-04-C | Closed | Independent owner-private reaction dependencies and terminal cohort settlement | 9598426e / 9187941a; P0_02_04_05_P1_04_05_REACTION_CONTEXT_REPORT.md; P0_02_04_05_P1_02_GROUP_RUNTIME_REPORT.md |
 | P0-04-D | Closed | Native owner action guards, exact current intent, conflicting-action denial, scoped rolled binding and observed choice | 85873698 / 14d88276; P0_02_04_05_P1_05_INTENT_ADJUDICATION_REPORT.md; P0_02_04_05_OWNER_ACTION_ROLL_EXECUTION_REPORT.md |
-| P0-04-E | Open | Broader simultaneous action dependencies, optional reaction terms and unresolved opportunity arbitration | Qualify competing or dependent player attempts without prematurely settling another owner's action |
-| P0-04-F | Open | Audience-specific shared mechanical outcomes and response opportunities | Cross-reference P1-04-D/E; qualify multiple simultaneous owners and recipients |
+| P0-04-E | Closed | Broader simultaneous action dependencies, optional reaction terms and unresolved opportunity arbitration | P0_04_EF_MULTI_OWNER_REPORT.md; fresh ChatGPT ladder (competing) and climb (dependent) scenes 8/8 turns, all checks; nothing settled early |
+| P0-04-F | Closed | Audience-specific shared mechanical outcomes and response opportunities | P0_04_EF_MULTI_OWNER_REPORT.md; per-owner construction of shared outcomes; group reaction 33/33 and multiplayer lethal routing; no cross-owner leak in six ChatGPT party scenes; public depiction is P0-02-N |
 
 ## P0-05 — Durable failure recovery
 
@@ -81,7 +81,7 @@ These are a decomposition of the existing P0-02-J scope, not new requirements or
 | P0-05-E | Closed | Group reaction activation/dice/effect/terminal, private result/choice and parent/death continuation recovery | 40ecbe2c / 9598426e / 9187941a; P0_02_04_05_GROUP_REACTION_ACTIVATION_REPORT.md; P0_02_04_05_P1_02_GROUP_RUNTIME_REPORT.md |
 | P0-05-F | Closed | Native no-roll rollback/replay, failed adjudication notice and scoped rolled recorded-dice/receipt replay | 85873698 / 14d88276; P0_02_04_05_P1_05_INTENT_ADJUDICATION_REPORT.md; P0_02_04_05_OWNER_ACTION_ROLL_EXECUTION_REPORT.md |
 | P0-05-G | Closed | Ambiguous entropy/inference claims and missing delivery IDs; safe reconciliation, no blind retry | d84389f0; P0_05_G_AMBIGUOUS_RECOVERY_REPORT.md; atomic result/audit, exact known-response recovery and safe holds qualified with process exit, fault injection and restart regressions |
-| P0-05-H | Open | Remaining cross-store publication/memory repair, special death/mechanical prompt progression and historical perception | Qualify crash matrix and stale-source boundaries; do not erase receipts |
+| P0-05-H | Closed | Remaining cross-store publication/memory repair, special death/mechanical prompt progression and historical perception | P0_05_H_CROSS_STORE_RECOVERY_REPORT.md; recovered publication records NPC speech without inferred listeners; Blaze resumes from any interrupted stage; speech/publication/portrayal 50/50, Blaze 4/4 |
 
 ## P1-02 — Autonomous NPC planning/execution
 
