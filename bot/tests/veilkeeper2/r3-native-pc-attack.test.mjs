@@ -184,6 +184,7 @@ test('ordinary weapon throws hold special features and require exact owned item 
  assert.equal(sort([equippedPistol,{id:equippedPistol.id,name:'Other asset'}]),null);
 });
 const returningAxe={...equippedPistol,id:'returning-axe',name:'Returning Axe',trait:'Agility',damage_die:6,damage_modifier:4,features:['Returning']};
+const chakram={...equippedPistol,id:'chakram',name:'Enchanted Chakram',damage_die:6,damage_modifier:1,damage_type:'magic',features:['Ricochet']};
 const javelins={...equippedPistol,id:'javelins',name:'Javelins',trait:'Agility',range:'Very Close',damage_die:6,damage_modifier:6,features:['Stockpiled']};
 test('special throws require the exact printed profile and use its native throw rule',()=>{
  const compile=item=>compileWeaponThrow({inventory:[item]},sheetWeapons({inventory:[item]})[0]);
@@ -196,15 +197,28 @@ test('special throws require the exact printed profile and use its native throw 
  assert.equal(compile(knives).range,'Close');
  assert.equal(compile(knives).trait,'Finesse');
 });
+test('Ricochet return is qualified for all four printed Chakram tiers',()=>{
+ const compile=item=>compileWeaponThrow({inventory:[item]},sheetWeapons({inventory:[item]})[0]);
+ for(const [prefix,damage_modifier] of [['',1],['Improved ',4],['Advanced ',7],['Legendary ',10]]){
+  const item={...chakram,name:prefix+'Enchanted Chakram',damage_modifier};
+  assert.deepEqual(compile(item),{item,trait:'Finesse',range:'Very Close',retention:'returned',feature:'Ricochet'});
+  assert.equal(compile({...item,damage_modifier:damage_modifier+1}),null);
+ }
+});
 for(const item of [
  {weapon:returningAxe,faces:[1,3],trait:'Finesse',range:'Very Close',retention:'returned',reply:'Thrown weapon returned'},
- {weapon:javelins,faces:[12,5,6],trait:'Agility',range:'Far',retention:'stockpiled',reply:'Stockpiled weapon remains ready'}
+ {weapon:javelins,faces:[12,5,6],trait:'Agility',range:'Far',retention:'stockpiled',reply:'Stockpiled weapon remains ready'},
+ {weapon:chakram,faces:[1,3],trait:'Finesse',range:'Very Close',retention:'returned',reply:'Thrown weapon returned',miss:true}
 ]){
  test(`special throw retains ${item.weapon.name} through a verified owner roll`,async t=>{
   const {f,root,q,draws,narration}=await attack(t,item.faces,{inventory:[item.weapon],thrown:true,
    throwTrait:item.trait,throwRange:item.range,retention:item.retention});
   const receipt=f.rules.readThrow('c',q);
   assert.equal(receipt.retention,item.retention);
+  if(item.miss){
+   assert.equal(f.rules.readPcAttack('c',q),null);
+   assert.equal(receipt.feature,'Ricochet');
+  }
   assert.equal(receipt.revision,0,'unchanged carried inventory does not create a new revision');
   assert.equal(draws(),item.faces.length);
   assert.equal(narration().committedIntrinsicEffect.weaponRetention,item.retention);

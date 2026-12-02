@@ -189,7 +189,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
     const stress=actionStore.readPcLife(s.campaign,a.id)?.life?.stress;
     if(hasDevastating(w)&&stress&&stress.current<stress.max&&RANGE_BANDS.indexOf(v.range.band)<=RANGE_BANDS.indexOf(w.range))result.operations.push({...base,action:{kind:attackKind,parameters:{devastating:true,target_ref:v.targetRef,weapon:w.name}},reason:'Only when the owner explicitly marks a Stress to use Devastating while attacking '+v.label+' with '+w.name+': the damage die becomes a d20. Otherwise use the ordinary attack option.'});
     const thrown=compileWeaponThrow(sheet,w);
-    if(thrown&&RANGE_BANDS.indexOf(v.range.band)<=RANGE_BANDS.indexOf(thrown.range))result.operations.push({...base,action:{kind:attackKind,parameters:{target_ref:v.targetRef,thrown:true,weapon:w.name}},reason:'Only when the owner explicitly throws '+w.name+' at '+v.label+'. Use '+thrown.trait+'.'});
+    if(thrown&&RANGE_BANDS.indexOf(v.range.band)<=RANGE_BANDS.indexOf(thrown.range))result.operations.push({...base,action:{kind:attackKind,parameters:{target_ref:v.targetRef,thrown:true,weapon:w.name}},reason:'Only when the owner explicitly throws '+w.name+' at '+v.label+'. Use '+thrown.trait+'.'+(thrown.feature==='Ricochet'?' This option is for one target. If the owner asks for the paid extra target, leave the attack pending.':'')});
    }
   }catch{}
   try{for(const v of clearable(s,a))result.operations.push({...base,action:{kind:clear,parameters:{condition_ref:v.id}},reason:'Only for an explicit owner attempt to recover from '+v.condition+' when the GM adjudicates whether it needs a roll.'});}catch{}

@@ -53,7 +53,7 @@ Work resumed after the December 2 usage pause. The branch review confirmed the b
 
 ## Next implementation checkpoint
 
-1. For M.02, qualify printed Ricochet and Rebounding profiles. Preserve the optional extra target and reroll as owner choices, bind exact target and range evidence, and settle shared damage with typed receipts. Confirm Minion overflow separately against its printed target selection.
+1. For M.02, single-target Ricochet throws now return as printed. Implement the optional paid target and qualify Rebounding's reroll as owner choices. Bind exact target and range evidence and settle shared damage with typed receipts. Confirm Minion overflow against its printed target selection.
 2. For M.04, continue with source-backed awards, sales and item transfers. The wallet projects Midas Flask credits and verified native transfers. Other settlement types need typed source receipts with scope-specific validators. Imported balances must be verified. Optional coins, off-character storage, time-limited consumables, and equipment outside the tested rules families remain open.
 
 The open register still has one closed subphase and seven open subphases. No live Discord or populated campaign migration and rollback result was established by these checkpoints. Existing action tables were reused. An older runtime cannot project the latest wallet or equipment effects without their receipt logic. Retain the rebuild runtime or restore a verified complete pre-feature snapshot when downgrading.
