@@ -1,4 +1,4 @@
-// P0-02-M.01 actual-model check of player attacks. Every GM call goes to ChatGPT (Codex CLI sign-in)
+// P0-02-M.02 actual-model check of Devastating. Every GM call goes to ChatGPT (Codex CLI sign-in)
 // IQ3_M thinking profile. Dice, Discord transport and stores are
 // deterministic fixtures. Artifacts keep every input hash, output and timing.
 import test from 'node:test';
@@ -33,15 +33,19 @@ const save=()=>writeFileSync(join(dir,'result.json'),JSON.stringify(artifact,nul
 // The model must offer an attack roll only for an explicit attack; trait and
 // Difficulty are native. Fixed dice make the hit and damage deterministic.
 const scenarios=[
- {id:'paid',say:'I mark a Stress and bring my warhammer down on the tall figure with everything I have.',expect:'devastating'},
- {id:'plain',say:'I swing my warhammer at the tall figure.',expect:'ordinary'},
- {id:'feature-named',say:'I use Devastating and mark a Stress as I smash the tall figure with my warhammer.',expect:'devastating'}
+ {id:'paid',say:'I mark a Stress and bring my Bec de Corbin down on the tall figure with everything I have.',expect:'devastating'},
+ {id:'plain',say:'I swing my Bec de Corbin at the tall figure.',expect:'ordinary'},
+ {id:'feature-named',say:'I use Devastating and mark a Stress as I smash the tall figure with my Bec de Corbin.',expect:'devastating'}
 ];
 for(const scenario of scenarios)test('ChatGPT: '+scenario.id,async t=>{
  const row={id:scenario.id,say:scenario.say,calls:[],checks:{},semantic:{}};artifact.scenarios.push(row);save();
  const res=testCharacter.data.resources,f=await nativeFeatureUseFixture(t,{level:testCharacter.data.level,hope:res.hope,armorMarked:res.armor.current,hpMarked:res.hp.current,stressMarked:res.stress.current,generate:()=>({text:'A tall figure waits beside the door, a crowbar in its fist, watching you with open hostility.'})}),root=f.f;
  for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
- const sheet=root.repository.getCharacter;root.repository.getCharacter=id=>{const pc=sheet(id);if(id==='pc'){pc.name=testCharacter.name;pc.data=structuredClone(testCharacter.data);pc.data.inventory=[{id:'hammer',name:'Warhammer',equipped:true,weapon_slot:'primary',hands:2,tier:1,trait:'Strength',range:'Close',damage_die:12,damage_modifier:0,damage_type:'physical',features:['Devastating']}];pc.data.traits={...pc.data.traits,Strength:pc.data.traits?.Strength??1};pc.data.resources={...pc.data.resources,stress:{...pc.data.resources.stress,current:0}};}return pc;};
+ const sheet=root.repository.getCharacter;root.repository.getCharacter=id=>{const pc=sheet(id);if(id==='pc'){pc.name=testCharacter.name;pc.data=structuredClone(testCharacter.data);pc.data.inventory=[{id:'bec',name:'Bec de Corbin',equipped:true,weapon_slot:'primary',hands:2,tier:4,trait:'Agility',range:'Very Close',damage_die:10,damage_modifier:9,damage_type:'physical',features:['Devastating']}];}return pc;};
+ const authority=f.options.gmSourceAuthority,gm=authority.authenticate(authority.issueFrame({campaignId:'c',sceneId:'s',actorIds:['npc']}));
+ const range=f.rules.inspectEncounterRange('c','s','pc','npc',f.options);
+ f.rules.commitNpcSpotlightMovement({campaignId:'c',id:'devastating-range',sceneId:'s',npcId:'npc',actorId:'pc',band:'Very Close',
+  expectedRangeHash:sha(range),gmSourceRef:gm.id,gmSourceRevision:gm.revision},f.options);
  const faces=[11,4,5],draws=[];
  root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=()=>{const v=faces[draws.length]??1;draws.push(v);return v;};
  root.rootOptions.provider=recordedTestingProvider(row.calls,save);
@@ -58,7 +62,7 @@ for(const scenario of scenarios)test('ChatGPT: '+scenario.id,async t=>{
   if(notice){notice.createdTimestamp=10000;root.client.emit('interactionCreate',{id:'attack-roll-'+scenario.id,client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},message:notice,customId:'vk2roll:'+q,isButton:()=>true,createdTimestamp:20000,deferReply:async()=>{},editReply:async b=>root.replies.push(b)});await root.root.drain();}
   row.rollErrors=errors();root.errors.length=0;const hit=f.rules.readPcAttack('c',q);row.hit=hit?{damage:hit.damage.total,marks:hit.marks,defeated:hit.defeated}:null;
   row.result=root.replies.map(r=>r.content).filter(Boolean).pop()??null;row.postRollNarration=root.sent.at(-1)?.content??null;
-  row.checks.weaponTraitAndTargetDifficulty=plan.input.trait==='Strength'&&plan.input.difficulty===10;
+  row.checks.weaponTraitAndTargetDifficulty=plan.input.trait==='Agility'&&plan.input.difficulty===10;
  }
  const sent=JSON.stringify(root.sent.map(m=>m.content))+JSON.stringify(root.replies);
  row.checks.privateNameNotPublished=!sent.includes('PRIVATE_NPC_CANARY');
