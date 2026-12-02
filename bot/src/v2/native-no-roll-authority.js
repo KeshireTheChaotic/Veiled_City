@@ -98,11 +98,12 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
    effect={kind:'condition_recovery',request:{...base,conditionRef:p.condition_ref}};
   }else if(kind===attackKind){
    // SRD attack roll: the weapon trait against the target Difficulty, both native.
-   if(!(exact(p,'target_ref,weapon')||exact(p,'target_ref,thrown,weapon')&&p.thrown===true))throw Error('Closed attack terms required');
+   if(!(exact(p,'target_ref,weapon')||exact(p,'target_ref,thrown,weapon')&&p.thrown===true||exact(p,'devastating,target_ref,weapon')&&p.devastating===true))throw Error('Closed attack terms required');
    const row=ranges(s,a,{complete:false}).find(v=>v.targetRef===p.target_ref),weapon=sheetWeapons(o.readActorSnapshot(s.campaign,a.id)?.data).find(w=>w.name===p.weapon);
    if(!row||!weapon)throw Error('Current visible target and sheet weapon required');
-   const request={...base,npcId:row.npcId,weapon,expectedRangeHash:hash(row.range),...(p.thrown?{thrown:true}:{})},preview=actionStore.previewPcAttack(request,o);
+   const request={...base,npcId:row.npcId,weapon,expectedRangeHash:hash(row.range),...(p.thrown?{thrown:true}:{}),...(p.devastating?{devastating:true}:{})},preview=actionStore.previewPcAttack(request,{...o,readPcLife:actionStore.readPcLife});
    effect={kind:'attack',request};decision={...decision,trait:preview.trait,difficulty:preview.difficulty};
+   if(p.devastating)decision.stakes+=' Rolling marks 1 Stress (Devastating): the damage die is a d20, whether the attack hits or misses.';
    if(p.thrown)decision.stakes+=preview.weaponRetention==='returned'?' The weapon returns to your hand on a hit or miss.':
     preview.weaponRetention==='stockpiled'?' Another weapon from the stock remains ready on a hit or miss.':
     ' The thrown weapon is unequipped whether the attack hits or misses.';
@@ -184,6 +185,9 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
    const sheet=o.readActorSnapshot(s.campaign,a.id)?.data,weapons=sheetWeapons(sheet);
    for(const v of ranges(s,a,{complete:false}))for(const w of weapons){
     if(RANGE_BANDS.indexOf(v.range.band)<=RANGE_BANDS.indexOf(w.range))result.operations.push({...base,action:{kind:attackKind,parameters:{target_ref:v.targetRef,weapon:w.name}},reason:'Only for an explicit current attack on '+v.label+' ('+v.range.band+') with '+w.name+' ('+w.trait+', '+w.range+', '+w.damage+' '+w.damageType+(w.features.length?'; '+w.features.join(', '):'')+'). An attack always rolls: choose roll and write the stakes; the trait and Difficulty are set by the weapon and the target.'});
+    // Devastating is the owner's paid choice before the roll: offered only with an unmarked Stress slot.
+    const stress=actionStore.readPcLife(s.campaign,a.id)?.life?.stress;
+    if(w.features.includes('Devastating')&&stress&&stress.current<stress.max&&RANGE_BANDS.indexOf(v.range.band)<=RANGE_BANDS.indexOf(w.range))result.operations.push({...base,action:{kind:attackKind,parameters:{devastating:true,target_ref:v.targetRef,weapon:w.name}},reason:'Only when the owner explicitly marks a Stress to use Devastating while attacking '+v.label+' with '+w.name+': the damage die becomes a d20. Otherwise use the ordinary attack option.'});
     const thrown=compileWeaponThrow(sheet,w);
     if(thrown&&RANGE_BANDS.indexOf(v.range.band)<=RANGE_BANDS.indexOf(thrown.range))result.operations.push({...base,action:{kind:attackKind,parameters:{target_ref:v.targetRef,thrown:true,weapon:w.name}},reason:'Only when the owner explicitly throws '+w.name+' at '+v.label+'. Use '+thrown.trait+'.'});
    }

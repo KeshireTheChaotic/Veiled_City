@@ -66,7 +66,7 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
   if(r?.resolution!=='requires_roll'||![r.campaignId,r.actorId,r.sourceRef,r.sourceRevision].every(id))throw Error('Exact prospective rolled owner effect required');
   const c=r.campaignId,a=r.actorId,source=o.sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision),q=input.declaration;
   if(source.text.indexOf(q)<0||source.text.indexOf(q)!==source.text.lastIndexOf(q))throw Error('Exact current declaration evidence required');
-  const preview=input.effect.kind==='attack'?pcAttack.previewPcAttack(r,o,qRef):(input.effect.kind==='movement'?previewMovement:previewClear)(r,o,qRef);
+  const preview=input.effect.kind==='attack'?pcAttack.previewPcAttack(r,{...o,readPcLife},qRef):(input.effect.kind==='movement'?previewMovement:previewClear)(r,o,qRef);
   if(preview?.status!=='preview'||preview.effectsCommitted!==false)throw Error('Uncommitted prospective effect required');
   // An attack rolls the weapon trait against the target Difficulty (SRD); neither is model-chosen.
   if(input.effect.kind==='attack'&&(input.trait!==preview.trait||input.difficulty!==preview.difficulty))throw Error('Attack trait and Difficulty must match the weapon and target');
@@ -332,7 +332,9 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
    const prior=readAction(c,q),life=readPcLife(c,b.actorId),settlement=commitActionRoll({campaignId:c,requestRef:q,rollRef:dice.id,expectedActionRevision:prior.revision,expectedHopeRevision:life.hope.revision,expectedLifeRevision:life.life.revision},{sourceAuthority:o.sourceAuthority,ownerInspector,rollStore,readEncounter:(c,s)=>readEncounter(c,s,o),check:o.check});
    if(hash(settlement.before)!==p.lifeHash||hash(settlement.evidence.result)!==hash(result))throw Error('Exact planned owner Action Roll settlement required');
    const proof={requestRef:q,rollRef:dice.id,planHash:hash(p),settlementHash:hash(settlement),choiceHash:binding.bindingHash};
-   const effect=!result.success?null:attack?pcAttack.commitPcAttack(p.input.effect.request,o,{requestRef:q,proof,critical:result.duality==='Critical'}):(p.input.effect.kind==='movement'?commitMovement:commitClear)(p.input.effect.request,o,{requestRef:q,proof});
+   // A paid pre-roll weapon cost (Devastating) settles with the roll, hit or miss.
+   if(attack)pcAttack.payPcAttackCost(p.input.effect.request,{...o,readPcLife},q);
+   const effect=!result.success?null:attack?pcAttack.commitPcAttack(p.input.effect.request,{...o,readPcLife},{requestRef:q,proof,critical:result.duality==='Critical'}):(p.input.effect.kind==='movement'?commitMovement:commitClear)(p.input.effect.request,o,{requestRef:q,proof});
    const thrown=attack&&p.input.effect.request.thrown?settleThrow(p.input.effect.request,proof,o):null;
    const complete=result.success&&['Hope','Critical'].includes(result.duality),a=readAction(c,q),after={...a,revision:a.revision+1,ownerActionConsequenceRef:resultKey(q),...(complete?{status:'resolved'}:{})};
    saved={id:resultKey(q),kind:'native_owner_action_intrinsic',campaignId:c,requestRef:q,sourceRef:b.sourceRef,sourceRevision:b.sourceRevision,actorId:b.actorId,request:{campaignId:c,requestRef:q,rollRef:dice.id},bindingHash:hash(b),settlementHash:hash(settlement),effectRef:effect?.id??null,effectHash:effect?hash(effect):null,...(thrown?{weaponDispositionRef:thrown.id,weaponDispositionHash:hash(thrown)}:{}),result:{success:result.success,duality:result.duality},actionAfter:after,effectsCommitted:true,allActionConsequencesCommitted:complete,publicationAuthority:false};

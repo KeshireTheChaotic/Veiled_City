@@ -44,8 +44,8 @@ test('structured equipped weapons supersede old text, reject ambiguous copies, a
  assert.notEqual(weapon.itemHash,sheetWeapons({inventory:[{...equippedPistol,id:'other-copy'}]})[0].itemHash);
 });
 
-async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=false,thrown=false,throwRange='Very Close',throwTrait='Finesse',retention='dropped',potion=false,coating=false}={}){
- const f=await nativeFeatureUseFixture(t,{armorMarked:0,profileRef,...(localMesh?{additionalNpcs:[{actorId:'relay',profileRef:'adversary:choir-relay'}],pairwiseRanges:[{first:'npc',second:'relay',band:'Close'}]}:{})}),root=f.f,original=root.repository.getCharacter;
+async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=false,thrown=false,throwRange='Very Close',throwTrait='Finesse',retention='dropped',potion=false,coating=false,devastating=false,stressMarked=0}={}){
+ const f=await nativeFeatureUseFixture(t,{armorMarked:0,stressMarked,profileRef,...(localMesh?{additionalNpcs:[{actorId:'relay',profileRef:'adversary:choir-relay'}],pairwiseRanges:[{first:'npc',second:'relay',band:'Close'}]}:{})}),root=f.f,original=root.repository.getCharacter;
  root.repository.getCharacter=id=>{const pc=original(id);if(id==='pc')pc.data={...pc.data,proficiency:1,traits:{Agility:0,Strength:0,Finesse:2,Instinct:2,Presence:0,Knowledge:0},inventory:[...(inventory??['Compact Pistol — Finesse, Close, 1d8 physical, One-Handed; Concealable'+weaponFeature]),...(potion?[{category:'consumable',id:'control',name:'Control Potion',quantity:1}]:[]),...(coating?[{category:'consumable',id:'venom',name:'Grindletooth Venom',quantity:1}]:[])]};return pc;};
  for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
  if(localMesh){
@@ -79,7 +79,7 @@ async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=f
   if(c.visibility==='recipients')assert.doesNotMatch(JSON.stringify(c),/PRIVATE_MESH_CANARY/);
   if(c.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
   if(c.purpose==='npc_spotlight')return {text:'{"move":"pass"}'};
-  if(c.purpose==='native_intent_adjudication'){option=c.options.find(v=>v.kind==='attack.npc'&&Boolean(v.parameters.thrown)===thrown);assert.ok(option,'qualified attack offered for the visible target');return {text:JSON.stringify({decision:'roll',option:option.index,declaration:source.text,distance:null,bands:[],trait:'Strength',difficulty:25,stakes:'On a hit the attack strikes the figure; on a miss it ducks behind the door.'})};}
+  if(c.purpose==='native_intent_adjudication'){option=c.options.find(v=>v.kind==='attack.npc'&&Boolean(v.parameters.thrown)===thrown&&Boolean(v.parameters.devastating)===devastating);assert.ok(option,'qualified attack offered for the visible target');return {text:JSON.stringify({decision:'roll',option:option.index,declaration:source.text,distance:null,bands:[],trait:'Strength',difficulty:25,stakes:'On a hit the attack strikes the figure; on a miss it ducks behind the door.'})};}
   if(c.purpose==='native_pending_action_review')return {text:'{"material_claims":[]}'};
   if(c.purpose==='fear_arbitration')return {text:'{"npcId":null}'};
   if(c.purpose==='post_roll_gm_move')return {text:JSON.stringify({move:c.options.includes('fiction_only')?'fiction_only':c.options[0]})};
@@ -345,4 +345,21 @@ test('Trusty adds +1 to attack rolls with the primary weapon through native roll
  assert.equal(plan.input.effect.request.weapon.name,'Compact Pistol');
  assert.equal(plan.prospectiveRequest.modifier,3,'Finesse 2 plus Trusty 1');
  assert.equal(f.rules.readPcAttack('c',q).defeated,true,'the +1 turns an exact tie into a hit');
+});
+
+// P0-02-M.02: Devastating, the owner's paid choice before the attack roll.
+test('Devastating marks one disclosed Stress with the roll and uses a d20 damage die',async t=>{
+ const sword={...equippedPistol,features:['Devastating']};
+ const hit=await attack(t,[12,5,17],{inventory:[sword],devastating:true}),{f,q,plan}=hit;
+ assert.equal(plan.input.effect.request.devastating,true);
+ assert.match(plan.input.stakes,/Rolling marks 1 Stress \(Devastating\)/,'the roll notice discloses the cost before the press');
+ const attackRow=f.rules.readPcAttack('c',q);assert.equal(attackRow.damage.expression,'1d20');assert.equal(attackRow.damage.total,17);
+ const cost=f.rules.readPcAttackCost('c',q);assert.equal(cost.stressAfter.current,cost.stressBefore.current+1);
+ assert.equal(f.rules.readPcLife('c','pc').life.stress.current,cost.stressAfter.current);
+});
+test('Devastating is paid on a miss and is not offered without an unmarked Stress slot',async t=>{
+ const sword={...equippedPistol,features:['Devastating']};
+ const {f,q}=await attack(t,[1,3],{inventory:[sword],devastating:true});
+ assert.equal(f.rules.readPcAttack('c',q),null);assert.equal(f.rules.readPcAttackCost('c',q).stressAfter.current,f.rules.readPcAttackCost('c',q).stressBefore.current+1);
+ await assert.rejects(attack(t,[12,5,17],{inventory:[sword],devastating:true,stressMarked:6}),'no Devastating option without an unmarked Stress slot, so no plan');
 });

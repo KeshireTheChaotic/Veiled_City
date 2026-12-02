@@ -14,6 +14,9 @@ const WEAPON=/^(.+?)\s*[—–]\s*(Agility|Strength|Finesse|Instinct|Presence|Kn
 // SRD weapon features applied without a player choice. Features that cost
 // Stress or Hope, or depend on primary/secondary slots, are not applied here.
 const AUTOMATIC=['Reliable','Powerful','Massive','Brutal','Serrated','Piercing','Deadly','Scary','Sharpwing'];
+// SRD weapon features the owner chooses to pay for before the attack roll.
+const CHOSEN=['Devastating'];
+const KNOWN=[...AUTOMATIC,...CHOSEN];
 // SRD: unarmed attacks use Strength or Finesse (the GM's choice) and deal Proficiency d4.
 const UNARMED=['Strength','Finesse'].map(trait=>({name:'Unarmed ('+trait+')',trait,range:'Melee',damage:'d4',damageType:'physical',features:[]}));
 
@@ -25,13 +28,13 @@ export function sheetWeapons(sheet){
  const weapons=inventory.flatMap(item=>{
   if(typeof item==='string'){
    const m=WEAPON.exec(item),name=m?.[1].trim();if(!m||recorded.has(name))return [];
-   const damage=m[4].replace(/^\d+(?=d)/,''),features=AUTOMATIC.filter(f=>m[6].split(/[;,]/).some(part=>part.trim().split(/[\s:]/)[0]===f));
+   const damage=m[4].replace(/^\d+(?=d)/,''),features=KNOWN.filter(f=>m[6].split(/[;,]/).some(part=>part.trim().split(/[\s:]/)[0]===f));
    return [{name,trait:m[2],range:m[3],damage,damageType:m[5],features}];
   }
   if(item?.equipped!==true||item.active===false||!id(item.name)||item.name!==item.name.trim()||!TRAITS.includes(item.trait)||!RANGE_BANDS.includes(item.range)||!['physical','magic'].includes(item.damage_type)||!Number.isSafeInteger(item.damage_die)||item.damage_die<2||item.damage_die>1000||!Number.isSafeInteger(item.damage_modifier)||Math.abs(item.damage_modifier)>100)return [];
   const modifier=item.damage_modifier;
   const damage='d'+item.damage_die+(modifier>0?'+'+modifier:modifier<0?String(modifier):'');
-  const features=AUTOMATIC.filter(feature=>Array.isArray(item.features)&&item.features.includes(feature));
+  const features=KNOWN.filter(feature=>Array.isArray(item.features)&&item.features.includes(feature));
   return [{name:item.name,trait:item.trait,range:item.range,damage,damageType:item.damage_type,features,itemHash:hash(item)}];
  });
  const counts=new Map();
@@ -56,10 +59,12 @@ export function compileWeaponThrow(sheet,weapon){
 }
 /** SRD: weapon damage dice equal Proficiency; a critical adds the dice maximum.
  * Powerful/Massive roll one extra die and drop the lowest; Brutal adds a die
- * per maximum die; Serrated counts a 1 as 8; Sharpwing adds Agility. */
-export function pcWeaponDamage(weapon,proficiency,critical,rng,{agility=0}={}){
+ * per maximum die; Serrated counts a 1 as 8; Sharpwing adds Agility.
+ * Devastating (paid before the roll) uses a d20 as the damage die. */
+export function pcWeaponDamage(weapon,proficiency,critical,rng,{agility=0,devastating=false}={}){
  if(!Number.isSafeInteger(proficiency)||proficiency<1||proficiency>6)throw Error('Native Proficiency required');
- const m=/^d(\d+)([+-]\d+)?$/.exec(weapon.damage);if(!m)throw Error('Native weapon damage die required');
+ const printed=/^d(\d+)([+-]\d+)?$/.exec(weapon.damage);if(!printed)throw Error('Native weapon damage die required');
+ const m=devastating?[printed[0],'20',printed[2]]:printed;
  const has=f=>(weapon.features??[]).includes(f),extra=has('Powerful')||has('Massive')?1:0;
  const expression=(proficiency+extra)+'d'+m[1]+(m[2]??''),spec=diceSpec(expression),roll=parseDice(expression,rng);
  let dice=[...roll.dice];if(extra)dice.splice(dice.indexOf(Math.min(...dice)),1);
@@ -93,13 +98,14 @@ export function npcHpMarks(thresholds,damage,hpRemaining,features=[]){
 /** P0-02-M.01: a PC attack on an independent encounter NPC. Target, range,
  * weapon, trait and Difficulty come from native records; damage dice are
  * claimed before they are drawn and are never redrawn. */
-export function createPcAttack({db,tx,encounter,weaponCoatings}){
+export function createPcAttack({db,tx,encounter,weaponCoatings,readPcLife}){
  const effectKey=q=>'pc-attack:'+hash(q),claimKey=q=>'pc-attack-damage-claim:'+hash(q),resourceKey=a=>'npc-resources:'+hash(a);
  const read=(c,k)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,k));
  function qualify(r,o,q=null){
   const legacyWeapon=exact(r?.weapon,'damage,damageType,name,range,trait');
   const equipped=exact(r?.weapon,'damage,damageType,features,itemHash,name,range,trait')&&/^[a-f0-9]{64}$/.test(r.weapon.itemHash);
   const keys='actorId,campaignId,expectedRangeHash,gmSourceRef,gmSourceRevision,npcId,resolution,sceneId,sourceRef,sourceRevision,';
+  if(r&&Object.hasOwn(r,'devastating')){if(r.devastating!==true||r.thrown)throw Error('Closed native PC attack terms required');const {devastating,...rest}=r;return {...qualify(rest,o,q),devastating:paidStress(r,o)};}
   if(!(exact(r,keys+'weapon')||exact(r,keys+'thrown,weapon')&&r.thrown===true&&equipped)||r.resolution!=='requires_roll'||!['actorId','campaignId','npcId','sceneId','sourceRef','sourceRevision'].every(k=>id(r[k]))||!legacyWeapon&&(!(equipped||exact(r.weapon,'damage,damageType,features,name,range,trait'))||!Array.isArray(r.weapon.features))||!TRAITS.includes(r.weapon.trait)||!RANGE_BANDS.includes(r.weapon.range))throw Error('Closed native PC attack terms required');
   const c=r.campaignId,s=r.sceneId,sheet=o.readActorSnapshot(c,r.actorId);
   if(!sheetWeapons(sheet?.data).some(w=>{
@@ -122,6 +128,24 @@ export function createPcAttack({db,tx,encounter,weaponCoatings}){
   const slot=thrown?null:secondaryWeaponBonus(sheet.data,r.weapon,range.band);
   return {npc,range,profile,defense,mitigation,thrown,coating,slotDamage:slot?.damage?slot:null,proficiency:sheet.data.proficiency,agility:sheet.data.traits?.Agility??0};
  }
+ // Devastating marks one Stress; the owner may choose it only with an unmarked slot.
+ function paidStress(r,o){
+  if(r.thrown||!r.weapon.features?.includes('Devastating'))throw Error('A weapon with Devastating is required');
+  const stress=readPcLife(r.campaignId,r.actorId)?.life?.stress;
+  if(!stress||stress.current>=stress.max)throw Error('An unmarked Stress slot is required for Devastating');
+  return {feature:'Devastating',stress:1};
+ }
+ // Settles the paid Stress with the roll, hit or miss, in the settlement transaction.
+ function payCost(r,o,q){
+  if(!r.devastating)return null;
+  const c=r.campaignId,k='pc-attack-cost:'+hash(q),prior=read(c,k);if(prior)return prior;
+  const life=readPcLife(c,r.actorId).life;
+  if(life.stress.current>=life.stress.max)throw Error('An unmarked Stress slot is required for Devastating');
+  const after={...life,stress:{...life.stress,current:life.stress.current+1},revision:life.revision+1};
+  db.prepare('UPDATE vk3_pc_life SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(after),c,r.actorId);
+  const row={id:k,kind:'native_pc_attack_cost',campaignId:c,requestRef:q,actorId:r.actorId,feature:'Devastating',stressBefore:life.stress,stressAfter:after.stress,effectsCommitted:true};
+  db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,k,JSON.stringify(row));return row;
+ }
  function preview(r,o,requestRef){const q=qualify(r,o,requestRef),defense=q.defense;return {status:'preview',effectsCommitted:false,npcId:r.npcId,difficulty:defense.difficulty,trait:q.thrown?.trait??r.weapon.trait,rangeHash:hash(q.range),...(q.thrown?.feature?{throwFeature:q.thrown.feature,weaponRetention:q.thrown.retention}:{}),...(q.coating?{coating:q.coating}:{}),...(q.slotDamage?{secondaryDamage:{feature:q.slotDamage.feature,amount:q.slotDamage.damage}}:{}),...(defense.evidence||defense.auraEvidence||q.mitigation!=='none'?{defenseHash:hash([defense,q.mitigation,q.profile.sourceHash])}:{})};}
  // A separate committed claim precedes the damage draw. An existing claim
  // without a saved attack means an earlier attempt may have drawn: never redraw.
@@ -140,7 +164,7 @@ export function createPcAttack({db,tx,encounter,weaponCoatings}){
   if(typeof o.rng!=='function')throw Error('Native RNG authority required');
   const {npc,profile,mitigation,proficiency,agility,coating,slotDamage}=qualify(r,o,q);
   if(hash(coating??null)!==hash(k.coating??null))throw Error('Claimed weapon damage coating changed');
-  const damage=pcWeaponDamage(r.weapon,proficiency,critical,o.rng,{agility});
+  const damage=pcWeaponDamage(r.weapon,proficiency,critical,o.rng,{agility,devastating:r.devastating===true});
   if(coating){
    const die=parseDice('1d'+coating.sides,o.rng).dice[0],criticalBonus=critical?coating.sides:0;
    damage.coating={...coating,die,criticalBonus};
@@ -161,5 +185,5 @@ export function createPcAttack({db,tx,encounter,weaponCoatings}){
   db.prepare('UPDATE vk3_action_events SET data=? WHERE campaign=? AND source=?').run(JSON.stringify({...k,status:'recorded',effectRef:row.id}),c,claimKey(q));
   return row;
  }
- return Object.freeze({previewPcAttack:preview,claimPcAttackDamage:claim,readPcAttackDamageClaim:(c,q)=>read(c,claimKey(q)),commitPcAttack:commit,readPcAttack:(c,q)=>read(c,effectKey(q))});
+ return Object.freeze({payPcAttackCost:payCost,readPcAttackCost:(c,q)=>read(c,'pc-attack-cost:'+hash(q)),previewPcAttack:preview,claimPcAttackDamage:claim,readPcAttackDamageClaim:(c,q)=>read(c,claimKey(q)),commitPcAttack:commit,readPcAttack:(c,q)=>read(c,effectKey(q))});
 }
