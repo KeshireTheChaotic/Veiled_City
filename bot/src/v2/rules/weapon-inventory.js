@@ -2,13 +2,16 @@ import {createHash} from 'node:crypto';
 import {tierForLevel} from '../../frameworks/daggerheart/encounter-budget.js';
 import {nativeResourcePlan} from './native-resource-plan.js';
 import {ordinaryPcLifeReady} from './pc-resources.js';
-import {sheetWeapons} from './pc-attack.js';
+import {ordinaryThrownWeapon,sheetWeapons} from './pc-attack.js';
 
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const id=value=>typeof value==='string'&&value.length>0&&value.length<=256;
 const exact=(value,keys)=>value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).sort().join(',')===keys;
 const headKey=actorId=>'weapon-inventory:'+hash(actorId);
 const swapKey=choiceRef=>'weapon-swap:'+hash(choiceRef);
+const throwKey=requestRef=>'weapon-throw:'+hash(requestRef);
+const recoveryTerms=input=>exact(input,'actorId,campaignId,equip,itemId,sceneId,sourceRef,sourceRevision')&&typeof input.equip==='boolean';
+const equipTerms=input=>exact(input,'actorId,campaignId,equipItemId,sceneId,sourceRef,sourceRevision');
 const weaponSlots=['primary','secondary'];
 const isWeapon=item=>item&&weaponSlots.includes(item.weapon_slot)&&id(item.id)&&
  typeof item.equipped==='boolean'&&typeof item.name==='string'&&item.name.trim()&&
@@ -26,7 +29,7 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy}){
   const head=read(c,headKey(a));
   if(!head)return {inventory,revision:0};
   const row=read(c,head.ref);
-  if(row?.kind!=='native_weapon_swap'||row.id!==head.ref||row.campaignId!==c||row.actorId!==a||row.ownerUserId!==u||
+  if(!['native_weapon_swap','native_weapon_throw','native_weapon_recovery','native_weapon_equip'].includes(row?.kind)||row.id!==head.ref||row.campaignId!==c||row.actorId!==a||row.ownerUserId!==u||
    row.effectsCommitted!==true||row.revision!==head.revision||hash(row)!==head.hash||hash(inventory)!==row.baseHash)throw Error('Native equipment history or imported inventory requires reconciliation');
   return {inventory:row.inventoryAfter,revision:row.revision};
  }
@@ -43,8 +46,9 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy}){
  }
 
  function capture(input,o){
-  if(!exact(input,'actorId,campaignId,incomingItemId,outgoingItemId,sceneId,sourceRef,sourceRevision')||
-   !Object.values(input).every(id)||input.incomingItemId===input.outgoingItemId)throw Error('Exact owned weapon swap terms required');
+  const recovery=recoveryTerms(input),directEquip=equipTerms(input);
+  if(!recovery&&!directEquip&&(!exact(input,'actorId,campaignId,incomingItemId,outgoingItemId,sceneId,sourceRef,sourceRevision')||input.incomingItemId===input.outgoingItemId)||
+   !Object.entries(input).every(([key,value])=>key==='equip'||id(value)))throw Error('Exact owned weapon change terms required');
   const {campaignId:c,sceneId:s,actorId:a}=input;
   const {source,actor}=ownerSource(c,s,a,input.sourceRef,input.sourceRevision,o);
   const sheet=o.readCharacter(a),pc=readPcLife(c,a),opportunity=o.inspectEquipmentOpportunity(source);
@@ -57,20 +61,32 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy}){
   // A mixed or ambiguous weapon roster cannot confer a capacity or slot ruling.
   if(inventory.some(item=>item&&typeof item==='object'&&(weaponSlots.includes(item.weapon_slot)||Object.hasOwn(item,'damage_die'))&&!isWeapon(item))||
    inventory.some(item=>typeof item==='string'&&/\s[—–]\s.*\bd\d+.*\b(?:physical|magic)\b/u.test(item))||
-   new Set(weapons.map(item=>item.id)).size!==weapons.length||weapons.filter(item=>!item.equipped).length>2)
+   new Set(weapons.map(item=>item.id)).size!==weapons.length||weapons.filter(item=>!item.equipped&&!item.disposition).length>2)
    throw Error('Complete structured weapon slots required');
-  const incoming=weapons.find(item=>item.id===input.incomingItemId),outgoing=weapons.find(item=>item.id===input.outgoingItemId);
-  if(!incoming||incoming.equipped||!outgoing?.equipped||incoming.tier>tierForLevel(pc.life.level)||
-   [incoming,outgoing].some(weapon=>inventory.filter(item=>item?.id===weapon.id).length!==1))
-   throw Error('Eligible inventory weapon and active weapon required');
-  const active=weapons.filter(item=>item.equipped&&item.id!==outgoing.id).concat(incoming);
-  if(new Set(active.map(item=>item.weapon_slot)).size!==active.length||active.reduce((hands,item)=>hands+item.hands,0)>2)
-   throw Error('Weapon swap would exceed active slots or hands');
-  const stressCost=Number(opportunity.pressure==='pressured');
+  const incoming=weapons.find(item=>item.id===(input.itemId??input.equipItemId??input.incomingItemId));
+  const outgoing=recovery?null:weapons.find(item=>item.id===input.outgoingItemId);
+  const equip=!recovery||input.equip;
+  if(!incoming||incoming.equipped||[incoming,...(outgoing?[outgoing]:[])].some(weapon=>inventory.filter(item=>item?.id===weapon.id).length!==1))
+   throw Error('Exact owned weapon required');
+  if(recovery){
+   const disposed=incoming.disposition,origin=disposed&&read(c,disposed.receiptRef);
+   if(disposed?.kind!=='thrown'||disposed.sceneId!==s||origin?.kind!=='native_weapon_throw'||origin.actorId!==a||
+    origin.ownerUserId!==source.principal||origin.itemId!==incoming.id||origin.input.sceneId!==s||
+    hash(origin.inventoryAfter.find(item=>item?.id===incoming.id))!==hash(incoming))
+    throw Error('Exact thrown weapon in this scene required');
+   if(!equip&&weapons.filter(item=>!item.equipped&&!item.disposition).length>=2)throw Error('No inventory weapon slot for recovery');
+  }else if(incoming.disposition||!directEquip&&!outgoing?.equipped)throw Error('Eligible inventory weapon and active weapon required');
+  if(equip){
+   const active=weapons.filter(item=>item.equipped&&item.id!==outgoing?.id).concat(incoming);
+   if(incoming.tier>tierForLevel(pc.life.level))throw Error('Weapon tier exceeds character tier');
+   if(new Set(active.map(item=>item.weapon_slot)).size!==active.length||
+    active.reduce((hands,item)=>hands+item.hands,0)>2)throw Error('Weapon change would exceed active slots or hands');
+  }
+  const stressCost=Number(equip&&opportunity.pressure==='pressured');
   const stress=nativeResourcePlan(pc.life.stress,stressCost);
   const terms={input:structuredClone(input),ownerUserId:source.principal,controlRevision:actor.controlRevision,
    opportunity:structuredClone(opportunity),inventoryRevision:revision,inventoryHash:hash(inventory),baseHash:hash(base),lifeRevision:pc.life.revision,
-   incoming:{id:incoming.id,name:incoming.name},outgoing:{id:outgoing.id,name:outgoing.name},stressCost};
+   incoming:{id:incoming.id,name:incoming.name},outgoing:outgoing?{id:outgoing.id,name:outgoing.name}:null,stressCost};
   return {terms,inventory,life:pc.life,stress};
  }
 
@@ -116,9 +132,19 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy}){
    if(hash(terms)!==choice.termsHash||terms.ownerUserId!==source.principal||terms.controlRevision!==life.controlRevision)
     throw Error('Current weapon swap differs from the delivered choice');
    opportunity=terms.opportunity;
-   const inventoryAfter=inventory.map(item=>item?.id===input.incomingItemId?{...item,equipped:true}:item?.id===input.outgoingItemId?{...item,equipped:false}:item);
+   const recovered=recoveryTerms(input),directEquip=equipTerms(input);
+   const inventoryAfter=inventory.map(item=>{
+    if(recovered&&item?.id===input.itemId){
+     const {disposition,...owned}=item;
+     return {...owned,equipped:input.equip};
+    }
+    if(recovered)return item;
+    if(item?.id===(input.equipItemId??input.incomingItemId))return {...item,equipped:true};
+    if(item?.id===input.outgoingItemId)return {...item,equipped:false};
+    return item;
+   });
    const lifeAfter=terms.stressCost?{...life,stress:{...life.stress,current:stress.after},revision:life.revision+1}:life;
-   saved={id:ref,kind:'native_weapon_swap',campaignId:c,actorId:a,ownerUserId:source.principal,input:terms.input,
+   saved={id:ref,kind:recovered?'native_weapon_recovery':directEquip?'native_weapon_equip':'native_weapon_swap',campaignId:c,actorId:a,ownerUserId:source.principal,input:terms.input,
     termsHash:choice.termsHash,baseHash:terms.baseHash,revision:terms.inventoryRevision+1,inventoryAfter,
     stressCost:terms.stressCost,lifeAfterHash:hash(lifeAfter),effectsCommitted:true,publicationAuthority:false};
    insert.run(c,ref,JSON.stringify(saved));
@@ -127,6 +153,24 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy}){
    return saved;
   });
  }
+ // The roll planner calls this inside the owner settlement transaction, even
+ // when damage missed. It is intentionally absent from the public store API.
+ function settleThrow(input,proof,o){
+  const {campaignId:c,actorId:a,sceneId:s}=input;
+  const {source}=ownerSource(c,s,a,input.sourceRef,input.sourceRevision,o);
+  const sheet=o.readCharacter(a),base=sheet?.data?.inventory;
+  if(sheet?.id!==a||sheet.guild_id!==c||sheet.owner_user_id!==source.principal||!Array.isArray(base))throw Error('Current native weapon inventory required');
+  const {inventory,revision}=state(c,a,source.principal,base);
+  const item=ordinaryThrownWeapon({inventory},input.weapon);
+  if(!item||input.thrown!==true||!id(proof?.requestRef))throw Error('Current exact thrown weapon required');
+  const ref=throwKey(proof.requestRef),disposition={kind:'thrown',sceneId:s,receiptRef:ref};
+  const inventoryAfter=inventory.map(entry=>entry?.id===item.id?{...entry,equipped:false,disposition}:entry);
+  const row={id:ref,kind:'native_weapon_throw',campaignId:c,actorId:a,ownerUserId:source.principal,input,
+   proof,itemId:item.id,baseHash:hash(base),revision:revision+1,inventoryAfter,effectsCommitted:true,publicationAuthority:false};
+  insert.run(c,ref,JSON.stringify(row));
+  setHead.run(c,headKey(a),JSON.stringify({ref,hash:hash(row),revision:row.revision}));
+  return row;
+ }
  return Object.freeze({projectWeaponInventory:(c,a,u,inventory)=>state(c,a,u,inventory).inventory,
-  previewWeaponSwap:preview,commitWeaponSwap:commit});
+  previewWeaponSwap:preview,commitWeaponSwap:commit,settleThrow,readThrow:(c,q)=>read(c,throwKey(q))});
 }

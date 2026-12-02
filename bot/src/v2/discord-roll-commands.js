@@ -115,6 +115,7 @@ export function createDiscordRollCommands({client,sceneStore,rollStore,controlle
    let effect=null;try{effect=narration?.committedOwnerActionEffect?.(binding.campaignId,binding.requestRef)??null;}catch(error){report(error,event,'committed_effect');}
    if(effect?.attack)changes.unshift('Hit: '+effect.attack.damage+' '+effect.attack.damageType+' damage, target marks '+effect.attack.hpMarked+' HP'+(effect.attack.defeated?' and is defeated':''));
    else if(effect?.movement)changes.unshift('Moved '+effect.movement);else if(effect?.cleared)changes.unshift(effect.condition+' cleared');
+   if(effect?.weaponThrown)changes.push('Thrown weapon unequipped');
    await reply('Hope die '+r.hope+' | Fear die '+r.fear+'\nTotal '+r.total+' vs Difficulty '+r.difficulty+' — '+(r.duality==='Critical'?'Critical success':(r.success?'Success':'Failure')+' with '+r.duality)+'.'+(changes.length?'\n'+changes.join(' · '):'')+'\n'+(result.status==='resolved'||gmConsequence?.allActionConsequencesCommitted?'Native action resolved.':'Intrinsic effects settled; GM consequences remain open.')+(gmConsequence?.deathRequestRef?'\nDeath move pending. Use /vc-player death-review request:'+gmConsequence.deathRequestRef+'.':''));
    // Mechanical reply is already durable. A prose failure must not relabel
    // a committed roll as failed or encourage another dice attempt.

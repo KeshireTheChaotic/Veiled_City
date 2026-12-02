@@ -13,7 +13,7 @@ const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 /** Non-executable, immutable GM intent and prospective success effect.
  * Reuse native no-effect previews and the ordinary sheet/terms compiler.
  * Activation is a separate native operation; no model-callable permission. */
-export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativeWindow,inspectDeliveredCondition,previewMovement,previewClear,commitMovement,commitClear,pcAttack=null,prepareRequest,withdrawOwnerRoll,readAction,transition,commitActionRoll,readEncounter,inspectPass}){
+export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativeWindow,inspectDeliveredCondition,previewMovement,previewClear,commitMovement,commitClear,pcAttack=null,settleThrow,readThrow,prepareRequest,withdrawOwnerRoll,readAction,transition,commitActionRoll,readEncounter,inspectPass}){
  const read=(c,key)=>{const row=db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,key);return row?JSON.parse(row.data):null;};
  const key=(c,s)=>'owner-action-plan:'+hash([c,s]);
  const costKey=ref=>'owner-action-experience:'+hash(ref);
@@ -298,6 +298,14 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
   const b=readBinding(c,q),settlement=read(c,'action-roll:'+q),dice=rollStore.readResultForRequest(c,q),effect=row.effectRef?read(c,row.effectRef):null;
   if(!b||!settlement||!dice||row.kind!=='native_owner_action_intrinsic'||row.id!==resultKey(q)||row.campaignId!==c||row.requestRef!==q||row.sourceRef!==b.sourceRef||row.sourceRevision!==b.sourceRevision||row.actorId!==b.actorId||row.bindingHash!==hash(b)||row.settlementHash!==hash(settlement)||row.request.rollRef!==dice.id||row.result.success!==settlement.evidence.result.success||row.result.duality!==settlement.evidence.result.duality||row.effectsCommitted!==true||row.allActionConsequencesCommitted!==(row.result.success&&['Hope','Critical'].includes(row.result.duality))||row.result.success!==!!effect||effect&&(hash(effect)!==row.effectHash||!verifyOwnerRolledEffect(db,effect)))throw Error('Native owner Action Roll intrinsic ancestry requires reconciliation');
   checkReplacementChain(c,q,b);
+  const planned=planForRequest(c,q)?.input.effect.request;
+  if(planned?.thrown){
+   const thrown=readThrow(c,q);
+   if(!thrown||thrown.id!==row.weaponDispositionRef||hash(thrown)!==row.weaponDispositionHash||
+    thrown.kind!=='native_weapon_throw'||hash(thrown.input)!==hash(planned)||
+    hash(thrown.proof)!==hash({requestRef:q,rollRef:dice.id,planHash:b.planHash,settlementHash:hash(settlement),choiceHash:dice.interactionBindingHash}))
+    throw Error('Native thrown weapon disposition requires reconciliation');
+  }else if(row.weaponDispositionRef||row.weaponDispositionHash)throw Error('Unexpected weapon disposition');
   const expected={...settlement.actionAfter,revision:settlement.actionAfter.revision+1,ownerActionConsequenceRef:row.id,...(row.allActionConsequencesCommitted?{status:'resolved'}:{})};
   if(hash(row.actionAfter)!==hash(expected)||row.publicationAuthority!==false)throw Error('Native owner Action Roll intrinsic lifecycle changed');
   return row;
@@ -319,8 +327,9 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
    if(hash(settlement.before)!==p.lifeHash||hash(settlement.evidence.result)!==hash(result))throw Error('Exact planned owner Action Roll settlement required');
    const proof={requestRef:q,rollRef:dice.id,planHash:hash(p),settlementHash:hash(settlement),choiceHash:binding.bindingHash};
    const effect=!result.success?null:attack?pcAttack.commitPcAttack(p.input.effect.request,o,{requestRef:q,proof,critical:result.duality==='Critical'}):(p.input.effect.kind==='movement'?commitMovement:commitClear)(p.input.effect.request,o,{requestRef:q,proof});
+   const thrown=attack&&p.input.effect.request.thrown?settleThrow(p.input.effect.request,proof,o):null;
    const complete=result.success&&['Hope','Critical'].includes(result.duality),a=readAction(c,q),after={...a,revision:a.revision+1,ownerActionConsequenceRef:resultKey(q),...(complete?{status:'resolved'}:{})};
-   saved={id:resultKey(q),kind:'native_owner_action_intrinsic',campaignId:c,requestRef:q,sourceRef:b.sourceRef,sourceRevision:b.sourceRevision,actorId:b.actorId,request:{campaignId:c,requestRef:q,rollRef:dice.id},bindingHash:hash(b),settlementHash:hash(settlement),effectRef:effect?.id??null,effectHash:effect?hash(effect):null,result:{success:result.success,duality:result.duality},actionAfter:after,effectsCommitted:true,allActionConsequencesCommitted:complete,publicationAuthority:false};
+   saved={id:resultKey(q),kind:'native_owner_action_intrinsic',campaignId:c,requestRef:q,sourceRef:b.sourceRef,sourceRevision:b.sourceRevision,actorId:b.actorId,request:{campaignId:c,requestRef:q,rollRef:dice.id},bindingHash:hash(b),settlementHash:hash(settlement),effectRef:effect?.id??null,effectHash:effect?hash(effect):null,...(thrown?{weaponDispositionRef:thrown.id,weaponDispositionHash:hash(thrown)}:{}),result:{success:result.success,duality:result.duality},actionAfter:after,effectsCommitted:true,allActionConsequencesCommitted:complete,publicationAuthority:false};
    db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,saved.id,JSON.stringify(saved));db.prepare('UPDATE vk3_actions SET data=? WHERE campaign=? AND id=?').run(JSON.stringify(after),c,q);return saved;
   });
  }

@@ -3,7 +3,7 @@ import {availableSheetExperiences,followupExperienceReceiptPrefix} from './pendi
 import {helpInvitationPrefix} from './native-help-offers.js';
 import {RANGE_BANDS} from './rules/encounter-state.js';
 import {createBlazeFinalAction,pendingBlaze,blazeActionRef} from './native-blaze-final-action.js';
-import {sheetWeapons} from './rules/pc-attack.js';
+import {ordinaryThrownWeapon,sheetWeapons} from './rules/pc-attack.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const exact=(v,k)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===k;
 const prefix='pc-no-roll:',move='movement.resolve_no_roll',clear='condition.clear_no_roll',blazeKind='blaze.final_action',attackKind='attack.npc';
@@ -98,11 +98,12 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
    effect={kind:'condition_recovery',request:{...base,conditionRef:p.condition_ref}};
   }else if(kind===attackKind){
    // SRD attack roll: the weapon trait against the target Difficulty, both native.
-   if(!exact(p,'target_ref,weapon'))throw Error('Closed attack terms required');
+   if(!(exact(p,'target_ref,weapon')||exact(p,'target_ref,thrown,weapon')&&p.thrown===true))throw Error('Closed attack terms required');
    const row=ranges(s,a,{complete:false}).find(v=>v.targetRef===p.target_ref),weapon=sheetWeapons(o.readActorSnapshot(s.campaign,a.id)?.data).find(w=>w.name===p.weapon);
    if(!row||!weapon)throw Error('Current visible target and sheet weapon required');
-   const request={...base,npcId:row.npcId,weapon,expectedRangeHash:hash(row.range)},preview=actionStore.previewPcAttack(request,o);
+   const request={...base,npcId:row.npcId,weapon,expectedRangeHash:hash(row.range),...(p.thrown?{thrown:true}:{})},preview=actionStore.previewPcAttack(request,o);
    effect={kind:'attack',request};decision={...decision,trait:preview.trait,difficulty:preview.difficulty};
+   if(p.thrown)decision.stakes+=' The thrown weapon is unequipped whether the attack hits or misses.';
   }else throw Error('Unknown rolled owner operation');
   const exp=decision.experience_offer==null?null:experienceOptions(s)[decision.experience_offer];if(decision.experience_offer!=null&&!exp)throw Error("Current GM-approved sheet Experience required");
   const plan=actionStore.prepareNativeOwnerActionRollPlan({declaration:decision.declaration,trait:decision.trait,difficulty:decision.difficulty,stakes:decision.stakes,effect,...(decision.odds?{contextual:decision.odds}:{}),...(exp?{experienceOffer:{name:exp.name,amount:exp.amount}}:{})},o);
@@ -177,7 +178,13 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   let rows=[];try{rows=ranges(s,a);}catch{}
   if(rows.length)result.operations.push({...base,action:{kind:move,parameters:{distance:null,updates:rows.map(v=>({target_ref:v.targetRef,band:v.range.band}))}},reason:'Only for the current explicit owner movement declaration when the GM adjudicates whether it needs a roll. Set distance to the actual travel band and update every listed target range based on the established fiction. Current targets: '+rows.map(v=>v.targetRef+' = '+v.label+' ('+v.range.band+')').join('; ')});
   // Attacks are offered for each visible target within reach of a sheet weapon.
-  try{const weapons=sheetWeapons(o.readActorSnapshot(s.campaign,a.id)?.data);for(const v of ranges(s,a,{complete:false}))for(const w of weapons)if(RANGE_BANDS.indexOf(v.range.band)<=RANGE_BANDS.indexOf(w.range))result.operations.push({...base,action:{kind:attackKind,parameters:{target_ref:v.targetRef,weapon:w.name}},reason:'Only for an explicit current attack on '+v.label+' ('+v.range.band+') with '+w.name+' ('+w.trait+', '+w.range+', '+w.damage+' '+w.damageType+(w.features.length?'; '+w.features.join(', '):'')+'). An attack always rolls: choose roll and write the stakes; the trait and Difficulty are set by the weapon and the target.'});}catch{}
+  try{
+   const sheet=o.readActorSnapshot(s.campaign,a.id)?.data,weapons=sheetWeapons(sheet);
+   for(const v of ranges(s,a,{complete:false}))for(const w of weapons){
+    if(RANGE_BANDS.indexOf(v.range.band)<=RANGE_BANDS.indexOf(w.range))result.operations.push({...base,action:{kind:attackKind,parameters:{target_ref:v.targetRef,weapon:w.name}},reason:'Only for an explicit current attack on '+v.label+' ('+v.range.band+') with '+w.name+' ('+w.trait+', '+w.range+', '+w.damage+' '+w.damageType+(w.features.length?'; '+w.features.join(', '):'')+'). An attack always rolls: choose roll and write the stakes; the trait and Difficulty are set by the weapon and the target.'});
+    if(RANGE_BANDS.indexOf(v.range.band)<=RANGE_BANDS.indexOf('Very Close')&&ordinaryThrownWeapon(sheet,w))result.operations.push({...base,action:{kind:attackKind,parameters:{target_ref:v.targetRef,thrown:true,weapon:w.name}},reason:'Only when the owner explicitly throws '+w.name+' at '+v.label+'. Use Finesse. The weapon is unequipped on a hit or miss.'});
+   }
+  }catch{}
   try{for(const v of clearable(s,a))result.operations.push({...base,action:{kind:clear,parameters:{condition_ref:v.id}},reason:'Only for an explicit owner attempt to recover from '+v.condition+' when the GM adjudicates whether it needs a roll.'});}catch{}
   result.operations=result.operations.filter(v=>v.reason.length<=2000);
   if(result.operations.length>16)throw Error('Native no-roll opportunity window requires curation');

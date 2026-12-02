@@ -1,0 +1,27 @@
+{
+  "subphase": "P0-02-M.02",
+  "relatedSubphase": "P0-02-M.04",
+  "closed": false,
+  "baseCommit": "ee11e9d8c72e9babdfa0c09f088edfd951b395d5",
+  "sha256": {
+    "bot/src/v2/discord-roll-commands.js": "48b35787bfe4e028d84d234b643180bca038589329f21e93aefb2b11c2dad7e8",
+    "bot/src/v2/native-feature-rolls.js": "96960926d35e7354eda94036bb96b26dccf6522846224ceb44f119a8664e7152",
+    "bot/src/v2/native-no-roll-authority.js": "84e38336bc0cbfafe0ea9eaeb654ac54f07ade5ff8658a133cd1576835fc9022",
+    "bot/src/v2/native-roll-narration.js": "157c8e8db66d7da9551e06523bd8dee8e02c7383fbd5b76c7828f76d9ae1417d",
+    "bot/src/v2/native-weapon-swap-offers.js": "6a70ab480e574f64c9f8e41775d61f01fcd8bf55442c9a6b5c5b308bbf8598a1",
+    "bot/src/v2/rules/action-store.js": "12cc4b9a0ede4decce0d2d91974c86a209eb53351c95a109999285c4009b2fd3",
+    "bot/src/v2/rules/owner-action-roll-plans.js": "dd73c2f9b752d97f2a3fa43cd0573736c988b3ce8e89361c6acd20d116e08d2d",
+    "bot/src/v2/rules/pc-attack.js": "75aeae461f45c4f7d2e537b56faa17d0f6d5008859b2810ea731e29030c6e31e",
+    "bot/src/v2/rules/weapon-inventory.js": "de4abb80b6cdd1615d8462c3a38d668e8f835a28c4b9ae1a7174cc2abd6a3259",
+    "bot/tests/veilkeeper2/r3-native-pc-attack.test.mjs": "30d1ad2155e0f1fdc48585c94bf73ff18187e66a34fb106349808ed402a93255",
+    "bot/tests/veilkeeper2/p0-02-m04-weapon-swap-runtime.test.mjs": "c5a5353070105b1ebb6d4894db1c7ce8652e948b3c6f9d13731bb51d56075658",
+    "bot/tests/veilkeeper2/r6-canonical-actor-readers.test.mjs": "055121c01d0a1c8a68a594d5af2b424e246546bf10c301abda2d5a992475a5d7",
+    ".reports/p0-02-m02-final-gate.txt": "7f85e8bf32ed97e6423fcdf277844f2a0c3580fbe598f7b004f5606d775d4e98",
+    ".reports/p0-02-m02-inventory-compat-final.txt": "c56990ac40d4f2171eaa312802eea2b77e2bbe667adc7606eff345793a9f160e",
+    ".reports/p0-02-m02-ordinary-throw-and-recovery.txt": "d57b492e610cebd13d8e81cc89e023c793d71043e26500c046e66ceb65d8a6f2"
+  },
+  "finalFocusedPassed": 7,
+  "canonicalPassed": 13,
+  "schemaChanged": false,
+  "liveDiscordTested": false
+}

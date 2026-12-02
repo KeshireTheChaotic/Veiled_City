@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {join} from 'node:path';
-import {sheetWeapons,pcWeaponDamage,npcHpMarks} from '../../src/v2/rules/pc-attack.js';
+import {ordinaryThrownWeapon,sheetWeapons,pcWeaponDamage,npcHpMarks} from '../../src/v2/rules/pc-attack.js';
 import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs';
 import {openKnowledgeStore} from '../../src/v2/knowledge-store.js';
 import {createWorldKnowledgeAuthority} from '../../src/v2/world-knowledge.js';
@@ -42,7 +43,7 @@ test('structured equipped weapons supersede old text, reject ambiguous copies, a
  assert.notEqual(weapon.itemHash,sheetWeapons({inventory:[{...equippedPistol,id:'other-copy'}]})[0].itemHash);
 });
 
-async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=false}={}){
+async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=false,thrown=false}={}){
  const f=await nativeFeatureUseFixture(t,{armorMarked:0,profileRef,...(localMesh?{additionalNpcs:[{actorId:'relay',profileRef:'adversary:choir-relay'}],pairwiseRanges:[{first:'npc',second:'relay',band:'Close'}]}:{})}),root=f.f,original=root.repository.getCharacter;
  root.repository.getCharacter=id=>{const pc=original(id);if(id==='pc')pc.data={...pc.data,proficiency:1,traits:{Agility:0,Strength:0,Finesse:2,Instinct:2,Presence:0,Knowledge:0},inventory:inventory??['Compact Pistol — Finesse, Close, 1d8 physical, One-Handed; Concealable'+weaponFeature]};return pc;};
  for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
@@ -56,13 +57,19 @@ async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=f
    for(const [from,to] of [['npc','relay'],['relay','npc']])world.propose(frame,{source_ref:frame.id,kind:'relationship',subject_ref:from,claim:`PRIVATE_MESH_CANARY ${from} trusts ${to}`,record:{key:`${from}:${to}`,attributes:{target_ref:to,type:'ally'}}});
   }finally{store.close();}
  }
- const source=await f.authoredSource('pc','I draw my pistol and shoot the tall figure.');let draws=0,option=null,narration=null;
+ if(thrown){
+  const gm=f.options.gmSourceAuthority.authenticate(f.options.gmSourceAuthority.issueFrame({campaignId:'c',sceneId:'s',actorIds:['npc']}));
+  const range=f.rules.inspectEncounterRange('c','s','pc','npc',f.options);
+  f.rules.commitNpcSpotlightMovement({campaignId:'c',id:'throw-range',sceneId:'s',npcId:'npc',actorId:'pc',band:'Very Close',
+   expectedRangeHash:createHash('sha256').update(JSON.stringify(range)).digest('hex'),gmSourceRef:gm.id,gmSourceRevision:gm.revision},f.options);
+ }
+ const source=await f.authoredSource('pc',thrown?'I throw my axe at the tall figure.':'I draw my pistol and shoot the tall figure.');let draws=0,option=null,narration=null;
  root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=()=>faces[draws++];
  root.rootOptions.provider={async generate(p){const c=p.context;
   if(c.visibility==='recipients')assert.doesNotMatch(JSON.stringify(c),/PRIVATE_MESH_CANARY/);
   if(c.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
   if(c.purpose==='npc_spotlight')return {text:'{"move":"pass"}'};
-  if(c.purpose==='native_intent_adjudication'){option=c.options.find(v=>v.kind==='attack.npc');assert.ok(option,'attack offered for the visible target in pistol range');return {text:JSON.stringify({decision:'roll',option:option.index,declaration:source.text,distance:null,bands:[],trait:'Strength',difficulty:25,stakes:'On a hit the shot strikes the figure; on a miss it ducks behind the door.'})};}
+  if(c.purpose==='native_intent_adjudication'){option=c.options.find(v=>v.kind==='attack.npc'&&Boolean(v.parameters.thrown)===thrown);assert.ok(option,'qualified attack offered for the visible target');return {text:JSON.stringify({decision:'roll',option:option.index,declaration:source.text,distance:null,bands:[],trait:'Strength',difficulty:25,stakes:'On a hit the attack strikes the figure; on a miss it ducks behind the door.'})};}
   if(c.purpose==='native_pending_action_review')return {text:'{"material_claims":[]}'};
   if(c.purpose==='fear_arbitration')return {text:'{"npcId":null}'};
   if(c.purpose==='post_roll_gm_move')return {text:JSON.stringify({move:c.options.includes('fiction_only')?'fiction_only':c.options[0]})};
@@ -74,11 +81,87 @@ async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=f
  root.client.emit('messageCreate',{id:event.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:source.text,webhookId:null,system:false});await root.root.drain();assert.deepEqual(root.errors,[]);
  const plan=f.rules.readNativeOwnerActionRollPlan('c',source.id);assert.ok(plan);
  assert.equal(plan.input.effect.kind,'attack');assert.equal(plan.input.trait,'Finesse','the weapon trait, not the model trait');assert.equal(draws,0);
+ if(thrown){
+  assert.equal(plan.input.effect.request.thrown,true);
+  assert.match(plan.input.stakes,/unequipped whether the attack hits or misses/);
+  assert.equal(f.options.readActorSnapshot('c','pc').data.inventory[0].equipped,true);
+ }
  const q=plan.prospectiveRequest.id,notice=root.sent.find(m=>m.components?.some(r=>r.components.some(b=>b.custom_id==='vk2roll:'+q)));notice.createdTimestamp=10000;
  const hpBefore=f.rules.inspectEncounterNpc('c','s','npc',f.options).hp.current;
  root.client.emit('interactionCreate',{id:'attack-roll',client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},message:notice,customId:'vk2roll:'+q,isButton:()=>true,createdTimestamp:20000,deferReply:async()=>{},editReply:async b=>root.replies.push(b)});
  await root.root.drain();assert.deepEqual(root.errors,[]);
  return {f,root,q,plan,hpBefore,draws:()=>draws,narration:()=>narration};
+}
+test('ordinary weapon throws hold special features and require exact owned item identity',()=>{
+ const sort=(inventory)=>ordinaryThrownWeapon({inventory},sheetWeapons({inventory})[0]);
+ assert.equal(sort([equippedPistol]).id,equippedPistol.id);
+ assert.equal(sort([{...equippedPistol,features:['Returning']}]),null);
+ assert.equal(sort([{...equippedPistol,features:['Stockpiled']}]),null);
+ assert.equal(sort([{...equippedPistol,feature:'Ricochet'}]),null);
+ assert.equal(sort([{...equippedPistol,id:null}]),null);
+ assert.equal(sort([equippedPistol,{id:equippedPistol.id,name:'Other asset'}]),null);
+});
+for(const [name,faces,hit] of [['hit',[12,5,6],true],['miss',[1,3],false]]){
+ test(`ordinary weapon throw persists its disposition on a ${name}`,async t=>{
+  const inventory=[{id:'axe',name:'Axe',equipped:true,weapon_slot:'primary',hands:1,tier:1,trait:'Strength',range:'Melee',damage_die:8,damage_modifier:0,damage_type:'physical'}];
+  const {f,root,q,draws,narration}=await attack(t,faces,{inventory,thrown:true});
+  const consequence=f.rules.readNativeOwnerActionIntrinsic('c',q);
+  assert.equal(consequence.result.success,hit);
+  const thrown=f.rules.readThrow('c',q);
+  assert.equal(consequence.weaponDispositionRef,thrown.id);
+  assert.equal(draws(),hit?3:2);
+  assert.equal(Boolean(f.rules.readPcAttack('c',q)),hit);
+  assert.equal(narration().committedIntrinsicEffect.weaponThrown,true);
+  assert.ok(root.replies.some(row=>row.content?.includes('Thrown weapon unequipped')));
+  f.restart();
+  const data=f.options.readActorSnapshot('c','pc').data;
+  assert.deepEqual(data.inventory[0].disposition,{kind:'thrown',sceneId:'s',receiptRef:thrown.id});
+  assert.equal(data.inventory[0].equipped,false);
+  assert.ok(!sheetWeapons(data).some(weapon=>weapon.name==='Axe'));
+  assert.deepEqual(f.rules.readNativeOwnerActionIntrinsic('c',q),consequence);
+  if(hit)await recoverAxe(f,root,thrown);
+ });
+}
+async function recoverAxe(f,root,thrown){
+ await confirmAxeChange(f,root,{utterance:'I pick up my axe.',operation:'recovery',offer:'Retrieve Axe?',reply:'Recovered Axe.'});
+ const held=f.options.readActorSnapshot('c','pc').data.inventory[0];
+ assert.equal(held.disposition,undefined);
+ assert.equal(held.equipped,false);
+ await confirmAxeChange(f,root,{utterance:'I ready my axe again.',operation:'equip',offer:'Equip Axe?',reply:'Equipped Axe.'});
+ assert.ok(sheetWeapons(f.options.readActorSnapshot('c','pc').data).some(weapon=>weapon.name==='Axe'));
+ assert.deepEqual(f.rules.readThrow('c',thrown.proof.requestRef),thrown,'recovering does not erase original provenance');
+}
+async function confirmAxeChange(f,root,{utterance,operation,offer,reply}){
+ const source=await f.authoredSource('pc',utterance);
+ root.rootOptions.provider={async generate({context,history}){
+  if(context.purpose==='native_intent_adjudication')return {text:'{"decision":"none","option":null,"declaration":null,"distance":null,"bands":[]}'};
+  if(context.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
+  if(context.purpose==='npc_spotlight')return {text:'{"move":"pass"}'};
+  if(!history?.length)return {toolCalls:[{id:'gear',name:'context_read',arguments:{topic:'actions'}}]};
+  if(history.length===1){
+   const option=history[0].toolResults[0].result.operations.find(value=>value.action.kind==='equipment.offer_'+operation&&!value.action.parameters.equip);
+   assert.ok(option);
+   const {reason,...proposal}=option;
+   proposal.action.parameters={...proposal.action.parameters,pressure:'calm',declaration:source.text};
+   return {toolCalls:[{id:'recover',name:'action_propose',arguments:proposal}]};
+  }
+  assert.equal(history[1].toolResults[0].result.operation,'weapon_'+operation+'_offer');
+  return {text:'There is a moment of quiet by the door.',materialClaims:[]};
+ }};
+ f.restart();
+ const origin=f.options.sourceAuthority.eventForReference(source.id);
+ root.client.emit('messageCreate',{id:origin.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:source.text,webhookId:null,system:false});
+ await root.root.drain();
+ assert.deepEqual(root.errors,[]);
+ const message=root.sent.find(value=>value.content?.startsWith(offer));
+ assert.ok(message);
+ assert.equal(f.options.readActorSnapshot('c','pc').data.inventory[0].equipped,false);
+ const customId=message.components[0].components[0].custom_id;
+ root.client.emit('interactionCreate',{id:operation+'-axe',client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},message,customId,
+  isButton:()=>true,deferReply:async()=>{},editReply:async payload=>root.replies.push(payload)});
+ await root.root.drain();
+ assert.deepEqual(root.errors,[]);
+ assert.ok(root.replies.some(value=>value.content===reply));
 }
 test('a hit draws Proficiency damage once and marks the minion target, which is defeated',async t=>{
  const {f,root,q,plan,hpBefore,draws,narration}=await attack(t,[12,5,6]);

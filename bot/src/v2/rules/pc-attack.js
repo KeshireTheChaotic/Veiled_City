@@ -36,6 +36,14 @@ export function sheetWeapons(sheet){
  for(const weapon of [...weapons,...UNARMED])counts.set(weapon.name,(counts.get(weapon.name)??0)+1);
  return [...weapons.filter(w=>counts.get(w.name)===1),...UNARMED];
 }
+/** Returning, stockpiled and other special throws need their own sourced terms. */
+export function ordinaryThrownWeapon(sheet,weapon){
+ if(!weapon?.itemHash||!Array.isArray(sheet?.inventory))return null;
+ const item=sheet.inventory.find(item=>item?.equipped===true&&hash(item)===weapon.itemHash);
+ if(!id(item?.id)||sheet.inventory.filter(entry=>entry?.id===item.id).length!==1||item.disposition||
+    item.feature||item.features!==undefined&&(!Array.isArray(item.features)||item.features.some(feature=>!AUTOMATIC.includes(feature))))return null;
+ return item;
+}
 /** SRD: weapon damage dice equal Proficiency; a critical adds the dice maximum.
  * Powerful/Massive roll one extra die and drop the lowest; Brutal adds a die
  * per maximum die; Serrated counts a 1 as 8; Sharpwing adds Agility. */
@@ -81,23 +89,25 @@ export function createPcAttack({db,tx,encounter}){
  function qualify(r,o){
   const legacyWeapon=exact(r?.weapon,'damage,damageType,name,range,trait');
   const equipped=exact(r?.weapon,'damage,damageType,features,itemHash,name,range,trait')&&/^[a-f0-9]{64}$/.test(r.weapon.itemHash);
-  if(!exact(r,'actorId,campaignId,expectedRangeHash,gmSourceRef,gmSourceRevision,npcId,resolution,sceneId,sourceRef,sourceRevision,weapon')||r.resolution!=='requires_roll'||!['actorId','campaignId','npcId','sceneId','sourceRef','sourceRevision'].every(k=>id(r[k]))||!legacyWeapon&&(!(equipped||exact(r.weapon,'damage,damageType,features,name,range,trait'))||!Array.isArray(r.weapon.features))||!TRAITS.includes(r.weapon.trait)||!RANGE_BANDS.includes(r.weapon.range))throw Error('Closed native PC attack terms required');
+  const keys='actorId,campaignId,expectedRangeHash,gmSourceRef,gmSourceRevision,npcId,resolution,sceneId,sourceRef,sourceRevision,';
+  if(!(exact(r,keys+'weapon')||exact(r,keys+'thrown,weapon')&&r.thrown===true&&equipped)||r.resolution!=='requires_roll'||!['actorId','campaignId','npcId','sceneId','sourceRef','sourceRevision'].every(k=>id(r[k]))||!legacyWeapon&&(!(equipped||exact(r.weapon,'damage,damageType,features,name,range,trait'))||!Array.isArray(r.weapon.features))||!TRAITS.includes(r.weapon.trait)||!RANGE_BANDS.includes(r.weapon.range))throw Error('Closed native PC attack terms required');
   const c=r.campaignId,s=r.sceneId,sheet=o.readActorSnapshot(c,r.actorId);
   if(!sheetWeapons(sheet?.data).some(w=>{
    if(!legacyWeapon)return hash(w)===hash(r.weapon);
    const {features,...old}=w;
    return features.length===0&&hash(old)===hash(r.weapon);
   }))throw Error('Exact sheet weapon required');
+  if(r.thrown&&!ordinaryThrownWeapon(sheet.data,r.weapon))throw Error('Current structured weapon and ordinary throw required');
   const npc=encounter.inspectEncounterNpc(c,s,r.npcId,o),range=encounter.inspectEncounterRange(c,s,r.actorId,r.npcId,o),profile=o.catalog.findAdversary(npc.profileRef);
   if(npc.hp.current<=0)throw Error('Living NPC target required');
-  if(hash(range)!==r.expectedRangeHash||RANGE_BANDS.indexOf(range.band)>RANGE_BANDS.indexOf(r.weapon.range))throw Error('Target within current weapon range required');
+  if(hash(range)!==r.expectedRangeHash||RANGE_BANDS.indexOf(range.band)>RANGE_BANDS.indexOf(r.thrown?'Very Close':r.weapon.range))throw Error('Target within current weapon range required');
   const defense=readTargetDefenseDifficulty(npc,{...o,encounter});
   if(!profile||profile.sourceHash!==npc.profileHash||hash(profile.template)!==npc.profileHash||
     (damageThresholds(profile.template.thresholds)===null)!==(profile.template.type==='Minion'))throw Error('Exact adversary defense profile required');
   const mitigation=profileDamageMitigation(profile.template.damageDefenses,[r.weapon.damageType]);
   return {npc,range,profile,defense,mitigation,proficiency:sheet.data.proficiency,agility:sheet.data.traits?.Agility??0};
  }
- function preview(r,o){const q=qualify(r,o),defense=q.defense;return {status:'preview',effectsCommitted:false,npcId:r.npcId,difficulty:defense.difficulty,trait:r.weapon.trait,rangeHash:hash(q.range),...(defense.evidence||defense.auraEvidence||q.mitigation!=='none'?{defenseHash:hash([defense,q.mitigation,q.profile.sourceHash])}:{})};}
+ function preview(r,o){const q=qualify(r,o),defense=q.defense;return {status:'preview',effectsCommitted:false,npcId:r.npcId,difficulty:defense.difficulty,trait:r.thrown?'Finesse':r.weapon.trait,rangeHash:hash(q.range),...(defense.evidence||defense.auraEvidence||q.mitigation!=='none'?{defenseHash:hash([defense,q.mitigation,q.profile.sourceHash])}:{})};}
  // A separate committed claim precedes the damage draw. An existing claim
  // without a saved attack means an earlier attempt may have drawn: never redraw.
  function claim(c,q,{check}){return tx(check,()=>{if(read(c,claimKey(q)))throw Error('Damage claim requires reconciliation; no redraw');const row={id:claimKey(q),kind:'native_pc_attack_damage_claim',campaignId:c,requestRef:q,status:'claimed'};db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,row.id,JSON.stringify(row));return row;});}
