@@ -43,9 +43,9 @@ test('structured equipped weapons supersede old text, reject ambiguous copies, a
  assert.notEqual(weapon.itemHash,sheetWeapons({inventory:[{...equippedPistol,id:'other-copy'}]})[0].itemHash);
 });
 
-async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=false,thrown=false,throwRange='Very Close',throwTrait='Finesse',retention='dropped',potion=false}={}){
+async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=false,thrown=false,throwRange='Very Close',throwTrait='Finesse',retention='dropped',potion=false,coating=false}={}){
  const f=await nativeFeatureUseFixture(t,{armorMarked:0,profileRef,...(localMesh?{additionalNpcs:[{actorId:'relay',profileRef:'adversary:choir-relay'}],pairwiseRanges:[{first:'npc',second:'relay',band:'Close'}]}:{})}),root=f.f,original=root.repository.getCharacter;
- root.repository.getCharacter=id=>{const pc=original(id);if(id==='pc')pc.data={...pc.data,proficiency:1,traits:{Agility:0,Strength:0,Finesse:2,Instinct:2,Presence:0,Knowledge:0},inventory:[...(inventory??['Compact Pistol — Finesse, Close, 1d8 physical, One-Handed; Concealable'+weaponFeature]),...(potion?[{category:'consumable',id:'control',name:'Control Potion',quantity:1}]:[])]};return pc;};
+ root.repository.getCharacter=id=>{const pc=original(id);if(id==='pc')pc.data={...pc.data,proficiency:1,traits:{Agility:0,Strength:0,Finesse:2,Instinct:2,Presence:0,Knowledge:0},inventory:[...(inventory??['Compact Pistol — Finesse, Close, 1d8 physical, One-Handed; Concealable'+weaponFeature]),...(potion?[{category:'consumable',id:'control',name:'Control Potion',quantity:1}]:[]),...(coating?[{category:'consumable',id:'venom',name:'Grindletooth Venom',quantity:1}]:[])]};return pc;};
  for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
  if(localMesh){
   const scope=()=>({campaignId:'c',sceneId:'s',revision:'qualified-test-scope',complete:true,entities:[{id:'pc',type:'pc',name:'Mira',status:'active'},...['npc','relay'].map(id=>({id,type:'npc',name:id,status:'active',controllerUserId:null}))]});
@@ -63,7 +63,15 @@ async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=f
   f.rules.commitNpcSpotlightMovement({campaignId:'c',id:'throw-range',sceneId:'s',npcId:'npc',actorId:'pc',band:throwRange,
    expectedRangeHash:createHash('sha256').update(JSON.stringify(range)).digest('hex'),gmSourceRef:gm.id,gmSourceRevision:gm.revision},f.options);
  }
- if(potion)await drinkControlPotion(f,root);
+ if(potion){
+  await useAttackConsumable(f,root,{id:'control',utterance:'I drink the Control Potion.',prompt:'Use one Control Potion? Gain +1 to your next Finesse roll.',
+   projection:{field:'next_trait_bonus',value:{trait:'finesse',amount:1}}});
+  assert.equal(f.rules.readTraitConsumableModifier('c','pc','u','1','Strength','different-trait'),null);
+  assert.equal(f.rules.readTraitConsumableModifier('c','pc','u','1','Finesse','preview').amount,1);
+ }
+ if(coating)await useAttackConsumable(f,root,{id:'venom',utterance:'I apply Grindletooth Venom to my Compact Pistol.',
+  prompt:'Use one Grindletooth Venom? Add 1d6 to the next damage roll with Compact Pistol.',
+  projection:{field:'next_weapon_damage',value:{damageType:'physical',sides:6,itemId:equippedPistol.id,name:equippedPistol.name}},weaponId:equippedPistol.id});
  const source=await f.authoredSource('pc',thrown?`I throw my ${inventory[0].name} at the tall figure.`:'I draw my pistol and shoot the tall figure.');let draws=0,option=null,narration=null;
  root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=()=>faces[draws++];
  root.rootOptions.provider={async generate(p){const c=p.context;
@@ -94,23 +102,25 @@ async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=f
  return {f,root,q,plan,hpBefore,draws:()=>draws,narration:()=>narration};
 }
 
-async function drinkControlPotion(f,root){
- const source=await f.authoredSource('pc','I drink the Control Potion.');
+async function useAttackConsumable(f,root,{id,utterance,prompt,projection,weaponId}){
+ const source=await f.authoredSource('pc',utterance);
  root.rootOptions.nativeFeatureRollsEnabled=true;
- root.rootOptions.rng=()=>{throw Error('Consuming a Control Potion does not draw dice');};
+ root.rootOptions.rng=()=>{throw Error('Applying this consumable does not draw dice');};
  root.rootOptions.provider={async generate({context,history}){
   if(context.purpose==='native_intent_adjudication')return {text:'{"decision":"none","option":null,"declaration":null,"distance":null,"bands":[]}'};
   if(context.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
   if(context.purpose==='npc_spotlight')return {text:'{"move":"pass"}'};
   if(!history?.length)return {toolCalls:[{id:'gear',name:'context_read',arguments:{topic:'actions'}}]};
   if(history.length===1){
-   const option=history[0].toolResults[0].result.operations.find(entry=>entry.action.kind==='equipment.offer_consume');
+   const choices=history[0].toolResults[0].result.operations.filter(entry=>entry.action.kind==='equipment.offer_consume'&&entry.action.parameters.item===id);
+   assert.deepEqual(choices.map(entry=>entry.action.parameters.weapon_item),[weaponId]);
+   const [option]=choices;
    assert.ok(option);
    const {reason,...proposal}=option;
    proposal.action.parameters={...proposal.action.parameters,pressure:'calm',declaration:source.text};
    return {toolCalls:[{id:'potion',name:'action_propose',arguments:proposal}]};
   }
-  assert.deepEqual(history[1].toolResults[0].result.next_trait_bonus,{trait:'finesse',amount:1});
+  assert.deepEqual(history[1].toolResults[0].result[projection.field],projection.value);
   return {text:'The small glass vial rests in your hand.',materialClaims:[]};
  }};
  f.restart();
@@ -118,16 +128,14 @@ async function drinkControlPotion(f,root){
  root.client.emit('messageCreate',{id:event.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:source.text,webhookId:null,system:false});
  await root.root.drain();
  assert.deepEqual(root.errors,[]);
- const message=root.sent.find(entry=>entry.content?.includes('Use one Control Potion? Gain +1 to your next Finesse roll.'));
+ const message=root.sent.find(entry=>entry.content?.includes(prompt));
  assert.ok(message);
  const customId=message.components[0].components[0].custom_id;
- root.client.emit('interactionCreate',{id:'consume-control',client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},
+ root.client.emit('interactionCreate',{id:'consume-'+id,client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},
   message,customId,isButton:()=>true,deferReply:async()=>{},editReply:async b=>root.replies.push(b)});
  await root.root.drain();
  assert.deepEqual(root.errors,[]);
- assert.equal(f.options.readActorSnapshot('c','pc').data.inventory.some(entry=>entry?.id==='control'),false);
- assert.equal(f.rules.readTraitConsumableModifier('c','pc','u','1','Strength','different-trait'),null);
- assert.equal(f.rules.readTraitConsumableModifier('c','pc','u','1','Finesse','preview').amount,1);
+ assert.equal(f.options.readActorSnapshot('c','pc').data.inventory.some(entry=>entry?.id===id),false);
 }
 
 test('Control Potion applies to the next matching owner roll and survives restart as exact roll evidence',async t=>{
@@ -141,6 +149,27 @@ test('Control Potion applies to the next matching owner roll and survives restar
  assert.deepEqual(f.rules.readTraitConsumableModifier('c','pc','u','1','Finesse',plan.id),bonus);
  assert.equal(f.rules.readNativeOwnerActionIntrinsic('c',q).result.success,true);
 });
+
+for(const [result,faces] of [['miss',[1,2]],['critical',[6,6,4,3]]]){
+ test(`weapon coating uses the exact physical weapon and handles a ${result}`,async t=>{
+  const magic={...equippedPistol,id:'wand',name:'Focus Wand',weapon_slot:'secondary',damage_type:'magic'};
+  const {f,q,plan,draws}=await attack(t,faces,{inventory:[equippedPistol,magic],coating:true});
+  assert.equal(draws(),faces.length);
+  const receipt=f.rules.readPcAttack('c',q);
+  f.restart();
+  if(result==='miss'){
+   assert.equal(receipt,null);
+   assert.equal(f.rules.previewPcAttack(plan.input.effect.request,f.options).coating.sides,6);
+  }else{
+   assert.equal(receipt.damage.total,21);
+   assert.equal(receipt.damage.criticalBonus,14);
+   assert.equal(receipt.damage.coating.itemId,equippedPistol.id);
+   assert.equal(receipt.damage.coating.die,3);
+   assert.deepEqual(f.rules.readPcAttack('c',q),receipt);
+   assert.equal(f.rules.readNativeOwnerActionIntrinsic('c',q).result.success,true);
+  }
+ });
+}
 test('ordinary weapon throws hold special features and require exact owned item identity',()=>{
  const sort=(inventory)=>compileWeaponThrow({inventory},sheetWeapons({inventory})[0]);
  assert.equal(sort([equippedPistol]).item.id,equippedPistol.id);

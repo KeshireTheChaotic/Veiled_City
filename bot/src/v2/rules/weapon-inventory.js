@@ -17,7 +17,8 @@ const itemDrawKey=(actorId,itemId)=>'equipment-draw-hold:'+hash([actorId,itemId]
 const recoveryTerms=input=>exact(input,'actorId,campaignId,equip,itemId,sceneId,sourceRef,sourceRevision')&&typeof input.equip==='boolean';
 const equipTerms=input=>exact(input,'actorId,campaignId,equipItemId,sceneId,sourceRef,sourceRevision');
 const armorTerms=input=>exact(input,'actorId,armorItemId,campaignId,sceneId,sourceRef,sourceRevision');
-const consumableTerms=input=>exact(input,'actorId,amount,campaignId,consumeItemId,sceneId,sourceRef,sourceRevision')&&
+const consumableTerms=input=>(exact(input,'actorId,amount,campaignId,consumeItemId,sceneId,sourceRef,sourceRevision')||
+ exact(input,'actorId,amount,campaignId,consumeItemId,sceneId,sourceRef,sourceRevision,weaponItemId'))&&
  (input.amount===null||Number.isSafeInteger(input.amount));
 const weaponSlots=['primary','secondary'];
 const isWeapon=item=>item&&weaponSlots.includes(item.weapon_slot)&&id(item.id)&&
@@ -26,7 +27,7 @@ const isWeapon=item=>item&&weaponSlots.includes(item.weapon_slot)&&id(item.id)&&
  sheetWeapons({inventory:[{...item,equipped:true}]}).some(weapon=>weapon.itemHash);
 
 /** Typed native effects on owned equipment and existing native PC pools. */
-export function createWeaponInventory({db,tx,readPcLife,ownerBusy,traitConsumables}){
+export function createWeaponInventory({db,tx,readPcLife,ownerBusy,traitConsumables,weaponCoatings}){
  const select=db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?');
  const read=(c,key)=>{const row=select.get(c,key);return row?JSON.parse(row.data):null;};
  const insert=db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)');
@@ -101,6 +102,15 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy,traitConsumabl
   const effect=planConsumable(item.name,input.amount,pc);
   if(effect.traitBonus&&!traitConsumables.available(input.campaignId,input.actorId,effect.traitBonus.trait))
    throw Error('A potion bonus for this trait is already pending');
+  if(effect.coating){
+   const weapon=inventory.find(candidate=>candidate?.id===input.weaponItemId);
+   if(!id(weapon?.id)||weapon.equipped!==true||weapon.disposition||weapon.damage_type!==effect.coating.damageType||
+    inventory.filter(candidate=>candidate?.id===weapon.id).length!==1||
+    !sheetWeapons({inventory}).some(candidate=>candidate.itemHash===hash(weapon))||
+    !weaponCoatings.available(input.campaignId,input.actorId,weapon.id))
+    throw Error('Uncoated equipped owned weapon of the printed damage type required');
+   effect.coating={...effect.coating,itemId:weapon.id,name:weapon.name};
+  }else if(Object.hasOwn(input,'weaponItemId'))throw Error('Only weapon coating effects take a weapon');
   if(hash(read(input.campaignId,itemDrawKey(input.actorId,item.id)))!==hash(drawClaim))
    throw Error('Pending consumable dice require reconciliation before reuse');
   const inventoryAfter=item.quantity===1?inventory.filter(entry=>entry!==item):
@@ -128,7 +138,8 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy,traitConsumabl
     resourceHash:hash(pc),incoming:{id:consumable.item.id,name:consumable.item.name},outgoing:null,
     stressCost:consumable.plans.stress?.delta??0,consumableEffects:consumable.plans,
     ...(consumable.draw?{consumableDraw:consumable.draw}:{}),
-    ...(consumable.traitBonus?{traitBonus:consumable.traitBonus}:{})};
+    ...(consumable.traitBonus?{traitBonus:consumable.traitBonus}:{}),
+    ...(consumable.coating?{weaponCoating:consumable.coating}:{})};
    return {terms,inventory,life:pc.life,consumable};
   }
   if(armor){
@@ -202,6 +213,7 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy,traitConsumabl
      read(c,headKey(a))?.hash!==hash(saved)||hash(readPcLife(c,a)?.life)!==saved.lifeAfterHash||
      saved.consumable&&saved.consumable.afterHash!==hash(readPcLife(c,a))||
      saved.consumable?.traitBonus&&traitConsumables.modifier(c,a,saved.ownerUserId,saved.consumable.controlRevision,saved.consumable.traitBonus.trait,null)?.evidenceHash!==hash(saved)||
+     saved.consumable?.coating&&weaponCoatings.inspect(c,{actorId:a,ownerUserId:saved.ownerUserId,controlRevision:saved.consumable.controlRevision},saved.inventoryAfter.find(item=>item?.id===saved.consumable.coating.itemId))?.hash!==hash(saved)||
      drawClaim&&read(c,drawClaim.id)||
      saved.defensesAfterHash&&saved.defensesAfterHash!==hash([readPcLife(c,a)?.defenses,o.readCharacter(a)?.data?.thresholds,o.readCharacter(a)?.data?.evasion])||
      hash(o.readCharacter(a)?.data?.inventory)!==saved.baseHash||hash(o.inspectEquipmentOpportunity(original))!==hash(opportunity))
@@ -265,6 +277,7 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy,traitConsumabl
     ...(defensesAfter?{defensesAfterHash:hash([defensesAfter,...armorBaseline])}:{}),
     ...(consumable?{consumable:{effects:consumable.plans,remaining:consumable.item.quantity-1,afterHash:hash(consumable.after),
      ...(consumable.traitBonus?{traitBonus:consumable.traitBonus,name:consumable.item.name,controlRevision:terms.controlRevision}:{}),
+     ...(consumable.coating?{coating:consumable.coating,name:consumable.item.name,controlRevision:terms.controlRevision}:{}),
      ...(consumable.roll?{roll:consumable.roll,drawClaim}: {})}}:{}),
     stressCost:terms.stressCost,lifeAfterHash:hash(lifeAfter),effectsCommitted:true,publicationAuthority:false};
    insert.run(c,ref,JSON.stringify(saved));
@@ -276,6 +289,7 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy,traitConsumabl
     if(before.hope!==after.hope)db.prepare('UPDATE vk3_action_hope SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(after.hope),c,a);
     if(before.defenses!==after.defenses)db.prepare('UPDATE vk3_pc_defenses SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(after.defenses),c,a);
     if(consumable.traitBonus)traitConsumables.activate(saved);
+    if(consumable.coating)weaponCoatings.activate(saved);
    }
    if(drawClaim)db.prepare('DELETE FROM vk3_action_events WHERE campaign=? AND source=?').run(c,drawClaim.id);
    return saved;

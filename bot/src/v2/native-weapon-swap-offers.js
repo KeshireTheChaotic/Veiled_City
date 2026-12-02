@@ -6,7 +6,7 @@ import {createDiscordAudienceReader} from './discord-audience-reader.js';
 import {createDiscordIntake} from './discord-intake.js';
 import {createDiscordMessageReader} from './discord-message-reader.js';
 import {readDeliveredNarrative} from './publication-memory.js';
-import {consumableChoices} from './rules/srd-consumable-effects.js';
+import {consumableChoices,consumableDamageCoating} from './rules/srd-consumable-effects.js';
 
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const operation='equipment.offer_swap';
@@ -22,9 +22,10 @@ const offerKey=source=>weaponSwapReceiptPrefix+hash([source.id,source.revision])
 const choiceKey=id=>'weapon-swap-choice:'+hash(id);
 const safeName=name=>escapeMarkdown(name.replace(/\s+/g,' ').slice(0,100));
 
-function consumableSummary(effects,draw,bonus){
+function consumableSummary(effects,draw,bonus,coating){
  if(draw)return `Roll ${draw.expression} to clear ${draw.clear==='hp'?'HP':'Stress'}.`;
  if(bonus)return `Gain +${bonus.amount} to your next ${bonus.trait[0].toUpperCase()+bonus.trait.slice(1)} roll.`;
+ if(coating)return `Add 1d${coating.sides} to the next damage roll with ${safeName(coating.name)}.`;
  const phrases=[];
  if(effects.hope)phrases.push(effects.hope.delta<0?`Spend ${-effects.hope.delta} Hope.`:`Gain ${effects.hope.delta} Hope.`);
  if(effects.stress)phrases.push(effects.stress.delta>0?`Mark ${effects.stress.delta} Stress.`:`Clear ${-effects.stress.delta} Stress.`);
@@ -61,7 +62,8 @@ export function createNativeWeaponSwapOffers({client,sceneStore,actionStore,sour
  function project(row){
   return {receipt_ref:row.id,receipt_hash:hash(row),operation:consumableUse(row)?'consumable_use_offer':armorChange(row)?'armor_change_offer':row.recovery?'weapon_recovery_offer':row.input.equipItemId?'weapon_equip_offer':'weapon_swap_offer',status:'awaiting_owner',effects_committed:false,
    incoming:row.incoming,outgoing:row.outgoing,stress_cost:row.stressCost,...(row.consumableEffects?{resource_effects:row.consumableEffects}:{}),
-   ...(row.consumableDraw?{effect_roll:row.consumableDraw}:{}),...(row.traitBonus?{next_trait_bonus:row.traitBonus}:{})};
+   ...(row.consumableDraw?{effect_roll:row.consumableDraw}:{}),...(row.traitBonus?{next_trait_bonus:row.traitBonus}:{}),
+   ...(row.weaponCoating?{next_weapon_damage:row.weaponCoating}:{})};
  }
  function inspect(source,ref){
   const row=read(source.campaign,ref);
@@ -104,32 +106,36 @@ export function createNativeWeaponSwapOffers({client,sceneStore,actionStore,sour
   }
   const maxSpend=Math.min(data.resources?.hope??0,data.resources?.armor?.current??0);
   for(const item of inventory.filter(item=>item?.category==='consumable')){
-   for(const amount of consumableChoices(item.name,maxSpend)){
+   const coating=consumableDamageCoating(item.name);
+   const targets=coating?inventory.filter(weapon=>weapon?.equipped===true&&weapon.damage_type===coating.damageType):[null];
+   for(const amount of consumableChoices(item.name,maxSpend))for(const weapon of targets){
     let plan;
-    try{plan=actionStore.previewWeaponSwap(terms(source,actorId,{consumeItemId:item.id,amount}),options('calm',authorities.check));}catch{continue;}
+    try{plan=actionStore.previewWeaponSwap(terms(source,actorId,{consumeItemId:item.id,amount,...(weapon?{weaponItemId:weapon.id}:{})}),options('calm',authorities.check));}catch{continue;}
     operations.push({source_ref:source.id,expected_revision:source.revision,actor_ref:actorId,
-     action:{kind:consumableOperation,parameters:{item:item.id,amount,pressure:null,declaration:null}},
-     reason:`Offer only if the owner explicitly uses ${item.name}${amount===null?'':` and chooses to spend ${amount} Hope`}, and the fiction needs no action roll. ${consumableSummary(plan.terms.consumableEffects,plan.terms.consumableDraw,plan.terms.traitBonus)} Quote their declaration, set pressure from the scene, and await confirmation.`});
+     action:{kind:consumableOperation,parameters:{item:item.id,amount,pressure:null,declaration:null,...(weapon?{weapon_item:weapon.id}:{})}},
+     reason:`Offer only if the owner explicitly uses ${item.name}${weapon?` on ${weapon.name}`:''}${amount===null?'':` and chooses to spend ${amount} Hope`}, and the fiction needs no action roll. ${consumableSummary(plan.terms.consumableEffects,plan.terms.consumableDraw,plan.terms.traitBonus,plan.terms.weaponCoating)} Quote their declaration, set pressure from the scene, and await confirmation.`});
    }
   }
   return {status:'available',effects_committed:false,operations};
  }
  function propose(source,input){
   const actorId=owner(source),p=input.action.parameters,recovery=input.action.kind===recoveryOperation,directEquip=input.action.kind===equipOperation,armor=input.action.kind===armorOperation,consume=input.action.kind===consumableOperation;
+  const coat=consume&&p&&Object.hasOwn(p,'weapon_item');
   if(!actorId||actorId!==input.actor_ref||input.expected_revision!==source.revision||
-   Object.keys(p??{}).sort().join(',')!==(consume?'amount,declaration,item,pressure':recovery?'declaration,equip,item,pressure':directEquip||armor?'declaration,item,pressure':'declaration,incoming_item,outgoing_item,pressure')||
+   Object.keys(p??{}).sort().join(',')!==(coat?'amount,declaration,item,pressure,weapon_item':consume?'amount,declaration,item,pressure':recovery?'declaration,equip,item,pressure':directEquip||armor?'declaration,item,pressure':'declaration,incoming_item,outgoing_item,pressure')||
    recovery&&typeof p.equip!=='boolean'||
    !['calm','pressured'].includes(p.pressure)||typeof p.declaration!=='string'||!p.declaration.trim()||
    !source.text.includes(p.declaration)||source.text.indexOf(p.declaration)!==source.text.lastIndexOf(p.declaration))
    throw Error('Current declared owner weapon swap required');
-  const change=consume?{consumeItemId:p.item,amount:p.amount}:armor?{armorItemId:p.item}:recovery?{itemId:p.item,equip:p.equip}:directEquip?{equipItemId:p.item}:{incomingItemId:p.incoming_item,outgoingItemId:p.outgoing_item};
+  const change=consume?{consumeItemId:p.item,amount:p.amount,...(coat?{weaponItemId:p.weapon_item}:{})}:armor?{armorItemId:p.item}:recovery?{itemId:p.item,equip:p.equip}:directEquip?{equipItemId:p.item}:{incomingItemId:p.incoming_item,outgoingItemId:p.outgoing_item};
   const request=terms(source,actorId,change);
   const o=options(p.pressure,authorities.check);
   const plan=actionStore.previewWeaponSwap(request,o);
   const row={id:offerKey(source),campaignId:source.campaign,kind:'native_weapon_swap_offer',input:request,pressure:p.pressure,
    termsHash:plan.termsHash,incoming:plan.terms.incoming?.name??null,outgoing:plan.terms.outgoing?.name??null,stressCost:plan.terms.stressCost,
    ...(recovery?{recovery:true}:{}),...(consume?{consumableEffects:plan.terms.consumableEffects}:{}),
-   ...(plan.terms.consumableDraw?{consumableDraw:plan.terms.consumableDraw}:{}),...(plan.terms.traitBonus?{traitBonus:plan.terms.traitBonus}:{})};
+   ...(plan.terms.consumableDraw?{consumableDraw:plan.terms.consumableDraw}:{}),...(plan.terms.traitBonus?{traitBonus:plan.terms.traitBonus}:{}),
+   ...(plan.terms.weaponCoating?{weaponCoating:plan.terms.weaponCoating}:{})};
   record(row,()=>{if(actionStore.previewWeaponSwap(request,o).termsHash!==row.termsHash)throw Error('Weapon swap offer changed');});
   return project(row);
  }
@@ -172,7 +178,7 @@ export function createNativeWeaponSwapOffers({client,sceneStore,actionStore,sour
   const description=consumableUse(row)?`Use one ${safeName(row.incoming)}`:armorChange(row)
    ?row.incoming?`Equip ${safeName(row.incoming)}${row.outgoing?` and stow ${safeName(row.outgoing)}`:''}`:`Unequip and stow ${safeName(row.outgoing)}`
    :row.recovery?`Retrieve ${safeName(row.incoming)}${row.input.equip?' and equip it':''}`:row.input.equipItemId?`Equip ${safeName(row.incoming)}`:`Swap ${safeName(row.outgoing)} for ${safeName(row.incoming)}`;
-  const payload={content:`${description}? ${row.consumableEffects?consumableSummary(row.consumableEffects,row.consumableDraw,row.traitBonus):row.stressCost?'Mark 1 Stress.':'No Stress cost.'}`,
+  const payload={content:`${description}? ${row.consumableEffects?consumableSummary(row.consumableEffects,row.consumableDraw,row.traitBonus,row.weaponCoating):row.stressCost?'Mark 1 Stress.':'No Stress cost.'}`,
    components:[{type:1,components:[{type:2,style:1,label:consumableUse(row)?'Confirm use':armorChange(row)?'Confirm Armor change':row.recovery?'Confirm recovery':row.input.equipItemId?'Confirm equip':'Confirm swap',custom_id:weaponSwapControlPrefix+row.id.slice(weaponSwapReceiptPrefix.length)}]}]};
   const check=()=>{signal?.throwIfAborted();currentTerms(source,row);};
   const audience=await audiences.read(destination,{signal});
@@ -235,7 +241,7 @@ export function createNativeWeaponSwapOffers({client,sceneStore,actionStore,sour
      const roll=receipt.consumable?.roll;
      const rollText=roll?` Rolled ${roll.total} (${roll.expression}, die ${roll.dice[0]}).`:'';
      const content=receipt.consumable
-      ?`Used one ${safeName(row.incoming)}.${rollText} ${consumableSummary(receipt.consumable.effects,undefined,receipt.consumable.traitBonus)} ${receipt.consumable.remaining} left in this stack.`
+      ?`Used one ${safeName(row.incoming)}.${rollText} ${consumableSummary(receipt.consumable.effects,undefined,receipt.consumable.traitBonus,receipt.consumable.coating)} ${receipt.consumable.remaining} left in this stack.`
       :`${result} ${safeName(row.incoming??row.outgoing)}.${receipt.stressCost?' Marked 1 Stress.':''}`;
      await event.editReply({content,allowedMentions:{parse:[]}});
      interactionReceipts.finishReply(binding.id,'delivered',{check:authorities.check});

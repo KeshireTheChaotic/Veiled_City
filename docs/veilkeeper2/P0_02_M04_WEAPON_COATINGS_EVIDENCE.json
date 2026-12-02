@@ -1,0 +1,26 @@
+{
+  "subphase": "P0-02-M.04",
+  "closed": false,
+  "baseCommit": "0c1cb31f390e3a05eb999e809e326b0f10b6f330",
+  "sha256": {
+    "bot/src/v2/native-weapon-swap-offers.js": "0d6cd80ac3635b1dc4097b064eaf136862fdfd866479b54e2d75079dea5a4b41",
+    "bot/src/v2/rules/action-store.js": "61c985c4ec6990fc89c5217f08b8f2dfdc3cfc098d5b55bce6964fafc5f9aebd",
+    "bot/src/v2/rules/owner-action-roll-plans.js": "4e91bcc36dcf911d22be9650bbf1765ae706db5b006117d2e69e93dd1abf05ad",
+    "bot/src/v2/rules/pc-attack.js": "a45f4506e76696927ef1fb4083878b1cf0b70d378d6c1fe1d0d999875df426f2",
+    "bot/src/v2/rules/srd-consumable-effects.js": "bdf84263c75ce306d8ef76bc6d7d5b60c8520be6653f9b91226ff32c831b4665",
+    "bot/src/v2/rules/weapon-consumable-damage.js": "360d5ef248898693140d5dc7430899384cebdb0831f751401deab36b65f245ef",
+    "bot/src/v2/rules/weapon-inventory.js": "b0d0c079d242246a8865ecb606e5ce151543d780a4d696527f98987dbaa2d33b",
+    "bot/tests/veilkeeper2/p0-02-m04-weapon-coatings.test.mjs": "593eee6ade92110a457eab4deb9c01ed95738252c4bcf4eaff2bc6ef05c02240",
+    "bot/tests/veilkeeper2/r3-native-pc-attack.test.mjs": "2fbe316dc5795b9928f2b62ffd3bfa8f2137a3c4a64e2ad4274cf253441774c7",
+    "bot/tests/veilkeeper2/r3-pc-attack-damage-mitigation.test.mjs": "33621e02eb221f980464e6a89105a74ba42a4879cea4d325bf692997b3846a8a",
+    "bot/tests/veilkeeper2/p0-02-m08-fixed-rng.test.mjs": "f7d43ece17641cc713f6823ab1023835695c0a3d5221d6bcd16a1257c4c0f70f",
+    "bot/tests/veilkeeper2/p0-02-m04-weapon-swap-runtime.test.mjs": "c5a5353070105b1ebb6d4894db1c7ce8652e948b3c6f9d13731bb51d56075658",
+    "localReference:content/SRD/24-consumables-and-gold.md": "37140bd8ce9b3f7f0db604144ad2de29d749e4ec1e0fe60894bbcb9e6ac0ec88",
+    "localReference:content/SRD/12-combat-stress-attacking.md": "344dddf90ad6904c3918d308914d6a4c53547d4666f3655d4868dd3aa9f03403"
+  },
+  "focusedWeaponCoatingAndConsumablePassed": 5,
+  "weaponDamageAndEquipmentCompatibilityPassed": 16,
+  "schemaChanged": false,
+  "liveDiscordTested": false,
+  "populatedDowngradeRehearsed": false
+}

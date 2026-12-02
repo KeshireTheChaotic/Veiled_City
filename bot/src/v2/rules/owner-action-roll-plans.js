@@ -60,7 +60,7 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
   if(r?.resolution!=='requires_roll'||![r.campaignId,r.actorId,r.sourceRef,r.sourceRevision].every(id))throw Error('Exact prospective rolled owner effect required');
   const c=r.campaignId,a=r.actorId,source=o.sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision),q=input.declaration;
   if(source.text.indexOf(q)<0||source.text.indexOf(q)!==source.text.lastIndexOf(q))throw Error('Exact current declaration evidence required');
-  const preview=input.effect.kind==='attack'?pcAttack.previewPcAttack(r,o):(input.effect.kind==='movement'?previewMovement:previewClear)(r,o,qRef);
+  const preview=input.effect.kind==='attack'?pcAttack.previewPcAttack(r,o,qRef):(input.effect.kind==='movement'?previewMovement:previewClear)(r,o,qRef);
   if(preview?.status!=='preview'||preview.effectsCommitted!==false)throw Error('Uncommitted prospective effect required');
   // An attack rolls the weapon trait against the target Difficulty (SRD); neither is model-chosen.
   if(input.effect.kind==='attack'&&(input.trait!==preview.trait||input.difficulty!==preview.difficulty))throw Error('Attack trait and Difficulty must match the weapon and target');
@@ -318,7 +318,7 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
   const {p,r,b}=arm(c,q,o),source=o.sourceAuthority.inspectReference(b.sourceRef,b.sourceRevision),{ownerInspector}=ports(c,q,o);
   const result=ownerInspector.inspect(source,{requestRef:q,rollRef:dice.id});let saved;
   const attack=p.input.effect.kind==='attack';
-  if(attack&&result.success)pcAttack.claimPcAttackDamage(c,q,{check:o.check});
+  if(attack&&result.success)pcAttack.claimPcAttackDamage(c,q,{check:()=>{o.check();currentBinding(c,q,o);},request:p.input.effect.request,options:o});
   const check=()=>{o.check();if(!o.sourceAuthority.revalidate(source)||hash(observed(c,q,choice,o))!==hash(binding)||hash(rollStore.readResultForRequest(c,q))!==hash(dice))throw Error('Owner Action Roll settlement authority changed');if(saved){if(hash(readIntrinsic(c,q))!==hash(saved)||hash(readAction(c,q))!==hash(saved.actionAfter))throw Error('Owner Action Roll settlement changed');}else currentBinding(c,q,o);};
   return tx(check,()=>{
    const action=readAction(c,q);

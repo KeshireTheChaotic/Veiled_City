@@ -92,10 +92,10 @@ export function npcHpMarks(thresholds,damage,hpRemaining,features=[]){
 /** P0-02-M.01: a PC attack on an independent encounter NPC. Target, range,
  * weapon, trait and Difficulty come from native records; damage dice are
  * claimed before they are drawn and are never redrawn. */
-export function createPcAttack({db,tx,encounter}){
+export function createPcAttack({db,tx,encounter,weaponCoatings}){
  const effectKey=q=>'pc-attack:'+hash(q),claimKey=q=>'pc-attack-damage-claim:'+hash(q),resourceKey=a=>'npc-resources:'+hash(a);
  const read=(c,k)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,k));
- function qualify(r,o){
+ function qualify(r,o,q=null){
   const legacyWeapon=exact(r?.weapon,'damage,damageType,name,range,trait');
   const equipped=exact(r?.weapon,'damage,damageType,features,itemHash,name,range,trait')&&/^[a-f0-9]{64}$/.test(r.weapon.itemHash);
   const keys='actorId,campaignId,expectedRangeHash,gmSourceRef,gmSourceRevision,npcId,resolution,sceneId,sourceRef,sourceRevision,';
@@ -115,18 +115,36 @@ export function createPcAttack({db,tx,encounter}){
   if(!profile||profile.sourceHash!==npc.profileHash||hash(profile.template)!==npc.profileHash||
     (damageThresholds(profile.template.thresholds)===null)!==(profile.template.type==='Minion'))throw Error('Exact adversary defense profile required');
   const mitigation=profileDamageMitigation(profile.template.damageDefenses,[r.weapon.damageType]);
-  return {npc,range,profile,defense,mitigation,thrown,proficiency:sheet.data.proficiency,agility:sheet.data.traits?.Agility??0};
+  const item=equipped?sheet.data.inventory.find(item=>item?.equipped===true&&hash(item)===r.weapon.itemHash):null;
+  const coating=weaponCoatings?.inspect(c,sheet,item,q);
+  return {npc,range,profile,defense,mitigation,thrown,coating,proficiency:sheet.data.proficiency,agility:sheet.data.traits?.Agility??0};
  }
- function preview(r,o){const q=qualify(r,o),defense=q.defense;return {status:'preview',effectsCommitted:false,npcId:r.npcId,difficulty:defense.difficulty,trait:q.thrown?.trait??r.weapon.trait,rangeHash:hash(q.range),...(q.thrown?.feature?{throwFeature:q.thrown.feature,weaponRetention:q.thrown.retention}:{}),...(defense.evidence||defense.auraEvidence||q.mitigation!=='none'?{defenseHash:hash([defense,q.mitigation,q.profile.sourceHash])}:{})};}
+ function preview(r,o,requestRef){const q=qualify(r,o,requestRef),defense=q.defense;return {status:'preview',effectsCommitted:false,npcId:r.npcId,difficulty:defense.difficulty,trait:q.thrown?.trait??r.weapon.trait,rangeHash:hash(q.range),...(q.thrown?.feature?{throwFeature:q.thrown.feature,weaponRetention:q.thrown.retention}:{}),...(q.coating?{coating:q.coating}:{}),...(defense.evidence||defense.auraEvidence||q.mitigation!=='none'?{defenseHash:hash([defense,q.mitigation,q.profile.sourceHash])}:{})};}
  // A separate committed claim precedes the damage draw. An existing claim
  // without a saved attack means an earlier attempt may have drawn: never redraw.
- function claim(c,q,{check}){return tx(check,()=>{if(read(c,claimKey(q)))throw Error('Damage claim requires reconciliation; no redraw');const row={id:claimKey(q),kind:'native_pc_attack_damage_claim',campaignId:c,requestRef:q,status:'claimed'};db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,row.id,JSON.stringify(row));return row;});}
+ function claim(c,q,{check,request,options}){return tx(check,()=>{
+  if(read(c,claimKey(q)))throw Error('Damage claim requires reconciliation; no redraw');
+  const coating=request?qualify(request,options,q).coating:null;
+  if(coating)weaponCoatings.reserve(c,request.actorId,coating,q);
+  const row={id:claimKey(q),kind:'native_pc_attack_damage_claim',campaignId:c,requestRef:q,status:'claimed',...(coating?{coating}:{})};
+  db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,row.id,JSON.stringify(row));
+  return row;
+ });}
  // Runs inside the owner settlement transaction.
  function commit(r,o,{requestRef:q,proof,critical}){
   const c=r.campaignId,prior=read(c,effectKey(q));if(prior)return prior;
   const k=read(c,claimKey(q));if(k?.status!=='claimed')throw Error('Damage claim requires reconciliation; no redraw');
   if(typeof o.rng!=='function')throw Error('Native RNG authority required');
-  const {npc,profile,mitigation,proficiency,agility}=qualify(r,o),damage=pcWeaponDamage(r.weapon,proficiency,critical,o.rng,{agility});
+  const {npc,profile,mitigation,proficiency,agility,coating}=qualify(r,o,q);
+  if(hash(coating??null)!==hash(k.coating??null))throw Error('Claimed weapon damage coating changed');
+  const damage=pcWeaponDamage(r.weapon,proficiency,critical,o.rng,{agility});
+  if(coating){
+   const die=parseDice('1d'+coating.sides,o.rng).dice[0],criticalBonus=critical?coating.sides:0;
+   damage.coating={...coating,die,criticalBonus};
+   damage.criticalBonus+=criticalBonus;
+   damage.total+=die+criticalBonus;
+   weaponCoatings.consume(c,r.actorId,coating,q);
+  }
   const pool=read(c,resourceKey(r.npcId));
   if(!pool||pool.revision!==npc.resourceRevision||hash(pool.hp)!==hash(npc.hp))throw Error('Current NPC resources required');
   const appliedDamage=damageAfterMitigation(Math.max(0,damage.total),mitigation);
