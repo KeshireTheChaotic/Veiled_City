@@ -1,0 +1,39 @@
+import {nativeResourcePlan} from './native-resource-plan.js';
+
+// Daggerheart SRD 2.0, Consumables. Only immediate owner-pool effects here.
+const effects=new Map([
+ ['Varik Leaves',{hope:2}],
+ ['Snap Powder',{stress:1,hp:-1}],
+ ['Armor Stitcher',{selectHope:true}]
+]);
+
+export function consumableChoices(name,maxSpend){
+ const effect=effects.get(name);
+ if(!effect)return [];
+ return effect.selectHope?Array.from({length:Math.max(0,Math.min(6,maxSpend))},(_,i)=>i+1):[null];
+}
+
+export function planConsumable(name,amount,pc){
+ const effect=effects.get(name);
+ if(!effect||!consumableChoices(name,Math.min(pc.hope.hope,pc.defenses.armorSlots.current)).includes(amount))
+  throw Error('Exact supported consumable and owner amount required');
+ const {hope,life,defenses}=pc;
+ if(hope.cap<1||hope.cap>6||defenses.hp.max<1||defenses.hp.max>12||defenses.hp.current>=defenses.hp.max)
+  throw Error('Current living PC and native resource capacities required');
+ const plans={};
+ if(effect.selectHope){
+  plans.hope=nativeResourcePlan({current:hope.hope,max:hope.cap},-amount);
+  plans.armor=nativeResourcePlan(defenses.armorSlots,-amount);
+ }
+ if(effect.hope)plans.hope=nativeResourcePlan({current:hope.hope,max:hope.cap},effect.hope,{overflow:'cap'});
+ if(effect.stress)plans.stress=nativeResourcePlan(life.stress,effect.stress);
+ if(effect.hp)plans.hp=nativeResourcePlan(defenses.hp,-Math.min(defenses.hp.current,-effect.hp));
+
+ const hopeAfter=plans.hope?.delta?{...hope,hope:plans.hope.after,revision:hope.revision+1}:hope;
+ const lifeAfter=plans.stress?.delta?{...life,stress:{...life.stress,current:plans.stress.after},revision:life.revision+1}:life;
+ const defensesAfter=plans.hp?.delta||plans.armor?.delta?{
+  ...defenses,hp:plans.hp?{...defenses.hp,current:plans.hp.after}:defenses.hp,
+  armorSlots:plans.armor?{...defenses.armorSlots,current:plans.armor.after}:defenses.armorSlots,revision:defenses.revision+1
+ }:defenses;
+ return {plans,after:{life:lifeAfter,defenses:defensesAfter,hope:hopeAfter}};
+}
