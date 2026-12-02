@@ -58,7 +58,7 @@ async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=f
    for(const [from,to] of [['npc','relay'],['relay','npc']])world.propose(frame,{source_ref:frame.id,kind:'relationship',subject_ref:from,claim:`PRIVATE_MESH_CANARY ${from} trusts ${to}`,record:{key:`${from}:${to}`,attributes:{target_ref:to,type:'ally'}}});
   }finally{store.close();}
  }
- if(thrown){
+ if(thrown||devastating){
   const gm=f.options.gmSourceAuthority.authenticate(f.options.gmSourceAuthority.issueFrame({campaignId:'c',sceneId:'s',actorIds:['npc']}));
   const range=f.rules.inspectEncounterRange('c','s','pc','npc',f.options);
   f.rules.commitNpcSpotlightMovement({campaignId:'c',id:'throw-range',sceneId:'s',npcId:'npc',actorId:'pc',band:throwRange,
@@ -74,7 +74,10 @@ async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=f
   prompt:'Use one Grindletooth Venom? Add 1d6 to the next damage roll with Compact Pistol.',
   projection:{field:'next_weapon_damage',value:{damageType:'physical',sides:6,itemId:equippedPistol.id,name:equippedPistol.name}},weaponId:equippedPistol.id});
  const source=await f.authoredSource('pc',thrown?`I throw my ${inventory[0].name} at the tall figure.`:'I draw my pistol and shoot the tall figure.');let draws=0,option=null,narration=null;
- root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=()=>faces[draws++];
+ root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=()=>{
+  if(devastating&&draws===0)assert.equal(f.rules.readPcLife('c','pc').life.stress.current,stressMarked+1);
+  return faces[draws++];
+ };
  root.rootOptions.provider={async generate(p){const c=p.context;
   if(c.visibility==='recipients')assert.doesNotMatch(JSON.stringify(c),/PRIVATE_MESH_CANARY/);
   if(c.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
@@ -348,18 +351,25 @@ test('Trusty adds +1 to attack rolls with the primary weapon through native roll
 });
 
 // P0-02-M.02: Devastating, the owner's paid choice before the attack roll.
-test('Devastating marks one disclosed Stress with the roll and uses a d20 damage die',async t=>{
- const sword={...equippedPistol,features:['Devastating']};
- const hit=await attack(t,[12,5,17],{inventory:[sword],devastating:true}),{f,q,plan}=hit;
+const devastatingWeapon={...equippedPistol,name:'Bec de Corbin',trait:'Agility',range:'Very Close',damage_die:10,damage_modifier:9,features:['Devastating']};
+test('Devastating marks the last Stress slot before drawing and uses a d20 damage die',async t=>{
+ const hit=await attack(t,[12,5,17],{inventory:[devastatingWeapon],devastating:true,throwTrait:'Agility',stressMarked:5}),{f,q,plan}=hit;
  assert.equal(plan.input.effect.request.devastating,true);
  assert.match(plan.input.stakes,/Rolling marks 1 Stress \(Devastating\)/,'the roll notice discloses the cost before the press');
- const attackRow=f.rules.readPcAttack('c',q);assert.equal(attackRow.damage.expression,'1d20');assert.equal(attackRow.damage.total,17);
+ const attackRow=f.rules.readPcAttack('c',q);assert.equal(attackRow.damage.expression,'1d20+9');assert.equal(attackRow.damage.total,26);
  const cost=f.rules.readPcAttackCost('c',q);assert.equal(cost.stressAfter.current,cost.stressBefore.current+1);
  assert.equal(f.rules.readPcLife('c','pc').life.stress.current,cost.stressAfter.current);
 });
 test('Devastating is paid on a miss and is not offered without an unmarked Stress slot',async t=>{
- const sword={...equippedPistol,features:['Devastating']};
- const {f,q}=await attack(t,[1,3],{inventory:[sword],devastating:true});
+ const {f,q}=await attack(t,[1,3],{inventory:[devastatingWeapon],devastating:true,throwTrait:'Agility'});
  assert.equal(f.rules.readPcAttack('c',q),null);assert.equal(f.rules.readPcAttackCost('c',q).stressAfter.current,f.rules.readPcAttackCost('c',q).stressBefore.current+1);
- await assert.rejects(attack(t,[12,5,17],{inventory:[sword],devastating:true,stressMarked:6}),'no Devastating option without an unmarked Stress slot, so no plan');
+ await assert.rejects(attack(t,[12,5,17],{inventory:[devastatingWeapon],devastating:true,throwTrait:'Agility',stressMarked:6}),'no Devastating option without an unmarked Stress slot, so no plan');
+});
+test('Devastating charges Stress before the critical clears it',async t=>{
+ const {f,q}=await attack(t,[8,8,17],{inventory:[devastatingWeapon],devastating:true,throwTrait:'Agility'});
+ const cost=f.rules.readPcAttackCost('c',q);
+ assert.equal(cost.stressAfter.current,1);
+ assert.equal(f.rules.readActionRollSettlement('c',q).effects.stressCleared,1);
+ assert.equal(f.rules.readPcLife('c','pc').life.stress.current,0);
+ assert.equal(f.rules.readPcAttack('c',q).damage.criticalBonus,20);
 });

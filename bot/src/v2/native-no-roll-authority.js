@@ -3,7 +3,7 @@ import {availableSheetExperiences,followupExperienceReceiptPrefix} from './pendi
 import {helpInvitationPrefix} from './native-help-offers.js';
 import {RANGE_BANDS} from './rules/encounter-state.js';
 import {createBlazeFinalAction,pendingBlaze,blazeActionRef} from './native-blaze-final-action.js';
-import {compileWeaponThrow,sheetWeapons} from './rules/pc-attack.js';
+import {compileWeaponThrow,hasDevastating,sheetWeapons} from './rules/pc-attack.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const exact=(v,k)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===k;
 const prefix='pc-no-roll:',move='movement.resolve_no_roll',clear='condition.clear_no_roll',blazeKind='blaze.final_action',attackKind='attack.npc';
@@ -187,7 +187,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
     if(RANGE_BANDS.indexOf(v.range.band)<=RANGE_BANDS.indexOf(w.range))result.operations.push({...base,action:{kind:attackKind,parameters:{target_ref:v.targetRef,weapon:w.name}},reason:'Only for an explicit current attack on '+v.label+' ('+v.range.band+') with '+w.name+' ('+w.trait+', '+w.range+', '+w.damage+' '+w.damageType+(w.features.length?'; '+w.features.join(', '):'')+'). An attack always rolls: choose roll and write the stakes; the trait and Difficulty are set by the weapon and the target.'});
     // Devastating is the owner's paid choice before the roll: offered only with an unmarked Stress slot.
     const stress=actionStore.readPcLife(s.campaign,a.id)?.life?.stress;
-    if(w.features.includes('Devastating')&&stress&&stress.current<stress.max&&RANGE_BANDS.indexOf(v.range.band)<=RANGE_BANDS.indexOf(w.range))result.operations.push({...base,action:{kind:attackKind,parameters:{devastating:true,target_ref:v.targetRef,weapon:w.name}},reason:'Only when the owner explicitly marks a Stress to use Devastating while attacking '+v.label+' with '+w.name+': the damage die becomes a d20. Otherwise use the ordinary attack option.'});
+    if(hasDevastating(w)&&stress&&stress.current<stress.max&&RANGE_BANDS.indexOf(v.range.band)<=RANGE_BANDS.indexOf(w.range))result.operations.push({...base,action:{kind:attackKind,parameters:{devastating:true,target_ref:v.targetRef,weapon:w.name}},reason:'Only when the owner explicitly marks a Stress to use Devastating while attacking '+v.label+' with '+w.name+': the damage die becomes a d20. Otherwise use the ordinary attack option.'});
     const thrown=compileWeaponThrow(sheet,w);
     if(thrown&&RANGE_BANDS.indexOf(v.range.band)<=RANGE_BANDS.indexOf(thrown.range))result.operations.push({...base,action:{kind:attackKind,parameters:{target_ref:v.targetRef,thrown:true,weapon:w.name}},reason:'Only when the owner explicitly throws '+w.name+' at '+v.label+'. Use '+thrown.trait+'.'});
    }

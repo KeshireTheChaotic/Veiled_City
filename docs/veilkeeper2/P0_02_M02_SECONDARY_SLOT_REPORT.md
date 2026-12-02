@@ -15,8 +15,17 @@ Remaining M.02: choice features (Devastating, Quick, Bouncing, Ricochet, Rebound
 
 ## Devastating (paid before the roll)
 
-SRD: "Before you make an attack roll, you can mark a Stress to use a d20 as your damage die." The owner's choice is part of the attack declaration, like a throw: while the attacking weapon has Devastating and the PC has an unmarked Stress slot, the intent check also offers a Devastating attack option, to be selected only when the player explicitly marks a Stress for it. The plan's stakes disclose "Rolling marks 1 Stress (Devastating)" on the roll notice, so pressing Roll is the owner's consent. The Stress is marked in the roll's settlement transaction, hit or miss, with its own cost receipt; settlement already requires the life state unchanged since planning, so the slot is still free. On a hit the damage die is a d20 (Proficiency count, printed modifier, critical bonus from the d20).
+The SRD's Devastating feature lets the owner mark a Stress before the attack roll to use a d20 for damage. The native choice matches the printed Hammer of Wrath and Bec de Corbin profiles, requires an unmarked slot, and discloses the cost on the private roll notice. The engine marks Stress in the same transaction that claims the dice, before drawing any faces. The receipt binds the accepted attack to the exact dice attempt and preserves the planned resource snapshot. The cost is paid on a miss, and a critical can clear the just-marked Stress. [Daggerheart SRD 2.0](https://www.daggerheart.com/srd/)
 
-Tests: hit with one Stress marked and `1d20` damage; miss still pays; no Devastating option without an unmarked slot. Attack, mitigation, owner roll plans/runtime and no-roll authority 83/83. ChatGPT (`native-devastating-quality.mjs`): "I mark a Stress and bring my warhammer down…" and an explicitly named Devastating chose the paid option; a plain swing chose the ordinary attack. 3/3.
+The earlier implementation reported 83 controlled regression passes and 3/3 synthetic ChatGPT choices. The review added checks for observing the marked slot before the first die, using the last unmarked slot on a hit, paying on a miss, and clearing paid Stress on a critical. Completed receipts from the earlier implementation remain readable. A previously drawn Devastating attack without a matching pre-roll payment needs reconciliation. The schema is unchanged.
+
+The final focused Devastating suite passed 3/3 with no failed or skipped checks. Source and test SHA-256 hashes follow.
+
+| File | SHA-256 |
+|---|---|
+| `bot/src/v2/native-no-roll-authority.js` | `fe59335381dfd5dfdcd3a8a33be2dcc3401dd5321d858d3f2201aab1b8328516` |
+| `bot/src/v2/rules/owner-action-roll-plans.js` | `cbf8769782942786670bdac14f6755e0228d785ad3ab7225c65768e2376f723e` |
+| `bot/src/v2/rules/pc-attack.js` | `0b6e0613f7cce27095998f313f0b5f2e2d2d2ff62ddc3b16be216dd52e9e217f` |
+| `bot/tests/veilkeeper2/r3-native-pc-attack.test.mjs` | `84990da90ac31b6c248a06e9892bbd2f785a8cc9183db2bd77c93b21f10b444c` |
 
 Next choice features: Quick and Bouncing (Stress for extra targets) need shared multi-target damage; Ricochet and Rebounding stay with throws; Startling (push), Hooked (pull) and Otherworldly (damage type) are free or Stress-paid post-hit choices.
