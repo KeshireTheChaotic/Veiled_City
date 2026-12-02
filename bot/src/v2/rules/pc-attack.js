@@ -1,35 +1,62 @@
 import {createHash} from 'node:crypto';
 import {diceSpec,parseDice} from './dice.js';
 import {RANGE_BANDS} from './encounter-state.js';
+import {readTargetDefenseDifficulty} from './intrinsic-defense-difficulty.js';
+import {damageAfterMitigation,profileDamageMitigation} from './damage-mitigation.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 const exact=(v,k)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===k;
 const decode=r=>r?JSON.parse(r.data):null;
 const TRAITS=['Agility','Strength','Finesse','Instinct','Presence','Knowledge'];
-const WEAPON=/^(.+?)\s*[—–]\s*(Agility|Strength|Finesse|Instinct|Presence|Knowledge),\s*(Melee|Very Close|Close|Far|Very Far),\s*(d\d+(?:[+-]\d+)?|\d+d\d+(?:[+-]\d+)?)\s+(physical|magic)\b/u;
+const WEAPON=/^(.+?)\s*[—–]\s*(Agility|Strength|Finesse|Instinct|Presence|Knowledge),\s*(Melee|Very Close|Close|Far|Very Far),\s*(d\d+(?:[+-]\d+)?|\d+d\d+(?:[+-]\d+)?)\s+(physical|magic)\b(.*)$/u;
+// SRD weapon features applied without a player choice. Features that cost
+// Stress or Hope, or depend on primary/secondary slots, are not applied here.
+const AUTOMATIC=['Reliable','Powerful','Massive','Brutal','Serrated','Piercing','Deadly','Scary','Sharpwing'];
+// SRD: unarmed attacks use Strength or Finesse (the GM's choice) and deal Proficiency d4.
+const UNARMED=['Strength','Finesse'].map(trait=>({name:'Unarmed ('+trait+')',trait,range:'Melee',damage:'d4',damageType:'physical',features:[]}));
 
-/** Weapons listed on the sheet inventory as "Name — Trait, Range, dN+M type, ...". */
+/** Weapons listed on the sheet inventory as "Name — Trait, Range, dN+M type, ...; Feature: ...", plus unarmed attacks. */
 export function sheetWeapons(sheet){
- return (Array.isArray(sheet?.inventory)?sheet.inventory:[]).flatMap(item=>{
+ return [...(Array.isArray(sheet?.inventory)?sheet.inventory:[]).flatMap(item=>{
   const m=typeof item==='string'?WEAPON.exec(item):null;if(!m)return [];
-  const die=m[4].startsWith('d')?m[4]:m[4].replace(/^\d+/,'');
-  return [{name:m[1].trim(),trait:m[2],range:m[3],damage:die,damageType:m[5]}];
- });
+  const die=m[4].startsWith('d')?m[4]:m[4].replace(/^\d+/,''),features=AUTOMATIC.filter(f=>m[6].split(/[;,]/).some(part=>part.trim().split(/[\s:]/)[0]===f));
+  return [{name:m[1].trim(),trait:m[2],range:m[3],damage:die,damageType:m[5],features}];
+ }),...UNARMED];
 }
-/** SRD: weapon damage dice equal Proficiency; a critical adds the dice maximum. */
-export function pcWeaponDamage(weapon,proficiency,critical,rng){
+/** SRD: weapon damage dice equal Proficiency; a critical adds the dice maximum.
+ * Powerful/Massive roll one extra die and drop the lowest; Brutal adds a die
+ * per maximum die; Serrated counts a 1 as 8; Sharpwing adds Agility. */
+export function pcWeaponDamage(weapon,proficiency,critical,rng,{agility=0}={}){
  if(!Number.isSafeInteger(proficiency)||proficiency<1||proficiency>6)throw Error('Native Proficiency required');
  const m=/^d(\d+)([+-]\d+)?$/.exec(weapon.damage);if(!m)throw Error('Native weapon damage die required');
- const expression=proficiency+'d'+m[1]+(m[2]??''),spec=diceSpec(expression),roll=parseDice(expression,rng);
- const bonus=critical?spec.count*spec.sides:0;
- return {expression,dice:roll.dice,modifier:roll.modifier,criticalBonus:bonus,total:roll.total+bonus};
+ const has=f=>(weapon.features??[]).includes(f),extra=has('Powerful')||has('Massive')?1:0;
+ const expression=(proficiency+extra)+'d'+m[1]+(m[2]??''),spec=diceSpec(expression),roll=parseDice(expression,rng);
+ let dice=[...roll.dice];if(extra)dice.splice(dice.indexOf(Math.min(...dice)),1);
+ const brutalDice=has('Brutal')?dice.filter(v=>v===spec.sides).map(()=>parseDice('1d'+spec.sides,rng).dice[0]):[];
+ dice=[...dice,...brutalDice];
+ const counted=has('Serrated')?dice.map(v=>v===1?8:v):dice,sharpwing=has('Sharpwing')?agility:0;
+ const bonus=critical?proficiency*spec.sides:0;
+ const audit=extra||has('Brutal')||has('Serrated')?{rolled:[...roll.dice,...brutalDice]}:{};
+ return {expression,...audit,dice:counted,modifier:roll.modifier,...(sharpwing?{featureBonus:sharpwing}:{}),criticalBonus:bonus,total:counted.reduce((a,b)=>a+b,0)+roll.modifier+sharpwing+bonus};
 }
-/** SRD: Major/Severe thresholds mark 1-3 HP; a Minion (no thresholds) is defeated by any damage. */
-export function npcHpMarks(thresholds,damage,hpRemaining){
+function damageThresholds(value) {
+ const text=typeof value==='string'?value.trim():'';
+ if(text==='—')return null;
+ const match=/^(\d+)\s*\/\s*(\d+)$/.exec(text);
+ const [major,severe]=match?match.slice(1).map(Number):[];
+ if(![major,severe].every(Number.isSafeInteger)||major<1||severe<major)throw Error('Verified native adversary damage thresholds required');
+ return {major,severe};
+}
+
+/** SRD: Major/Severe thresholds mark 1-3 HP. The explicit Minion threshold
+ * marker is separate from absent or malformed thresholds. */
+export function npcHpMarks(thresholds,damage,hpRemaining,features=[]){
+ if(!Number.isSafeInteger(damage)||!Number.isSafeInteger(hpRemaining)||hpRemaining<0)throw Error('Verified native NPC damage and remaining HP required');
+ const t=damageThresholds(thresholds);
  if(damage<=0)return 0;
- const t=/^(\d+)\s*\/\s*(\d+)$/.exec(String(thresholds??'').trim());
  if(!t)return hpRemaining;
- return damage>=Number(t[2])?3:damage>=Number(t[1])?2:1;
+ const major=t.major-(features.includes('Piercing')?2:0),severe=damage>=t.severe;
+ return severe?3+(features.includes('Deadly')?1:0):damage>=major?2:1;
 }
 
 /** P0-02-M.01: a PC attack on an independent encounter NPC. Target, range,
@@ -39,16 +66,20 @@ export function createPcAttack({db,tx,encounter}){
  const effectKey=q=>'pc-attack:'+hash(q),claimKey=q=>'pc-attack-damage-claim:'+hash(q),resourceKey=a=>'npc-resources:'+hash(a);
  const read=(c,k)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,k));
  function qualify(r,o){
-  if(!exact(r,'actorId,campaignId,expectedRangeHash,gmSourceRef,gmSourceRevision,npcId,resolution,sceneId,sourceRef,sourceRevision,weapon')||r.resolution!=='requires_roll'||!['actorId','campaignId','npcId','sceneId','sourceRef','sourceRevision'].every(k=>id(r[k]))||!exact(r.weapon,'damage,damageType,name,range,trait')||!TRAITS.includes(r.weapon.trait)||!RANGE_BANDS.includes(r.weapon.range))throw Error('Closed native PC attack terms required');
+  const legacyWeapon=exact(r?.weapon,'damage,damageType,name,range,trait');
+  if(!exact(r,'actorId,campaignId,expectedRangeHash,gmSourceRef,gmSourceRevision,npcId,resolution,sceneId,sourceRef,sourceRevision,weapon')||r.resolution!=='requires_roll'||!['actorId','campaignId','npcId','sceneId','sourceRef','sourceRevision'].every(k=>id(r[k]))||!legacyWeapon&&(!exact(r.weapon,'damage,damageType,features,name,range,trait')||!Array.isArray(r.weapon.features))||!TRAITS.includes(r.weapon.trait)||!RANGE_BANDS.includes(r.weapon.range))throw Error('Closed native PC attack terms required');
   const c=r.campaignId,s=r.sceneId,sheet=o.readActorSnapshot(c,r.actorId);
-  if(!sheetWeapons(sheet?.data).some(w=>hash(w)===hash(r.weapon)))throw Error('Exact sheet weapon required');
+  if(!sheetWeapons(sheet?.data).some(({features,...w})=>legacyWeapon?features.length===0&&hash(w)===hash(r.weapon):hash({...w,features})===hash(r.weapon)))throw Error('Exact sheet weapon required');
   const npc=encounter.inspectEncounterNpc(c,s,r.npcId,o),range=encounter.inspectEncounterRange(c,s,r.actorId,r.npcId,o),profile=o.catalog.findAdversary(npc.profileRef);
   if(npc.hp.current<=0)throw Error('Living NPC target required');
   if(hash(range)!==r.expectedRangeHash||RANGE_BANDS.indexOf(range.band)>RANGE_BANDS.indexOf(r.weapon.range))throw Error('Target within current weapon range required');
-  if(!profile||profile.template.difficulty!==npc.difficulty)throw Error('Exact adversary Difficulty required');
-  return {npc,range,profile,proficiency:sheet.data.proficiency};
+  const defense=readTargetDefenseDifficulty(npc,{...o,encounter});
+  if(!profile||profile.sourceHash!==npc.profileHash||hash(profile.template)!==npc.profileHash||
+    (damageThresholds(profile.template.thresholds)===null)!==(profile.template.type==='Minion'))throw Error('Exact adversary defense profile required');
+  const mitigation=profileDamageMitigation(profile.template.damageDefenses,[r.weapon.damageType]);
+  return {npc,range,profile,defense,mitigation,proficiency:sheet.data.proficiency,agility:sheet.data.traits?.Agility??0};
  }
- function preview(r,o){const q=qualify(r,o);return {status:'preview',effectsCommitted:false,npcId:r.npcId,difficulty:q.npc.difficulty,trait:r.weapon.trait,rangeHash:hash(q.range)};}
+ function preview(r,o){const q=qualify(r,o),defense=q.defense;return {status:'preview',effectsCommitted:false,npcId:r.npcId,difficulty:defense.difficulty,trait:r.weapon.trait,rangeHash:hash(q.range),...(defense.evidence||defense.auraEvidence||q.mitigation!=='none'?{defenseHash:hash([defense,q.mitigation,q.profile.sourceHash])}:{})};}
  // A separate committed claim precedes the damage draw. An existing claim
  // without a saved attack means an earlier attempt may have drawn: never redraw.
  function claim(c,q,{check}){return tx(check,()=>{if(read(c,claimKey(q)))throw Error('Damage claim requires reconciliation; no redraw');const row={id:claimKey(q),kind:'native_pc_attack_damage_claim',campaignId:c,requestRef:q,status:'claimed'};db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,row.id,JSON.stringify(row));return row;});}
@@ -57,12 +88,15 @@ export function createPcAttack({db,tx,encounter}){
   const c=r.campaignId,prior=read(c,effectKey(q));if(prior)return prior;
   const k=read(c,claimKey(q));if(k?.status!=='claimed')throw Error('Damage claim requires reconciliation; no redraw');
   if(typeof o.rng!=='function')throw Error('Native RNG authority required');
-  const {npc,profile,proficiency}=qualify(r,o),damage=pcWeaponDamage(r.weapon,proficiency,critical,o.rng);
+  const {npc,profile,mitigation,proficiency,agility}=qualify(r,o),damage=pcWeaponDamage(r.weapon,proficiency,critical,o.rng,{agility});
   const pool=read(c,resourceKey(r.npcId));
   if(!pool||pool.revision!==npc.resourceRevision||hash(pool.hp)!==hash(npc.hp))throw Error('Current NPC resources required');
-  const marks=Math.min(pool.hp.current,npcHpMarks(profile.template.thresholds,damage.total,pool.hp.current)),hp={...pool.hp,current:pool.hp.current-marks};
-  db.prepare('INSERT OR REPLACE INTO vk3_action_events VALUES(?,?,?)').run(c,resourceKey(r.npcId),JSON.stringify({...pool,hp,revision:pool.revision+1}));
-  const row={id:effectKey(q),kind:'native_pc_attack',campaignId:c,sceneId:r.sceneId,actorId:r.actorId,npcId:r.npcId,requestRef:q,request:r,requestHash:hash(r),rollProof:proof,weapon:r.weapon,damage,damageType:r.weapon.damageType,thresholds:profile.template.thresholds,hpBefore:pool.hp,hpAfter:hp,marks,defeated:hp.current===0,effectsCommitted:true,publicationAuthority:false};
+  const appliedDamage=damageAfterMitigation(Math.max(0,damage.total),mitigation);
+  const marks=Math.min(pool.hp.current,npcHpMarks(profile.template.thresholds,appliedDamage,pool.hp.current,r.weapon.features)),hp={...pool.hp,current:pool.hp.current-marks};
+  // Scary: the target marks a Stress when it has an unmarked slot.
+  const scared=r.weapon.features?.includes('Scary')&&pool.stress.current<pool.stress.max,stress=scared?{...pool.stress,current:pool.stress.current+1}:pool.stress;
+  if(marks||scared)db.prepare('INSERT OR REPLACE INTO vk3_action_events VALUES(?,?,?)').run(c,resourceKey(r.npcId),JSON.stringify({...pool,hp,stress,revision:pool.revision+1}));
+  const row={id:effectKey(q),kind:'native_pc_attack',campaignId:c,sceneId:r.sceneId,actorId:r.actorId,npcId:r.npcId,requestRef:q,request:r,requestHash:hash(r),rollProof:proof,weapon:r.weapon,damage,damageType:r.weapon.damageType,...(appliedDamage!==damage.total?{appliedDamage,mitigation}:{}),thresholds:profile.template.thresholds,hpBefore:pool.hp,hpAfter:hp,marks,defeated:hp.current===0,stressMarked:scared?1:0,effectsCommitted:true,publicationAuthority:false};
   db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,row.id,JSON.stringify(row));
   db.prepare('UPDATE vk3_action_events SET data=? WHERE campaign=? AND source=?').run(JSON.stringify({...k,status:'recorded',effectRef:row.id}),c,claimKey(q));
   return row;

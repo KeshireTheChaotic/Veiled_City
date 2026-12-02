@@ -46,7 +46,7 @@ A decomposition of the existing P0-02-M scope (remaining SRD/house rule families
 | Subitem | Status | Defined scope | Evidence / remaining acceptance |
 |---|---|---|---|
 | P0-02-M.01 | Closed | Player weapon attacks on independent encounter NPCs: SRD attack roll, Proficiency damage, critical damage, thresholds and Minion defeat | P0_02_M01_PC_ATTACK_REPORT.md; 3/3 plus 90/90 regressions; ChatGPT 3/3 |
-| P0-02-M.02 | Open | Weapon features, unarmed and thrown attacks, resistance/immunity, multi-target and Minion overflow | Qualify each from SRD text |
+| P0-02-M.02 | Open | Weapon features, unarmed and thrown attacks, resistance/immunity, multi-target and Minion overflow | Automatic weapon features, unarmed terms, defensive Difficulty and typed resistance/immunity have focused coverage. See P0_02_M02_WEAPON_REPORT.md. Equipped and paid features, thrown weapons, multi-target attacks and Minion overflow remain. |
 | P0-02-M.03 | Open | Remaining movement cases | NPC spotlight movement now enforces source-qualified conditions (7/7 spotlight, 19/19 compatibility). See P0_02_M03_NPC_MOVEMENT_REPORT.md. Bundled movement, wider repositioning and multi-observer range updates remain. |
 | P0-02-M.04 | Open | Equipment, armor and economy (gold, consumables, loot) | Source-verified items only |
 | P0-02-M.05 | Open | Downtime, rests and advancement | Owner choices and native resources |

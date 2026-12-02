@@ -1,0 +1,39 @@
+{
+  "subphase": "P0-02-M.02",
+  "closed": false,
+  "baseCommit": "004e9f4b1473f23e84abc62746f95ee31651e12a",
+  "sourceAndTestSha256": {
+    "bot/src/v2/native-no-roll-authority.js": "826175a8dc80fb894ac4e910885cb36fa20d66640041838d060bf8056a5be41d",
+    "bot/src/v2/native-roll-narration.js": "8dd3193e8372a64c867dc069a68701236f23c61f91c91dfb3a39569c7e881da9",
+    "bot/src/v2/rules/damage-mitigation.js": "207f70116888dcf6bc95ce47224a5d513821ab2cf878275ea9205d9ec4260e5e",
+    "bot/src/v2/rules/incoming-damage.js": "e1a92bef55fe4bc47f1cee16b6fed4017d37a44bbbf74c8dff11f8e259909f7c",
+    "bot/src/v2/rules/owner-action-roll-plans.js": "2ca9511ca2a22df09e1dcaa24923d2a3f4690e2e50c9d494e93f312743148dd5",
+    "bot/src/v2/rules/pc-attack.js": "5492d37a4e052167e5338ab238bebbd8bdd6a5960d2a5b9a86d52a307937e45b",
+    "bot/tests/veilkeeper2/r3-native-pc-attack.test.mjs": "e984993023fe07702453e9017a84193308683acb8b6bf221d30113881df38e71",
+    "bot/tests/veilkeeper2/r3-pc-attack-damage-mitigation.test.mjs": "33621e02eb221f980464e6a89105a74ba42a4879cea4d325bf692997b3846a8a",
+    "bot/tests/veilkeeper2/r3-incoming-damage.test.mjs": "eec19897e6b24f579c2e65f72da98f24bcd628c1eb2b8842e780ade49bdfc2b2",
+    "bot/tests/veilkeeper2/r3-native-roll-narration.test.mjs": "5b03fe104d882825d621d7b70e44ef05b7be12597497015b3ed2a9bc889bbd95"
+  },
+  "checks": [
+    {
+      "log": ".reports/p0-02-m02-weapon.txt",
+      "sha256": "638c6f901abc3dbd72d16a767a97a6ca3b321c5e53fb12b5bde47ab9c5ab244d",
+      "passed": 8,
+      "case": "weapon and mitigation"
+    },
+    {
+      "log": ".reports/p0-02-m02-incoming-excerpt.txt",
+      "completeSuiteRun": false,
+      "passed": 3,
+      "case": "incoming damage arithmetic subset",
+      "sha256": "dd831c49ec9c6fd28d7849168d1bc11b4cf3a9b755dc9bb2080a3dd66efd5cbb"
+    },
+    {
+      "log": ".reports/p0-02-m02-narration-focused.txt",
+      "sha256": "47279d85b50184d8d1f51d84157c4e1f41e4cb6e693e879da1aba5f436d18aee",
+      "passed": 1,
+      "case": "focused private narration"
+    }
+  ],
+  "dataMigration": false
+}

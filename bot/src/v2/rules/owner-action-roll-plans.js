@@ -23,7 +23,14 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
   return {name,amount:matches[0].modifier};
  }
  function inheritedCost(c,v,prefix){if(!exact(v,'hash,id')||!id(v.id)||!v.id.startsWith(prefix))throw Error('Exact inherited paid modifier reference required');const row=read(c,v.id);if(!row||hash(row)!==v.hash)throw Error('Exact inherited paid modifier receipt required');return row;}
+ // SRD Reliable: +1 to attack rolls with that weapon, as a native flat modifier.
  function modifiers(input,o,ref){
+  const base=baseModifiers(input,o,ref),weapon=input.effect.kind==='attack'?input.effect.request.weapon:null;
+  if(!weapon?.features?.includes('Reliable'))return base;
+  const wref='weapon-feature:reliable:'+hash(ref),row={id:wref,revision:'1',stackKey:'weapon:reliable',kind:'flat',amount:1,evidenceHash:hash(weapon)};
+  return {refs:[...base.refs,wref],readMandatoryRefs:(s,a,actor)=>[...base.readMandatoryRefs(s,a,actor),wref],inspectModifier:(s,a,r,actor)=>r===wref?{...row}:base.inspectModifier(s,a,r,actor)};
+ }
+ function baseModifiers(input,o,ref){
   const contextual=ownerContextualTermReader(input,o,ref),c=input.effect.request.campaignId,paid=read(c,costKey(ref));
   const directHelp=read(c,helpCostKey(ref));
   if(paid&&directHelp)throw Error('One new paid modifier per replacement required');

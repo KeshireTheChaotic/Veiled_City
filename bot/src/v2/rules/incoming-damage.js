@@ -1,3 +1,5 @@
+import {damageAfterMitigation} from './damage-mitigation.js';
+
 /** Pure PC marked-HP calculation from pinned incoming-attack-rules.js:485–509.
  * Requires native hit/defense/owner-choice authority outside this calculator.
  * Does not spend Armor, modify HP or select a death move.
@@ -8,7 +10,7 @@ export function incomingDamageOutcome({damage,major,severe,hp,armorSlots,defense
     ||armorSlots.max<0||armorSlots.current<0||armorSlots.current>armorSlots.max
     ||!['none','half','immune'].includes(defenses?.resistance)||![1,2].includes(defenses.armorReduction)||typeof defenses.armorAllowed!=='boolean'||typeof useArmor!=='boolean')throw new Error('Verified native incoming damage, defenses and marked resources required');
   if(useArmor&&(armorSlots.current===armorSlots.max||!defenses.armorAllowed))throw new Error('Available applicable owner-selected Armor Slot required');
-  const afterResistance=defenses.resistance==='immune'?0:defenses.resistance==='half'?Math.ceil(damage/2):damage;
+  const afterResistance=damageAfterMitigation(damage,defenses.resistance);
   const baseMarks=afterResistance<=0?0:afterResistance>=severe?3:afterResistance>=major?2:1;
   if(useArmor&&!baseMarks)throw new Error('No positive damage to reduce with Armor');
   const marks=Math.max(0,baseMarks-(useArmor?defenses.armorReduction:0)),afterHp=Math.min(hp.max,hp.current+marks);

@@ -4,18 +4,29 @@ import {sheetWeapons,pcWeaponDamage,npcHpMarks} from '../../src/v2/rules/pc-atta
 import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs';
 
 // P0-02-M.01: SRD player attacks on NPCs.
+test('automatic SRD weapon features change damage and marks as printed',()=>{
+ const [w]=sheetWeapons({inventory:['Hooked Glaive — Strength, Very Close, d8+2 physical, Two-Handed; Powerful: roll an additional damage die; Brutal: ...; Serrated; Piercing; Deadly; Scary; Sharpwing']});
+ assert.deepEqual(w.features,['Powerful','Brutal','Serrated','Piercing','Deadly','Scary','Sharpwing']);
+ // Proficiency 1 + Powerful: two dice [1,8], drop the 1; Brutal: the 8 adds a die [1]; Serrated: that 1 counts as 8; Sharpwing adds Agility 2.
+ const faces=[1,8,1];let i=0;const d=pcWeaponDamage(w,1,false,()=>faces[i++],{agility:2});
+ assert.deepEqual(d.rolled,faces);assert.deepEqual(d.dice,[8,8]);assert.equal(d.total,8+8+2+2);
+ assert.equal(npcHpMarks('10 / 20',8,6,['Piercing']),2,'Piercing lowers Major by 2');assert.equal(npcHpMarks('10 / 20',20,6,['Deadly']),4,'Deadly adds a mark on Severe');
+ assert.deepEqual(sheetWeapons({inventory:['Shortsword — Agility, Melee, d8 physical, One-Handed; Reliable: +1 to attack rolls']})[0].features,['Reliable']);
+});
 test('weapon lines, Proficiency damage, critical bonus and threshold marks follow the SRD',()=>{
  const weapons=sheetWeapons({inventory:['Compact Pistol — Finesse, Close, 1d8 physical, One-Handed; Concealable','Folding Knife — Finesse, Melee, d6+1 physical, One-Handed','Lantern','Reinforced Streetwear — base thresholds 5/11, Armor Score 3']});
- assert.deepEqual(weapons,[{name:'Compact Pistol',trait:'Finesse',range:'Close',damage:'d8',damageType:'physical'},{name:'Folding Knife',trait:'Finesse',range:'Melee',damage:'d6+1',damageType:'physical'}]);
+ assert.deepEqual(weapons.slice(0,2),[{name:'Compact Pistol',trait:'Finesse',range:'Close',damage:'d8',damageType:'physical',features:[]},{name:'Folding Knife',trait:'Finesse',range:'Melee',damage:'d6+1',damageType:'physical',features:[]}]);
+ assert.deepEqual(weapons.slice(2).map(w=>[w.name,w.trait,w.range,w.damage]),[['Unarmed (Strength)','Strength','Melee','d4'],['Unarmed (Finesse)','Finesse','Melee','d4']],'SRD unarmed attacks: Strength or Finesse, Proficiency d4');
  const faces=[3,5];let i=0;const rng=()=>faces[i++];
  assert.deepEqual(pcWeaponDamage(weapons[1],2,false,rng),{expression:'2d6+1',dice:[3,5],modifier:1,criticalBonus:0,total:9});
  i=0;assert.equal(pcWeaponDamage(weapons[1],2,true,rng).total,9+12,'a critical adds the dice maximum');
  assert.equal(npcHpMarks('8 / 15',7,6),1);assert.equal(npcHpMarks('8 / 15',8,6),2);assert.equal(npcHpMarks('8 / 15',15,6),3);assert.equal(npcHpMarks('8 / 15',0,6),0);
  assert.equal(npcHpMarks('—',1,1),1,'a Minion is defeated by any damage');
+ for(const malformed of [undefined,'','bogus','18 / 10','0 / 5'])assert.throws(()=>npcHpMarks(malformed,1,6),/thresholds/);
 });
-async function attack(t,faces){
- const f=await nativeFeatureUseFixture(t,{armorMarked:0}),root=f.f,original=root.repository.getCharacter;
- root.repository.getCharacter=id=>{const pc=original(id);if(id==='pc')pc.data={...pc.data,proficiency:1,traits:{Agility:0,Strength:0,Finesse:2,Instinct:2,Presence:0,Knowledge:0},inventory:['Compact Pistol — Finesse, Close, 1d8 physical, One-Handed; Concealable']};return pc;};
+async function attack(t,faces,{weaponFeature='',profileRef}={}){
+ const f=await nativeFeatureUseFixture(t,{armorMarked:0,profileRef}),root=f.f,original=root.repository.getCharacter;
+ root.repository.getCharacter=id=>{const pc=original(id);if(id==='pc')pc.data={...pc.data,proficiency:1,traits:{Agility:0,Strength:0,Finesse:2,Instinct:2,Presence:0,Knowledge:0},inventory:['Compact Pistol — Finesse, Close, 1d8 physical, One-Handed; Concealable'+weaponFeature]};return pc;};
  for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
  const source=await f.authoredSource('pc','I draw my pistol and shoot the tall figure.');let draws=0,option=null,narration=null;
  root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=()=>faces[draws++];
@@ -33,15 +44,16 @@ async function attack(t,faces){
  const event=f.options.sourceAuthority.eventForReference(source.id);
  root.client.emit('messageCreate',{id:event.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:source.text,webhookId:null,system:false});await root.root.drain();assert.deepEqual(root.errors,[]);
  const plan=f.rules.readNativeOwnerActionRollPlan('c',source.id);assert.ok(plan);
- assert.equal(plan.input.effect.kind,'attack');assert.equal(plan.input.trait,'Finesse','the weapon trait, not the model trait');assert.equal(plan.input.difficulty,10,'the target Difficulty, not the model Difficulty');assert.equal(draws,0);
+ assert.equal(plan.input.effect.kind,'attack');assert.equal(plan.input.trait,'Finesse','the weapon trait, not the model trait');assert.equal(draws,0);
  const q=plan.prospectiveRequest.id,notice=root.sent.find(m=>m.components?.some(r=>r.components.some(b=>b.custom_id==='vk2roll:'+q)));notice.createdTimestamp=10000;
  const hpBefore=f.rules.inspectEncounterNpc('c','s','npc',f.options).hp.current;
  root.client.emit('interactionCreate',{id:'attack-roll',client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},message:notice,customId:'vk2roll:'+q,isButton:()=>true,createdTimestamp:20000,deferReply:async()=>{},editReply:async b=>root.replies.push(b)});
  await root.root.drain();assert.deepEqual(root.errors,[]);
- return {f,root,q,hpBefore,draws:()=>draws,narration:()=>narration};
+ return {f,root,q,plan,hpBefore,draws:()=>draws,narration:()=>narration};
 }
 test('a hit draws Proficiency damage once and marks the minion target, which is defeated',async t=>{
- const {f,root,q,hpBefore,draws,narration}=await attack(t,[12,5,6]);
+ const {f,root,q,plan,hpBefore,draws,narration}=await attack(t,[12,5,6]);
+ assert.equal(plan.input.difficulty,10,'the target Difficulty, not the model Difficulty');
  assert.equal(draws(),3,'two Duality Dice and one damage die');
  const hit=f.rules.readPcAttack('c',q);assert.equal(hit.damage.total,6);assert.equal(hit.marks,hpBefore);assert.equal(hit.defeated,true);
  assert.equal(f.rules.inspectEncounterNpc('c','s','npc',f.options).hp.current,0);
@@ -50,6 +62,20 @@ test('a hit draws Proficiency damage once and marks the minion target, which is 
  assert.equal(narration().committedReceipt.effect,'npc_defeated');
  assert.ok(root.sent.some(m=>m.content==='The shot lands and the figure crumples against the door.'),'the cited defeat publishes without repair');
  assert.doesNotMatch(JSON.stringify(root.sent),/PRIVATE_NPC_CANARY/);
+});
+test('Reliable supplies the qualifying +1 and lets the owner hit on an exact tie',async t=>{
+ const {f,q,plan,draws}=await attack(t,[4,3,6],{weaponFeature:'; Reliable: +1 to attack rolls'});
+ assert.equal(plan.input.difficulty,10);
+ assert.equal(plan.prospectiveRequest.modifier,3);
+ assert.equal(f.rules.readPcAttack('c',q).defeated,true);
+ assert.equal(draws(),3);
+});
+
+test('weapon attacks use the same source-owned defensive Difficulty as Spellcast',async t=>{
+ const {f,q,plan,draws}=await attack(t,[8,4],{profileRef:'adversary:ritual-enforcement-team'});
+ assert.equal(plan.input.difficulty,15,'Stack Formation increases base Difficulty 14 at full HP');
+ assert.equal(f.rules.readPcAttack('c',q),null,'14 would have hit without the source-owned modifier');
+ assert.equal(draws(),2);
 });
 test('a miss draws no damage and leaves the target untouched',async t=>{
  const {f,q,hpBefore,draws}=await attack(t,[1,3]);
