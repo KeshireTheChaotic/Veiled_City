@@ -69,6 +69,19 @@ test('native commit refuses a two-band jump and a stale range, and is idempotent
  assert.deepEqual(f.rules.commitNpcSpotlightMovement(base,f.options),row,'idempotent');
  assert.throws(()=>f.rules.commitNpcSpotlightMovement({...base,id:'other'},f.options),/one-band/,'old range hash is stale after the move');
 });
+test('an ancestry-qualified NPC condition holds spotlight movement and Fear before and during commit',async t=>{
+ const f=await nativeFeatureUseFixture(t),gm=f.options.gmSourceAuthority.authenticate(f.options.gmSourceAuthority.issueFrame({campaignId:'c',sceneId:'s',actorIds:['npc']}));
+ const range=f.rules.inspectEncounterRange('c','s','pc','npc',f.options),input={campaignId:'c',id:'restrained-move',sceneId:'s',npcId:'npc',actorId:'pc',band:'Very Close',expectedRangeHash:hash(range),gmSourceRef:gm.id,gmSourceRevision:gm.revision};
+ const before=f.rules.fear.readPool('c');
+ const restrain={record_key:'accepted-condition',actor_key:'npc',status:'active',data:{target:{kind:'npc',key:'npc'},cause:{condition:'Restrained'}}};
+ const window=active=>({family:'native_mixed_condition',complete:true,refs:active?[restrain.record_key]:[],conditions:active?[restrain]:[]});
+ assert.throws(()=>f.rules.previewNpcSpotlightMovement(input,{...f.options,readHistoricalNpcConditionWindow:()=>window(true)}),/RESTRAINED/);
+ let reads=0;
+ assert.throws(()=>f.rules.commitNpcSpotlightMovement(input,{...f.options,readHistoricalNpcConditionWindow:()=>window(++reads>1)}),/RESTRAINED/);
+ assert.equal(f.rules.readNpcSpotlightMovement('c',input.id),null);
+ assert.deepEqual(f.rules.fear.readPool('c'),before);
+ assert.deepEqual(f.rules.inspectEncounterRange('c','s','pc','npc',f.options),range);
+});
 test('GM spends one Fear on a spotlight standard attack; the owner reviews defenses and Armor before native dice and damage',async t=>{
  const {f,root,source,poolBefore,draws,calls}=await exercise(t,{answer:'attack:npc',faces:[20,6]});
  assert.equal(calls(),1);

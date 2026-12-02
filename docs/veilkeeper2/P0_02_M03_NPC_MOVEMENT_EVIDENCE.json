@@ -1,0 +1,25 @@
+{
+  "subphase": "P0-02-M.03",
+  "closed": false,
+  "baseCommit": "db3ef6fd3fc4e106c2f867cc126718330474fa64",
+  "sourceAndTestSha256": {
+    "bot/src/v2/native-feature-rolls.js": "259f12fd95118df127aa0bbfe85714a35174c7dc82df8723ab5ec2c1c1a2cf0a",
+    "bot/src/v2/native-npc-spotlight.js": "a5f4a0ba47dd2fb5483eb91f62a17b7935a55e13af58f12e06e826957d51ad4e",
+    "bot/src/v2/rules/action-store.js": "5f395189d2a5cf20aec2e4b98cae255abb8fc45a7853235e607afca9113c361b",
+    "bot/src/v2/rules/encounter-state.js": "aca1a843c49451ca9c72b9431b1d9c71f42a5ad08351778c4354b6b5a3e844ca",
+    "bot/tests/veilkeeper2/r3-native-npc-spotlight.test.mjs": "d13aba2c8aa846988596a829a63b5f76efac9312dd5fad6c7d3664760c3ffa4a"
+  },
+  "checks": [
+    {
+      "log": ".reports\\p0-02-m03-spotlight.txt",
+      "sha256": "90638f9d43665fe41a4a8a164123c32f38c0ba5ce17b4037e4c2dea29508822a",
+      "passed": 7
+    },
+    {
+      "log": ".reports\\p0-02-m03-compatibility.txt",
+      "sha256": "afa39692c12a6e88bd25769972aa70fbdc65aaa5e543cd1c22d03bddc1811bc0",
+      "passed": 19
+    }
+  ],
+  "dataMigration": false
+}

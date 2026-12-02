@@ -170,6 +170,18 @@ export function createEncounterState({db,tx}){
    ||db.prepare("SELECT 1 FROM vk3_fear_reservations WHERE campaign=? AND request LIKE 'npc-spotlight-attack:%' AND json_extract(data,'$.terms.actorId')=? AND json_extract(data,'$.status') NOT IN ('completed','cancelled') LIMIT 1").get(c,a)
    ||db.prepare("SELECT 1 FROM vk3_action_events a WHERE a.campaign=? AND a.source LIKE 'npc-spotlight-anchor:%' AND json_extract(a.data,'$.actorId')=? AND NOT EXISTS (SELECT 1 FROM vk3_fear_reservations f WHERE f.campaign=a.campaign AND f.request=json_extract(a.data,'$.id') AND json_extract(f.data,'$.status') IN ('completed','cancelled')) LIMIT 1").get(c,a));
  }
+ function npcMovementConditions(c,actor,o){
+  const historical=o.readHistoricalNpcConditionWindow?.(c,actor),native=o.readNativeNpcConditionWindow?.(c,actor);
+  if(historical?.family!=='native_mixed_condition'||historical.complete!==true||!Array.isArray(historical.conditions)||historical.conditions.length!==historical.refs?.length||
+     historical.conditions.some(row=>row.actor_key!==actor||row.data?.target?.kind!=='npc'||row.data.target.key!==actor)||
+     native?.family!=='native_npc_condition'||native.complete!==true||!Array.isArray(native.conditions)||native.conditions.some(row=>row.targetActorId!==actor))throw Error('Complete native NPC movement condition history required');
+  const active=[...historical.conditions.filter(row=>row.status==='active'),...native.conditions.filter(row=>row.status==='active').map(row=>({data:{condition:row.condition}}))];
+  // These offers describe a relative range change. They do not establish the
+  // actual distance travelled, which a distance-based condition would need.
+  const issue=movementConditionIssue(active,{rangeBands:RANGE_BANDS});
+  if(issue)throw new Error(issue);
+  return hash([historical,native]);
+ }
  function resolveNpcSpotlightMovement(input,o,preview=false){
   if(!exact(input,'actorId,band,campaignId,expectedRangeHash,gmSourceRef,gmSourceRevision,id,npcId,sceneId')||!['actorId','campaignId','gmSourceRef','gmSourceRevision','id','npcId','sceneId'].every(k=>id(input[k]))||!RANGE_BANDS.includes(input.band)||!/^[a-f0-9]{64}$/.test(input.expectedRangeHash??'')||typeof o?.check!=='function'||typeof o.readFearPool!=='function'||typeof o.readActor!=='function')throw new Error('Closed native NPC spotlight movement required');
   const r=structuredClone(input),signature=hash(r),c=r.campaignId,s=r.sceneId,ref=npcMoveKey(c,r.id);
@@ -180,17 +192,18 @@ export function createEncounterState({db,tx}){
    const frame=currentScope(c,s,o),pc=o.readActor(c,r.actorId);
    if(!frame||!frame.row.npcs.some(v=>v.actorId===r.npcId)||!frame.row.humans.some(v=>v.actorId===r.actorId)||![r.npcId,r.actorId].every(x=>frame.actors.some(v=>v.id===x))||pc?.kind!=='pc'||pc.status!=='active'||pc.controlRole!=='owner'||pc.ownerUserId!==pc.controllerUserId)throw new Error('Current encounter NPC and owned PC required');
    if(inspectEncounterNpc(c,s,r.npcId,o).hp.current<=0)throw new Error('Defeated NPC cannot take the spotlight');
+   const conditionHash=npcMovementConditions(c,r.npcId,o);
    const range=currentRange(frame,r.actorId,r.npcId,o);
    if(hash(range)!==r.expectedRangeHash||Math.abs(RANGE_BANDS.indexOf(range.band)-RANGE_BANDS.indexOf(r.band))!==1)throw new Error('Current range and one-band NPC movement required');
    // Never change distance under a pending owner action or spotlight attack.
    if(ownerBusy(c,r.actorId))throw new Error('Pending owner action blocks NPC spotlight movement');
    const fear=o.readFearPool(c);
    if(!Number.isSafeInteger(fear?.available)||fear.available<1)throw new Error('One unreserved Fear required');
-   return {frame,range,fear,pcControl:pc.controlRevision};
+   return {frame,range,fear,pcControl:pc.controlRevision,conditionHash};
   }
   const check=()=>{
    o.check();
-   if(saved){if(hash(event(c,ref))!==hash(saved)||hash(o.readFearPool(c))!==hash(pool))throw new Error('Native NPC spotlight movement changed');}
+   if(saved){if(hash(event(c,ref))!==hash(saved)||hash(o.readFearPool(c))!==hash(pool)||npcMovementConditions(c,r.npcId,o)!==before.conditionHash)throw new Error('Native NPC spotlight movement changed');}
    else if(before&&hash(capture())!==hash(before))throw new Error('Native NPC spotlight frame changed');
   };
   return tx(check,()=>{

@@ -11,9 +11,9 @@ const INSTRUCTIONS='You are the independent Daggerheart GM deciding whether to s
  * selects only among native-qualified moves; native code commits the cost and
  * effect atomically and publishes a fixed owner-private notice. A claimed
  * inference or an uncertain send is never repeated. */
-export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAuthority,gmSourceAuthority,turnStore,knowledgeStore,readActor,catalog,provider,readGmRoleId,inferenceDeadlineMs=120000,beginAttack}){
+export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAuthority,gmSourceAuthority,turnStore,knowledgeStore,readActor,readHistoricalNpcConditionWindow,catalog,provider,readGmRoleId,inferenceDeadlineMs=120000,beginAttack}){
  const readers={...sceneStore.readers,readActor};
- const options={...readers,sourceAuthority,gmSourceAuthority,narrativeSourceAuthority:sourceAuthority,narrativeStore:turnStore,catalog};
+ const options={...readers,sourceAuthority,gmSourceAuthority,narrativeSourceAuthority:sourceAuthority,narrativeStore:turnStore,catalog,readHistoricalNpcConditionWindow};
  const audiences=createDiscordAudienceReader({client});
  function scope(c,ref,proof,source,observer){
   if(!sourceAuthority.revalidate(source)||hash(readDeliveredNarrative(turnStore,c,ref))!==hash(proof)||!turnStore.isLatestTurn(c,ref,source.scene))throw new Error('Delivered spotlight source changed');
