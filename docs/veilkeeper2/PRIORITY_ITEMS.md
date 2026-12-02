@@ -26,7 +26,7 @@ The original parent scopes below remain authoritative; finite child scopes and c
 | P2-04 | Deployment and migration qualification | Partial | Populated legacy mappings, reviewed schema/manifest adoption, full gameplay snapshot/restore, global guild exclusion, Docker local-provider topology, command/setup/private multiplayer/late arrival/voice compatibility, independent release acceptance. |
 | P2-05 | Default-enabled runtime configuration | Complete | Explicit opt-outs, no feature opt-ins; activation is not deployment permission or unsupported mechanics authority. |
 
-**Parent gates: 7 closed scoped, 8 partial, 0 outstanding.** This is not an overall completion percentage. The detailed register has [60 individually tracked work packages](PRIORITY_WORK_PACKAGES.md): 45 closed, 1 in progress, 14 open. Report package closures and next IDs each checkpoint; preserve original parent acceptance. Already-closed parents without child packages are excluded from the package denominator. Overall rebuild incomplete.
+**Parent gates: 7 closed scoped, 8 partial, 0 outstanding.** This is not an overall completion percentage. The detailed register has [61 individually tracked work packages](PRIORITY_WORK_PACKAGES.md): 46 closed, 1 in progress, 14 open. Report package closures and next IDs each checkpoint; preserve original parent acceptance. Already-closed parents without child packages are excluded from the package denominator. Overall rebuild incomplete.
 
 ## Next implementation sequence
 

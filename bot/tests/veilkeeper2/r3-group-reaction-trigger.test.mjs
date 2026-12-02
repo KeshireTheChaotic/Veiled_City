@@ -573,6 +573,26 @@ test('root reaction choice automatically presents death controls and resolved al
  await choose('I reviewed these risks');await choose('Risk It All');assert.equal(draws,4);assert.equal(f.rules.readIncomingDeathOutcome('c',effect.id).status,'awaiting_allocation');assert.equal(f.rules.read('c',q).status,'awaiting_consequence');
  await choose('Clear 6 HP, 4 Stress');assert.equal(draws,4);assert.equal(f.rules.readIncomingDeathOutcome('c',effect.id).status,'resolved');assert.equal(f.rules.readGroupReactionCompletion('c',q).actionAfter.status,'resolved');assert.ok(f.rules.readGroupReactionCompletion('c',q).children[0].deathHash);
 });
+// P0-02-K: a lethal reaction is narrated once when it lands; the death move stays the owner's.
+test('lethal reaction narration shows the brink without deciding the death move',async t=>{
+ const packets=[];
+ const {f,input}=await fixture(t,[1,2],FLASH,{stressMarked:6,hpMarked:5,generate:async p=>{if(p.context.purpose==='post_reaction_consequence'){packets.push(p);const d=p.context.committedReceipts.find(v=>v.effect==='hp_marked');return {text:'The flash takes your last strength; the floor rushes up.',materialClaims:[{segment:0,kind:'mechanical_result',excerpt:'The flash takes your last strength;',receipt:d}]};}return {text:'A tall figure waits beside the door.'};}}),{q}=await activateReactions(f,input),r=f.rules.prepareGroupReactionRollRequest({campaignId:'c',requestRef:q,actorId:'pc'},f.options),temp=createDiscordGroupReactionRolls({client:f.f.client,sceneStore:f.f.root.sceneStore,actionStore:f.rules,readGmRoleId:()=> 'gm',wasObserved:()=>false}),n=await temp.publish('c',r.id,f.options);temp.close();
+ for(const [key,value] of Object.entries(f.conditions))if(!Object.hasOwn(f.f.repository,key)&&key!=='close')f.f.repository[key]=value;
+ let draws=0;f.f.rootOptions.nativeFeatureRollsEnabled=true;f.f.rootOptions.rng=()=>[9,5,10,2][draws++];f.restart();
+ let seq=0;
+ function event(customId,msg){const now=Date.now();msg.createdTimestamp=now-1000;msg.editedTimestamp=null;
+  const e={id:'root-reaction-death-'+(++seq),client:f.f.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},createdTimestamp:now,customId,message:msg,isButton:()=>true,isChatInputCommand:()=>false,deferReply:async()=>{e.deferred=true;e.ephemeral=true;},editReply:async body=>{e.replied=true;f.f.replies.push(body);},reply:async body=>f.f.replies.push(body)};return e;}
+ async function emit(e){f.f.client.emit('interactionCreate',e);await f.f.root.drain();assert.deepEqual(f.f.errors,[]);}
+ async function choose(label){const msg=f.f.sent.at(-1),button=msg.components.flatMap(row=>row.components).find(b=>b.label===label);assert.ok(button,label);assert.equal(msg.channelId,'private');await emit(event(button.custom_id,msg));}
+ await emit(event('vk2react:'+r.id,f.f.sent.find(m=>m.id===n.messageId)));assert.equal(draws,2);assert.equal(f.rules.readGroupReactionEffect('c',r.id),null);
+ await choose('Mark 1 Stress');const effect=f.rules.readGroupReactionEffect('c',r.id);assert.equal(effect.after.defenses.hp.current,6);assert.equal(effect.condition,null);assert.ok(effect.deathRequestRef);
+ assert.match(f.f.sent.at(-1).content,/Your death move is your choice/);assert.equal(f.rules.read('c',q).status,'awaiting_consequence');assert.equal(draws,2);
+ await choose('I reviewed these risks');await choose('Risk It All');assert.equal(draws,4);assert.equal(f.rules.readIncomingDeathOutcome('c',effect.id).status,'awaiting_allocation');assert.equal(packets.length,1,'narrated once, when the lethal reaction landed');assert.equal(f.rules.read('c',q).status,'awaiting_consequence');
+ await choose('Clear 6 HP, 4 Stress');assert.equal(draws,4);assert.equal(f.rules.readIncomingDeathOutcome('c',effect.id).status,'resolved');assert.equal(f.rules.readGroupReactionCompletion('c',q).actionAfter.status,'resolved');assert.ok(f.rules.readGroupReactionCompletion('c',q).children[0].deathHash);
+ assert.equal(packets.length,1,'no second narration after the death move');const c=packets[0].context;assert.equal(c.deathChoicePending,true);assert.equal(c.visibility,'recipients');assert.match(packets[0].instructions,/never decide whether they die/);
+ assert.ok(c.committedReceipts.some(v=>v.effect==='hp_marked'&&v.resource==='hp'));
+ assert.equal(f.f.sent.filter(m=>m.channelId==='private'&&m.content==='The flash takes your last strength; the floor rushes up.').length,1,'cited lethal HP mark publishes without repair');
+});
 for(const mode of ['fresh repair','cold valid','cold invalid'])test('reaction narration '+mode+' preserves native results and private publication',async t=>{
  const calls=[],bad='You choose to surrender.',good='A white flash bleaches the edges of the room.';
  const {f,input}=await fixture(t,[1,2],FLASH,{generate:async p=>{
@@ -676,6 +696,7 @@ test('default root resolves delivered owner condition recovery via generic actio
  for(const [key,value] of Object.entries(f.conditions))if(!Object.hasOwn(f.f.repository,key)&&key!=='close')f.f.repository[key]=value;
  f.f.rootOptions.nativeFeatureRollsEnabled=true;f.f.rootOptions.provider={async generate(p){
   if(p.context.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
+  if(p.context.purpose==='npc_spotlight')return {text:'{"move":"pass"}'};
   calls.push(p);
   if(p.context.purpose==='native_intent_adjudication'){
    const selected=p.context.options.find(v=>v.kind==='condition.clear_no_roll');assert.ok(selected);

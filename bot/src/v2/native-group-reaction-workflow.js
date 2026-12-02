@@ -38,7 +38,9 @@ export function createNativeGroupReactionWorkflow({client,sceneStore,actionStore
     if(delivered?.status!=='delivered')delivered=await outcomes.advance(c,ref,o,{signal});
     if(delivered.status!=='delivered')throw new Error('Reaction outcome delivery remains pending');
     const effect=actionStore.readGroupReactionEffect(c,ref);
-    if(effect&&!effect.deathRequestRef&&(fresh||recoverRef===ref))narration.push({ref,fresh});
+    // A lethal reaction is narrated before the death controls; others after settlement.
+    if(effect?.deathRequestRef&&(fresh||recoverRef===ref))await narrate(ref,fresh);
+    else if(effect&&(fresh||recoverRef===ref))narration.push({ref,fresh});
     if(effect?.deathRequestRef&&presentDeath&&actionStore.readIncomingDeathOutcome(c,effect.id)?.status!=='resolved'){const next=await presentDeath(c,effect.id,{check:o.check,signal});if(next.status==='native_review_required')held=true;}
    }else{
     const r=prior??actionStore.prepareGroupReactionRollRequest({campaignId:c,requestRef:q,actorId:target.actorId},o),p=actionStore.readGroupReactionRollPublication(c,r.id);
