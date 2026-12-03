@@ -11,9 +11,12 @@ function spotlightSchema(moves,npcs){
  const simple=new Set(moves),movement=[];
  for(const npc of npcs??[]){
   const actors=(npc.otherRanges??[]).map(({actorId})=>actorId);
+  const approaches=band.enum.map(range=>`approach:${npc.npcId}:${range}`).filter(move=>simple.delete(move));
   const choices=band.enum.flatMap(range=>[...(actors.length?[`move:${npc.npcId}:${range}`]:[]),`reposition:${npc.npcId}:${range}`]).filter(move=>simple.delete(move));
+  const bands=actors.length?{type:'array',items:object({actorId:select(...actors),band}),maxItems:actors.length}:empty;
+  if(approaches.length)movement.push(object({move:select(...approaches),distance:select('Melee','Very Close','Close'),bands}));
   if(!choices.length)continue;
-  movement.push(object({move:select(...choices),distance:band,bands:actors.length?{type:'array',items:object({actorId:select(...actors),band}),maxItems:actors.length}:empty}));
+  movement.push(object({move:select(...choices),distance:band,bands}));
  }
  const variants=[...(simple.size?[object({move:{type:'string',enum:[...simple]}})]:[]),...movement];
  return variants.length===1?variants[0]:{anyOf:variants};

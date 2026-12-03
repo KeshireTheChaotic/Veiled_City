@@ -5,6 +5,7 @@ import {RANGE_BANDS} from './encounter-state.js';
 const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const digest = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 const standard = /^.+?\s*[—–]\s*(Melee|Very Close|Close|Far|Very Far)\s*[—–]\s*(\d+d\d+(?:[+-]\d+)?)\s+(physical|magic)$/u;
+export const standardAttackRange=description=>standard.exec(description??'')?.[1]??null;
 
 /** Compiles the existing Fear coordinator's candidate from native readers.
  * Target access and all contextual modifiers require a complete native rules

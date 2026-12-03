@@ -194,11 +194,12 @@ export function createEncounterState({db,tx}){
   if(!frame?.actors.some(a=>a.id===npc)||!frame.row.npcs.some(a=>a.actorId===npc))throw new Error('Current independent encounter NPC required');
   return trackedNpcRanges(frame,npc,o);
  }
- function resolveNpcSpotlightMovement(input,o,preview=false){
+ function resolveNpcSpotlightMovement(input,o,preview=false,attackRef=null){
   const simple=exact(input,'actorId,band,campaignId,expectedRangeHash,gmSourceRef,gmSourceRevision,id,npcId,sceneId');
   const complete=exact(input,'actorId,band,campaignId,distance,expectedRangeHash,gmSourceRef,gmSourceRevision,id,npcId,rangeUpdates,sceneId')&&RANGE_BANDS.includes(input.distance)&&Array.isArray(input.rangeUpdates)&&input.rangeUpdates.length<=288&&input.rangeUpdates.every(u=>exact(u,'actorId,band,expectedRangeHash')&&id(u.actorId)&&RANGE_BANDS.includes(u.band));
   if((!simple&&!complete)||!['actorId','campaignId','gmSourceRef','gmSourceRevision','id','npcId','sceneId'].every(k=>id(input[k]))||!RANGE_BANDS.includes(input.band)||!/^[a-f0-9]{64}$/.test(input.expectedRangeHash??'')||typeof o?.check!=='function'||typeof o.readFearPool!=='function'||typeof o.readActor!=='function')throw new Error('Closed native NPC spotlight movement required');
   const r=structuredClone(input),signature=hash(r),c=r.campaignId,s=r.sceneId,ref=npcMoveKey(c,r.id);
+  if(attackRef&&(!complete||r.id!==attackRef||RANGE_BANDS.indexOf(r.distance)>RANGE_BANDS.indexOf('Close')))throw new Error('Explicit NPC travel within Close required for a combined attack');
   let before,saved,pool;
   function capture(){
    const gm=o.gmSourceAuthority.inspectReference(r.gmSourceRef,r.gmSourceRevision),control=o.gmSourceAuthority.inspectControl(gm);
@@ -231,15 +232,16 @@ export function createEncounterState({db,tx}){
   };
   return tx(check,()=>{
    const prior=event(c,ref);
-   if(prior){if(prior.kind!=='native_npc_spotlight_movement'||prior.requestHash!==signature)throw new Error('Immutable NPC spotlight movement conflict');return prior;}
+   if(prior){if(prior.kind!=='native_npc_spotlight_movement'||prior.requestHash!==signature||(prior.attackRef??null)!==attackRef)throw new Error('Immutable NPC spotlight movement conflict');return prior;}
    before=capture();
    const {frame,ranges,fear}=before,after=ranges.map(({actorId,range})=>{
     const band=actorId===r.actorId?r.band:r.rangeUpdates.find(u=>u.actorId===actorId).band;
     return band===range.band?range:{...range,band,authority:'native_npc_spotlight_movement',movementRef:ref};
    });
-   const row={id:ref,kind:'native_npc_spotlight_movement',campaignId:c,sceneId:s,npcId:r.npcId,actorId:r.actorId,encounterId:frame.row.id,openingRevision:frame.row.openingRevision,request:r,requestHash:signature,before:ranges.map(v=>v.range),after,cost:{fear:1,fearBefore:fear.amount,fearAfter:fear.amount-1},effectsCommitted:true,publicationAuthority:false};
+   const cost=attackRef?{fear:0,attackRef}:{fear:1,fearBefore:fear.amount,fearAfter:fear.amount-1};
+   const row={id:ref,kind:'native_npc_spotlight_movement',campaignId:c,sceneId:s,npcId:r.npcId,actorId:r.actorId,encounterId:frame.row.id,openingRevision:frame.row.openingRevision,request:r,requestHash:signature,before:ranges.map(v=>v.range),after,cost,...(attackRef?{attackRef}:{}),effectsCommitted:true,publicationAuthority:false};
    if(preview)return {...row,status:'preview',effectsCommitted:false};
-   db.prepare('UPDATE vk3_fear_pool SET amount=? WHERE campaign=?').run(fear.amount-1,c);
+   if(!attackRef)db.prepare('UPDATE vk3_fear_pool SET amount=? WHERE campaign=?').run(fear.amount-1,c);
    const spotlight=advanceNativeSpotlight(db,c,s,frame.row.id,r.npcId),done={...row,spotlight};
    db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,ref,JSON.stringify(done));
    for(const range of after)if(range.movementRef===ref)db.prepare('INSERT OR REPLACE INTO vk3_action_events VALUES(?,?,?)').run(c,rangeKey(s,frame.row.openingRevision,range.first,range.second),JSON.stringify({receiptRef:ref,receiptHash:hash(done)}));
@@ -296,5 +298,5 @@ export function createEncounterState({db,tx}){
  }
  // Native-private readers only; no audience, target entitlement or generic AI
  // state_inspect adapter is minted by these internal mechanics operations.
- return Object.freeze({initializeEncounter:(input,options)=>execute(input,options),previewEncounter:(input,options)=>execute(input,options,true),readEncounterOpening:read,readEncounter,inspectEncounterNpc,inspectEncounterRange,inspectNpcMovementRanges,recordEncounterAttackAccess,inspectEncounterAttackAccess,readEncounterAttackAccessHead:readAccessHead,resolveMovement,previewNpcSpotlightMovement:(input,options)=>resolveNpcSpotlightMovement(input,options,true),commitNpcSpotlightMovement:(input,options)=>resolveNpcSpotlightMovement(input,options),readNpcSpotlightMovement,readOwnerSpotlightBusy:ownerBusy});
+ return Object.freeze({initializeEncounter:(input,options)=>execute(input,options),previewEncounter:(input,options)=>execute(input,options,true),readEncounterOpening:read,readEncounter,inspectEncounterNpc,inspectEncounterRange,inspectNpcMovementRanges,recordEncounterAttackAccess,inspectEncounterAttackAccess,readEncounterAttackAccessHead:readAccessHead,resolveMovement,resolveNpcAttackMovement:(input,options,attackRef)=>resolveNpcSpotlightMovement(input,options,false,attackRef),previewNpcSpotlightMovement:(input,options)=>resolveNpcSpotlightMovement(input,options,true),commitNpcSpotlightMovement:(input,options)=>resolveNpcSpotlightMovement(input,options),readNpcSpotlightMovement,readOwnerSpotlightBusy:ownerBusy});
 }

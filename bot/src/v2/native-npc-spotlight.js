@@ -2,9 +2,12 @@ import {createHash} from 'node:crypto';
 import {readDeliveredNarrative} from './publication-memory.js';
 import {createDiscordAudienceReader} from './discord-audience-reader.js';
 import {RANGE_BANDS} from './rules/encounter-state.js';
+import {standardAttackRange} from './rules/standard-attack-candidate.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const independent=a=>a?.kind==='npc'&&a.status==='active'&&a.controllerUserId===null&&a.ownerUserId==null&&a.controlRole==null&&a.delegationRef==null&&a.proxyAuthorized!==true;
 const INSTRUCTIONS='You are the independent Daggerheart GM deciding whether to spend Fear to make a GM move outside any player roll, after the delivered narration. Spending Fear lets an adversary take the spotlight. Fear is scarce: choose pass unless the established fiction gives a listed NPC a clear reason to act now. Each listed move is a qualified independent NPC action against this PC; native code owns its cost (1 Fear), legality and effects. move:<npcId>:<band> moves that NPC one range band, closer to or farther from this PC. reposition:<npcId>:<band> moves the NPC to the listed resulting range and always requires explicit travel terms. Either movement does nothing else. attack:<npcId> makes the standard attack of that NPC (listed with each NPC) against this PC; the player then reviews defenses, and native dice, Armor and damage follow. Never choose a move to settle the player\'s own action, move the PC, or invent damage, conditions or other effects. Return only JSON with one key move and a listed value. For reposition or a move by an NPC with otherRanges, also return distance, the actual band travelled, and bands, an array of {actorId,band} containing exactly one resulting band for each listed actor, including unchanged bands. If there are no other ranges return bands:[]. Use the established positions and direction of travel. If you cannot adjudicate all ranges, choose pass.';
+
+const APPROACH_INSTRUCTIONS=' An approach:<npcId>:<band> lets that NPC move within Close and make its listed standard attack in the same spotlight. Choose it only when the established fiction supports both the move and a clear attack at the resulting range. Return explicit distance and bands as for reposition. That distance cannot exceed Close.';
 
 function movementTerms(candidate,selection){
  const input=candidate.input;
@@ -24,7 +27,7 @@ function movementTerms(candidate,selection){
  * selects only among native-qualified moves; native code commits the cost and
  * effect atomically and publishes a fixed owner-private notice. A claimed
  * inference or an uncertain send is never repeated. */
-export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAuthority,gmSourceAuthority,turnStore,knowledgeStore,readActor,readHistoricalNpcConditionWindow,catalog,provider,readGmRoleId,inferenceDeadlineMs=120000,previewAttack,beginAttack}){
+export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAuthority,gmSourceAuthority,turnStore,knowledgeStore,readActor,readHistoricalNpcConditionWindow,catalog,provider,readGmRoleId,inferenceDeadlineMs=120000,previewAttack,movingAttack,beginAttack}){
  const readers={...sceneStore.readers,readActor};
  const options={...readers,sourceAuthority,gmSourceAuthority,narrativeSourceAuthority:sourceAuthority,narrativeStore:turnStore,catalog,readHistoricalNpcConditionWindow};
  const audiences=createDiscordAudienceReader({client});
@@ -55,10 +58,20 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
   // Use the same compiler as execution before offering the move.
   if(!actionStore.readOwnerSpotlightBusy(c,observer))for(const t of visible)try{
    const npcId=t.targetActorId,requestRef='npc-spotlight-attack:'+hash([c,ref,proof.revision,npcId]);
-   const terms=previewAttack(gm,{campaignId:c,requestRef,npcId,actorId:observer,sourceRef:source.id,sourceRevision:source.revision});
+   const attack={campaignId:c,requestRef,npcId,actorId:observer,sourceRef:source.id,sourceRevision:source.revision};
    const npc=actionStore.inspectEncounterNpc(c,source.scene,npcId,options),standard=catalog.findAdversary(npc.profileRef).template.standard;
    const range=actionStore.inspectEncounterRange(c,source.scene,npcId,observer,options);
-   rows.push({move:'attack:'+npcId,attack:standard,input:{requestRef,npcId,candidateHash:hash(terms)},label:t.label,from:range.band});
+   const limit=standardAttackRange(standard);
+   if(RANGE_BANDS.indexOf(range.band)<=RANGE_BANDS.indexOf(limit)){
+    const terms=previewAttack(gm,attack);
+    rows.push({move:'attack:'+npcId,attack:standard,input:{requestRef,npcId,candidateHash:hash(terms)},label:t.label,from:range.band});
+   }else if(RANGE_BANDS.includes(limit)&&movingAttack){
+    const rangeUpdates=actionStore.inspectNpcMovementRanges(c,source.scene,npcId,options)
+     .filter(v=>v.actorId!==observer).map(({actorId,range})=>({actorId,band:range.band,expectedRangeHash:hash(range)}));
+    const input={campaignId:c,id:requestRef,sceneId:source.scene,npcId,actorId:observer,band:limit,expectedRangeHash:hash(range),gmSourceRef:gm.id,gmSourceRevision:gm.revision,distance:'Close',rangeUpdates};
+    const terms=movingAttack(gm,attack,input,{check:()=>authoritiesCurrent(source)});
+    rows.push({move:'approach:'+npcId+':'+limit,attack:standard,approach:attack,input:{...input,candidateHash:hash(terms)},label:t.label,from:range.band});
+   }
   }catch{}
   return rows;
  }
@@ -88,7 +101,7 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
     const candidate=initial.find(v=>v.input.npcId===npcId),attack=initial.find(v=>v.input.npcId===npcId&&v.attack);
     return {npcId,description:candidate.label,range:candidate.from,name:readActor(c,npcId)?.name??null,standardAttack:attack?.attack??null,...(candidate.input.rangeUpdates?.length?{otherRanges:candidate.input.rangeUpdates.map(({actorId,band})=>({actorId,band}))}:{})};
    });
-   const result=await provider.generate({instructions:INSTRUCTIONS,context:{visibility:'gm_private',purpose:'npc_spotlight',deliveredNarration:proof.text,playerDeclaration:source.text,fear:{available:fear.available},npcs,options:moves},signal:combined});
+   const result=await provider.generate({instructions:INSTRUCTIONS+(initial.some(v=>v.approach)?APPROACH_INSTRUCTIONS:''),context:{visibility:'gm_private',purpose:'npc_spotlight',deliveredNarration:proof.text,playerDeclaration:source.text,fear:{available:fear.available},npcs,options:moves},signal:combined});
    combined.throwIfAborted();const value=JSON.parse(result.text);
    if(!result.toolCalls?.length&&moves.includes(value?.move))selection=value;
   }catch{signal?.throwIfAborted();}
@@ -96,6 +109,11 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
   await refreshSource({signal});
   const chosen=candidates(c,ref,proof,source,observer,gm).find(v=>v.move===selection.move&&hash(v.input)===hash(initial.find(x=>x.move===selection.move)?.input));
   let input=chosen?movementTerms(chosen,selection):null;
+  if(input&&chosen.approach)try{
+   const {candidateHash:_,...movement}=input;
+   const terms=movingAttack(gm,chosen.approach,movement,{check:()=>authoritiesCurrent(source)});
+   input={...movement,candidateHash:hash(terms)};
+  }catch{input=null;}
   if(input&&!chosen.attack)try{actionStore.previewNpcSpotlightMovement(input,{...options,check:()=>authoritiesCurrent(source)});}catch{input=null;}
   knowledgeStore.propose({id:attempt+':decision',campaignId:c,kind:'native_npc_spotlight_selection',sourceRef:ref,move:input?chosen.move:'pass',...(input?{input,label:chosen.label,closer:chosen.closer}:{}),executionAuthority:false},{check:()=>{signal?.throwIfAborted();authoritiesCurrent(source);}});
   return resume(c,attempt,{signal});
@@ -108,15 +126,21 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
   if(!saved)return {status:'already_considered'};
   if(saved.move==='pass')return {status:'passed'};
   const source=sourceAuthority.inspectReference(op.sourceRef,op.sourceRevision),check=()=>{signal?.throwIfAborted();authoritiesCurrent(source);};
-  if(saved.move.startsWith('attack:')){
+  const approach=saved.move.startsWith('approach:');
+  if(approach||saved.move.startsWith('attack:')){
    // The existing incoming-attack flow owns Fear, announcement, owner
    // defense and Armor controls, dice, damage and death from here.
-   const q=saved.input.requestRef;
-   if(!actionStore.readNpcSpotlightAnchor(c,q)){
+   const q=approach?saved.input.id:saved.input.requestRef;
+   if(approach||!actionStore.readNpcSpotlightAnchor(c,q)){
     const gm=gmSourceAuthority.inspectReference(op.gmSourceRef,op.gmSourceRevision);
     const input={campaignId:c,requestRef:q,npcId:saved.input.npcId,actorId:sourceAuthority.inspectControl(source).actorId,sourceRef:source.id,sourceRevision:source.revision};
-    if(saved.input.candidateHash&&hash(previewAttack(gm,input))!==saved.input.candidateHash)throw new Error('Selected spotlight attack changed before recording');
-    actionStore.recordNpcSpotlightAttack(gm,input,{...options,check});
+    if(approach){
+     const {candidateHash,...movement}=saved.input;
+     movingAttack(gm,input,movement,{check,expectedCandidateHash:candidateHash});
+    }else{
+     if(saved.input.candidateHash&&hash(previewAttack(gm,input))!==saved.input.candidateHash)throw new Error('Selected spotlight attack changed before recording');
+     actionStore.recordNpcSpotlightAttack(gm,input,{...options,check});
+    }
    }
    const started=await beginAttack(c,q,{signal,expectedCandidateHash:actionStore.fear.read(c,q)?null:saved.input.candidateHash??null});
    return {status:'attack_started',move:saved.move,requestRef:q,presented:started?.status??null};

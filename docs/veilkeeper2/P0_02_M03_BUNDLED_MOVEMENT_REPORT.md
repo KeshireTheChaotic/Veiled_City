@@ -29,7 +29,7 @@ The same action now accepts an owner's declared withdrawal after a weapon attack
 
 The five bundled-movement cases and 19 intent, schema, and owner-plan cases passed. The checks used fixed dice and Discord fixtures. The earlier synthetic model evidence covers approach and stationary attack selection.
 
-The next NPC slice needs the existing multi-observer range validator and the incoming attack reservation. Standalone NPC movement spends its own Fear and increments spotlight. The bundled NPC path must preserve a single reservation and spotlight across both steps. Other PC action families, live Discord, and populated rollback remain open.
+The NPC checkpoint below covers the corresponding approach into weapon range. Other PC action families, live Discord, and populated rollback remain open.
 
 | Source or test | SHA-256 |
 | --- | --- |
@@ -41,3 +41,26 @@ The next NPC slice needs the existing multi-observer range validator and the inc
 | `bot/src/v2/rules/owner-action-roll-plans.js` | `b05b1e837e472b7938f93a7d82ddd18a3391d4a9b79a0fba60226f069a59c96e` |
 | `bot/tests/veilkeeper2/r3-native-intent-adjudication.test.mjs` | `df7f2f95825d6981f8700a960b7ecbf02462f5c01db8ff8c4e2eaf5522c8c7e0` |
 | `bot/tests/veilkeeper2/r3-native-pc-attack.test.mjs` | `0036447e7f76a77ce5ada0afee3c5e9fe4672c314c3a4c60a08faa2b2f1aad23` |
+
+## NPC approach with a standard attack
+
+The autonomous GM can choose a Close-or-shorter approach when an NPC starts outside its standard attack range and already has directional access to the affected PC. The existing validator requires complete positions for all tracked actors and current NPC condition evidence. The same attack compiler qualifies the resulting range and defenses. The native preview runs inside a rollback-only transaction. The accepted choice commits movement, updates directional access, records the attack and reserves one Fear in a single transaction. The private owner notice includes only that owner's resulting range. Existing owner defense and Armor controls, dice, damage and death rules continue from there. The deployment adds an internal spotlight decision option and uses the existing generic AI interface.
+
+The full spotlight suite passed 15/15. The combined route checks two tracked PCs, one spotlight, one reserved Fear converted to one spend at the dice draw, private notice, owner-controlled defense and Armor, and replay across restart. Rejected travel and unavailable access leave the original ranges, access revision and Fear intact. The schema and Fear announcement regression suites passed 15/15 together. These runs use fixed dice and Discord transport fixtures.
+
+No schema or data backfill is needed for existing standalone movement receipts. Before downgrade after combined approaches, preserve the current data and use a verified pre-feature snapshot or run the newer runtime to reconcile outstanding notices. Older versions expect the previous notice wording. Populated rollback and live Discord were not exercised. Remaining coverage includes other owner actions and NPC movement with other action types or timings.
+
+| Source or test | SHA-256 |
+| --- | --- |
+| `bot/src/v2/discord-fear-announcements.js` | `d60c78689b08f2ea3ee767e1baac430a70003ccfff690110780811340d444660` |
+| `bot/src/v2/discord-incoming-defense.js` | `a4b9fee953732de6da7c0b1322a05c43d4d000f779c3698918b67526df570370` |
+| `bot/src/v2/native-feature-rolls.js` | `249f0cf4fbfebe64bb1fbd2f1df9cf1d830dabe44d9d265d4d1290e45f169eca` |
+| `bot/src/v2/native-npc-spotlight.js` | `73fa344b523759f8b58639eff09101298adc33aee56123a0e8ac1b68630eff70` |
+| `bot/src/v2/native-response-schema.js` | `fdb7b0cc87751d742fcfaa4784187685c5229ceef89775ef7fab145a955a0516` |
+| `bot/src/v2/rules/action-store.js` | `604e184a5c58a890fb068a6c1f0e1112e807e6f82e5d3768f929664f11f999e0` |
+| `bot/src/v2/rules/encounter-state.js` | `18344228821e6182c4768316dc1e084ea507c9584822e7f4d358070435042adc` |
+| `bot/src/v2/rules/native-fear-interruption.js` | `5f50e9cce9741903a70afe5d7c839a5b099de4e0ddb62f0c3a599cf1ea0fa42f` |
+| `bot/src/v2/rules/standard-attack-candidate.js` | `8b9e94f631e289ca509014aaf4c4918afe39dd0dccc3649dec948b123bb919db` |
+| `bot/tests/veilkeeper2/r3-native-npc-spotlight.test.mjs` | `bcd2c3c7db8d5d002a6d315ae5a56861e8b1ba8a6fecfb800d1caa8cfa72ce28` |
+| `bot/tests/veilkeeper2/r3-native-response-schema.test.mjs` | `5844d51a828bbd0190af63b34329578fa428b52af639fc96f18d69d452a04040` |
+| `bot/tests/veilkeeper2/r3-discord-fear-announcements.test.mjs` | `5ebcb326dbdba6af47004dd8d617c87538615ad959685f83de22a32d2d81613d` |

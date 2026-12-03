@@ -68,10 +68,16 @@ export function createNativeFearInterruption({actionStore, authorities, readAtta
     };
   }
 
+  const reserve=(c,q,{check})=>coordinator.reserve(c,q,{check:currentAttack(c,q,check)});
+  function movingSpotlightAttack(gm,attack,movement,{check,expectedCandidateHash=null}){
+    return actionStore.stageNpcAttackMovement(gm,attack,movement,{...authorities,check},{
+      compile:readCandidate,expectedCandidateHash,reserve:expectedCandidateHash?reserve:null
+    });
+  }
   return Object.freeze({
-    ...coordinator,previewAttack,previewSpotlightAttack,readCandidate,
+    ...coordinator,previewAttack,previewSpotlightAttack,movingSpotlightAttack,readCandidate,
     recordContinuationReview: (gm, c, q) => actionStore.recordFearContinuationReview(gm, c, q, continuationOptions),
-    reserve: (c, q, {check}) => coordinator.reserve(c, q, {check:currentAttack(c, q, check)}),
+    reserve,
     claimAnnouncement: (c, q, {check}) => coordinator.claimAnnouncement(c, q, {check:currentAttack(c, q, check)}),
     prepareIncoming: (c, q, options) => coordinator.prepareIncoming(c, q, {...options, readCandidate}),
     refreshIncoming: (c, q, options) => coordinator.refreshIncoming(c, q, {...options, readCandidate}),

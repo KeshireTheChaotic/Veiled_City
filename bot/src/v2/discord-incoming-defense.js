@@ -7,6 +7,7 @@ import {createComponentChoiceSources} from './component-choice-sources.js';
 import {deathPromptPayload} from './death-prompts.js';
 import {createDiscordFearAnnouncements} from './discord-fear-announcements.js';
 import {createIncomingDamageAuthority} from './rules/incoming-damage-authority.js';
+import {RANGE_BANDS} from './rules/encounter-state.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 export const incomingDefensePrefix='vk2def:';
@@ -37,7 +38,15 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   signal?.throwIfAborted();return scope(state.r.campaignId,state.r.id);
  }
  const route=(c,q)=>scope(c,q).route;
- const announcements=createDiscordFearAnnouncements({client,coordinator,fearStore:fear,readRoute:route});
+ function readApproachBand(c,q){
+  const move=actionStore.readNpcSpotlightMovement?.(c,q);
+  if(!move)return null;
+  const {row}=scope(c,q),{campaignId,sceneId,npcId,actorId}=row.terms;
+  const band=move.after?.find(r=>[r.first,r.second].includes(actorId)&&[r.first,r.second].includes(npcId))?.band;
+  if(move.kind!=='native_npc_spotlight_movement'||move.attackRef!==q||move.effectsCommitted!==true||move.campaignId!==campaignId||move.sceneId!==sceneId||move.actorId!==actorId||move.npcId!==npcId||!RANGE_BANDS.includes(band))throw Error('Exact owner-scoped NPC approach receipt required');
+  return band;
+ }
+ const announcements=createDiscordFearAnnouncements({client,coordinator,fearStore:fear,readRoute:route,readApproachBand});
  function stage(state){
   const i=state.row.incoming;
   if(state.row.status==='announced'&&i&&!i.result)return i.review?'defense':'review';
