@@ -73,3 +73,11 @@ The open register still has one closed subphase and seven open subphases. No liv
 | M.08 parity | The five new cases compare stored Hope, Fear, Stress, spotlight and native replay. Next use the existing fixed-RNG and native authority fixtures to compare damage, defenses, reactions and newly completed families. |
 
 P0-02-M remains open. No major phase was published. Preserve unrelated workspace edits and keep live Discord and populated migration qualification separate from the local evidence.
+
+### Rebounding entry points
+
+The active throw compiler deliberately holds the printed Bladed Star profile. No existing rebuild handler supplies the post-miss decision. `owner-roll-controller.js` currently draws and immediately calls settlement for a planned attack. The decision must occur between those steps, before Hope, Fear, damage, or GM consequences can commit. The saved first draw and exact equipped-item terms must remain readable through restart.
+
+Reuse the current private choice observation, source readback, and durable dice claim. The existing request replacement path covers pre-draw changes. The roll store returns a saved result on replay, so an accepted reroll needs its own verifiable entropy identity. An owner decline must settle the original result. An owner acceptance must read back the exact current control and record one disadvantage reroll before final settlement. Never make the general recovery path redraw dice.
+
+Required checks include a first-roll hit with no reroll offered, failed-throw acceptance and decline, changed audience or equipment, unauthorized and repeated clicks, competing acceptance and decline, interruption before and after entropy is claimed, cold recovery, exact one-time metacurrency and spotlight settlement, and returned weapon disposition. Use the existing native PC attack and owner choice fixtures. Keep the profile held until the end-to-end choice and settlement path passes.
