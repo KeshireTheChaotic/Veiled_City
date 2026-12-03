@@ -18,3 +18,16 @@ All 27 action-roll settlement cases passed, including the five comparisons. The 
 | `bot/src/roll-collaboration.js` | `9375a0dca88671b9427ce28b287bbbad98ba47ef745a9eb0cecf8217c4f0a4f9` |
 | `bot/src/frameworks/daggerheart/roll-collaboration-rules.js` | `cecf0c0dd710f57c3d884c41d2bc96fc3cf881aa3c434b610fdcf12e1a30d094` |
 | `bot/src/v2/rules/action-roll-settlement.js` | `7fc4252bd1e253856ce79ac77b9672a4be8563df05aac517c10693b35cf092b3` |
+
+## Saved incoming damage and Armor
+
+The existing legacy incoming-attack fixture now runs four comparisons against the rebuild's real action store. Both roll with the same prescribed die faces. The legacy path prepares the attack, records owner defense decisions and saves the effect. The rebuild rolls native dice and commits damage with an exact owner Armor input through the native damage store. Comparisons cover Critical damage reduced with Armor, half damage rounded before thresholds and then reduced with Armor, immunity, and final HP opening a pending owner death move. They match HP marks, HP, Armor Slots, resisted damage and death eligibility. The rebuild replays each saved result across SQLite reopen.
+
+The suite passed 13/13, including four new comparisons and nine legacy regressions. These checks qualify dice and saved damage outcomes. The rebuild inputs are supplied by fixture readers, so this comparison leaves live Discord, end-to-end incoming defense source production, and wider reactions outside its evidence. The checkpoint adds test coverage and requires no data changes or migration. M.08 stays open for remaining reaction, defense and later mechanic comparisons.
+
+| Evidence file | SHA-256 |
+| --- | --- |
+| `bot/tests/ai-gm-2026-10/rf03-f01-c12.test.mjs` | `f5860193abea63a2ed38805c221e211224f1af5327362034ce2f4bdf20b8983d` |
+| `bot/src/frameworks/daggerheart/incoming-attack-rules.js` | `b234b51bd2a12fc0c4091bf0ec2677dff4e73a30f4e2b7bdc202313720a951ea` |
+| `bot/src/v2/rules/incoming-damage.js` | `e1a92bef55fe4bc47f1cee16b6fed4017d37a44bbbf74c8dff11f8e259909f7c` |
+| `bot/src/v2/rules/action-store.js` | `1374833ed312a2ae03639d68f05a3e7ca84c23c51efcf8ac843a5f999a4cb563` |

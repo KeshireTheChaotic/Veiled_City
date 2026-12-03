@@ -70,7 +70,7 @@ The open register still has one closed subphase and seven open subphases. No liv
 | M.05 downtime and advancement | Legacy `commands.js` and `database.js` contain downtime project cycles. `frameworks/daggerheart/advancement.js` contains character advancement rules. The rebuild needs an owner-facing rest window, qualified moves and refresh timing, and atomic reconciliation between advancement and native pools. |
 | M.06 PvP | Legacy agreements and damage-backed PvP already exist in `pvp-agreement-rules.js`, `pvp-attack-terms.js`, and `pvp-damage-defense.js`. The rebuild needs exact dual owner authorization and continued validity before dice and effects. The private two-owner exchange provides a tested delivery and replay pattern. |
 | M.07 reactions and defenses | The standard attack compiler and group reaction policy/store are registered through the native composition. Extend their source rules for the outstanding triggers, owners, effects and timings. Wraith Pack and Green Root Host source dispositions remain as recorded above. |
-| M.08 parity | The five new cases compare stored Hope, Fear, Stress, spotlight and native replay. Next use the existing fixed-RNG and native authority fixtures to compare damage, defenses, reactions and newly completed families. |
+| M.08 parity | Five cases compare stored Hope, Fear, Stress, spotlight and replay. Four more compare saved incoming damage, Armor, resistance, immunity and final-HP choices. Next compare saved outcomes for reactions and other newly completed families through existing fixed-RNG and authority fixtures. |
 
 P0-02-M remains open. No major phase was published. Preserve unrelated workspace edits and keep live Discord and populated migration qualification separate from the local evidence.
 
