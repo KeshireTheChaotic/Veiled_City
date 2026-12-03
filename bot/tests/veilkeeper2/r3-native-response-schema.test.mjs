@@ -14,6 +14,26 @@ test('native grammar constrains closed intent choices, with rolled variant only 
  assert.throws(()=>nativeResponseSchema({...context,options:[{index:9}]},false),/candidate indices/);
  assert.equal(nativeResponseSchema({utterance:'hello'},false),null);assert.equal(nativeResponseSchema(context,true),MATERIAL_SCHEMA);
 });
+test('variable target intent may select only a unique subset of the current option',async()=>{
+ const source={id:'source',revision:'r',text:'I use Bouncing to hit the sentries.'};
+ const attack={source_ref:source.id,actor_ref:'pc',expected_revision:'r',reason:'Qualified targets',
+  action:{kind:'attack.npc',parameters:{target_ref:'primary',additional_targets:['second','third'],weapon:'Arc Wand'}}};
+ const valid={decision:'roll',option:0,declaration:source.text,distance:null,bands:[],trait:'Presence',difficulty:12,stakes:'One shot at both sentries.'};
+ const commits=[];
+ const run=decision=>adjudicateNativeIntent({source,packet:{visibility:'recipients',records:[]},
+  authority:{context:()=>({operations:[attack]}),prepareRolled(){}},generate:async input=>{
+   const grammar=nativeResponseSchema(input.context,false),roll=grammar.anyOf.find(v=>v.properties.decision.enum[0]==='roll');
+   assert.ok(roll.required.includes('additional_targets'));
+   assert.deepEqual(roll.properties.additional_targets.items.enum,['second','third']);
+   return {text:JSON.stringify(decision)};
+  },refresh:async()=>{},validate(){},commit(proposal){commits.push(proposal);return {operation:'owner_action_roll_preparation',effects_committed:false};}});
+ for(const targets of [undefined,[],['second','second'],['primary'],['private-other']]){
+  assert.equal((await run({...valid,additional_targets:targets})).status,'unresolved');
+ }
+ assert.equal(commits.length,0);
+ assert.equal((await run({...valid,additional_targets:['third']})).status,'awaiting_roll');
+ assert.deepEqual(commits[0].action.parameters.additional_targets,['third']);
+});
 test('both provider transports constrain private decisions without overriding narrative grammar or thinking setting',async()=>{
  const output=JSON.stringify({decision:'none',option:null,declaration:null,distance:null,bands:[]});
  const p=createOllamaProvider({model:'test',thinking:true,fetchImpl:async(_,o)=>{const body=JSON.parse(o.body);assert.deepEqual(body.format,nativeResponseSchema(context,false));assert.equal(body.think,true);assert.equal(body.messages[1].content,JSON.stringify(context));assert.equal(body.tools,undefined);return {ok:true,json:async()=>({done:true,message:{role:'assistant',content:output}})};}});

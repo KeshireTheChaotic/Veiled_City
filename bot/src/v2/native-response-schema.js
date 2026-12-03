@@ -27,7 +27,26 @@ export function nativeResponseSchema(context,materialProtocol){
   const options=context.options.map(v=>v.index);
   if(options.some((v,i)=>v!==i))throw Error('Closed native intent candidate indices required');
   const choice={decision:select('resolve'),option:{type:'integer',enum:options},declaration:str,distance:{anyOf:[nil,band]},bands:{type:'array',items:band,maxItems:16}};
-  return {anyOf:[object({decision:select('none'),option:nil,declaration:nil,distance:nil,bands:empty}),object({decision:select('unresolved'),option:nil,declaration:str,distance:nil,bands:empty}),...(context.help_offer===true?[object({decision:select('help'),option:nil,declaration:str,target:str,distance:nil,bands:empty})]:[]),...(options.length?[object(choice)]:[]),...(context.rolled_actions===true&&options.length?[object({...choice,decision:select('roll'),trait,difficulty:{type:'integer',minimum:5,maximum:30},stakes:str,...(Array.isArray(context.experiences)&&context.experiences.length?{experience_offer:{anyOf:[nil,{type:'integer',enum:context.experiences.map(v=>v.index)}]}}:{}),...(context.contextual_odds===true?{odds:{anyOf:[nil,object({kind:select("advantage","disadvantage"),record_ref:str,excerpt:str})]}}:{})})]:[])]};
+  const ordinary=context.options.filter(v=>!Array.isArray(v.parameters?.additional_targets)).map(v=>v.index);
+  const withOption=indices=>({...choice,option:{type:'integer',enum:indices}});
+  const roll={decision:select('roll'),trait,difficulty:{type:'integer',minimum:5,maximum:30},stakes:str,
+   ...(Array.isArray(context.experiences)&&context.experiences.length?{experience_offer:{anyOf:[nil,{type:'integer',enum:context.experiences.map(v=>v.index)}]}}:{}),
+   ...(context.contextual_odds===true?{odds:{anyOf:[nil,object({kind:select("advantage","disadvantage"),record_ref:str,excerpt:str})]}}:{})};
+  const rolls=[];
+  if(context.rolled_actions===true){
+   if(ordinary.length)rolls.push(object({...withOption(ordinary),...roll}));
+   for(const v of context.options){
+    const refs=v.parameters?.additional_targets;
+    if(Array.isArray(refs)&&refs.length)rolls.push(object({...withOption([v.index]),...roll,
+     additional_targets:{type:'array',items:{type:'string',enum:refs},minItems:1,maxItems:Math.min(refs.length,12)}}));
+   }
+  }
+  return {anyOf:[
+   object({decision:select('none'),option:nil,declaration:nil,distance:nil,bands:empty}),
+   object({decision:select('unresolved'),option:nil,declaration:str,distance:nil,bands:empty}),
+   ...(context.help_offer===true?[object({decision:select('help'),option:nil,declaration:str,target:str,distance:nil,bands:empty})]:[]),
+   ...(ordinary.length?[object(withOption(ordinary))]:[]),...rolls,
+  ]};
  }
  if(context?.purpose==='encounter_adjudication'&&Array.isArray(context.independentNpcs)&&Array.isArray(context.candidateContacts)){
   const ids=list=>[...new Set(list.filter(v=>typeof v==='string'&&v))],arrayOf=(item,values)=>values.length?{type:'array',items:item(values),maxItems:Math.min(values.length,32)}:empty;

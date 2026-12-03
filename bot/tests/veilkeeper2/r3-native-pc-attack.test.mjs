@@ -3,7 +3,7 @@ import {secondaryWeaponBonus} from '../../src/v2/rules/srd-secondary-weapon-prof
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {join} from 'node:path';
-import {compileWeaponThrow,pairedWeaponRule,sheetWeapons,pcWeaponDamage,npcHpMarks} from '../../src/v2/rules/pc-attack.js';
+import {compileWeaponThrow,extraTargetWeaponRule,pairedWeaponRule,sheetWeapons,pcWeaponDamage,npcHpMarks} from '../../src/v2/rules/pc-attack.js';
 import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs';
 import {openKnowledgeStore} from '../../src/v2/knowledge-store.js';
 import {createWorldKnowledgeAuthority} from '../../src/v2/world-knowledge.js';
@@ -44,12 +44,15 @@ test('structured equipped weapons supersede old text, reject ambiguous copies, a
  assert.notEqual(weapon.itemHash,sheetWeapons({inventory:[{...equippedPistol,id:'other-copy'}]})[0].itemHash);
 });
 
-async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=false,thrown=false,throwRange='Very Close',throwTrait='Finesse',retention='dropped',potion=false,coating=false,devastating=false,stressMarked=0,pairedFeature=null,secondRange='Very Close',expectNoPaidOption=false}={}){
+async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=false,thrown=false,throwRange='Very Close',throwTrait='Finesse',retention='dropped',potion=false,coating=false,devastating=false,stressMarked=0,pairedFeature=null,secondRange='Very Close',expectNoPaidOption=false,extraTargets=0}={}){
+ const extraIds=Array.from({length:extraTargets},(_,i)=>'extra-'+i);
  const f=await nativeFeatureUseFixture(t,{armorMarked:0,stressMarked,profileRef,...(localMesh?{additionalNpcs:[{actorId:'relay',profileRef:'adversary:choir-relay'}],pairwiseRanges:[{first:'npc',second:'relay',band:'Close'}]}:{}),
-  ...(pairedFeature?{initialRange:'Very Close',additionalNpcs:[{actorId:'second',profileRef:'adversary:pale-court-thrall'}],
-   pairwiseRanges:[{first:'pc',second:'second',band:secondRange},{first:'npc',second:'second',band:pairedFeature==='Ricochet'?'Very Close':'Close'}]}:{})}),root=f.f,original=root.repository.getCharacter;
+  ...(pairedFeature?{initialRange:'Very Close',additionalNpcs:['second',...extraIds].map(actorId=>({actorId,profileRef:'adversary:pale-court-thrall'})),
+   pairwiseRanges:[{first:'pc',second:'second',band:secondRange},{first:'npc',second:'second',band:pairedFeature==='Ricochet'?'Very Close':'Close'},
+    ...extraIds.map(second=>({first:'pc',second,band:'Close'}))]}:{})}),root=f.f,original=root.repository.getCharacter;
  let secondContact;
  if(pairedFeature)secondContact=f.observeTarget('second');
+ const extraContacts=extraIds.map(id=>f.observeTarget(id));
  root.repository.getCharacter=id=>{const pc=original(id);if(id==='pc')pc.data={...pc.data,proficiency:1,traits:{Agility:0,Strength:0,Finesse:2,Instinct:2,Presence:0,Knowledge:0},inventory:[...(inventory??['Compact Pistol — Finesse, Close, 1d8 physical, One-Handed; Concealable'+weaponFeature]),...(potion?[{category:'consumable',id:'control',name:'Control Potion',quantity:1}]:[]),...(coating?[{category:'consumable',id:'venom',name:'Grindletooth Venom',quantity:1}]:[])]};return pc;};
  for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
  if(localMesh){
@@ -77,9 +80,10 @@ async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=f
  if(coating)await useAttackConsumable(f,root,{id:'venom',utterance:'I apply Grindletooth Venom to my Compact Pistol.',
   prompt:'Use one Grindletooth Venom? Add 1d6 to the next damage roll with Compact Pistol.',
   projection:{field:'next_weapon_damage',value:{damageType:'physical',sides:6,itemId:equippedPistol.id,name:equippedPistol.name}},weaponId:equippedPistol.id});
- const source=await f.authoredSource('pc',pairedFeature?`I mark 1 Stress to ${thrown?'throw':'strike with'} my ${inventory[0].name} at the Fixer and catch the thrall with ${pairedFeature}.`:thrown?`I throw my ${inventory[0].name} at the tall figure.`:'I draw my pistol and shoot the tall figure.');let draws=0,option=null,narration=null;
+ const variable=pairedFeature==='Bouncing',stressCost=variable?2:1;
+ const source=await f.authoredSource('pc',variable?'I mark 2 Stress to fire my Arc Wand at the Fixer and catch the first two thralls with Bouncing.':pairedFeature?`I mark 1 Stress to ${thrown?'throw':'strike with'} my ${inventory[0].name} at the Fixer and catch the thrall with ${pairedFeature}.`:thrown?`I throw my ${inventory[0].name} at the tall figure.`:'I draw my pistol and shoot the tall figure.');let draws=0,option=null,narration=null;
  root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=()=>{
-  if((devastating||pairedFeature)&&draws===0)assert.equal(f.rules.readPcLife('c','pc').life.stress.current,stressMarked+1);
+  if((devastating||pairedFeature)&&draws===0)assert.equal(f.rules.readPcLife('c','pc').life.stress.current,stressMarked+stressCost);
   return faces[draws++];
  };
  root.rootOptions.provider={async generate(p){const c=p.context;
@@ -87,10 +91,13 @@ async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=f
   if(c.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
   if(c.purpose==='npc_spotlight')return {text:'{"move":"pass"}'};
   if(c.purpose==='native_intent_adjudication'){
-   option=c.options.find(v=>v.kind==='attack.npc'&&Boolean(v.parameters.thrown)===thrown&&Boolean(v.parameters.devastating)===devastating&&v.parameters.additional_target===secondContact?.targetRef);
+   option=c.options.find(v=>v.kind==='attack.npc'&&Boolean(v.parameters.thrown)===thrown&&Boolean(v.parameters.devastating)===devastating&&
+    (variable?v.parameters.additional_targets?.length===extraIds.length+1&&v.parameters.target_ref!==secondContact.targetRef&&
+      !extraContacts.some(contact=>contact.targetRef===v.parameters.target_ref):v.parameters.additional_target===secondContact?.targetRef));
    if(expectNoPaidOption)return {text:'{"decision":"none","option":null,"declaration":null,"distance":null,"bands":[]}'};
    assert.ok(option,'qualified attack offered for the visible target');
-   return {text:JSON.stringify({decision:'roll',option:option.index,declaration:source.text,distance:null,bands:[],trait:'Strength',difficulty:25,stakes:'Resolve the attack separately against each chosen target.'})};
+   return {text:JSON.stringify({decision:'roll',option:option.index,declaration:source.text,distance:null,bands:[],trait:'Strength',difficulty:25,stakes:'Resolve the attack separately against each chosen target.',
+    ...(variable?{additional_targets:[secondContact.targetRef,extraContacts[0].targetRef]}:{})})};
   }
   if(c.purpose==='native_pending_action_review')return {text:'{"material_claims":[]}'};
   if(c.purpose==='fear_arbitration')return {text:'{"npcId":null}'};
@@ -105,6 +112,14 @@ async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=f
  if(expectNoPaidOption){assert.equal(option,undefined);assert.equal(plan,null);assert.equal(draws,0);return {f};}
  assert.ok(plan);
  assert.equal(plan.input.effect.kind,'attack');assert.equal(plan.input.trait,throwTrait,'the native trait, not the model trait');assert.equal(draws,0);
+ if(variable){
+  const request=plan.input.effect.request,[first,second]=request.additionalTargets;
+  assert.equal(f.rules.readPcLife('c','pc').life.stress.current,stressMarked);
+  assert.throws(()=>f.rules.previewPcAttack({...request,additionalTargets:[first,first]},f.options),/distinct additional target/);
+  const contact=extraContacts[1],npcId=extraIds[1],range=f.rules.inspectEncounterRange('c','s','pc',npcId,f.options);
+  const third={npcId,primaryRef:first.primaryRef,targetRef:contact.targetRef,expectedRangeHash:createHash('sha256').update(JSON.stringify(range)).digest('hex')};
+  assert.throws(()=>f.rules.previewPcAttack({...request,additionalTargets:[first,second,third]},f.options),/native_resource_operation_capacity/);
+ }
  if(thrown){
   assert.equal(plan.input.effect.request.thrown,true);
   assert.match(plan.input.stakes,retention==='returned'?/returns to your hand/:retention==='stockpiled'?/stock remains ready/:/unequipped whether the attack hits or misses/);
@@ -281,6 +296,27 @@ test('Quick outside weapon range or at full Stress leaves the paid option unavai
   const {f}=await attack(t,[],{inventory:[whip],pairedFeature:'Quick',throwTrait:'Agility',expectNoPaidOption:true,...setup});
   assert.equal(f.rules.readPcLife('c','pc').life.stress.current,setup.stressMarked??0);
  }
+});
+const arcWand={...equippedPistol,id:'arc-wand',name:'Arc Wand',trait:'Presence',damage_modifier:6,damage_type:'magic',features:['Bouncing']};
+test('variable extra-target profiles require the exact printed weapon and rule',()=>{
+ const [wand,axe]=sheetWeapons({inventory:[arcWand,{...arcWand,id:'axe',name:"Storm God's Greataxe",trait:'Strength',
+  range:'Very Close',damage_die:10,damage_modifier:9}]});
+ assert.equal(extraTargetWeaponRule(wand),true);
+ assert.equal(extraTargetWeaponRule(axe),true);
+ assert.equal(extraTargetWeaponRule({...wand,damage:'d8+7'}),false);
+ assert.equal(extraTargetWeaponRule({...wand,name:'Ricochet Axes'}),false);
+});
+test('Bouncing pays only for the chosen extra targets, then compares one roll with each Difficulty',async t=>{
+ const {f,q,plan,draws}=await attack(t,[7,4,5],{inventory:[arcWand],profileRef:'adversary:pale-court-fixer',pairedFeature:'Bouncing',throwTrait:'Presence',stressMarked:4,extraTargets:2});
+ assert.match(plan.input.stakes,/Rolling marks 2 Stress \(Bouncing\)/);
+ assert.equal(draws(),3);
+ const receipt=f.rules.readPcAttack('c',q),cost=f.rules.readPcAttackCost('c',q);
+ assert.deepEqual(receipt.targets.map(target=>[target.npcId,target.hit]),[['npc',false],['second',true],['extra-0',true]]);
+ assert.equal(f.rules.inspectEncounterNpc('c','s','extra-1',f.options).hp.current,1);
+ assert.equal(cost.stressAfter.current-cost.stressBefore.current,2);
+ f.restart();
+ assert.deepEqual(f.rules.readPcAttack('c',q),receipt);
+ assert.deepEqual(f.rules.readPcAttackCost('c',q),cost);
 });
 for(const item of [
  {weapon:returningAxe,faces:[1,3],trait:'Finesse',range:'Very Close',retention:'returned',reply:'Thrown weapon returned'},
