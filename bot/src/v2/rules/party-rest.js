@@ -24,12 +24,11 @@ export function createPartyRest({db,tx,readPcLife,readFearPool,ownerBusy,readEnc
  const insert=db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)');
  const read=(c,key)=>{const row=select.get(c,key);return row?JSON.parse(row.data):null;};
  const resultKey=ref=>'party-rest:'+hash(ref);
- function capture(input,o){
+ function window(input,o){
   o.check();
-  if(!exact(input,'campaignId,choices,gmSourceRef,gmSourceRevision,interrupted,requested,restRef,sceneId')||
-    ![input.campaignId,input.sceneId,input.restRef,input.gmSourceRef,input.gmSourceRevision].every(id)||
-    !['short','long'].includes(input.requested)||typeof input.interrupted!=='boolean'||!Array.isArray(input.choices))
-   throw Error('Exact native rest terms required');
+  if(!exact(input,'campaignId,gmSourceRef,gmSourceRevision,requested,sceneId')||
+    ![input.campaignId,input.sceneId,input.gmSourceRef,input.gmSourceRevision].every(id)||
+    !['short','long'].includes(input.requested))throw Error('Exact native rest window required');
   const {campaignId:c,sceneId:s}=input,scene=o.readScene(c,s),session=scene&&o.readSession(c,scene.sessionId);
   const gm=o.gmSourceAuthority.inspectReference(input.gmSourceRef,input.gmSourceRevision);
   const gmControl=o.gmSourceAuthority.inspectControl(gm);
@@ -37,18 +36,33 @@ export function createPartyRest({db,tx,readPcLife,readFearPool,ownerBusy,readEnc
    !o.gmSourceAuthority.revalidate(gm)||gmControl.role!=='ai_gm'||gmControl.kind!=='world'||
    scene?.status!=='active'||session?.status!=='active'||readEncounter(c,s,o))throw Error('An active quiet scene and independent GM rest frame are required');
   const members=scene.participants.filter(v=>['present','late','guest'].includes(v.presence)).sort((a,b)=>a.actorId.localeCompare(b.actorId));
-  if(!members.length||members.length!==input.choices.length||new Set(members.map(v=>v.actorId)).size!==members.length)throw Error('Every present PC must confirm their own rest choices');
+  if(!members.length||new Set(members.map(v=>v.actorId)).size!==members.length)throw Error('Unique present rest participants required');
   const actors=members.map(member=>{
-   const a=member.actorId,actor=o.readActor(c,a),state=readPcLife(c,a),choice=input.choices.find(v=>v?.actorId===a);
+   const a=member.actorId,actor=o.readActor(c,a),state=readPcLife(c,a);
    if(actor?.kind!=='pc'||actor.status!=='active'||actor.sceneId!==s||actor.controlRole!=='owner'||actor.ownerUserId!==member.userId||
     actor.controllerUserId!==member.userId||!ordinaryPcLifeReady(state?.life)||state.life.controlRevision!==actor.controlRevision||
     state.life.ownerUserId!==member.userId||ownerBusy(c,a)||state.defenses.hp.current>=state.defenses.hp.max)
     throw Error('Current owned PC ready to rest required');
+   return {actorId:a,ownerUserId:member.userId,controlRevision:actor.controlRevision,state};
+  });
+  const historyKey='party-rest-head:'+hash(actors.map(a=>a.actorId));
+  const history=read(c,historyKey),consecutive=history?.consecutive??0;
+  if(!Number.isSafeInteger(consecutive)||consecutive<0||history&&history.receiptHash!==hash(read(c,history.receiptRef)))throw Error('Exact party rest history required');
+  if(input.requested==='short'&&consecutive>=3)throw Error('The party must choose a long rest after three short rests');
+  return {actors,historyKey,consecutive,fear:readFearPool(c)};
+ }
+ function capture(input,o){
+  if(!exact(input,'campaignId,choices,gmSourceRef,gmSourceRevision,interrupted,requested,restRef,sceneId')||
+   !id(input.restRef)||typeof input.interrupted!=='boolean'||!Array.isArray(input.choices))throw Error('Exact native rest terms required');
+  const {choices,interrupted,restRef,...terms}=input,{campaignId:c,sceneId:s}=input,eligible=window(terms,o);
+  if(eligible.actors.length!==choices.length)throw Error('Every present PC must confirm their own rest choices');
+  const actors=eligible.actors.map(({actorId:a,ownerUserId,state})=>{
+   const choice=choices.find(v=>v?.actorId===a);
    if(!(exact(choice,'actorId,moves,sourceRef,sourceRevision')||exact(choice,'acceptHelp,actorId,moves,sourceRef,sourceRevision')&&choice.acceptHelp===true)||
     ![choice.sourceRef,choice.sourceRevision].every(id))throw Error('Exact private rest choice source required');
    const source=o.sourceAuthority.inspectReference(choice.sourceRef,choice.sourceRevision);
    const control=o.sourceAuthority.inspectControl(source),event=o.sourceAuthority.eventForReference(source.id);
-   if(source.id!==choice.sourceRef||source.revision!==choice.sourceRevision||source.campaign!==c||source.scene!==s||source.principal!==member.userId||source.recipients?.length!==1||source.recipients[0]!==member.userId||
+   if(source.id!==choice.sourceRef||source.revision!==choice.sourceRevision||source.campaign!==c||source.scene!==s||source.principal!==ownerUserId||source.recipients?.length!==1||source.recipients[0]!==ownerUserId||
     control.role!=='owner'||control.kind!=='pc'||control.actorId!==a||o.readMessage(c,event.messageId)?.origin!=='discord_component'||
     source.text!==restChoiceText(input,choice.moves,choice.acceptHelp)||!o.sourceAuthority.revalidate(source))throw Error('Exact current private rest confirmation required');
    return {actorId:a,choice,state};
@@ -62,12 +76,8 @@ export function createPartyRest({db,tx,readPcLife,readFearPool,ownerBusy,readEnc
    members.add(actorId);groups.set(move.group,members);
   }
   if([...groups.values()].some(group=>group.size<2))throw Error('Each joint Prepare group must have at least two confirmed PCs');
-  const historyKey='party-rest-head:'+hash(actors.map(a=>a.actorId));
-  const history=read(c,historyKey),consecutive=history?.consecutive??0;
-  if(!Number.isSafeInteger(consecutive)||consecutive<0||history&&history.receiptHash!==hash(read(c,history.receiptRef)))throw Error('Exact party rest history required');
-  if(input.requested==='short'&&consecutive>=3)throw Error('The party must choose a long rest after three short rests');
-  const result=input.interrupted?(input.requested==='long'?'short':'none'):input.requested;
-  return {historyKey,consecutive,result,actors,fear:readFearPool(c)};
+  const result=interrupted?(input.requested==='long'?'short':'none'):input.requested;
+  return {...eligible,result,actors};
  }
  function settle(input,o){
   input=structuredClone(input);
@@ -136,5 +146,10 @@ export function createPartyRest({db,tx,readPcLife,readFearPool,ownerBusy,readEnc
    return result;
   });
  }
- return Object.freeze({settlePartyRest:settle});
+ function previewPartyRestWindow(input,o){
+  const first=window(input,o);
+  if(hash(window(input,o))!==hash(first))throw Error('Party rest window changed');
+  return {actors:first.actors.map(({state,...actor})=>actor),effectsCommitted:false,publicationAuthority:false};
+ }
+ return Object.freeze({previewPartyRestWindow,settlePartyRest:settle});
 }

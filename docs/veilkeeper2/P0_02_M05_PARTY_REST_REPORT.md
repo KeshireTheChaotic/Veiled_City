@@ -37,3 +37,12 @@ Ten current tests passed across party rest, component sources and gold transfer.
 | `bot/src/v2/component-choice-sources.js` | `88b90a00e66e4fbe484eb30b9c988e9ccad2c75d76253cc6aa9e45ccb1439d38` |
 | `bot/src/v2/rules/party-rest.js` | `5cb26eb940032635ae5e58060cfb88743660e6a735b78b38e493d0c31963bb41` |
 | `bot/tests/veilkeeper2/r3-component-choice-sources.test.mjs` | `4665b04cf3614a42424c8424935d93ebab1b43638bce00fe7cb721fa3d779226` |
+
+## Rest offer preflight
+
+`previewPartyRestWindow` uses the same GM frame, quiet scene, owner eligibility, and consecutive-rest validation as settlement. It returns the roster for trusted private routing with no resource balances, dice claims, or effects. The six party rest cases and three component source cases passed. The extended rest case verifies that preflight returns only the eligible roster and leaves resources untouched. The conversational issuer and Discord delivery remain open. The preflight adds no storage or migration requirement.
+
+| Changed source or test | SHA-256 |
+| --- | --- |
+| `bot/src/v2/rules/party-rest.js` | `21918ca94cfe9129e1cf58d3650011e61fb994350def9b182e0ad2f073695cc4` |
+| `bot/tests/veilkeeper2/p0-02-m05-party-rest.test.mjs` | `8b1aa16a4e2fe3e618c306e4ddf950310d170ff3114d7ba47067e440b986f364` |

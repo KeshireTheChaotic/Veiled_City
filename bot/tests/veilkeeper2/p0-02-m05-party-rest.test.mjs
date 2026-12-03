@@ -41,6 +41,12 @@ function fixture(t,{hope=5}={}){
 
 test('short rest applies each confirmed move with native tier and one capped Fear gain',t=>{
  const f=fixture(t),input=f.make('short'),sequence=[4,1,1,1];
+ const {restRef,choices,interrupted,...terms}=input;
+ const preview=f.store.previewPartyRestWindow(terms,f.options);
+ assert.deepEqual(preview.actors.map(a=>a.actorId),['pc1','pc2']);
+ assert.ok(preview.actors.every(a=>!Object.hasOwn(a,'state')));
+ assert.equal(preview.effectsCommitted,false);
+ assert.equal(f.store.readPcLife('c','pc1').defenses.hp.current,4);
  const result=f.store.settlePartyRest(input,{...f.options,rng:sides=>{assert.equal(sides,4);return sequence.shift();}});
  const [p1,p2]=result.actors.map(v=>v.after);
  assert.equal(p1.defenses.hp.current,1);
