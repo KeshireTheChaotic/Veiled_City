@@ -26,13 +26,14 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
  }
  function inheritedCost(c,v,prefix){if(!exact(v,'hash,id')||!id(v.id)||!v.id.startsWith(prefix))throw Error('Exact inherited paid modifier reference required');const row=read(c,v.id);if(!row||hash(row)!==v.hash)throw Error('Exact inherited paid modifier receipt required');return row;}
  // SRD Reliable: +1 to attack rolls with that weapon, as a native flat modifier.
- function modifiers(input,o,ref){
+ function modifiers(input,o,ref,extension=null){
   const base=baseModifiers(input,o,ref),weapon=input.effect.kind==='attack'?input.effect.request.weapon:null;
   if(!weapon||input.effect.request.thrown)return base;
   // SRD Trusty: an equipped secondary weapon adds +1 to primary weapon attack rolls.
   const slot=secondaryWeaponBonus(o.readActorSnapshot(input.effect.request.campaignId,input.effect.request.actorId)?.data,weapon),trusty=slot?.attack?slot:null;
   const rows=[...(weapon.features?.includes('Reliable')?[{id:'weapon-feature:reliable:'+hash(ref),revision:'1',stackKey:'weapon:reliable',kind:'flat',amount:1,evidenceHash:hash(weapon)}]:[]),
-   ...(trusty?[{id:'weapon-feature:trusty:'+hash(ref),revision:'1',stackKey:'weapon:trusty',kind:'flat',amount:trusty.attack,evidenceHash:hash([weapon,trusty.itemHash])}]:[])];
+   ...(trusty?[{id:'weapon-feature:trusty:'+hash(ref),revision:'1',stackKey:'weapon:trusty',kind:'flat',amount:trusty.attack,evidenceHash:hash([weapon,trusty.itemHash])}]:[]),
+   ...(extension?[extension]:[])];
   if(!rows.length)return base;
   const ids=rows.map(r=>r.id);
   return {refs:[...base.refs,...ids],readMandatoryRefs:(s,a,actor)=>[...base.readMandatoryRefs(s,a,actor),...ids],inspectModifier:(s,a,r,actor)=>{const row=rows.find(v=>v.id===r);return row?{...row}:base.inspectModifier(s,a,r,actor);}};
@@ -86,7 +87,10 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
   const current=readPcLife(c,a),cost=attackStressFeature(r)&&pcAttack.readPcAttackCost(c,qRef);
   if(cost&&(cost.attemptId!==rollStore.readDiceAttempt(c,qRef)?.id||cost.requestHash!==hash(r)||cost.afterHash!==hash(current)))
    throw Error('Exact pre-roll weapon cost state required');
-  const life=cost?cost.before:current,planRef=planId??key(c,source.id),odds=modifiers(input,o,planRef);
+  const life=cost?cost.before:current,planRef=planId??key(c,source.id);
+  const extension=preview.extending?{id:'weapon-feature:extending:'+hash(planRef),revision:'1',stackKey:'weapon:extending',kind:'flat',
+   amount:preview.extending,evidenceHash:hash([r.weapon,preview.rangeHash,preview.extending])}:null;
+  const odds=modifiers(input,o,planRef,extension);
   const adjudication={id:planRef,revision:'1',campaignId:c,sceneId:r.sceneId,actorId:a,sourceRef:source.id,sourceRevision:source.revision,status:'accepted',difficulty:input.difficulty,stakes:input.stakes,trait:input.trait,modifierRefs:odds.refs};
   const termReader=createRollTermsReader({readActorSnapshot:o.readActorSnapshot,readTraitConsumableModifier,...odds});
   const preparation=createOrdinaryRollPreparation({sourceAuthority:o.sourceAuthority,readAdjudication:(campaign,ref)=>campaign===c&&ref===planRef?adjudication:null,readActor:o.readActor,rollStore,termReader});
@@ -292,7 +296,8 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
  }
  function ports(c,q,o){
   const {p}=arm(c,q,o),a=p.adjudication;
-  const termReader=createRollTermsReader({readActorSnapshot:o.readActorSnapshot,readTraitConsumableModifier,...modifiers(p.input,o,p.id)});
+  const extension=p.prospectiveRequest.termProof.modifiers.find(v=>v.stackKey==='weapon:extending');
+  const termReader=createRollTermsReader({readActorSnapshot:o.readActorSnapshot,readTraitConsumableModifier,...modifiers(p.input,o,p.id,extension)});
   const readAdjudication=(campaign,ref)=>campaign===c&&ref===a.id?a:null;
   return {termReader,preparation:createOrdinaryRollPreparation({sourceAuthority:o.sourceAuthority,readAdjudication,readActor:o.readActor,rollStore,termReader}),ownerInspector:createOwnerRollEvidence({sourceAuthority:o.sourceAuthority,readAdjudication,readActor:o.readActor,readRequest:rollStore.readRequest,readRoll:rollStore.readRoll,readDelivery:rollStore.readDelivery,termReader})};
  }

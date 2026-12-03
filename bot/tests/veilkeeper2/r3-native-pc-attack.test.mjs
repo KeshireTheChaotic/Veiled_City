@@ -3,7 +3,7 @@ import {secondaryWeaponBonus} from '../../src/v2/rules/srd-secondary-weapon-prof
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {join} from 'node:path';
-import {compileWeaponThrow,extraTargetWeaponRule,pairedWeaponRule,sheetWeapons,pcWeaponDamage,npcHpMarks} from '../../src/v2/rules/pc-attack.js';
+import {compileWeaponThrow,extraTargetWeaponRule,hasExtending,pairedWeaponRule,sheetWeapons,pcWeaponDamage,npcHpMarks} from '../../src/v2/rules/pc-attack.js';
 import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs';
 import {openKnowledgeStore} from '../../src/v2/knowledge-store.js';
 import {createWorldKnowledgeAuthority} from '../../src/v2/world-knowledge.js';
@@ -106,9 +106,9 @@ test('structured equipped weapons supersede old text, reject ambiguous copies, a
  assert.notEqual(weapon.itemHash,sheetWeapons({inventory:[{...equippedPistol,id:'other-copy'}]})[0].itemHash);
 });
 
-async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=false,thrown=false,throwRange='Very Close',throwTrait='Finesse',retention='dropped',potion=false,coating=false,devastating=false,stressMarked=0,pairedFeature=null,secondRange='Very Close',expectNoPaidOption=false,extraTargets=0,paidAdds=2,alternate=false,moveBefore=false,moveAfter=false,damageFault=false}={}){
+async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=false,thrown=false,throwRange='Very Close',throwTrait='Finesse',retention='dropped',potion=false,coating=false,devastating=false,stressMarked=0,pairedFeature=null,secondRange='Very Close',expectNoPaidOption=false,extraTargets=0,paidAdds=2,alternate=false,moveBefore=false,moveAfter=false,damageFault=false,initialRange='Close',declaration=null}={}){
  const extraIds=Array.from({length:extraTargets},(_,i)=>'extra-'+i);
- const f=await nativeFeatureUseFixture(t,{armorMarked:0,stressMarked,profileRef,...(moveAfter?{initialRange:'Melee'}:{}),...(localMesh?{additionalNpcs:[{actorId:'relay',profileRef:'adversary:choir-relay'}],pairwiseRanges:[{first:'npc',second:'relay',band:'Close'}]}:{}),
+ const f=await nativeFeatureUseFixture(t,{armorMarked:0,stressMarked,profileRef,initialRange:moveAfter?'Melee':initialRange,...(localMesh?{additionalNpcs:[{actorId:'relay',profileRef:'adversary:choir-relay'}],pairwiseRanges:[{first:'npc',second:'relay',band:'Close'}]}:{}),
   ...(pairedFeature?{initialRange:'Very Close',additionalNpcs:['second',...extraIds].map(actorId=>({actorId,profileRef:'adversary:pale-court-thrall'})),
    pairwiseRanges:[{first:'pc',second:'second',band:secondRange},{first:'npc',second:'second',band:pairedFeature==='Ricochet'?'Very Close':'Close'},
     ...extraIds.map(second=>({first:'pc',second,band:'Close'}))]}:{})}),root=f.f,original=root.repository.getCharacter;
@@ -144,7 +144,7 @@ async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=f
   projection:{field:'next_weapon_damage',value:{damageType:'physical',sides:6,itemId:equippedPistol.id,name:equippedPistol.name}},weaponId:equippedPistol.id});
  const variable=pairedFeature==='Bouncing',totalTargets=inventory?.[0]?.name==='Ricochet Axes',stressCost=variable?paidAdds+Number(totalTargets):1;
  const paidDeclaration=variable&&`I mark ${stressCost} Stress to attack with my ${inventory[0].name} using Bouncing: ${paidAdds===0?'the Fixer only':paidAdds===1?'the Fixer and the first thrall':'the Fixer and the first two thralls'}.`;
- const source=await f.authoredSource('pc',moveBefore?'I close the distance to the tall figure, then stab with my dagger.':moveAfter?'I stab the tall figure with my dagger and then back away to Close range.':alternate?'I channel a long-range shot from my Casting Sword at the tall figure.':variable?paidDeclaration:pairedFeature?`I mark 1 Stress to ${thrown?'throw':'strike with'} my ${inventory[0].name} at the Fixer and catch the thrall with ${pairedFeature}.`:thrown?`I throw my ${inventory[0].name} at the tall figure.`:'I draw my pistol and shoot the tall figure.');let draws=0,option=null,narration=null;
+ const source=await f.authoredSource('pc',declaration??(moveBefore?'I close the distance to the tall figure, then stab with my dagger.':moveAfter?'I stab the tall figure with my dagger and then back away to Close range.':alternate?'I channel a long-range shot from my Casting Sword at the tall figure.':variable?paidDeclaration:pairedFeature?`I mark 1 Stress to ${thrown?'throw':'strike with'} my ${inventory[0].name} at the Fixer and catch the thrall with ${pairedFeature}.`:thrown?`I throw my ${inventory[0].name} at the tall figure.`:'I draw my pistol and shoot the tall figure.'));let draws=0,option=null,narration=null;
  root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=()=>{
   if((devastating||pairedFeature)&&draws===0)assert.equal(f.rules.readPcLife('c','pc').life.stress.current,stressMarked+stressCost);
   return faces[draws++];
@@ -514,6 +514,28 @@ test('Versatile profiles reject altered base terms and preserve printed alternat
  assert.equal(alternateWeaponProfile(scepter).damage,'d8+4');
  const sling={name:'Hand Sling',trait:'Finesse',range:'Very Far',damage:'d6+4',damageType:'physical'};
  assert.equal(alternateWeaponProfile(sling).range,'Close');
+});
+const infiniteStaff={...equippedPistol,id:'infinite-staff',name:'Infinite Staff',trait:'Presence',range:'Melee',damage_die:10,damage_modifier:9,features:['Extending']};
+test('Extending uses the native penalty for each actual range band before the owner rolls',async t=>{
+ const [weapon]=sheetWeapons({inventory:[infiniteStaff]});
+ assert.equal(hasExtending(weapon),true);
+ assert.equal(hasExtending({...weapon,damage:'d10+8'}),false);
+ const {f,q,plan,draws}=await attack(t,[8,5],{inventory:[infiniteStaff],initialRange:'Very Far',throwTrait:'Presence',declaration:'I extend my Infinite Staff to strike the guard across the hall.'});
+ assert.match(plan.input.stakes,/Extending applies -4/);
+ assert.equal(plan.prospectiveRequest.modifier,-4);
+ assert.equal(f.rules.readNativeOwnerActionIntrinsic('c',q).result.success,false);
+ assert.equal(f.rules.readPcAttack('c',q),null);
+ assert.equal(draws(),2);
+});
+test('Extending hits at Close using one attack and the original printed weapon damage',async t=>{
+ const {f,q,plan,draws}=await attack(t,[8,5,6],{inventory:[infiniteStaff],throwTrait:'Presence',declaration:'I extend my Infinite Staff and hit at the guard.'});
+ assert.equal(plan.prospectiveRequest.modifier,-2);
+ const effect=f.rules.readPcAttack('c',q);
+ assert.equal(effect.damage.total,15);
+ assert.equal(effect.damage.expression,'1d10+9');
+ assert.equal(draws(),3);
+ f.restart();
+ assert.deepEqual(f.rules.readPcAttack('c',q),effect);
 });
 test('Versatile alternate Casting Sword uses native range, trait and damage without changing its item',async t=>{
  const {f,q,plan,draws}=await attack(t,[12,5,5],{inventory:[castingSword],alternate:true,throwTrait:'Knowledge'});

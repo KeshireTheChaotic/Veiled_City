@@ -19,7 +19,10 @@ const WEAPON=/^(.+?)\s*[—–]\s*(Agility|Strength|Finesse|Instinct|Presence|Kn
 const AUTOMATIC=['Reliable','Powerful','Massive','Brutal','Serrated','Piercing','Deadly','Scary','Sharpwing'];
 // SRD weapon features the owner chooses to pay for before the attack roll.
 const CHOSEN=['Devastating'];
-const KNOWN=[...AUTOMATIC,...CHOSEN,'Bouncing'];
+const KNOWN=[...AUTOMATIC,...CHOSEN,'Bouncing','Extending'];
+// SRD 2.0 p. 64. Only a matching printed profile can extend its reach.
+export const hasExtending=weapon=>weapon?.features?.includes('Extending')===true&&
+ hash([weapon.name,weapon.trait,weapon.range,weapon.damage,weapon.damageType])===hash(['Infinite Staff','Presence','Melee','d10+9','physical']);
 // SRD 2.0. Bouncing either pays for additional targets or for every target.
 const extraTargetProfiles=new Map([
  ['Arc Wand',{stats:['Presence','Close','d8+6','magic'],includesPrimary:false}],
@@ -207,7 +210,9 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,readPcLife,inspec
   const range=projectedRanges.find(v=>[v.first,v.second].includes(r.actorId)&&[v.first,v.second].includes(r.npcId))??
    encounter.inspectEncounterRange(c,s,r.actorId,r.npcId,o);
   if(npc.hp.current<=0)throw Error('Living NPC target required');
-  if(hash(range)!==r.expectedRangeHash||!reachFromFirstTarget&&RANGE_BANDS.indexOf(range.band)>RANGE_BANDS.indexOf(thrown?.range??weapon.range))throw Error('Target within current weapon range required');
+  const rangeGap=RANGE_BANDS.indexOf(range.band)-RANGE_BANDS.indexOf(thrown?.range??weapon.range);
+  const extending=rangeGap>0&&!thrown&&hasExtending(weapon)?-rangeGap:0;
+  if(hash(range)!==r.expectedRangeHash||!reachFromFirstTarget&&rangeGap>0&&!extending)throw Error('Target within current weapon range required');
   const defense=readTargetDefenseDifficulty(npc,{...o,encounter});
   if(!profile||profile.sourceHash!==npc.profileHash||hash(profile.template)!==npc.profileHash||
     (damageThresholds(profile.template.thresholds)===null)!==(profile.template.type==='Minion'))throw Error('Exact adversary defense profile required');
@@ -216,7 +221,7 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,readPcLife,inspec
   const coating=weaponCoatings?.inspect(c,sheet,item,q);
   // An equipped secondary weapon may add printed damage to primary weapon attacks (Paired, Focused, Double Duty); not to throws.
   const slot=thrown?null:secondaryWeaponBonus(sheet.data,r.weapon,range.band);
-  return {npcId:r.npcId,npc,range,profile,defense,mitigation,weapon,thrown,coating,slotDamage:slot?.damage?slot:null,proficiency:sheet.data.proficiency,agility:sheet.data.traits?.Agility??0};
+  return {npcId:r.npcId,npc,range,profile,defense,mitigation,weapon,thrown,coating,extending,slotDamage:slot?.damage?slot:null,proficiency:sheet.data.proficiency,agility:sheet.data.traits?.Agility??0};
  }
  const costKey=q=>'pc-attack-cost:'+hash(q);
  const readCost=(c,q)=>q?read(c,costKey(q)):null;
@@ -265,6 +270,7 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,readPcLife,inspec
    evidenceHash:hash([t.npc,t.range,t.defense,t.mitigation,t.slotDamage])}));
   return {status:'preview',effectsCommitted:false,npcId:r.npcId,difficulty:targets?Math.min(...targets.map(t=>t.difficulty)):defense.difficulty,
    trait:q.thrown?.trait??q.weapon.trait,rangeHash:hash(q.range),...(targets?{targets}:{}),
+   ...(q.extending?{extending:q.extending}:{}),
    ...(overflow?{minionOverflow:{eligibleCount:overflow.candidates.length,evidenceHash:hash(overflow)}}:{}),
    ...(r.alternate?{alternate:{trait:q.weapon.trait,range:q.weapon.range,damage:q.weapon.damage}}:{}),
    ...(q.thrown?.feature?{throwFeature:q.thrown.feature,weaponRetention:q.thrown.retention}:{}),

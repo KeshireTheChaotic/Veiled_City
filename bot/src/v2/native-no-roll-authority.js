@@ -3,7 +3,7 @@ import {availableSheetExperiences,followupExperienceReceiptPrefix} from './pendi
 import {helpInvitationPrefix} from './native-help-offers.js';
 import {RANGE_BANDS} from './rules/encounter-state.js';
 import {createBlazeFinalAction,pendingBlaze,blazeActionRef} from './native-blaze-final-action.js';
-import {attackStressCost,compileWeaponThrow,extraTargetWeaponRule,hasDevastating,pairedWeaponRule,sheetWeapons} from './rules/pc-attack.js';
+import {attackStressCost,compileWeaponThrow,extraTargetWeaponRule,hasDevastating,hasExtending,pairedWeaponRule,sheetWeapons} from './rules/pc-attack.js';
 import {alternateWeaponProfile} from './rules/srd-alternate-weapon-profiles.js';
 import {sourcedThrowProfile} from './rules/srd-throw-profiles.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
@@ -146,6 +146,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
    if(p.devastating)decision.stakes+=' Rolling marks 1 Stress (Devastating): the damage die is a d20, whether the attack hits or misses.';
    if(rerollOnMiss)decision.stakes+=' On a miss, you can keep the result or reroll with disadvantage.';
    if(preview.alternate)decision.stakes+=' Alternate '+weapon.name+' attack ('+preview.alternate.trait+', '+preview.alternate.range+', '+preview.alternate.damage+' '+weapon.damageType+').';
+   if(preview.extending)decision.stakes+=' Extending applies '+preview.extending+' to the attack roll at the selected range.';
    if(paidTargetFeature)decision.stakes+=' Rolling marks '+attackStressCost(request)+' Stress ('+paidTargetFeature.feature+'). One attack roll is compared separately for '+preview.targets.map(target=>target.label+' (Difficulty '+target.difficulty+')').join(' and ')+'.';
    if(preview.minionOverflow?.eligibleCount)decision.stakes+=' Enough damage to a Minion can defeat additional Minions that this roll would also hit, starting with the closest.';
    if(p.thrown)decision.stakes+=preview.weaponRetention==='returned'?' The weapon returns to your hand on a hit or miss.':
@@ -231,8 +232,8 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
    for(const v of visible)for(const w of weapons){
     const thrown=compileWeaponThrow(sheet,w),pairedRule=pairedWeaponRule(w),variableTargets=extraTargetWeaponRule(w),alternate=alternateWeaponProfile(w);
     const singleTarget=pairedRule||variableTargets?' Only use this option for a single target.':'';
-    const reach=RANGE_BANDS.indexOf(v.range.band)<=RANGE_BANDS.indexOf(w.range);
-    if(reach)result.operations.push({...base,action:{kind:attackKind,parameters:{target_ref:v.targetRef,weapon:w.name}},reason:'Only for an explicit current attack on '+v.label+' ('+v.range.band+') with '+w.name+' ('+w.trait+', '+w.range+', '+w.damage+' '+w.damageType+(w.features.length?'; '+w.features.join(', '):'')+'). An attack always rolls: choose roll and write the stakes; the trait and Difficulty are set by the weapon and the target.'+singleTarget});
+    const extending=hasExtending(w),reach=extending||RANGE_BANDS.indexOf(v.range.band)<=RANGE_BANDS.indexOf(w.range);
+    if(reach)result.operations.push({...base,action:{kind:attackKind,parameters:{target_ref:v.targetRef,weapon:w.name}},reason:'Only for an explicit current attack on '+v.label+' ('+v.range.band+') with '+w.name+' ('+w.trait+', '+w.range+', '+w.damage+' '+w.damageType+(w.features.length?'; '+w.features.join(', '):'')+'). An attack always rolls: choose roll and write the stakes; the trait and Difficulty are set by the weapon and the target.'+singleTarget+(extending?' This weapon can extend to the target at a native attack penalty.':'')});
     else if(rows.length&&RANGE_BANDS.indexOf(v.range.band)<=RANGE_BANDS.indexOf('Close'))
      approaches.push({...base,action:{kind:attackKind,parameters:{requires_movement:true,target_ref:v.targetRef,weapon:w.name}},
       reason:'Use only when the player declares moving before attacking '+v.label+' ('+v.range.band+') with '+w.name+' and the established path reaches '+w.range+' within Close travel. Supply the actual distance and all resulting range bands. Use unresolved if the path or destination is uncertain.'});
