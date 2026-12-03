@@ -8,6 +8,7 @@ import {createOwnerRollEvidence} from './owner-roll-evidence.js';
 import {createHash} from 'node:crypto';
 import {createRollTermsReader} from './roll-terms.js';
 import {createOrdinaryRollPreparation} from './ordinary-roll-preparation.js';
+import {attackStressFeature} from './pc-attack.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const exact=(v,k)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===k;
 const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
@@ -78,7 +79,7 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
   if(legacy.conditions.some(v=>v.status==='active')||native.conditions.some(v=>v.status==='active'&&!['Vulnerable','Movement Limited'].includes(v.condition)&&!v.maxMovement))throw Error('Unsupported active condition for base-trait action plan');
   if(input.effect.kind==='condition_recovery'){const condition=native.conditions.find(v=>v.id===r.conditionRef);if(!condition||inspectDeliveredCondition(c,condition.requestRef,"outcome",o)?.row?.status!=='delivered')throw Error('Delivered owner condition required before a recovery roll plan');}
   if(input.experienceOffer&&hash(sheetExperience(o.readActorSnapshot(c,a),input.experienceOffer.name))!==hash(input.experienceOffer))throw Error("Exact GM-approved sheet Experience offer required");
-  const current=readPcLife(c,a),cost=r.devastating&&pcAttack.readPcAttackCost(c,qRef);
+  const current=readPcLife(c,a),cost=attackStressFeature(r)&&pcAttack.readPcAttackCost(c,qRef);
   if(cost&&(cost.attemptId!==rollStore.readDiceAttempt(c,qRef)?.id||cost.requestHash!==hash(r)||cost.afterHash!==hash(current)))
    throw Error('Exact pre-roll weapon cost state required');
   const life=cost?cost.before:current,planRef=planId??key(c,source.id),odds=modifiers(input,o,planRef);
@@ -283,7 +284,7 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
   const d=drawing.get(hash([c,q]));if(!d||hash(d.binding)!==hash(choiceBinding))throw Error('Exact observed owner Action Roll choice required before entropy');
   d.check();
   const p=planForRequest(c,q);
-  if(p.input.effect.request.devastating)pcAttack.payPcAttackCost(p.input.effect.request,q,attemptRef,p.lifeHash);
+  if(attackStressFeature(p.input.effect.request))pcAttack.payPcAttackCost(p.input.effect.request,q,attemptRef,p.lifeHash);
  }
  function ports(c,q,o){
   const {p}=arm(c,q,o),a=p.adjudication;
@@ -310,9 +311,9 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
   if(!b||!settlement||!dice||row.kind!=='native_owner_action_intrinsic'||row.id!==resultKey(q)||row.campaignId!==c||row.requestRef!==q||row.sourceRef!==b.sourceRef||row.sourceRevision!==b.sourceRevision||row.actorId!==b.actorId||row.bindingHash!==hash(b)||row.settlementHash!==hash(settlement)||row.request.rollRef!==dice.id||row.result.success!==settlement.evidence.result.success||row.result.duality!==settlement.evidence.result.duality||row.effectsCommitted!==true||row.allActionConsequencesCommitted!==(row.result.success&&['Hope','Critical'].includes(row.result.duality))||row.result.success!==!!effect||effect&&(hash(effect)!==row.effectHash||!verifyOwnerRolledEffect(db,effect)))throw Error('Native owner Action Roll intrinsic ancestry requires reconciliation');
   checkReplacementChain(c,q,b);
   const planned=planForRequest(c,q)?.input.effect.request;
-  if(planned?.devastating){
+  if(attackStressFeature(planned)){
    const cost=pcAttack.readPcAttackCost(c,q);
-   if(!cost||(cost.attemptId
+   if(!cost||cost.feature!==attackStressFeature(planned)||(cost.attemptId
     ?row.weaponCostRef!==cost.id||row.weaponCostHash!==hash(cost)||cost.attemptId!==rollStore.readDiceAttempt(c,q)?.id||
      cost.requestHash!==hash(planned)||cost.afterHash!==hash(settlement.before)
     :row.weaponCostRef||row.weaponCostHash||cost.effectsCommitted!==true||cost.feature!=='Devastating'))
@@ -338,8 +339,8 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
   const result=ownerInspector.inspect(source,{requestRef:q,rollRef:dice.id});let saved;
   const attack=p.input.effect.kind==='attack';
   const cost=attack&&pcAttack.readPcAttackCost(c,q);
-  if(p.input.effect.request.devastating&&(!cost||cost.attemptId!==attempt.id||hash(cost.before)!==p.lifeHash))
-   throw Error('Exact pre-roll Devastating payment required');
+  if(attackStressFeature(p.input.effect.request)&&(!cost||cost.attemptId!==attempt.id||hash(cost.before)!==p.lifeHash))
+   throw Error('Exact pre-roll weapon attack payment required');
   if(attack&&result.success)pcAttack.claimPcAttackDamage(c,q,{check:()=>{o.check();currentBinding(c,q,o);},request:p.input.effect.request,options:o});
   const check=()=>{o.check();if(!o.sourceAuthority.revalidate(source)||hash(observed(c,q,choice,o))!==hash(binding)||hash(rollStore.readResultForRequest(c,q))!==hash(dice))throw Error('Owner Action Roll settlement authority changed');if(saved){if(hash(readIntrinsic(c,q))!==hash(saved)||hash(readAction(c,q))!==hash(saved.actionAfter))throw Error('Owner Action Roll settlement changed');}else currentBinding(c,q,o);};
   return tx(check,()=>{
@@ -348,7 +349,7 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
    const prior=readAction(c,q),life=readPcLife(c,b.actorId),settlement=commitActionRoll({campaignId:c,requestRef:q,rollRef:dice.id,expectedActionRevision:prior.revision,expectedHopeRevision:life.hope.revision,expectedLifeRevision:life.life.revision},{sourceAuthority:o.sourceAuthority,ownerInspector,rollStore,readEncounter:(c,s)=>readEncounter(c,s,o),check:o.check});
    if(hash(settlement.before)!==(cost?.afterHash??p.lifeHash)||hash(settlement.evidence.result)!==hash(result))throw Error('Exact planned owner Action Roll settlement required');
    const proof={requestRef:q,rollRef:dice.id,planHash:hash(p),settlementHash:hash(settlement),choiceHash:binding.bindingHash};
-   const effect=!result.success?null:attack?pcAttack.commitPcAttack(p.input.effect.request,{...o,readPcLife},{requestRef:q,proof,critical:result.duality==='Critical'}):(p.input.effect.kind==='movement'?commitMovement:commitClear)(p.input.effect.request,o,{requestRef:q,proof});
+   const effect=!result.success?null:attack?pcAttack.commitPcAttack(p.input.effect.request,{...o,readPcLife},{requestRef:q,proof,critical:result.duality==='Critical',total:result.total}):(p.input.effect.kind==='movement'?commitMovement:commitClear)(p.input.effect.request,o,{requestRef:q,proof});
    const thrown=attack&&p.input.effect.request.thrown?settleThrow(p.input.effect.request,proof,o):null;
    const complete=result.success&&['Hope','Critical'].includes(result.duality),a=readAction(c,q),after={...a,revision:a.revision+1,ownerActionConsequenceRef:resultKey(q),...(complete?{status:'resolved'}:{})};
    saved={id:resultKey(q),kind:'native_owner_action_intrinsic',campaignId:c,requestRef:q,sourceRef:b.sourceRef,sourceRevision:b.sourceRevision,actorId:b.actorId,request:{campaignId:c,requestRef:q,rollRef:dice.id},bindingHash:hash(b),settlementHash:hash(settlement),effectRef:effect?.id??null,effectHash:effect?hash(effect):null,...(thrown?{weaponDispositionRef:thrown.id,weaponDispositionHash:hash(thrown)}:{}),...(cost?{weaponCostRef:cost.id,weaponCostHash:hash(cost)}:{}),result:{success:result.success,duality:result.duality},actionAfter:after,effectsCommitted:true,allActionConsequencesCommitted:complete,publicationAuthority:false};

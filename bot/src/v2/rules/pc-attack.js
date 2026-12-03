@@ -27,6 +27,7 @@ export function hasDevastating(weapon){
  return !!printed&&weapon.damageType==='physical'&&weapon.features?.includes('Devastating')===true&&
   hash([weapon.trait,weapon.range,weapon.damage])===hash(printed);
 }
+export const attackStressFeature=request=>request?.devastating?'Devastating':request?.additionalTarget?'Ricochet':null;
 // SRD: unarmed attacks use Strength or Finesse (the GM's choice) and deal Proficiency d4.
 const UNARMED=['Strength','Finesse'].map(trait=>({name:'Unarmed ('+trait+')',trait,range:'Melee',damage:'d4',damageType:'physical',features:[]}));
 
@@ -108,13 +109,27 @@ export function npcHpMarks(thresholds,damage,hpRemaining,features=[]){
 /** P0-02-M.01: a PC attack on an independent encounter NPC. Target, range,
  * weapon, trait and Difficulty come from native records; damage dice are
  * claimed before they are drawn and are never redrawn. */
-export function createPcAttack({db,tx,encounter,weaponCoatings,readPcLife}){
+export function createPcAttack({db,tx,encounter,weaponCoatings,readPcLife,inspectAttackTarget}){
  const effectKey=q=>'pc-attack:'+hash(q),claimKey=q=>'pc-attack-damage-claim:'+hash(q),resourceKey=a=>'npc-resources:'+hash(a);
  const read=(c,k)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,k));
- function qualify(r,o,q=null){
+ function qualify(r,o,q=null,viaRicochet=false){
   const legacyWeapon=exact(r?.weapon,'damage,damageType,name,range,trait');
   const equipped=exact(r?.weapon,'damage,damageType,features,itemHash,name,range,trait')&&/^[a-f0-9]{64}$/.test(r.weapon.itemHash);
   const keys='actorId,campaignId,expectedRangeHash,gmSourceRef,gmSourceRevision,npcId,resolution,sceneId,sourceRef,sourceRevision,';
+  if(r&&Object.hasOwn(r,'additionalTarget')){
+   const {additionalTarget:t,...primary}=r,c=r.campaignId,s=r.sceneId;
+   if(r.devastating||!exact(t,'expectedRangeHash,npcId,pairHash,primaryRef,targetRef')||!id(t.npcId)||t.npcId===r.npcId||
+    sourcedThrowProfile(r.weapon)?.feature!=='Ricochet'||!equipped)throw Error('Exact printed Ricochet weapon and distinct additional target required');
+   const source=o.sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision);
+   const first=inspectAttackTarget(source,t.primaryRef,o),second=inspectAttackTarget(source,t.targetRef,o);
+   if(!o.sourceAuthority.revalidate(source)||first.targetActorId!==r.npcId||second.targetActorId!==t.npcId)
+    throw Error('Both Ricochet targets must remain known and targetable');
+   const pair=encounter.inspectEncounterRange(c,s,r.npcId,t.npcId,o);
+   if(hash(pair)!==t.pairHash||!['Melee','Very Close'].includes(pair.band))throw Error('Second Ricochet target must remain within Very Close of the first');
+   if(!readCost(c,q))nativeResourcePlan(readPcLife(c,r.actorId)?.life?.stress,1);
+   const original=qualify(primary,o,q),other=qualify({...primary,npcId:t.npcId,expectedRangeHash:t.expectedRangeHash},o,q,true);
+   return {...original,targets:[{...original,label:first.label},{...other,label:second.label}]};
+  }
   if(r&&Object.hasOwn(r,'devastating')){
    if(r.devastating!==true||r.thrown||!hasDevastating(r.weapon))throw Error('Exact printed Devastating weapon required');
    const {devastating,...rest}=r;
@@ -132,7 +147,7 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,readPcLife}){
   if(r.thrown&&!thrown)throw Error('Current structured weapon and supported throw required');
   const npc=encounter.inspectEncounterNpc(c,s,r.npcId,o),range=encounter.inspectEncounterRange(c,s,r.actorId,r.npcId,o),profile=o.catalog.findAdversary(npc.profileRef);
   if(npc.hp.current<=0)throw Error('Living NPC target required');
-  if(hash(range)!==r.expectedRangeHash||RANGE_BANDS.indexOf(range.band)>RANGE_BANDS.indexOf(thrown?.range??r.weapon.range))throw Error('Target within current weapon range required');
+  if(hash(range)!==r.expectedRangeHash||!viaRicochet&&RANGE_BANDS.indexOf(range.band)>RANGE_BANDS.indexOf(thrown?.range??r.weapon.range))throw Error('Target within current weapon range required');
   const defense=readTargetDefenseDifficulty(npc,{...o,encounter});
   if(!profile||profile.sourceHash!==npc.profileHash||hash(profile.template)!==npc.profileHash||
     (damageThresholds(profile.template.thresholds)===null)!==(profile.template.type==='Minion'))throw Error('Exact adversary defense profile required');
@@ -141,23 +156,35 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,readPcLife}){
   const coating=weaponCoatings?.inspect(c,sheet,item,q);
   // An equipped secondary weapon may add printed damage to primary weapon attacks (Paired, Focused, Double Duty); not to throws.
   const slot=thrown?null:secondaryWeaponBonus(sheet.data,r.weapon,range.band);
-  return {npc,range,profile,defense,mitigation,thrown,coating,slotDamage:slot?.damage?slot:null,proficiency:sheet.data.proficiency,agility:sheet.data.traits?.Agility??0};
+  return {npcId:r.npcId,npc,range,profile,defense,mitigation,thrown,coating,slotDamage:slot?.damage?slot:null,proficiency:sheet.data.proficiency,agility:sheet.data.traits?.Agility??0};
  }
  const costKey=q=>'pc-attack-cost:'+hash(q);
  const readCost=(c,q)=>q?read(c,costKey(q)):null;
  // The owner entropy transaction calls this before the first die is drawn.
  function payCost(r,q,attemptId,planLifeHash){
-  if(!r.devastating)return null;
+  const feature=attackStressFeature(r);
+  if(!feature)return null;
   const c=r.campaignId,k=costKey(q),before=readPcLife(c,r.actorId);
-  if(readCost(c,q)||hash(before)!==planLifeHash||!hasDevastating(r.weapon))throw Error('Exact unspent Devastating attack cost required');
+  if(readCost(c,q)||hash(before)!==planLifeHash||
+   (feature==='Devastating'?!hasDevastating(r.weapon):sourcedThrowProfile(r.weapon)?.feature!=='Ricochet'))
+   throw Error('Exact unspent weapon attack cost required');
   const life=before.life,stress=nativeResourcePlan(life.stress,1);
   const after={...life,stress:{...life.stress,current:stress.after},revision:life.revision+1};
-  const row={id:k,kind:'native_pc_attack_cost',campaignId:c,requestRef:q,actorId:r.actorId,feature:'Devastating',
+  const row={id:k,kind:'native_pc_attack_cost',campaignId:c,requestRef:q,actorId:r.actorId,feature,
    attemptId,requestHash:hash(r),before,afterHash:hash({...before,life:after}),stressBefore:life.stress,stressAfter:after.stress,effectsCommitted:true};
   db.prepare('UPDATE vk3_pc_life SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(after),c,r.actorId);
   db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,k,JSON.stringify(row));return row;
  }
- function preview(r,o,requestRef){const q=qualify(r,o,requestRef),defense=q.defense;return {status:'preview',effectsCommitted:false,npcId:r.npcId,difficulty:defense.difficulty,trait:q.thrown?.trait??r.weapon.trait,rangeHash:hash(q.range),...(q.thrown?.feature?{throwFeature:q.thrown.feature,weaponRetention:q.thrown.retention}:{}),...(q.coating?{coating:q.coating}:{}),...(q.slotDamage?{secondaryDamage:{feature:q.slotDamage.feature,amount:q.slotDamage.damage}}:{}),...(defense.evidence||defense.auraEvidence||q.mitigation!=='none'?{defenseHash:hash([defense,q.mitigation,q.profile.sourceHash])}:{})};}
+ function preview(r,o,requestRef){
+  const q=qualify(r,o,requestRef),defense=q.defense;
+  const targets=q.targets?.map(t=>({npcId:t.npcId,label:t.label,difficulty:t.defense.difficulty,
+   evidenceHash:hash([t.npc,t.range,t.defense,t.mitigation,t.slotDamage])}));
+  return {status:'preview',effectsCommitted:false,npcId:r.npcId,difficulty:targets?Math.min(...targets.map(t=>t.difficulty)):defense.difficulty,
+   trait:q.thrown?.trait??r.weapon.trait,rangeHash:hash(q.range),...(targets?{targets}:{}),
+   ...(q.thrown?.feature?{throwFeature:q.thrown.feature,weaponRetention:q.thrown.retention}:{}),
+   ...(q.coating?{coating:q.coating}:{}),...(q.slotDamage?{secondaryDamage:{feature:q.slotDamage.feature,amount:q.slotDamage.damage}}:{}),
+   ...(defense.evidence||defense.auraEvidence||q.mitigation!=='none'?{defenseHash:hash([defense,q.mitigation,q.profile.sourceHash])}:{})};
+ }
  // A separate committed claim precedes the damage draw. An existing claim
  // without a saved attack means an earlier attempt may have drawn: never redraw.
  function claim(c,q,{check,request,options}){return tx(check,()=>{
@@ -169,12 +196,14 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,readPcLife}){
   return row;
  });}
  // Runs inside the owner settlement transaction.
- function commit(r,o,{requestRef:q,proof,critical}){
+ function commit(r,o,{requestRef:q,proof,critical,total}){
   const c=r.campaignId,prior=read(c,effectKey(q));if(prior)return prior;
   const k=read(c,claimKey(q));if(k?.status!=='claimed')throw Error('Damage claim requires reconciliation; no redraw');
   if(typeof o.rng!=='function')throw Error('Native RNG authority required');
-  if(r.devastating&&readCost(c,q)?.requestHash!==hash(r))throw Error('Exact paid Devastating receipt required');
-  const {npc,profile,mitigation,proficiency,agility,coating,slotDamage}=qualify(r,o,q);
+  if(attackStressFeature(r)&&readCost(c,q)?.requestHash!==hash(r))throw Error('Exact paid weapon attack receipt required');
+  const main=qualify(r,o,q),{proficiency,agility,coating,slotDamage,targets}=main;
+  const successes=targets?.map(t=>critical||total>=t.defense.difficulty);
+  if(targets&&(!Number.isSafeInteger(total)||!successes.some(Boolean)))throw Error('Exact successful multi-target attack roll required');
   if(hash(coating??null)!==hash(k.coating??null))throw Error('Claimed weapon damage coating changed');
   const damage=pcWeaponDamage(r.weapon,proficiency,critical,o.rng,{agility,devastating:r.devastating===true});
   if(coating){
@@ -184,15 +213,24 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,readPcLife}){
    damage.total+=die+criticalBonus;
    weaponCoatings.consume(c,r.actorId,coating,q);
   }
-  if(slotDamage){damage.secondary={feature:slotDamage.feature,amount:slotDamage.damage,itemHash:slotDamage.itemHash};damage.total+=slotDamage.damage;}
-  const pool=read(c,resourceKey(r.npcId));
-  if(!pool||pool.revision!==npc.resourceRevision||hash(pool.hp)!==hash(npc.hp))throw Error('Current NPC resources required');
-  const appliedDamage=damageAfterMitigation(Math.max(0,damage.total),mitigation);
-  const marks=Math.min(pool.hp.current,npcHpMarks(profile.template.thresholds,appliedDamage,pool.hp.current,r.weapon.features)),hp={...pool.hp,current:pool.hp.current-marks};
-  // Scary: the target marks a Stress when it has an unmarked slot.
-  const scared=r.weapon.features?.includes('Scary')&&pool.stress.current<pool.stress.max,stress=scared?{...pool.stress,current:pool.stress.current+1}:pool.stress;
-  if(marks||scared)db.prepare('INSERT OR REPLACE INTO vk3_action_events VALUES(?,?,?)').run(c,resourceKey(r.npcId),JSON.stringify({...pool,hp,stress,revision:pool.revision+1}));
-  const row={id:effectKey(q),kind:'native_pc_attack',campaignId:c,sceneId:r.sceneId,actorId:r.actorId,npcId:r.npcId,requestRef:q,request:r,requestHash:hash(r),rollProof:proof,weapon:r.weapon,damage,damageType:r.weapon.damageType,...(appliedDamage!==damage.total?{appliedDamage,mitigation}:{}),thresholds:profile.template.thresholds,hpBefore:pool.hp,hpAfter:hp,marks,defeated:hp.current===0,stressMarked:scared?1:0,effectsCommitted:true,publicationAuthority:false};
+  if(!targets&&slotDamage){damage.secondary={feature:slotDamage.feature,amount:slotDamage.damage,itemHash:slotDamage.itemHash};damage.total+=slotDamage.damage;}
+  function applyDamage(target,hit){
+   const {npc,npcId,profile,mitigation}=target,pool=read(c,resourceKey(npcId));
+   if(!pool||pool.revision!==npc.resourceRevision||hash(pool.hp)!==hash(npc.hp))throw Error('Current NPC resources required');
+   const raw=damage.total+(targets?target.slotDamage?.damage??0:0);
+   const appliedDamage=hit?damageAfterMitigation(Math.max(0,raw),mitigation):0;
+   const marks=Math.min(pool.hp.current,npcHpMarks(profile.template.thresholds,appliedDamage,pool.hp.current,r.weapon.features)),hp={...pool.hp,current:pool.hp.current-marks};
+   const scared=hit&&r.weapon.features?.includes('Scary')&&pool.stress.current<pool.stress.max,stress=scared?{...pool.stress,current:pool.stress.current+1}:pool.stress;
+   if(marks||scared)db.prepare('INSERT OR REPLACE INTO vk3_action_events VALUES(?,?,?)').run(c,resourceKey(npcId),JSON.stringify({...pool,hp,stress,revision:pool.revision+1}));
+   return {...(targets||appliedDamage!==damage.total?{appliedDamage,mitigation}:{}),thresholds:profile.template.thresholds,
+    hpBefore:pool.hp,hpAfter:hp,marks,defeated:hp.current===0,stressMarked:scared?1:0};
+  }
+  const applied=targets?.map((target,index)=>applyDamage(target,successes[index]));
+  const outcomes=targets?.map((t,i)=>({npcId:t.npcId,label:t.label,hit:successes[i],difficulty:t.defense.difficulty,
+   ...(t.slotDamage?{secondary:t.slotDamage}:{}),...applied[i]}));
+  const primary=applied?.[0]??applyDamage(main,true);
+  const row={id:effectKey(q),kind:'native_pc_attack',campaignId:c,sceneId:r.sceneId,actorId:r.actorId,npcId:r.npcId,requestRef:q,request:r,requestHash:hash(r),rollProof:proof,weapon:r.weapon,damage,damageType:r.weapon.damageType,
+   ...primary,...(outcomes?{targets:outcomes}:{}),effectsCommitted:true,publicationAuthority:false};
   db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,row.id,JSON.stringify(row));
   db.prepare('UPDATE vk3_action_events SET data=? WHERE campaign=? AND source=?').run(JSON.stringify({...k,status:'recorded',effectRef:row.id}),c,claimKey(q));
   return row;

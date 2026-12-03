@@ -29,6 +29,8 @@ export function createNativeRollNarration({client,sceneStore,actionStore,sourceA
   const plan=actionStore.readNativeOwnerActionPlanForRequest(c,q);
   if(plan?.input.effect.kind==='attack'){
    const hit=actionStore.readPcAttack(c,q);if(!hit||hit.id!==consequence.effectRef||hash(hit)!==consequence.effectHash)throw Error('Exact committed attack required');
+   if(hit.targets)return {...disposition,attacks:hit.targets.map(target=>({label:target.label,hit:target.hit,damage:target.appliedDamage,
+    damageType:hit.damageType,hpMarked:target.marks,defeated:target.defeated}))};
    return {...disposition,attack:{damage:hit.appliedDamage??hit.damage.total,damageType:hit.damageType,hpMarked:hit.marks,defeated:hit.defeated}};
   }
   const effect=actionStore.readNativePcNoRoll(c,request.sourceRef);
@@ -102,7 +104,8 @@ export function createNativeRollNarration({client,sceneStore,actionStore,sourceA
   const plannedEffect=consequence.kind==='native_owner_action_intrinsic'?committedOwnerActionEffect(c,q):null;
   const facts={purpose:'post_roll_consequence',visibility:'recipients',originalDeclaration:original.text,previousNarration:prior.text,stakes:request.stakes,outcome:projection.roll,committedIntrinsicEffect:plannedEffect??(consequence.condition?{condition:consequence.condition.condition,duration:consequence.condition.duration}:consequence.alreadyPresent?{alreadyPresent:true}:null),mechanicalConsequencesPending:status==='awaiting_consequence'&&!gmConsequence&&!fiction,...(fiction?{fictionOnlyGmMove:true}:{}),...(gmConsequence?{committedGmConsequence:{stressMarked:gmConsequence.stressMarked,...(gmConsequence.stressVulnerable?{stressVulnerable:true}:{}),...(gmConsequence.hpMarked?{hpMarked:gmConsequence.hpMarked,deathChoiceRequired:gmConsequence.deathChoiceRequired}: {})}}:{})};
   // The one exact native receipt this narration may cite for its committed intrinsic effect.
-  const effect=facts.committedIntrinsicEffect,committedReceipt=effect?.attack?.hpMarked>0?{ref:receiptRef,effect:effect.attack.defeated?'npc_defeated':'npc_hp_marked',resource:'npc_hp',amount:effect.attack.hpMarked}:effect?.movement?{ref:receiptRef,effect:'movement',resource:'position',amount:1}:effect?.cleared?{ref:receiptRef,effect:'condition_cleared',resource:effect.condition,amount:1}:effect?.condition?{ref:receiptRef,effect:'condition_applied',resource:effect.condition,amount:1}:null;
+  const effect=facts.committedIntrinsicEffect,attackMarks=effect?.attacks?.reduce((sum,target)=>sum+target.hpMarked,0)??effect?.attack?.hpMarked??0;
+  const committedReceipt=attackMarks>0?{ref:receiptRef,effect:effect.attack?.defeated?'npc_defeated':'npc_hp_marked',resource:'npc_hp',amount:attackMarks}:effect?.movement?{ref:receiptRef,effect:'movement',resource:'position',amount:1}:effect?.cleared?{ref:receiptRef,effect:'condition_cleared',resource:effect.condition,amount:1}:effect?.condition?{ref:receiptRef,effect:'condition_applied',resource:effect.condition,amount:1}:null;
   if(committedReceipt)facts.committedReceipt=committedReceipt;
   const guardedProvider={async generate(input){
    current();

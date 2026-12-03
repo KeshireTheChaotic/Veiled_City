@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-import {MessageFlags} from 'discord.js';
+import {escapeMarkdown,MessageFlags} from 'discord.js';
 import {rollInteractionRoute} from './discord-roll-control.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
@@ -114,6 +114,8 @@ export function createDiscordRollCommands({client,sceneStore,rollStore,controlle
    // Name what the successful action achieved, so it is reported even when a group reaction owns the narration.
    let effect=null;try{effect=narration?.committedOwnerActionEffect?.(binding.campaignId,binding.requestRef)??null;}catch(error){report(error,event,'committed_effect');}
    if(effect?.attack)changes.unshift('Hit: '+effect.attack.damage+' '+effect.attack.damageType+' damage, target marks '+effect.attack.hpMarked+' HP'+(effect.attack.defeated?' and is defeated':''));
+   if(effect?.attacks)changes.unshift(...effect.attacks.map(target=>escapeMarkdown(target.label.replace(/\s+/g,' ').slice(0,100))+
+    (target.hit?': '+target.damage+' '+target.damageType+' damage, '+target.hpMarked+' HP marked'+(target.defeated?' and defeated':''):': missed')));
    else if(effect?.movement)changes.unshift('Moved '+effect.movement);else if(effect?.cleared)changes.unshift(effect.condition+' cleared');
    if(effect?.weaponThrown)changes.push(effect.weaponRetention==='returned'?'Thrown weapon returned':
     effect.weaponRetention==='stockpiled'?'Stockpiled weapon remains ready':'Thrown weapon unequipped');

@@ -44,8 +44,12 @@ test('structured equipped weapons supersede old text, reject ambiguous copies, a
  assert.notEqual(weapon.itemHash,sheetWeapons({inventory:[{...equippedPistol,id:'other-copy'}]})[0].itemHash);
 });
 
-async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=false,thrown=false,throwRange='Very Close',throwTrait='Finesse',retention='dropped',potion=false,coating=false,devastating=false,stressMarked=0}={}){
- const f=await nativeFeatureUseFixture(t,{armorMarked:0,stressMarked,profileRef,...(localMesh?{additionalNpcs:[{actorId:'relay',profileRef:'adversary:choir-relay'}],pairwiseRanges:[{first:'npc',second:'relay',band:'Close'}]}:{})}),root=f.f,original=root.repository.getCharacter;
+async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=false,thrown=false,throwRange='Very Close',throwTrait='Finesse',retention='dropped',potion=false,coating=false,devastating=false,stressMarked=0,ricochet=false}={}){
+ const f=await nativeFeatureUseFixture(t,{armorMarked:0,stressMarked,profileRef,...(localMesh?{additionalNpcs:[{actorId:'relay',profileRef:'adversary:choir-relay'}],pairwiseRanges:[{first:'npc',second:'relay',band:'Close'}]}:{}),
+  ...(ricochet?{initialRange:'Very Close',additionalNpcs:[{actorId:'second',profileRef:'adversary:pale-court-thrall'}],
+   pairwiseRanges:[{first:'pc',second:'second',band:'Close'},{first:'npc',second:'second',band:'Very Close'}]}:{})}),root=f.f,original=root.repository.getCharacter;
+ let secondContact;
+ if(ricochet)secondContact=f.observeTarget('second');
  root.repository.getCharacter=id=>{const pc=original(id);if(id==='pc')pc.data={...pc.data,proficiency:1,traits:{Agility:0,Strength:0,Finesse:2,Instinct:2,Presence:0,Knowledge:0},inventory:[...(inventory??['Compact Pistol — Finesse, Close, 1d8 physical, One-Handed; Concealable'+weaponFeature]),...(potion?[{category:'consumable',id:'control',name:'Control Potion',quantity:1}]:[]),...(coating?[{category:'consumable',id:'venom',name:'Grindletooth Venom',quantity:1}]:[])]};return pc;};
  for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
  if(localMesh){
@@ -58,7 +62,7 @@ async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=f
    for(const [from,to] of [['npc','relay'],['relay','npc']])world.propose(frame,{source_ref:frame.id,kind:'relationship',subject_ref:from,claim:`PRIVATE_MESH_CANARY ${from} trusts ${to}`,record:{key:`${from}:${to}`,attributes:{target_ref:to,type:'ally'}}});
   }finally{store.close();}
  }
- if(thrown||devastating){
+ if(thrown&&!ricochet||devastating){
   const gm=f.options.gmSourceAuthority.authenticate(f.options.gmSourceAuthority.issueFrame({campaignId:'c',sceneId:'s',actorIds:['npc']}));
   const range=f.rules.inspectEncounterRange('c','s','pc','npc',f.options);
   f.rules.commitNpcSpotlightMovement({campaignId:'c',id:'throw-range',sceneId:'s',npcId:'npc',actorId:'pc',band:throwRange,
@@ -73,16 +77,16 @@ async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=f
  if(coating)await useAttackConsumable(f,root,{id:'venom',utterance:'I apply Grindletooth Venom to my Compact Pistol.',
   prompt:'Use one Grindletooth Venom? Add 1d6 to the next damage roll with Compact Pistol.',
   projection:{field:'next_weapon_damage',value:{damageType:'physical',sides:6,itemId:equippedPistol.id,name:equippedPistol.name}},weaponId:equippedPistol.id});
- const source=await f.authoredSource('pc',thrown?`I throw my ${inventory[0].name} at the tall figure.`:'I draw my pistol and shoot the tall figure.');let draws=0,option=null,narration=null;
+ const source=await f.authoredSource('pc',ricochet?'I mark 1 Stress to throw the Chakram at the Fixer and catch the thrall beside them with Ricochet.':thrown?`I throw my ${inventory[0].name} at the tall figure.`:'I draw my pistol and shoot the tall figure.');let draws=0,option=null,narration=null;
  root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=()=>{
-  if(devastating&&draws===0)assert.equal(f.rules.readPcLife('c','pc').life.stress.current,stressMarked+1);
+  if((devastating||ricochet)&&draws===0)assert.equal(f.rules.readPcLife('c','pc').life.stress.current,stressMarked+1);
   return faces[draws++];
  };
  root.rootOptions.provider={async generate(p){const c=p.context;
   if(c.visibility==='recipients')assert.doesNotMatch(JSON.stringify(c),/PRIVATE_MESH_CANARY/);
   if(c.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
   if(c.purpose==='npc_spotlight')return {text:'{"move":"pass"}'};
-  if(c.purpose==='native_intent_adjudication'){option=c.options.find(v=>v.kind==='attack.npc'&&Boolean(v.parameters.thrown)===thrown&&Boolean(v.parameters.devastating)===devastating);assert.ok(option,'qualified attack offered for the visible target');return {text:JSON.stringify({decision:'roll',option:option.index,declaration:source.text,distance:null,bands:[],trait:'Strength',difficulty:25,stakes:'On a hit the attack strikes the figure; on a miss it ducks behind the door.'})};}
+  if(c.purpose==='native_intent_adjudication'){option=c.options.find(v=>v.kind==='attack.npc'&&Boolean(v.parameters.thrown)===thrown&&Boolean(v.parameters.devastating)===devastating&&v.parameters.additional_target===secondContact?.targetRef);assert.ok(option,'qualified attack offered for the visible target');return {text:JSON.stringify({decision:'roll',option:option.index,declaration:source.text,distance:null,bands:[],trait:'Strength',difficulty:25,stakes:'Resolve the attack separately against each chosen target.'})};}
   if(c.purpose==='native_pending_action_review')return {text:'{"material_claims":[]}'};
   if(c.purpose==='fear_arbitration')return {text:'{"npcId":null}'};
   if(c.purpose==='post_roll_gm_move')return {text:JSON.stringify({move:c.options.includes('fiction_only')?'fiction_only':c.options[0]})};
@@ -205,6 +209,35 @@ test('Ricochet return is qualified for all four printed Chakram tiers',()=>{
   assert.equal(compile({...item,damage_modifier:damage_modifier+1}),null);
  }
 });
+for(const outcome of [
+ {name:'both hit',faces:[12,5,5],hits:[true,true]},
+ {name:'only the extra target hits',faces:[6,4,5],hits:[false,true]},
+ {name:'both miss',faces:[4,2],hits:null}
+]){
+ test(`paid Ricochet settles one roll when ${outcome.name}`,async t=>{
+  const {f,root,q,plan,draws}=await attack(t,outcome.faces,{inventory:[chakram],profileRef:'adversary:pale-court-fixer',
+   thrown:true,ricochet:true,retention:'returned'});
+  assert.equal(plan.prospectiveRequest.difficulty,10);
+  assert.match(plan.input.stakes,/Rolling marks 1 Stress \(Ricochet\)/);
+  assert.equal(draws(),outcome.faces.length);
+  assert.equal(f.rules.readPcAttackCost('c',q).feature,'Ricochet');
+  const receipt=f.rules.readPcAttack('c',q);
+  if(outcome.hits){
+   assert.deepEqual(receipt.targets.map(row=>row.hit),outcome.hits);
+   assert.deepEqual(receipt.targets.map(row=>row.appliedDamage),outcome.hits.map(hit=>hit?6:0));
+   assert.equal(receipt.damage.total,6);
+  }else{
+   assert.equal(receipt,null);
+   const request=plan.input.effect.request,target=request.additionalTarget;
+   assert.throws(()=>f.rules.previewPcAttack({...request,additionalTarget:{...target,npcId:request.npcId}},f.options,q),/distinct additional target/);
+   assert.throws(()=>f.rules.previewPcAttack({...request,additionalTarget:{...target,pairHash:'0'.repeat(64)}},f.options,q),/remain within Very Close/);
+  }
+  assert.ok(root.replies.some(reply=>reply.content?.includes('Thrown weapon returned')));
+  f.restart();
+  assert.deepEqual(f.rules.readPcAttack('c',q),receipt);
+  assert.equal(f.rules.readThrow('c',q).retention,'returned');
+ });
+}
 for(const item of [
  {weapon:returningAxe,faces:[1,3],trait:'Finesse',range:'Very Close',retention:'returned',reply:'Thrown weapon returned'},
  {weapon:javelins,faces:[12,5,6],trait:'Agility',range:'Far',retention:'stockpiled',reply:'Stockpiled weapon remains ready'},
