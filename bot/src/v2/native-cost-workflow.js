@@ -6,6 +6,7 @@ import {createDiscordCostDecisions} from './discord-cost-decisions.js';
 import {createComponentChoiceSources} from './component-choice-sources.js';
 import {createHopeConsentIngress} from './rules/hope-consent-ingress.js';
 import {deathPromptPayload as buttonPayload} from './death-prompts.js';
+import {matchesDeliveredBotMessage} from './discord-message-reader.js';
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const payload=row=>({content:`This action costs ${row.amount} Hope. Spend it? Declining cancels this action.`,components:[{type:1,components:[{type:2,style:1,label:`Spend ${row.amount} Hope`,custom_id:row.acceptToken},{type:2,style:2,label:'Decline',custom_id:row.rejectToken}]}]});
 /** Native owner consent and fixed cost execution. No model text can set terms or accept a prompt. */
@@ -30,7 +31,8 @@ export function createNativeCostWorkflow({client,actionStore,sceneStore,sourceAu
   async function channelFor(row){const guild=await client.guilds.fetch({guild:row.campaignId,force:true}),channel=await guild.channels.fetch(row.channelId,{force:true});if(guild.id!==row.campaignId||channel?.id!==row.channelId||channel.guildId!==row.campaignId||typeof channel.messages?.fetch!=='function')throw new Error('Native cost channel required');return channel;}
   async function verifyMessage(row,ctx,channel){
     const message=await channel.messages.fetch({message:row.publication.response.messageId,force:true}),audience=await audiences.read(ctx.request,{signal:controller.signal});ctx.current();
-    if(audience.fingerprint!==row.publication.audienceFingerprint||message?.id!==row.publication.response.messageId||message.guildId!==row.campaignId||message.channelId!==row.channelId||message.author?.id!==client.user?.id||message.author?.bot!==true||message.webhookId||message.system||hash(buttonPayload(message))!==row.publication.payloadHash)throw new Error('Exact delivered native cost required');return message;
+    if(audience.fingerprint!==row.publication.audienceFingerprint||!matchesDeliveredBotMessage(message,ctx.request,row.publication.response.messageId,client.user?.id)||
+      hash(buttonPayload(message))!==row.publication.payloadHash)throw new Error('Exact delivered native cost required');return message;
   }
   async function publish(ref){
     let row=promptStore.read(ref);const ctx=context(row),before=await audiences.read(ctx.request,{signal:controller.signal});ctx.current();

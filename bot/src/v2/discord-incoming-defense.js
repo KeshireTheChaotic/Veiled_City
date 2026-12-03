@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto';
 import {MessageFlags} from 'discord.js';
 import {createDiscordAudienceReader} from './discord-audience-reader.js';
-import {createDiscordMessageReader} from './discord-message-reader.js';
+import {createDiscordMessageReader,matchesDeliveredBotMessage} from './discord-message-reader.js';
 import {createDiscordIntake} from './discord-intake.js';
 import {createComponentChoiceSources} from './component-choice-sources.js';
 import {deathPromptPayload} from './death-prompts.js';
@@ -66,7 +66,8 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
  }
  async function verify(p,response,state,signal){
   const channel=await channelFor(state.route),m=await channel.messages.fetch({message:response.messageId,force:true}),audience=await audiences.read(state.route,{signal});
-  if(audience.fingerprint!==p.audienceFingerprint||m?.id!==response.messageId||m.guildId!==p.campaignId||m.channelId!==p.channelId||m.author?.id!==client.user?.id||m.author.bot!==true||m.webhookId||m.system||hash(deathPromptPayload(m))!==p.payloadHash)throw new Error('Exact native incoming prompt readback required');
+  if(audience.fingerprint!==p.audienceFingerprint||!matchesDeliveredBotMessage(m,{guildId:p.campaignId,channelId:p.channelId},response.messageId,client.user?.id)||
+   hash(deathPromptPayload(m))!==p.payloadHash)throw new Error('Exact native incoming prompt readback required');
   return m;
  }
  async function present(c,q,{signal}={}){

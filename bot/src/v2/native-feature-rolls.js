@@ -38,7 +38,7 @@ import {createDiscordAudienceReader} from './discord-audience-reader.js';
 /** Code-owned composition of the qualified condition feature family.
  * No simulated condition history, target, difficulty or dice input.
  * Requires an existing native encounter and delivered target contact. */
-export function createNativeFeatureRolls({directory,client,sceneStore,actionStore,canonical,sourceAuthority,registry,turnStore,decisionStore,readAlliedActors,readWorldSnapshot,repository,campaignRepository,readGmRoleId,rng,clock,knowledgeStore,provider,inferenceDeadlineMs,onRollNarrative,weaponSwapsEnabled=true}){
+export function createNativeFeatureRolls({directory,client,sceneStore,actionStore,canonical,sourceAuthority,registry,turnStore,decisionStore,readAlliedActors,readWorldSnapshot,repository,campaignRepository,readGmRoleId,rng,clock,knowledgeStore,provider,inferenceDeadlineMs,onRollNarrative,weaponSwapsEnabled=true,goldTransfersEnabled=true}){
  const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
  const catalog=Object.freeze({...createDomainCardCatalog(fileURLToPath(new URL('../../../content/CARDS/domain_cards.json',import.meta.url))),...createAdversaryCatalog(fileURLToPath(new URL('../../../content/GM_PRIVATE/ADVERSARIES/adversaries.json',import.meta.url)))});
  const gmSourceAuthority=createGmSourceAuthority({...sceneStore.readers,sourceRegistry:registry}),rollStore=actionStore.rolls;
@@ -72,7 +72,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
   const help=createNativeHelpOffers({client,sceneStore,actionStore,sourceAuthority,turnStore,knowledgeStore,authorities:options,repository,readGmRoleId,provider,inferenceDeadlineMs,rng,clock});
   const noRollAuthority=createNativeNoRollAuthority({actionStore,authorities:options,followup,help});
   const weaponSwaps=weaponSwapsEnabled?createNativeWeaponSwapOffers({client,sceneStore,actionStore,sourceAuthority,turnStore,knowledgeStore,authorities:options,repository,readGmRoleId,rng}):null;
-  const goldTransfers=weaponSwapsEnabled&&typeof actionStore.previewGoldTransfer==='function'?createNativeGoldTransferOffers({client,sceneStore,actionStore,sourceAuthority,turnStore,knowledgeStore,authorities:options,repository,readGmRoleId}):null;
+  const goldTransfers=goldTransfersEnabled&&typeof actionStore.previewGoldTransfer==='function'?createNativeGoldTransferOffers({client,sceneStore,actionStore,sourceAuthority,turnStore,knowledgeStore,authorities:options,repository,readGmRoleId}):null;
   const planned=(c,q)=>actionStore.readNativeOwnerActionRollBinding(c,q);
   const readOffer=r=>r?.experience?null:actionStore.readNativeOwnerActionPlanForRequest(r.campaignId,r.id)?.input.experienceOffer??null;
   const routedPreparation={...preparation,inspectRequest:(s,q)=>planned(s.campaign,q)?actionStore.nativeOwnerActionRollPorts(s.campaign,q,options).preparation.inspectRequest(s,q):preparation.inspectRequest(s,q)};

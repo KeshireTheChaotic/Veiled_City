@@ -61,6 +61,27 @@ test('native root discovers only entitled target labels through the four tools a
  assert.equal(f.rules.rolls.readDiceAttempt('c',packet.targets[0].target_ref),null);
 });
 
+test('equipment and economy overrides replace only their own native operations',async t=>{
+ const f=await nativeFeatureUseFixture(t);
+ for(const [key,value] of Object.entries(f.conditions))if(!Object.hasOwn(f.f.repository,key)&&key!=='close')f.f.repository[key]=value;
+ const custom=kind=>()=>({
+  authority:{describe:()=>[{kind,version:'1'}],supports:value=>value===kind,inspect(){},propose(){}},
+  receiptPrefix:`${kind}:`,
+ });
+ f.f.rootOptions.nativeFeatureRollsEnabled=true;
+ f.f.rootOptions.r3FamilyFactories={equipment:custom('equipment.custom')};
+ f.restart();
+ assert.equal(f.f.root.r3.actions.supports('equipment.custom'),true);
+ assert.equal(f.f.root.r3.actions.supports('economy.offer_gold_transfer'),true);
+ assert.equal(f.f.root.r3.actions.supports('equipment.offer_swap'),false);
+
+ f.f.rootOptions.r3FamilyFactories={economy:custom('economy.custom')};
+ f.restart();
+ assert.equal(f.f.root.r3.actions.supports('economy.custom'),true);
+ assert.equal(f.f.root.r3.actions.supports('economy.offer_gold_transfer'),false);
+ assert.equal(f.f.root.r3.actions.supports('equipment.offer_swap'),true);
+});
+
 test('target lookup revocation during inference prevents publication even when the original source is unchanged',async t=>{
  let discover=false,f;
  f=await nativeFeatureUseFixture(t,{generate:p=>{

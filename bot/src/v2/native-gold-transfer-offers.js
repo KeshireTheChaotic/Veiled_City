@@ -4,7 +4,7 @@ import {createComponentChoiceSources} from './component-choice-sources.js';
 import {deathPromptPayload} from './death-prompts.js';
 import {createDiscordAudienceReader} from './discord-audience-reader.js';
 import {createDiscordIntake} from './discord-intake.js';
-import {createDiscordMessageReader} from './discord-message-reader.js';
+import {createDiscordMessageReader,matchesDeliveredBotMessage} from './discord-message-reader.js';
 import {readDeliveredNarrative} from './publication-memory.js';
 
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -90,8 +90,8 @@ export function createNativeGoldTransferOffers({client,sceneStore,actionStore,so
  }
  async function verify(d,delivery,channel,signal){
   const message=await channel.messages.fetch({message:delivery.messageId,force:true}),visible=await audiences.read(d,{signal});
-  if(visible.fingerprint!==delivery.audienceFingerprint||message?.id!==delivery.messageId||message.channelId!==d.channelId||message.author?.id!==client.user?.id||
-   message.author?.bot!==true||message.webhookId||message.system||hash(deathPromptPayload(message))!==delivery.payloadHash)throw Error('Exact delivered gold transfer control required');
+  if(visible.fingerprint!==delivery.audienceFingerprint||!matchesDeliveredBotMessage(message,d,delivery.messageId,client.user?.id)||
+   hash(deathPromptPayload(message))!==delivery.payloadHash)throw Error('Exact delivered gold transfer control required');
  }
  const payloadFor=(row,side)=>({content:side==='from'
   ?`Give ${plural(row.input.handfuls)} to ${safeName(row.toName)}? Their player must also accept.`

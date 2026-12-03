@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto';
 import {createDiscordAudienceReader} from './discord-audience-reader.js';
 import {deathPromptPayload} from './death-prompts.js';
+import {matchesDeliveredBotMessage} from './discord-message-reader.js';
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 /** Opt-in native publication. A claimed or uncertain send is never retried.
  * Reconciliation only fetches an already saved native response message.
@@ -18,7 +19,8 @@ export function createDiscordDeathPrompts({client,promptStore,readTerms,readRout
   async function channelFor(route){const guild=await client.guilds.fetch({guild:route.guildId,force:true}),channel=await guild.channels.fetch(route.channelId,{force:true});if(guild.id!==route.guildId||channel?.guildId!==route.guildId||channel.id!==route.channelId||typeof channel.messages?.fetch!=='function')throw new Error('Native death publication channel required');return channel;}
   async function readback(ref,ctx,channel,response,signal){
     const {row,route,current,request}=ctx,message=await channel.messages.fetch({message:response.messageId,force:true}),after=await audiences.read(request,{signal});current();
-    if(after.fingerprint!==response.audienceFingerprint||message?.id!==response.messageId||message.guildId!==route.guildId||message.channelId!==route.channelId||message.author?.id!==client.user?.id||message.author?.bot!==true||message.webhookId||message.system||hash(deathPromptPayload(message))!==row.payloadHash)throw new Error('Exact native owner death delivery readback required');
+    if(after.fingerprint!==response.audienceFingerprint||!matchesDeliveredBotMessage(message,route,response.messageId,client.user?.id)||
+      hash(deathPromptPayload(message))!==row.payloadHash)throw new Error('Exact native owner death delivery readback required');
     const proof={status:'delivered',campaignId:row.terms.campaignId,channelId:route.channelId,messageId:response.messageId,payloadHash:row.payloadHash,recipientIds:[route.ownerUserId],attemptId:response.attemptId,audienceFingerprint:response.audienceFingerprint,gmRoleId:request.gmRoleId};
     return promptStore.acknowledge(ref,{check:current,readDelivery:()=>proof});
   }

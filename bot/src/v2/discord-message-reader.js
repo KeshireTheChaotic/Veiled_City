@@ -1,6 +1,11 @@
 import {createHash} from 'node:crypto';
 import {createDiscordAudienceReader} from './discord-audience-reader.js';
 const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
+
+export function matchesDeliveredBotMessage(message,{guildId,channelId},messageId,botUserId){
+  return id(messageId)&&id(botUserId)&&message?.id===messageId&&message.guildId===guildId&&message.channelId===channelId&&
+    message.author?.id===botUserId&&message.author.bot===true&&!message.webhookId&&!message.system;
+}
 /** Native read-only intake. Request IDs come from the authenticated Discord event,
  * never model arguments. Returned evidence still needs native scene-store commit.
  */

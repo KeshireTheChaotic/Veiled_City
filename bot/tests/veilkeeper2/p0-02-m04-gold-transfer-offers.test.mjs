@@ -48,6 +48,13 @@ test('a conversational gold gift needs both private owner confirmations and sett
  await emit(press('payee-stale','u2',payee));root.errors.length=0;
  assert.deepEqual(gold('pc2'),nine,'a changed payer balance makes the offer stale');
  payerGold=nine;
+ const originalPayerGuild=payer.guildId;
+ payer.guildId='different-guild';
+ await emit(press('payee-foreign-guild','u2',payee));
+ assert.match(root.errors.at(-1)?.message,/Exact delivered gold transfer control/);
+ assert.deepEqual(gold('pc'),nine);assert.deepEqual(gold('pc2'),nine);
+ payer.guildId=originalPayerGuild;
+ root.errors.length=0;
  const originalPayerContent=payer.content;
  payer.content='Give 20 handfuls of gold to Ivo?';
  await emit(press('payee-accept','u2',payee));

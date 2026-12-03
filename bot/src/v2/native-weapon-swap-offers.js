@@ -4,7 +4,7 @@ import {createComponentChoiceSources} from './component-choice-sources.js';
 import {deathPromptPayload} from './death-prompts.js';
 import {createDiscordAudienceReader} from './discord-audience-reader.js';
 import {createDiscordIntake} from './discord-intake.js';
-import {createDiscordMessageReader} from './discord-message-reader.js';
+import {createDiscordMessageReader,matchesDeliveredBotMessage} from './discord-message-reader.js';
 import {readDeliveredNarrative} from './publication-memory.js';
 import {consumableChoices,consumableDamageCoating,transmutationConsumable} from './rules/srd-consumable-effects.js';
 
@@ -169,8 +169,7 @@ export function createNativeWeaponSwapOffers({client,sceneStore,actionStore,sour
  async function verify(destination,delivery,channel,signal){
   const message=await channel.messages.fetch({message:delivery.messageId,force:true});
   const visible=await audiences.read(destination,{signal});
-  if(visible.fingerprint!==delivery.audienceFingerprint||message?.id!==delivery.messageId||message.guildId!==destination.guildId||
-   message.channelId!==destination.channelId||message.author?.id!==client.user?.id||message.author?.bot!==true||message.webhookId||message.system||
+  if(visible.fingerprint!==delivery.audienceFingerprint||!matchesDeliveredBotMessage(message,destination,delivery.messageId,client.user?.id)||
    hash(deathPromptPayload(message))!==delivery.payloadHash)throw Error('Exact delivered weapon swap control required');
  }
  async function publish(source,dependency,{signal}={}){
