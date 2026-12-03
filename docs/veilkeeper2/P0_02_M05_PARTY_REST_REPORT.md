@@ -25,3 +25,15 @@ The current rest suite passed 6/6. The new case rejects absent recipient consent
 | --- | --- |
 | `bot/src/v2/rules/party-rest.js` | `f23793ca76a292d6626774f1b2b40b92be7bc9d84a3fc6b4d9c50e7dda7c6e2c` |
 | `bot/tests/veilkeeper2/p0-02-m05-party-rest.test.mjs` | `b8c342544efd477e5ae90c2e564411e22a5615f936b4b6acd9fb1c81898b9e53` |
+
+## Private confirmation source
+
+The existing component source bridge accepts a recorded rest confirmation through the same current owner and Discord audience checks. The derived source binds the rest reference and length, selected moves, and assisted recovery permission. Audience drift or changing the decision after authoring the source cannot produce a valid replacement.
+
+Ten current tests passed across party rest, component sources and gold transfer. The rest source intake is ready for a conversational offer and component delivery issuer. Its fixture exercises the bridge with synthetic interaction evidence. The native runtime does not yet deliver rest controls or automatically start or close a rest. There is no new schema or persistence format at this checkpoint.
+
+| Changed source or test | SHA-256 |
+| --- | --- |
+| `bot/src/v2/component-choice-sources.js` | `88b90a00e66e4fbe484eb30b9c988e9ccad2c75d76253cc6aa9e45ccb1439d38` |
+| `bot/src/v2/rules/party-rest.js` | `5cb26eb940032635ae5e58060cfb88743660e6a735b78b38e493d0c31963bb41` |
+| `bot/tests/veilkeeper2/r3-component-choice-sources.test.mjs` | `4665b04cf3614a42424c8424935d93ebab1b43638bce00fe7cb721fa3d779226` |

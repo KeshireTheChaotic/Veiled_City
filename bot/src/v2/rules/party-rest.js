@@ -8,6 +8,10 @@ const id=value=>typeof value==='string'&&value.length>0&&value.length<=256;
 const exact=(value,keys)=>value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).sort().join(',')===keys;
 const recoveryMoves=['hp','stress','armor','prepare'];
 export function restChoiceText({campaignId,sceneId,restRef,requested},moves,acceptHelp=false){
+ if(![campaignId,sceneId,restRef].every(id)||!['short','long'].includes(requested)||typeof acceptHelp!=='boolean'||
+  !Array.isArray(moves)||moves.length>2||moves.some(v=>
+   !recoveryMoves.includes(v)&&!(exact(v,'kind,targetActorId')&&['hp','armor'].includes(v.kind)&&id(v.targetActorId))&&
+   !(exact(v,'group,kind')&&v.kind==='prepare'&&id(v.group))))throw Error('Up to two supported rest moves per owner required');
  const terms=[campaignId,sceneId,restRef,requested,moves];
  if(acceptHelp)terms.push(acceptHelp);
  return 'Native owner rest decision: '+hash(terms);
@@ -41,9 +45,7 @@ export function createPartyRest({db,tx,readPcLife,readFearPool,ownerBusy,readEnc
     state.life.ownerUserId!==member.userId||ownerBusy(c,a)||state.defenses.hp.current>=state.defenses.hp.max)
     throw Error('Current owned PC ready to rest required');
    if(!(exact(choice,'actorId,moves,sourceRef,sourceRevision')||exact(choice,'acceptHelp,actorId,moves,sourceRef,sourceRevision')&&choice.acceptHelp===true)||
-    ![choice.sourceRef,choice.sourceRevision].every(id)||!Array.isArray(choice.moves)||choice.moves.length>2||choice.moves.some(v=>
-     !recoveryMoves.includes(v)&&!(exact(v,'kind,targetActorId')&&['hp','armor'].includes(v.kind)&&id(v.targetActorId))&&
-     !(exact(v,'group,kind')&&v.kind==='prepare'&&id(v.group))))throw Error('Up to two supported rest moves per owner required');
+    ![choice.sourceRef,choice.sourceRevision].every(id))throw Error('Exact private rest choice source required');
    const source=o.sourceAuthority.inspectReference(choice.sourceRef,choice.sourceRevision);
    const control=o.sourceAuthority.inspectControl(source),event=o.sourceAuthority.eventForReference(source.id);
    if(source.id!==choice.sourceRef||source.revision!==choice.sourceRevision||source.campaign!==c||source.scene!==s||source.principal!==member.userId||source.recipients?.length!==1||source.recipients[0]!==member.userId||
