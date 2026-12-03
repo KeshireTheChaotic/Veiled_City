@@ -131,10 +131,19 @@ export function npcHpMarks(thresholds,damage,hpRemaining,features=[]){
  return severe?3+(features.includes('Deadly')?1:0):damage>=major?2:1;
 }
 
-/** P0-02-M.01: a PC attack on an independent encounter NPC. Target, range,
- * weapon, trait and Difficulty come from native records; damage dice are
- * claimed before they are drawn and are never redrawn. */
-export function createPcAttack({db,tx,encounter,weaponCoatings,readPcLife,inspectAttackTarget}){
+function minionOverflowStep(profile){
+ if(profile.template.type!=='Minion')return 0;
+ const values=(profile.template.features??[]).flatMap(line=>{
+  const match=/^(?:\*\*)?Minion \(([1-9]\d*)\)\s*[—–-]\s*Passive\s*:/.exec(line);
+  return match?[Number(match[1])]:[];
+ });
+ if(values.length>1||values.some(v=>!Number.isSafeInteger(v)))throw Error('Exact printed Minion overflow value required');
+ return values[0]??0;
+}
+
+/** A PC attack uses native target, range, weapon and Difficulty evidence.
+ * Its damage draw is claimed once before settlement. */
+export function createPcAttack({db,tx,encounter,weaponCoatings,readPcLife,inspectAttackTarget,describeAttackTargets}){
  const effectKey=q=>'pc-attack:'+hash(q),claimKey=q=>'pc-attack-damage-claim:'+hash(q),resourceKey=a=>'npc-resources:'+hash(a);
  const read=(c,k)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,k));
  function qualify(r,o,q=null,reachFromFirstTarget=false,projectedRanges=[]){
@@ -225,12 +234,38 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,readPcLife,inspec
   db.prepare('UPDATE vk3_pc_life SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(after),c,r.actorId);
   db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,k,JSON.stringify(row));return row;
  }
+ function overflowCandidates(r,o,main,projectedRanges=[]){
+  const direct=main.targets??[main];
+  const steps=direct.map(v=>minionOverflowStep(v.profile));
+  if(!steps.some(Boolean))return null;
+  const c=r.campaignId,s=r.sceneId,source=o.sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision);
+  const candidates=[],observed=new Set();
+  for(const {target_ref:ref} of describeAttackTargets(source,o).targets){
+   const contact=inspectAttackTarget(source,ref,o),npcId=contact.targetActorId;
+   if(observed.has(npcId))throw Error('Unique current attack contacts required');
+   observed.add(npcId);
+   if(direct.some(v=>v.npcId===npcId))continue;
+   const npc=encounter.inspectEncounterNpc(c,s,npcId,o),profile=o.catalog.findAdversary(npc.profileRef);
+   if(profile?.template.type!=='Minion'||npc.hp.current<=0)continue;
+   let range=projectedRanges.find(v=>[v.first,v.second].includes(r.actorId)&&[v.first,v.second].includes(npcId));
+   if(!range)try{range=encounter.inspectEncounterRange(c,s,r.actorId,npcId,o);}catch{continue;}
+   if(RANGE_BANDS.indexOf(range.band)>RANGE_BANDS.indexOf(main.thrown?.range??main.weapon.range))continue;
+   const defense=readTargetDefenseDifficulty(npc,{...o,encounter});
+   if(npc.hp.max!==1||damageThresholds(profile.template.thresholds)!==null)throw Error('Exact Minion defenses required');
+   candidates.push({npcId,npc,profile,range,defense,contact,label:contact.label});
+  }
+  if(direct.some(v=>!observed.has(v.npcId)))throw Error('Current observed Minion attack targets required');
+  candidates.sort((first,second)=>RANGE_BANDS.indexOf(first.range.band)-RANGE_BANDS.indexOf(second.range.band));
+  return {steps,candidates};
+ }
  function preview(r,o,requestRef,projectedRanges){
   const q=qualify(r,o,requestRef,false,projectedRanges),defense=q.defense;
+  const overflow=overflowCandidates(r,o,q,projectedRanges);
   const targets=q.targets?.map(t=>({npcId:t.npcId,label:t.label,difficulty:t.defense.difficulty,
    evidenceHash:hash([t.npc,t.range,t.defense,t.mitigation,t.slotDamage])}));
   return {status:'preview',effectsCommitted:false,npcId:r.npcId,difficulty:targets?Math.min(...targets.map(t=>t.difficulty)):defense.difficulty,
    trait:q.thrown?.trait??q.weapon.trait,rangeHash:hash(q.range),...(targets?{targets}:{}),
+   ...(overflow?{minionOverflow:{eligibleCount:overflow.candidates.length,evidenceHash:hash(overflow)}}:{}),
    ...(r.alternate?{alternate:{trait:q.weapon.trait,range:q.weapon.range,damage:q.weapon.damage}}:{}),
    ...(q.thrown?.feature?{throwFeature:q.thrown.feature,weaponRetention:q.thrown.retention}:{}),
    ...(q.coating?{coating:q.coating}:{}),...(q.slotDamage?{secondaryDamage:{feature:q.slotDamage.feature,amount:q.slotDamage.damage}}:{}),
@@ -253,6 +288,7 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,readPcLife,inspec
   if(typeof o.rng!=='function')throw Error('Native RNG authority required');
   if(attackStressFeature(r)&&readCost(c,q)?.requestHash!==hash(r))throw Error('Exact paid weapon attack receipt required');
   const main=qualify(r,o,q),{proficiency,agility,coating,slotDamage,targets}=main;
+  const overflow=overflowCandidates(r,o,main);
   const successes=targets?.map(t=>critical||total>=t.defense.difficulty);
   if(targets&&(!Number.isSafeInteger(total)||!successes.some(Boolean)))throw Error('Exact successful multi-target attack roll required');
   if(hash(coating??null)!==hash(k.coating??null))throw Error('Claimed weapon damage coating changed');
@@ -265,13 +301,13 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,readPcLife,inspec
    weaponCoatings.consume(c,r.actorId,coating,q);
   }
   if(!targets&&slotDamage){damage.secondary={feature:slotDamage.feature,amount:slotDamage.damage,itemHash:slotDamage.itemHash};damage.total+=slotDamage.damage;}
-  function applyDamage(target,hit){
+  function applyDamage(target,hit,extra=false){
    const {npc,npcId,profile,mitigation}=target,pool=read(c,resourceKey(npcId));
    if(!pool||pool.revision!==npc.resourceRevision||hash(pool.hp)!==hash(npc.hp))throw Error('Current NPC resources required');
    const raw=damage.total+(targets?target.slotDamage?.damage??0:0);
-   const appliedDamage=hit?damageAfterMitigation(Math.max(0,raw),mitigation):0;
-   const marks=Math.min(pool.hp.current,npcHpMarks(profile.template.thresholds,appliedDamage,pool.hp.current,r.weapon.features)),hp={...pool.hp,current:pool.hp.current-marks};
-   const scared=hit&&r.weapon.features?.includes('Scary')&&pool.stress.current<pool.stress.max,stress=scared?{...pool.stress,current:pool.stress.current+1}:pool.stress;
+   const appliedDamage=hit&&!extra?damageAfterMitigation(Math.max(0,raw),mitigation):0;
+   const marks=extra?1:Math.min(pool.hp.current,npcHpMarks(profile.template.thresholds,appliedDamage,pool.hp.current,r.weapon.features)),hp={...pool.hp,current:pool.hp.current-marks};
+   const scared=hit&&!extra&&r.weapon.features?.includes('Scary')&&pool.stress.current<pool.stress.max,stress=scared?{...pool.stress,current:pool.stress.current+1}:pool.stress;
    if(marks||scared)db.prepare('INSERT OR REPLACE INTO vk3_action_events VALUES(?,?,?)').run(c,resourceKey(npcId),JSON.stringify({...pool,hp,stress,revision:pool.revision+1}));
    return {...(targets||appliedDamage!==damage.total?{appliedDamage,mitigation}:{}),thresholds:profile.template.thresholds,
     hpBefore:pool.hp,hpAfter:hp,marks,defeated:hp.current===0,stressMarked:scared?1:0};
@@ -280,8 +316,12 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,readPcLife,inspec
   const outcomes=targets?.map((t,i)=>({npcId:t.npcId,label:t.label,hit:successes[i],difficulty:t.defense.difficulty,
    ...(t.slotDamage?{secondary:t.slotDamage}:{}),...applied[i]}));
   const primary=applied?.[0]??applyDamage(main,true);
+  const overflowLimit=overflow?.steps.reduce((sum,step,i)=>sum+(step?Math.floor((applied?.[i]?.appliedDamage??primary.appliedDamage??damage.total)/step):0),0)??0;
+  const extra=overflowLimit?overflow.candidates.filter(v=>critical||total>=v.defense.difficulty).slice(0,overflowLimit).map(v=>({
+   npcId:v.npcId,label:v.label,difficulty:v.defense.difficulty,...applyDamage(v,true,true)
+  })):[];
   const row={id:effectKey(q),kind:'native_pc_attack',campaignId:c,sceneId:r.sceneId,actorId:r.actorId,npcId:r.npcId,requestRef:q,request:r,requestHash:hash(r),rollProof:proof,weapon:r.weapon,damage,damageType:r.weapon.damageType,
-   ...primary,...(outcomes?{targets:outcomes}:{}),effectsCommitted:true,publicationAuthority:false};
+   ...primary,...(outcomes?{targets:outcomes}:{}),...(extra.length?{minionOverflow:extra}:{}),effectsCommitted:true,publicationAuthority:false};
   db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,row.id,JSON.stringify(row));
   db.prepare('UPDATE vk3_action_events SET data=? WHERE campaign=? AND source=?').run(JSON.stringify({...k,status:'recorded',effectRef:row.id}),c,claimKey(q));
   return row;

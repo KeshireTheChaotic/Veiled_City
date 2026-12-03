@@ -135,6 +135,7 @@ export function createDiscordRollCommands({client,sceneStore,rollStore,controlle
    if(effect?.attack)changes.unshift('Hit: '+effect.attack.damage+' '+effect.attack.damageType+' damage, target marks '+effect.attack.hpMarked+' HP'+(effect.attack.defeated?' and is defeated':''));
    if(effect?.attacks)changes.unshift(...effect.attacks.map(target=>escapeMarkdown(target.label.replace(/\s+/g,' ').slice(0,100))+
     (target.hit?': '+target.damage+' '+target.damageType+' damage, '+target.hpMarked+' HP marked'+(target.defeated?' and defeated':''):': missed')));
+   if(effect?.minionOverflow)changes.push(...effect.minionOverflow.map(target=>escapeMarkdown(target.label.replace(/\s+/g,' ').slice(0,100))+': defeated by the same attack'));
    if(effect?.movement){
     if(effect.movementTiming==='after')changes.push('Then moved '+effect.movement);
     else changes.unshift('Moved '+effect.movement);

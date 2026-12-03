@@ -147,6 +147,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
    if(rerollOnMiss)decision.stakes+=' On a miss, you can keep the result or reroll with disadvantage.';
    if(preview.alternate)decision.stakes+=' Alternate '+weapon.name+' attack ('+preview.alternate.trait+', '+preview.alternate.range+', '+preview.alternate.damage+' '+weapon.damageType+').';
    if(paidTargetFeature)decision.stakes+=' Rolling marks '+attackStressCost(request)+' Stress ('+paidTargetFeature.feature+'). One attack roll is compared separately for '+preview.targets.map(target=>target.label+' (Difficulty '+target.difficulty+')').join(' and ')+'.';
+   if(preview.minionOverflow?.eligibleCount)decision.stakes+=' Enough damage to a Minion can defeat additional Minions that this roll would also hit, starting with the closest.';
    if(p.thrown)decision.stakes+=preview.weaponRetention==='returned'?' The weapon returns to your hand on a hit or miss.':
     preview.weaponRetention==='stockpiled'?' Another weapon from the stock remains ready on a hit or miss.':
     ' The thrown weapon is unequipped whether the attack hits or misses.';

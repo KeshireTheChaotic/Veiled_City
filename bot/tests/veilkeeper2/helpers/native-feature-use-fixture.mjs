@@ -3,6 +3,7 @@ import {ChannelType,PermissionsBitField,PermissionFlagsBits as P} from 'discord.
 import {DatabaseSync} from 'node:sqlite';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {readFileSync,writeFileSync} from 'node:fs';
 import {nativeCostFixture} from './native-cost-root-fixture.mjs';
 import {openSourceRegistry} from '../../../src/v2/source-registry.js';
 import {openTurnStore} from '../../../src/v2/turn-store.js';
@@ -22,11 +23,14 @@ import {createOrdinaryRollPreparation} from '../../../src/v2/rules/ordinary-roll
 import {createOwnerRollEvidence} from '../../../src/v2/rules/owner-roll-evidence.js';
 import {createRollActionLifecycle} from '../../../src/v2/rules/roll-action-lifecycle.js';
 import {createDiscordRollNotices} from '../../../src/v2/discord-roll-notices.js';
-export async function nativeFeatureUseFixture(t,{profileRef='adversary:pale-court-thrall',readCampaignSnapshot,readWorldSnapshot,additionalNpcs=[],pairwiseRanges=[],initialRange='Close',extraPc=null,extraPcs=[],generate=null,armorMarked=3,hpMarked=0,stressMarked=0,hope=3,level=2}={}){
+export async function nativeFeatureUseFixture(t,{profileRef='adversary:pale-court-thrall',readCampaignSnapshot,readWorldSnapshot,additionalNpcs=[],adversaryFixtures=[],pairwiseRanges=[],initialRange='Close',extraPc=null,extraPcs=[],generate=null,armorMarked=3,hpMarked=0,stressMarked=0,hope=3,level=2}={}){
  const extras=[];t.after(()=>{for(const s of extras.reverse())s.close();});const open=(factory,...args)=>{const s=factory(...args);extras.push(s);return s;},packets=[];
  const f=await nativeCostFixture(t,{nativeRulesStoreEnabled:true,initialCost:false,characterName:'Mira',armorMarked,hpMarked,stressMarked,hope,level,extraCharacters:[...(extraPc?[extraPc]:[]),...extraPcs],provider:{generate:async p=>{packets.push(p);return generate?generate(p):{text:'A tall figure waits beside the door.'};}}});
  let active=true;const originalCharacter=f.repository.getCharacter;f.repository.getCharacter=id=>{const c=originalCharacter(id);c.data={...c.data,class:'Witch',subclass:'Moon',domains:['Hex'],domain_cards:[{name:'Jinx',active}],traits:{Instinct:2}};return c;};
- const registry=open(openSourceRegistry,join(f.directory,'sources.sqlite')),turns=open(openTurnStore,join(f.directory,'turns.sqlite')),catalog=Object.freeze({...createDomainCardCatalog(fileURLToPath(new URL('../../../../content/CARDS/domain_cards.json',import.meta.url))),...createAdversaryCatalog(fileURLToPath(new URL('../../../../content/GM_PRIVATE/ADVERSARIES/adversaries.json',import.meta.url)))});
+ const packaged=fileURLToPath(new URL('../../../../content/GM_PRIVATE/ADVERSARIES/adversaries.json',import.meta.url));
+ const adversaries=adversaryFixtures.length?join(f.directory,'test-adversaries.json'):packaged;
+ if(adversaryFixtures.length)writeFileSync(adversaries,JSON.stringify([...JSON.parse(readFileSync(packaged,'utf8')),...adversaryFixtures]));
+ const registry=open(openSourceRegistry,join(f.directory,'sources.sqlite')),turns=open(openTurnStore,join(f.directory,'turns.sqlite')),catalog=Object.freeze({...createDomainCardCatalog(fileURLToPath(new URL('../../../../content/CARDS/domain_cards.json',import.meta.url))),...createAdversaryCatalog(adversaries)});
  let canonical,owner,gm,preparation,lifecycle,ownerInspector,options;const actorIds=['npc',...additionalNpcs.map(n=>n.actorId)];
  const setup=f.root.sceneStore;setup.commitSnapshot({campaignId:'c',principal:'native-setup',sourceRef:'npc',records:actorIds.map(id=>({kind:'actor',expectedRevision:null,data:{id,name:id==='npc'?'PRIVATE_NPC_CANARY':'PRIVATE_NPC_'+id,campaignId:'c',sceneId:'s',kind:'npc',status:'active',controllerUserId:null}}))},{check(){}});
  let extraChannel=null,extraMessage=null;const extraChannels=new Map();

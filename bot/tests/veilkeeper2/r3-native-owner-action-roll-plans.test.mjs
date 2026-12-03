@@ -10,6 +10,7 @@ import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs';
 import {deliveredReactionConditionFixture} from './helpers/delivered-reaction-condition-fixture.mjs';
+import {sheetWeapons} from '../../src/v2/rules/pc-attack.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 function terms(f,s,actorId='pc'){
  const gm=f.options.gmSourceAuthority.authenticate(f.options.gmSourceAuthority.issueWorldFrame({campaignId:'c',sceneId:'s'}));
@@ -49,10 +50,16 @@ test('rolled condition recovery plan requires delivered owned active condition a
  f.rules.commitNativePcConditionClear(clear,f.options);assert.throws(()=>f.rules.inspectNativeOwnerActionRollPlan('c',s.id,f.options),/already cleared/);assert.deepEqual(f.rules.readNativeOwnerActionRollPlan('c',s.id),row);
 });
 
-async function exercise(t,kind,faces){
- const setup=kind==='condition_recovery'?await deliveredReactionConditionFixture(t):{f:await nativeFeatureUseFixture(t)},f=setup.f,s=await f.authoredSource('pc','I attempt the difficult recovery or movement.');
- const range=f.rules.inspectEncounterRange('c','s','pc','npc',f.options),request=kind==='movement'?{...terms(f,s),distance:'Very Close',updates:[{npcId:'npc',band:'Far',expectedRangeHash:hash(range)}]}:{...terms(f,s),conditionRef:setup.conditionRef};
- const p=f.rules.prepareNativeOwnerActionRollPlan(plan(s,kind,request),f.options),q=p.prospectiveRequest.id;
+async function exercise(t,kind,faces,attack=null){
+ const setup=attack??(kind==='condition_recovery'?await deliveredReactionConditionFixture(t):{f:await nativeFeatureUseFixture(t)}),f=setup.f,s=await f.authoredSource('pc',attack?'I fire at the spider in front.':'I attempt the difficult recovery or movement.');
+ const range=f.rules.inspectEncounterRange('c','s','pc','npc',f.options),request=attack?{...terms(f,s),npcId:'npc',expectedRangeHash:hash(range),weapon:attack.weapon}:kind==='movement'?{...terms(f,s),distance:'Very Close',updates:[{npcId:'npc',band:'Far',expectedRangeHash:hash(range)}]}:{...terms(f,s),conditionRef:setup.conditionRef};
+ const input=plan(s,kind,request);
+ if(attack){
+  const preview=f.rules.previewPcAttack(request,f.options);
+  assert.equal(preview.minionOverflow.eligibleCount,3);
+  input.difficulty=preview.difficulty;
+ }
+ const p=f.rules.prepareNativeOwnerActionRollPlan(input,f.options),q=p.prospectiveRequest.id;
  let choices,controller,draws=0;const decisions=openComponentDecisionStore(),seen=new WeakSet();t.after(()=>{choices?.close();decisions.close();});
  const options=()=>({...f.options,readOwnerRollChoice:id=>choices?.readRecorded(id),rng:()=>faces[draws++]});
  const prepared=f.rules.activateNativeOwnerActionRoll('c',s.id,options());assert.equal(prepared.request.id,q);
@@ -73,7 +80,7 @@ async function exercise(t,kind,faces){
  choices.close();f.restart();compose();const recoveryBinding={id:event.id,campaignId:'c',sceneId:'s',requestRef:q,actorId:'pc',principal:'u',channelId:'private'};
  const projection=await controller.resumeRecorded(recoveryBinding),receipt=f.rules.readNativeOwnerActionIntrinsic('c',q);assert.equal(projection.consequenceRef,receipt.id);assert.equal(projection.rollRef,dice.id);
  assert.deepEqual(controller.recoverCommitted(recoveryBinding).result,projection);
- const success=faces[0]===faces[1]||faces[0]+faces[1]+2>=14,duality=faces[0]===faces[1]?'Critical':faces[0]>faces[1]?'Hope':'Fear';
+ const success=faces[0]===faces[1]||faces[0]+faces[1]+2>=input.difficulty,duality=faces[0]===faces[1]?'Critical':faces[0]>faces[1]?'Hope':'Fear';
  assert.equal(receipt.result.success,success);assert.equal(receipt.result.duality,duality);
  assert.equal(receipt.allActionConsequencesCommitted,success&&duality!=='Fear');
  assert.equal(f.rules.read('c',q).status,receipt.allActionConsequencesCommitted?'resolved':'awaiting_consequence');
@@ -91,9 +98,30 @@ async function exercise(t,kind,faces){
  }
  assert.deepEqual(controller.recoverCommitted(recoveryBinding).result,projection);
  choices.close();f.restart();assert.deepEqual(f.rules.readNativeOwnerActionIntrinsic('c',q),receipt);
- assert.deepEqual(f.rules.settleNativeOwnerActionRoll('c',q,choice,{...options(),readOwnerRollChoice:decisionsRead}),receipt);assert.equal(draws,2);
+ assert.deepEqual(f.rules.settleNativeOwnerActionRoll('c',q,choice,{...options(),readOwnerRollChoice:decisionsRead}),receipt);assert.equal(draws,attack?3:2);
  function decisionsRead(id){const envelope=decisions.readCommand(id);return {...envelope.record,commandHash:envelope.commandHash,bindingHash:hash(envelope),sequence:decisions.sequenceFor(id),purpose:'owner_roll_choice_evidence',executionAuthority:false,effectsCommitted:false};}
+ return {f,q};
 }
+test('printed Minion overflow reuses the attack dice and defeats only eligible visible Minions',async t=>{
+ // Daggerheart SRD 2.0 p. 99. Use the source rule only in the temporary catalog.
+ const crawler={name:'Darkweave Crawler',type:'Minion',tier:1,difficulty:10,thresholds:'—',hp:1,stress:1,attack:'-2',standard:'Bite — Melee — 2 physical',features:['Minion (3) - Passive: Defeat another Minion within attack range per 3 damage if this roll also hits it.']};
+ const bramble={...crawler,name:'Tangle Bramble',difficulty:11,attack:'-1',standard:'Thorns — Melee — 2 physical',features:[]};
+ const profileRef='adversary:darkweave-crawler',actorIds=['near','spare','hard','far','unseen'];
+ const f=await nativeFeatureUseFixture(t,{profileRef,adversaryFixtures:[crawler,bramble],additionalNpcs:actorIds.map(actorId=>({actorId,profileRef:actorId==='hard'?'adversary:tangle-bramble':profileRef})),
+  pairwiseRanges:actorIds.map(second=>({first:'pc',second,band:second==='far'?'Far':'Close'}))});
+ for(const id of actorIds.filter(v=>v!=='unseen'))f.observeTarget(id);
+ const original=f.f.repository.getCharacter,inventory=['Test Pistol — Instinct, Close, d8 physical'];
+ f.f.repository.getCharacter=id=>{const sheet=original(id);sheet.data={...sheet.data,proficiency:1,inventory};return sheet;};
+ const {q}=await exercise(t,'attack',[7,1,4],{f,weapon:sheetWeapons({inventory})[0]});
+ const hit=f.rules.readPcAttack('c',q),hp=id=>f.rules.inspectEncounterNpc('c','s',id,f.options).hp.current;
+ assert.equal(hit.damage.total,4);
+ assert.equal(hit.marks,1);
+ assert.equal(hit.minionOverflow.length,1);
+ assert.ok(['near','spare'].includes(hit.minionOverflow[0].npcId));
+ assert.equal(hp('near')+hp('spare'),1);
+ for(const id of ['hard','far','unseen'])assert.equal(hp(id),1);
+ assert.equal(hp('npc'),0);
+});
 test('actual native owner dice settle successful movement and replay without entropy',t=>exercise(t,'movement',[12,1]));
 test('failed movement records intrinsic failure without changing range',t=>exercise(t,'movement',[1,2]));
 test('critical recovery clears only the delivered condition',t=>exercise(t,'condition_recovery',[2,2]));
