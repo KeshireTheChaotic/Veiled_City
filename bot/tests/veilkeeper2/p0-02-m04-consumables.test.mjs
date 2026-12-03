@@ -24,6 +24,64 @@ test('immediate consumable plans cap Hope and validate exact owner choices and c
  }
 });
 
+test('an owner-confirmed Feast clears both pools and gains capped rolled Hope exactly once',async t=>{
+ const f=await nativeFeatureUseFixture(t,{hpMarked:3,stressMarked:4,hope:5}),root=f.f;
+ const getCharacter=root.repository.getCharacter;
+ root.repository.getCharacter=id=>{
+  const pc=getCharacter(id);
+  return id==='pc'?{...pc,data:{...pc.data,inventory:[{id:'feast',name:'Feast of Xuria',category:'consumable',quantity:2}]}}:pc;
+ };
+ for(const [key,value] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,key)&&key!=='close')root.repository[key]=value;
+ const source=await f.authoredSource('pc','I eat a Feast of Xuria.');
+ root.rootOptions.nativeFeatureRollsEnabled=true;
+ let draws=0;
+ root.rootOptions.rng=sides=>{assert.equal(sides,4);draws++;return 3;};
+ root.rootOptions.provider={async generate({context,history}){
+  if(context.purpose==='native_intent_adjudication')return {text:'{"decision":"none","option":null,"declaration":null,"distance":null,"bands":[]}'};
+  if(context.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
+  if(context.purpose==='npc_spotlight')return {text:'{"move":"pass"}'};
+  if(!history?.length)return {toolCalls:[{id:'feast-options',name:'context_read',arguments:{topic:'actions'}}]};
+  if(history.length===1){
+   const {reason,...proposal}=history[0].toolResults[0].result.operations.find(v=>v.action.kind==='equipment.offer_consume'&&v.action.parameters.item==='feast');
+   proposal.action.parameters={...proposal.action.parameters,pressure:'calm',declaration:source.text};
+   return {toolCalls:[{id:'feast-offer',name:'action_propose',arguments:proposal}]};
+  }
+  assert.equal(history[1].toolResults[0].result.effects_committed,false);
+  return {text:'The feast is laid out on the table.',materialClaims:[]};
+ }};
+ f.restart();
+ const origin=f.options.sourceAuthority.eventForReference(source.id);
+ root.client.emit('messageCreate',{id:origin.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:source.text,webhookId:null,system:false});
+ await root.root.drain();
+ assert.deepEqual(root.errors,[]);
+ const notice=root.sent.find(m=>m.content?.startsWith('Use one Feast of Xuria?'));
+ assert.match(notice.content,/Clear all HP and Stress\. Roll 1d4 to gain Hope/);
+ const pools=()=>f.rules.readPcLife('c','pc');
+ const stack=()=>f.options.readActorSnapshot('c','pc').data.inventory.find(item=>item.id==='feast').quantity;
+ assert.equal(draws,0);
+ assert.equal(pools().defenses.hp.current,3);
+ assert.equal(pools().life.stress.current,4);
+ assert.equal(stack(),2);
+ const choice={id:'eat-feast',client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},
+  message:notice,customId:notice.components[0].components[0].custom_id,isButton:()=>true,deferReply:async()=>{},editReply:async payload=>root.replies.push(payload)};
+ root.client.emit('interactionCreate',choice);
+ await root.root.drain();
+ assert.deepEqual(root.errors,[]);
+ assert.equal(draws,1);
+ assert.equal(pools().defenses.hp.current,0);
+ assert.equal(pools().life.stress.current,0);
+ assert.equal(pools().hope.hope,6);
+ assert.equal(stack(),1);
+ const after=pools();
+ f.restart();
+ root.client.emit('interactionCreate',choice);
+ await root.root.drain();
+ assert.deepEqual(root.errors,[]);
+ assert.equal(draws,1);
+ assert.equal(stack(),1);
+ assert.deepEqual(pools(),after);
+});
+
 test('the exact delivered private owner choice consumes once and commits its existing pools together',async t=>{
  const f=await nativeFeatureUseFixture(t,{armorMarked:3,hpMarked:2,hope:5}),root=f.f;
  const getCharacter=root.repository.getCharacter;

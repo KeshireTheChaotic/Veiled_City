@@ -23,6 +23,7 @@ const choiceKey=id=>'weapon-swap-choice:'+hash(id);
 const safeName=name=>escapeMarkdown(name.replace(/\s+/g,' ').slice(0,100));
 
 function consumableSummary(effects,draw,bonus,coating,gold){
+ if(draw?.gain==='hope')return `Clear all ${draw.clearAll.map(resource=>resource==='hp'?'HP':'Stress').join(' and ')}. Roll ${draw.expression} to gain Hope.`;
  if(draw)return `Roll ${draw.expression} to clear ${draw.clear==='hp'?'HP':'Stress'}.`;
  if(bonus)return `Gain +${bonus.amount} to your next ${bonus.trait[0].toUpperCase()+bonus.trait.slice(1)} roll.`;
  if(coating)return `Add 1d${coating.sides} to the next damage roll with ${safeName(coating.name)}.`;

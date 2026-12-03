@@ -12,6 +12,7 @@ const effects=new Map([
  ['Minor Stamina Potion',{clear:'stress',dice:'1d4'}],
  ['Stamina Potion',{clear:'stress',dice:'1d4+1'}],
  ['Major Stamina Potion',{clear:'stress',dice:'1d4+2'}],
+ ['Feast of Xuria',{clearAll:['hp','stress'],gainHope:true,dice:'1d4'}],
  ['Stride Potion',{trait:'agility'}],
  ['Bolster Potion',{trait:'strength'}],
  ['Control Potion',{trait:'finesse'}],
@@ -51,13 +52,16 @@ export function planConsumable(name,amount,pc,rng){
  if(hope.cap<1||hope.cap>6||defenses.hp.max<1||defenses.hp.max>12||defenses.hp.current>=defenses.hp.max)
   throw Error('Current living PC and native resource capacities required');
  const plans={};
+ const pools={hp:defenses.hp,stress:life.stress,hope:{current:hope.hope,max:hope.cap}};
+ for(const name of effect.clearAll??[])plans[name]=nativeResourcePlan(pools[name],-pools[name].current);
  let roll;
  if(effect.dice){
-  const pool=effect.clear==='hp'?defenses.hp:life.stress;
+  const pool=pools[effect.gainHope?'hope':effect.clear];
   nativeResourcePlan(pool,0);
-  if(rng===undefined)return {plans,draw:{expression:effect.dice,clear:effect.clear}};
+  if(rng===undefined)return {plans,draw:{expression:effect.dice,...(effect.gainHope?{gain:'hope',clearAll:effect.clearAll}:{clear:effect.clear})}};
   roll=parseDice(effect.dice,rng);
-  plans[effect.clear]=nativeResourcePlan(pool,-Math.min(pool.current,roll.total));
+  if(effect.gainHope)plans.hope=nativeResourcePlan(pool,roll.total,{overflow:'cap'});
+  else plans[effect.clear]=nativeResourcePlan(pool,-Math.min(pool.current,roll.total));
  }
  if(effect.selectHope){
   plans.hope=nativeResourcePlan({current:hope.hope,max:hope.cap},-amount);

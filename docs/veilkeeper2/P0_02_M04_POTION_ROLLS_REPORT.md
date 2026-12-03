@@ -9,3 +9,15 @@ The consumable, equipment and canonical projection suites passed 17/17. They cov
 The previous runtime can read existing inventory settlement receipts, and the schema remains the same. Keep the potion-aware runtime for any campaign containing potion dice claims. A downgrade to earlier code requires a verified pre-feature snapshot of the paired stores. The populated downgrade rehearsal and live Discord remain outstanding.
 
 M.04 remains open. Next qualify consumables whose effects attach to a subsequent roll, then resolve the remaining timing, loot, currency and owner-authorized exchange rules.
+
+## Combined recovery
+
+Feast of Xuria uses the existing private consumable confirmation and item-bound dice claim. Its printed profile clears marked HP and Stress and rolls 1d4 for Hope, capped at the character's current maximum. The accepted control commits both clears, Hope, inventory, and the receipt together. [Daggerheart SRD 2.0, p. 81](https://www.daggerheart.com/wp-content/uploads/2026/08/DH_SRD_2_2026_08_25.pdf)
+
+Six affected local cases passed across consumables, coatings, and weapon swaps. The Feast case verifies no draw before the owner confirms, all three resource changes, inventory decrement, and replay after reopening. Discord was exercised through fixtures. The existing storage schema was reused. Older builds cannot finish a pending Feast offer. Populated rollback and live Discord were not exercised.
+
+| Evidence file | SHA-256 |
+| --- | --- |
+| `bot/src/v2/native-weapon-swap-offers.js` | `b6c7e0fc24f19e9b0316ee376fabcef6a9cfa775d4f89733d371e3b7c870c751` |
+| `bot/src/v2/rules/srd-consumable-effects.js` | `9e57bc6d7527a167db91d2c23d352c17af3198f59da1bce3cebab9690b51bc1a` |
+| `bot/tests/veilkeeper2/p0-02-m04-consumables.test.mjs` | `bab1699a943b5898ca3c7cff0258b6e8e4d12517cd15ebb873ea3625109d60f8` |
