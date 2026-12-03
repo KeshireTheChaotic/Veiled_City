@@ -45,7 +45,7 @@ test('structured equipped weapons supersede old text, reject ambiguous copies, a
  assert.notEqual(weapon.itemHash,sheetWeapons({inventory:[{...equippedPistol,id:'other-copy'}]})[0].itemHash);
 });
 
-async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=false,thrown=false,throwRange='Very Close',throwTrait='Finesse',retention='dropped',potion=false,coating=false,devastating=false,stressMarked=0,pairedFeature=null,secondRange='Very Close',expectNoPaidOption=false,extraTargets=0,alternate=false}={}){
+async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=false,thrown=false,throwRange='Very Close',throwTrait='Finesse',retention='dropped',potion=false,coating=false,devastating=false,stressMarked=0,pairedFeature=null,secondRange='Very Close',expectNoPaidOption=false,extraTargets=0,alternate=false,moveBefore=false,damageFault=false}={}){
  const extraIds=Array.from({length:extraTargets},(_,i)=>'extra-'+i);
  const f=await nativeFeatureUseFixture(t,{armorMarked:0,stressMarked,profileRef,...(localMesh?{additionalNpcs:[{actorId:'relay',profileRef:'adversary:choir-relay'}],pairwiseRanges:[{first:'npc',second:'relay',band:'Close'}]}:{}),
   ...(pairedFeature?{initialRange:'Very Close',additionalNpcs:['second',...extraIds].map(actorId=>({actorId,profileRef:'adversary:pale-court-thrall'})),
@@ -82,7 +82,7 @@ async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=f
   prompt:'Use one Grindletooth Venom? Add 1d6 to the next damage roll with Compact Pistol.',
   projection:{field:'next_weapon_damage',value:{damageType:'physical',sides:6,itemId:equippedPistol.id,name:equippedPistol.name}},weaponId:equippedPistol.id});
  const variable=pairedFeature==='Bouncing',stressCost=variable?2:1;
- const source=await f.authoredSource('pc',alternate?'I channel a long-range shot from my Casting Sword at the tall figure.':variable?'I mark 2 Stress to fire my Arc Wand at the Fixer and catch the first two thralls with Bouncing.':pairedFeature?`I mark 1 Stress to ${thrown?'throw':'strike with'} my ${inventory[0].name} at the Fixer and catch the thrall with ${pairedFeature}.`:thrown?`I throw my ${inventory[0].name} at the tall figure.`:'I draw my pistol and shoot the tall figure.');let draws=0,option=null,narration=null;
+ const source=await f.authoredSource('pc',moveBefore?'I close the distance to the tall figure, then stab with my dagger.':alternate?'I channel a long-range shot from my Casting Sword at the tall figure.':variable?'I mark 2 Stress to fire my Arc Wand at the Fixer and catch the first two thralls with Bouncing.':pairedFeature?`I mark 1 Stress to ${thrown?'throw':'strike with'} my ${inventory[0].name} at the Fixer and catch the thrall with ${pairedFeature}.`:thrown?`I throw my ${inventory[0].name} at the tall figure.`:'I draw my pistol and shoot the tall figure.');let draws=0,option=null,narration=null;
  root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=()=>{
   if((devastating||pairedFeature)&&draws===0)assert.equal(f.rules.readPcLife('c','pc').life.stress.current,stressMarked+stressCost);
   return faces[draws++];
@@ -93,11 +93,12 @@ async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=f
   if(c.purpose==='npc_spotlight')return {text:'{"move":"pass"}'};
   if(c.purpose==='native_intent_adjudication'){
    option=c.options.find(v=>v.kind==='attack.npc'&&Boolean(v.parameters.thrown)===thrown&&Boolean(v.parameters.devastating)===devastating&&Boolean(v.parameters.alternate)===alternate&&
+    (moveBefore?v.parameters.requires_movement===true&&v.parameters.weapon===inventory[0].name:!v.parameters.requires_movement)&&
     (variable?v.parameters.additional_targets?.length===extraIds.length+1&&v.parameters.target_ref!==secondContact.targetRef&&
       !extraContacts.some(contact=>contact.targetRef===v.parameters.target_ref):v.parameters.additional_target===secondContact?.targetRef));
    if(expectNoPaidOption)return {text:'{"decision":"none","option":null,"declaration":null,"distance":null,"bands":[]}'};
    assert.ok(option,'qualified attack offered for the visible target');
-   return {text:JSON.stringify({decision:'roll',option:option.index,declaration:source.text,distance:null,bands:[],trait:'Strength',difficulty:25,stakes:'Resolve the attack separately against each chosen target.',
+   return {text:JSON.stringify({decision:'roll',option:option.index,declaration:source.text,distance:moveBefore?'Close':null,bands:moveBefore?['Melee']:[],trait:'Strength',difficulty:25,stakes:'Resolve the attack separately against each chosen target.',
     ...(variable?{additional_targets:[secondContact.targetRef,extraContacts[0].targetRef]}:{})})};
   }
   if(c.purpose==='native_pending_action_review')return {text:'{"material_claims":[]}'};
@@ -113,6 +114,7 @@ async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=f
  if(expectNoPaidOption){assert.equal(option,undefined);assert.equal(plan,null);assert.equal(draws,0);return {f};}
  assert.ok(plan);
  assert.equal(plan.input.effect.kind,'attack');assert.equal(plan.input.trait,throwTrait,'the native trait, not the model trait');assert.equal(draws,0);
+ if(moveBefore)assert.equal(f.rules.inspectEncounterRange('c','s','pc','npc',f.options).band,'Close','preparation never moves the PC');
  if(variable){
   const request=plan.input.effect.request,[first,second]=request.additionalTargets;
   assert.equal(f.rules.readPcLife('c','pc').life.stress.current,stressMarked);
@@ -129,7 +131,9 @@ async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=f
  const q=plan.prospectiveRequest.id,notice=root.sent.find(m=>m.components?.some(r=>r.components.some(b=>b.custom_id==='vk2roll:'+q)));notice.createdTimestamp=10000;
  const hpBefore=f.rules.inspectEncounterNpc('c','s','npc',f.options).hp.current;
  root.client.emit('interactionCreate',{id:'attack-roll',client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},message:notice,customId:'vk2roll:'+q,isButton:()=>true,createdTimestamp:20000,deferReply:async()=>{},editReply:async b=>root.replies.push(b)});
- await root.root.drain();assert.deepEqual(root.errors,[]);
+ await root.root.drain();
+ if(damageFault)assert.match(root.errors.at(-1)?.message,/die out of range/);
+ else assert.deepEqual(root.errors,[]);
  return {f,root,q,plan,hpBefore,draws:()=>draws,narration:()=>narration};
 }
 
@@ -301,6 +305,37 @@ test('Quick outside weapon range or at full Stress leaves the paid option unavai
 const arcWand={...equippedPistol,id:'arc-wand',name:'Arc Wand',trait:'Presence',damage_modifier:6,damage_type:'magic',features:['Bouncing']};
 const castingSword={...equippedPistol,id:'casting-sword',name:'Casting Sword',trait:'Strength',range:'Melee',damage_die:10,damage_modifier:4,damage_type:'magic'};
 const bladedStar={...equippedPistol,id:'bladed-star',name:'Bladed Star',trait:'Knowledge',damage_modifier:7,features:['Rebounding']};
+for(const [outcome,faces] of [['hit',[12,4,5]],['miss',[3,1]]]){
+ test('bundled movement reaches melee and settles on an attack '+outcome,async t=>{
+  const dagger={...equippedPistol,id:'dagger',name:'Dagger',range:'Melee',damage_die:6};
+  const {f,q,plan,draws}=await attack(t,faces,{inventory:[dagger],moveBefore:true});
+  assert.match(plan.input.stakes,/Move Close before the attack, ending Melee/);
+  const settlement=f.rules.readActionRollSettlement('c',q),intrinsic=f.rules.readNativeOwnerActionIntrinsic('c',q);
+  assert.equal(settlement.spotlight.count,1);
+  assert.equal(settlement.evidence.result.success,outcome==='hit');
+  assert.equal(draws(),faces.length);
+  assert.equal(f.rules.inspectEncounterRange('c','s','pc','npc',f.options).band,'Melee');
+  assert.equal(Boolean(f.rules.readPcAttack('c',q)),outcome==='hit');
+  assert.equal(typeof intrinsic.movementRef,'string');
+  f.restart();
+  assert.deepEqual(f.rules.readNativeOwnerActionIntrinsic('c',q),intrinsic);
+  assert.equal(f.rules.inspectEncounterRange('c','s','pc','npc',f.options).band,'Melee');
+ });
+}
+test('bundled movement rolls back if attack damage fails after the range write',async t=>{
+ const dagger={...equippedPistol,id:'dagger',name:'Dagger',range:'Melee',damage_die:6};
+ const {f,q,draws}=await attack(t,[12,4,0],{inventory:[dagger],moveBefore:true,damageFault:true});
+ assert.equal(draws(),3);
+ assert.equal(f.rules.inspectEncounterRange('c','s','pc','npc',f.options).band,'Close');
+ assert.equal(f.rules.readActionRollSettlement('c',q),null);
+ assert.equal(f.rules.readNativeOwnerActionIntrinsic('c',q),null);
+ assert.equal(f.rules.readPcAttack('c',q),null);
+ assert.equal(f.rules.readHope('c','pc').hope,3);
+ assert.equal(f.rules.rolls.readDiceAttempt('c',q).status,'recorded');
+ f.restart();
+ assert.equal(f.rules.inspectEncounterRange('c','s','pc','npc',f.options).band,'Close');
+ assert.ok(f.rules.rolls.readResultForRequest('c',q));
+});
 const starThrow={inventory:[bladedStar],thrown:true,retention:'returned'};
 function rollReviewButton(root,notice,decision,id,userId='u'){
  notice.createdTimestamp??=25000;

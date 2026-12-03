@@ -87,16 +87,22 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
  function experienceOptions(s){
   const a=owner(s);return a?availableSheetExperiences(o.readActorSnapshot(s.campaign,a.id),actionStore.readPcLife(s.campaign,a.id)):[];
  }
+ function rolledMovement(s,a,base,distance,updates){
+  if(!RANGE_BANDS.includes(distance)||!Array.isArray(updates)||updates.some(v=>!exact(v,'band,target_ref')||!RANGE_BANDS.includes(v.band))||new Set(updates.map(v=>v.target_ref)).size!==updates.length)
+   throw Error('Closed movement terms required');
+  const rows=ranges(s,a);
+  if(!rows.length||rows.length!==updates.length||rows.some(v=>!updates.some(u=>u.target_ref===v.targetRef)))throw Error('Complete entitled movement terms required');
+  return {...base,distance,updates:rows.map(v=>({npcId:v.npcId,band:updates.find(u=>u.target_ref===v.targetRef).band,expectedRangeHash:hash(v.range)}))};
+ }
  function prepareRolled(s,input,decision){
-  const a=owner(s),p=input.action?.parameters,kind=input.action?.kind;
+  const a=owner(s),{movement,...p}=input.action?.parameters??{},kind=input.action?.kind;
   if(!a||input.source_ref!==s.id||input.actor_ref!==a.id||input.expected_revision!==s.revision||!decision||decision.decision!=='roll')throw Error('Current owner rolled action required');
   const base={...terms(s,a),resolution:'requires_roll'};let effect;
   if(kind===move){
-   if(!exact(p,'distance,updates')||!RANGE_BANDS.includes(p.distance)||!Array.isArray(p.updates)||p.updates.some(v=>!exact(v,'band,target_ref')||!RANGE_BANDS.includes(v.band))||new Set(p.updates.map(v=>v.target_ref)).size!==p.updates.length)throw Error('Closed movement terms required');
-   const rows=ranges(s,a);if(!rows.length||rows.length!==p.updates.length||rows.some(v=>!p.updates.some(u=>u.target_ref===v.targetRef)))throw Error('Complete entitled movement terms required');
-   effect={kind:'movement',request:{...base,distance:p.distance,updates:rows.map(v=>({npcId:v.npcId,band:p.updates.find(u=>u.target_ref===v.targetRef).band,expectedRangeHash:hash(v.range)}))}};
+   if(movement!==undefined||!exact(p,'distance,updates'))throw Error('Closed movement terms required');
+   effect={kind:'movement',request:rolledMovement(s,a,base,p.distance,p.updates)};
   }else if(kind===clear){
-   if(!exact(p,'condition_ref')||!clearable(s,a).some(v=>v.id===p.condition_ref))throw Error('Current delivered owner condition required');
+   if(movement!==undefined||!exact(p,'condition_ref')||!clearable(s,a).some(v=>v.id===p.condition_ref))throw Error('Current delivered owner condition required');
    effect={kind:'condition_recovery',request:{...base,conditionRef:p.condition_ref}};
   }else if(kind===attackKind){
    // SRD attack roll: the weapon trait against the target Difficulty, both native.
@@ -105,10 +111,17 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
     exact(p,'additional_targets,target_ref,weapon')&&Array.isArray(p.additional_targets)&&p.additional_targets.length>0&&p.additional_targets.length<=12))throw Error('Closed attack terms required');
    const targets=ranges(s,a,{complete:false}),row=targets.find(v=>v.targetRef===p.target_ref),weapon=sheetWeapons(o.readActorSnapshot(s.campaign,a.id)?.data).find(w=>w.name===p.weapon);
    if(!row||!weapon)throw Error('Current visible target and sheet weapon required');
+   let bundledMove,projected;
+   if(movement!==undefined){
+    if(!exact(movement,'distance,updates')||!['Melee','Very Close','Close'].includes(movement.distance))throw Error('Movement before an attack must be within Close range');
+    bundledMove=rolledMovement(s,a,base,movement.distance,movement.updates);
+    projected=actionStore.previewNativePcMovement(bundledMove,o).after;
+   }
+   const attackRange=target=>projected?.find(range=>[range.first,range.second].includes(target.npcId))??target.range;
    const describeTarget=ref=>{
     const target=targets.find(v=>v.targetRef===ref);
     if(!target||target.npcId===row.npcId)throw Error('Distinct visible paid attack target required');
-    return {npcId:target.npcId,expectedRangeHash:hash(target.range),primaryRef:row.targetRef,targetRef:target.targetRef};
+    return {npcId:target.npcId,expectedRangeHash:hash(attackRange(target)),primaryRef:row.targetRef,targetRef:target.targetRef};
    };
    let additionalTarget,additionalTargets,paidTargetFeature;
    if(Object.hasOwn(p,'additional_target')){
@@ -121,9 +134,10 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
     paidTargetFeature={feature:'Bouncing'};
    }
    const rerollOnMiss=sourcedThrowProfile(weapon)?.rerollOnMiss===true;
-   const request={...base,npcId:row.npcId,weapon,expectedRangeHash:hash(row.range),...(p.thrown?{thrown:true}:{}),...(p.devastating?{devastating:true}:{}),...(p.alternate?{alternate:true}:{}),...(rerollOnMiss?{rerollOnMiss}:{}),
-    ...(additionalTarget?{additionalTarget}:{}),...(additionalTargets?{additionalTargets}:{})},preview=actionStore.previewPcAttack(request,o);
-   effect={kind:'attack',request};decision={...decision,trait:preview.trait,difficulty:preview.difficulty};
+   const request={...base,npcId:row.npcId,weapon,expectedRangeHash:hash(attackRange(row)),...(p.thrown?{thrown:true}:{}),...(p.devastating?{devastating:true}:{}),...(p.alternate?{alternate:true}:{}),...(rerollOnMiss?{rerollOnMiss}:{}),
+    ...(additionalTarget?{additionalTarget}:{}),...(additionalTargets?{additionalTargets}:{})},preview=actionStore.previewPcAttack(request,o,undefined,projected);
+   effect={kind:'attack',request,...(bundledMove?{movement:bundledMove}:{})};decision={...decision,trait:preview.trait,difficulty:preview.difficulty};
+   if(bundledMove)decision.stakes+=' Move '+bundledMove.distance+' before the attack, ending '+attackRange(row).band+' from '+row.label+'. This movement happens whether the attack hits or misses.';
    if(p.devastating)decision.stakes+=' Rolling marks 1 Stress (Devastating): the damage die is a d20, whether the attack hits or misses.';
    if(rerollOnMiss)decision.stakes+=' On a miss, you can keep the result or reroll with disadvantage.';
    if(preview.alternate)decision.stakes+=' Alternate '+weapon.name+' attack ('+preview.alternate.trait+', '+preview.alternate.range+', '+preview.alternate.damage+' '+weapon.damageType+').';
@@ -206,12 +220,16 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   if(rows.length)result.operations.push({...base,action:{kind:move,parameters:{distance:null,updates:rows.map(v=>({target_ref:v.targetRef,band:v.range.band}))}},reason:'Only for the current explicit owner movement declaration when the GM adjudicates whether it needs a roll. Set distance to the actual travel band and update every listed target range based on the established fiction. Current targets: '+rows.map(v=>v.targetRef+' = '+v.label+' ('+v.range.band+')').join('; ')});
   // Attacks are offered for each visible target within reach of a sheet weapon.
   try{
-   const sheet=o.readActorSnapshot(s.campaign,a.id)?.data,weapons=sheetWeapons(sheet),visible=ranges(s,a,{complete:false}),paired=[];
+   const sheet=o.readActorSnapshot(s.campaign,a.id)?.data,weapons=sheetWeapons(sheet),visible=ranges(s,a,{complete:false}),paired=[],approaches=[];
    const stress=actionStore.readPcLife(s.campaign,a.id)?.life?.stress;
    for(const v of visible)for(const w of weapons){
     const thrown=compileWeaponThrow(sheet,w),pairedRule=pairedWeaponRule(w),variableTargets=extraTargetWeaponRule(w),alternate=alternateWeaponProfile(w);
     const singleTarget=pairedRule||variableTargets?' Only use this option for a single target.':'';
-    if(RANGE_BANDS.indexOf(v.range.band)<=RANGE_BANDS.indexOf(w.range))result.operations.push({...base,action:{kind:attackKind,parameters:{target_ref:v.targetRef,weapon:w.name}},reason:'Only for an explicit current attack on '+v.label+' ('+v.range.band+') with '+w.name+' ('+w.trait+', '+w.range+', '+w.damage+' '+w.damageType+(w.features.length?'; '+w.features.join(', '):'')+'). An attack always rolls: choose roll and write the stakes; the trait and Difficulty are set by the weapon and the target.'+singleTarget});
+    const reach=RANGE_BANDS.indexOf(v.range.band)<=RANGE_BANDS.indexOf(w.range);
+    if(reach)result.operations.push({...base,action:{kind:attackKind,parameters:{target_ref:v.targetRef,weapon:w.name}},reason:'Only for an explicit current attack on '+v.label+' ('+v.range.band+') with '+w.name+' ('+w.trait+', '+w.range+', '+w.damage+' '+w.damageType+(w.features.length?'; '+w.features.join(', '):'')+'). An attack always rolls: choose roll and write the stakes; the trait and Difficulty are set by the weapon and the target.'+singleTarget});
+    else if(rows.length&&RANGE_BANDS.indexOf(v.range.band)<=RANGE_BANDS.indexOf('Close'))
+     approaches.push({...base,action:{kind:attackKind,parameters:{requires_movement:true,target_ref:v.targetRef,weapon:w.name}},
+      reason:'Use only when the player declares moving before attacking '+v.label+' ('+v.range.band+') with '+w.name+' and the established path reaches '+w.range+' within Close travel. Supply the actual distance and all resulting range bands. Use unresolved if the path or destination is uncertain.'});
     if(alternate&&RANGE_BANDS.indexOf(v.range.band)<=RANGE_BANDS.indexOf(alternate.range))result.operations.push({...base,action:{kind:attackKind,parameters:{alternate:true,target_ref:v.targetRef,weapon:w.name}},
      reason:'Only for a current attack with the alternate form of '+w.name+' against '+v.label+' ('+v.range.band+'). Use when the owner declares the alternate form or the described use fits only that form. Alternate attack: '+alternate.trait+', '+alternate.range+', '+alternate.damage+' '+alternate.damageType+'. The roll control confirms this form.'});
     // Devastating is the owner's paid choice before the roll: offered only with an unmarked Stress slot.
@@ -240,7 +258,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
      }
     }
    }
-   result.operations.push(...paired.slice(0,Math.max(0,16-result.operations.length)));
+   result.operations.push(...[...paired,...approaches].slice(0,Math.max(0,16-result.operations.length)));
   }catch{}
   try{for(const v of clearable(s,a))result.operations.push({...base,action:{kind:clear,parameters:{condition_ref:v.id}},reason:'Only for an explicit owner attempt to recover from '+v.condition+' when the GM adjudicates whether it needs a roll.'});}catch{}
   result.operations=result.operations.filter(v=>v.reason.length<=2000);

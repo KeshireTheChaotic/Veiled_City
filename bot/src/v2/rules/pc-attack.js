@@ -133,7 +133,7 @@ export function npcHpMarks(thresholds,damage,hpRemaining,features=[]){
 export function createPcAttack({db,tx,encounter,weaponCoatings,readPcLife,inspectAttackTarget}){
  const effectKey=q=>'pc-attack:'+hash(q),claimKey=q=>'pc-attack-damage-claim:'+hash(q),resourceKey=a=>'npc-resources:'+hash(a);
  const read=(c,k)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,k));
- function qualify(r,o,q=null,reachFromFirstTarget=false){
+ function qualify(r,o,q=null,reachFromFirstTarget=false,projectedRanges=[]){
   const legacyWeapon=exact(r?.weapon,'damage,damageType,name,range,trait');
   const equipped=exact(r?.weapon,'damage,damageType,features,itemHash,name,range,trait')&&/^[a-f0-9]{64}$/.test(r.weapon.itemHash);
   const keys='campaignId,expectedRangeHash,gmSourceRef,gmSourceRevision,npcId,resolution,sceneId,sourceRef,sourceRevision,';
@@ -152,7 +152,7 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,readPcLife,inspec
    const first=inspectAttackTarget(source,targets[0].primaryRef,o);
    if(!o.sourceAuthority.revalidate(source)||first.targetActorId!==r.npcId)throw Error('Primary attack target must remain known and targetable');
    if(!readCost(c,q))nativeResourcePlan(readPcLife(c,r.actorId)?.life?.stress,targets.length);
-   const original=qualify(primary,o,q);
+   const original=qualify(primary,o,q,false,projectedRanges);
    const others=targets.map(t=>{
     const target=inspectAttackTarget(source,t.targetRef,o);
     if(target.targetActorId!==t.npcId)throw Error('Additional attack target must remain known and targetable');
@@ -161,7 +161,7 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,readPcLife,inspec
      if(hash(pair)!==t.pairHash||RANGE_BANDS.indexOf(pair.band)>RANGE_BANDS.indexOf(secondTargetRange))
       throw Error('Second target must remain within '+secondTargetRange+' of the first');
     }
-    return {...qualify({...primary,npcId:t.npcId,expectedRangeHash:t.expectedRangeHash},o,q,!!secondTargetRange),label:target.label};
+    return {...qualify({...primary,npcId:t.npcId,expectedRangeHash:t.expectedRangeHash},o,q,!!secondTargetRange,projectedRanges),label:target.label};
    });
    return {...original,targets:[{...original,label:first.label},...others]};
   }
@@ -169,13 +169,13 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,readPcLife,inspec
    if(r.devastating!==true||r.thrown||Object.hasOwn(r,'alternate')||!hasDevastating(r.weapon))throw Error('Exact printed Devastating weapon required');
    const {devastating,...rest}=r;
    if(!readCost(r.campaignId,q))nativeResourcePlan(readPcLife(r.campaignId,r.actorId)?.life?.stress,1);
-   return qualify(rest,o,q);
+   return qualify(rest,o,q,false,projectedRanges);
   }
   if(r&&Object.hasOwn(r,'rerollOnMiss')){
    if(r.rerollOnMiss!==true||Object.hasOwn(r,'alternate')||!sourcedThrowProfile(r.weapon)?.rerollOnMiss)
     throw Error('Exact printed owner reroll policy required');
    const {rerollOnMiss,...rest}=r;
-   return qualify(rest,o,q);
+   return qualify(rest,o,q,false,projectedRanges);
   }
   if(!(exact(r,'actorId,'+keys+'weapon')||exact(r,'actorId,alternate,'+keys+'weapon')&&r.alternate===true||
    exact(r,'actorId,'+keys+'thrown,weapon')&&r.thrown===true&&equipped)||r.resolution!=='requires_roll'||!['actorId','campaignId','npcId','sceneId','sourceRef','sourceRevision'].every(k=>id(r[k]))||!legacyWeapon&&(!(equipped||exact(r.weapon,'damage,damageType,features,name,range,trait'))||!Array.isArray(r.weapon.features))||!TRAITS.includes(r.weapon.trait)||!RANGE_BANDS.includes(r.weapon.range))throw Error('Closed native PC attack terms required');
@@ -189,7 +189,9 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,readPcLife,inspec
   if(r.thrown&&!thrown)throw Error('Current structured weapon and supported throw required');
   const weapon=r.alternate?alternateWeaponProfile(r.weapon):r.weapon;
   if(!weapon)throw Error('Exact printed alternate weapon profile required');
-  const npc=encounter.inspectEncounterNpc(c,s,r.npcId,o),range=encounter.inspectEncounterRange(c,s,r.actorId,r.npcId,o),profile=o.catalog.findAdversary(npc.profileRef);
+  const npc=encounter.inspectEncounterNpc(c,s,r.npcId,o),profile=o.catalog.findAdversary(npc.profileRef);
+  const range=projectedRanges.find(v=>[v.first,v.second].includes(r.actorId)&&[v.first,v.second].includes(r.npcId))??
+   encounter.inspectEncounterRange(c,s,r.actorId,r.npcId,o);
   if(npc.hp.current<=0)throw Error('Living NPC target required');
   if(hash(range)!==r.expectedRangeHash||!reachFromFirstTarget&&RANGE_BANDS.indexOf(range.band)>RANGE_BANDS.indexOf(thrown?.range??weapon.range))throw Error('Target within current weapon range required');
   const defense=readTargetDefenseDifficulty(npc,{...o,encounter});
@@ -218,8 +220,8 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,readPcLife,inspec
   db.prepare('UPDATE vk3_pc_life SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(after),c,r.actorId);
   db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,k,JSON.stringify(row));return row;
  }
- function preview(r,o,requestRef){
-  const q=qualify(r,o,requestRef),defense=q.defense;
+ function preview(r,o,requestRef,projectedRanges){
+  const q=qualify(r,o,requestRef,false,projectedRanges),defense=q.defense;
   const targets=q.targets?.map(t=>({npcId:t.npcId,label:t.label,difficulty:t.defense.difficulty,
    evidenceHash:hash([t.npc,t.range,t.defense,t.mitigation,t.slotDamage])}));
   return {status:'preview',effectsCommitted:false,npcId:r.npcId,difficulty:targets?Math.min(...targets.map(t=>t.difficulty)):defense.difficulty,
@@ -231,9 +233,9 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,readPcLife,inspec
  }
  // A separate committed claim precedes the damage draw. An existing claim
  // without a saved attack means an earlier attempt may have drawn: never redraw.
- function claim(c,q,{check,request,options}){return tx(check,()=>{
+ function claim(c,q,{check,request,options,projectedRanges}){return tx(check,()=>{
   if(read(c,claimKey(q)))throw Error('Damage claim requires reconciliation; no redraw');
-  const coating=request?qualify(request,options,q).coating:null;
+  const coating=request?qualify(request,options,q,false,projectedRanges).coating:null;
   if(coating)weaponCoatings.reserve(c,request.actorId,coating,q);
   const row={id:claimKey(q),kind:'native_pc_attack_damage_claim',campaignId:c,requestRef:q,status:'claimed',...(coating?{coating}:{})};
   db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,row.id,JSON.stringify(row));

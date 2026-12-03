@@ -35,3 +35,21 @@ test('uncertain equal-height Agility leap prepares a Difficulty 10 owner roll wi
  assert.equal(f.commits.length,1);assert.equal(f.commits[0].actual.decision,'roll');assert.equal(f.commits[0].actual.trait,'Agility');assert.equal(f.commits[0].actual.difficulty,10);
  assert.equal(f.commits[0].proposal.action.parameters.distance,'Very Close');assert.equal(f.commits[0].proposal.action.parameters.updates[0].band,'Close');
 });
+
+test('an attack with bundled movement requires current complete range terms and at most Close travel',async()=>{
+ const attack={...option,action:{kind:'attack.npc',parameters:{target_ref:'target:one',weapon:'Dagger',requires_movement:true}}};
+ const quote='I close with the sentry and stab with my dagger.';
+ const base={decision:'roll',option:1,declaration:quote,distance:'Close',bands:['Melee'],trait:'Finesse',difficulty:15,stakes:'Reach the sentry and strike.'};
+ for(const invalid of [{distance:null,bands:[]},{distance:'Far'},{bands:[]},{bands:['Melee','Very Close']}]){
+  const f=fixture({...base,...invalid},[option,attack]);
+  f.args.source={...source,text:quote};
+  assert.equal((await adjudicateNativeIntent(f.args)).status,'unresolved');
+  assert.equal(f.commits.length,0);
+ }
+ const f=fixture(base,[option,attack]);
+ f.args.source={...source,text:quote};
+ f.args.commit=proposal=>{f.commits.push(proposal);return {operation:'owner_action_roll_preparation',effects_committed:false};};
+ assert.equal((await adjudicateNativeIntent(f.args)).status,'awaiting_roll');
+ assert.deepEqual(f.commits[0].action.parameters,{target_ref:'target:one',weapon:'Dagger',
+  movement:{distance:'Close',updates:[{target_ref:'target:one',band:'Melee'}]}});
+});
