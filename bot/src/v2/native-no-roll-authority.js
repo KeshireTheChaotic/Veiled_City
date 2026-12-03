@@ -4,6 +4,7 @@ import {helpInvitationPrefix} from './native-help-offers.js';
 import {RANGE_BANDS} from './rules/encounter-state.js';
 import {createBlazeFinalAction,pendingBlaze,blazeActionRef} from './native-blaze-final-action.js';
 import {compileWeaponThrow,extraTargetWeaponRule,hasDevastating,pairedWeaponRule,sheetWeapons} from './rules/pc-attack.js';
+import {alternateWeaponProfile} from './rules/srd-alternate-weapon-profiles.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const exact=(v,k)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===k;
 const prefix='pc-no-roll:',move='movement.resolve_no_roll',clear='condition.clear_no_roll',blazeKind='blaze.final_action',attackKind='attack.npc';
@@ -98,7 +99,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
    effect={kind:'condition_recovery',request:{...base,conditionRef:p.condition_ref}};
   }else if(kind===attackKind){
    // SRD attack roll: the weapon trait against the target Difficulty, both native.
-   if(!(exact(p,'target_ref,weapon')||exact(p,'target_ref,thrown,weapon')&&p.thrown===true||exact(p,'devastating,target_ref,weapon')&&p.devastating===true||
+   if(!(exact(p,'target_ref,weapon')||exact(p,'alternate,target_ref,weapon')&&p.alternate===true||exact(p,'target_ref,thrown,weapon')&&p.thrown===true||exact(p,'devastating,target_ref,weapon')&&p.devastating===true||
     exact(p,'additional_target,target_ref,weapon')||exact(p,'additional_target,target_ref,thrown,weapon')&&p.thrown===true||
     exact(p,'additional_targets,target_ref,weapon')&&Array.isArray(p.additional_targets)&&p.additional_targets.length>0&&p.additional_targets.length<=12))throw Error('Closed attack terms required');
    const targets=ranges(s,a,{complete:false}),row=targets.find(v=>v.targetRef===p.target_ref),weapon=sheetWeapons(o.readActorSnapshot(s.campaign,a.id)?.data).find(w=>w.name===p.weapon);
@@ -118,10 +119,11 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
     additionalTargets=p.additional_targets.map(describeTarget);
     paidTargetFeature={feature:'Bouncing'};
    }
-   const request={...base,npcId:row.npcId,weapon,expectedRangeHash:hash(row.range),...(p.thrown?{thrown:true}:{}),...(p.devastating?{devastating:true}:{}),
+   const request={...base,npcId:row.npcId,weapon,expectedRangeHash:hash(row.range),...(p.thrown?{thrown:true}:{}),...(p.devastating?{devastating:true}:{}),...(p.alternate?{alternate:true}:{}),
     ...(additionalTarget?{additionalTarget}:{}),...(additionalTargets?{additionalTargets}:{})},preview=actionStore.previewPcAttack(request,o);
    effect={kind:'attack',request};decision={...decision,trait:preview.trait,difficulty:preview.difficulty};
    if(p.devastating)decision.stakes+=' Rolling marks 1 Stress (Devastating): the damage die is a d20, whether the attack hits or misses.';
+   if(preview.alternate)decision.stakes+=' Alternate '+weapon.name+' attack ('+preview.alternate.trait+', '+preview.alternate.range+', '+preview.alternate.damage+' '+weapon.damageType+').';
    if(paidTargetFeature)decision.stakes+=' Rolling marks '+(additionalTargets?.length??1)+' Stress ('+paidTargetFeature.feature+'). One attack roll is compared separately for '+preview.targets.map(target=>target.label+' (Difficulty '+target.difficulty+')').join(' and ')+'.';
    if(p.thrown)decision.stakes+=preview.weaponRetention==='returned'?' The weapon returns to your hand on a hit or miss.':
     preview.weaponRetention==='stockpiled'?' Another weapon from the stock remains ready on a hit or miss.':
@@ -204,9 +206,11 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
    const sheet=o.readActorSnapshot(s.campaign,a.id)?.data,weapons=sheetWeapons(sheet),visible=ranges(s,a,{complete:false}),paired=[];
    const stress=actionStore.readPcLife(s.campaign,a.id)?.life?.stress;
    for(const v of visible)for(const w of weapons){
-    const thrown=compileWeaponThrow(sheet,w),pairedRule=pairedWeaponRule(w),variableTargets=extraTargetWeaponRule(w);
+    const thrown=compileWeaponThrow(sheet,w),pairedRule=pairedWeaponRule(w),variableTargets=extraTargetWeaponRule(w),alternate=alternateWeaponProfile(w);
     const singleTarget=pairedRule||variableTargets?' Only use this option for a single target.':'';
     if(RANGE_BANDS.indexOf(v.range.band)<=RANGE_BANDS.indexOf(w.range))result.operations.push({...base,action:{kind:attackKind,parameters:{target_ref:v.targetRef,weapon:w.name}},reason:'Only for an explicit current attack on '+v.label+' ('+v.range.band+') with '+w.name+' ('+w.trait+', '+w.range+', '+w.damage+' '+w.damageType+(w.features.length?'; '+w.features.join(', '):'')+'). An attack always rolls: choose roll and write the stakes; the trait and Difficulty are set by the weapon and the target.'+singleTarget});
+    if(alternate&&RANGE_BANDS.indexOf(v.range.band)<=RANGE_BANDS.indexOf(alternate.range))result.operations.push({...base,action:{kind:attackKind,parameters:{alternate:true,target_ref:v.targetRef,weapon:w.name}},
+     reason:'Only for a current attack with the alternate form of '+w.name+' against '+v.label+' ('+v.range.band+'). Use when the owner declares the alternate form or the described use fits only that form. Alternate attack: '+alternate.trait+', '+alternate.range+', '+alternate.damage+' '+alternate.damageType+'. The roll control confirms this form.'});
     // Devastating is the owner's paid choice before the roll: offered only with an unmarked Stress slot.
     if(hasDevastating(w)&&stress&&stress.current<stress.max&&RANGE_BANDS.indexOf(v.range.band)<=RANGE_BANDS.indexOf(w.range))result.operations.push({...base,action:{kind:attackKind,parameters:{devastating:true,target_ref:v.targetRef,weapon:w.name}},reason:'Only when the owner explicitly marks a Stress to use Devastating while attacking '+v.label+' with '+w.name+': the damage die becomes a d20. Otherwise use the ordinary attack option.'});
     if(thrown&&RANGE_BANDS.indexOf(v.range.band)<=RANGE_BANDS.indexOf(thrown.range))result.operations.push({...base,action:{kind:attackKind,parameters:{target_ref:v.targetRef,thrown:true,weapon:w.name}},reason:'Only when the owner explicitly throws '+w.name+' at '+v.label+'. Use '+thrown.trait+'.'+singleTarget});

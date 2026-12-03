@@ -7,6 +7,7 @@ import {compileWeaponThrow,extraTargetWeaponRule,pairedWeaponRule,sheetWeapons,p
 import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs';
 import {openKnowledgeStore} from '../../src/v2/knowledge-store.js';
 import {createWorldKnowledgeAuthority} from '../../src/v2/world-knowledge.js';
+import {alternateWeaponProfile} from '../../src/v2/rules/srd-alternate-weapon-profiles.js';
 const equippedPistol={id:'owned-pistol',name:'Compact Pistol',equipped:true,trait:'Finesse',range:'Close',damage_die:8,damage_modifier:0,damage_type:'physical'};
 
 // P0-02-M.01: SRD player attacks on NPCs.
@@ -44,7 +45,7 @@ test('structured equipped weapons supersede old text, reject ambiguous copies, a
  assert.notEqual(weapon.itemHash,sheetWeapons({inventory:[{...equippedPistol,id:'other-copy'}]})[0].itemHash);
 });
 
-async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=false,thrown=false,throwRange='Very Close',throwTrait='Finesse',retention='dropped',potion=false,coating=false,devastating=false,stressMarked=0,pairedFeature=null,secondRange='Very Close',expectNoPaidOption=false,extraTargets=0}={}){
+async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=false,thrown=false,throwRange='Very Close',throwTrait='Finesse',retention='dropped',potion=false,coating=false,devastating=false,stressMarked=0,pairedFeature=null,secondRange='Very Close',expectNoPaidOption=false,extraTargets=0,alternate=false}={}){
  const extraIds=Array.from({length:extraTargets},(_,i)=>'extra-'+i);
  const f=await nativeFeatureUseFixture(t,{armorMarked:0,stressMarked,profileRef,...(localMesh?{additionalNpcs:[{actorId:'relay',profileRef:'adversary:choir-relay'}],pairwiseRanges:[{first:'npc',second:'relay',band:'Close'}]}:{}),
   ...(pairedFeature?{initialRange:'Very Close',additionalNpcs:['second',...extraIds].map(actorId=>({actorId,profileRef:'adversary:pale-court-thrall'})),
@@ -81,7 +82,7 @@ async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=f
   prompt:'Use one Grindletooth Venom? Add 1d6 to the next damage roll with Compact Pistol.',
   projection:{field:'next_weapon_damage',value:{damageType:'physical',sides:6,itemId:equippedPistol.id,name:equippedPistol.name}},weaponId:equippedPistol.id});
  const variable=pairedFeature==='Bouncing',stressCost=variable?2:1;
- const source=await f.authoredSource('pc',variable?'I mark 2 Stress to fire my Arc Wand at the Fixer and catch the first two thralls with Bouncing.':pairedFeature?`I mark 1 Stress to ${thrown?'throw':'strike with'} my ${inventory[0].name} at the Fixer and catch the thrall with ${pairedFeature}.`:thrown?`I throw my ${inventory[0].name} at the tall figure.`:'I draw my pistol and shoot the tall figure.');let draws=0,option=null,narration=null;
+ const source=await f.authoredSource('pc',alternate?'I channel a long-range shot from my Casting Sword at the tall figure.':variable?'I mark 2 Stress to fire my Arc Wand at the Fixer and catch the first two thralls with Bouncing.':pairedFeature?`I mark 1 Stress to ${thrown?'throw':'strike with'} my ${inventory[0].name} at the Fixer and catch the thrall with ${pairedFeature}.`:thrown?`I throw my ${inventory[0].name} at the tall figure.`:'I draw my pistol and shoot the tall figure.');let draws=0,option=null,narration=null;
  root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=()=>{
   if((devastating||pairedFeature)&&draws===0)assert.equal(f.rules.readPcLife('c','pc').life.stress.current,stressMarked+stressCost);
   return faces[draws++];
@@ -91,7 +92,7 @@ async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=f
   if(c.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
   if(c.purpose==='npc_spotlight')return {text:'{"move":"pass"}'};
   if(c.purpose==='native_intent_adjudication'){
-   option=c.options.find(v=>v.kind==='attack.npc'&&Boolean(v.parameters.thrown)===thrown&&Boolean(v.parameters.devastating)===devastating&&
+   option=c.options.find(v=>v.kind==='attack.npc'&&Boolean(v.parameters.thrown)===thrown&&Boolean(v.parameters.devastating)===devastating&&Boolean(v.parameters.alternate)===alternate&&
     (variable?v.parameters.additional_targets?.length===extraIds.length+1&&v.parameters.target_ref!==secondContact.targetRef&&
       !extraContacts.some(contact=>contact.targetRef===v.parameters.target_ref):v.parameters.additional_target===secondContact?.targetRef));
    if(expectNoPaidOption)return {text:'{"decision":"none","option":null,"declaration":null,"distance":null,"bands":[]}'};
@@ -298,6 +299,27 @@ test('Quick outside weapon range or at full Stress leaves the paid option unavai
  }
 });
 const arcWand={...equippedPistol,id:'arc-wand',name:'Arc Wand',trait:'Presence',damage_modifier:6,damage_type:'magic',features:['Bouncing']};
+const castingSword={...equippedPistol,id:'casting-sword',name:'Casting Sword',trait:'Strength',range:'Melee',damage_die:10,damage_modifier:4,damage_type:'magic'};
+test('Versatile profiles reject altered base terms and preserve printed alternate bonuses',()=>{
+ const [sword]=sheetWeapons({inventory:[castingSword]});
+ assert.deepEqual(alternateWeaponProfile(sword),{...sword,trait:'Knowledge',range:'Far',damage:'d6+3'});
+ assert.equal(alternateWeaponProfile({...sword,damage:'d10+5'}),null);
+ const scepter={name:'Advanced Scepter',trait:'Presence',range:'Far',damage:'d6+6',damageType:'magic'};
+ assert.equal(alternateWeaponProfile(scepter).damage,'d8+4');
+ const sling={name:'Hand Sling',trait:'Finesse',range:'Very Far',damage:'d6+4',damageType:'physical'};
+ assert.equal(alternateWeaponProfile(sling).range,'Close');
+});
+test('Versatile alternate Casting Sword uses native range, trait and damage without changing its item',async t=>{
+ const {f,q,plan,draws}=await attack(t,[12,5,5],{inventory:[castingSword],alternate:true,throwTrait:'Knowledge'});
+ assert.equal(plan.input.effect.request.alternate,true);
+ assert.match(plan.input.stakes,/Alternate Casting Sword attack \(Knowledge, Far, d6\+3 magic\)/);
+ assert.equal(f.rules.readPcAttack('c',q).damage.expression,'1d6+3');
+ assert.equal(draws(),3);
+ assert.deepEqual(f.options.readActorSnapshot('c','pc').data.inventory,[castingSword]);
+ const receipt=f.rules.readPcAttack('c',q);
+ f.restart();
+ assert.deepEqual(f.rules.readPcAttack('c',q),receipt);
+});
 test('variable extra-target profiles require the exact printed weapon and rule',()=>{
  const [wand,axe]=sheetWeapons({inventory:[arcWand,{...arcWand,id:'axe',name:"Storm God's Greataxe",trait:'Strength',
   range:'Very Close',damage_die:10,damage_modifier:9}]});

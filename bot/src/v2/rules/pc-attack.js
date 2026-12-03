@@ -7,6 +7,7 @@ import {damageAfterMitigation,profileDamageMitigation} from './damage-mitigation
 import {sourcedThrowProfile} from './srd-throw-profiles.js';
 import {secondaryWeaponBonus} from './srd-secondary-weapon-profiles.js';
 import {hasQuick} from './srd-quick-weapon-profiles.js';
+import {alternateWeaponProfile} from './srd-alternate-weapon-profiles.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 const exact=(v,k)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===k;
@@ -135,13 +136,13 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,readPcLife,inspec
  function qualify(r,o,q=null,reachFromFirstTarget=false){
   const legacyWeapon=exact(r?.weapon,'damage,damageType,name,range,trait');
   const equipped=exact(r?.weapon,'damage,damageType,features,itemHash,name,range,trait')&&/^[a-f0-9]{64}$/.test(r.weapon.itemHash);
-  const keys='actorId,campaignId,expectedRangeHash,gmSourceRef,gmSourceRevision,npcId,resolution,sceneId,sourceRef,sourceRevision,';
+  const keys='campaignId,expectedRangeHash,gmSourceRef,gmSourceRevision,npcId,resolution,sceneId,sourceRef,sourceRevision,';
   const variable=!!r&&Object.hasOwn(r,'additionalTargets');
   if(variable||r&&Object.hasOwn(r,'additionalTarget')){
    const {additionalTarget,additionalTargets,...primary}=r,c=r.campaignId,s=r.sceneId;
    const targets=variable?additionalTargets:[additionalTarget],rule=variable?null:pairedWeaponRule(r.weapon);
    const secondTargetRange=rule?.secondTargetRange;
-   if(Object.hasOwn(r,'devastating')||
+   if(Object.hasOwn(r,'devastating')||Object.hasOwn(r,'alternate')||
     (variable?(Object.hasOwn(r,'additionalTarget')||r.thrown||!extraTargetWeaponRule(r.weapon)):!rule||secondTargetRange&&!equipped)||
     !Array.isArray(targets)||targets.length<1||targets.length>12)throw Error('Exact printed paid attack terms required');
    const targetKeys=secondTargetRange?'expectedRangeHash,npcId,pairHash,primaryRef,targetRef':'expectedRangeHash,npcId,primaryRef,targetRef';
@@ -165,12 +166,13 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,readPcLife,inspec
    return {...original,targets:[{...original,label:first.label},...others]};
   }
   if(r&&Object.hasOwn(r,'devastating')){
-   if(r.devastating!==true||r.thrown||!hasDevastating(r.weapon))throw Error('Exact printed Devastating weapon required');
+   if(r.devastating!==true||r.thrown||Object.hasOwn(r,'alternate')||!hasDevastating(r.weapon))throw Error('Exact printed Devastating weapon required');
    const {devastating,...rest}=r;
    if(!readCost(r.campaignId,q))nativeResourcePlan(readPcLife(r.campaignId,r.actorId)?.life?.stress,1);
    return qualify(rest,o,q);
   }
-  if(!(exact(r,keys+'weapon')||exact(r,keys+'thrown,weapon')&&r.thrown===true&&equipped)||r.resolution!=='requires_roll'||!['actorId','campaignId','npcId','sceneId','sourceRef','sourceRevision'].every(k=>id(r[k]))||!legacyWeapon&&(!(equipped||exact(r.weapon,'damage,damageType,features,name,range,trait'))||!Array.isArray(r.weapon.features))||!TRAITS.includes(r.weapon.trait)||!RANGE_BANDS.includes(r.weapon.range))throw Error('Closed native PC attack terms required');
+  if(!(exact(r,'actorId,'+keys+'weapon')||exact(r,'actorId,alternate,'+keys+'weapon')&&r.alternate===true||
+   exact(r,'actorId,'+keys+'thrown,weapon')&&r.thrown===true&&equipped)||r.resolution!=='requires_roll'||!['actorId','campaignId','npcId','sceneId','sourceRef','sourceRevision'].every(k=>id(r[k]))||!legacyWeapon&&(!(equipped||exact(r.weapon,'damage,damageType,features,name,range,trait'))||!Array.isArray(r.weapon.features))||!TRAITS.includes(r.weapon.trait)||!RANGE_BANDS.includes(r.weapon.range))throw Error('Closed native PC attack terms required');
   const c=r.campaignId,s=r.sceneId,sheet=o.readActorSnapshot(c,r.actorId);
   if(!sheetWeapons(sheet?.data).some(w=>{
    if(!legacyWeapon)return hash(w)===hash(r.weapon);
@@ -179,9 +181,11 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,readPcLife,inspec
   }))throw Error('Exact sheet weapon required');
   const thrown=r.thrown?compileWeaponThrow(sheet.data,r.weapon):null;
   if(r.thrown&&!thrown)throw Error('Current structured weapon and supported throw required');
+  const weapon=r.alternate?alternateWeaponProfile(r.weapon):r.weapon;
+  if(!weapon)throw Error('Exact printed alternate weapon profile required');
   const npc=encounter.inspectEncounterNpc(c,s,r.npcId,o),range=encounter.inspectEncounterRange(c,s,r.actorId,r.npcId,o),profile=o.catalog.findAdversary(npc.profileRef);
   if(npc.hp.current<=0)throw Error('Living NPC target required');
-  if(hash(range)!==r.expectedRangeHash||!reachFromFirstTarget&&RANGE_BANDS.indexOf(range.band)>RANGE_BANDS.indexOf(thrown?.range??r.weapon.range))throw Error('Target within current weapon range required');
+  if(hash(range)!==r.expectedRangeHash||!reachFromFirstTarget&&RANGE_BANDS.indexOf(range.band)>RANGE_BANDS.indexOf(thrown?.range??weapon.range))throw Error('Target within current weapon range required');
   const defense=readTargetDefenseDifficulty(npc,{...o,encounter});
   if(!profile||profile.sourceHash!==npc.profileHash||hash(profile.template)!==npc.profileHash||
     (damageThresholds(profile.template.thresholds)===null)!==(profile.template.type==='Minion'))throw Error('Exact adversary defense profile required');
@@ -190,7 +194,7 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,readPcLife,inspec
   const coating=weaponCoatings?.inspect(c,sheet,item,q);
   // An equipped secondary weapon may add printed damage to primary weapon attacks (Paired, Focused, Double Duty); not to throws.
   const slot=thrown?null:secondaryWeaponBonus(sheet.data,r.weapon,range.band);
-  return {npcId:r.npcId,npc,range,profile,defense,mitigation,thrown,coating,slotDamage:slot?.damage?slot:null,proficiency:sheet.data.proficiency,agility:sheet.data.traits?.Agility??0};
+  return {npcId:r.npcId,npc,range,profile,defense,mitigation,weapon,thrown,coating,slotDamage:slot?.damage?slot:null,proficiency:sheet.data.proficiency,agility:sheet.data.traits?.Agility??0};
  }
  const costKey=q=>'pc-attack-cost:'+hash(q);
  const readCost=(c,q)=>q?read(c,costKey(q)):null;
@@ -213,7 +217,8 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,readPcLife,inspec
   const targets=q.targets?.map(t=>({npcId:t.npcId,label:t.label,difficulty:t.defense.difficulty,
    evidenceHash:hash([t.npc,t.range,t.defense,t.mitigation,t.slotDamage])}));
   return {status:'preview',effectsCommitted:false,npcId:r.npcId,difficulty:targets?Math.min(...targets.map(t=>t.difficulty)):defense.difficulty,
-   trait:q.thrown?.trait??r.weapon.trait,rangeHash:hash(q.range),...(targets?{targets}:{}),
+   trait:q.thrown?.trait??q.weapon.trait,rangeHash:hash(q.range),...(targets?{targets}:{}),
+   ...(r.alternate?{alternate:{trait:q.weapon.trait,range:q.weapon.range,damage:q.weapon.damage}}:{}),
    ...(q.thrown?.feature?{throwFeature:q.thrown.feature,weaponRetention:q.thrown.retention}:{}),
    ...(q.coating?{coating:q.coating}:{}),...(q.slotDamage?{secondaryDamage:{feature:q.slotDamage.feature,amount:q.slotDamage.damage}}:{}),
    ...(defense.evidence||defense.auraEvidence||q.mitigation!=='none'?{defenseHash:hash([defense,q.mitigation,q.profile.sourceHash])}:{})};
@@ -238,7 +243,7 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,readPcLife,inspec
   const successes=targets?.map(t=>critical||total>=t.defense.difficulty);
   if(targets&&(!Number.isSafeInteger(total)||!successes.some(Boolean)))throw Error('Exact successful multi-target attack roll required');
   if(hash(coating??null)!==hash(k.coating??null))throw Error('Claimed weapon damage coating changed');
-  const damage=pcWeaponDamage(r.weapon,proficiency,critical,o.rng,{agility,devastating:r.devastating===true});
+  const damage=pcWeaponDamage(main.weapon,proficiency,critical,o.rng,{agility,devastating:r.devastating===true});
   if(coating){
    const die=parseDice('1d'+coating.sides,o.rng).dice[0],criticalBonus=critical?coating.sides:0;
    damage.coating={...coating,die,criticalBonus};

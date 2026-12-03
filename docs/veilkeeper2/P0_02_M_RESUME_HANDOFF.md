@@ -57,3 +57,19 @@ Work resumed after the December 2 usage pause. The branch review confirmed the b
 2. For M.04, continue with source-backed awards, sales and item transfers. The wallet projects Midas Flask credits and verified native transfers. Other settlement types need typed source receipts with scope-specific validators. Imported balances must be verified. Optional coins, off-character storage, time-limited consumables, and equipment outside the tested rules families remain open.
 
 The open register still has one closed subphase and seven open subphases. No live Discord or populated campaign migration and rollback result was established by these checkpoints. Existing action tables were reused. An older runtime cannot project the latest wallet or equipment effects without their receipt logic. Retain the rebuild runtime or restore a verified complete pre-feature snapshot when downgrading.
+
+## December 2 follow-up
+
+`c50a77e9` adds five fixed-RNG comparisons between saved native action outcomes and the retained SQLite settlement path. `4f76e852` adds Feast of Xuria to the existing owner-confirmed consumable transaction. Versatile weapon modes use the existing attack operation, exact equipped-item evidence, and shared damage settlement. The remote baseline still resolves to `15a8f446`, covered by the existing source audit.
+
+| Subphase | Verified reuse and next gate |
+| --- | --- |
+| M.02 weapon effects | `pc-attack.js` and the printed profile tables cover the validated alternate modes, thrown disposition, paid attacks, and damage. Rebounding still needs an owner-controlled continuation after a recorded miss. Ricochet Axes, source-valued Minion overflow, other weapon effects, and populated targeting are open. |
+| M.03 bundled movement | `encounter-state.js` already qualifies and writes owner movement and multi-observer NPC ranges. `owner-action-roll-plans.js` currently applies successful movement as the rolled effect. Bundled movement needs to follow its own declared timing and commit together with the related action. Keep one spotlight and the correct Fear charge. |
+| M.04 equipment and economy | `gold-wallet.js` already verifies carried balances and native transfer/transmutation receipts. `native-weapon-swap-offers.js` already owns private item confirmation. Next qualify awards, purchases and loot provenance, then item effects that need other lifecycle events. |
+| M.05 downtime and advancement | Legacy `commands.js` and `database.js` contain downtime project cycles. `frameworks/daggerheart/advancement.js` contains character advancement rules. The rebuild needs an owner-facing rest window, qualified moves and refresh timing, and atomic reconciliation between advancement and native pools. |
+| M.06 PvP | Legacy agreements and damage-backed PvP already exist in `pvp-agreement-rules.js`, `pvp-attack-terms.js`, and `pvp-damage-defense.js`. The rebuild needs exact dual owner authorization and continued validity before dice and effects. The private two-owner exchange provides a tested delivery and replay pattern. |
+| M.07 reactions and defenses | The standard attack compiler and group reaction policy/store are registered through the native composition. Extend their source rules for the outstanding triggers, owners, effects and timings. Wraith Pack and Green Root Host source dispositions remain as recorded above. |
+| M.08 parity | The five new cases compare stored Hope, Fear, Stress, spotlight and native replay. Next use the existing fixed-RNG and native authority fixtures to compare damage, defenses, reactions and newly completed families. |
+
+P0-02-M remains open. No major phase was published. Preserve unrelated workspace edits and keep live Discord and populated migration qualification separate from the local evidence.
