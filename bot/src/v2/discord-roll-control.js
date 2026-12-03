@@ -2,12 +2,19 @@ import {ButtonStyle,ComponentType} from 'discord.js';
 export const rollControlPrefix='vk2roll:';
 export const experienceControlPrefix='vk2exp:';
 export const followupExperienceControlPrefix='vk2ef:';
+export const rollReviewControlPrefix='vk2rr:';
 export function rollControlId(ref){
   const id=rollControlPrefix+ref;
   if(typeof ref!=='string'||!ref||id.length>100)throw new Error('Native roll control reference required');
   return id;
 }
 export function rollInteractionRoute(e){
+  if(e.isButton?.()===true&&typeof e.customId==='string'&&e.customId.startsWith(rollReviewControlPrefix)){
+    const [,review,ref]=/^vk2rr:(keep|reroll):(.+)$/.exec(e.customId)??[];
+    if(!ref||e.customId.length>100)return null;
+    rollControlId(ref);
+    return {ref,button:true,review,identity:['button',null,'review',ref,review]};
+  }
   if(e.isButton?.()===true&&typeof e.customId==='string'&&e.customId.startsWith(rollControlPrefix)){
     const ref=e.customId.slice(rollControlPrefix.length);
     if(rollControlId(ref)!==e.customId)return null;
@@ -33,6 +40,16 @@ export function rollInteractionRoute(e){
    return {ref,button:false,identity:[e.commandName,group,operation,ref,name,reason],experience:{name,reason}};
   }
   return {ref,button:false,identity:[e.commandName,group,operation,ref]};
+}
+export function ownerRollReviewComponents(ref){
+  rollControlId(ref);
+  const button=(decision,label,style)=>{
+    const custom_id=rollReviewControlPrefix+decision+':'+ref;
+    if(custom_id.length>100)throw Error('Native roll review control reference required');
+    return {type:ComponentType.Button,style,custom_id,label,disabled:false};
+  };
+  return [{type:ComponentType.ActionRow,components:[button('reroll','Reroll with disadvantage',ButtonStyle.Primary),
+    button('keep','Keep this result',ButtonStyle.Secondary)]}];
 }
 export function ownerRollComponents(request,offer=null){
   return [{type:ComponentType.ActionRow,components:[{type:ComponentType.Button,style:ButtonStyle.Primary,custom_id:rollControlId(request.id),label:'Roll '+request.termProof.trait.name,disabled:false},...(offer?[{type:ComponentType.Button,style:ButtonStyle.Secondary,custom_id:experienceControlPrefix+request.id,label:('Use '+offer.name.slice(0,48)+' (+'+offer.amount+', 1 Hope)').slice(0,80),disabled:false}]:[])]}];

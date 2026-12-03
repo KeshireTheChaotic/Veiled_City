@@ -88,7 +88,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
    function service(){check();if(!controller){
     const notices=createDiscordRollNotices({client,sceneStore,sourceAuthority,rollStore,preparation:routedPreparation,readGmRoleId,readOffer});
     choices=createDiscordOwnerRollChoices({client,sceneStore,sourceAuthority,rollStore,preparation:routedPreparation,notices,decisionStore,clock,wasObserved,readOffer,rebindRequest:(source,request)=>planned(source.campaign,request.id)?actionStore.inspectNativeOwnerActionRollBinding(source.campaign,request.id,options):actionStore.inspectFeatureUseBinding(source.campaign,request.id,options)});
-    controller=createOwnerRollController({actionStore,sourceAuthority,preparation,lifecycle,ownerInspector,notices,choices,featureOptions:options,readContinuation:fearInterruption.inspectContinuation,rng});
+    controller=createOwnerRollController({actionStore,sourceAuthority,preparation,lifecycle,ownerInspector,notices,choices,featureOptions:{...options,readRollReviewInteraction:interactionReceipts.read},readContinuation:fearInterruption.inspectContinuation,rng});
    }return controller;}
    const recoveryIntake=createDiscordIntake({sceneStore,messageReader:createDiscordMessageReader({client})});
    async function refreshRecovery(b,{signal}={}){
@@ -243,7 +243,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
      actionStore.recordGmRollPass(gm,{campaignId:c,requestRef:q},{...options,check(){check();signal?.throwIfAborted();}});
     }
    }});
-   return Object.freeze({defense,narration,gmConsequences,reactions,help:helpControls,weaponSwaps:weaponSwaps?.bind({wasObserved,interactionReceipts,sceneQueue}),goldTransfers:goldTransfers?.bind({wasObserved,interactionReceipts,sceneQueue}),controller:Object.freeze({publish:(...args)=>service().publish(...args),resolve:(...args)=>service().resolve(...args),recoverCommitted:(...args)=>service().recoverCommitted(...args),refreshRecovery,resumeRecorded,withdraw,renewStale,readFollowupExperienceDelivery:followup.readDelivery}),close(){reactions.close();narration.close();defense.close();choices?.close();}});
+   return Object.freeze({defense,narration,gmConsequences,reactions,help:helpControls,weaponSwaps:weaponSwaps?.bind({wasObserved,interactionReceipts,sceneQueue}),goldTransfers:goldTransfers?.bind({wasObserved,interactionReceipts,sceneQueue}),controller:Object.freeze({publish:(...args)=>service().publish(...args),resolve:(...args)=>service().resolve(...args),resolveReview:(...args)=>service().resolveReview(...args),recoverCommitted:(...args)=>service().recoverCommitted(...args),refreshRecovery,resumeRecorded,withdraw,renewStale,readFollowupExperienceDelivery:followup.readDelivery}),close(){reactions.close();narration.close();defense.close();choices?.close();}});
   }
   // Only source-qualified candidates enter private GM arbitration. Keep the
   // selected operation durable before any native decision, hold or send.

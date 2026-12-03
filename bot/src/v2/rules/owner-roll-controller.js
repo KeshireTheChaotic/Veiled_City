@@ -46,6 +46,14 @@ export function createOwnerRollController({actionStore,sourceAuthority,preparati
    signal?.throwIfAborted();const o={...planOptions(),check:()=>{signal?.throwIfAborted();featureOptions.check();}};
    let dice=rolls.readResultForRequest(c,q);
    if(!dice){if(!allowDraw)throw Error('No recorded native dice; recovery cannot roll');dice=actionStore.drawNativeOwnerActionRoll(c,q,choice,o);}
+   if(!intrinsic(c,q)&&actionStore.inspectNativeOwnerRollReview){
+    const review=actionStore.inspectNativeOwnerRollReview(c,q,o),verdict=review&&rolls.readReviewChoice(c,q);
+    if(review&&!verdict){
+     const notice=await notices.review(review.source,q,review.roll,{signal,check:o.check});
+     return {status:'awaiting_owner_roll_review',requestRef:q,receiptRef:notice.id};
+    }
+    if(review&&verdict.status!=='recorded')throw Error('Claimed owner reroll needs reconciliation');
+   }
    const consequence=actionStore.settleNativeOwnerActionRoll(c,q,choice,o),settlement=actionStore.readActionRollSettlement(c,q);
    return projection(q,dice,settlement,consequence,settlement.evidence.result);
   }
@@ -95,6 +103,17 @@ export function createOwnerRollController({actionStore,sourceAuthority,preparati
   current();
   return projection(q,dice,settlement,consequence,result);
  }
+ async function resolveReview(event,binding,{signal,check,decision}={}){
+  if(typeof check!=='function'||!['keep','reroll'].includes(decision))throw Error('Observed private roll review required');
+  const c=binding.campaignId,q=binding.requestRef;
+  const current=()=>{signal?.throwIfAborted();featureOptions.check();check();};
+  const o={...planOptions(),check:current},review=actionStore.inspectNativeOwnerRollReview(c,q,o);
+  if(!review||!decision||review.source.principal!==binding.principal||review.original.channelId!==binding.channelId)throw Error('Current failed owner roll review required');
+  const notice=await notices.review(review.source,q,review.roll,{signal,event,check:current});
+  actionStore.chooseNativeOwnerRollReview(c,q,{decision,messageId:notice.messageId,interactionId:binding.id,bindingHash:hash(binding),
+   createdTimestamp:event.createdTimestamp},o);
+  return settleChoice(review.original,{signal,allowDraw:false});
+ }
  function projection(q,dice,settlement,consequence,result){
   return Object.freeze({status:consequence.allActionConsequencesCommitted?'resolved':'awaiting_consequence',requestRef:q,rollRef:dice.id,roll:{hope:result.hope,fear:result.fear,total:result.total,duality:result.duality,difficulty:result.difficulty,success:result.success},resources:settlement.effects,consequenceRef:consequence.id,publicationAuthority:false});
  }
@@ -117,5 +136,5 @@ export function createOwnerRollController({actionStore,sourceAuthority,preparati
   if(settlement&&hash(actionStore.readPcLife(c,b.actorId))!==hash(settlement.after))throw new Error('Recorded owner settlement resources changed');
   return settleChoice(choice,{signal,allowDraw:false});
  }
- return Object.freeze({publish,resolve,recoverCommitted,resumeRecorded});
+ return Object.freeze({publish,resolve,resolveReview,recoverCommitted,resumeRecorded});
 }

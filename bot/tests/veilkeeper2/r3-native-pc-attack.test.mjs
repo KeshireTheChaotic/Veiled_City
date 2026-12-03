@@ -300,6 +300,98 @@ test('Quick outside weapon range or at full Stress leaves the paid option unavai
 });
 const arcWand={...equippedPistol,id:'arc-wand',name:'Arc Wand',trait:'Presence',damage_modifier:6,damage_type:'magic',features:['Bouncing']};
 const castingSword={...equippedPistol,id:'casting-sword',name:'Casting Sword',trait:'Strength',range:'Melee',damage_die:10,damage_modifier:4,damage_type:'magic'};
+const bladedStar={...equippedPistol,id:'bladed-star',name:'Bladed Star',trait:'Knowledge',damage_modifier:7,features:['Rebounding']};
+const starThrow={inventory:[bladedStar],thrown:true,retention:'returned'};
+function rollReviewButton(root,notice,decision,id,userId='u'){
+ notice.createdTimestamp??=25000;
+ const customId=notice.components[0].components.find(b=>b.custom_id.startsWith('vk2rr:'+decision+':')).custom_id;
+ return {id,client:root.client,guildId:'c',channelId:'private',user:{id:userId,bot:false},message:notice,customId,
+  isButton:()=>true,createdTimestamp:30000,deferReply:async()=>{},editReply:async body=>root.replies.push(body)};
+}
+test('Rebounding offers no extra choice on a hit and returns the weapon',async t=>{
+ const {f,root,q,draws}=await attack(t,[12,5,5],starThrow);
+ assert.equal(draws(),3);
+ assert.equal(f.rules.rolls.readReviewNotice('c',q),null);
+ assert.equal(f.rules.readThrow('c',q).retention,'returned');
+ assert.equal(root.sent.some(m=>m.components?.flatMap(r=>r.components).some(b=>b.custom_id.startsWith('vk2rr:'))),false);
+});
+test('Rebounding accepts the exact private choice after restart and settles only the reroll',async t=>{
+ const {f,root,q,draws}=await attack(t,[3,1,12,4,2,5],starThrow);
+ assert.equal(draws(),2);
+ const initial=f.rules.rolls.readOriginalRoll('c',q),saved=f.rules.rolls.readReviewNotice('c',q);
+ const notice=root.sent.find(m=>m.id===saved.messageId),content=notice.content;
+ assert.match(content,/attack missed.*reroll with disadvantage/);
+ assert.equal(f.rules.readActionRollSettlement('c',q),null);
+ assert.equal(f.rules.readHope('c','pc').hope,3);
+ assert.equal(f.rules.readThrow('c',q),null);
+ assert.throws(()=>f.rules.rolls.resolveReview('c',q,{decision:'keep',messageId:notice.id,interactionId:'forged',bindingHash:'a'.repeat(64),createdTimestamp:30000},
+  {check(){},rng(){throw Error('Forged control cannot draw');}}),/review choice changed/);
+ f.restart();
+ root.client.emit('interactionCreate',rollReviewButton(root,notice,'reroll','other-owner','other'));
+ await root.root.drain();assert.equal(draws(),2);assert.ok(root.errors.length);
+ root.errors.length=0;
+ notice.content='Changed terms';
+ root.client.emit('interactionCreate',rollReviewButton(root,notice,'reroll','edited-notice'));
+ await root.root.drain();assert.equal(draws(),2);assert.match(root.errors.at(-1)?.message,/Exact delivered owner roll review/);
+ assert.equal(f.rules.rolls.readReviewChoice('c',q),null);
+ notice.content=content;root.errors.length=0;
+ const savedCharacter=root.repository.getCharacter;
+ root.repository.getCharacter=id=>{
+  const pc=savedCharacter(id);
+  return id==='pc'?{...pc,data:{...pc.data,inventory:[{...bladedStar,equipped:false}]}}:pc;
+ };
+ root.client.emit('interactionCreate',rollReviewButton(root,notice,'reroll','unequipped-before-review'));
+ await root.root.drain();assert.equal(draws(),2);assert.match(root.errors.at(-1)?.message,/Exact sheet weapon/);
+ assert.equal(f.rules.rolls.readReviewChoice('c',q),null);
+ root.repository.getCharacter=savedCharacter;root.errors.length=0;
+ const accepted=rollReviewButton(root,notice,'reroll','take-reroll');
+ root.client.emit('interactionCreate',accepted);
+ await root.root.drain();assert.deepEqual(root.errors,[]);
+ assert.equal(draws(),6);
+ assert.deepEqual(f.rules.rolls.readOriginalRoll('c',q),initial);
+ const verdict=f.rules.rolls.readReviewChoice('c',q),effect=f.rules.readPcAttack('c',q),settlement=f.rules.readActionRollSettlement('c',q);
+ assert.deepEqual(verdict.faces,[{sides:12,value:12},{sides:12,value:4},{sides:6,value:2}]);
+ assert.equal(settlement.request.rollRef,'owner-reroll:take-reroll');
+ assert.equal(settlement.spotlight.count,1);
+ assert.equal(f.rules.readHope('c','pc').hope,4);
+ assert.equal(effect.damage.total,12);
+ assert.equal(f.rules.readThrow('c',q).retention,'returned');
+ f.restart();
+ root.client.emit('interactionCreate',accepted);await root.root.drain();assert.deepEqual(root.errors,[]);
+ assert.equal(draws(),6);
+ assert.deepEqual(f.rules.readActionRollSettlement('c',q),settlement);
+});
+test('Rebounding keep settles the original roll and prevents a later reroll',async t=>{
+ const {f,root,q,draws}=await attack(t,[3,1],starThrow);
+ const notice=root.sent.find(m=>m.id===f.rules.rolls.readReviewNotice('c',q).messageId);
+ root.client.emit('interactionCreate',rollReviewButton(root,notice,'keep','keep-first-roll'));
+ root.client.emit('interactionCreate',rollReviewButton(root,notice,'reroll','competing-reroll'));
+ await root.root.drain();
+ assert.equal(draws(),2);
+ assert.equal(f.rules.rolls.readReviewChoice('c',q).choice.decision,'keep');
+ assert.equal(f.rules.readActionRollSettlement('c',q).request.rollRef,'owner-roll:attack-roll');
+ assert.equal(f.rules.readHope('c','pc').hope,4);
+ assert.equal(f.rules.readPcAttack('c',q),null);
+ assert.equal(f.rules.readThrow('c',q).retention,'returned');
+});
+test('Rebounding holds an interrupted reroll without settling or redrawing after restart',async t=>{
+ const {f,root,q,draws}=await attack(t,[3,1,0],starThrow);
+ const notice=root.sent.find(m=>m.id===f.rules.rolls.readReviewNotice('c',q).messageId);
+ const interrupted=rollReviewButton(root,notice,'reroll','interrupted-reroll');
+ root.client.emit('interactionCreate',interrupted);
+ await root.root.drain();
+ assert.match(root.errors.at(-1)?.message,/die out of range/);
+ const verdict=f.rules.rolls.readReviewChoice('c',q);
+ assert.equal(verdict.status,'held');
+ assert.deepEqual(verdict.faces,[{sides:12,value:0}]);
+ f.restart();root.errors.length=0;
+ root.client.emit('interactionCreate',interrupted);
+ await root.root.drain();
+ assert.equal(draws(),3);
+ assert.deepEqual(f.rules.rolls.readReviewChoice('c',q),verdict);
+ assert.equal(f.rules.readActionRollSettlement('c',q),null);
+ assert.equal(f.rules.readHope('c','pc').hope,3);
+});
 test('Versatile profiles reject altered base terms and preserve printed alternate bonuses',()=>{
  const [sword]=sheetWeapons({inventory:[castingSword]});
  assert.deepEqual(alternateWeaponProfile(sword),{...sword,trait:'Knowledge',range:'Far',damage:'d6+3'});

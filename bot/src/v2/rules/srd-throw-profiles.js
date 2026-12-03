@@ -11,6 +11,7 @@ const profiles=new Map([
  ['Advanced Returning Blade',['Finesse','Close','d8+6','magic',returning]],
  ['Legendary Returning Blade',['Finesse','Close','d8+9','magic',returning]],
  ['Returning Axe',['Agility','Close','d6+4','physical',returning]],
+ ['Bladed Star',['Knowledge','Close','d8+7','physical',{...returning,feature:'Rebounding',rerollOnMiss:true}]],
  ['Enchanted Chakram',['Finesse','Close','d6+1','magic',ricochet]],
  ['Improved Enchanted Chakram',['Finesse','Close','d6+4','magic',ricochet]],
  ['Advanced Enchanted Chakram',['Finesse','Close','d6+7','magic',ricochet]],
@@ -24,7 +25,6 @@ const profiles=new Map([
 
 /** Null means an ordinary item. False means a known but mismatched profile. */
 export function sourcedThrowProfile(weapon){
- if(weapon.name==='Bladed Star')return false; // Rebounding also needs the post-failure owner choice.
  const row=profiles.get(weapon.name);
  if(!row)return null;
  const [trait,range,damage,type,rule]=row;

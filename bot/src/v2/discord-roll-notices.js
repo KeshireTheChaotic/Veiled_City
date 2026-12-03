@@ -1,10 +1,11 @@
 import {helpDisadvantageNotice} from './rules/help-disadvantage-policy.js';
 import {helperDiceFromTerms} from './rules/owner-help-terms.js';
 import {createHash} from 'node:crypto';
-import {ownerRollComponents,hasOwnerRollControl} from './discord-roll-control.js';
+import {ownerRollComponents,hasOwnerRollControl,ownerRollReviewComponents} from './discord-roll-control.js';
 import {createDiscordAudienceReader} from './discord-audience-reader.js';
-import {createDiscordMessageReader} from './discord-message-reader.js';
+import {createDiscordMessageReader,matchesDeliveredBotMessage} from './discord-message-reader.js';
 import {createDiscordIntake} from './discord-intake.js';
+import {deathPromptPayload} from './death-prompts.js';
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const normalize=request=>({...request,status:'awaiting_notice'});
@@ -31,10 +32,10 @@ export function ownerRollNoticeContent(request,{legacy=false,previous=false,with
 export function createDiscordRollNotices({client,sceneStore,sourceAuthority,rollStore,preparation,readGmRoleId=()=>null,readOffer=()=>null}){
   if(typeof client?.guilds?.fetch!=='function'||typeof client.user?.id!=='string'||typeof sceneStore?.readers?.readChannel!=='function'||typeof sceneStore?.commitSnapshot!=='function'||['revalidate','eventForReference'].some(k=>typeof sourceAuthority?.[k]!=='function')||['claimNotice','readNoticePublication','recordNoticeResponse','markNoticeUncertain','acknowledgeDelivery','readRequest','readResultForRequest'].some(k=>typeof rollStore?.[k]!=='function')||typeof preparation?.inspectRequest!=='function')throw new TypeError('Native qualified roll publication dependencies required');
   const audiences=createDiscordAudienceReader({client}),intake=createDiscordIntake({sceneStore,messageReader:createDiscordMessageReader({client})});
-  function inspect(source,ref){
+  function inspect(source,ref,allowRolled=false){
     if(!sourceAuthority.revalidate(source))throw new Error('Current native roll source required');
     const r=preparation.inspectRequest(source,ref);rollStore.validateCurrentRequest?.(source.campaign,ref);
-    if(rollStore.readResultForRequest(source.campaign,ref))throw new Error('Current unrolled owner request required');
+    if(!allowRolled&&rollStore.readResultForRequest(source.campaign,ref))throw new Error('Current unrolled owner request required');
     const event=sourceAuthority.eventForReference(source.id),message=sceneStore.readers.readMessage(source.campaign,event.messageId),channel=message&&sceneStore.readers.readChannel(source.campaign,message.channelId);
     if(event.userId!==source.principal||event.actorId!==r.actorId||!message||!['discord_message',undefined].includes(message.origin)||channel?.campaignId!==source.campaign||channel.sceneId!==source.scene||channel.permissionsVerified!==true||!equal([...channel.recipientIds].sort(),[...source.recipients].sort()))throw new Error('Original authored roll audience required');
     const route={guildId:source.campaign,channelId:channel.id,sceneId:source.scene,mode:channel.kind,ownerUserId:channel.ownerUserId??null,gmRoleId:readGmRoleId(source.campaign),participantIds:channel.kind==='party'?[...channel.recipientIds]:[]};
@@ -43,9 +44,9 @@ export function createDiscordRollNotices({client,sceneStore,sourceAuthority,roll
     const content=saved?.payloadHash===hash(modern)?modern:prior??modern;
     return {request:normalize(r),event,route,content,offer:content===modern?offer:null};
   }
-  async function refresh(source,ref,signal){
-    const before=inspect(source,ref);
-    await intake.ingest({...before.route,messageId:before.event.messageId,userId:before.event.userId,actorId:before.event.actorId},{signal});signal?.throwIfAborted();return inspect(source,ref);
+  async function refresh(source,ref,signal,allowRolled=false){
+    const before=inspect(source,ref,allowRolled);
+    await intake.ingest({...before.route,messageId:before.event.messageId,userId:before.event.userId,actorId:before.event.actorId},{signal});signal?.throwIfAborted();return inspect(source,ref,allowRolled);
   }
   async function live(source,state,signal){
     const audience=await audiences.read(state.route,{signal});
@@ -81,5 +82,45 @@ export function createDiscordRollNotices({client,sceneStore,sourceAuthority,roll
     if(before.fingerprint!==p.audienceFingerprint||after.fingerprint!==p.audienceFingerprint)throw new Error('Native roll reconciliation audience changed');confirmMessage(message,state,p.response);
     return acknowledge(source,ref,state,p,current);
   }
-  return Object.freeze({publish,reconcile});
+  async function review(source,ref,roll,{signal,event=null,check=()=>{}}={}){
+    const c=source.campaign,state=await refresh(source,ref,signal,true),fingerprint=hash(state);
+    const original=rollStore.readOriginalRoll(c,ref),firstPublication=rollStore.readNoticePublication(c,ref);
+    if(state.route.mode!=='private'||source.recipients.length!==1||source.recipients[0]!==source.principal||
+      original?.id!==roll.id||roll.success!==false||firstPublication?.status!=='delivered')throw Error('Current private missed roll required');
+    const current=()=>{
+      signal?.throwIfAborted();check();
+      if(hash(inspect(source,ref,true))!==fingerprint||hash(rollStore.readOriginalRoll(c,ref))!==hash(original))throw Error('Native roll review source changed');
+    };
+    const payload={content:`The attack missed. Hope ${roll.hope}, Fear ${roll.fear}, total ${roll.total} vs Difficulty ${roll.difficulty}. Keep this result or reroll with disadvantage.`,
+      components:ownerRollReviewComponents(ref)};
+    const payloadHash=hash(deathPromptPayload(payload)),before=await live(source,state,signal),channel=await channelFor(state);
+    current();
+    if(before.fingerprint!==firstPublication.audienceFingerprint)throw Error('Native roll review audience changed');
+    let row=rollStore.readReviewNotice(c,ref);
+    if(!row&&!event){
+      row=rollStore.claimReviewNotice(c,ref,{audienceFingerprint:before.fingerprint,payloadHash},{check:current});
+      const ready=await live(source,state,signal);current();
+      if(ready.fingerprint!==before.fingerprint)throw Error('Native roll review audience changed before send');
+      const sent=await channel.send({...payload,allowedMentions:{parse:[]},nonce:hash(row.id).slice(0,24),enforceNonce:true});
+      row=rollStore.recordReviewResponse(c,ref,row.id,sent?.id,{check:()=>{}});
+    }
+    if(!row?.messageId||row.channelId!==state.route.channelId||row.payloadHash!==payloadHash||
+       row.audienceFingerprint!==before.fingerprint||row.originalRollId!==roll.id)throw Error('Exact native roll review response required');
+    const verify=message=>{
+      if(!matchesDeliveredBotMessage(message,state.route,row.messageId,client.user.id)||hash(deathPromptPayload(message))!==row.payloadHash)
+        throw Error('Exact delivered owner roll review required');
+    };
+    const message=await channel.messages.fetch({message:row.messageId,force:true});
+    verify(message);
+    if(event){
+      verify(event.message);
+      const revision=message.editedTimestamp??message.createdTimestamp;
+      if(!Number.isSafeInteger(revision)||!Number.isSafeInteger(message.createdTimestamp)||revision<message.createdTimestamp||
+        !Number.isSafeInteger(event.createdTimestamp)||event.createdTimestamp<revision)throw Error('Owner roll review choice must follow the delivered controls');
+    }
+    const after=await live(source,state,signal);await refresh(source,ref,signal,true);current();
+    if(after.fingerprint!==before.fingerprint||hash(rollStore.readReviewNotice(c,ref))!==hash(row))throw Error('Native roll review delivery changed');
+    return row;
+  }
+  return Object.freeze({publish,reconcile,review});
 }

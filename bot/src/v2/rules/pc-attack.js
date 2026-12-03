@@ -171,6 +171,12 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,readPcLife,inspec
    if(!readCost(r.campaignId,q))nativeResourcePlan(readPcLife(r.campaignId,r.actorId)?.life?.stress,1);
    return qualify(rest,o,q);
   }
+  if(r&&Object.hasOwn(r,'rerollOnMiss')){
+   if(r.rerollOnMiss!==true||Object.hasOwn(r,'alternate')||!sourcedThrowProfile(r.weapon)?.rerollOnMiss)
+    throw Error('Exact printed owner reroll policy required');
+   const {rerollOnMiss,...rest}=r;
+   return qualify(rest,o,q);
+  }
   if(!(exact(r,'actorId,'+keys+'weapon')||exact(r,'actorId,alternate,'+keys+'weapon')&&r.alternate===true||
    exact(r,'actorId,'+keys+'thrown,weapon')&&r.thrown===true&&equipped)||r.resolution!=='requires_roll'||!['actorId','campaignId','npcId','sceneId','sourceRef','sourceRevision'].every(k=>id(r[k]))||!legacyWeapon&&(!(equipped||exact(r.weapon,'damage,damageType,features,name,range,trait'))||!Array.isArray(r.weapon.features))||!TRAITS.includes(r.weapon.trait)||!RANGE_BANDS.includes(r.weapon.range))throw Error('Closed native PC attack terms required');
   const c=r.campaignId,s=r.sceneId,sheet=o.readActorSnapshot(c,r.actorId);

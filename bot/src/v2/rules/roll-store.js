@@ -5,6 +5,7 @@ import {dualityRoll,d} from './dice.js';
 const decode=r=>r?JSON.parse(r.data):null;
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const id=value=>typeof value==='string'&&value.length>0&&value.length<=256;
+export const rerollOdds=request=>({...request,disadvantage:request.disadvantage+1});
 /** Native-only ordinary roll evidence. Native RNG requires delivered stakes and owner binding; no AI mutation tool or effects. */
 export function openRollStore(filename=':memory:'){
   const db=new DatabaseSync(filename);
@@ -19,9 +20,9 @@ export function openRollStore(filename=':memory:'){
 }
 /** Composes only existing native roll operations on a host-owned connection.
  * The host owns schema/transactions/close; no AI-callable mutation interface. */
-export function createRollStore({db,transact,checkNativeFeature=()=>{},beforeNativeDraw=()=>{},beforeManualRoll=()=>{},checkUncancelled=()=>{},allowProspectiveRequest=()=>false,family='ordinary'}){
+export function createRollStore({db,transact,checkNativeFeature=()=>{},beforeNativeDraw=()=>{},beforeManualRoll=()=>{},checkUncancelled=()=>{},allowProspectiveRequest=()=>false,authorizeReview=()=>false,family='ordinary'}){
   if(typeof db?.prepare!=='function'||typeof transact!=='function')throw new TypeError('Native roll database and transaction required');
-  if([checkNativeFeature,beforeNativeDraw,beforeManualRoll,checkUncancelled,allowProspectiveRequest].some(fn=>typeof fn!=='function'))throw new TypeError('Native roll policy hooks required');
+  if([checkNativeFeature,beforeNativeDraw,beforeManualRoll,checkUncancelled,allowProspectiveRequest,authorizeReview].some(fn=>typeof fn!=='function'))throw new TypeError('Native roll policy hooks required');
   if(!['ordinary','reaction'].includes(family))throw new Error('Known native roll family required');
   const belongs=q=>id(q)&&(family==='reaction')===q.startsWith('group-reaction-roll:');
   const request=(c,q)=>{if(!belongs(q))return null;const r=decode(db.prepare('SELECT data FROM vk3_requests WHERE campaign=? AND id=?').get(c,q));if(r&&(family==='reaction')!==(r.kind==='group_reaction_roll'))throw new Error('Native roll family conflict');return r;};
@@ -156,10 +157,104 @@ export function createRollStore({db,transact,checkNativeFeature=()=>{},beforeNat
     if(JSON.stringify(readCompletion(c,q))!==JSON.stringify(completion)||JSON.stringify(readContinuation(c,q))!==JSON.stringify(continuation))throw new Error('Original action continuation changed');
     const after={...row,status:'completed',completion,continuation};db.prepare('UPDATE vk3_roll_fear_holds SET data=? WHERE campaign=? AND request=?').run(JSON.stringify(after),c,q);return after;
   });}
+  const reviewNotice=(c,q)=>event(c,q,'owner_roll_review_notice');
+  const reviewChoice=(c,q)=>event(c,q,'owner_roll_review_choice');
+  const originalRoll=(c,q)=>event(c,q,'roll');
+  function saveReview(c,q,kind,row){
+    const {sequence,...data}=row;
+    db.prepare('UPDATE vk3_roll_events SET data=? WHERE campaign=? AND request=? AND kind=?').run(JSON.stringify(data),c,q,kind);
+    return event(c,q,kind);
+  }
+  function claimReviewNotice(c,q,{audienceFingerprint,payloadHash},{check}){
+    return transact(check,()=>{
+      const original=originalRoll(c,q),delivery=event(c,q,'notice');
+      if(family!=='ordinary'||!original||!delivery||reviewNotice(c,q)||
+         ![audienceFingerprint,payloadHash].every(v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v)))throw Error('Unclaimed native roll review notice required');
+      const ref='owner-roll-review:'+hash([c,q]);
+      return insert(c,q,'owner_roll_review_notice',ref,{id:ref,campaignId:c,requestRef:q,channelId:delivery.channelId,
+        originalRollId:original.id,audienceFingerprint,payloadHash,messageId:null});
+    });
+  }
+  function recordReviewResponse(c,q,ref,messageId,{check}){
+    return transact(check,()=>{
+      const row=reviewNotice(c,q);
+      if(!row||row.id!==ref||!id(messageId)||(row.messageId&&row.messageId!==messageId))throw Error('Exact native roll review send response required');
+      return row.messageId?row:saveReview(c,q,'owner_roll_review_notice',{...row,messageId});
+    });
+  }
+  // The original roll and its entropy remain immutable. Only the private
+  // review choice can authorize a second claim. An uncertain claim is held.
+  function resolveReview(c,q,choice,{check,rng=d}){
+    const captured=structuredClone(choice);
+    const current=()=>{check();checkUncancelled(c,q);if(hash(choice)!==hash(captured)||!authorizeReview(c,q,captured))throw Error('Native roll review choice changed');};
+    const selected=transact(current,()=>{
+      const original=originalRoll(c,q),notice=reviewNotice(c,q),prior=reviewChoice(c,q);
+      if(family!=='ordinary'||!original||!notice?.messageId||notice.originalRollId!==original.id||!id(choice.interactionId)||
+        Object.keys(choice).sort().join(',')!=='bindingHash,createdTimestamp,decision,interactionId,messageId'||
+        !Number.isSafeInteger(choice.createdTimestamp)||
+        !['keep','reroll'].includes(choice.decision)||choice.messageId!==notice.messageId||
+        !/^[a-f0-9]{64}$/.test(choice.bindingHash))throw Error('Exact native roll review choice required');
+      if(prior){
+        if(hash(prior.choice)!==hash(captured)||prior.status!=='recorded')throw Error('Native roll review already chosen or entropy needs reconciliation');
+        return {prior};
+      }
+      const ref='owner-roll-review-choice:'+hash([c,q]);
+      const row=insert(c,q,'owner_roll_review_choice',ref,{id:ref,campaignId:c,requestRef:q,originalRollId:original.id,
+        noticeRef:notice.id,choice:captured,status:choice.decision==='keep'?'recorded':'claimed',faces:[]});
+      return {original,row};
+    });
+    if(selected.prior||choice.decision==='keep')return selected.prior??selected.row;
+    const faces=[],initial=selected.original,r=request(c,q),odds=rerollOdds(r);
+    let saved;
+    const stable=()=>{current();if(hash(request(c,q))!==hash(r)||hash(originalRoll(c,q))!==hash(initial)||
+      hash(reviewChoice(c,q))!==hash(saved??selected.row))throw Error('Native reroll entropy authority changed');};
+    try{return transact(stable,()=>{
+      const result=dualityRoll({...odds,...helperRollOptions(odds)},sides=>{
+        const face={sides,value:null};faces.push(face);
+        const value=rng(sides);face.value=Number.isSafeInteger(value)?value:null;return value;
+      });
+      const {sequence,...original}=initial,ref='owner-reroll:'+choice.interactionId;
+      insert(c,q,'owner_reroll',ref,{...original,id:ref,hope:result.hope,fear:result.fear,advDice:result.adv_dice,
+        originalRollId:initial.id,reviewInteractionId:choice.interactionId});
+      saved=saveReview(c,q,'owner_roll_review_choice',{...selected.row,status:'recorded',faces});
+      return saved;
+    });}catch(error){
+      try{transact(()=>{},()=>{if(hash(reviewChoice(c,q))===hash(selected.row))saveReview(c,q,'owner_roll_review_choice',{...selected.row,status:'held',faces});});}catch{}
+      throw error;
+    }
+  }
+  function readReroll(c,q,verdict=reviewChoice(c,q),original=originalRoll(c,q)){
+    const reroll=event(c,q,'owner_reroll');
+    if(!reroll){
+      if(verdict?.status==='recorded'&&verdict.choice.decision==='reroll')throw Error('Saved native reroll is missing');
+      return null;
+    }
+    const notice=reviewNotice(c,q),r=request(c,q),odds=rerollOdds(r);
+    const {sequence,hope,fear,advDice,id:ref,originalRollId,reviewInteractionId,...terms}=reroll;
+    const {sequence:initialSequence,hope:initialHope,fear:initialFear,advDice:initialOdds,id:initialId,...initialTerms}=original??{};
+    const faces=[{sides:12,value:hope},{sides:12,value:fear},...advDice.map(value=>({sides:6,value}))];
+    if(verdict?.status!=='recorded'||verdict.choice.decision!=='reroll'||verdict.noticeRef!==notice?.id||
+       verdict.choice.messageId!==notice?.messageId||reviewInteractionId!==verdict.choice.interactionId||ref!=='owner-reroll:'+reviewInteractionId||
+       originalRollId!==initialId||originalRollId!==verdict.originalRollId||originalRollId!==notice.originalRollId||
+       sequence<=verdict.sequence||verdict.sequence<=notice.sequence||notice.sequence<=initialSequence||
+       hash(terms)!==hash(initialTerms)||hash(verdict.faces)!==hash(faces)||
+       advDice.length!==(odds.advantage===odds.disadvantage?0:1))throw Error('Saved native reroll needs reconciliation');
+    return reroll;
+  }
+  function effectiveRoll(c,q){
+    const verdict=reviewChoice(c,q),original=originalRoll(c,q);
+    if(verdict?.status!=='recorded')return original;
+    if(verdict.choice.decision==='reroll')return readReroll(c,q,verdict,original);
+    const notice=reviewNotice(c,q);
+    if(verdict.choice.decision!=='keep'||verdict.originalRollId!==original?.id||verdict.noticeRef!==notice?.id||
+       verdict.choice.messageId!==notice?.messageId)throw Error('Saved native keep decision needs reconciliation');
+    return original;
+  }
   return Object.freeze({validateCurrentRequest:(c,q)=>checkNativeFeature(c,q),createRequest,claimNotice,recordNoticeResponse,markNoticeUncertain,readNoticePublication:publication,acknowledgeDelivery,recordOwnerRoll,generateOwnerRoll,holdForFear,releaseCancelledFear,releaseCompletedFear,readFearHold:fearHold,
     readDiceAttempt:diceAttempt,
-    readResultForRequest:(c,q)=>event(c,q,'roll'),
+    readOriginalRoll:originalRoll,readReviewNotice:reviewNotice,readReviewChoice:reviewChoice,claimReviewNotice,recordReviewResponse,resolveReview,
+    readResultForRequest:effectiveRoll,
     readRequest(c,q){const r=request(c,q);return r?{...r,status:event(c,q,'notice')?'awaiting_player_roll':'awaiting_notice'}:null;},
     readDelivery(c,id){const r=db.prepare("SELECT request FROM vk3_roll_events WHERE campaign=? AND id=? AND kind='notice'").get(c,id);return r?event(c,r.request,'notice'):null;},
-    readRoll(c,id){const r=db.prepare("SELECT request FROM vk3_roll_events WHERE campaign=? AND id=? AND kind='roll'").get(c,id);return r?event(c,r.request,'roll'):null;}});
+    readRoll(c,id){const r=db.prepare("SELECT request,kind FROM vk3_roll_events WHERE campaign=? AND id=? AND kind IN ('roll','owner_reroll')").get(c,id);return r?r.kind==='owner_reroll'?readReroll(c,r.request):originalRoll(c,r.request):null;}});
 }

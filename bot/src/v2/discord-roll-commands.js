@@ -16,8 +16,10 @@ export function createDiscordRollCommands({client,sceneStore,rollStore,controlle
   if(!id(q))throw new Error('Native request reference required');
   const r=rollStore.readRequest(e.guildId,q),ch=sceneStore.readers.readChannel(e.guildId,e.channelId),actor=r&&sceneStore.readers.readActor(e.guildId,r.actorId);
   if(!r||r.ownerUserId!==e.user.id||r.campaignId!==e.guildId||actor?.kind!=='pc'||actor.status!=='active'||actor.sceneId!==r.sceneId||actor.ownerUserId!==e.user.id||actor.controllerUserId!==e.user.id||actor.controlRole!=='owner'||actor.controlRevision!==r.controlRevision||ch?.kind!=='private'||ch.permissionsVerified!==true||ch.sceneId!==r.sceneId||ch.ownerUserId!==e.user.id||ch.recipientIds.length!==1||ch.recipientIds[0]!==e.user.id||!ch.writerIds.includes(e.user.id))throw new Error('Current private native roll owner required');
-  if(route.button&&(route.followup?controller.readFollowupExperienceDelivery?.(e.guildId,q)?.messageId:rollStore.readNoticePublication(e.guildId,q)?.response?.messageId)!==e.message?.id)throw new Error('Exact native roll notice button required');
-  return {id:e.id,kind:'discord_command',campaignId:r.campaignId,sceneId:r.sceneId,actorId:r.actorId,principal:r.ownerUserId,channelId:ch.id,requestRef:q,commandHash:hash(route.button?['button',route.identity[2],q,e.createdTimestamp,...(route.followup?[e.message?.id]:[])]:[e.commandName,route.identity[2],q,e.createdTimestamp,...(route.experience?[route.experience.name,route.experience.reason]:[])])};
+  const messageId=route.review?rollStore.readReviewNotice?.(e.guildId,q)?.messageId:
+   route.followup?controller.readFollowupExperienceDelivery?.(e.guildId,q)?.messageId:rollStore.readNoticePublication(e.guildId,q)?.response?.messageId;
+  if(route.button&&(!messageId||messageId!==e.message?.id))throw new Error('Exact native roll notice button required');
+  return {id:e.id,kind:'discord_command',campaignId:r.campaignId,sceneId:r.sceneId,actorId:r.actorId,principal:r.ownerUserId,channelId:ch.id,requestRef:q,commandHash:hash(route.button?['button',route.identity[2],q,e.createdTimestamp,...(route.followup||route.review?[e.message.id]:[]),...(route.review?[route.review]:[])]:[e.commandName,route.identity[2],q,e.createdTimestamp,...(route.experience?[route.experience.name,route.experience.reason]:[])])};
  }
  function report(error,event,stage){try{onError(error,{interactionId:event.id,stage:'native_roll_'+stage});}catch{}}
  // Recover the original transport identity, not the new reconciliation command.
@@ -27,7 +29,9 @@ export function createDiscordRollCommands({client,sceneStore,rollStore,controlle
   current();
   let proof=controller.recoverCommitted(b);
   if(!proof&&typeof controller.resumeRecorded==='function'&&rollStore.readResultForRequest(b.campaignId,b.requestRef)?.interactionId===b.id){
-   await controller.resumeRecorded(b,{signal});current();proof=controller.recoverCommitted(b);
+   const resumed=await controller.resumeRecorded(b,{signal});current();
+   if(resumed?.status==='awaiting_owner_roll_review')return {reviewPending:true};
+   proof=controller.recoverCommitted(b);
   }
   if(!proof)return null;
   const {result,...receiptProof}=proof;
@@ -49,11 +53,11 @@ export function createDiscordRollCommands({client,sceneStore,rollStore,controlle
  async function handle(event,{signal}={}){
   if(!claimsRoute(event))return false;
   const binding=scope(event),signature=hash(binding),current=()=>{signal?.throwIfAborted();if(hash(scope(event))!==signature)throw new Error('Owner roll command scope changed');};
-  const operation=rollInteractionRoute(event).identity[2],reconciliation=operation!=='resolve';
+  const route=rollInteractionRoute(event),operation=route.identity[2],reconciliation=operation!=='resolve'&&!route.review;
   const claim=interactionReceipts.claim(binding,{check:current});
   if(!claim.created){
    if(!reconciliation&&narration&&typeof controller.recoverCommitted==='function')try{
-    await sceneQueue.enqueue(JSON.stringify([binding.campaignId,binding.sceneId]),async()=>{current();return recover(binding,current,signal);});
+    await sceneQueue.enqueue(JSON.stringify([binding.campaignId,binding.sceneId]),async()=>{current();const original=route.review?originalBinding(binding):binding;return original&&recover(original,current,signal);});
    }catch(error){report(error,event,'consequence_recovery');}
    else if(!reconciliation&&narration&&claim.row.processing==='committed')try{
     await sceneQueue.enqueue(JSON.stringify([binding.campaignId,binding.sceneId]),async()=>{current();return narration.narrate(binding.campaignId,binding.requestRef,event.id,{signal,recoverOnly:true});});
@@ -99,16 +103,31 @@ export function createDiscordRollCommands({client,sceneStore,rollStore,controlle
     const result=recovered?.result,r=result?.roll,gm=recovered?.gmConsequence;
     const receipt={id:'native-roll-reconcile:'+event.id,hash:hash(recovered??{status:'no_recorded_outcome'})};
     stage='receipt';interactionReceipts.complete(event.id,receipt,{check:current});
-    await reply(r?'Saved roll: Hope die '+r.hope+' | Fear die '+r.fear+'\nTotal '+r.total+' vs Difficulty '+r.difficulty+' — '+(r.duality==='Critical'?'Critical success':(r.success?'Success':'Failure')+' with '+r.duality)+'.\nNo dice were redrawn. '+(result.status==='resolved'||gm?.allActionConsequencesCommitted?'Native action resolved.':'Intrinsic effects settled; GM consequences may remain open.')+(gm?.deathRequestRef?'\nDeath move pending. Use /vc-player death-review request:'+gm.deathRequestRef+'.':''):'No recoverable recorded roll. No dice or effects were generated.');
+    await reply(r?'Saved roll: Hope die '+r.hope+' | Fear die '+r.fear+'\nTotal '+r.total+' vs Difficulty '+r.difficulty+' — '+(r.duality==='Critical'?'Critical success':(r.success?'Success':'Failure')+' with '+r.duality)+'.\nNo dice were redrawn. '+(result.status==='resolved'||gm?.allActionConsequencesCommitted?'Native action resolved.':'Intrinsic effects settled; GM consequences may remain open.')+(gm?.deathRequestRef?'\nDeath move pending. Use /vc-player death-review request:'+gm.deathRequestRef+'.':''):recovered?.reviewPending?'Choose whether to keep the missed roll or reroll using the private controls.':'No recoverable recorded roll. No dice or effects were generated.');
     return {handled:true,status:'committed'};
    }
-   const result=await controller.resolve(event,{signal});
+   const outcomeBinding=route.review?originalBinding(binding):binding;
+   if(!outcomeBinding)throw Error('Exact original roll interaction required');
+   const result=route.review?await controller.resolveReview(event,binding,{signal,decision:route.review,check(){
+    current();const observed=interactionReceipts.read(binding.id);
+    if(observed?.ack!=='deferred'||observed.bindingHash!==signature||observed.processing!=='pending')throw Error('Exact acknowledged roll review choice required');
+   }}):await controller.resolve(event,{signal});
+   if(result?.status==='awaiting_owner_roll_review'&&result.requestRef===binding.requestRef&&!route.review){
+    interactionReceipts.hold(event.id,'decision',{check:current});
+    await reply('Your attack missed. Choose whether to keep that result or reroll using the private controls.');
+    return {handled:true,status:'awaiting_owner_roll_review'};
+   }
    stage='receipt';
    if(result.requestRef!==binding.requestRef||!id(result.rollRef)||!id(result.consequenceRef)||!['resolved','awaiting_consequence'].includes(result.status))throw new Error('Exact native roll outcome required');
    interactionReceipts.complete(event.id,{id:result.consequenceRef,hash:hash(result)},{check:()=>{}});
+   if(route.review){
+    const proof=controller.recoverCommitted(outcomeBinding);
+    if(!proof||proof.receipt.id!==result.consequenceRef||proof.receipt.hash!==hash(result))throw Error('Exact committed reviewed roll required');
+    interactionReceipts.reconcile(outcomeBinding.id,{check:current,readEvidence:()=>{const {result:ignored,...evidence}=controller.recoverCommitted(outcomeBinding);return evidence;}});
+   }
    current();
    let gmConsequence=null,gmFailed=false;
-   if(gmConsequences)try{gmConsequence=await gmConsequences.settle(binding.campaignId,binding.requestRef,event.id,result,{signal});}catch(error){gmFailed=true;report(error,event,'gm_consequence');}
+   if(gmConsequences)try{gmConsequence=await gmConsequences.settle(binding.campaignId,binding.requestRef,outcomeBinding.id,result,{signal});}catch(error){gmFailed=true;report(error,event,'gm_consequence');}
    current();
    const r=result.roll,changes=[result.resources.hopeGain?'Hope +'+result.resources.hopeGain:null,result.resources.fearGain?'Fear +'+result.resources.fearGain:null,result.resources.stressCleared?'Stress cleared '+result.resources.stressCleared:null,gmConsequence?.stressMarked?'Stress marked '+gmConsequence.stressMarked:null,gmConsequence?.hpMarked?'HP marked '+gmConsequence.hpMarked+' (Stress overflow)':null,gmConsequence?.stressVulnerable?'Vulnerable while Stress is full':null].filter(Boolean);
    // Name what the successful action achieved, so it is reported even when a group reaction owns the narration.
@@ -122,7 +141,7 @@ export function createDiscordRollCommands({client,sceneStore,rollStore,controlle
    await reply('Hope die '+r.hope+' | Fear die '+r.fear+'\nTotal '+r.total+' vs Difficulty '+r.difficulty+' — '+(r.duality==='Critical'?'Critical success':(r.success?'Success':'Failure')+' with '+r.duality)+'.'+(changes.length?'\n'+changes.join(' · '):'')+'\n'+(result.status==='resolved'||gmConsequence?.allActionConsequencesCommitted?'Native action resolved.':'Intrinsic effects settled; GM consequences remain open.')+(gmConsequence?.deathRequestRef?'\nDeath move pending. Use /vc-player death-review request:'+gmConsequence.deathRequestRef+'.':''));
    // Mechanical reply is already durable. A prose failure must not relabel
    // a committed roll as failed or encourage another dice attempt.
-   if(narration&&!gmFailed)try{await narration.narrate(binding.campaignId,binding.requestRef,event.id,{signal});}catch(error){report(error,event,'consequence_narration');}
+   if(narration&&!gmFailed)try{await narration.narrate(binding.campaignId,binding.requestRef,outcomeBinding.id,{signal});}catch(error){report(error,event,'consequence_narration');}
    return {handled:true,status:'committed'};
    });
   }catch(error){

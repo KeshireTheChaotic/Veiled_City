@@ -32,7 +32,8 @@ export function verifyOwnerRolledEffect(db,row){
  if(r.resolution!=='requires_roll'||!proof)return false;
  const read=key=>{const v=db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,key);return v?JSON.parse(v.data):null;};
  const binding=read('owner-action-binding:'+hash(proof.requestRef)),plan=read(binding?.planRef??'owner-action-plan:'+hash([c,r.sourceRef])),settlement=read('action-roll:'+proof.requestRef);
- const request=db.prepare('SELECT data FROM vk3_requests WHERE campaign=? AND id=?').get(c,proof.requestRef),dice=db.prepare("SELECT data FROM vk3_roll_events WHERE campaign=? AND request=? AND kind='roll'").get(c,proof.requestRef);
+ const request=db.prepare('SELECT data FROM vk3_requests WHERE campaign=? AND id=?').get(c,proof.requestRef);
+ const dice=db.prepare("SELECT sequence,data FROM vk3_roll_events WHERE campaign=? AND request=? AND id=? AND kind IN ('roll','owner_reroll')").get(c,proof.requestRef,proof.rollRef);
  if(!plan||!binding||!settlement||!request||!dice)return false;
  let currentBinding=binding,currentPlan=plan,currentRef=proof.requestRef,depth=null;
  for(let i=0;currentBinding.planRef&&i<16;i++){
@@ -42,5 +43,5 @@ export function verifyOwnerRolledEffect(db,row){
  }
  if(currentBinding.planRef||depth!==null&&depth!==0)return false;
  const {status,...terms}=JSON.parse(request.data),d=JSON.parse(dice.data);
- return plan.kind==='native_owner_action_roll_plan'&&plan.inputHash===hash(plan.input)&&hash(plan)===proof.planHash&&hash(plan.prospectiveRequest)===hash(terms)&&hash(plan.input.effect.request)===hash(r)&&plan.input.effect.kind===({native_pc_movement:'movement',native_pc_attack:'attack'}[row.kind]??'condition_recovery')&&binding.kind==='native_owner_action_roll_binding'&&binding.planHash===proof.planHash&&binding.requestRef===proof.requestRef&&settlement.kind==='action_roll_metacurrency'&&settlement.effectsCommitted===true&&hash(settlement)===proof.settlementHash&&settlement.request.rollRef===proof.rollRef&&settlement.evidence.result.success===true&&settlement.evidence.result.id===proof.rollRef&&d.id===proof.rollRef&&d.interactionBindingHash===proof.choiceHash&&settlement.evidence.dice.interactionBindingHash===proof.choiceHash;
+ return plan.kind==='native_owner_action_roll_plan'&&plan.inputHash===hash(plan.input)&&hash(plan)===proof.planHash&&hash(plan.prospectiveRequest)===hash(terms)&&hash(plan.input.effect.request)===hash(r)&&plan.input.effect.kind===({native_pc_movement:'movement',native_pc_attack:'attack'}[row.kind]??'condition_recovery')&&binding.kind==='native_owner_action_roll_binding'&&binding.planHash===proof.planHash&&binding.requestRef===proof.requestRef&&settlement.kind==='action_roll_metacurrency'&&settlement.effectsCommitted===true&&hash(settlement)===proof.settlementHash&&settlement.request.rollRef===proof.rollRef&&settlement.evidence.result.success===true&&settlement.evidence.result.id===proof.rollRef&&d.id===proof.rollRef&&d.interactionBindingHash===proof.choiceHash&&hash(settlement.evidence.dice)===hash({...d,sequence:dice.sequence});
 }

@@ -5,6 +5,7 @@ import {RANGE_BANDS} from './rules/encounter-state.js';
 import {createBlazeFinalAction,pendingBlaze,blazeActionRef} from './native-blaze-final-action.js';
 import {compileWeaponThrow,extraTargetWeaponRule,hasDevastating,pairedWeaponRule,sheetWeapons} from './rules/pc-attack.js';
 import {alternateWeaponProfile} from './rules/srd-alternate-weapon-profiles.js';
+import {sourcedThrowProfile} from './rules/srd-throw-profiles.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const exact=(v,k)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===k;
 const prefix='pc-no-roll:',move='movement.resolve_no_roll',clear='condition.clear_no_roll',blazeKind='blaze.final_action',attackKind='attack.npc';
@@ -119,10 +120,12 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
     additionalTargets=p.additional_targets.map(describeTarget);
     paidTargetFeature={feature:'Bouncing'};
    }
-   const request={...base,npcId:row.npcId,weapon,expectedRangeHash:hash(row.range),...(p.thrown?{thrown:true}:{}),...(p.devastating?{devastating:true}:{}),...(p.alternate?{alternate:true}:{}),
+   const rerollOnMiss=sourcedThrowProfile(weapon)?.rerollOnMiss===true;
+   const request={...base,npcId:row.npcId,weapon,expectedRangeHash:hash(row.range),...(p.thrown?{thrown:true}:{}),...(p.devastating?{devastating:true}:{}),...(p.alternate?{alternate:true}:{}),...(rerollOnMiss?{rerollOnMiss}:{}),
     ...(additionalTarget?{additionalTarget}:{}),...(additionalTargets?{additionalTargets}:{})},preview=actionStore.previewPcAttack(request,o);
    effect={kind:'attack',request};decision={...decision,trait:preview.trait,difficulty:preview.difficulty};
    if(p.devastating)decision.stakes+=' Rolling marks 1 Stress (Devastating): the damage die is a d20, whether the attack hits or misses.';
+   if(rerollOnMiss)decision.stakes+=' On a miss, you can keep the result or reroll with disadvantage.';
    if(preview.alternate)decision.stakes+=' Alternate '+weapon.name+' attack ('+preview.alternate.trait+', '+preview.alternate.range+', '+preview.alternate.damage+' '+weapon.damageType+').';
    if(paidTargetFeature)decision.stakes+=' Rolling marks '+(additionalTargets?.length??1)+' Stress ('+paidTargetFeature.feature+'). One attack roll is compared separately for '+preview.targets.map(target=>target.label+' (Difficulty '+target.difficulty+')').join(' and ')+'.';
    if(p.thrown)decision.stakes+=preview.weaponRetention==='returned'?' The weapon returns to your hand on a hit or miss.':

@@ -3,7 +3,7 @@ import {weaponSwapControlPrefix} from './native-weapon-swap-offers.js';
 import {goldTransferControlPrefix} from './native-gold-transfer-offers.js';
 import {createDiscordAllyRoster} from './discord-ally-roster.js';
 import {createDiscordRollCommands} from './discord-roll-commands.js';
-import {rollControlPrefix,experienceControlPrefix,followupExperienceControlPrefix} from './discord-roll-control.js';
+import {rollControlPrefix,experienceControlPrefix,followupExperienceControlPrefix,rollReviewControlPrefix} from './discord-roll-control.js';
 import {incomingDefensePrefix} from './discord-incoming-defense.js';
 import {createDiscordCanonRequests} from './discord-canon-requests.js';
 import {createDiscordCostCommands} from './discord-cost-commands.js';
@@ -75,7 +75,7 @@ export function createDiscordInteractionRouter({client,nativeDeath,nativeRoll=nu
         if(event.customId.startsWith(helpControlPrefix)){if(rollService?.help)await rollService.help.handle(event,{signal:controller.signal});else await deny(event);return;}
         if(event.customId.startsWith('vk2react:')||event.customId.startsWith('vk2rc:')){if(rollService?.reactions)await rollService.reactions.handle(event,{signal:controller.signal});else await deny(event);return;}
         if(event.customId.startsWith(incomingDefensePrefix)){if(rollService?.defense?.claimsRoute(event))await rollService.defense.handle(event,{signal:controller.signal});else await deny(event);return;}
-        if((event.customId.startsWith(rollControlPrefix)||event.customId.startsWith(experienceControlPrefix)||event.customId.startsWith(followupExperienceControlPrefix))){if(rollCommands?.claimsRoute(event))await rollCommands.handle(event,{signal:controller.signal});else await deny(event);return;}
+        if((event.customId.startsWith(rollControlPrefix)||event.customId.startsWith(experienceControlPrefix)||event.customId.startsWith(followupExperienceControlPrefix)||event.customId.startsWith(rollReviewControlPrefix))){if(rollCommands?.claimsRoute(event))await rollCommands.handle(event,{signal:controller.signal});else await deny(event);return;}
         if(event.customId.startsWith('vk2cost:')&&nativeCost){if(!nativeCost.promptStore.readPrompt(event.customId))await deny(event);return;}
         if(event.customId.startsWith('vk2death:')){if(!nativeDeath.promptStore.readPrompt(event.customId))await deny(event);return;}
         if(!closed)await handleOtherComponent(event,{signal:controller.signal});

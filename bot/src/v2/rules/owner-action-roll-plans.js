@@ -305,6 +305,35 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
   check();if(drawing.has(k))throw Error('Owner Action Roll draw already active');
   try{drawing.set(k,{binding,check});return rollStore.generateOwnerRoll(c,q,binding,{check,rng:o.rng,readContinuation:o.readContinuation});}finally{drawing.delete(k);}
  }
+ function inspectReview(c,q,o){
+  const initial=rollStore.readOriginalRoll(c,q),plan=planForRequest(c,q);
+  if(!initial||plan?.input.effect.kind!=='attack'||read(c,resultKey(q)))return null;
+  if(plan.input.effect.request.rerollOnMiss!==true)return null;
+  const {b}=arm(c,q,o),source=o.sourceAuthority.inspectReference(b.sourceRef,b.sourceRevision);
+  const original=o.readOwnerRollChoice(initial.interactionId),binding=observed(c,q,original,o);
+  if(initial.interactionBindingHash!==binding.bindingHash)throw Error('Exact original owner roll review evidence required');
+  const roll=ports(c,q,o).ownerInspector.inspect(source,{requestRef:q,rollRef:initial.id});
+  return roll.success?null:{source,original,roll};
+ }
+ const reviewing=new Map();
+ function chooseReview(c,q,choice,o){
+  const k=hash([c,q]),choiceHash=hash(choice);
+  const current=()=>{
+   o.check();
+   const review=inspectReview(c,q,o),receipt=o.readRollReviewInteraction?.(choice.interactionId),notice=rollStore.readReviewNotice(c,q);
+   const binding=receipt?.binding;
+   if(!review||receipt?.ack!=='deferred'||receipt.processing!=='pending'||binding?.kind!=='discord_command'||
+     binding.id!==choice.interactionId||binding.campaignId!==c||binding.requestRef!==q||binding.principal!==review.source.principal||
+     binding.actorId!==review.original.actorId||binding.sceneId!==review.source.scene||binding.channelId!==review.original.channelId||
+     receipt.bindingHash!==choice.bindingHash||hash(binding)!==choice.bindingHash||notice?.messageId!==choice.messageId||
+     binding.commandHash!==hash(['button','review',q,choice.createdTimestamp,choice.messageId,choice.decision])||hash(choice)!==choiceHash)
+    throw Error('Exact observed owner roll review choice required');
+  };
+  if(reviewing.has(k))throw Error('Owner roll review already active');
+  try{reviewing.set(k,choiceHash);return rollStore.resolveReview(c,q,choice,{check:current,rng:o.rng});}
+  finally{reviewing.delete(k);}
+ }
+ const authorizeReview=(c,q,choice)=>reviewing.get(hash([c,q]))===hash(choice);
  function readIntrinsic(c,q){
   const row=read(c,resultKey(q));if(!row)return null;
   const b=readBinding(c,q),settlement=read(c,'action-roll:'+q),dice=rollStore.readResultForRequest(c,q),effect=row.effectRef?read(c,row.effectRef):null;
@@ -335,6 +364,7 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
   const dice=rollStore.readResultForRequest(c,q),attempt=rollStore.readDiceAttempt(c,q);
   if(!dice||attempt?.status!=='recorded'||dice.interactionId!==binding.interactionId||dice.interactionBindingHash!==binding.bindingHash)throw Error('Exact recorded owner Action Roll dice required; recovery cannot draw');
   if(old)return old;
+  if(inspectReview(c,q,o)&&rollStore.readReviewChoice(c,q)?.status!=='recorded')throw Error('Owner must resolve the failed roll review before settlement');
   const {p,r,b}=arm(c,q,o),source=o.sourceAuthority.inspectReference(b.sourceRef,b.sourceRevision),{ownerInspector}=ports(c,q,o);
   const result=ownerInspector.inspect(source,{requestRef:q,rollRef:dice.id});let saved;
   const attack=p.input.effect.kind==='attack';
@@ -357,5 +387,5 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
   });
  }
  function readHelps(c,q){const p=planForRequest(c,q);if(!p)return [];const refs=paidRefs(p.prospectiveRequest,'helper'),faces=helperDiceFromTerms(p.prospectiveRequest);if(refs.length!==faces.length)throw Error('Exact historical paid Help required');if(!refs.length)return [];checkReplacementChain(c,q,readBinding(c,q));return refs.map((ref,i)=>{const cost=inheritedCost(c,ref,'owner-action-help:');if(!verifyPaidHelp(read,c,cost.planRef,cost)||faces[i]!==cost.face)throw Error('Exact historical paid Help required');return cost;});}
- return Object.freeze({allowRequest,validateCurrent,beforeDraw,readBinding,activateNativeOwnerActionRoll:activate,inspectNativeOwnerActionRollBinding:arm,nativeOwnerActionRollPorts:ports,drawNativeOwnerActionRoll:draw,settleNativeOwnerActionRoll:settle,readNativeOwnerActionIntrinsic:readIntrinsic,previewNativeOwnerActionRollPlan:(r,o)=>execute(r,o,true),prepareNativeOwnerActionRollPlan:(r,o)=>execute(r,o),readNativeOwnerActionRollPlan:readPlan,readNativeOwnerActionPlanForRequest:planForRequest,inspectNativeOwnerActionInterruptedRenewal:(c,q,o)=>interruptedSnapshot(c,q,o),readNativeOwnerActionReplacement:readReplacement,readNativeOwnerActionPredecessor:readPredecessor,replaceNativeOwnerActionRoll:(c,q,owner,o,experience)=>replace(c,q,owner,o,experience),replaceNativeOwnerActionAfterInterruption:(c,q,owner,o,renewal)=>replace(c,q,owner,o,null,null,renewal),replaceNativeOwnerActionWithHelp:replaceWithHelp,readNativeOwnerActionHelps:readHelps,readNativeOwnerActionHelp(c,q,ref=null){const rows=readHelps(c,q);return ref?rows.find(v=>v.id===ref)??null:rows.at(-1)??null;},readNativeOwnerHelpDraw:(c,q)=>read(c,helpDrawKey(q)),readNativeOwnerActionExperience(c,q){const p=planForRequest(c,q);return p?read(c,costKey(p.id)):null;},inspectNativeOwnerActionRollPlan(c,source,o){const row=readPlan(c,source);if(!row||hash(inspect(row.input,o))!==hash(row))throw Error('Current native owner Action Roll plan required');return row;}});
+ return Object.freeze({allowRequest,validateCurrent,beforeDraw,authorizeReview,readBinding,activateNativeOwnerActionRoll:activate,inspectNativeOwnerActionRollBinding:arm,nativeOwnerActionRollPorts:ports,drawNativeOwnerActionRoll:draw,settleNativeOwnerActionRoll:settle,inspectNativeOwnerRollReview:inspectReview,chooseNativeOwnerRollReview:chooseReview,readNativeOwnerActionIntrinsic:readIntrinsic,previewNativeOwnerActionRollPlan:(r,o)=>execute(r,o,true),prepareNativeOwnerActionRollPlan:(r,o)=>execute(r,o),readNativeOwnerActionRollPlan:readPlan,readNativeOwnerActionPlanForRequest:planForRequest,inspectNativeOwnerActionInterruptedRenewal:(c,q,o)=>interruptedSnapshot(c,q,o),readNativeOwnerActionReplacement:readReplacement,readNativeOwnerActionPredecessor:readPredecessor,replaceNativeOwnerActionRoll:(c,q,owner,o,experience)=>replace(c,q,owner,o,experience),replaceNativeOwnerActionAfterInterruption:(c,q,owner,o,renewal)=>replace(c,q,owner,o,null,null,renewal),replaceNativeOwnerActionWithHelp:replaceWithHelp,readNativeOwnerActionHelps:readHelps,readNativeOwnerActionHelp(c,q,ref=null){const rows=readHelps(c,q);return ref?rows.find(v=>v.id===ref)??null:rows.at(-1)??null;},readNativeOwnerHelpDraw:(c,q)=>read(c,helpDrawKey(q)),readNativeOwnerActionExperience(c,q){const p=planForRequest(c,q);return p?read(c,costKey(p.id)):null;},inspectNativeOwnerActionRollPlan(c,source,o){const row=readPlan(c,source);if(!row||hash(inspect(row.input,o))!==hash(row))throw Error('Current native owner Action Roll plan required');return row;}});
 }
