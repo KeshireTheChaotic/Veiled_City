@@ -64,3 +64,14 @@ No schema or data backfill is needed for existing standalone movement receipts. 
 | `bot/tests/veilkeeper2/r3-native-npc-spotlight.test.mjs` | `bcd2c3c7db8d5d002a6d315ae5a56861e8b1ba8a6fecfb800d1caa8cfa72ce28` |
 | `bot/tests/veilkeeper2/r3-native-response-schema.test.mjs` | `5844d51a828bbd0190af63b34329578fa428b52af639fc96f18d69d452a04040` |
 | `bot/tests/veilkeeper2/r3-discord-fear-announcements.test.mjs` | `5ebcb326dbdba6af47004dd8d617c87538615ad959685f83de22a32d2d81613d` |
+
+## NPC repositioning inside weapon reach
+
+The same moving attack qualifies adjacent resulting bands inside the weapon's current reach. The GM can choose an approach or a withdrawal before attacking. Native preview checks the resulting range and the existing directional attack access. The owner keeps control of defense and Armor. The existing private notice gives the resulting range, and the same one-Fear reservation and replay behavior apply.
+
+The full spotlight suite passed 16/16. The added case steps back from Very Close to Close, verifies one spotlight and one Fear across movement and attack, re-reads the range and notice after restart, and completes owner defense and damage. The same fixtures exercise standing and approach attacks. The implementation reuses the existing movement receipt and needs no new data migration. The downgrade instructions above still apply. M.03 remains open for other action families and NPC movement after an action.
+
+| Changed source or test | SHA-256 |
+| --- | --- |
+| `bot/src/v2/native-npc-spotlight.js` | `769dfea41e76756464e39d14f26b3e5e6c28afe3cf6555eb21b551a936bad806` |
+| `bot/tests/veilkeeper2/r3-native-npc-spotlight.test.mjs` | `18fb5b4e0a5d1c32e6a0615949e38bad263b8d39bf7c3c2c383240b3c703de91` |

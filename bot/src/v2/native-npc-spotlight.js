@@ -7,7 +7,7 @@ const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const independent=a=>a?.kind==='npc'&&a.status==='active'&&a.controllerUserId===null&&a.ownerUserId==null&&a.controlRole==null&&a.delegationRef==null&&a.proxyAuthorized!==true;
 const INSTRUCTIONS='You are the independent Daggerheart GM deciding whether to spend Fear to make a GM move outside any player roll, after the delivered narration. Spending Fear lets an adversary take the spotlight. Fear is scarce: choose pass unless the established fiction gives a listed NPC a clear reason to act now. Each listed move is a qualified independent NPC action against this PC; native code owns its cost (1 Fear), legality and effects. move:<npcId>:<band> moves that NPC one range band, closer to or farther from this PC. reposition:<npcId>:<band> moves the NPC to the listed resulting range and always requires explicit travel terms. Either movement does nothing else. attack:<npcId> makes the standard attack of that NPC (listed with each NPC) against this PC; the player then reviews defenses, and native dice, Armor and damage follow. Never choose a move to settle the player\'s own action, move the PC, or invent damage, conditions or other effects. Return only JSON with one key move and a listed value. For reposition or a move by an NPC with otherRanges, also return distance, the actual band travelled, and bands, an array of {actorId,band} containing exactly one resulting band for each listed actor, including unchanged bands. If there are no other ranges return bands:[]. Use the established positions and direction of travel. If you cannot adjudicate all ranges, choose pass.';
 
-const APPROACH_INSTRUCTIONS=' An approach:<npcId>:<band> lets that NPC move within Close and make its listed standard attack in the same spotlight. Choose it only when the established fiction supports both the move and a clear attack at the resulting range. Return explicit distance and bands as for reposition. That distance cannot exceed Close.';
+const APPROACH_INSTRUCTIONS=' An approach:<npcId>:<band> lets that NPC reposition closer or farther within Close travel and make its listed standard attack in the same spotlight. Choose it only when the established fiction supports both the move and a clear attack at the resulting range. Return explicit distance and bands as for reposition. That distance cannot exceed Close.';
 
 function movementTerms(candidate,selection){
  const input=candidate.input;
@@ -61,16 +61,21 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
    const attack={campaignId:c,requestRef,npcId,actorId:observer,sourceRef:source.id,sourceRevision:source.revision};
    const npc=actionStore.inspectEncounterNpc(c,source.scene,npcId,options),standard=catalog.findAdversary(npc.profileRef).template.standard;
    const range=actionStore.inspectEncounterRange(c,source.scene,npcId,observer,options);
-   const limit=standardAttackRange(standard);
-   if(RANGE_BANDS.indexOf(range.band)<=RANGE_BANDS.indexOf(limit)){
+   const start=RANGE_BANDS.indexOf(range.band),limit=RANGE_BANDS.indexOf(standardAttackRange(standard));
+   if(start<=limit){
     const terms=previewAttack(gm,attack);
     rows.push({move:'attack:'+npcId,attack:standard,input:{requestRef,npcId,candidateHash:hash(terms)},label:t.label,from:range.band});
-   }else if(RANGE_BANDS.includes(limit)&&movingAttack){
+   }
+   if(limit>=0&&movingAttack){
     const rangeUpdates=actionStore.inspectNpcMovementRanges(c,source.scene,npcId,options)
      .filter(v=>v.actorId!==observer).map(({actorId,range})=>({actorId,band:range.band,expectedRangeHash:hash(range)}));
-    const input={campaignId:c,id:requestRef,sceneId:source.scene,npcId,actorId:observer,band:limit,expectedRangeHash:hash(range),gmSourceRef:gm.id,gmSourceRevision:gm.revision,distance:'Close',rangeUpdates};
-    const terms=movingAttack(gm,attack,input,{check:()=>authoritiesCurrent(source)});
-    rows.push({move:'approach:'+npcId+':'+limit,attack:standard,approach:attack,input:{...input,candidateHash:hash(terms)},label:t.label,from:range.band});
+    const destinations=start>limit?[limit]:[start-1,start+1].filter(i=>i>=0&&i<=limit);
+    for(const i of destinations)try{
+     const band=RANGE_BANDS[i];
+     const input={campaignId:c,id:requestRef,sceneId:source.scene,npcId,actorId:observer,band,expectedRangeHash:hash(range),gmSourceRef:gm.id,gmSourceRevision:gm.revision,distance:'Close',rangeUpdates};
+     const terms=movingAttack(gm,attack,input,{check:()=>authoritiesCurrent(source)});
+     rows.push({move:'approach:'+npcId+':'+band,attack:standard,approach:attack,input:{...input,candidateHash:hash(terms)},label:t.label,from:range.band});
+    }catch{}
    }
   }catch{}
   return rows;

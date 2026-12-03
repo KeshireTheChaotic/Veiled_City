@@ -40,7 +40,7 @@ async function exercise(t,{answer,fear=5,faces=[],multiplayer=false,profileRef,i
 test('GM spends one Fear so a visible NPC moves one band closer, with a recipient-safe notice and stale access',async t=>{
  const {f,root,source,say,before,poolBefore,sentBefore,calls,packet}=await exercise(t,{answer:'move:npc:Very Close'});
  assert.equal(calls(),1);const p=packet();assert.equal(p.visibility,'gm_private');
- assert.deepEqual(p.options,['pass','reposition:npc:Melee','move:npc:Very Close','move:npc:Far','reposition:npc:Very Far','attack:npc']);assert.equal(p.npcs[0].standardAttack,'Compact Pistol — Close — 1d6+2 physical');assert.equal(p.npcs[0].range,'Close');assert.equal(p.fear.available,5);
+ assert.deepEqual(p.options,['pass','reposition:npc:Melee','move:npc:Very Close','move:npc:Far','reposition:npc:Very Far','attack:npc','approach:npc:Very Close']);assert.equal(p.npcs[0].standardAttack,'Compact Pistol — Close — 1d6+2 physical');assert.equal(p.npcs[0].range,'Close');assert.equal(p.fear.available,5);
  const after=f.rules.inspectEncounterRange('c','s','pc','npc',f.options);assert.equal(before.band,'Close');assert.equal(after.band,'Very Close');assert.equal(after.authority,'native_npc_spotlight_movement');
  assert.equal(f.rules.fear.readPool('c').amount,poolBefore-1,'exactly one Fear spent');
  const notice=root.sent.slice(sentBefore).find(m=>/spends 1 Fear/.test(m.content??''));assert.ok(notice);
@@ -145,9 +145,10 @@ test('an ancestry-qualified NPC condition holds spotlight movement and Fear befo
  assert.deepEqual(f.rules.fear.readPool('c'),before);
  assert.deepEqual(f.rules.inspectEncounterRange('c','s','pc','npc',f.options),range);
 });
-for(const approach of [false,true])test(approach?'NPC moves into range and attacks in one spotlight with one Fear':'GM spends one Fear on a standard attack after owner defense review',async t=>{
+for(const [initialRange,title] of [['Close','GM spends one Fear on a standard attack after owner defense review'],['Far','NPC moves into range and attacks in one spotlight with one Fear'],['Very Close','NPC backs away within its attack range in one spotlight with one Fear']])test(title,async t=>{
+ const approach=initialRange!=='Close';
  const answer=approach?()=>JSON.stringify({move:'approach:npc:Close',distance:'Close',bands:[{actorId:'pc2',band:'Very Close'}]}):'attack:npc';
- const {f,root,source,say,poolBefore,draws,calls,packet}=await exercise(t,{answer,faces:[20,6],...(approach?{initialRange:'Far',multiplayer:true}:{})});
+ const {f,root,source,say,poolBefore,draws,calls,packet}=await exercise(t,{answer,faces:[20,6],initialRange,multiplayer:approach});
  assert.equal(calls(),1);
  const q='npc-spotlight-attack:'+hash(['c',source.id,readDeliveredNarrative(f.turns,'c',source.id).revision,'npc']),anchor=f.rules.readNpcSpotlightAnchor('c',q);
  assert.equal(anchor.actorId,'pc');assert.equal(anchor.npcId,'npc');assert.equal(anchor.sourceRef,source.id);
@@ -156,7 +157,7 @@ for(const approach of [false,true])test(approach?'NPC moves into range and attac
  assert.ok(root.sent.some(m=>m.content===notice));
  if(approach){
   assert.ok(packet().options.includes('approach:npc:Close'));
-  assert.ok(!packet().options.includes('attack:npc'));
+  assert.equal(packet().options.includes('attack:npc'),initialRange==='Very Close');
   const movement=f.rules.readNpcSpotlightMovement('c',q);
   assert.equal(movement.attackRef,q);assert.equal(movement.cost.fear,0);assert.equal(movement.spotlight.count,1);
   assert.equal(f.rules.inspectEncounterRange('c','s','pc','npc',f.options).band,'Close');
