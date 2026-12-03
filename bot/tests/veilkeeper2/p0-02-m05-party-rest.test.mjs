@@ -7,7 +7,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {openActionStore} from '../../src/v2/rules/action-store.js';
 import {restChoiceText} from '../../src/v2/rules/party-rest.js';
 
-function fixture(t){
+function fixture(t,{hope=5}={}){
  const dir=mkdtempSync(join(tmpdir(),'vk2-rest-')),file=join(dir,'actions.sqlite');
  let store=openActionStore(file,{rulesEnabled:true});
  t.after(()=>{store.close();assert.ok(resolve(dir).startsWith(resolve(tmpdir())+sep));rmSync(dir,{recursive:true,force:true});});
@@ -15,7 +15,7 @@ function fixture(t){
  const sources=new Map(),gm={id:'gm',revision:'1',campaign:campaignId,scene:sceneId};
  for(const {actorId,userId} of participants){
   const terms={campaignId,actorId,ownerUserId:userId},controlRevision='1';
-  store.initializeHope({...terms,hope:5,cap:6},{check});
+  store.initializeHope({...terms,hope,cap:6},{check});
   store.initializePcDefenses({...terms,controlRevision,hp:{current:4,max:6},armorSlots:{current:3,max:4}},{check});
   store.initializePcLife({...terms,controlRevision,level:actorId==='pc1'?2:5,sourceRef:'sheet',sourceRevision:'1',stress:{current:5,max:6}},{check});
  }
@@ -26,13 +26,13 @@ function fixture(t){
   sourceAuthority:{inspectReference:(ref,revision)=>{const value=sources.get(ref);if(value?.revision!==revision)throw Error('Stale owner choice');return value;},
    eventForReference:ref=>({messageId:ref}),revalidate:s=>s.revoked!==true,inspectControl:s=>({role:'owner',kind:'pc',actorId:s.actorId})},
   readMessage:(_c,ref)=>({origin:sources.get(ref)?.origin})};
- const make=(restRef,requested='short',interrupted=false,moves=[['hp','prepare'],['stress','armor']])=>{
+ const make=(restRef,requested='short',interrupted=false,moves=[['hp','prepare'],['stress','armor']],help=[])=>{
   const input={campaignId,sceneId,restRef,requested,interrupted,gmSourceRef:gm.id,gmSourceRevision:gm.revision,choices:[]};
   input.choices=participants.map(({actorId,userId},i)=>{
-   const sourceRef=restRef+'-'+actorId,sourceRevision='1';
+   const sourceRef=restRef+'-'+actorId,sourceRevision='1',acceptHelp=help.includes(actorId);
    sources.set(sourceRef,{id:sourceRef,revision:sourceRevision,campaign:campaignId,scene:sceneId,principal:userId,recipients:[userId],actorId,
-    origin:'discord_component',text:restChoiceText(input,moves[i])});
-   return {actorId,sourceRef,sourceRevision,moves:moves[i]};
+    origin:'discord_component',text:restChoiceText(input,moves[i],acceptHelp)});
+   return {actorId,sourceRef,sourceRevision,moves:moves[i],...(acceptHelp?{acceptHelp}:{})};
   });
   return input;
  };
@@ -96,4 +96,20 @@ test('failure updating a second owner rolls back the rest and retains the dice c
  assert.deepEqual(f.store.readPcLife('c','pc1'),before);
  assert.equal(f.store.fear.readPool('c').amount,8);
  assert.throws(()=>f.store.settlePartyRest(input,{...f.options,rng(){throw Error('unexpected redraw');}}),/reconciliation/);
+});
+
+test('assisted recovery requires recipient consent and joint Prepare requires matching owner choices',t=>{
+ const f=fixture(t,{hope:1}),prepare={kind:'prepare',group:'camp-watch'};
+ const moves=[[{kind:'hp',targetActorId:'pc2'},prepare],[{kind:'armor',targetActorId:'pc1'},prepare]];
+ const options={...f.options,rng:()=>1};
+ assert.throws(()=>f.store.settlePartyRest(f.make('missing-consent','short',false,moves,['pc2']),options),/recipient must accept/);
+ assert.throws(()=>f.store.settlePartyRest(f.make('no-partner','short',false,[[prepare],[]]),options),/at least two confirmed PCs/);
+ const input=f.make('together','short',false,moves,['pc1','pc2']);
+ const result=f.store.settlePartyRest(input,options);
+ assert.deepEqual(result.dice,[1,1,1]);
+ assert.equal(result.actors[0].after.defenses.armorSlots.current,0);
+ assert.equal(result.actors[0].after.defenses.hp.current,4);
+ assert.equal(result.actors[1].after.defenses.hp.current,1,'recovery uses the assisting tier');
+ assert.equal(result.actors[1].after.defenses.armorSlots.current,3);
+ assert.deepEqual(result.actors.map(v=>v.after.hope.hope),[3,3]);
 });

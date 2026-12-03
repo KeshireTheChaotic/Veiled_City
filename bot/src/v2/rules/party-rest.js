@@ -7,12 +7,14 @@ const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex
 const id=value=>typeof value==='string'&&value.length>0&&value.length<=256;
 const exact=(value,keys)=>value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).sort().join(',')===keys;
 const recoveryMoves=['hp','stress','armor','prepare'];
-export function restChoiceText({campaignId,sceneId,restRef,requested},moves){
- return 'Native owner rest decision: '+hash([campaignId,sceneId,restRef,requested,moves]);
+export function restChoiceText({campaignId,sceneId,restRef,requested},moves,acceptHelp=false){
+ const terms=[campaignId,sceneId,restRef,requested,moves];
+ if(acceptHelp)terms.push(acceptHelp);
+ return 'Native owner rest decision: '+hash(terms);
 }
 
 /** SRD 2.0 downtime. Native resource settlement for privately confirmed
- * self recovery and Prepare. The transport owns the party offer and choices. */
+ * recovery and Prepare. The transport owns the party offer and choices. */
 export function createPartyRest({db,tx,readPcLife,readFearPool,ownerBusy,readEncounter}){
  const select=db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?');
  const insert=db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)');
@@ -38,15 +40,26 @@ export function createPartyRest({db,tx,readPcLife,readFearPool,ownerBusy,readEnc
     actor.controllerUserId!==member.userId||!ordinaryPcLifeReady(state?.life)||state.life.controlRevision!==actor.controlRevision||
     state.life.ownerUserId!==member.userId||ownerBusy(c,a)||state.defenses.hp.current>=state.defenses.hp.max)
     throw Error('Current owned PC ready to rest required');
-   if(!exact(choice,'actorId,moves,sourceRef,sourceRevision')||![choice.sourceRef,choice.sourceRevision].every(id)||
-    !Array.isArray(choice.moves)||choice.moves.length>2||choice.moves.some(v=>!recoveryMoves.includes(v)))throw Error('Up to two supported rest moves per owner required');
+   if(!(exact(choice,'actorId,moves,sourceRef,sourceRevision')||exact(choice,'acceptHelp,actorId,moves,sourceRef,sourceRevision')&&choice.acceptHelp===true)||
+    ![choice.sourceRef,choice.sourceRevision].every(id)||!Array.isArray(choice.moves)||choice.moves.length>2||choice.moves.some(v=>
+     !recoveryMoves.includes(v)&&!(exact(v,'kind,targetActorId')&&['hp','armor'].includes(v.kind)&&id(v.targetActorId))&&
+     !(exact(v,'group,kind')&&v.kind==='prepare'&&id(v.group))))throw Error('Up to two supported rest moves per owner required');
    const source=o.sourceAuthority.inspectReference(choice.sourceRef,choice.sourceRevision);
    const control=o.sourceAuthority.inspectControl(source),event=o.sourceAuthority.eventForReference(source.id);
    if(source.id!==choice.sourceRef||source.revision!==choice.sourceRevision||source.campaign!==c||source.scene!==s||source.principal!==member.userId||source.recipients?.length!==1||source.recipients[0]!==member.userId||
     control.role!=='owner'||control.kind!=='pc'||control.actorId!==a||o.readMessage(c,event.messageId)?.origin!=='discord_component'||
-    source.text!==restChoiceText(input,choice.moves)||!o.sourceAuthority.revalidate(source))throw Error('Exact current private rest confirmation required');
+    source.text!==restChoiceText(input,choice.moves,choice.acceptHelp)||!o.sourceAuthority.revalidate(source))throw Error('Exact current private rest confirmation required');
    return {actorId:a,choice,state};
   });
+  const helpers=new Set(actors.filter(a=>a.choice.acceptHelp).map(a=>a.actorId)),groups=new Map();
+  for(const {actorId,choice} of actors)for(const move of choice.moves){
+   if(move?.targetActorId&&move.targetActorId!==actorId&&!helpers.has(move.targetActorId))throw Error('The recipient must accept assisted rest recovery');
+   if(!move?.group)continue;
+   const members=groups.get(move.group)??new Set();
+   if(members.has(actorId))throw Error('One Prepare move per PC in a joint group required');
+   members.add(actorId);groups.set(move.group,members);
+  }
+  if([...groups.values()].some(group=>group.size<2))throw Error('Each joint Prepare group must have at least two confirmed PCs');
   const historyKey='party-rest-head:'+hash(actors.map(a=>a.actorId));
   const history=read(c,historyKey),consecutive=history?.consecutive??0;
   if(!Number.isSafeInteger(consecutive)||consecutive<0||history&&history.receiptHash!==hash(read(c,history.receiptRef)))throw Error('Exact party rest history required');
@@ -83,14 +96,19 @@ export function createPartyRest({db,tx,readPcLife,readFearPool,ownerBusy,readEnc
   return tx(o.check,()=>{
    current();
    const fearGain=before.result==='none'?0:roll()+(before.result==='long'?before.actors.length:0);
-   const actors=before.actors.map(({actorId,choice,state})=>{
-    const {life,defenses,hope}=state,pools={hp:defenses.hp,armor:defenses.armorSlots,stress:life.stress,hope:{current:hope.hope,max:hope.cap}};
-    if(before.result!=='none')for(const move of choice.moves){
-     const type=move==='prepare'?'hope':move,pool=pools[type];
-     const delta=move==='prepare'?1:before.result==='long'?-pool.current:
-      -Math.min(pool.current,roll()+Math.floor((life.level+1)/3)+1);
+   const resources=new Map(before.actors.map(({actorId,state:{life,defenses,hope}})=>[actorId,{
+    hp:defenses.hp,armor:defenses.armorSlots,stress:life.stress,hope:{current:hope.hope,max:hope.cap}
+   }]));
+   if(before.result!=='none')for(const {actorId,choice,state} of before.actors){
+    for(const move of choice.moves){
+     const kind=move.kind??move,type=kind==='prepare'?'hope':kind,pools=resources.get(move.targetActorId??actorId),pool=pools[type];
+     const delta=kind==='prepare'?(move.group?2:1):before.result==='long'?-pool.current:
+      -Math.min(pool.current,roll()+Math.floor((state.life.level+1)/3)+1);
      pools[type]={...pool,current:nativeResourcePlan(pool,delta,{overflow:'cap'}).after};
     }
+   }
+   const actors=before.actors.map(({actorId,state})=>{
+    const {life,defenses,hope}=state,pools=resources.get(actorId);
     const after={
      life:pools.stress.current===life.stress.current?life:{...life,stress:pools.stress,revision:life.revision+1},
      defenses:pools.hp.current===defenses.hp.current&&pools.armor.current===defenses.armorSlots.current?defenses:
