@@ -60,7 +60,7 @@ The open register still has one closed subphase and seven open subphases. No liv
 
 ## December 2 follow-up
 
-`c50a77e9` adds five fixed-RNG comparisons between saved native action outcomes and the retained SQLite settlement path. `4f76e852` adds Feast of Xuria to the existing owner-confirmed consumable transaction. Versatile weapon modes use the existing attack operation, exact equipped-item evidence, and shared damage settlement. The remote baseline still resolves to `15a8f446`, covered by the existing source audit.
+`c50a77e9` adds five fixed-RNG comparisons between saved native action outcomes and the retained SQLite settlement path. The complete action-roll settlement suite passed 27/27. `4f76e852` adds Feast of Xuria to the existing owner-confirmed consumable transaction, with 6/6 relevant tests passing. `6d5beeba` adds Versatile weapon modes through the existing attack operation, exact equipped-item evidence, and shared damage settlement. The full attack suite passed 36/36, the arithmetic and damage mitigation suites passed 15/15, and the synthetic ChatGPT mode selection passed in 3,674 ms. The remote baseline still resolves to `15a8f446`, covered by the existing source audit.
 
 | Subphase | Verified reuse and next gate |
 | --- | --- |

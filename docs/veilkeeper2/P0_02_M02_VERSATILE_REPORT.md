@@ -4,7 +4,7 @@ The existing native attack used only the equipped primary profile. Seventeen pri
 
 The alternate profile must match the printed base name, range, trait, and damage. The runtime checks current range before preparing or settling a roll. The Casting Sword fixture confirms the Knowledge, Far, and d6+3 magic profile against a target beyond the primary Melee reach. Inventory remains unchanged, and the result survives reopening. Profile tests cover altered base stats and exceptions such as the Advanced Scepter's printed damage bonus and the Hand Sling's Close alternate reach.
 
-Both focused Versatile cases passed. A synthetic ChatGPT decision selected the alternate Casting Sword mode from a Far-range declaration in 3,674 ms. The included artifact records the input, response, and timing. The inference check used synthetic inputs, and the native attack case used Discord fixtures.
+The full weapon attack suite passed 36/36, including both Versatile cases. Another 15 checks passed for fixed-RNG arithmetic and damage mitigation. A synthetic ChatGPT decision selected the alternate Casting Sword mode from a Far-range declaration in 3,674 ms. The local artifact records the input, response, and timing. The inference check used synthetic inputs, and the native attack cases used Discord fixtures.
 
 No schema migration is required. Older builds need a compatible snapshot before a downgrade involving pending alternate attacks or their stored evidence. Live Discord, populated rollback, Rebounding, Ricochet Axes, Minion overflow with a sourced passive value, and populated targeting remain open.
 
