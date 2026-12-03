@@ -13,6 +13,7 @@ const effects=new Map([
  ['Stamina Potion',{clear:'stress',dice:'1d4+1'}],
  ['Major Stamina Potion',{clear:'stress',dice:'1d4+2'}],
  ['Feast of Xuria',{clearAll:['hp','stress'],gainHope:true,dice:'1d4'}],
+ ["Godling's Pomelo",{clearAll:['hp','stress']}],
  ['Stride Potion',{trait:'agility'}],
  ['Bolster Potion',{trait:'strength'}],
  ['Control Potion',{trait:'finesse'}],
@@ -25,27 +26,28 @@ const effects=new Map([
  ['Mythic Dust',{coating:{damageType:'magic',sides:12}}],
  ['Midas Flask',{transmute:true}]
 ]);
+const effectFor=name=>typeof name==='string'?effects.get(name.replaceAll('’',"'")):undefined;
 
-export const transmutationConsumable=name=>effects.get(name)?.transmute===true;
+export const transmutationConsumable=name=>effectFor(name)?.transmute===true;
 
 export function consumableDamageCoating(name){
- const coating=effects.get(name)?.coating;
+ const coating=effectFor(name)?.coating;
  return coating?{...coating}:null;
 }
 
 export function consumableTraitBonus(name){
- const trait=effects.get(name)?.trait;
+ const trait=effectFor(name)?.trait;
  return trait?{trait,amount:1}:null;
 }
 
 export function consumableChoices(name,maxSpend){
- const effect=effects.get(name);
+ const effect=effectFor(name);
  if(!effect)return [];
  return effect.selectHope?Array.from({length:Math.max(0,Math.min(6,maxSpend))},(_,i)=>i+1):[null];
 }
 
 export function planConsumable(name,amount,pc,rng){
- const effect=effects.get(name);
+ const effect=effectFor(name);
  if(!effect||!consumableChoices(name,Math.min(pc.hope.hope,pc.defenses.armorSlots.current)).includes(amount))
   throw Error('Exact supported consumable and owner amount required');
  const {hope,life,defenses}=pc;
