@@ -8,7 +8,68 @@ import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs'
 import {openKnowledgeStore} from '../../src/v2/knowledge-store.js';
 import {createWorldKnowledgeAuthority} from '../../src/v2/world-knowledge.js';
 import {alternateWeaponProfile} from '../../src/v2/rules/srd-alternate-weapon-profiles.js';
+import {createNativeNoRollAuthority} from '../../src/v2/native-no-roll-authority.js';
+import {adjudicateNativeIntent} from '../../src/v2/native-intent-adjudication.js';
+import {nativeResponseSchema} from '../../src/v2/native-response-schema.js';
 const equippedPistol={id:'owned-pistol',name:'Compact Pistol',equipped:true,trait:'Finesse',range:'Close',damage_die:8,damage_modifier:0,damage_type:'physical'};
+
+test('crowded attack discovery retains every seen primary target in one weapon choice',async t=>{
+ const each=Array.from({length:17},(_,i)=>'crowd-'+i);
+ const f=await nativeFeatureUseFixture(t,{additionalNpcs:each.map(actorId=>({actorId,profileRef:'adversary:pale-court-thrall'})),
+  pairwiseRanges:each.map(second=>({first:'pc',second,band:'Close'}))});
+ const seen=each.slice(0,-1).map(id=>f.observeTarget(id));
+ const original=f.f.repository.getCharacter;
+ f.f.repository.getCharacter=id=>{const pc=original(id);pc.data={...pc.data,inventory:[equippedPistol,arcWand],proficiency:1,traits:{Finesse:2,Presence:1}};return pc;};
+ const source=await f.authoredSource('pc','I shoot the guard on the far end of the line with my pistol.');
+ const authority=createNativeNoRollAuthority({actionStore:f.rules,authorities:f.options});
+ const options=authority.context(source).operations;
+ assert.equal(options.length,3);
+ const {targets}=options[0].action.parameters;
+ assert.equal(targets.length,17);
+ for(const contact of seen)assert.ok(targets.some(v=>v.target_ref===contact.targetRef));
+ const selected=targets.at(-1).target_ref;
+ let committed=0;
+ const run=target_ref=>adjudicateNativeIntent({source,authority,packet:{visibility:'recipients'},
+  generate:async input=>{
+   const variants=nativeResponseSchema(input.context,false).anyOf;
+   const roll=variants.find(v=>v.properties.decision.enum.includes('roll'));
+   assert.deepEqual(roll.properties.target_ref.enum,targets.map(v=>v.target_ref));
+   return {text:JSON.stringify({decision:'roll',option:0,target_ref,declaration:source.text,distance:null,bands:[],trait:'Agility',difficulty:25,stakes:'A clean hit can stop the guard.'})};
+  },refresh:async()=>{},validate(){},commit(proposal,decision){
+   committed++;
+   assert.deepEqual(proposal.action.parameters,{weapon:equippedPistol.name,target_ref:selected});
+   return authority.prepareRolled(source,proposal,decision);
+  }});
+ assert.equal((await run('target:unseen')).status,'unresolved');
+ assert.equal(committed,0);
+ const intent=await run(selected);
+ assert.equal(intent.status,'awaiting_roll');
+ assert.equal(committed,1);
+ const plan=f.rules.readNativeOwnerActionRollPlan('c',source.id);
+ assert.equal(plan.input.trait,'Finesse');
+ assert.equal(plan.input.difficulty,10);
+ assert.equal(plan.input.effect.request.npcId,f.rules.inspectTarget(source,selected,f.options).targetActorId);
+ assert.equal(f.rules.rolls.readRequest('c',plan.prospectiveRequest.id),null);
+
+ const paidSource=await f.authoredSource('pc','I mark one Stress to hit both guards with my Arc Wand.');
+ const paidOptions=authority.context(paidSource).operations;
+ const paidIndex=paidOptions.findIndex(v=>v.action.parameters.secondary==='subset');
+ const paidChoice=paidOptions[paidIndex].action.parameters.targets.find(v=>v.target_ref===selected);
+ assert.equal(paidChoice.additional_targets.length,16);
+ const secondary=paidChoice.additional_targets.at(-1);
+ const pay=additional_targets=>adjudicateNativeIntent({source:paidSource,authority,packet:{visibility:'recipients'},
+  generate:async input=>{
+   const variant=nativeResponseSchema(input.context,false).anyOf.find(v=>v.properties.option.enum?.includes(paidIndex)&&v.properties.additional_targets);
+   assert.ok(variant.properties.additional_targets.items.enum.includes(selected),'the primary of this attack is eligible as a secondary for different attacks');
+   return {text:JSON.stringify({decision:'roll',option:paidIndex,target_ref:selected,additional_targets,declaration:paidSource.text,distance:null,bands:[],trait:'Presence',difficulty:10,stakes:'A clean shot catches both guards.'})};
+  },refresh:async()=>{},validate(){},commit:(p,d)=>authority.prepareRolled(paidSource,p,d)});
+ assert.equal((await pay([selected])).status,'unresolved');
+ assert.equal(f.rules.readNativeOwnerActionRollPlan('c',paidSource.id),null);
+ assert.equal((await pay([secondary])).status,'awaiting_roll');
+ const paidPlan=f.rules.readNativeOwnerActionRollPlan('c',paidSource.id);
+ assert.equal(paidPlan.input.effect.request.additionalTargets[0].targetRef,secondary);
+ assert.equal(f.rules.readPcLife('c','pc').life.stress.current,0);
+});
 
 // P0-02-M.01: SRD player attacks on NPCs.
 test('automatic SRD weapon features change damage and marks as printed',()=>{

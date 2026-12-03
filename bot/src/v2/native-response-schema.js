@@ -30,7 +30,7 @@ export function nativeResponseSchema(context,materialProtocol){
   const options=context.options.map(v=>v.index);
   if(options.some((v,i)=>v!==i))throw Error('Closed native intent candidate indices required');
   const choice={decision:select('resolve'),option:{type:'integer',enum:options},declaration:str,distance:{anyOf:[nil,band]},bands:{type:'array',items:band,maxItems:16}};
-  const ordinary=context.options.filter(v=>!Array.isArray(v.parameters?.additional_targets)).map(v=>v.index);
+  const ordinary=context.options.filter(v=>!Array.isArray(v.parameters?.additional_targets)&&!Array.isArray(v.parameters?.targets)).map(v=>v.index);
   const withOption=indices=>({...choice,option:{type:'integer',enum:indices}});
   const roll={decision:select('roll'),trait,difficulty:{type:'integer',minimum:5,maximum:30},stakes:str,
    ...(Array.isArray(context.experiences)&&context.experiences.length?{experience_offer:{anyOf:[nil,{type:'integer',enum:context.experiences.map(v=>v.index)}]}}:{}),
@@ -46,6 +46,13 @@ export function nativeResponseSchema(context,materialProtocol){
    }
    if(ordinary.length)addRoll(ordinary);
    for(const v of context.options){
+    const targets=v.parameters?.targets;
+    if(Array.isArray(targets)&&targets.length){
+     const refs=[...new Set(targets.flatMap(t=>t.additional_targets??[]))],paired=v.parameters.secondary==='single';
+     addRoll([v.index],{target_ref:{type:'string',enum:targets.map(t=>t.target_ref)},
+      ...(v.parameters.secondary?{additional_targets:refs.length?{type:'array',items:{type:'string',enum:refs},
+       minItems:v.parameters.includes_primary?0:1,maxItems:paired?1:Math.min(refs.length,12)}:empty}:{})});
+    }
     const refs=v.parameters?.additional_targets;
     const min=v.parameters?.includes_primary?0:1;
     if(Array.isArray(refs)&&refs.length>=min)addRoll([v.index],{

@@ -65,3 +65,23 @@ test('an attack with bundled movement requires current complete range terms and 
  assert.equal((await adjudicateNativeIntent(valid.args)).status,'awaiting_roll');
  assert.equal(valid.commits[0].action.parameters.movement.after,true);
 });
+
+test('a grouped paired attack accepts only the secondary bound to its primary target',async()=>{
+ const attack={...option,action:{kind:'attack.npc',parameters:{weapon:'Enchanted Chakram',thrown:true,secondary:'single',targets:[
+  {target_ref:'target:one',additional_targets:['target:two']},
+  {target_ref:'target:two',additional_targets:['target:three']}
+ ],secondary_contacts:[{target_ref:'target:three',label:'the farther guard'}]}}};
+ const quote='I mark Stress and throw my chakram at the two guards.';
+ const decision={decision:'roll',option:0,declaration:quote,target_ref:'target:one',distance:null,bands:[],trait:'Finesse',difficulty:12,stakes:'The chakram strikes both guards if the roll connects.'};
+ for(const extra of [[],['target:three'],['target:two','target:three']]){
+  const f=fixture({...decision,additional_targets:extra},[attack]);
+  f.args.source={...source,text:quote};
+  assert.equal((await adjudicateNativeIntent(f.args)).status,'unresolved');
+  assert.equal(f.commits.length,0);
+ }
+ const f=fixture({...decision,additional_targets:['target:two']},[attack]);
+ f.args.source={...source,text:quote};
+ f.args.commit=p=>{f.commits.push(p);return {operation:'owner_action_roll_preparation',effects_committed:false};};
+ assert.equal((await adjudicateNativeIntent(f.args)).status,'awaiting_roll');
+ assert.deepEqual(f.commits[0].action.parameters,{weapon:'Enchanted Chakram',thrown:true,target_ref:'target:one',additional_target:'target:two'});
+});

@@ -47,7 +47,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   const npcs=encounter.actorIds.filter(id=>o.readActor(s.campaign,id)?.kind==='npc'&&o.readActor(s.campaign,id)?.controllerUserId===null);
   const contacts=actionStore.describeTargets(s,o).targets.map(t=>actionStore.inspectTarget(s,t.target_ref,o));
   const eligible=complete?npcs:npcs.filter(npcId=>contacts.some(t=>t.targetActorId===npcId));
-  if(!eligible.length||eligible.length>16)return [];
+  if(!eligible.length||complete&&eligible.length>16)return [];
   const rows=[];
   for(const npcId of eligible){
    const matches=contacts.filter(t=>t.targetActorId===npcId);
@@ -265,7 +265,35 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
      }
     }
    }
-   result.operations.push(...[...paired,...approaches].slice(0,Math.max(0,16-result.operations.length)));
+   const direct=[...result.operations,...approaches];
+   if(direct.length+paired.length<=16){
+    result.operations.push(...paired,...approaches);
+   }else{
+    // Group by weapon mode and retain exact primary-to-secondary choices.
+    const grouped=new Map(),contacts=new Map(visible.map(v=>[v.targetRef,v]));
+    result.operations=direct.filter(v=>v.action.kind!==attackKind);
+    for(const v of [...direct.filter(v=>v.action.kind===attackKind),...paired]){
+     const {target_ref:ref,additional_target,additional_targets,...mode}=v.action.parameters;
+     const secondary=additional_target?'single':additional_targets?'subset':null;
+     const key=JSON.stringify([mode,secondary]);
+     const contact=contacts.get(ref);
+     if(!grouped.has(key))grouped.set(key,{...v,action:{kind:attackKind,parameters:{...mode,...(secondary?{secondary}:{}),targets:[]}},
+      reason:'Use for the declared attack with '+mode.weapon+'. Choose one listed primary target.'+
+       (mode.requires_movement?' This mode requires declared movement before the attack.':mode.alternate?' Use the alternate weapon form.':mode.thrown?' The owner throws this weapon.':mode.devastating?' The owner explicitly chooses to mark Stress for Devastating.':'')+
+       (secondary?' Only when the owner explicitly chooses the paid attack. Select '+(secondary==='single'?'one':'the declared')+' additional target from the primary target’s additional_targets list.'+(mode.includes_primary?' Each chosen target, including the primary, costs 1 Stress.':' Each additional target costs 1 Stress.'):'')});
+     const targets=grouped.get(key).action.parameters.targets;
+     const known=targets.find(t=>t.target_ref===ref);
+     if(known&&additional_target)known.additional_targets.push(additional_target);
+     else targets.push({target_ref:ref,label:contact.label,range:contact.range.band,...(secondary?{additional_targets:additional_targets??[additional_target]}:{})});
+    }
+    for(const offer of grouped.values()){
+     const p=offer.action.parameters;
+     const primary=new Set(p.targets.map(t=>t.target_ref));
+     const secondaryOnly=[...new Set(p.targets.flatMap(t=>t.additional_targets??[]))].filter(ref=>!primary.has(ref));
+     if(secondaryOnly.length)p.secondary_contacts=secondaryOnly.map(ref=>({target_ref:ref,label:contacts.get(ref).label}));
+     result.operations.push(offer);
+    }
+   }
   }catch{}
   try{for(const v of clearable(s,a))result.operations.push({...base,action:{kind:clear,parameters:{condition_ref:v.id}},reason:'Only for an explicit owner attempt to recover from '+v.condition+' when the GM adjudicates whether it needs a roll.'});}catch{}
   result.operations=result.operations.filter(v=>v.reason.length<=2000);
