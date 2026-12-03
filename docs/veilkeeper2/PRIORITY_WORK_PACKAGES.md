@@ -52,7 +52,7 @@ A decomposition of the existing P0-02-M scope (remaining SRD/house rule families
 | P0-02-M.05 | Open | Downtime, rests and advancement | Owner choices and native resources |
 | P0-02-M.06 | Open | PvP with consent | Explicit consent receipts before any PC-to-PC effect |
 | P0-02-M.07 | Open | Wider reaction, defense and adversary/environment feature coverage | Native attack preflight, six additional standard attack profiles, conditional damage and Local Mesh through the runtime's private world reader. See P0_02_M07_STANDARD_ATTACK_REPORT.md and P0_02_M07_WORLD_DEFENSE_REPORT.md. Wider defenses, reactions and environmental mechanics remain. |
-| P0-02-M.08 | Open | Fixed-RNG parity with the legacy rules | 13/13 fresh native-versus-legacy comparisons of dice, equipped weapon damage and adversary thresholds. Runtime settlement, replay and remaining mechanics still need comparison. See P0_02_M08_FIXED_RNG_REPORT.md. |
+| P0-02-M.08 | Open | Fixed-RNG parity with the legacy rules | 13 arithmetic comparisons and five stored action comparisons cover dice, thresholds, Hope, Fear, Stress, spotlight and native replay. Complete damage, defenses, reactions and the remaining mechanics still need comparison. See P0_02_M08_FIXED_RNG_REPORT.md. |
 
 ### P0-02-J acceptance subitems (not additional work packages)
 

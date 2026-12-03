@@ -1,6 +1,10 @@
 import {Worker} from 'node:worker_threads';
 import {spawnSync} from 'node:child_process';
 import {DatabaseSync} from 'node:sqlite';
+import {fileURLToPath} from 'node:url';
+import {VeiledDB} from '../../src/frameworks/persistence/database.js';
+import {dualityRoll as legacyDualityRoll} from '../../src/frameworks/daggerheart/dice.js';
+import {applyRollOutcome as legacyApplyRollOutcome} from '../../src/roll-collaboration.js';
 import {createNativeActionDispatcher} from '../../src/v2/native-action-dispatcher.js';
 import {createNativeActionRollAuthority} from '../../src/v2/native-action-roll-authority.js';
 import {createNativeActionAuthority} from '../../src/v2/native-action-authority.js';
@@ -19,6 +23,48 @@ function fixture(t,{faces=[8,4],hope=3,cap=6,stress=2,fear=5,encounter=true}={})
 test('actual saved action dice settle Hope/Fear/Critical resources atomically without feature consequences',t=>{for(const [faces,hope,stress,fear]of [[[8,4],4,2,5],[[4,8],3,2,6],[[6,6],4,1,5]]){const f=fixture(t,{faces}),r=f.actions.commitActionRoll(f.input,f.options);assert.equal(r.after.hope.hope,hope);assert.equal(r.after.life.stress.current,stress);assert.equal(r.fear.after,fear);assert.equal(r.effectsCommitted,true);assert.equal(r.consequencesCommitted,false);assert.equal(r.actionAfter.status,'awaiting_consequence');assert.equal(r.spotlight.count,1);assert.equal(f.draws,2);assert.equal(f.actions.readPcLife('c','pc').hope.hope,hope);}});
 test('capped gains and zero Stress clear do not overflow or invent encounter turns',t=>{for(const faces of [[8,4],[4,8],[6,6]]){const f=fixture(t,{faces,hope:6,stress:0,fear:12,encounter:false}),r=f.actions.commitActionRoll(f.input,f.options);assert.equal(r.after.hope.hope,6);assert.equal(r.after.life.stress.current,0);assert.equal(r.fear.after,12);assert.equal(r.spotlight,null);assert.equal(r.after.hope.revision,1);}});
 test('cold replay is one immutable settlement without a second gain or fairness count',t=>{const f=fixture(t),first=f.actions.commitActionRoll(f.input,f.options);f.reopen();assert.deepEqual(f.actions.commitActionRoll(f.input,f.options),first);assert.equal(f.actions.readHope('c','pc').hope,4);assert.equal(f.actions.readActionRollSettlement('c',f.input.requestRef).spotlight.count,1);assert.equal(f.draws,2);assert.throws(()=>f.actions.commitActionRoll({...f.input,expectedHopeRevision:2},f.options),/conflict/);});
+const legacySchema=fileURLToPath(new URL('../../sql/schema.sql',import.meta.url));
+for(const [name,faces,hope,stress,fear] of [
+ ['Hope failure',[8,4],3,2,5],
+ ['Fear success',[6,9],3,2,5],
+ ['Critical clears Stress',[6,6],3,2,5],
+ ['Critical at Hope cap and zero Stress',[6,6],6,0,5],
+ ['Fear at the campaign cap',[4,8],3,2,12],
+]){
+ test('fixed RNG stored action settlement parity: '+name,t=>{
+  const f=fixture(t,{faces,hope,stress,fear});
+  const legacy=new VeiledDB(':memory:',legacySchema);
+  t.after(()=>legacy.close());
+  legacy.ensureCampaign('c');
+  const pc=legacy.createCharacter('c','u','Fixture',{resources:{hope,stress:{current:stress,max:6}}});
+  legacy.createCharacter('c','v','Second PC');
+  const session=legacy.startSession('c','Fixture');
+  const encounter=legacy.createEncounter('c',session.id,{status:'active',tier:1,pc_count:2,base_bp:4,budget_bp:4});
+  legacy.changeFear('c',fear-legacy.getCampaign('c').fear);
+  let legacyDraws=0;
+  const result=legacyDualityRoll({modifier:2},sides=>{
+   assert.equal(sides,12);
+   assert.ok(legacyDraws<faces.length);
+   return faces[legacyDraws++];
+  });
+  legacy.addRoll('c',session.id,'u',pc.id,'action',result);
+  legacyApplyRollOutcome(legacy,'c',session.id,[pc.id],result);
+
+  const native=f.actions.commitActionRoll(f.input,f.options),expected=legacy.getCharacter(pc.id).data.resources;
+  assert.deepEqual(native.after.life.stress,expected.stress);
+  assert.equal(native.after.hope.hope,expected.hope);
+  assert.equal(native.fear.after,legacy.getCampaign('c').fear);
+  assert.equal(native.spotlight.count,legacy.getEncounter(encounter.id).combat_state.spotlight.counts[pc.id]);
+  assert.equal(native.evidence.result.total,result.total);
+  assert.equal(native.evidence.result.duality,result.duality);
+  assert.equal(native.evidence.result.success,result.duality==='Critical'||result.total>=15);
+  f.reopen();
+  assert.deepEqual(f.actions.commitActionRoll(f.input,f.options),native);
+  assert.equal(f.actions.readHope('c','pc').hope,expected.hope);
+  assert.equal(f.actions.readSpotlightCount('c','encounter','pc').count,native.spotlight.count);
+  assert.equal(f.draws,legacyDraws);
+ });
+}
 test('revocation at final commit rolls back Hope, Stress, Fear, lifecycle and receipt together',t=>{const f=fixture(t,{faces:[6,6]});let checks=0;assert.throws(()=>f.actions.commitActionRoll(f.input,{...f.options,check(){if(++checks===4)throw new Error('Final authority revoked');}}),/revoked/);assert.equal(f.actions.readHope('c','pc').hope,3);assert.equal(f.actions.readPcLife('c','pc').life.stress.current,2);assert.equal(f.actions.read('c',f.input.requestRef).status,'ready_to_resolve');assert.equal(f.actions.readActionRollSettlement('c',f.input.requestRef),null);assert.equal(f.actions.fear.initialize('c',5,{check(){}}),5);assert.equal(f.actions.readSpotlightCount('c','encounter','pc'),null);});
 test('forged actor/control, source changes and stale revisions cannot award metacurrency',t=>{for(const change of [f=>f.revoke(),f=>f.actor.controlRevision='2',f=>f.input.expectedHopeRevision=2,f=>f.input.expectedActionRevision=3,f=>f.input.amount=20]){const f=fixture(t);change(f);assert.throws(()=>f.actions.commitActionRoll(f.input,f.options));assert.equal(f.actions.readHope('c','pc').hope,3);assert.equal(f.actions.readActionRollSettlement('c',f.input.requestRef),null);}});
 test('rules-store opt-in rejects populated older stores before changing schema or bytes',t=>{const dir=mkdtempSync(join(tmpdir(),'vk2-r3-adopt-')),file=join(dir,'actions.sqlite');t.after(()=>{assert.ok(resolve(dir).startsWith(resolve(tmpdir())+sep));rmSync(dir,{recursive:true,force:true});});const old=openActionStore(file);old.close();const before=readFileSync(file);assert.throws(()=>openActionStore(file,{rulesEnabled:true}),/migration before DDL/);assert.deepEqual(readFileSync(file),before);const normal=openActionStore(file);assert.equal(normal.fear,undefined);normal.close();});
