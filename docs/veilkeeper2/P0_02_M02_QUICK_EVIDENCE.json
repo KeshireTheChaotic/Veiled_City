@@ -1,0 +1,19 @@
+{
+  "subphase": "P0-02-M.02",
+  "closed": false,
+  "baseCommit": "d0d1fc95f090dca52681af8cd443ae7df524408b",
+  "sha256": {
+    "bot/src/v2/native-no-roll-authority.js": "bf7a1dc430ada48139ecc9cabe58a824deb988aa1b617d6c68bafb4c59dad5fa",
+    "bot/src/v2/rules/pc-attack.js": "604ef7f2ba4bb6b80f6d62edd6166e4bcdd7702c76ece459835cb9a7be5b657b",
+    "bot/src/v2/rules/srd-quick-weapon-profiles.js": "870e174a2c55756ad3a358f3811b4d75f4b08cc361e5bfb7adb2477eec8b9867",
+    "bot/tests/veilkeeper2/r3-native-pc-attack.test.mjs": "1a0bf18524bf11eccc59f73cce02de1642e3df893e23f08ae409d1c8efe85ac6",
+    "localReference:content/SRD/20-equipment-and-weapons.md": "068943675f458ea3241618eef02216df33ea82e64f4dceb7f31ed77c46077dd2",
+    "localReference:content/SRD/12-combat-stress-attacking.md": "344dddf90ad6904c3918d308914d6a4c53547d4666f3655d4868dd3aa9f03403",
+    "bot/tests/veilkeeper2/r3-pc-attack-damage-mitigation.test.mjs": "8023def72425dae1bed294492a0bd9a51d7ee4586ff1618213a43d315738704a"
+  },
+  "finalQuickAndAttackCompatibilityPassed": 6,
+  "finalMitigationPassed": 2,
+  "schemaChanged": false,
+  "liveDiscordTested": false,
+  "populatedDowngradeRehearsed": false
+}

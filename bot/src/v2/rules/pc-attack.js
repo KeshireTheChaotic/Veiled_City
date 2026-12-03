@@ -6,6 +6,7 @@ import {readTargetDefenseDifficulty} from './intrinsic-defense-difficulty.js';
 import {damageAfterMitigation,profileDamageMitigation} from './damage-mitigation.js';
 import {sourcedThrowProfile} from './srd-throw-profiles.js';
 import {secondaryWeaponBonus} from './srd-secondary-weapon-profiles.js';
+import {hasQuick} from './srd-quick-weapon-profiles.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 const exact=(v,k)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===k;
@@ -27,7 +28,12 @@ export function hasDevastating(weapon){
  return !!printed&&weapon.damageType==='physical'&&weapon.features?.includes('Devastating')===true&&
   hash([weapon.trait,weapon.range,weapon.damage])===hash(printed);
 }
-export const attackStressFeature=request=>request?.devastating?'Devastating':request?.additionalTarget?'Ricochet':null;
+export function pairedWeaponRule(weapon){
+ if(!weapon)return null;
+ if(sourcedThrowProfile(weapon)?.feature==='Ricochet')return 'Ricochet';
+ return hasQuick(weapon)?'Quick':null;
+}
+export const attackStressFeature=request=>request?.devastating?'Devastating':request?.additionalTarget?pairedWeaponRule(request.weapon):null;
 // SRD: unarmed attacks use Strength or Finesse (the GM's choice) and deal Proficiency d4.
 const UNARMED=['Strength','Finesse'].map(trait=>({name:'Unarmed ('+trait+')',trait,range:'Melee',damage:'d4',damageType:'physical',features:[]}));
 
@@ -65,7 +71,9 @@ export function compileWeaponThrow(sheet,weapon){
   if(declared.some(feature=>feature!==profile.feature))return null;
   return {item,trait:profile.throwTrait,range:profile.throwRange,retention:profile.retention,feature:profile.feature};
  }
- if(item.feature||declared.some(feature=>!AUTOMATIC.includes(feature)))return null;
+ const quick=hasQuick(weapon);
+ if(item.feature&&(!quick||item.feature.split(':',1)[0].trim()!=='Quick')||
+    declared.some(feature=>!AUTOMATIC.includes(feature)&&(feature!=='Quick'||!quick)))return null;
  return {item,trait:'Finesse',range:'Very Close',retention:'dropped'};
 }
 /** SRD: weapon damage dice equal Proficiency; a critical adds the dice maximum.
@@ -117,17 +125,20 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,readPcLife,inspec
   const equipped=exact(r?.weapon,'damage,damageType,features,itemHash,name,range,trait')&&/^[a-f0-9]{64}$/.test(r.weapon.itemHash);
   const keys='actorId,campaignId,expectedRangeHash,gmSourceRef,gmSourceRevision,npcId,resolution,sceneId,sourceRef,sourceRevision,';
   if(r&&Object.hasOwn(r,'additionalTarget')){
-   const {additionalTarget:t,...primary}=r,c=r.campaignId,s=r.sceneId;
-   if(r.devastating||!exact(t,'expectedRangeHash,npcId,pairHash,primaryRef,targetRef')||!id(t.npcId)||t.npcId===r.npcId||
-    sourcedThrowProfile(r.weapon)?.feature!=='Ricochet'||!equipped)throw Error('Exact printed Ricochet weapon and distinct additional target required');
+   const {additionalTarget:t,...primary}=r,c=r.campaignId,s=r.sceneId,feature=pairedWeaponRule(r.weapon);
+   const ricochet=feature==='Ricochet';
+   if(r.devastating||!feature||!exact(t,ricochet?'expectedRangeHash,npcId,pairHash,primaryRef,targetRef':'expectedRangeHash,npcId,primaryRef,targetRef')||
+    !id(t.npcId)||t.npcId===r.npcId||ricochet&&!equipped)throw Error('Exact printed weapon and distinct additional target required');
    const source=o.sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision);
    const first=inspectAttackTarget(source,t.primaryRef,o),second=inspectAttackTarget(source,t.targetRef,o);
    if(!o.sourceAuthority.revalidate(source)||first.targetActorId!==r.npcId||second.targetActorId!==t.npcId)
-    throw Error('Both Ricochet targets must remain known and targetable');
-   const pair=encounter.inspectEncounterRange(c,s,r.npcId,t.npcId,o);
-   if(hash(pair)!==t.pairHash||!['Melee','Very Close'].includes(pair.band))throw Error('Second Ricochet target must remain within Very Close of the first');
+    throw Error('Both attack targets must remain known and targetable');
+   if(ricochet){
+    const pair=encounter.inspectEncounterRange(c,s,r.npcId,t.npcId,o);
+    if(hash(pair)!==t.pairHash||!['Melee','Very Close'].includes(pair.band))throw Error('Second Ricochet target must remain within Very Close of the first');
+   }
    if(!readCost(c,q))nativeResourcePlan(readPcLife(c,r.actorId)?.life?.stress,1);
-   const original=qualify(primary,o,q),other=qualify({...primary,npcId:t.npcId,expectedRangeHash:t.expectedRangeHash},o,q,true);
+   const original=qualify(primary,o,q),other=qualify({...primary,npcId:t.npcId,expectedRangeHash:t.expectedRangeHash},o,q,ricochet);
    return {...original,targets:[{...original,label:first.label},{...other,label:second.label}]};
   }
   if(r&&Object.hasOwn(r,'devastating')){
@@ -166,7 +177,7 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,readPcLife,inspec
   if(!feature)return null;
   const c=r.campaignId,k=costKey(q),before=readPcLife(c,r.actorId);
   if(readCost(c,q)||hash(before)!==planLifeHash||
-   (feature==='Devastating'?!hasDevastating(r.weapon):sourcedThrowProfile(r.weapon)?.feature!=='Ricochet'))
+   (feature==='Devastating'?!hasDevastating(r.weapon):!pairedWeaponRule(r.weapon)))
    throw Error('Exact unspent weapon attack cost required');
   const life=before.life,stress=nativeResourcePlan(life.stress,1);
   const after={...life,stress:{...life.stress,current:stress.after},revision:life.revision+1};

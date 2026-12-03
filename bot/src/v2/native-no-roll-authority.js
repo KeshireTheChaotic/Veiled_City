@@ -3,7 +3,7 @@ import {availableSheetExperiences,followupExperienceReceiptPrefix} from './pendi
 import {helpInvitationPrefix} from './native-help-offers.js';
 import {RANGE_BANDS} from './rules/encounter-state.js';
 import {createBlazeFinalAction,pendingBlaze,blazeActionRef} from './native-blaze-final-action.js';
-import {compileWeaponThrow,hasDevastating,sheetWeapons} from './rules/pc-attack.js';
+import {compileWeaponThrow,hasDevastating,pairedWeaponRule,sheetWeapons} from './rules/pc-attack.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const exact=(v,k)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===k;
 const prefix='pc-no-roll:',move='movement.resolve_no_roll',clear='condition.clear_no_roll',blazeKind='blaze.final_action',attackKind='attack.npc';
@@ -102,18 +102,19 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
     exact(p,'additional_target,target_ref,weapon')||exact(p,'additional_target,target_ref,thrown,weapon')&&p.thrown===true))throw Error('Closed attack terms required');
    const targets=ranges(s,a,{complete:false}),row=targets.find(v=>v.targetRef===p.target_ref),weapon=sheetWeapons(o.readActorSnapshot(s.campaign,a.id)?.data).find(w=>w.name===p.weapon);
    if(!row||!weapon)throw Error('Current visible target and sheet weapon required');
-   let additionalTarget;
+   let additionalTarget,paidTargetFeature;
    if(Object.hasOwn(p,'additional_target')){
     const second=targets.find(v=>v.targetRef===p.additional_target);
-    if(!second||second.npcId===row.npcId)throw Error('Distinct visible Ricochet target required');
-    const pair=actionStore.inspectEncounterRange(s.campaign,s.scene,row.npcId,second.npcId,o);
-    additionalTarget={npcId:second.npcId,expectedRangeHash:hash(second.range),pairHash:hash(pair),primaryRef:row.targetRef,targetRef:second.targetRef};
+    paidTargetFeature=pairedWeaponRule(weapon);
+    if(!paidTargetFeature||!second||second.npcId===row.npcId)throw Error('Distinct visible paid attack target required');
+    additionalTarget={npcId:second.npcId,expectedRangeHash:hash(second.range),primaryRef:row.targetRef,targetRef:second.targetRef};
+    if(paidTargetFeature==='Ricochet')additionalTarget.pairHash=hash(actionStore.inspectEncounterRange(s.campaign,s.scene,row.npcId,second.npcId,o));
    }
    const request={...base,npcId:row.npcId,weapon,expectedRangeHash:hash(row.range),...(p.thrown?{thrown:true}:{}),...(p.devastating?{devastating:true}:{}),
     ...(additionalTarget?{additionalTarget}:{})},preview=actionStore.previewPcAttack(request,o);
    effect={kind:'attack',request};decision={...decision,trait:preview.trait,difficulty:preview.difficulty};
    if(p.devastating)decision.stakes+=' Rolling marks 1 Stress (Devastating): the damage die is a d20, whether the attack hits or misses.';
-   if(additionalTarget)decision.stakes+=' Rolling marks 1 Stress (Ricochet). One attack roll is compared separately for '+preview.targets.map(target=>target.label+' (Difficulty '+target.difficulty+')').join(' and ')+'.';
+   if(additionalTarget)decision.stakes+=' Rolling marks 1 Stress ('+paidTargetFeature+'). One attack roll is compared separately for '+preview.targets.map(target=>target.label+' (Difficulty '+target.difficulty+')').join(' and ')+'.';
    if(p.thrown)decision.stakes+=preview.weaponRetention==='returned'?' The weapon returns to your hand on a hit or miss.':
     preview.weaponRetention==='stockpiled'?' Another weapon from the stock remains ready on a hit or miss.':
     ' The thrown weapon is unequipped whether the attack hits or misses.';
@@ -195,21 +196,25 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
    const sheet=o.readActorSnapshot(s.campaign,a.id)?.data,weapons=sheetWeapons(sheet),visible=ranges(s,a,{complete:false}),paired=[];
    const stress=actionStore.readPcLife(s.campaign,a.id)?.life?.stress;
    for(const v of visible)for(const w of weapons){
-    const thrown=compileWeaponThrow(sheet,w),singleTarget=thrown?.feature==='Ricochet'?' Only use this option for a single target.':'';
+    const thrown=compileWeaponThrow(sheet,w),pairedRule=pairedWeaponRule(w),singleTarget=pairedRule?' Only use this option for a single target.':'';
     if(RANGE_BANDS.indexOf(v.range.band)<=RANGE_BANDS.indexOf(w.range))result.operations.push({...base,action:{kind:attackKind,parameters:{target_ref:v.targetRef,weapon:w.name}},reason:'Only for an explicit current attack on '+v.label+' ('+v.range.band+') with '+w.name+' ('+w.trait+', '+w.range+', '+w.damage+' '+w.damageType+(w.features.length?'; '+w.features.join(', '):'')+'). An attack always rolls: choose roll and write the stakes; the trait and Difficulty are set by the weapon and the target.'+singleTarget});
     // Devastating is the owner's paid choice before the roll: offered only with an unmarked Stress slot.
     if(hasDevastating(w)&&stress&&stress.current<stress.max&&RANGE_BANDS.indexOf(v.range.band)<=RANGE_BANDS.indexOf(w.range))result.operations.push({...base,action:{kind:attackKind,parameters:{devastating:true,target_ref:v.targetRef,weapon:w.name}},reason:'Only when the owner explicitly marks a Stress to use Devastating while attacking '+v.label+' with '+w.name+': the damage die becomes a d20. Otherwise use the ordinary attack option.'});
     if(thrown&&RANGE_BANDS.indexOf(v.range.band)<=RANGE_BANDS.indexOf(thrown.range))result.operations.push({...base,action:{kind:attackKind,parameters:{target_ref:v.targetRef,thrown:true,weapon:w.name}},reason:'Only when the owner explicitly throws '+w.name+' at '+v.label+'. Use '+thrown.trait+'.'+singleTarget});
-    if(thrown?.feature!=='Ricochet'||!stress||stress.current>=stress.max)continue;
+    if(!pairedRule||pairedRule==='Ricochet'&&thrown?.feature!=='Ricochet'||!stress||stress.current>=stress.max)continue;
     for(const second of visible){
      if(second.npcId===v.npcId)continue;
-     let pair;
-     try{pair=actionStore.inspectEncounterRange(s.campaign,s.scene,v.npcId,second.npcId,o);}catch{continue;}
-     if(!['Melee','Very Close'].includes(pair.band))continue;
+     if(pairedRule==='Ricochet'){
+      let pair;
+      try{pair=actionStore.inspectEncounterRange(s.campaign,s.scene,v.npcId,second.npcId,o);}catch{continue;}
+      if(!['Melee','Very Close'].includes(pair.band))continue;
+     }
      for(const isThrow of [false,true]){
-      if(RANGE_BANDS.indexOf(v.range.band)>RANGE_BANDS.indexOf(isThrow?thrown.range:w.range))continue;
+      const reach=isThrow?thrown?.range:w.range;
+      if(!reach||RANGE_BANDS.indexOf(v.range.band)>RANGE_BANDS.indexOf(reach)||
+       pairedRule==='Quick'&&RANGE_BANDS.indexOf(second.range.band)>RANGE_BANDS.indexOf(reach))continue;
       paired.push({...base,action:{kind:attackKind,parameters:{target_ref:v.targetRef,additional_target:second.targetRef,weapon:w.name,...(isThrow?{thrown:true}:{})}},
-       reason:'Only when the owner explicitly marks 1 Stress and '+(isThrow?'throws ':'attacks with ')+w.name+' against '+v.label+' and names '+second.label+' as the second target. The owner confirms the cost on Roll.'});
+       reason:pairedRule+' applies only when the owner explicitly chooses to mark 1 Stress and '+(isThrow?'throws ':'attacks with ')+w.name+' against '+v.label+' and names '+second.label+' as the second target. The owner confirms the cost on Roll.'});
      }
     }
    }
