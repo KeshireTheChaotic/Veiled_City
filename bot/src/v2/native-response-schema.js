@@ -34,11 +34,18 @@ export function nativeResponseSchema(context,materialProtocol){
    ...(context.contextual_odds===true?{odds:{anyOf:[nil,object({kind:select("advantage","disadvantage"),record_ref:str,excerpt:str})]}}:{})};
   const rolls=[];
   if(context.rolled_actions===true){
-   if(ordinary.length)rolls.push(object({...withOption(ordinary),...roll}));
+   const movementAvailable=context.options.some(v=>v.kind==='movement.resolve_no_roll');
+   function addRoll(indices,parameters={}){
+    rolls.push(object({...withOption(indices),...roll,...parameters}));
+    const after=movementAvailable?indices.filter(index=>context.options[index].kind==='attack.npc'&&!context.options[index].parameters?.requires_movement):[];
+    if(after.length)rolls.push(object({...withOption(after),...roll,...parameters,
+     distance:select('Melee','Very Close','Close'),movement_timing:select('after')}));
+   }
+   if(ordinary.length)addRoll(ordinary);
    for(const v of context.options){
     const refs=v.parameters?.additional_targets;
-    if(Array.isArray(refs)&&refs.length)rolls.push(object({...withOption([v.index]),...roll,
-     additional_targets:{type:'array',items:{type:'string',enum:refs},minItems:1,maxItems:Math.min(refs.length,12)}}));
+    if(Array.isArray(refs)&&refs.length)addRoll([v.index],{
+     additional_targets:{type:'array',items:{type:'string',enum:refs},minItems:1,maxItems:Math.min(refs.length,12)}});
    }
   }
   return {anyOf:[

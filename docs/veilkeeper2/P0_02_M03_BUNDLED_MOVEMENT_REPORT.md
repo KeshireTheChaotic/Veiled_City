@@ -8,7 +8,7 @@ Two synthetic ChatGPT cases passed. An owner declaration to approach and stab pr
 
 Thirty-one local cases passed. The three bundled cases cover a hit, a miss, and an injected damage failure after the range write. The latter rolls back the movement and metacurrency while retaining the dice evidence across restart. Nineteen intent, schema, and owner-plan cases cover invalid or incomplete movement terms and the existing standalone behavior. Nine neighboring weapon cases cover Rebounding, Bouncing, Quick, throws, and native target Difficulty.
 
-This work covers eligible movement before a PC weapon attack, including moving a currently out-of-reach weapon into reach when the path is established. Movement after an attack, movement bundled with other actions, and NPC movement bundled with an action remain open. Older builds require a compatible runtime or verified pre-feature snapshot for bundled movement receipts. Live Discord and populated rollback remain unverified.
+The initial checkpoint covered movement before a PC weapon attack, including moving a currently out-of-reach weapon into reach when the path is established. Older builds require a compatible runtime or verified pre-feature snapshot for bundled movement receipts. Live Discord and populated rollback remain unverified.
 
 | Source, test, or local artifact | SHA-256 |
 | --- | --- |
@@ -22,3 +22,22 @@ This work covers eligible movement before a PC weapon attack, including moving a
 | `bot/tests/veilkeeper2/r3-native-intent-adjudication.test.mjs` | `f21096a2de37b89d05c863eba46f77b510ec725b3680204527fdfcd34e1eb51d` |
 | `bot/tests/veilkeeper2/r3-native-pc-attack.test.mjs` | `4946b0354fc7c1d217836c5ff3d24a812085a1ea60b94450ca507cc7a4d4e35b` |
 | `.reports/p0-02-m03-bundled-movement-chatgpt.json` | `cd7b2f2221c199ff5096593814260e79ac361188e79e75e9a398b168b2f5db9c` |
+
+## Movement after the attack
+
+The same action now accepts an owner's declared withdrawal after a weapon attack. The attack must already be in reach from the starting position. Movement after the attack uses the same condition and range checks and settles in the same transaction, on either a hit or a miss. The private result puts the withdrawal after the attack. The decision schema admits this timing only with an in-range attack option and a current movement option.
+
+The five bundled-movement cases and 19 intent, schema, and owner-plan cases passed. The checks used fixed dice and Discord fixtures. The earlier synthetic model evidence covers approach and stationary attack selection.
+
+The next NPC slice needs the existing multi-observer range validator and the incoming attack reservation. Standalone NPC movement spends its own Fear and increments spotlight. The bundled NPC path must preserve a single reservation and spotlight across both steps. Other PC action families, live Discord, and populated rollback remain open.
+
+| Source or test | SHA-256 |
+| --- | --- |
+| `bot/src/v2/discord-roll-commands.js` | `bf554b6d871de96c7f1841960fd6e925930e0d529254b3dc6716b39e2ec87f03` |
+| `bot/src/v2/native-intent-adjudication.js` | `d8c3c768d381e91ddb26bacf9d878b4ad9e5ed223a7a7d83e2aacec0db1f0a11` |
+| `bot/src/v2/native-no-roll-authority.js` | `3d88785bff6e92498be5881e526c21fe09026923797252ece4fbdc424cbac6e7` |
+| `bot/src/v2/native-response-schema.js` | `af0183caefe893423759a5e73d5457509a8b95cc290b2bbdb8fff9f7e3644249` |
+| `bot/src/v2/native-roll-narration.js` | `0075a0e8c4b35b486b76b440fe8d55b8e0b3b6d9743cd3344eb0abec0ecb24f9` |
+| `bot/src/v2/rules/owner-action-roll-plans.js` | `b05b1e837e472b7938f93a7d82ddd18a3391d4a9b79a0fba60226f069a59c96e` |
+| `bot/tests/veilkeeper2/r3-native-intent-adjudication.test.mjs` | `df7f2f95825d6981f8700a960b7ecbf02462f5c01db8ff8c4e2eaf5522c8c7e0` |
+| `bot/tests/veilkeeper2/r3-native-pc-attack.test.mjs` | `0036447e7f76a77ce5ada0afee3c5e9fe4672c314c3a4c60a08faa2b2f1aad23` |

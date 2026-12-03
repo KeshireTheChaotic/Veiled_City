@@ -45,9 +45,9 @@ test('structured equipped weapons supersede old text, reject ambiguous copies, a
  assert.notEqual(weapon.itemHash,sheetWeapons({inventory:[{...equippedPistol,id:'other-copy'}]})[0].itemHash);
 });
 
-async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=false,thrown=false,throwRange='Very Close',throwTrait='Finesse',retention='dropped',potion=false,coating=false,devastating=false,stressMarked=0,pairedFeature=null,secondRange='Very Close',expectNoPaidOption=false,extraTargets=0,alternate=false,moveBefore=false,damageFault=false}={}){
+async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=false,thrown=false,throwRange='Very Close',throwTrait='Finesse',retention='dropped',potion=false,coating=false,devastating=false,stressMarked=0,pairedFeature=null,secondRange='Very Close',expectNoPaidOption=false,extraTargets=0,alternate=false,moveBefore=false,moveAfter=false,damageFault=false}={}){
  const extraIds=Array.from({length:extraTargets},(_,i)=>'extra-'+i);
- const f=await nativeFeatureUseFixture(t,{armorMarked:0,stressMarked,profileRef,...(localMesh?{additionalNpcs:[{actorId:'relay',profileRef:'adversary:choir-relay'}],pairwiseRanges:[{first:'npc',second:'relay',band:'Close'}]}:{}),
+ const f=await nativeFeatureUseFixture(t,{armorMarked:0,stressMarked,profileRef,...(moveAfter?{initialRange:'Melee'}:{}),...(localMesh?{additionalNpcs:[{actorId:'relay',profileRef:'adversary:choir-relay'}],pairwiseRanges:[{first:'npc',second:'relay',band:'Close'}]}:{}),
   ...(pairedFeature?{initialRange:'Very Close',additionalNpcs:['second',...extraIds].map(actorId=>({actorId,profileRef:'adversary:pale-court-thrall'})),
    pairwiseRanges:[{first:'pc',second:'second',band:secondRange},{first:'npc',second:'second',band:pairedFeature==='Ricochet'?'Very Close':'Close'},
     ...extraIds.map(second=>({first:'pc',second,band:'Close'}))]}:{})}),root=f.f,original=root.repository.getCharacter;
@@ -82,7 +82,7 @@ async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=f
   prompt:'Use one Grindletooth Venom? Add 1d6 to the next damage roll with Compact Pistol.',
   projection:{field:'next_weapon_damage',value:{damageType:'physical',sides:6,itemId:equippedPistol.id,name:equippedPistol.name}},weaponId:equippedPistol.id});
  const variable=pairedFeature==='Bouncing',stressCost=variable?2:1;
- const source=await f.authoredSource('pc',moveBefore?'I close the distance to the tall figure, then stab with my dagger.':alternate?'I channel a long-range shot from my Casting Sword at the tall figure.':variable?'I mark 2 Stress to fire my Arc Wand at the Fixer and catch the first two thralls with Bouncing.':pairedFeature?`I mark 1 Stress to ${thrown?'throw':'strike with'} my ${inventory[0].name} at the Fixer and catch the thrall with ${pairedFeature}.`:thrown?`I throw my ${inventory[0].name} at the tall figure.`:'I draw my pistol and shoot the tall figure.');let draws=0,option=null,narration=null;
+ const source=await f.authoredSource('pc',moveBefore?'I close the distance to the tall figure, then stab with my dagger.':moveAfter?'I stab the tall figure with my dagger and then back away to Close range.':alternate?'I channel a long-range shot from my Casting Sword at the tall figure.':variable?'I mark 2 Stress to fire my Arc Wand at the Fixer and catch the first two thralls with Bouncing.':pairedFeature?`I mark 1 Stress to ${thrown?'throw':'strike with'} my ${inventory[0].name} at the Fixer and catch the thrall with ${pairedFeature}.`:thrown?`I throw my ${inventory[0].name} at the tall figure.`:'I draw my pistol and shoot the tall figure.');let draws=0,option=null,narration=null;
  root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=()=>{
   if((devastating||pairedFeature)&&draws===0)assert.equal(f.rules.readPcLife('c','pc').life.stress.current,stressMarked+stressCost);
   return faces[draws++];
@@ -98,7 +98,7 @@ async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=f
       !extraContacts.some(contact=>contact.targetRef===v.parameters.target_ref):v.parameters.additional_target===secondContact?.targetRef));
    if(expectNoPaidOption)return {text:'{"decision":"none","option":null,"declaration":null,"distance":null,"bands":[]}'};
    assert.ok(option,'qualified attack offered for the visible target');
-   return {text:JSON.stringify({decision:'roll',option:option.index,declaration:source.text,distance:moveBefore?'Close':null,bands:moveBefore?['Melee']:[],trait:'Strength',difficulty:25,stakes:'Resolve the attack separately against each chosen target.',
+   return {text:JSON.stringify({decision:'roll',option:option.index,declaration:source.text,distance:moveBefore||moveAfter?'Close':null,bands:moveBefore?['Melee']:moveAfter?['Close']:[],...(moveAfter?{movement_timing:'after'}:{}),trait:'Strength',difficulty:25,stakes:'Resolve the attack separately against each chosen target.',
     ...(variable?{additional_targets:[secondContact.targetRef,extraContacts[0].targetRef]}:{})})};
   }
   if(c.purpose==='native_pending_action_review')return {text:'{"material_claims":[]}'};
@@ -336,6 +336,22 @@ test('bundled movement rolls back if attack damage fails after the range write',
  assert.equal(f.rules.inspectEncounterRange('c','s','pc','npc',f.options).band,'Close');
  assert.ok(f.rules.rolls.readResultForRequest('c',q));
 });
+for(const [outcome,faces] of [['hit',[12,4,5]],['miss',[3,1]]]){
+ test('attack then move uses the starting reach on a '+outcome,async t=>{
+  const dagger={...equippedPistol,id:'dagger',name:'Dagger',range:'Melee',damage_die:6};
+  const {f,q,plan,draws}=await attack(t,faces,{inventory:[dagger],moveAfter:true});
+  assert.equal(plan.input.effect.movementAfter,true);
+  assert.match(plan.input.stakes,/Move Close after the attack, ending Close/);
+  const settlement=f.rules.readActionRollSettlement('c',q),intrinsic=f.rules.readNativeOwnerActionIntrinsic('c',q);
+  assert.equal(settlement.spotlight.count,1);
+  assert.equal(settlement.evidence.result.success,outcome==='hit');
+  assert.equal(draws(),faces.length);
+  assert.equal(Boolean(f.rules.readPcAttack('c',q)),outcome==='hit');
+  assert.equal(f.rules.inspectEncounterRange('c','s','pc','npc',f.options).band,'Close');
+  f.restart();
+  assert.deepEqual(f.rules.readNativeOwnerActionIntrinsic('c',q),intrinsic);
+ });
+}
 const starThrow={inventory:[bladedStar],thrown:true,retention:'returned'};
 function rollReviewButton(root,notice,decision,id,userId='u'){
  notice.createdTimestamp??=25000;

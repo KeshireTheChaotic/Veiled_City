@@ -62,8 +62,8 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
  // This plan family is only untargeted movement/recovery; adversary-targeted rolls use their own stat-block authority.
  function capture(input,o,qRef=null,planId=null){
   o.check();
-  if(!(exact(input,'declaration,difficulty,effect,stakes,trait')||exact(input,'contextual,declaration,difficulty,effect,stakes,trait')&&input.contextual||exact(input,'declaration,difficulty,effect,experienceOffer,stakes,trait')&&input.experienceOffer||exact(input,'contextual,declaration,difficulty,effect,experienceOffer,stakes,trait')&&input.contextual&&input.experienceOffer)||typeof input.declaration!=='string'||!input.declaration.trim()||!Number.isSafeInteger(input.difficulty)||input.difficulty<5||input.difficulty>30||typeof input.stakes!=='string'||!input.stakes.trim()||input.stakes.length>2000||!['Agility','Strength','Finesse','Instinct','Presence','Knowledge'].includes(input.trait)||!(exact(input.effect,'kind,request')||exact(input.effect,'kind,movement,request')&&input.effect.kind==='attack'&&input.effect.movement)||!['movement','condition_recovery','attack'].includes(input.effect.kind))throw Error('Closed owner Action Roll plan required');
-  const {request:r,movement}=input.effect;
+  if(!(exact(input,'declaration,difficulty,effect,stakes,trait')||exact(input,'contextual,declaration,difficulty,effect,stakes,trait')&&input.contextual||exact(input,'declaration,difficulty,effect,experienceOffer,stakes,trait')&&input.experienceOffer||exact(input,'contextual,declaration,difficulty,effect,experienceOffer,stakes,trait')&&input.contextual&&input.experienceOffer)||typeof input.declaration!=='string'||!input.declaration.trim()||!Number.isSafeInteger(input.difficulty)||input.difficulty<5||input.difficulty>30||typeof input.stakes!=='string'||!input.stakes.trim()||input.stakes.length>2000||!['Agility','Strength','Finesse','Instinct','Presence','Knowledge'].includes(input.trait)||!(exact(input.effect,'kind,request')||(exact(input.effect,'kind,movement,request')||exact(input.effect,'kind,movement,movementAfter,request')&&input.effect.movementAfter===true)&&input.effect.kind==='attack'&&input.effect.movement)||!['movement','condition_recovery','attack'].includes(input.effect.kind))throw Error('Closed owner Action Roll plan required');
+  const {request:r,movement,movementAfter}=input.effect;
   if(r?.resolution!=='requires_roll'||![r.campaignId,r.actorId,r.sourceRef,r.sourceRevision].every(id))throw Error('Exact prospective rolled owner effect required');
   const c=r.campaignId,a=r.actorId,source=o.sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision),q=input.declaration;
   if(source.text.indexOf(q)<0||source.text.indexOf(q)!==source.text.lastIndexOf(q))throw Error('Exact current declaration evidence required');
@@ -71,7 +71,7 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
     ['actorId','campaignId','sceneId','sourceRef','sourceRevision','gmSourceRef','gmSourceRevision','resolution'].some(k=>movement[k]!==r[k])))
    throw Error('Exact bundled movement from the same declaration required');
   const movementPreview=movement&&previewMovement(movement,o,qRef);
-  const preview=input.effect.kind==='attack'?pcAttack.previewPcAttack(r,{...o,readPcLife},qRef,movementPreview?.after):(input.effect.kind==='movement'?previewMovement:previewClear)(r,o,qRef);
+  const preview=input.effect.kind==='attack'?pcAttack.previewPcAttack(r,{...o,readPcLife},qRef,movementAfter?undefined:movementPreview?.after):(input.effect.kind==='movement'?previewMovement:previewClear)(r,o,qRef);
   if(preview?.status!=='preview'||preview.effectsCommitted!==false)throw Error('Uncommitted prospective effect required');
   // An attack rolls the weapon trait against the target Difficulty (SRD); neither is model-chosen.
   if(input.effect.kind==='attack'&&(input.trait!==preview.trait||input.difficulty!==preview.difficulty))throw Error('Attack trait and Difficulty must match the weapon and target');
@@ -380,8 +380,8 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
   const cost=attack&&pcAttack.readPcAttackCost(c,q);
   if(attackStressFeature(p.input.effect.request)&&(!cost||cost.attemptId!==attempt.id||hash(cost.before)!==p.lifeHash))
    throw Error('Exact pre-roll weapon attack payment required');
-  const movement=p.input.effect.movement;
-  const projectedRanges=movement?previewMovement(movement,o,q).after:undefined;
+  const {movement,movementAfter}=p.input.effect;
+  const projectedRanges=movement&&!movementAfter?previewMovement(movement,o,q).after:undefined;
   if(attack&&result.success)pcAttack.claimPcAttackDamage(c,q,{check:()=>{o.check();currentBinding(c,q,o);},request:p.input.effect.request,options:o,projectedRanges});
   const check=()=>{o.check();if(!o.sourceAuthority.revalidate(source)||hash(observed(c,q,choice,o))!==hash(binding)||hash(rollStore.readResultForRequest(c,q))!==hash(dice))throw Error('Owner Action Roll settlement authority changed');if(saved){if(hash(readIntrinsic(c,q))!==hash(saved)||hash(readAction(c,q))!==hash(saved.actionAfter))throw Error('Owner Action Roll settlement changed');}else currentBinding(c,q,o);};
   return tx(check,()=>{
@@ -390,8 +390,9 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
    const prior=readAction(c,q),life=readPcLife(c,b.actorId),settlement=commitActionRoll({campaignId:c,requestRef:q,rollRef:dice.id,expectedActionRevision:prior.revision,expectedHopeRevision:life.hope.revision,expectedLifeRevision:life.life.revision},{sourceAuthority:o.sourceAuthority,ownerInspector,rollStore,readEncounter:(c,s)=>readEncounter(c,s,o),check:o.check});
    if(hash(settlement.before)!==(cost?.afterHash??p.lifeHash)||hash(settlement.evidence.result)!==hash(result))throw Error('Exact planned owner Action Roll settlement required');
    const proof={requestRef:q,rollRef:dice.id,planHash:hash(p),settlementHash:hash(settlement),choiceHash:binding.bindingHash};
-   const move=movement?commitMovement(movement,o,{requestRef:q,proof}):null;
+   let move=movement&&!movementAfter?commitMovement(movement,o,{requestRef:q,proof}):null;
    const effect=!result.success?null:attack?pcAttack.commitPcAttack(p.input.effect.request,{...o,readPcLife},{requestRef:q,proof,critical:result.duality==='Critical',total:result.total}):(p.input.effect.kind==='movement'?commitMovement:commitClear)(p.input.effect.request,o,{requestRef:q,proof});
+   if(movementAfter)move=commitMovement(movement,o,{requestRef:q,proof});
    const thrown=attack&&p.input.effect.request.thrown?settleThrow(p.input.effect.request,proof,o):null;
    const complete=result.success&&['Hope','Critical'].includes(result.duality),a=readAction(c,q),after={...a,revision:a.revision+1,ownerActionConsequenceRef:resultKey(q),...(complete?{status:'resolved'}:{})};
    saved={id:resultKey(q),kind:'native_owner_action_intrinsic',campaignId:c,requestRef:q,sourceRef:b.sourceRef,sourceRevision:b.sourceRevision,actorId:b.actorId,request:{campaignId:c,requestRef:q,rollRef:dice.id},bindingHash:hash(b),settlementHash:hash(settlement),effectRef:effect?.id??null,effectHash:effect?hash(effect):null,...(move?{movementRef:move.id,movementHash:hash(move)}:{}),...(thrown?{weaponDispositionRef:thrown.id,weaponDispositionHash:hash(thrown)}:{}),...(cost?{weaponCostRef:cost.id,weaponCostHash:hash(cost)}:{}),result:{success:result.success,duality:result.duality},actionAfter:after,effectsCommitted:true,allActionConsequencesCommitted:complete,publicationAuthority:false};

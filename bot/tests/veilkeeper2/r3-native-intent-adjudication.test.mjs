@@ -52,4 +52,16 @@ test('an attack with bundled movement requires current complete range terms and 
  assert.equal((await adjudicateNativeIntent(f.args)).status,'awaiting_roll');
  assert.deepEqual(f.commits[0].action.parameters,{target_ref:'target:one',weapon:'Dagger',
   movement:{distance:'Close',updates:[{target_ref:'target:one',band:'Melee'}]}});
+ const after={...base,movement_timing:'after'};
+ const invalid=fixture(after,[option,attack]);
+ invalid.args.source={...source,text:quote};
+ assert.equal((await adjudicateNativeIntent(invalid.args)).status,'unresolved');
+ assert.equal(invalid.commits.length,0);
+ const inReach=structuredClone(attack);
+ delete inReach.action.parameters.requires_movement;
+ const valid=fixture(after,[option,inReach]);
+ valid.args.source={...source,text:quote};
+ valid.args.commit=proposal=>{valid.commits.push(proposal);return {operation:'owner_action_roll_preparation',effects_committed:false};};
+ assert.equal((await adjudicateNativeIntent(valid.args)).status,'awaiting_roll');
+ assert.equal(valid.commits[0].action.parameters.movement.after,true);
 });

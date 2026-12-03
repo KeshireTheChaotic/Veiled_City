@@ -26,10 +26,10 @@ export function createNativeRollNarration({client,sceneStore,actionStore,sourceA
   const thrown=consequence.weaponDispositionRef?actionStore.readThrow(c,q):null;
   const movement=consequence.movementRef?actionStore.readNativePcNoRoll(c,request.sourceRef):null;
   if(consequence.movementRef&&(movement?.id!==consequence.movementRef||hash(movement)!==consequence.movementHash))throw Error('Exact committed bundled movement required');
-  const disposition={...(thrown?{weaponThrown:true,...(thrown.retention?{weaponRetention:thrown.retention}:{})}:{}),
-   ...(movement?{movement:movement.request.distance}:{})};
-  if(consequence.result?.success!==true)return thrown||movement?disposition:null;
   const plan=actionStore.readNativeOwnerActionPlanForRequest(c,q);
+  const disposition={...(thrown?{weaponThrown:true,...(thrown.retention?{weaponRetention:thrown.retention}:{})}:{}),
+   ...(movement?{movement:movement.request.distance,...(plan?.input.effect.movementAfter?{movementTiming:'after'}:{})}:{})};
+  if(consequence.result?.success!==true)return thrown||movement?disposition:null;
   if(plan?.input.effect.kind==='attack'){
    const hit=actionStore.readPcAttack(c,q);if(!hit||hit.id!==consequence.effectRef||hash(hit)!==consequence.effectHash)throw Error('Exact committed attack required');
    if(hit.targets)return {...disposition,attacks:hit.targets.map(target=>({label:target.label,hit:target.hit,damage:target.appliedDamage,
