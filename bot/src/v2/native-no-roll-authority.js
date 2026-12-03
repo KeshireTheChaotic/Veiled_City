@@ -3,7 +3,7 @@ import {availableSheetExperiences,followupExperienceReceiptPrefix} from './pendi
 import {helpInvitationPrefix} from './native-help-offers.js';
 import {RANGE_BANDS} from './rules/encounter-state.js';
 import {createBlazeFinalAction,pendingBlaze,blazeActionRef} from './native-blaze-final-action.js';
-import {compileWeaponThrow,extraTargetWeaponRule,hasDevastating,pairedWeaponRule,sheetWeapons} from './rules/pc-attack.js';
+import {attackStressCost,compileWeaponThrow,extraTargetWeaponRule,hasDevastating,pairedWeaponRule,sheetWeapons} from './rules/pc-attack.js';
 import {alternateWeaponProfile} from './rules/srd-alternate-weapon-profiles.js';
 import {sourcedThrowProfile} from './rules/srd-throw-profiles.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
@@ -108,7 +108,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
    // SRD attack roll: the weapon trait against the target Difficulty, both native.
    if(!(exact(p,'target_ref,weapon')||exact(p,'alternate,target_ref,weapon')&&p.alternate===true||exact(p,'target_ref,thrown,weapon')&&p.thrown===true||exact(p,'devastating,target_ref,weapon')&&p.devastating===true||
     exact(p,'additional_target,target_ref,weapon')||exact(p,'additional_target,target_ref,thrown,weapon')&&p.thrown===true||
-    exact(p,'additional_targets,target_ref,weapon')&&Array.isArray(p.additional_targets)&&p.additional_targets.length>0&&p.additional_targets.length<=12))throw Error('Closed attack terms required');
+    exact(p,'additional_targets,target_ref,weapon')&&Array.isArray(p.additional_targets)&&p.additional_targets.length<=12))throw Error('Closed attack terms required');
    const targets=ranges(s,a,{complete:false}),row=targets.find(v=>v.targetRef===p.target_ref),weapon=sheetWeapons(o.readActorSnapshot(s.campaign,a.id)?.data).find(w=>w.name===p.weapon);
    if(!row||!weapon)throw Error('Current visible target and sheet weapon required');
    let bundledMove,destination;
@@ -126,25 +126,27 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
     if(!target||target.npcId===row.npcId)throw Error('Distinct visible paid attack target required');
     return {npcId:target.npcId,expectedRangeHash:hash(attackRange(target)),primaryRef:row.targetRef,targetRef:target.targetRef};
    };
-   let additionalTarget,additionalTargets,paidTargetFeature;
+   let additionalTarget,additionalTargets,paidTargetFeature,primaryTargetRef;
    if(Object.hasOwn(p,'additional_target')){
     paidTargetFeature=pairedWeaponRule(weapon);
     if(!paidTargetFeature)throw Error('Printed paid attack feature required');
     additionalTarget=describeTarget(p.additional_target);
     if(paidTargetFeature.secondTargetRange)additionalTarget.pairHash=hash(actionStore.inspectEncounterRange(s.campaign,s.scene,row.npcId,additionalTarget.npcId,o));
    }else if(p.additional_targets){
+    paidTargetFeature=extraTargetWeaponRule(weapon);
+    if(!paidTargetFeature||(!p.additional_targets.length&&!paidTargetFeature.includesPrimary))throw Error('Exact printed multi-target terms required');
     additionalTargets=p.additional_targets.map(describeTarget);
-    paidTargetFeature={feature:'Bouncing'};
+    if(!additionalTargets.length)primaryTargetRef=row.targetRef;
    }
    const rerollOnMiss=sourcedThrowProfile(weapon)?.rerollOnMiss===true;
    const request={...base,npcId:row.npcId,weapon,expectedRangeHash:hash(attackRange(row)),...(p.thrown?{thrown:true}:{}),...(p.devastating?{devastating:true}:{}),...(p.alternate?{alternate:true}:{}),...(rerollOnMiss?{rerollOnMiss}:{}),
-    ...(additionalTarget?{additionalTarget}:{}),...(additionalTargets?{additionalTargets}:{})},preview=actionStore.previewPcAttack(request,o,undefined,projected);
+    ...(additionalTarget?{additionalTarget}:{}),...(additionalTargets?{additionalTargets}:{}),...(primaryTargetRef?{primaryTargetRef}:{})},preview=actionStore.previewPcAttack(request,o,undefined,projected);
    effect={kind:'attack',request,...(bundledMove?{movement:bundledMove}:{}),...(movementAfter?{movementAfter:true}:{})};decision={...decision,trait:preview.trait,difficulty:preview.difficulty};
    if(bundledMove)decision.stakes+=' Move '+bundledMove.distance+(movementAfter?' after':' before')+' the attack, ending '+destination.find(range=>[range.first,range.second].includes(row.npcId)).band+' from '+row.label+'. This movement happens whether the attack hits or misses.';
    if(p.devastating)decision.stakes+=' Rolling marks 1 Stress (Devastating): the damage die is a d20, whether the attack hits or misses.';
    if(rerollOnMiss)decision.stakes+=' On a miss, you can keep the result or reroll with disadvantage.';
    if(preview.alternate)decision.stakes+=' Alternate '+weapon.name+' attack ('+preview.alternate.trait+', '+preview.alternate.range+', '+preview.alternate.damage+' '+weapon.damageType+').';
-   if(paidTargetFeature)decision.stakes+=' Rolling marks '+(additionalTargets?.length??1)+' Stress ('+paidTargetFeature.feature+'). One attack roll is compared separately for '+preview.targets.map(target=>target.label+' (Difficulty '+target.difficulty+')').join(' and ')+'.';
+   if(paidTargetFeature)decision.stakes+=' Rolling marks '+attackStressCost(request)+' Stress ('+paidTargetFeature.feature+'). One attack roll is compared separately for '+preview.targets.map(target=>target.label+' (Difficulty '+target.difficulty+')').join(' and ')+'.';
    if(p.thrown)decision.stakes+=preview.weaponRetention==='returned'?' The weapon returns to your hand on a hit or miss.':
     preview.weaponRetention==='stockpiled'?' Another weapon from the stock remains ready on a hit or miss.':
     ' The thrown weapon is unequipped whether the attack hits or misses.';
@@ -241,8 +243,9 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
     if(!stress||stress.current>=stress.max)continue;
     if(variableTargets&&RANGE_BANDS.indexOf(v.range.band)<=RANGE_BANDS.indexOf(w.range)){
      const eligible=visible.filter(other=>other.npcId!==v.npcId&&RANGE_BANDS.indexOf(other.range.band)<=RANGE_BANDS.indexOf(w.range));
-     if(eligible.length)paired.push({...base,action:{kind:attackKind,parameters:{target_ref:v.targetRef,additional_targets:eligible.map(t=>t.targetRef),weapon:w.name}},
-      reason:'Only when the owner explicitly invokes Bouncing or marks Stress with '+w.name+' against '+v.label+' and chosen additional targets. Include only the chosen refs in the decision field additional_targets, at most '+Math.min(stress.max-stress.current,eligible.length)+' at 1 Stress each. Eligible: '+eligible.map(t=>t.label+' ('+t.targetRef+')').join(', ')+'.'});
+     const includesPrimary=variableTargets.includesPrimary,max=Math.min(stress.max-stress.current-Number(includesPrimary),eligible.length);
+     if(includesPrimary||max>0)paired.push({...base,action:{kind:attackKind,parameters:{target_ref:v.targetRef,additional_targets:eligible.map(t=>t.targetRef),...(includesPrimary?{includes_primary:true}:{}),weapon:w.name}},
+      reason:'Only when the owner explicitly invokes Bouncing or marks Stress with '+w.name+' against '+v.label+' and chosen targets. Include only chosen additional refs, at most '+max+'. '+(includesPrimary?'Each target, including '+v.label+', costs 1 Stress. Use an empty additional_targets array if the owner chose only '+v.label+'.':'Each additional target costs 1 Stress.')+' Eligible: '+eligible.map(t=>t.label+' ('+t.targetRef+')').join(', ')+'.'});
     }
     if(!pairedRule||pairedRule.secondTargetRange&&thrown?.feature!==pairedRule.feature)continue;
     for(const second of visible){

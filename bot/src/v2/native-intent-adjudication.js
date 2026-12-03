@@ -68,9 +68,10 @@ export async function adjudicateNativeIntent({source,packet,authority,generate,r
   return {status:'unresolved',reason:'invalid_terms'};
  if(Array.isArray(p.additional_targets)){
   const chosen=decision.additional_targets;
-  if(!Array.isArray(chosen)||chosen.length<1||chosen.length>12||new Set(chosen).size!==chosen.length||
+  if(!Array.isArray(chosen)||chosen.length<(p.includes_primary?0:1)||chosen.length>12||new Set(chosen).size!==chosen.length||
    chosen.some(ref=>!p.additional_targets.includes(ref)))return {status:'unresolved',reason:'invalid_terms'};
   p.additional_targets=chosen;
+  delete p.includes_primary;
  }else if(Object.hasOwn(decision,'additional_targets'))return {status:'unresolved',reason:'invalid_terms'};
  if(proposal.action.kind==='movement.resolve_no_roll'){
   if(!RANGE_BANDS.includes(decision.distance)||decision.bands.length!==p.updates.length||decision.bands.some(v=>!RANGE_BANDS.includes(v)))return {status:'unresolved',reason:'invalid_terms'};

@@ -47,8 +47,9 @@ export function nativeResponseSchema(context,materialProtocol){
    if(ordinary.length)addRoll(ordinary);
    for(const v of context.options){
     const refs=v.parameters?.additional_targets;
-    if(Array.isArray(refs)&&refs.length)addRoll([v.index],{
-     additional_targets:{type:'array',items:{type:'string',enum:refs},minItems:1,maxItems:Math.min(refs.length,12)}});
+    const min=v.parameters?.includes_primary?0:1;
+    if(Array.isArray(refs)&&refs.length>=min)addRoll([v.index],{
+     additional_targets:refs.length?{type:'array',items:{type:'string',enum:refs},minItems:min,maxItems:Math.min(refs.length,12)}:empty});
    }
   }
   return {anyOf:[

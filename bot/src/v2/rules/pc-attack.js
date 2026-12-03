@@ -20,10 +20,11 @@ const AUTOMATIC=['Reliable','Powerful','Massive','Brutal','Serrated','Piercing',
 // SRD weapon features the owner chooses to pay for before the attack roll.
 const CHOSEN=['Devastating'];
 const KNOWN=[...AUTOMATIC,...CHOSEN,'Bouncing'];
-// SRD 2.0 pp. 62, 65. Ricochet Axes have different printed terms.
+// SRD 2.0. Bouncing either pays for additional targets or for every target.
 const extraTargetProfiles=new Map([
- ['Arc Wand',['Presence','Close','d8+6']],
- ['Storm God’s Greataxe',['Strength','Very Close','d10+9']]
+ ['Arc Wand',{stats:['Presence','Close','d8+6','magic'],includesPrimary:false}],
+ ['Storm God’s Greataxe',{stats:['Strength','Very Close','d10+9','magic'],includesPrimary:false}],
+ ['Ricochet Axes',{stats:['Agility','Far','d6+11','physical'],includesPrimary:true}]
 ]);
 const devastatingProfiles=new Map([
  ['Hammer of Wrath',['Strength','Melee','d10+7']],
@@ -42,11 +43,14 @@ export function pairedWeaponRule(weapon){
 }
 export function extraTargetWeaponRule(weapon){
  const printed=extraTargetProfiles.get(weapon?.name?.replace(/'/g,'’'));
- return !!printed&&weapon.damageType==='magic'&&weapon.features?.includes('Bouncing')===true&&
-  hash([weapon.trait,weapon.range,weapon.damage])===hash(printed);
+ if(!printed||!weapon.features?.includes('Bouncing')||
+   hash([weapon.trait,weapon.range,weapon.damage,weapon.damageType])!==hash(printed.stats))return null;
+ return {feature:'Bouncing',includesPrimary:printed.includesPrimary};
 }
 export const attackStressFeature=request=>request?.devastating?'Devastating':
  request?.additionalTargets?'Bouncing':request?.additionalTarget?pairedWeaponRule(request.weapon)?.feature??null:null;
+export const attackStressCost=request=>request.additionalTargets
+ ?request.additionalTargets.length+Number(extraTargetWeaponRule(request.weapon)?.includesPrimary===true):1;
 // SRD: unarmed attacks use Strength or Finesse (the GM's choice) and deal Proficiency d4.
 const UNARMED=['Strength','Finesse'].map(trait=>({name:'Unarmed ('+trait+')',trait,range:'Melee',damage:'d4',damageType:'physical',features:[]}));
 
@@ -139,19 +143,20 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,readPcLife,inspec
   const keys='campaignId,expectedRangeHash,gmSourceRef,gmSourceRevision,npcId,resolution,sceneId,sourceRef,sourceRevision,';
   const variable=!!r&&Object.hasOwn(r,'additionalTargets');
   if(variable||r&&Object.hasOwn(r,'additionalTarget')){
-   const {additionalTarget,additionalTargets,...primary}=r,c=r.campaignId,s=r.sceneId;
-   const targets=variable?additionalTargets:[additionalTarget],rule=variable?null:pairedWeaponRule(r.weapon);
+   const {additionalTarget,additionalTargets,primaryTargetRef,...primary}=r,c=r.campaignId,s=r.sceneId;
+   const targets=variable?additionalTargets:[additionalTarget],rule=variable?extraTargetWeaponRule(r.weapon):pairedWeaponRule(r.weapon);
    const secondTargetRange=rule?.secondTargetRange;
-   if(Object.hasOwn(r,'devastating')||Object.hasOwn(r,'alternate')||
-    (variable?(Object.hasOwn(r,'additionalTarget')||r.thrown||!extraTargetWeaponRule(r.weapon)):!rule||secondTargetRange&&!equipped)||
-    !Array.isArray(targets)||targets.length<1||targets.length>12)throw Error('Exact printed paid attack terms required');
+   if(!rule||Object.hasOwn(r,'devastating')||Object.hasOwn(r,'alternate')||
+    (variable?(Object.hasOwn(r,'additionalTarget')||r.thrown):secondTargetRange&&!equipped)||
+    !Array.isArray(targets)||targets.length>12||
+    (targets.length?Object.hasOwn(r,'primaryTargetRef'):!rule.includesPrimary||!id(primaryTargetRef)))throw Error('Exact printed paid attack terms required');
    const targetKeys=secondTargetRange?'expectedRangeHash,npcId,pairHash,primaryRef,targetRef':'expectedRangeHash,npcId,primaryRef,targetRef';
    if(targets.some(t=>!exact(t,targetKeys)||!id(t.npcId)||t.npcId===r.npcId||t.primaryRef!==targets[0].primaryRef)||
     new Set(targets.map(t=>t.npcId)).size!==targets.length)throw Error('Exact printed weapon and distinct additional target required');
    const source=o.sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision);
-   const first=inspectAttackTarget(source,targets[0].primaryRef,o);
+   const first=inspectAttackTarget(source,targets[0]?.primaryRef??primaryTargetRef,o);
    if(!o.sourceAuthority.revalidate(source)||first.targetActorId!==r.npcId)throw Error('Primary attack target must remain known and targetable');
-   if(!readCost(c,q))nativeResourcePlan(readPcLife(c,r.actorId)?.life?.stress,targets.length);
+   if(!readCost(c,q))nativeResourcePlan(readPcLife(c,r.actorId)?.life?.stress,attackStressCost(r));
    const original=qualify(primary,o,q,false,projectedRanges);
    const others=targets.map(t=>{
     const target=inspectAttackTarget(source,t.targetRef,o);
@@ -213,7 +218,7 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,readPcLife,inspec
   const c=r.campaignId,k=costKey(q),before=readPcLife(c,r.actorId);
   if(readCost(c,q)||hash(before)!==planLifeHash||r.devastating&&!hasDevastating(r.weapon))
    throw Error('Exact unspent weapon attack cost required');
-  const life=before.life,stress=nativeResourcePlan(life.stress,r.additionalTargets?.length??1);
+  const life=before.life,stress=nativeResourcePlan(life.stress,attackStressCost(r));
   const after={...life,stress:{...life.stress,current:stress.after},revision:life.revision+1};
   const row={id:k,kind:'native_pc_attack_cost',campaignId:c,requestRef:q,actorId:r.actorId,feature,
    attemptId,requestHash:hash(r),before,afterHash:hash({...before,life:after}),stressBefore:life.stress,stressAfter:after.stress,effectsCommitted:true};

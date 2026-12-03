@@ -10,7 +10,23 @@ The focused run covered 32 distinct passing cases across Bouncing, Quick, Ricoch
 
 No schema migration is required. Prior Quick, Ricochet, and Devastating request shapes are still accepted. Both pending plans and committed Bouncing receipts require a compatible runtime. An older runtime needs a verified complete pre-feature snapshot. Populated campaign migration and rollback remain unverified.
 
-M.02 remains open. Ricochet Axes use a different printed Bouncing rule. Rebounding needs a separately authorized second draw after a recorded miss, before finalizing any outcomes that the reroll can replace. The current roll store's no-redraw recovery protections remain necessary. Minion overflow and populated-encounter discovery also remain open.
+## Ricochet Axes
+
+The same owner-confirmed paid attack handles Ricochet Axes. That weapon costs one Stress for each chosen target, including the first. Arc Wand and Storm God’s Greataxe still charge for the additional targets. Ricochet Axes accepts one target and uses Far reach. One attack and damage roll settle against each chosen target's Difficulty and thresholds. The shared multi-target procedure supplies the roll semantics for the printed Bouncing text. [Daggerheart SRD 2.0, pp. 51 and 64](https://www.daggerheart.com/wp-content/uploads/2026/08/DH_SRD_2_2026_08_25.pdf#page=64)
+
+Four focused weapon cases passed. They cover exact printed profiles, the Arc Wand cost and damage regression, two Ricochet Axes targets at different Difficulties, and a paid single-target miss. Both new cases verify the cost before dice. The two-target case verifies the Far target, the unaffected unchosen target, and receipts across restart. The intent and response schema suites passed 13/13 using fixtures. The remaining weapon regression is tracked separately in the handoff.
+
+Existing paid attacks retain their saved request shape and pricing. The new single-target receipt includes its explicit primary target reference. Retain the newer runtime or a verified pre-feature snapshot for rollback of pending Ricochet Axes choices. A populated data rollback and live Discord acceptance remain open.
+
+| Changed source or test | SHA-256 |
+| --- | --- |
+| `bot/src/v2/native-intent-adjudication.js` | `f1accdc09e2774f003d57f1292e5d61c6a961986f8201307018723ebeb2172e5` |
+| `bot/src/v2/native-no-roll-authority.js` | `a6984142cec48f1612fae4d92c9474cb8c0574c3c960c7b0dd4e64d1e0421037` |
+| `bot/src/v2/native-response-schema.js` | `3313c0d02dd90b57a0e18338bc9bcbf72a5d43b33f36451391344139d394d6bc` |
+| `bot/src/v2/rules/pc-attack.js` | `6fc74d208ff4ac6067735c4c1fa52d2ff2a79bab3507e877a76c501ef5f3f92c` |
+| `bot/tests/veilkeeper2/r3-native-pc-attack.test.mjs` | `8496f6d96407300047b32606e2eab0e05052db0dab8950a8fccaf2e3dcb3a856` |
+
+M.02 remains open for source-valued Minion overflow, other weapon rules and populated-encounter discovery. Rebounding uses the separately tested owner roll review.
 
 | Evidence file | SHA-256 |
 | --- | --- |

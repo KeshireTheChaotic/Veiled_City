@@ -45,7 +45,7 @@ test('structured equipped weapons supersede old text, reject ambiguous copies, a
  assert.notEqual(weapon.itemHash,sheetWeapons({inventory:[{...equippedPistol,id:'other-copy'}]})[0].itemHash);
 });
 
-async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=false,thrown=false,throwRange='Very Close',throwTrait='Finesse',retention='dropped',potion=false,coating=false,devastating=false,stressMarked=0,pairedFeature=null,secondRange='Very Close',expectNoPaidOption=false,extraTargets=0,alternate=false,moveBefore=false,moveAfter=false,damageFault=false}={}){
+async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=false,thrown=false,throwRange='Very Close',throwTrait='Finesse',retention='dropped',potion=false,coating=false,devastating=false,stressMarked=0,pairedFeature=null,secondRange='Very Close',expectNoPaidOption=false,extraTargets=0,paidAdds=2,alternate=false,moveBefore=false,moveAfter=false,damageFault=false}={}){
  const extraIds=Array.from({length:extraTargets},(_,i)=>'extra-'+i);
  const f=await nativeFeatureUseFixture(t,{armorMarked:0,stressMarked,profileRef,...(moveAfter?{initialRange:'Melee'}:{}),...(localMesh?{additionalNpcs:[{actorId:'relay',profileRef:'adversary:choir-relay'}],pairwiseRanges:[{first:'npc',second:'relay',band:'Close'}]}:{}),
   ...(pairedFeature?{initialRange:'Very Close',additionalNpcs:['second',...extraIds].map(actorId=>({actorId,profileRef:'adversary:pale-court-thrall'})),
@@ -81,8 +81,9 @@ async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=f
  if(coating)await useAttackConsumable(f,root,{id:'venom',utterance:'I apply Grindletooth Venom to my Compact Pistol.',
   prompt:'Use one Grindletooth Venom? Add 1d6 to the next damage roll with Compact Pistol.',
   projection:{field:'next_weapon_damage',value:{damageType:'physical',sides:6,itemId:equippedPistol.id,name:equippedPistol.name}},weaponId:equippedPistol.id});
- const variable=pairedFeature==='Bouncing',stressCost=variable?2:1;
- const source=await f.authoredSource('pc',moveBefore?'I close the distance to the tall figure, then stab with my dagger.':moveAfter?'I stab the tall figure with my dagger and then back away to Close range.':alternate?'I channel a long-range shot from my Casting Sword at the tall figure.':variable?'I mark 2 Stress to fire my Arc Wand at the Fixer and catch the first two thralls with Bouncing.':pairedFeature?`I mark 1 Stress to ${thrown?'throw':'strike with'} my ${inventory[0].name} at the Fixer and catch the thrall with ${pairedFeature}.`:thrown?`I throw my ${inventory[0].name} at the tall figure.`:'I draw my pistol and shoot the tall figure.');let draws=0,option=null,narration=null;
+ const variable=pairedFeature==='Bouncing',totalTargets=inventory?.[0]?.name==='Ricochet Axes',stressCost=variable?paidAdds+Number(totalTargets):1;
+ const paidDeclaration=variable&&`I mark ${stressCost} Stress to attack with my ${inventory[0].name} using Bouncing: ${paidAdds===0?'the Fixer only':paidAdds===1?'the Fixer and the first thrall':'the Fixer and the first two thralls'}.`;
+ const source=await f.authoredSource('pc',moveBefore?'I close the distance to the tall figure, then stab with my dagger.':moveAfter?'I stab the tall figure with my dagger and then back away to Close range.':alternate?'I channel a long-range shot from my Casting Sword at the tall figure.':variable?paidDeclaration:pairedFeature?`I mark 1 Stress to ${thrown?'throw':'strike with'} my ${inventory[0].name} at the Fixer and catch the thrall with ${pairedFeature}.`:thrown?`I throw my ${inventory[0].name} at the tall figure.`:'I draw my pistol and shoot the tall figure.');let draws=0,option=null,narration=null;
  root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=()=>{
   if((devastating||pairedFeature)&&draws===0)assert.equal(f.rules.readPcLife('c','pc').life.stress.current,stressMarked+stressCost);
   return faces[draws++];
@@ -99,7 +100,7 @@ async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=f
    if(expectNoPaidOption)return {text:'{"decision":"none","option":null,"declaration":null,"distance":null,"bands":[]}'};
    assert.ok(option,'qualified attack offered for the visible target');
    return {text:JSON.stringify({decision:'roll',option:option.index,declaration:source.text,distance:moveBefore||moveAfter?'Close':null,bands:moveBefore?['Melee']:moveAfter?['Close']:[],...(moveAfter?{movement_timing:'after'}:{}),trait:'Strength',difficulty:25,stakes:'Resolve the attack separately against each chosen target.',
-    ...(variable?{additional_targets:[secondContact.targetRef,extraContacts[0].targetRef]}:{})})};
+    ...(variable?{additional_targets:[secondContact.targetRef,...extraContacts.map(contact=>contact.targetRef)].slice(0,paidAdds)}:{})})};
   }
   if(c.purpose==='native_pending_action_review')return {text:'{"material_claims":[]}'};
   if(c.purpose==='fear_arbitration')return {text:'{"npcId":null}'};
@@ -115,7 +116,7 @@ async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=f
  assert.ok(plan);
  assert.equal(plan.input.effect.kind,'attack');assert.equal(plan.input.trait,throwTrait,'the native trait, not the model trait');assert.equal(draws,0);
  if(moveBefore)assert.equal(f.rules.inspectEncounterRange('c','s','pc','npc',f.options).band,'Close','preparation never moves the PC');
- if(variable){
+ if(variable&&!totalTargets){
   const request=plan.input.effect.request,[first,second]=request.additionalTargets;
   assert.equal(f.rules.readPcLife('c','pc').life.stress.current,stressMarked);
   assert.throws(()=>f.rules.previewPcAttack({...request,additionalTargets:[first,first]},f.options),/distinct additional target/);
@@ -303,6 +304,7 @@ test('Quick outside weapon range or at full Stress leaves the paid option unavai
  }
 });
 const arcWand={...equippedPistol,id:'arc-wand',name:'Arc Wand',trait:'Presence',damage_modifier:6,damage_type:'magic',features:['Bouncing']};
+const ricochetAxes={...equippedPistol,id:'ricochet-axes',name:'Ricochet Axes',trait:'Agility',range:'Far',damage_die:6,damage_modifier:11,features:['Bouncing']};
 const castingSword={...equippedPistol,id:'casting-sword',name:'Casting Sword',trait:'Strength',range:'Melee',damage_die:10,damage_modifier:4,damage_type:'magic'};
 const bladedStar={...equippedPistol,id:'bladed-star',name:'Bladed Star',trait:'Knowledge',damage_modifier:7,features:['Rebounding']};
 for(const [outcome,faces] of [['hit',[12,4,5]],['miss',[3,1]]]){
@@ -463,13 +465,14 @@ test('Versatile alternate Casting Sword uses native range, trait and damage with
  f.restart();
  assert.deepEqual(f.rules.readPcAttack('c',q),receipt);
 });
-test('variable extra-target profiles require the exact printed weapon and rule',()=>{
- const [wand,axe]=sheetWeapons({inventory:[arcWand,{...arcWand,id:'axe',name:"Storm God's Greataxe",trait:'Strength',
-  range:'Very Close',damage_die:10,damage_modifier:9}]});
- assert.equal(extraTargetWeaponRule(wand),true);
- assert.equal(extraTargetWeaponRule(axe),true);
- assert.equal(extraTargetWeaponRule({...wand,damage:'d8+7'}),false);
- assert.equal(extraTargetWeaponRule({...wand,name:'Ricochet Axes'}),false);
+test('paid target profiles require the exact printed weapon and count the right targets',()=>{
+ const [wand,axe,axes]=sheetWeapons({inventory:[arcWand,{...arcWand,id:'axe',name:"Storm God's Greataxe",trait:'Strength',
+  range:'Very Close',damage_die:10,damage_modifier:9},ricochetAxes]});
+ assert.equal(extraTargetWeaponRule(wand).includesPrimary,false);
+ assert.equal(extraTargetWeaponRule(axe).includesPrimary,false);
+ assert.equal(extraTargetWeaponRule(axes).includesPrimary,true);
+ assert.equal(extraTargetWeaponRule({...wand,damage:'d8+7'}),null);
+ assert.equal(extraTargetWeaponRule({...wand,name:'Ricochet Axes'}),null);
 });
 test('Bouncing pays only for the chosen extra targets, then compares one roll with each Difficulty',async t=>{
  const {f,q,plan,draws}=await attack(t,[7,4,5],{inventory:[arcWand],profileRef:'adversary:pale-court-fixer',pairedFeature:'Bouncing',throwTrait:'Presence',stressMarked:4,extraTargets:2});
@@ -482,6 +485,28 @@ test('Bouncing pays only for the chosen extra targets, then compares one roll wi
  f.restart();
  assert.deepEqual(f.rules.readPcAttack('c',q),receipt);
  assert.deepEqual(f.rules.readPcAttackCost('c',q),cost);
+});
+test('Ricochet Axes prices both chosen targets and resolves one attack across their separate Difficulties',async t=>{
+ const {f,q,plan,draws}=await attack(t,[7,4,5],{inventory:[ricochetAxes],profileRef:'adversary:pale-court-fixer',pairedFeature:'Bouncing',throwTrait:'Agility',stressMarked:4,paidAdds:1,extraTargets:1,secondRange:'Far'});
+ assert.match(plan.input.stakes,/Rolling marks 2 Stress \(Bouncing\)/);
+ assert.equal(draws(),3);
+ const receipt=f.rules.readPcAttack('c',q),cost=f.rules.readPcAttackCost('c',q);
+ assert.deepEqual(receipt.targets.map(target=>[target.npcId,target.hit]),[['npc',false],['second',true]]);
+ assert.equal(receipt.damage.expression,'1d6+11');
+ assert.equal(cost.stressAfter.current-cost.stressBefore.current,2);
+ assert.equal(f.rules.inspectEncounterNpc('c','s','extra-0',f.options).hp.current,1);
+ f.restart();
+ assert.deepEqual(f.rules.readPcAttack('c',q),receipt);
+ assert.deepEqual(f.rules.readPcAttackCost('c',q),cost);
+});
+test('Ricochet Axes can pay for a single chosen target and retains that cost on a miss',async t=>{
+ const {f,q,plan,draws}=await attack(t,[7,4],{inventory:[ricochetAxes],profileRef:'adversary:pale-court-fixer',pairedFeature:'Bouncing',throwTrait:'Agility',stressMarked:5,paidAdds:0});
+ assert.match(plan.input.stakes,/Rolling marks 1 Stress \(Bouncing\)/);
+ assert.deepEqual(plan.input.effect.request.additionalTargets,[]);
+ assert.equal(draws(),2);
+ assert.equal(f.rules.readPcAttack('c',q),null);
+ assert.equal(f.rules.readPcAttackCost('c',q).stressAfter.current,6);
+ assert.equal(f.rules.inspectEncounterNpc('c','s','second',f.options).hp.current,1);
 });
 for(const item of [
  {weapon:returningAxe,faces:[1,3],trait:'Finesse',range:'Very Close',retention:'returned',reply:'Thrown weapon returned'},

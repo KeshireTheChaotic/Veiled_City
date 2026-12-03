@@ -64,7 +64,7 @@ The open register still has one closed subphase and seven open subphases. No liv
 
 | Subphase | Verified reuse and next gate |
 | --- | --- |
-| M.02 weapon effects | `pc-attack.js` and the printed profile tables cover alternate modes, thrown disposition, paid attacks, and damage. The existing roll controller now supports the Bladed Star's Rebounding choice after a recorded miss. Ricochet Axes, source-valued Minion overflow, other weapon effects, and populated targeting are open. |
+| M.02 weapon effects | `pc-attack.js` and the printed profile tables cover alternate modes, thrown disposition, paid attacks, and damage. The roll controller supports Rebounding after a recorded miss. Ricochet Axes uses shared multi-target settlement and pays for every chosen target. Source-valued Minion overflow, other weapon effects, and populated targeting are open. |
 | M.03 bundled movement | Existing movement validation and owner roll settlement support movement before or after a PC weapon attack on a hit or miss. The NPC spotlight can combine an approach into standard attack range with one Fear reservation and owner defense review. Extend these paths for remaining action families and NPC timings where the source rules permit them. |
 | M.04 equipment and economy | `gold-wallet.js` already verifies carried balances and native transfer/transmutation receipts. `native-weapon-swap-offers.js` already owns private item confirmation. Next qualify awards, purchases and loot provenance, then item effects that need other lifecycle events. |
 | M.05 downtime and advancement | Legacy `commands.js` and `database.js` contain downtime project cycles. `frameworks/daggerheart/advancement.js` contains character advancement rules. The rebuild needs an owner-facing rest window, qualified moves and refresh timing, and atomic reconciliation between advancement and native pools. |
@@ -74,6 +74,10 @@ The open register still has one closed subphase and seven open subphases. No liv
 
 P0-02-M remains open. No major phase was published. Preserve unrelated workspace edits and keep live Discord and populated migration qualification separate from the local evidence.
 
-### Rebounding checkpoint
+### Current checkpoint
 
-`P0_02_M02_REBOUNDING_REPORT.md` records the owner decision, separate durable entropy claim, and exact final settlement. Resume M.02 with the distinct wording on Ricochet Axes. Compare the printed attack and secondary-target reach with the current Bouncing and paid attack profiles before extending them. Preserve the source hold on Minion overflow where the printed adversary has no Minion (X) value.
+`4c72c31b` covers PC weapon attacks followed by owner-declared movement. `4040d324` covers the NPC approach into standard attack range. Both are on `rebuild/veilkeeper2-audience-first`. The bundled movement report records the source hashes, scoped test results and downgrade limits.
+
+The Ricochet Axes checkpoint follows both movement commits. Its four focused attack cases and 13 intent/schema cases passed. The other attack cases were launched separately using test name pattern `^(?!.*(?:Ricochet Axes|paid target profiles|Bouncing pays)).*$` with `bot/tests/veilkeeper2/r3-native-pc-attack.test.mjs`. Poll exec session `47323` for the remaining results before repeating any tests. Its result was still pending when the checkpoint was recorded.
+
+The next M.02 slice should compare the retained Minion passive and packaged stat blocks with the existing `pc-attack.js` target qualification and damage settlement. Preserve the source hold when the printed adversary has no Minion (X) value. M.03 still needs other owner and NPC action timings. Check each row's reuse path above before implementing later subphases.
