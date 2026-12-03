@@ -2,7 +2,7 @@
 // item's name, attack trait, reach, damage and type. Mechanics read the rule
 // fields rather than dispatching on the item identity.
 const returning={feature:'Returning',throwTrait:'Finesse',throwRange:'Very Close',retention:'returned'};
-const ricochet={...returning,feature:'Ricochet'};
+const ricochet={...returning,feature:'Ricochet',secondTargetRange:'Very Close'};
 const stockpiledKnives={feature:'Stockpiled',throwTrait:'Finesse',throwRange:'Close',retention:'stockpiled'};
 const stockpiledJavelins={feature:'Stockpiled',throwTrait:'Agility',throwRange:'Far',retention:'stockpiled'};
 const profiles=new Map([

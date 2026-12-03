@@ -30,10 +30,11 @@ export function hasDevastating(weapon){
 }
 export function pairedWeaponRule(weapon){
  if(!weapon)return null;
- if(sourcedThrowProfile(weapon)?.feature==='Ricochet')return 'Ricochet';
- return hasQuick(weapon)?'Quick':null;
+ const printed=sourcedThrowProfile(weapon);
+ if(printed?.secondTargetRange)return {feature:printed.feature,secondTargetRange:printed.secondTargetRange};
+ return hasQuick(weapon)?{feature:'Quick'}:null;
 }
-export const attackStressFeature=request=>request?.devastating?'Devastating':request?.additionalTarget?pairedWeaponRule(request.weapon):null;
+export const attackStressFeature=request=>request?.devastating?'Devastating':request?.additionalTarget?pairedWeaponRule(request.weapon)?.feature??null:null;
 // SRD: unarmed attacks use Strength or Finesse (the GM's choice) and deal Proficiency d4.
 const UNARMED=['Strength','Finesse'].map(trait=>({name:'Unarmed ('+trait+')',trait,range:'Melee',damage:'d4',damageType:'physical',features:[]}));
 
@@ -120,25 +121,26 @@ export function npcHpMarks(thresholds,damage,hpRemaining,features=[]){
 export function createPcAttack({db,tx,encounter,weaponCoatings,readPcLife,inspectAttackTarget}){
  const effectKey=q=>'pc-attack:'+hash(q),claimKey=q=>'pc-attack-damage-claim:'+hash(q),resourceKey=a=>'npc-resources:'+hash(a);
  const read=(c,k)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,k));
- function qualify(r,o,q=null,viaRicochet=false){
+ function qualify(r,o,q=null,reachFromFirstTarget=false){
   const legacyWeapon=exact(r?.weapon,'damage,damageType,name,range,trait');
   const equipped=exact(r?.weapon,'damage,damageType,features,itemHash,name,range,trait')&&/^[a-f0-9]{64}$/.test(r.weapon.itemHash);
   const keys='actorId,campaignId,expectedRangeHash,gmSourceRef,gmSourceRevision,npcId,resolution,sceneId,sourceRef,sourceRevision,';
   if(r&&Object.hasOwn(r,'additionalTarget')){
-   const {additionalTarget:t,...primary}=r,c=r.campaignId,s=r.sceneId,feature=pairedWeaponRule(r.weapon);
-   const ricochet=feature==='Ricochet';
-   if(r.devastating||!feature||!exact(t,ricochet?'expectedRangeHash,npcId,pairHash,primaryRef,targetRef':'expectedRangeHash,npcId,primaryRef,targetRef')||
-    !id(t.npcId)||t.npcId===r.npcId||ricochet&&!equipped)throw Error('Exact printed weapon and distinct additional target required');
+   const {additionalTarget:t,...primary}=r,c=r.campaignId,s=r.sceneId,rule=pairedWeaponRule(r.weapon);
+   const secondTargetRange=rule?.secondTargetRange;
+   if(r.devastating||!rule||!exact(t,secondTargetRange?'expectedRangeHash,npcId,pairHash,primaryRef,targetRef':'expectedRangeHash,npcId,primaryRef,targetRef')||
+    !id(t.npcId)||t.npcId===r.npcId||secondTargetRange&&!equipped)throw Error('Exact printed weapon and distinct additional target required');
    const source=o.sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision);
    const first=inspectAttackTarget(source,t.primaryRef,o),second=inspectAttackTarget(source,t.targetRef,o);
    if(!o.sourceAuthority.revalidate(source)||first.targetActorId!==r.npcId||second.targetActorId!==t.npcId)
     throw Error('Both attack targets must remain known and targetable');
-   if(ricochet){
+   if(secondTargetRange){
     const pair=encounter.inspectEncounterRange(c,s,r.npcId,t.npcId,o);
-    if(hash(pair)!==t.pairHash||!['Melee','Very Close'].includes(pair.band))throw Error('Second Ricochet target must remain within Very Close of the first');
+    if(hash(pair)!==t.pairHash||RANGE_BANDS.indexOf(pair.band)>RANGE_BANDS.indexOf(secondTargetRange))
+     throw Error('Second target must remain within '+secondTargetRange+' of the first');
    }
    if(!readCost(c,q))nativeResourcePlan(readPcLife(c,r.actorId)?.life?.stress,1);
-   const original=qualify(primary,o,q),other=qualify({...primary,npcId:t.npcId,expectedRangeHash:t.expectedRangeHash},o,q,ricochet);
+   const original=qualify(primary,o,q),other=qualify({...primary,npcId:t.npcId,expectedRangeHash:t.expectedRangeHash},o,q,!!secondTargetRange);
    return {...original,targets:[{...original,label:first.label},{...other,label:second.label}]};
   }
   if(r&&Object.hasOwn(r,'devastating')){
@@ -158,7 +160,7 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,readPcLife,inspec
   if(r.thrown&&!thrown)throw Error('Current structured weapon and supported throw required');
   const npc=encounter.inspectEncounterNpc(c,s,r.npcId,o),range=encounter.inspectEncounterRange(c,s,r.actorId,r.npcId,o),profile=o.catalog.findAdversary(npc.profileRef);
   if(npc.hp.current<=0)throw Error('Living NPC target required');
-  if(hash(range)!==r.expectedRangeHash||!viaRicochet&&RANGE_BANDS.indexOf(range.band)>RANGE_BANDS.indexOf(thrown?.range??r.weapon.range))throw Error('Target within current weapon range required');
+  if(hash(range)!==r.expectedRangeHash||!reachFromFirstTarget&&RANGE_BANDS.indexOf(range.band)>RANGE_BANDS.indexOf(thrown?.range??r.weapon.range))throw Error('Target within current weapon range required');
   const defense=readTargetDefenseDifficulty(npc,{...o,encounter});
   if(!profile||profile.sourceHash!==npc.profileHash||hash(profile.template)!==npc.profileHash||
     (damageThresholds(profile.template.thresholds)===null)!==(profile.template.type==='Minion'))throw Error('Exact adversary defense profile required');
@@ -176,8 +178,7 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,readPcLife,inspec
   const feature=attackStressFeature(r);
   if(!feature)return null;
   const c=r.campaignId,k=costKey(q),before=readPcLife(c,r.actorId);
-  if(readCost(c,q)||hash(before)!==planLifeHash||
-   (feature==='Devastating'?!hasDevastating(r.weapon):!pairedWeaponRule(r.weapon)))
+  if(readCost(c,q)||hash(before)!==planLifeHash||r.devastating&&!hasDevastating(r.weapon))
    throw Error('Exact unspent weapon attack cost required');
   const life=before.life,stress=nativeResourcePlan(life.stress,1);
   const after={...life,stress:{...life.stress,current:stress.after},revision:life.revision+1};

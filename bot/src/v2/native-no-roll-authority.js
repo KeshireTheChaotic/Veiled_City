@@ -108,13 +108,13 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
     paidTargetFeature=pairedWeaponRule(weapon);
     if(!paidTargetFeature||!second||second.npcId===row.npcId)throw Error('Distinct visible paid attack target required');
     additionalTarget={npcId:second.npcId,expectedRangeHash:hash(second.range),primaryRef:row.targetRef,targetRef:second.targetRef};
-    if(paidTargetFeature==='Ricochet')additionalTarget.pairHash=hash(actionStore.inspectEncounterRange(s.campaign,s.scene,row.npcId,second.npcId,o));
+    if(paidTargetFeature.secondTargetRange)additionalTarget.pairHash=hash(actionStore.inspectEncounterRange(s.campaign,s.scene,row.npcId,second.npcId,o));
    }
    const request={...base,npcId:row.npcId,weapon,expectedRangeHash:hash(row.range),...(p.thrown?{thrown:true}:{}),...(p.devastating?{devastating:true}:{}),
     ...(additionalTarget?{additionalTarget}:{})},preview=actionStore.previewPcAttack(request,o);
    effect={kind:'attack',request};decision={...decision,trait:preview.trait,difficulty:preview.difficulty};
    if(p.devastating)decision.stakes+=' Rolling marks 1 Stress (Devastating): the damage die is a d20, whether the attack hits or misses.';
-   if(additionalTarget)decision.stakes+=' Rolling marks 1 Stress ('+paidTargetFeature+'). One attack roll is compared separately for '+preview.targets.map(target=>target.label+' (Difficulty '+target.difficulty+')').join(' and ')+'.';
+   if(additionalTarget)decision.stakes+=' Rolling marks 1 Stress ('+paidTargetFeature.feature+'). One attack roll is compared separately for '+preview.targets.map(target=>target.label+' (Difficulty '+target.difficulty+')').join(' and ')+'.';
    if(p.thrown)decision.stakes+=preview.weaponRetention==='returned'?' The weapon returns to your hand on a hit or miss.':
     preview.weaponRetention==='stockpiled'?' Another weapon from the stock remains ready on a hit or miss.':
     ' The thrown weapon is unequipped whether the attack hits or misses.';
@@ -201,20 +201,20 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
     // Devastating is the owner's paid choice before the roll: offered only with an unmarked Stress slot.
     if(hasDevastating(w)&&stress&&stress.current<stress.max&&RANGE_BANDS.indexOf(v.range.band)<=RANGE_BANDS.indexOf(w.range))result.operations.push({...base,action:{kind:attackKind,parameters:{devastating:true,target_ref:v.targetRef,weapon:w.name}},reason:'Only when the owner explicitly marks a Stress to use Devastating while attacking '+v.label+' with '+w.name+': the damage die becomes a d20. Otherwise use the ordinary attack option.'});
     if(thrown&&RANGE_BANDS.indexOf(v.range.band)<=RANGE_BANDS.indexOf(thrown.range))result.operations.push({...base,action:{kind:attackKind,parameters:{target_ref:v.targetRef,thrown:true,weapon:w.name}},reason:'Only when the owner explicitly throws '+w.name+' at '+v.label+'. Use '+thrown.trait+'.'+singleTarget});
-    if(!pairedRule||pairedRule==='Ricochet'&&thrown?.feature!=='Ricochet'||!stress||stress.current>=stress.max)continue;
+    if(!pairedRule||pairedRule.secondTargetRange&&thrown?.feature!==pairedRule.feature||!stress||stress.current>=stress.max)continue;
     for(const second of visible){
      if(second.npcId===v.npcId)continue;
-     if(pairedRule==='Ricochet'){
+     if(pairedRule.secondTargetRange){
       let pair;
       try{pair=actionStore.inspectEncounterRange(s.campaign,s.scene,v.npcId,second.npcId,o);}catch{continue;}
-      if(!['Melee','Very Close'].includes(pair.band))continue;
+      if(RANGE_BANDS.indexOf(pair.band)>RANGE_BANDS.indexOf(pairedRule.secondTargetRange))continue;
      }
      for(const isThrow of [false,true]){
       const reach=isThrow?thrown?.range:w.range;
       if(!reach||RANGE_BANDS.indexOf(v.range.band)>RANGE_BANDS.indexOf(reach)||
-       pairedRule==='Quick'&&RANGE_BANDS.indexOf(second.range.band)>RANGE_BANDS.indexOf(reach))continue;
+       !pairedRule.secondTargetRange&&RANGE_BANDS.indexOf(second.range.band)>RANGE_BANDS.indexOf(reach))continue;
       paired.push({...base,action:{kind:attackKind,parameters:{target_ref:v.targetRef,additional_target:second.targetRef,weapon:w.name,...(isThrow?{thrown:true}:{})}},
-       reason:pairedRule+' applies only when the owner explicitly chooses to mark 1 Stress and '+(isThrow?'throws ':'attacks with ')+w.name+' against '+v.label+' and names '+second.label+' as the second target. The owner confirms the cost on Roll.'});
+       reason:'Use this only when the owner invokes '+pairedRule.feature+' or chooses to mark 1 Stress to attack both '+v.label+' and '+second.label+' with '+w.name+' by '+(isThrow?'throwing it.':'using its normal attack.')+' The owner confirms the cost on Roll.'});
      }
     }
    }

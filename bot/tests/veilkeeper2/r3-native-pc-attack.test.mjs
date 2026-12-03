@@ -255,7 +255,7 @@ test('Quick qualifies only a matching printed attack profile',()=>{
  ];
  for(const [name,trait,range,damage] of profiles){
   const weapon={name,trait,range,damage,damageType:'physical'};
-  assert.equal(pairedWeaponRule(weapon),'Quick');
+  assert.deepEqual(pairedWeaponRule(weapon),{feature:'Quick'});
   assert.equal(pairedWeaponRule({...weapon,damageType:'magic'}),null);
  }
  assert.equal(pairedWeaponRule({name:'Unlisted Sword',trait:'Agility',range:'Melee',damage:'d10+3',damageType:'physical',features:['Quick']}),null);
