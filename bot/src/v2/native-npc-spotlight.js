@@ -1,3 +1,7 @@
+// Rule reference (native audit):
+// SRD 2.0 pp. 48-49: adversary spotlight, additive Fear costs and cap
+// pp. 86-87: GM moves and Fear
+// p. 90: adversary attacks. Veiled City content/ENGINE/MULTIPLAYER_GM_RULES.md sections 5, 7. Reservation, announcement and replay are native safeguards.
 import {createHash} from 'node:crypto';
 import {readDeliveredNarrative} from './publication-memory.js';
 import {createDiscordAudienceReader} from './discord-audience-reader.js';
@@ -9,13 +13,16 @@ const INSTRUCTIONS='You are the independent Daggerheart GM deciding whether to s
 
 const APPROACH_INSTRUCTIONS=' An approach:<npcId>:<band> lets that NPC reposition closer or farther within Close travel and make its listed standard attack in the same spotlight. Choose it only when the established fiction supports both the move and a clear attack at the resulting range. Return explicit distance and bands as for reposition. That distance cannot exceed Close.';
 
+// SRD 2.0 pp. 48-49, 51: withdrawal is an existing separate movement
+// spotlight, not a new action economy or forced automatic escape.
+const WITHDRAW_INSTRUCTIONS=' A withdraw:<npcId> option is a separate adversary movement spotlight leaving the conflict. Choose ONLY if the exact supplied exitExcerpt and current fiction establish an unobstructed path, motive, and actual travel within Very Far that puts the adversary Out of Range of every current participant. Never assume an exit, evade a pending player choice, move a PC, or escape just because sight is lost. Return explicit distance and bands, every other range band Out of Range. If unsure choose another move or pass.';
 function movementTerms(candidate,selection){
  const input=candidate.input;
  if(!input.rangeUpdates)return Object.keys(selection).join(',')==='move'?input:null;
  if(Object.keys(selection).sort().join(',')!=='bands,distance,move'||!RANGE_BANDS.includes(selection.distance)||!Array.isArray(selection.bands)||selection.bands.length!==input.rangeUpdates.length)return null;
  const bands=new Map();
  for(const update of selection.bands){
-  if(!update||Object.keys(update).sort().join(',')!=='actorId,band'||bands.has(update.actorId)||!RANGE_BANDS.includes(update.band))return null;
+  if(!update||Object.keys(update).sort().join(',')!=='actorId,band'||bands.has(update.actorId)||!(input.band==='Out of Range'?update.band==='Out of Range':RANGE_BANDS.includes(update.band)))return null;
   bands.set(update.actorId,update.band);
  }
  if(!input.rangeUpdates.every(update=>bands.has(update.actorId)))return null;
@@ -53,6 +60,13 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
     const input={campaignId:c,id:'npc-spotlight:'+hash([c,ref,proof.revision,t.targetActorId,band]),sceneId:source.scene,npcId:t.targetActorId,actorId:observer,band,expectedRangeHash:hash(range),gmSourceRef:gm.id,gmSourceRevision:gm.revision,...(wide||rangeUpdates.length?{distance:'Very Close',rangeUpdates}:{})};
     try{actionStore.previewNpcSpotlightMovement(input,{...options,check:()=>{}});}catch{continue;}
     rows.push({move:(wide?'reposition:':'move:')+t.targetActorId+':'+band,input,label:t.label,from:range.band,closer:resultIndex<i});
+   }
+   // Nominate only exact current delivered ordinary observations. The
+   // independent GM decides whether the quotation really establishes an exit.
+   const exits=knowledgeStore.worldCandidates(c,ref,proof.revision).filter(v=>v.kind==='observation'&&(v.subjectRef===null||v.subjectRef===t.targetActorId||v.subjectRef===t.targetRef)&&typeof v.claim==='string'&&v.claim.trim()&&v.claim.length<=1000&&proof.text.indexOf(v.claim)>=0&&proof.text.indexOf(v.claim)===proof.text.lastIndexOf(v.claim));
+   for(const exit of exits.slice(0,1)){
+    const start=proof.text.indexOf(exit.claim),input={campaignId:c,id:'npc-spotlight:'+hash([c,ref,proof.revision,t.targetActorId,'withdraw']),sceneId:source.scene,npcId:t.targetActorId,actorId:observer,band:'Out of Range',distance:'Very Close',expectedRangeHash:hash(range),gmSourceRef:gm.id,gmSourceRevision:gm.revision,rangeUpdates:rangeUpdates.map(v=>({...v,band:'Out of Range'})),exitEvidence:{sourceRef:ref,sourceRevision:proof.revision,start,end:start+exit.claim.length}};
+    try{actionStore.previewNpcSpotlightMovement(input,{...options,check:()=>{}});rows.push({move:'withdraw:'+t.targetActorId,input,label:t.label,from:range.band,exitExcerpt:exit.claim});}catch{}
    }
   }
   // Use the same compiler as execution before offering the move.
@@ -104,9 +118,9 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
   try{
    const npcs=[...new Set(initial.map(v=>v.input.npcId))].map(npcId=>{
     const candidate=initial.find(v=>v.input.npcId===npcId),attack=initial.find(v=>v.input.npcId===npcId&&v.attack);
-    return {npcId,description:candidate.label,range:candidate.from,name:readActor(c,npcId)?.name??null,standardAttack:attack?.attack??null,...(candidate.input.rangeUpdates?.length?{otherRanges:candidate.input.rangeUpdates.map(({actorId,band})=>({actorId,band}))}:{})};
+    return {npcId,description:candidate.label,range:candidate.from,name:readActor(c,npcId)?.name??null,standardAttack:attack?.attack??null,...(candidate.input.rangeUpdates?.length?{otherRanges:candidate.input.rangeUpdates.map(({actorId,band})=>({actorId,band}))}:{}),...(initial.find(v=>v.input.npcId===npcId&&v.exitExcerpt)?{exitExcerpt:initial.find(v=>v.input.npcId===npcId&&v.exitExcerpt).exitExcerpt}: {})};
    });
-   const result=await provider.generate({instructions:INSTRUCTIONS+(initial.some(v=>v.approach)?APPROACH_INSTRUCTIONS:''),context:{visibility:'gm_private',purpose:'npc_spotlight',deliveredNarration:proof.text,playerDeclaration:source.text,fear:{available:fear.available},npcs,options:moves},signal:combined});
+   const result=await provider.generate({instructions:INSTRUCTIONS+(initial.some(v=>v.approach)?APPROACH_INSTRUCTIONS:'')+(initial.some(v=>v.exitExcerpt)?WITHDRAW_INSTRUCTIONS:''),context:{visibility:'gm_private',purpose:'npc_spotlight',deliveredNarration:proof.text,playerDeclaration:source.text,fear:{available:fear.available},npcs,options:moves},signal:combined});
    combined.throwIfAborted();const value=JSON.parse(result.text);
    if(!result.toolCalls?.length&&moves.includes(value?.move))selection=value;
   }catch{signal?.throwIfAborted();}
@@ -153,7 +167,7 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
   const row=actionStore.readNpcSpotlightMovement(c,saved.input.id)??actionStore.commitNpcSpotlightMovement(saved.input,{...options,check});
   const owner=source.principal,channel=sceneStore.ownerPrivateChannel(c,source.scene,owner);
   if(channel?.permissionsVerified!==true||channel.recipientIds.length!==1||channel.recipientIds[0]!==owner)throw new Error('Owner-private spotlight route required');
-  const content='The GM spends 1 Fear. "'+saved.label+'" moves '+(saved.closer?'closer to':'away from')+' you, now at '+saved.input.band+' range.';
+  const content=row.withdrawal?'The GM spends 1 Fear. "'+saved.label+'" withdraws beyond the bounds of the conflict.':'The GM spends 1 Fear. "'+saved.label+'" moves '+(saved.closer?'closer to':'away from')+' you, now at '+saved.input.band+' range.';
   const key=attempt+':notice',route={guildId:c,sceneId:source.scene,channelId:channel.id,ownerUserId:owner,gmRoleId:readGmRoleId(c),mode:'private'};
   const claim=knowledgeStore.proposal(c,key),response=knowledgeStore.proposal(c,key+':response');
   if(response)return {status:'delivered',move:saved.move,receiptRef:row.id,messageId:response.messageId};

@@ -10,11 +10,11 @@ import {createSourceAuthority} from '../../src/v2/source-authority.js';
 import {openSourceRegistry} from '../../src/v2/source-registry.js';
 const narration='A tall figure waits beside the door.';
 const valid={attackAccess:[{actorId:'npc',availability:'available'}],npcs:[{actorId:'npc',profileRef:'adversary:pale-court-thrall'}],ranges:[{first:'pc',second:'npc',band:'Close'}],contacts:[{actorId:'npc',label:'A tall figure'}]};
-async function fixture(t,plan=valid,{withNpc=true,sendFailure=false,editDuringAdjudication=false}={}){
+async function fixture(t,plan=valid,{withNpc=true,sendFailure=false,editDuringAdjudication=false,narrate=null}={}){
  let privateCalls=0,publicCalls=0,lastSource,packet,repository,registry,latestMessage; t.after(()=>{registry?.close();repository?.close();});
  const f=await nativeCostFixture(t,{nativeRulesStoreEnabled:true,initialCost:false,characterName:'Mira',sendFailure,provider:{generate:async p=>{
   if(p.context.visibility==='gm_private'){privateCalls++;packet=p.context;if(editDuringAdjudication)latestMessage.content='I retract that declaration.';return {text:JSON.stringify(typeof plan==='function'?plan(privateCalls,p.context):plan)};}
-  publicCalls++;lastSource=p.context.source_ref;return {text:narration};
+  if(narrate&&p.context.purpose==='native_intent_adjudication')return {text:JSON.stringify({decision:'none',option:null,declaration:null,distance:null,bands:[]})};publicCalls++;lastSource=p.context.source_ref;return narrate?narrate(p,latestMessage.id,f):{text:narration};
  }}});
  const file=join(f.directory,'legacy-test.sqlite'),db=new DatabaseSync(file);db.exec(readFileSync(new URL('../../sql/schema.sql',import.meta.url),'utf8'));db.close();
  repository=openLegacyReadOnlyRepository(file);
@@ -72,4 +72,59 @@ test('live source edit during private adjudication withholds encounter and conta
  assert.equal(x.f.errors[0].stage,'native_encounter_adjudication');
  assert.equal(x.f.root.actionStore.readEncounterOpening('c','s','1'),null);
  assert.equal(x.f.root.actionStore.readTargetingHead('c','s','1','pc','npc'),null);
+});
+
+test('P1-03-D sight withdrawal and reacquisition reuse the directional target head with exact fresh narration',async t=>{
+ const loss='The tall figure disappears behind an opaque door.',found='The tall figure emerges into view.';
+ const x=await fixture(t,(n,packet)=>n===1?valid:n===2?{npcs:[],ranges:[],contacts:[{actorId:'npc',availability:'unavailable',label:loss}]}:{npcs:[],ranges:[],contacts:[{actorId:'npc',availability:'available',label:found}]},{narrate:(p,turn,f)=>{
+  if(turn==='look')return {text:narration};
+  if(turn==='loss'||turn==='found'){
+   const head=f.root.actionStore.readTargetingHead('c','s','1','pc','npc'),claim=turn==='loss'?loss:found;
+   if(!p.history?.length)return {toolCalls:[{id:'sight',name:'knowledge_propose',arguments:{source_ref:p.context.source_ref,kind:'observation',claim,...(turn==='loss'?{subject_ref:head.targetRef}:{})}}]};
+   return {text:claim};
+  }
+  return {text:'The door remains shut.'};
+ }});
+ await x.send();const first=x.f.root.actionStore.readTargetingHead('c','s','1','pc','npc');assert.equal(first.availability,'available');
+ await x.send('loss');const lost=x.f.root.actionStore.readTargetingHead('c','s','1','pc','npc');
+ assert.deepEqual(x.f.errors,[]);assert.equal(lost.availability,'unavailable');assert.equal(lost.revision,2);assert.deepEqual(x.f.root.r3.actions.targets(x.source()).targets,[]);
+ assert.equal(x.packet.reconsiderContacts[0].excerpts[0],loss);
+ await x.send('quiet');assert.equal(x.privateCalls,2);assert.deepEqual(x.f.root.actionStore.readTargetingHead('c','s','1','pc','npc'),lost);
+ x.f.restart();await x.send('found');const recovered=x.f.root.actionStore.readTargetingHead('c','s','1','pc','npc');
+ assert.deepEqual(x.f.errors,[]);assert.equal(recovered.availability,'available');assert.equal(recovered.revision,3);assert.notEqual(recovered.targetRef,first.targetRef);assert.deepEqual(x.f.root.r3.actions.targets(x.source()).targets,[{target_ref:recovered.targetRef,label:found}]);assert.equal(x.privateCalls,3);
+ assert.equal(x.f.root.actionStore.readEncounterAttackAccessHead('c','s','1','npc','pc').revision,1);
+});
+test('P1-03-D unquoted or ambiguous proposed loss never revokes a live target',async t=>{
+ const x=await fixture(t,valid,{narrate:(p,turn,f)=>{
+  if(turn==='look')return {text:narration};
+  const head=f.root.actionStore.readTargetingHead('c','s','1','pc','npc');
+  if(!p.history?.length)return {toolCalls:[{id:'sight',name:'knowledge_propose',arguments:{source_ref:p.context.source_ref,kind:'observation',claim:'The figure disappears.',subject_ref:head.targetRef}}]};
+  return {text:'The figure remains in view.'};
+ }});
+ await x.send();const first=x.f.root.actionStore.readTargetingHead('c','s','1','pc','npc');await x.send('false-loss');
+ assert.deepEqual(x.f.errors,[]);assert.equal(x.privateCalls,1);assert.deepEqual(x.f.root.actionStore.readTargetingHead('c','s','1','pc','npc'),first);
+});
+
+test('P1-03-D newly arrived independent NPC extends the encounter without resetting existing profiles, ranges or target references',async t=>{
+ const entrance='A second guard enters the room beside the far wall.';
+ const next={npcs:[{actorId:'npc2',profileRef:'adversary:pale-court-thrall'}],ranges:[{first:'pc',second:'npc2',band:'Far'},{first:'npc',second:'npc2',band:'Close'}],contacts:[{actorId:'npc2',label:'A second guard'}],attackAccess:[{actorId:'npc2',availability:'unavailable'}]};
+ const x=await fixture(t,n=>n===1?valid:next,{narrate:(p,turn)=>({text:turn==='look'?narration:entrance})}),{f}=x;
+ await x.send();const original=f.root.actionStore.readEncounterOpening('c','s','1'),old=f.root.actionStore.readTargetingHead('c','s','1','pc','npc'),life=f.root.actionStore.readPcLife('c','pc');
+ f.root.sceneStore.commitSnapshot({campaignId:'c',principal:'setup',sourceRef:'npc2-arrival',records:[{kind:'actor',expectedRevision:null,data:{id:'npc2',name:'second guard',campaignId:'c',sceneId:'s',kind:'npc',status:'active',controllerUserId:null}}]},{check(){}});
+ const msg=await x.send('arrival');assert.deepEqual(f.errors,[]);assert.equal(x.privateCalls,2);
+ const roster=f.root.actionStore.readEncounterRoster('c','s','1');
+ assert.equal(roster.id,original.id);assert.equal(roster.revision,2);assert.equal(roster.npcs.length,2);assert.deepEqual(roster.npcs[0],original.npcs[0]);assert.deepEqual(roster.ranges[0],original.ranges[0]);
+ assert.deepEqual(f.root.actionStore.readEncounterOpening('c','s','1'),original);assert.deepEqual(f.root.actionStore.readTargetingHead('c','s','1','pc','npc'),old);assert.deepEqual(f.root.actionStore.readPcLife('c','pc'),life);
+ const target=f.root.actionStore.readTargetingHead('c','s','1','pc','npc2');assert.equal(target.label.text,'A second guard');assert.equal(f.root.actionStore.readEncounterAttackAccessHead('c','s','1','npc2','pc').availability,'unavailable');
+ assert.equal(f.root.r3.actions.targets(x.source()).targets.length,2);
+ f.restart();f.client.emit('messageCreate',msg);await f.root.drain();assert.deepEqual(f.root.actionStore.readEncounterRoster('c','s','1'),roster);assert.equal(x.privateCalls,2);
+});
+test('P1-03-D arrival may not overwrite existing range or admit without complete positioning',async t=>{
+ const entrance='A second guard enters the room.';
+ for(const ranges of [[{first:'pc',second:'npc2',band:'Far'}],[{first:'pc',second:'npc2',band:'Far'},{first:'npc',second:'npc2',band:'Close'},{first:'pc',second:'npc',band:'Melee'}]]){
+  const x=await fixture(t,n=>n===1?valid:{npcs:[{actorId:'npc2',profileRef:'adversary:pale-court-thrall'}],ranges,contacts:[{actorId:'npc2',label:'A second guard'}]},{narrate:(p,turn)=>({text:turn==='look'?narration:entrance})}),{f}=x;
+  await x.send();const before=f.root.actionStore.readEncounterOpening('c','s','1');
+  f.root.sceneStore.commitSnapshot({campaignId:'c',principal:'setup',sourceRef:'npc2-arrival',records:[{kind:'actor',expectedRevision:null,data:{id:'npc2',name:'second guard',campaignId:'c',sceneId:'s',kind:'npc',status:'active',controllerUserId:null}}]},{check(){}});
+  await x.send('arrival');assert.equal(f.errors.length,1);assert.equal(f.errors[0].stage,'native_encounter_adjudication');assert.deepEqual(f.root.actionStore.readEncounterRoster('c','s','1'),before);assert.equal(f.root.actionStore.readTargetingHead('c','s','1','pc','npc2'),null);
+ }
 });

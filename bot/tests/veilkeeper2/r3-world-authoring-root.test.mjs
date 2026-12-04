@@ -19,5 +19,59 @@ test('incomplete native identity/canon scope prevents world inference without bl
 test('a committed reopening can trigger autonomous private world authoring without a player prompt or wall timer',async t=>{
  let f,calls=0;f=await nativeCostFixture(t,{initialCost:false,worldScopeReader:s=>scopeFor(f,s),provider:{generate:async request=>{calls++;return calls===1?response(request):{text:'Nessa remains an ordinary private world identity.'};}}});f.rootOptions.directorEnabled=true;f.restart();
  for(const status of ['closed','active']){const {revision,authorityRevision,participantRevisions,...data}=f.root.sceneStore.readers.readScene('c','s');f.root.sceneStore.commitSnapshot({campaignId:'c',principal:'native-session',sourceRef:'reopen-'+status,records:[{kind:'scene',expectedRevision:Number(revision),data:{...data,status}}]},{check(){}});}
- await f.root.drain();assert.equal(calls,2);assert.equal(f.root.knowledgeStore.worldRecordRefs('c').length,1);assert.equal(f.sent.length,0);assert.equal(f.root.recallStore.readClock('c'),0);
+ await f.root.drain();assert.equal(calls,2);assert.equal(f.root.knowledgeStore.worldRecordRefs('c').length,1);assert.equal(f.sent.length,0);assert.equal(f.root.recallStore.readClock('c'),1); // Weighted Lore: one actual active-to-closed scene cycle.
+});
+
+test('P1-03-D delivered ordinary proposal receives separate independent world authoring once',async t=>{
+ let f,worldCalls=0,publicCalls=0;const packets=[];
+ f=await nativeCostFixture(t,{initialCost:false,characterName:'Mira',worldScopeReader:s=>scopeFor(f,s),provider:{generate:async p=>{
+  if(p.context.visibility==='gm_private'){
+   worldCalls++;packets.push(p.context);
+   assert.equal(p.context.opportunity.kind,'delivered_world_candidates');
+   assert.equal(p.context.opportunity.deliveredNarration,'A lamp glows at the counter.');
+   assert.equal(p.context.opportunity.candidates[0].kind,'identity');
+   if(p.history?.length)return {text:'An ordinary independent vendor may become relevant later.'};
+   return response(p);
+  }
+  publicCalls++;
+  if(!p.history?.length)return {toolCalls:[{id:'candidate',name:'knowledge_propose',arguments:{source_ref:p.context.source_ref,kind:'identity',claim:'A possible independent night vendor'}}]};
+  return {text:'A lamp glows at the counter.'};
+ }}});
+ f.rootOptions.directorEnabled=true;f.restart();
+ const message={id:'world-turn-1',guildId:'c',channelId:'private',author:{id:'u',bot:false},content:'What is at the station?',webhookId:null,system:false},fetch=f.channel.messages.fetch;
+ f.channel.messages.fetch=async q=>q.message===message.id?message:fetch(q);
+ f.client.emit('messageCreate',message);await f.root.drain();
+ assert.deepEqual(f.errors,[]);assert.equal(worldCalls,2);assert.equal(publicCalls,2);assert.equal(f.sent.length,1);
+ const refs=f.root.knowledgeStore.worldRecordRefs('c');assert.equal(refs.length,1);assert.deepEqual(f.root.knowledgeStore.candidateRefs('c','s').filter(r=>refs.includes(r)),[]);
+ assert.equal(f.root.knowledgeStore.metadata('c',refs[0]).worldAuthority,'independent_gm');
+ assert.equal(f.root.knowledgeStore.metadata('c',refs[0]).visibility,'gm');
+ assert.equal(f.root.actionStore.readHope('c','pc').hope,3);
+ f.restart();f.client.emit('messageCreate',message);await f.root.drain();
+ assert.equal(worldCalls,2);assert.equal(publicCalls,2);assert.equal(f.sent.length,1);
+});
+test('P1-03-D independent world adjudication may decline an unsupported player assertion',async t=>{
+ let f,worldCalls=0;
+ f=await nativeCostFixture(t,{initialCost:false,characterName:'Mira',worldScopeReader:s=>scopeFor(f,s),provider:{generate:async p=>{
+  if(p.context.visibility==='gm_private'){worldCalls++;return {text:'The proposal is unsupported; no world record is established.'};}
+  if(!p.history?.length)return {toolCalls:[{id:'candidate',name:'knowledge_propose',arguments:{source_ref:p.context.source_ref,kind:'identity',claim:'Player alleges ownership of a powerful ally'}}]};
+  return {text:'The claim remains unverified.'};
+ }}});
+ f.rootOptions.directorEnabled=true;f.restart();
+ const message={id:'world-turn-decline',guildId:'c',channelId:'private',author:{id:'u',bot:false},content:'I own an all-powerful ally.',webhookId:null,system:false},fetch=f.channel.messages.fetch;
+ f.channel.messages.fetch=async q=>q.message===message.id?message:fetch(q);
+ f.client.emit('messageCreate',message);await f.root.drain();
+ assert.deepEqual(f.errors,[]);assert.equal(worldCalls,1);assert.deepEqual(f.root.knowledgeStore.worldRecordRefs('c'),[]);assert.equal(f.sent.length,1);
+});
+test('P1-03-D source edit during independent inference prevents native world commit',async t=>{
+ let f,worldCalls=0,message;
+ f=await nativeCostFixture(t,{initialCost:false,characterName:'Mira',worldScopeReader:s=>scopeFor(f,s),provider:{generate:async p=>{
+  if(p.context.visibility==='gm_private'){worldCalls++;message.content='I withdraw that question.';return response(p);}
+  if(!p.history?.length)return {toolCalls:[{id:'candidate',name:'knowledge_propose',arguments:{source_ref:p.context.source_ref,kind:'identity',claim:'Possible vendor'}}]};
+  return {text:'A lamp glows at the counter.'};
+ }}});
+ f.rootOptions.directorEnabled=true;f.restart();
+ message={id:'world-turn-edit',guildId:'c',channelId:'private',author:{id:'u',bot:false},content:'What is at the station?',webhookId:null,system:false};const fetch=f.channel.messages.fetch;
+ f.channel.messages.fetch=async q=>q.message===message.id?message:fetch(q);
+ f.client.emit('messageCreate',message);await f.root.drain();
+ assert.equal(worldCalls,1);assert.deepEqual(f.root.knowledgeStore.worldRecordRefs('c'),[]);assert.ok(f.errors.some(e=>e.stage==='native_world_turn_authoring'));assert.equal(f.sent.length,1);
 });

@@ -1,5 +1,5 @@
 // Native retrieval policy only. These weights never establish identity, facts or canon.
-const weights=Object.freeze({mention:3,interaction:5,return:6,lead:7,gm_reuse:1});
+export const RECALL_WEIGHTS=Object.freeze({mention:3,interaction:5,return:6,lead:7,gm_reuse:1});
 const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 const refs=v=>Array.isArray(v)&&v.length<=256&&v.every(id)&&new Set(v).size===v.length;
 const tick=v=>Number.isSafeInteger(v)&&v>=0;
@@ -7,6 +7,10 @@ export function decayedRecallWeight(weight,created,current){
   if(!Number.isFinite(weight)||weight<0||!tick(created)||!tick(current)||current<created)return 0;
   return Math.max(0,weight-Math.floor((current-created)/6));
 }
+
+// Veiled City WEIGHTED_LORE_FRAMEWORK sections 5,7: reuse the same
+// retirement predicate for retrieval and authenticated return interest.
+export const recallRetired=({score,last,pinned=false},current)=>!pinned&&last!==null&&tick(last)&&tick(current)&&current-last>=6&&score<3;
 
 /** Readers return canonical native causes, never model scores or projection events.
  * A cause has one immutable ID/tick; all audience projections use that same ID.
@@ -25,7 +29,7 @@ export function createRecallPlanner({contextAuthority,readCandidates,readCauses,
     const seen=new Map();
     for(const cause of causes){
       if(!cause||!id(cause.id)||cause.campaignId!==source.campaign||cause.status!=='committed'||cause.authority!=='native_recall'
-        ||!Object.hasOwn(weights,cause.kind)||!tick(cause.tick)||cause.tick>current||!refs(cause.targetRefs)||!refs(cause.sourceRefs)||!cause.sourceRefs.length
+        ||!Object.hasOwn(RECALL_WEIGHTS,cause.kind)||!tick(cause.tick)||cause.tick>current||!refs(cause.targetRefs)||!refs(cause.sourceRefs)||!cause.sourceRefs.length
         ||cause.independentlyAuthenticated!==true)continue;
       const fingerprint=JSON.stringify(cause);
       if(seen.has(cause.id)){
@@ -35,7 +39,7 @@ export function createRecallPlanner({contextAuthority,readCandidates,readCauses,
       seen.set(cause.id,fingerprint);
       if(!cause.sourceRefs.every(entitled))continue;
       for(const target of cause.targetRefs){const row=admit(target);if(!row)continue;
-        row.score+=decayedRecallWeight(weights[cause.kind],cause.tick,current);row.last=Math.max(row.last??0,cause.tick);
+        row.score+=decayedRecallWeight(RECALL_WEIGHTS[cause.kind],cause.tick,current);row.last=Math.max(row.last??0,cause.tick);
       }
     }
     for(const pin of pins){
@@ -45,7 +49,7 @@ export function createRecallPlanner({contextAuthority,readCandidates,readCauses,
     }
     // Retirement removes only default prompt selection. Focus/pins restore recall;
     // the underlying identity/history and epistemic kind are never mutated.
-    return [...scores].filter(([ref,row])=>focus.includes(ref)||row.pinned||row.last===null||current-row.last<6||row.score>=3)
+    return [...scores].filter(([ref,row])=>focus.includes(ref)||!recallRetired(row,current))
       .sort(([a,x],[b,y])=>Number(focus.includes(b))-Number(focus.includes(a))||Number(y.pinned)-Number(x.pinned)||y.score-x.score||(y.last??-1)-(x.last??-1)||compareCandidates(a,b))
       .slice(0,limit).map(([ref])=>ref);
   }

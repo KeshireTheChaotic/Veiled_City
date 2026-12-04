@@ -106,9 +106,9 @@ test('structured equipped weapons supersede old text, reject ambiguous copies, a
  assert.notEqual(weapon.itemHash,sheetWeapons({inventory:[{...equippedPistol,id:'other-copy'}]})[0].itemHash);
 });
 
-async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=false,thrown=false,throwRange='Very Close',throwTrait='Finesse',retention='dropped',potion=false,coating=false,devastating=false,stressMarked=0,pairedFeature=null,secondRange='Very Close',expectNoPaidOption=false,extraTargets=0,paidAdds=2,alternate=false,moveBefore=false,moveAfter=false,damageFault=false,initialRange='Close',declaration=null}={}){
+async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=false,thrown=false,throwRange='Very Close',throwTrait='Finesse',retention='dropped',potion=false,coating=false,devastating=false,stressMarked=0,pairedFeature=null,secondRange='Very Close',expectNoPaidOption=false,extraTargets=0,paidAdds=2,alternate=false,moveBefore=false,moveAfter=false,damageFault=false,initialRange='Close',declaration=null,provisionalNpc=false}={}){
  const extraIds=Array.from({length:extraTargets},(_,i)=>'extra-'+i);
- const f=await nativeFeatureUseFixture(t,{armorMarked:0,stressMarked,profileRef,initialRange:moveAfter?'Melee':initialRange,...(localMesh?{additionalNpcs:[{actorId:'relay',profileRef:'adversary:choir-relay'}],pairwiseRanges:[{first:'npc',second:'relay',band:'Close'}]}:{}),
+ const f=await nativeFeatureUseFixture(t,{armorMarked:0,stressMarked,profileRef,provisionalNpc,initialRange:moveAfter?'Melee':initialRange,...(localMesh?{additionalNpcs:[{actorId:'relay',profileRef:'adversary:choir-relay'}],pairwiseRanges:[{first:'npc',second:'relay',band:'Close'}]}:{}),
   ...(pairedFeature?{initialRange:'Very Close',additionalNpcs:['second',...extraIds].map(actorId=>({actorId,profileRef:'adversary:pale-court-thrall'})),
    pairwiseRanges:[{first:'pc',second:'second',band:secondRange},{first:'npc',second:'second',band:pairedFeature==='Ricochet'?'Very Close':'Close'},
     ...extraIds.map(second=>({first:'pc',second,band:'Close'}))]}:{})}),root=f.f,original=root.repository.getCharacter;
@@ -145,7 +145,7 @@ async function attack(t,faces,{weaponFeature='',profileRef,inventory,localMesh=f
  const variable=pairedFeature==='Bouncing',totalTargets=inventory?.[0]?.name==='Ricochet Axes',stressCost=variable?paidAdds+Number(totalTargets):1;
  const paidDeclaration=variable&&`I mark ${stressCost} Stress to attack with my ${inventory[0].name} using Bouncing: ${paidAdds===0?'the Fixer only':paidAdds===1?'the Fixer and the first thrall':'the Fixer and the first two thralls'}.`;
  const source=await f.authoredSource('pc',declaration??(moveBefore?'I close the distance to the tall figure, then stab with my dagger.':moveAfter?'I stab the tall figure with my dagger and then back away to Close range.':alternate?'I channel a long-range shot from my Casting Sword at the tall figure.':variable?paidDeclaration:pairedFeature?`I mark 1 Stress to ${thrown?'throw':'strike with'} my ${inventory[0].name} at the Fixer and catch the thrall with ${pairedFeature}.`:thrown?`I throw my ${inventory[0].name} at the tall figure.`:'I draw my pistol and shoot the tall figure.'));let draws=0,option=null,narration=null;
- root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=()=>{
+ root.rootOptions.nativeFeatureRollsEnabled=true;if(provisionalNpc)root.rootOptions.directorEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=()=>{
   if((devastating||pairedFeature)&&draws===0)assert.equal(f.rules.readPcLife('c','pc').life.stress.current,stressMarked+stressCost);
   return faces[draws++];
  };
@@ -772,4 +772,17 @@ test('Devastating charges Stress before the critical clears it',async t=>{
  assert.equal(f.rules.readActionRollSettlement('c',q).effects.stressCleared,1);
  assert.equal(f.rules.readPcLife('c','pc').life.stress.current,0);
  assert.equal(f.rules.readPcAttack('c',q).damage.criticalBonus,20);
+});
+
+test('P1-03-E committed owner encounter result contributes existing interaction weight only for its bound provisional target',async t=>{
+ const {f,root,q}=await attack(t,[12,1,6],{provisionalNpc:true});
+ const hit=f.rules.readPcAttack('c',q);assert.ok(hit);assert.deepEqual(hit.targetBindings,[{actorId:'npc',controlRevision:'1'}]);
+ const causes=root.root.recallStore.readCauses('c'),actor=root.root.sceneStore.readers.readActor('c','npc');
+ const interactions=causes.filter(c=>c.kind==='interaction');
+ assert.equal(interactions.length,1,JSON.stringify([causes,root.errors]));assert.deepEqual(interactions[0].targetRefs,[actor.worldIdentityRef]);
+ const before=structuredClone(interactions[0]);f.restart();assert.deepEqual(root.root.recallStore.readCause('c',before.id),before);
+ assert.equal(root.root.world.recordResolvedInteraction('c','invented-narrative',q).length,0);
+ assert.equal(root.root.world.recordResolvedInteraction('c','invented-narrative','invented-request').length,0);
+ assert.deepEqual(root.root.recallStore.readCauses('c'),causes);
+ assert.ok(!root.root.knowledgeStore.candidateRefs('c','s').includes(actor.worldIdentityRef));
 });

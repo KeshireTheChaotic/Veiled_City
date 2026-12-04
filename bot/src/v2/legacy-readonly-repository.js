@@ -1,5 +1,8 @@
 import {DatabaseSync} from 'node:sqlite';
 import {createLegacyGmExportReader} from './legacy-gm-export-readers.js';
+import {protectedIdentityCollision} from './world-identity-scope.js';
+import {createHash} from 'node:crypto';
+import {normalizeEntityKey} from '../kernel/entity-key.js';
 /** Existing legacy rows for native identity and condition-ancestry validation.
  * Opens read-only, never creating/migrating tables or granting inference access.
  * Raw condition/event/ruling bodies are native validation input only.
@@ -51,7 +54,61 @@ export function openLegacyReadOnlyRepository(filename){
         for(const row of db.prepare(sql+' ORDER BY key,name LIMIT 16385').all(guildId))rows.push({kind,...row});
         if(rows.length>16384)throw new Error('Complete legacy identity reservations require curation');
       }
+      // Weighted Lore ??4,7-9; reserve explicitly stored aliases/nicknames
+      // using the existing legacy identity shapes, not inferred prose identities.
+      const structured=[
+        ['pc-alias','SELECT id AS key,character_json AS body FROM characters WHERE guild_id=?'],
+        ['simulation-alias',"SELECT entity_key AS key,state_json AS body FROM simulation_entities WHERE guild_id=? AND entity_type IN ('npc','location','faction')"],
+        ['city-alias',"SELECT record_key AS key,data_json AS body FROM city_records WHERE guild_id=? AND kind IN ('autonomous_entity','faction','institution','organization','district','world_draft')"],
+        ['seed-alias',"SELECT entry_key AS key,data_json AS body FROM seed_catalog WHERE guild_id=? AND kind IN ('npc','location','faction')"]
+      ];
+      let bytes=0,count=0;
+      for(const [kind,sql] of structured)for(const row of db.prepare(sql+' ORDER BY key LIMIT 16385').iterate(guildId)){
+        if(++count>16384||(bytes+=Buffer.byteLength(row.body,'utf8'))>32*1024*1024)throw Error('Structured identity aliases require curation');
+        const value=JSON.parse(row.body);
+        for(const data of [value,value?.data]){
+          if(!data||typeof data!=='object'||Array.isArray(data))continue;
+          const names=[data.name,data.title,data.display_name,...(Array.isArray(data.aliases)?data.aliases:[]),...(kind==='pc-alias'&&Array.isArray(data.nicknames)?data.nicknames:[])];
+          for(const name of new Set(names))if(typeof name==='string'&&name.trim()){
+            if(name.length>256||rows.length>=16384)throw Error('Structured identity aliases require curation');
+            rows.push({kind,key:row.key,name});
+          }
+        }
+      }
       return rows;
+    },
+    // Weighted Lore sections 7-9: read private authored text only to hold a
+    // colliding ordinary identity; don't export text or treat it as fact.
+    hasProtectedWorldName(guildId,name){return protectedIdentityCollision(db,[
+      "SELECT value body FROM canon_events WHERE guild_id=? AND status='current'",
+      "SELECT proposed_value body FROM canon_proposals WHERE guild_id=? AND status IN ('pending','conflict')",
+      "SELECT content body FROM facts WHERE guild_id=? AND visibility='gm' AND source='gm'",
+      "SELECT title||' '||premise||' '||suggested_entry body FROM character_gm_hooks WHERE guild_id=? AND status IN ('active','resolved')",
+      "SELECT markdown body FROM character_narratives WHERE guild_id=? AND scope='gm_private'",
+      "SELECT data_json body FROM seed_catalog WHERE guild_id=? AND visibility='gm'"
+    ],guildId,name);},
+    // Veiled City GM_PRIVATE/FACTIONS/FACTION_DOSSIERS.md: authored pressure
+    // stages, not SRD objective countdowns. Reuse the legacy faction seed
+    // key and clock baseline, with no writes to the legacy database.
+    readWorldPressureTracks(guildId){
+      required(guildId);
+      const rows=db.prepare("SELECT c.entry_key,c.data_json,c.source_path,d.body,d.sha256,d.encoding,d.visibility AS document_visibility FROM seed_catalog c JOIN seed_documents d USING(guild_id,source_path) WHERE c.guild_id=? AND c.kind='faction' AND c.visibility='gm' ORDER BY c.source_path,c.entry_key LIMIT 257").all(guildId);
+      if(rows.length>256)throw Error('Native pressure catalog requires curation');
+      const tracks=[],seen=new Set();
+      for(const r of rows){
+        if(r.encoding!=='utf8'||r.document_visibility!=='gm'||createHash('sha256').update(r.body,'utf8').digest('hex')!==r.sha256)throw Error('Exact private pressure source archive required');
+        const doc=JSON.parse(r.body.replace(/^\uFEFF/,'')),d=JSON.parse(r.data_json);
+        const original=Array.isArray(doc)?doc[Number(r.entry_key)]:typeof doc?.name==='string'?doc:doc?.[r.entry_key];
+        if(JSON.stringify(original)!==JSON.stringify(d))throw Error('Pressure catalog source changed');
+        if(!Array.isArray(d.clock)||d.clock.length<2)continue;
+        if(typeof d.name!=='string'||!normalizeEntityKey(d.name)||d.clock.length>64||d.clock.some(v=>typeof v!=='string'||!v.trim()||v.length>512))throw Error('Bounded authored pressure stages required');
+        const key='faction:'+normalizeEntityKey(d.name),max=d.clock.length-1;
+        if(seen.has(key))throw Error('Ambiguous authored pressure track');seen.add(key);
+        const legacy=db.prepare('SELECT * FROM clocks WHERE guild_id=? AND clock_key=?').get(guildId,key);
+        if(legacy&&(legacy.visibility!=='gm'||legacy.subject_user_id!==null||legacy.subject_character_id!==null||legacy.max_value!==max||!Number.isSafeInteger(legacy.value)||legacy.value<0||legacy.value>max))throw Error('Existing pressure clock baseline requires reconciliation');
+        tracks.push({key,name:d.name,stages:d.clock,initial:legacy?.value??0,sourcePath:r.source_path,sourceHash:r.sha256,entryKey:r.entry_key,legacyBaseline:legacy?{value:legacy.value,max:legacy.max_value,updatedAt:legacy.updated_at}:null});
+      }
+      return tracks;
     },
     getCampaign:guildId=>campaign.get(guildId)??null,
     getSession(guildId,sessionId){

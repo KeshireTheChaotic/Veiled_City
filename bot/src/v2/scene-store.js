@@ -64,7 +64,25 @@ export function openSceneStore(filename=':memory:',{onCommitted}={}){
     }catch(e){db.exec('ROLLBACK');throw e;}
   }
   const readers=Object.freeze({readAllyRoster:(c,id)=>read('allyRoster',c,id),readPerception:(c,id)=>read('perception',c,id),readMessage:(c,id)=>read('message',c,id),readChannel:(c,id)=>read('channel',c,id),readScene:(c,id)=>read('scene',c,id),readSession:(c,id)=>read('session',c,id),readActor:(c,id)=>read('actor',c,id)});
-  return Object.freeze({readers,commitSnapshot,readReceipt:(c,ref)=>decode(db.prepare('SELECT data FROM vk2_scene_receipts WHERE campaign=? AND source=?').get(c,ref)),worldIdentityRows(campaign){
+  // Veiled City WEIGHTED_LORE_FRAMEWORK sections 4-5 and legacy Director
+  // simulation.js commitNpcDirector: count a completed scene cycle, never
+  // attendance, creation of a closed snapshot, wall time or a fixed round.
+  function readCompletedSceneCycles(c){
+    const rows=db.prepare("SELECT h.data,h.source,p.data prior,p.source priorSource FROM vk2_scene_history h JOIN vk2_scene_history p ON p.campaign=h.campaign AND p.kind=h.kind AND p.id=h.id AND p.revision=h.revision-1 WHERE h.campaign=? AND h.kind='scene' AND json_extract(p.data,'$.status')='active' AND json_extract(h.data,'$.status')='closed' ORDER BY h.rowid LIMIT 4097").all(c);
+    if(rows.length>4096)throw Error('Native completed scene history requires curation');
+    const exactReceipt=(r,source)=>{
+      const v=decode(db.prepare('SELECT data FROM vk2_scene_receipts WHERE campaign=? AND source=?').get(c,source));
+      if(!v||v.campaignId!==c||v.sourceRef!==source||v.status!=='recorded'||!v.records.some(a=>a.kind==='scene'&&a.id===r.id&&String(a.revision)===r.revision))throw Error('Exact committed scene cycle required');
+      return v;
+    };
+    return rows.map(({data,source,prior,priorSource})=>{
+      const row=JSON.parse(data),previous=JSON.parse(prior);
+      if(row.campaignId!==c||previous.campaignId!==c||row.id!==previous.id||row.sessionId!==previous.sessionId||row.authorityRevision!==row.revision||Number(row.revision)!==Number(previous.revision)+1)throw Error('Exact active-to-closed scene cycle required');
+      const receipt=exactReceipt(row,source),origin=exactReceipt(previous,priorSource);
+      return {kind:'scene',id:'scene-cycle:'+hash([c,row.id,previous.authorityRevision??previous.revision]),campaignId:c,sceneId:row.id,receiptHash:hash([receipt,origin,row,previous])};
+    });
+  }
+  return Object.freeze({readers,commitSnapshot,readCompletedSceneCycles,readReceipt:(c,ref)=>decode(db.prepare('SELECT data FROM vk2_scene_receipts WHERE campaign=? AND source=?').get(c,ref)),worldIdentityRows(campaign){
     const rows=db.prepare("SELECT r.kind,r.data FROM vk2_scene_history r JOIN vk2_scene_heads h USING(campaign,kind,id,revision) WHERE r.campaign=? AND r.kind IN ('actor','scene') ORDER BY r.kind,r.id LIMIT 16385").all(campaign);
     if(rows.length>16384)throw new Error('Complete native identity scope requires curation');
     return rows.map(r=>({kind:r.kind,data:decode(r)}));

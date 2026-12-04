@@ -8,7 +8,7 @@ const peer={id:'pc2',guild_id:'c',owner_user_id:'u2',status:'active',name:'Other
 
 // P1-02-D: outside any PC roll, the GM may spend one Fear so that a visible
 // independent NPC takes the spotlight and moves one range band.
-async function exercise(t,{answer,fear=5,faces=[],multiplayer=false,profileRef,initialRange='Close',availability='available',near=false,stressMarked=0}={}){
+async function exercise(t,{answer,fear=5,faces=[],multiplayer=false,profileRef,initialRange='Close',availability='available',near=false,stressMarked=0,exit=false}={}){
  const f=await nativeFeatureUseFixture(t,{armorMarked:0,profileRef,initialRange,stressMarked,...(multiplayer?{extraPc:peer,pairwiseRanges:[{first:'pc2',second:'npc',band:'Very Close'}]}:{})}),root=f.f,original=root.repository.getCharacter;
  // An attackable sheet: the fixture default has no Evasion or damage thresholds.
  root.repository.getCharacter=id=>{const pc=original(id);pc.data={...pc.data,evasion:12,thresholds:{major:5,severe:10}};return pc;};
@@ -28,6 +28,11 @@ async function exercise(t,{answer,fear=5,faces=[],multiplayer=false,profileRef,i
   if(c.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
   if(c.purpose==='native_intent_adjudication')return {text:JSON.stringify({decision:'none',option:null,declaration:null,distance:null,bands:[]})};
   if(c.purpose==='npc_spotlight'){calls++;packet=c;return {text:typeof answer==='function'?answer(c):JSON.stringify({move:answer})};}
+  if(exit){
+   const claim='The tall figure eyes the clear road leading beyond the conflict.';
+   if(!p.history?.length)return {toolCalls:[{id:'exit-opportunity',name:'knowledge_propose',arguments:{source_ref:c.source_ref,kind:'observation',claim}}]};
+   return {text:claim,materialClaims:[]};
+  }
   return {text:'The tall figure studies you from beside the door.',materialClaims:[]};
  }};
  f.restart();
@@ -152,6 +157,7 @@ for(const [initialRange,title] of [['Close','GM spends one Fear on a standard at
  assert.equal(calls(),1);
  const q='npc-spotlight-attack:'+hash(['c',source.id,readDeliveredNarrative(f.turns,'c',source.id).revision,'npc']),anchor=f.rules.readNpcSpotlightAnchor('c',q);
  assert.equal(anchor.actorId,'pc');assert.equal(anchor.npcId,'npc');assert.equal(anchor.sourceRef,source.id);
+ assert.deepEqual(f.rules.readFearPressureCauses('c'),[]);
  assert.equal(f.rules.fear.read('c',q).status,'announced');assert.equal(f.rules.fear.readPool('c').reserved,1);assert.equal(f.rules.fear.readPool('c').amount,poolBefore);assert.deepEqual(draws,[]);
  const notice=approach?'The GM spends 1 Fear: an NPC moves to Close range and takes the spotlight to attack you. Review your defenses below before the GM rolls.':'The GM spends 1 Fear: an NPC takes the spotlight to attack you. Review your defenses below before the GM rolls.';
  assert.ok(root.sent.some(m=>m.content===notice));
@@ -178,6 +184,7 @@ for(const [initialRange,title] of [['Close','GM spends one Fear on a standard at
  assert.equal(f.rules.fear.readPool('c').amount,poolBefore-1,'the reserved Fear is spent with the attack roll');
  await press('noarmor','spotlight-no-armor');assert.deepEqual(root.errors,[]);
  assert.equal(f.rules.fear.read('c',q).status,'completed');assert.ok(f.rules.readPcDefenses('c','pc').hp.current>hp);
+ const cause=f.rules.readFearPressureCauses('c');assert.equal(cause.length,1);assert.equal(cause[0].kind,'fear_attack');assert.equal(cause[0].consequence.kind,'npc_attack');assert.equal(cause[0].consequence.hit,true);
  assert.match(root.replies.at(-1).content,/The attack is resolved/);
  assert.equal(f.rules.fear.readPool('c').reserved,0);assert.equal(f.rules.readOwnerSpotlightBusy('c','pc'),false);
  assert.doesNotMatch(JSON.stringify(root.sent),/PRIVATE_NPC_CANARY/);
@@ -196,4 +203,67 @@ test('NPC approach preview and rejected choices do not change movement, directio
   assert.equal(f.rules.fear.readPool('c').amount,poolBefore);
   assert.deepEqual(draws,[]);
  }
+});
+
+test('P1-03-D an independent NPC withdraws through an exact delivered exit using existing movement and Fear; re-entry has fresh ranges and sight',async t=>{
+ const {f,root,source,say,poolBefore,sentBefore,draws,packet}=await exercise(t,{near:true,exit:true,answer:()=>JSON.stringify({move:'withdraw:npc',distance:'Very Far',bands:[]})});
+ assert.ok(packet().options.includes('withdraw:npc'),JSON.stringify(packet()));
+ const before=f.rules.readEncounterOpening('c','s','1'),withdrawn=f.rules.readEncounterRoster('c','s','1');
+ assert.equal(withdrawn.revision,2);assert.deepEqual(withdrawn.withdrawn,['npc']);assert.deepEqual(withdrawn.actorIds,['pc']);assert.deepEqual(withdrawn.ranges,[]);
+ assert.equal(f.rules.fear.readPool('c').amount,poolBefore-1);assert.deepEqual(draws,[]);
+ assert.ok(root.sent.slice(sentBefore).some(m=>/withdraws beyond the bounds of the conflict/.test(m.content??'')));
+ assert.throws(()=>f.rules.inspectEncounterRange('c','s','pc','npc',f.options),/participants/);
+ assert.throws(()=>f.rules.inspectTarget(source,f.contact.targetRef,f.options),/observed target/);
+ const oldContact=f.rules.readTargetingHead('c','s','1','pc','npc'),oldAccess=f.rules.readEncounterAttackAccessHead('c','s','1','npc','pc'),resources=f.rules.readNpcArrivalStatus('c','npc');
+ const sent=root.sent.length;f.restart();await say(source);
+ assert.deepEqual(f.rules.readEncounterRoster('c','s','1'),withdrawn);assert.equal(root.sent.length,sent);assert.equal(f.rules.fear.readPool('c').amount,poolBefore-1);
+ const gm=f.options.gmSourceAuthority.authenticate(f.options.gmSourceAuthority.issueFrame({campaignId:'c',sceneId:'s',actorIds:['npc']}));
+ const profile=before.npcs[0],input={campaignId:'c',id:'return-after-withdrawal',sceneId:'s',sourceRef:gm.id,sourceRevision:gm.revision,expectedRevision:2,npcs:[{actorId:'npc',profileRef:profile.profileRef,profileHash:profile.profileHash}],ranges:[{first:'pc',second:'npc',band:'Far'}]};
+ const reentry=f.rules.extendEncounter(input,{...f.options,sourceAuthority:f.options.gmSourceAuthority});
+ assert.equal(reentry.npcs[0].admissionRef,reentry.id);assert.equal(reentry.ranges[0].generation,reentry.id);
+ assert.deepEqual(f.rules.readEncounterOpening('c','s','1'),before);assert.deepEqual(f.rules.readNpcArrivalStatus('c','npc'),resources);
+ assert.equal(f.rules.inspectEncounterRange('c','s','pc','npc',f.options).band,'Far');assert.throws(()=>f.rules.inspectTarget(source,oldContact.targetRef,f.options),/admission perception/);
+ assert.throws(()=>f.rules.inspectEncounterAttackAccess('c','s','npc','pc',f.options),/directional native attack access/);
+ assert.deepEqual(f.rules.readEncounterAttackAccessHead('c','s','1','npc','pc'),oldAccess);
+ // Fresh sight is independently recorded for the new admission, not revived
+ // by the old head or an earlier range receipt. Historical label is a fixture
+ // description; runtime admission requires a fresh delivered contact.
+ const head=f.rules.recordTargeting({...oldContact.request,id:'return-contact',sourceRef:gm.id,sourceRevision:gm.revision,expectedRevision:oldContact.revision},f.options);
+ assert.equal(head.admissionRef,reentry.id);assert.notEqual(head.targetRef,oldContact.targetRef);assert.equal(f.rules.inspectTarget(source,head.targetRef,f.options).targetActorId,'npc');
+ const range=f.rules.inspectEncounterRange('c','s','pc','npc',f.options);
+ f.rules.commitNpcSpotlightMovement({campaignId:'c',id:'move-after-return',sceneId:'s',npcId:'npc',actorId:'pc',band:'Close',expectedRangeHash:hash(range),gmSourceRef:gm.id,gmSourceRevision:gm.revision},f.options);
+ f.restart();assert.equal(f.rules.inspectEncounterRange('c','s','pc','npc',f.options).band,'Close');
+});
+
+test('P1-03-D withdrawal cannot be chosen without a delivered exit or incomplete peer terms',async t=>{
+ const a=await exercise(t,{answer:()=>JSON.stringify({move:'withdraw:npc',distance:'Very Far',bands:[]})});
+ assert.ok(!a.packet().options.includes('withdraw:npc'));assert.equal(a.f.rules.fear.readPool('c').amount,a.poolBefore);
+ const b=await exercise(t,{exit:true,multiplayer:true,answer:()=>JSON.stringify({move:'withdraw:npc',distance:'Very Far',bands:[]})});
+ assert.ok(b.packet().options.includes('withdraw:npc'));assert.equal(b.f.rules.fear.readPool('c').amount,b.poolBefore);
+ assert.ok(b.f.rules.readEncounterRoster('c','s','1').actorIds.includes('npc'));
+});
+
+test('P1-03-D delivered affirmative return re-admits the withdrawn NPC through the encounter director',async t=>{
+ const {f,root,say}=await exercise(t,{exit:true,answer:()=>JSON.stringify({move:'withdraw:npc',distance:'Very Far',bands:[]})});
+ const previous=f.rules.readEncounterRoster('c','s','1'),old=f.rules.readTargetingHead('c','s','1','pc','npc'),profile=f.rules.readEncounterOpening('c','s','1').npcs[0],life=f.rules.readNpcArrivalStatus('c','npc');
+ let quote='You remember the tall figure.',nominate=false,admit=false,packet=null;
+ root.rootOptions.provider={async generate(p){
+  const c=p.context;
+  if(c.purpose==='encounter_adjudication'){packet=c;return {text:JSON.stringify(admit?{npcs:[{actorId:'npc',profileRef:profile.profileRef}],ranges:[{first:'pc',second:'npc',band:'Far'}],contacts:[{actorId:'npc',label:quote}]}:{npcs:[],ranges:[],contacts:[]})};}
+  if(c.purpose==='native_intent_adjudication')return {text:JSON.stringify({decision:'none',option:null,declaration:null,distance:null,bands:[]})};
+  if(c.purpose==='npc_spotlight')return {text:JSON.stringify({move:'pass'})};
+  if(nominate&&!p.history?.length)return {toolCalls:[{id:'return-evidence',name:'knowledge_propose',arguments:{source_ref:c.source_ref,kind:'observation',claim:quote}}]};
+  return {text:quote,materialClaims:[]};
+ }};
+ f.restart();
+ await say(await f.authoredSource('pc','I recall the tall figure.'));
+ assert.deepEqual(f.rules.readEncounterRoster('c','s','1'),previous);
+ assert.equal(packet,null);
+ quote='The tall figure returns along the road and stops at Far range.';nominate=true;admit=true;
+ const source=await f.authoredSource('pc','I watch the road.');await say(source);
+ assert.deepEqual(root.errors,[]);assert.deepEqual(packet.candidateReturns,[{actorId:'npc',excerpts:[quote]}]);
+ const roster=f.rules.readEncounterRoster('c','s','1'),contact=f.rules.readTargetingHead('c','s','1','pc','npc');
+ assert.equal(roster.revision,previous.revision+1);assert.equal(contact.admissionRef,roster.npcs[0].admissionRef);assert.notEqual(contact.targetRef,old.targetRef);
+ assert.equal(f.rules.inspectEncounterRange('c','s','pc','npc',f.options).band,'Far');assert.deepEqual(f.rules.readNpcArrivalStatus('c','npc'),life);
+ assert.throws(()=>f.rules.inspectTarget(source,old.targetRef,f.options));assert.equal(f.rules.inspectTarget(source,contact.targetRef,f.options).targetActorId,'npc');
 });

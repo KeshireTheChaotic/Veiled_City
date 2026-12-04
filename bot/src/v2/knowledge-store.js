@@ -95,6 +95,14 @@ export function openKnowledgeStore(filename=':memory:'){
         const row=old??structuredClone(proposal);return claim?{created:!old,row}:row;
       },check);
     },
+    // Veiled City Weighted Lore Framework sections 4, 8: candidate metadata,
+    // never accepted world truth or audience disclosure.
+    worldCandidates(campaign,source,revision){
+      if([campaign,source,revision].some(v=>typeof v!=='string'||!v||v.length>256))throw new Error('Exact world candidate source required');
+      const rows=db.prepare("SELECT data FROM vk2_knowledge_proposals WHERE campaign=? AND json_extract(data,'$.sourceRef')=? AND json_extract(data,'$.sourceRevision')=? AND json_extract(data,'$.authorship')='model_proposal' AND json_extract(data,'$.status')='proposed' AND json_extract(data,'$.visibility')='gm' AND json_extract(data,'$.kind') IN ('identity','observation','goal','relationship') ORDER BY id LIMIT 17").all(campaign,source,revision);
+      if(rows.length>16)throw new Error('World candidates require curation');
+      return rows.map(decode);
+    },
     proposal(campaign,id){return decode(db.prepare('SELECT data FROM vk2_knowledge_proposals WHERE campaign=? AND id=?').get(campaign,id));},
     sessionRulings(campaign,session){if([campaign,session].some(v=>typeof v!=='string'||!v||v.length>256))throw new Error('Exact native ruling session required');const rows=db.prepare("SELECT data FROM vk2_knowledge_proposals WHERE campaign=? AND json_extract(data,'$.kind')='native_provisional_ruling' AND json_extract(data,'$.sessionId')=? ORDER BY id LIMIT 257").all(campaign,session);if(rows.length>256)throw new Error('Session ruling journal requires curation');return rows.map(decode);},
     close:()=>db.close()

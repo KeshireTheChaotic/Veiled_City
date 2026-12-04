@@ -327,6 +327,8 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,readPcLife,inspec
    npcId:v.npcId,label:v.label,difficulty:v.defense.difficulty,...applyDamage(v,true,true)
   })):[];
   const row={id:effectKey(q),kind:'native_pc_attack',campaignId:c,sceneId:r.sceneId,actorId:r.actorId,npcId:r.npcId,requestRef:q,request:r,requestHash:hash(r),rollProof:proof,weapon:r.weapon,damage,damageType:r.weapon.damageType,
+   // SRD pp. 47-49, 93-96; Veiled City Weighted Lore: bind resolved contact to the actual target control revision.
+   targetBindings:(targets??[main]).filter((_,i)=>!targets||successes[i]).map(t=>({actorId:t.npcId,controlRevision:t.npc.controlRevision})),
    ...primary,...(outcomes?{targets:outcomes}:{}),...(extra.length?{minionOverflow:extra}:{}),effectsCommitted:true,publicationAuthority:false};
   db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,row.id,JSON.stringify(row));
   db.prepare('UPDATE vk3_action_events SET data=? WHERE campaign=? AND source=?').run(JSON.stringify({...k,status:'recorded',effectRef:row.id}),c,claimKey(q));

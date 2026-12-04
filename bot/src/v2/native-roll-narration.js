@@ -67,7 +67,7 @@ export function createNativeRollNarration({client,sceneStore,actionStore,sourceA
   // claimed/in-progress turn may have used inference and must never retry.
   if(recoverOnly&&!savedTurn&&!turnStore.isLatestTurn(c,request.sourceRef,request.sceneId))return {status:'stale_consequence'};
   if(recoverOnly&&savedTurn&&savedTurn.status!=='draft_saved'&&!recoverPublished&&!recoverStarted){
-   if(savedTurn.status==='published'&&savedTurn.data.authorization.kind==='narrative')await onDelivered?.(c,sourceRef);
+   if(savedTurn.status==='published'&&savedTurn.data.authorization.kind==='narrative')await onDelivered?.(c,sourceRef,{requestRef:q});
    return {status:savedTurn.status};
   }
   if((savedTurn?.status==='draft_saved'||recoverPublished||recoverStarted)&&!turnStore.isLatestTurn(c,sourceRef,request.sceneId))return {status:'stale_consequence_draft'};
@@ -139,19 +139,19 @@ export function createNativeRollNarration({client,sceneStore,actionStore,sourceA
   if(recoverPublished){
    await refresh(null,{signal});
    if(hash(savedTurn.data.draft.receiptDependencies)!==hash(dependencies))throw new Error('Saved fiction consequence evidence changed');
-   finishFiction();await onDelivered?.(c,sourceRef);return {status:'fiction_reconciled',sourceRef};
+   finishFiction();await onDelivered?.(c,sourceRef,{requestRef:q});return {status:'fiction_reconciled',sourceRef};
   }
   const publisher=createAutonomousPublication({turns,sceneStore,audiences,readGmRoleId,readBotUserId:()=>client.user?.id,resolveChannel:async(c,id)=>{const guild=await client.guilds.fetch({guild:c,force:true});return guild.channels.fetch(id,{force:true});}});
   try{
    if(recoverStarted){
     const delivered=await publisher.reconcile(c,sourceRef,{signal});
-    if(delivered?.status==='published'){finishFiction();await onDelivered?.(c,sourceRef);}
+    if(delivered?.status==='published'){finishFiction();await onDelivered?.(c,sourceRef,{requestRef:q});}
     return delivered??{status:'publication_uncertain'};
    }
    const turn=await turns.respond({...route,messageId:interactionId},{signal});
    if(!turn.publication)return {status:turn.status};
    const delivered=await publisher.publish(turn.publication.id,{signal});
-   if(delivered.status==='published'){finishFiction();await onDelivered?.(c,delivered.sourceRef);}
+   if(delivered.status==='published'){finishFiction();await onDelivered?.(c,delivered.sourceRef,{requestRef:q});}
    return delivered;
   }finally{publisher.close();}
  }

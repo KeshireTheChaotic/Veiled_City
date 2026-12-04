@@ -88,3 +88,11 @@ test('an explicitly actor-owned goal is known only as the independent subject NP
  for(const subject of ['pc','proxy'])assert.throws(()=>f.world.propose(f.source,f.input('goal','forged-'+subject,subject,{actor_owned:true})),/independent NPC goal/);
  assert.throws(()=>f.world.propose(f.source,f.input('goal','false-goal','a',{actor_owned:false})),/independent NPC goal/);
 });
+
+test('ordinary private world records reject model-supplied evidence references while native source binding remains sufficient',t=>{
+ const f=fixture(t),input=f.input('goal','native-evidence','a',{actor_owned:true},'Ilex wants to protect the station.');
+ assert.equal(f.tools.knowledge_propose({...input,evidence_refs:['knowledge-proposal:invented']}).code,'knowledge_proposal_failed');
+ assert.deepEqual(f.store.worldRecordRefs('c'),[]);
+ assert.equal(f.tools.knowledge_propose(input).status,'established');
+ assert.equal(f.store.worldRecordRefs('c').length,1);
+});

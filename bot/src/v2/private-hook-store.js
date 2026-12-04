@@ -1,5 +1,6 @@
 import {existsSync} from 'node:fs'; import {DatabaseSync} from 'node:sqlite';
 import {createHash} from 'node:crypto';
+import {protectedIdentityCollision} from './world-identity-scope.js';
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const decode=row=>row?JSON.parse(row.data):null;
 const key=(h,i)=>String(h.key||h.title||`imported-${i}`).trim().toLowerCase().replace(/[^a-z0-9._-]+/g,'-').replace(/^-+|-+$/g,'')||`imported-${i}`;
@@ -8,6 +9,18 @@ function worldIdentityReservations(db,campaign){
   const rows=db.prepare("SELECT key AS key,key AS name FROM vk2_canon_heads WHERE campaign=? UNION SELECT json_extract(data,'$.canon_key'),json_extract(data,'$.canon_key') FROM vk2_hook_canon WHERE campaign=? UNION SELECT json_extract(r.data,'$.from_key'),COALESCE(NULLIF(json_extract(r.data,'$.from_label'),''),json_extract(r.data,'$.from_key')) FROM vk2_relationship_history r JOIN vk2_relationship_heads h USING(campaign,id,revision) WHERE r.campaign=? UNION SELECT json_extract(r.data,'$.to_key'),COALESCE(NULLIF(json_extract(r.data,'$.to_label'),''),json_extract(r.data,'$.to_key')) FROM vk2_relationship_history r JOIN vk2_relationship_heads h USING(campaign,id,revision) WHERE r.campaign=? ORDER BY key,name LIMIT 16385").all(campaign,campaign,campaign,campaign);
   if(rows.length>16384)throw new Error('Complete private identity reservations require curation');
   return rows.map(r=>({kind:'private-reservation',...r}));
+}
+// Weighted Lore sections 4, 7-9; private authored material reserves an
+// exact candidate name only. This is not an extraction or disclosure tool.
+function hasProtectedWorldName(db,campaign,name){return protectedIdentityCollision(db,[
+ "SELECT json_extract(r.data,'$.value') body FROM vk2_canon_history r JOIN vk2_canon_heads h USING(campaign,key,revision) WHERE r.campaign=?",
+ "SELECT json_extract(data,'$.proposed_value') body FROM vk2_hook_canon WHERE campaign=? AND json_extract(data,'$.status') IN ('pending','conflict')",
+ "SELECT COALESCE(json_extract(r.data,'$.title'),'')||' '||COALESCE(json_extract(r.data,'$.premise'),'')||' '||COALESCE(json_extract(r.data,'$.suggested_entry'),'') body FROM vk2_hook_history r JOIN vk2_hook_heads h USING(campaign,character,key,revision) WHERE r.campaign=? AND json_extract(r.data,'$.status') IN ('active','resolved')",
+ "SELECT json_extract(r.data,'$.text') body FROM vk2_private_narratives r WHERE r.campaign=? AND r.revision=(SELECT MAX(v.revision) FROM vk2_private_narratives v WHERE v.campaign=r.campaign AND v.character=r.character)"
+],campaign,name);}
+export function readPrivateProtectedWorldName(filename,campaign,name){
+ if(!existsSync(filename))return false;
+ const db=new DatabaseSync(filename,{readOnly:true});try{return hasProtectedWorldName(db,campaign,name);}finally{db.close();}
 }
 // Import opt-out does not remove protected reservations from existing data.
 export function readPrivateWorldIdentityReservations(filename,campaign){
@@ -136,7 +149,7 @@ export function openPrivateHookStore(filename=':memory:'){
       check();db.exec('COMMIT');return receipt;
     }catch(error){db.exec('ROLLBACK');throw error;}
   }
-  return Object.freeze({worldIdentityReservations:campaign=>worldIdentityReservations(db,campaign),commitImport,proposeCanon,listCharacterGmHooks,reviewCanon,currentCanon,readNarrative,narrativeHistory:(campaign,character)=>db.prepare('SELECT data FROM vk2_private_narratives WHERE campaign=? AND character=? ORDER BY revision').all(campaign,character).map(decode),
+  return Object.freeze({worldIdentityReservations:campaign=>worldIdentityReservations(db,campaign),hasProtectedWorldName:(campaign,name)=>hasProtectedWorldName(db,campaign,name),commitImport,proposeCanon,listCharacterGmHooks,reviewCanon,currentCanon,readNarrative,narrativeHistory:(campaign,character)=>db.prepare('SELECT data FROM vk2_private_narratives WHERE campaign=? AND character=? ORDER BY revision').all(campaign,character).map(decode),
     readPlanningRecord(campaign,ref){
       // Only current committed rows. Proposals and historical versions are excluded.
       const hook=decode(db.prepare("SELECT r.data FROM vk2_hook_history r JOIN vk2_hook_heads h USING(campaign,character,key,revision) WHERE r.campaign=? AND json_extract(r.data,'$.id')=?").get(campaign,ref));

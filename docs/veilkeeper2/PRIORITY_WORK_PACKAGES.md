@@ -9,14 +9,14 @@ Baseline: 2026-11-25; current gameplay and provider/config checkpoints are recor
 | P0-02 | 12 | 0 | 2 | 14 |
 | P0-04 | 6 | 0 | 0 | 6 |
 | P0-05 | 8 | 0 | 0 | 8 |
-| P1-02 | 4 | 0 | 1 | 5 |
-| P1-03 | 3 | 0 | 2 | 5 |
+| P1-02 | 5 | 0 | 0 | 5 |
+| P1-03 | 5 | 0 | 0 | 5 |
 | P1-04 | 5 | 0 | 0 | 5 |
-| P1-05 | 8 | 1 | 2 | 11 |
+| P1-05 | 11 | 0 | 0 | 11 |
 | P2-04 | 3 | 0 | 4 | 7 |
-| **Total** | **49** | **1** | **11** | **61** |
+| **Total** | **55** | **0** | **6** | **61** |
 
-Closed parent priorities without tracked child packages: P0-01, P0-03, P1-01, P2-01, P2-02, P2-03, P2-05. They are excluded from this package denominator. Parent gate count: 7 closed / 8 partial / 0 outstanding. Do not add parent and child totals or present either count as percent complete for the entire rebuild.
+Closed parent priorities without tracked child packages: P0-01, P0-03, P1-01, P2-01, P2-02, P2-03, P2-05. They are excluded from this package denominator. Parent gate count: 11 closed / 4 partial / 0 outstanding. Do not add parent and child totals or present either count as percent complete for the entire rebuild.
 
 Closed = specifically named deliverable, committed evidence, scoped acceptance satisfied. For evidence-only packages, closure means the evaluation/artifact delivery happened, not that the model passed it. Open = acceptance still outstanding; may include partial groundwork. In progress = current selected package with unqualified edits. Each package has one primary parent; related work may be mentioned elsewhere as a dependency, not a second independent achievement. Counts describe packages, not effort or test count.
 
@@ -106,7 +106,7 @@ These are a decomposition of the existing P0-02-J scope, not new requirements or
 | P1-02-B | Closed | Audience-safe independent speech initiative with historical receipt recovery | 12c8f22e / 25416f3d; P1_02_NPC_PORTRAYAL_REPORT.md; P0_05_P1_02_PORTRAYAL_RECOVERY_REPORT.md |
 | P1-02-C | Closed | Supported independent NPC post-roll group reaction selection and execution | 9187941a; P0_02_04_05_P1_02_GROUP_RUNTIME_REPORT.md; 104/104 broader suite |
 | P1-02-D | Closed | Independent mechanical NPC plans outside a triggering PC roll | 0967a363; P1_02_D_NPC_SPOTLIGHT_REPORT.md; Fear-spent one-band movement and standard attack via spotlight anchor; 6/6 plus per-file regressions; actual Gemma valid run chose pass in both scenes |
-| P1-02-E | Open | Autonomous faction/world pressure, introductions, broader perception and response opportunities | Qualify independent goals and consequences over multiple scenes without taking PC control |
+| P1-02-E | Closed | Autonomous faction/world pressure, introductions, broader perception and response opportunities | P1_02_E_WORLD_PRESSURE_PERCEPTION_REPORT.md; P1_02_E_03_E_DOWNTIME_REPORT.md; P1_02_E_03_DE_NATIVE_CONTINUATION_REPORT.md. Authored pressure via delivered evidence, completed downtime and committed Fear; later independent introductions, owned goals and witnessed-event Director response. Isolated pressure 8/8 within 71/71; no invented objective/week records. |
 
 ## P1-03 — Invention and weighted persistence
 
@@ -115,8 +115,8 @@ These are a decomposition of the existing P0-02-J scope, not new requirements or
 | P1-03-A | Closed | R2 weighted recall, protected canon and source-bound history substrate | R2_PHASE_REPORT.md; 577 distinct checks at R2 closure; not autonomous promotion |
 | P1-03-B | Closed | Scene-opening provisional identities and protected identity registration, including recovery | 633be267 / 18598f3d; R3_WORLD_NPC_REGISTRATION_REPORT.md; P0_05_P1_03_WORLD_REGISTRATION_RECOVERY_REPORT.md |
 | P1-03-C | Closed | NPC-owned motivations and stale available contact refresh | 9d08e190 / 3865b7a1; P1_02_03_NPC_MOTIVATION_REPORT.md; P0_02_RECOVERED_ACTION_READINESS_REPORT.md |
-| P1-03-D | Open | In-turn invention, dynamic identity/actor lifecycle, range/access and withdrawal/reacquisition | Require source-owned state and new or revoked perception evidence |
-| P1-03-E | Open | Autonomous weighted promotion of provisional fiction, correction/retraction and unstructured identity coverage | Preserve protected canon; existing R2 weights and review are not proof of autonomous promotion |
+| P1-03-D | Closed | In-turn invention, dynamic identity/actor lifecycle, range/access and withdrawal/reacquisition | P1_03_DYNAMIC_LIFECYCLE_REPORT.md; P1_02_E_03_DE_NATIVE_CONTINUATION_REPORT.md. Exact delivered ordinary/combat withdrawal and fresh re-entry, range generations, directional targeting; isolated broad and focused runtime acceptance. |
+| P1-03-E | Closed | Autonomous weighted promotion of provisional fiction, correction/retraction and unstructured identity coverage | P1_03_E_CAUSAL_PERSISTENCE_REPORT.md; P1_02_E_03_E_DOWNTIME_REPORT.md; P1_02_E_03_DE_NATIVE_CONTINUATION_REPORT.md. All five existing weights, receipt-backed fictional clock, direct encounter/ordinary examination/attributed inquiry, historical alias revisions, private prose reservations, identity-only promotion. Isolated broad and focused runtime acceptance; no fuzzy automatic merge. |
 
 ## P1-04 — Spotlight and response windows
 
@@ -137,9 +137,9 @@ These are a decomposition of the existing P0-02-J scope, not new requirements or
 | P1-05-C | Closed | Scoped actual local no-roll movement scenario | 85873698 / 6f5bdf88; P0_02_04_05_P1_05_INTENT_ADJUDICATION_REPORT.md; 3/3 turns, 24/24 integrity, six calls; repeated scenario only |
 | P1-05-D | Closed | Explicit capped Gemini comparative adapter and local primary restoration | 7ca63bb8 / e6210830; GEMINI_PROVIDER_REPORT.md; final 13/13 provider regressions; not production acceptance |
 | P1-05-E | Closed | Comparative Flash-Lite executed development/holdout/tram/sluice/movement evidence retained | 2d9a8f59; GEMINI_FLASH_LITE_QUALIFICATION.md; 28 attempts/27 of 34 planned turns; completed evidence capture only |
-| P1-05-F | In progress | Reliable structured decisions/material claims, agency/speaker attribution and grounded recovery/expiry | 7394f292; P1_05_F_STRUCTURED_REVIEW_REPORT.md: prior deterministic decision/reviewer implementation (16/16 provider/intent, 3/3 schema, 10/10 runtime/reviewer); prior actual reviewer 3/4, 68.596s, missed distinct PC-agency claim. 2026-11-26: authenticated speaker and scene control roster added; reviewer distinguishes PC-owner/proxy agency, NPC testimony, inner state, sensory detail and unreceipted mechanics; generic movement/recovery Difficulty now bounded 5-30 per Daggerheart SRD 2.0; exact six-foot Agility jump fixture expects Difficulty 10; finalist-only explicit profiles and nine-case actual reviewer harness authored. b3820f29: deterministic rerun 89/89 affected (turn runner within 63/63). Actual inference acceptance on the three retained profiles pending. |
-| P1-05-G | Open | Fresh unseen multi-turn NPC, post-roll, multiplayer, recall, privacy and creative-quality acceptance | Only three owner-selected profiles: Gemma IQ3_M native thinking (default), Gemma IQ3_M native plain and Qwen9 Q8_0 native plain. Unseen multi-turn NPC, post-roll, multiplayer, recall, privacy and creative-quality acceptance; do not count mocks as behavioral evidence. |
-| P1-05-H | Open | Live-turn latency/deadline and responsiveness acceptance | Measure the three selected profiles against the shared 120s deadline and live-turn latency under serialized native load; previous 9B 119.923s deadline failure and Flash-Lite quota hold retained as historical evidence; no automatic remote fallback. |
+| P1-05-F | Closed | Reliable structured decisions/material claims, agency/speaker attribution and grounded recovery/expiry | 7ec612eb; P1_05_FGH_ACTUAL_CHATGPT_QUALIFICATION_REPORT.md; actual reviewer 9/9, Difficulty 10 Agility jump and native Critical 15/15 runtime checks, 3/3 calibration; actual Fear outcome pair 10/10 each. Prior deterministic qualification retained. Scoped synthetic acceptance on owner-selected backend. |
+| P1-05-G | Closed | Fresh unseen multi-turn NPC, post-roll, multiplayer, recall, privacy and creative-quality acceptance | 7ec612eb; P1_05_FGH_ACTUAL_CHATGPT_QUALIFICATION_REPORT.md; ladder, climb, market 12/12 narrative turns, 9/9 checks per scenario; manual semantic review, NPC motivation, agency and continuity; actual post-roll Fear pair. Scoped synthetic acceptance. |
+| P1-05-H | Closed | Live-turn latency/deadline and responsiveness acceptance | 7ec612eb; P1_05_FGH_ACTUAL_CHATGPT_QUALIFICATION_REPORT.md; actual ChatGPT native serialized two-owner market fixture, full event-to-drain upper bound 1.953-5.194s, all four within 120s; synthetic Discord transport, not network/deployment acceptance. |
 | P1-05-I | Closed | Owner-approved default Qwen 128K configuration and routine qualification alignment | QWEN_DEFAULT_PROFILE_REPORT.md; 18 distinct provider/schema checks, real 128K smoke; not behavioral acceptance |
 | P1-05-J | Closed | Owner-authorized seven-candidate GGUF shortlist acquisition, transport and actual synthetic GM comparison | SHORTLIST_QUALIFICATION_REPORT.md; 7/7 initial and repair evaluations, 10/10 native multiplayer fixtures, 40 turns/41 calls, 87/90 structural checks, owner-approved finalist disposition and 76.18 GiB cleanup; not behavioral acceptance |
 | P1-05-K | Closed | Owner-approved temporary Gemma IQ3_M native thinking testing default and qualification alignment | GEMMA_DEFAULT_TEST_PROFILE_REPORT.md; three focused runtime checks and qualification-settings assertion; existing actual Gemma benchmark retained, not full behavioral acceptance |

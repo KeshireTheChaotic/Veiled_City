@@ -163,5 +163,5 @@ export function createPartyRest({db,tx,readPcLife,readFearPool,ownerBusy,readEnc
   if(hash(window(input,o))!==hash(first))throw Error('Party rest window changed');
   return {actors:first.actors.map(({state,...actor})=>actor),effectsCommitted:false,publicationAuthority:false};
  }
- return Object.freeze({previewPartyRestWindow,settlePartyRest:settle});
+ return Object.freeze({previewPartyRestWindow,settlePartyRest:settle,readCompletedRestCycles:restHistory.completedCycles});
 }
