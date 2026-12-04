@@ -206,3 +206,33 @@ test('SRD pp. 52, 53, 80 and 84: consumed trait and Evasion bonuses expire at an
  assert.equal(agility(),1);
  assert.equal(f.projection.readActorSnapshot('c','pc').data.inventory.length,0);
 });
+
+test('an Avoid Death survivor who wakes with full marked HP can drink a healing potion',t=>{
+ const x=weaponSwapFixture(t),{f}=x;
+ f.editSheet(row=>{row.data.inventory=[{id:'healing',name:'Health Potion',category:'consumable',quantity:1}];});
+ f.death('avoid_death');
+ f.actions.resolveIncomingDeath('c','attack',{...f.options,rng:()=>12});
+ const {incomingItemId,outgoingItemId,...base}=x.input;
+ const use={...base,consumeItemId:'healing',amount:null};
+ assert.throws(()=>f.actions.previewWeaponSwap(use,x.options()),/owner state/);
+ f.actions.fear.initialize('c',0,{check(){}});
+ const terms={campaignId:'c',sceneId:'s',restRef:'wake',requested:'long'};
+ f.scenes.commitSnapshot({campaignId:'c',principal:'u',sourceRef:'wake-confirmation',records:[{
+  kind:'message',expectedRevision:null,data:{id:'rest-choice',campaignId:'c',userId:'u',channelId:'private',deleted:false,
+   text:restChoiceText(terms,[]),origin:'discord_component'}
+ }]},{check(){}});
+ const owner=f.authority.authenticate(f.event('rest-choice'));
+ const gm={id:'gm',revision:'1',campaign:'c',scene:'s'};
+ const options=()=>({...x.options(),readMessage:f.scenes.readers.readMessage,rng:()=>2});
+ f.actions.settlePartyRest({...terms,interrupted:false,gmSourceRef:'gm',gmSourceRevision:'1',
+  choices:[{actorId:'pc',moves:[],sourceRef:owner.id,sourceRevision:owner.revision}]},{
+  ...options(),gmSourceAuthority:{inspectReference:()=>gm,inspectControl:()=>({role:'ai_gm',kind:'world'}),revalidate:()=>true}
+ });
+ const before=f.actions.readPcLife('c','pc');
+ assert.equal(before.life.deathState.status,'recovered');
+ assert.deepEqual(before.defenses.hp,{current:6,max:6});
+ x.accept(f.actions.previewWeaponSwap(use,options()).termsHash);
+ const receipt=f.actions.commitWeaponSwap(use,'weapon-choice',options());
+ assert.equal(receipt.consumable.effects.hp.delta,-3);
+ assert.equal(f.projection.readActorSnapshot('c','pc').data.resources.hp.current,3);
+});

@@ -92,7 +92,12 @@ export function planConsumable(name,amount,pc,rng){
  if(!effect||!consumableChoices(name,Math.min(pc.hope.hope,pc.defenses.armorSlots.current)).includes(amount))
   throw Error('Exact supported consumable and owner amount required');
  const {hope,life,defenses}=pc;
- if(hope.cap<1||hope.cap>6||defenses.hp.max<1||defenses.hp.max>12||defenses.hp.current>=defenses.hp.max)
+ // SRD 2.0 pp. 53, 80–81: a character can wake from Avoid Death after a
+ // long rest without clearing HP. An already recovered character can use
+ // an owned consumable, including the printed healing effects.
+ const hp=defenses.hp,stoodUp=life.status==='active'&&life.deathState?.status==='recovered';
+ if(hope.cap<1||hope.cap>6||![hp.current,hp.max].every(Number.isSafeInteger)||
+  hp.max<1||hp.max>12||hp.current<0||hp.current>hp.max||hp.current===hp.max&&!stoodUp)
   throw Error('Current living PC and native resource capacities required');
  const plans={};
  const pools={hp:defenses.hp,stress:life.stress,hope:{current:hope.hope,max:hope.cap}};
