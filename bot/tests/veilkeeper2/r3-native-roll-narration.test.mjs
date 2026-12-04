@@ -216,7 +216,7 @@ test('lethal Stress overflow creates a private owner death request and no automa
  const r=f.rules.readGmRollConsequence('c',q),state=f.rules.readPcLife('c','pc'),eligibility=f.rules.readIncomingDeath('c',r.id);
  assert.equal(r.deathChoiceRequired,true);assert.equal(state.defenses.hp.current,6);assert.equal(state.life.status,'active');assert.equal(state.life.deathState,null);
  assert.equal(eligibility.id,r.deathRequestRef);assert.equal(eligibility.status,'awaiting_owner');assert.equal(f.rules.readIncomingDeathChoice('c',r.id),null);
- assert.equal(x.packet.context.committedGmConsequence.deathChoiceRequired,true);assert.match(root.replies.at(-1).content,/Death move pending/);
+ assert.equal(x.packet.context.committedGmConsequence.deathChoiceRequired,true);assert.match(root.replies.at(-1).content,/Final HP marked\. Review the private death move controls/);
  // Explicit owner slash command uses the existing death workflow.
  const event={id:'death-review-overflow',client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},commandName:'vc-player',options:{getSubcommand:()=> 'death-review',getString:()=>r.deathRequestRef},isChatInputCommand:()=>true,deferReply:async body=>root.replies.push({defer:body}),editReply:async body=>root.replies.push(body)};
  root.client.emit('interactionCreate',event);await root.root.drain();
@@ -308,7 +308,7 @@ test('multiplayer lethal Stress overflow routes death only to the affected owner
  assert.equal(receipt.deathChoiceRequired,true);assert.equal(f.rules.readPcDefenses('c','pc').hp.current,6);assert.equal(f.rules.read('c',q).status,'resolved');
  const death=f.rules.readIncomingDeath('c',receipt.deathRequestRef.slice('incoming-death:'.length));assert.equal(death.actorId,'pc');assert.equal(death.ownerUserId,'u');
  assert.deepEqual(f.rules.readPcLife('c','pc2'),peerBefore.life);assert.deepEqual(f.rules.read('c',x.peerRequest.id),peerBefore.action);
- assert.match(root.replies.at(-1).content,/Death move pending/);assert.equal(root.sent.at(-1).channelId,'private');
+ assert.match(root.replies.at(-1).content,/Final HP marked\. Review the private death move controls/);assert.equal(root.sent.at(-1).channelId,'private');
 });
 
 test('shared target changes invalidate only dependent pending odds before the second owner rolls',async t=>{
