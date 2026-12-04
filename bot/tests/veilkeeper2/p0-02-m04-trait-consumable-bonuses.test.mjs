@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
+import {createHash} from 'node:crypto';
 import {createTraitConsumableBonuses} from '../../src/v2/rules/trait-consumable-bonuses.js';
 import {consumableTraitBonus,consumableRestBonus} from '../../src/v2/rules/srd-consumable-effects.js';
+import {restReceiptKey} from '../../src/v2/rules/rest-history.js';
 
 test('printed trait potions supply only their matching +1',()=>{
  for(const [name,trait] of [
@@ -51,4 +53,26 @@ test('an authenticated dice claim binds the bonus to one request and later potio
  assert.deepEqual(modifier('first','first'),expected);
  assert.equal(modifier('prior','prior'),null);
  assert.notEqual(modifier('second','second').evidenceHash,expected.evidenceHash);
+});
+
+test('a completed rest expires the bonuses of participants only',t=>{
+ const db=new DatabaseSync(':memory:');
+ t.after(()=>db.close());
+ db.exec('CREATE TABLE vk3_action_events(campaign TEXT,source TEXT,data TEXT,PRIMARY KEY(campaign,source)); CREATE TABLE vk3_roll_events(campaign TEXT,request TEXT,kind TEXT,id TEXT)');
+ const store=createTraitConsumableBonuses(db),record=db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)');
+ const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
+ for(const a of ['here','away']){
+  const receipt={id:'weapon-swap:'+hash(a),campaignId:'c',actorId:a,ownerUserId:'owner-'+a,kind:'native_consumable_use',effectsCommitted:true,
+   input:{campaignId:'c',actorId:a,consumeItemId:'potion'},consumable:{name:'Major Stride Potion',restBonus:{attribute:'agility',amount:1}}};
+  record.run('c',receipt.id,JSON.stringify(receipt));
+ }
+ const read=actor=>store.restTimedBonuses('c',actor,'owner-'+actor);
+ assert.equal(read('here').length,1);
+ assert.equal(read('away').length,1);
+ const input={restRef:'short'},state={life:{actorId:'here',ownerUserId:'owner-here'}};
+ const receipt={id:restReceiptKey(input.restRef),campaignId:'c',input,inputHash:hash(input),kind:'native_party_rest',
+  result:'short',effectsCommitted:true,actors:[{actorId:'here',before:state,after:state}]};
+ record.run('c',receipt.id,JSON.stringify(receipt));
+ assert.deepEqual(read('here'),[]);
+ assert.equal(read('away').length,1);
 });
