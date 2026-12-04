@@ -10,6 +10,8 @@ import {openActionStore} from '../../src/v2/rules/action-store.js';
 import {openSourceRegistry} from '../../src/v2/source-registry.js';
 import {createSourceAuthority} from '../../src/v2/source-authority.js';
 import {createCanonicalActorReaders} from '../../src/v2/canonical-actor-readers.js';
+import {restChoiceText} from '../../src/v2/rules/party-rest.js';
+import {createRollTermsReader} from '../../src/v2/rules/roll-terms.js';
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 function fixture(t,{bootstrap=true,cap=6,rulesEnabled=false}={}){
   const dir=mkdtempSync(join(tmpdir(),'vk3-canonical-actor-')),check=()=>{};let scenes,actions,registry,sheets,projection,authority;
@@ -132,4 +134,75 @@ test('conversation name projection returns only the current public NPC display n
   f.scenes.commitSnapshot({campaignId:'c',principal:'admin',sourceRef:'npc-name',records:[{kind:'actor',data:{id:'guide',campaignId:'c',sceneId:'s',kind:'npc',status:'active',name:'the guide'},expectedRevision:null}]},{check:()=>{}});
   assert.equal(f.projection.readActorName('c','guide'),'the guide');
   assert.equal(f.projection.readActorName('c','pc'),'Mira');
+});
+
+test('SRD pp. 52, 53, 80 and 84: consumed trait and Evasion bonuses expire at an effective rest',t=>{
+ const x=weaponSwapFixture(t),{f}=x;
+ f.editSheet(row=>{
+  row.data.traits={Agility:1,Finesse:2};
+  row.data.evasion=10;
+  row.data.inventory=[{id:'potion',name:'Major Stride Potion',category:'consumable',quantity:3},
+   {id:'featherstep',name:'Featherstep Potion',category:'consumable',quantity:1}];
+ });
+ f.actions.fear.initialize('c',0,{check(){}});
+ const message=(id,text,origin)=>{
+  f.scenes.commitSnapshot({campaignId:'c',principal:'u',sourceRef:'evidence-'+id,records:[{
+   kind:'message',expectedRevision:null,data:{id,campaignId:'c',userId:'u',channelId:'private',deleted:false,text,...(origin?{origin}:{})}
+  }]},{check(){}});
+  return f.authority.authenticate(f.event(id));
+ };
+ const agility=()=>f.projection.readActorSnapshot('c','pc').data.traits.Agility;
+ const evasion=()=>f.projection.readActorSnapshot('c','pc').data.evasion;
+ const dose=(id,item='potion')=>{
+  const source=message('drink-'+id,'I drink the potion.');
+  const choice=message('choose-'+id,'Confirm this potion.','discord_component');
+  const input={campaignId:'c',sceneId:'s',actorId:'pc',sourceRef:source.id,sourceRevision:source.revision,consumeItemId:item,amount:null};
+  const plan=f.actions.previewWeaponSwap(input,x.options());
+  assert.deepEqual(plan.terms.restBonus,item==='potion'?{attribute:'agility',amount:1}:{attribute:'evasion',amount:2,level:2});
+  const options=()=>({...x.options(),readEquipmentChoice:()=>({
+   decision:'accept',sourceRef:choice.id,sourceRevision:choice.revision,termsHash:plan.termsHash
+  })});
+  const result=f.actions.commitWeaponSwap(input,'choose-'+id,options());
+  return ()=>assert.deepEqual(f.actions.commitWeaponSwap(input,'choose-'+id,options()),result);
+ };
+ const rest=(id,requested,interrupted)=>{
+  const terms={campaignId:'c',sceneId:'s',restRef:id,requested};
+  const source=message('rest-'+id,restChoiceText(terms,[]),'discord_component');
+  const gm={id:'gm',revision:'1',campaign:'c',scene:'s'};
+  return f.actions.settlePartyRest({...terms,interrupted,gmSourceRef:'gm',gmSourceRevision:'1',
+   choices:[{actorId:'pc',moves:[],sourceRef:source.id,sourceRevision:source.revision}]},{
+   ...x.options(),readMessage:f.scenes.readers.readMessage,rng:()=>1,
+   gmSourceAuthority:{inspectReference:()=>gm,inspectControl:()=>({role:'ai_gm',kind:'world'}),revalidate:()=>true}
+  });
+ };
+ const reader=()=>createRollTermsReader({
+  readActorSnapshot:f.projection.readActorSnapshot,readMandatoryRefs:()=>[],inspectModifier:()=>null,
+  readTraitConsumableModifier:f.actions.readTraitConsumableModifier
+ });
+ const source=message('roll','I move quickly.');
+ const rollTerms={id:'agility-roll',revision:'1',campaignId:'c',sceneId:'s',actorId:'pc',sourceRef:source.id,
+  sourceRevision:source.revision,status:'accepted',difficulty:12,stakes:'Reach the ledge.',trait:'Agility',modifierRefs:[]};
+ assert.equal(reader().inspect(source,rollTerms).modifier,1);
+ const replay=dose('one');
+ dose('two');
+ dose('feather','featherstep');
+ assert.equal(agility(),3);
+ assert.equal(evasion(),12);
+ assert.equal(reader().inspect(source,rollTerms).modifier,3);
+ assert.equal(reader().inspect(source,{...rollTerms,trait:'Finesse'}).modifier,2);
+ assert.equal(f.readCharacter('pc').data.traits.Agility,1);
+ f.reopen();
+ replay();
+ assert.equal(agility(),3);
+ assert.equal(rest('interruption','short',true).result,'none');
+ assert.equal(agility(),3);
+ assert.equal(evasion(),12);
+ assert.equal(rest('short','short',false).result,'short');
+ assert.equal(agility(),1);
+ assert.equal(evasion(),10);
+ dose('three');
+ assert.equal(agility(),2);
+ assert.equal(rest('long','long',true).result,'short');
+ assert.equal(agility(),1);
+ assert.equal(f.projection.readActorSnapshot('c','pc').data.inventory.length,0);
 });

@@ -5,6 +5,7 @@ import {ordinaryPcLifeReady} from './pc-resources.js';
 import {compileWeaponThrow,sheetWeapons} from './pc-attack.js';
 import {armorProfile,armorStats,projectArmorDefense} from './srd-armor-profiles.js';
 import {planConsumable} from './srd-consumable-effects.js';
+import {consumableAttribute} from './trait-consumable-bonuses.js';
 import {d} from './dice.js';
 import {planGoldChange} from './gold-wallet.js';
 
@@ -91,7 +92,7 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy,traitConsumabl
    defensesAfter:{...pc.defenses,armorSlots:{current,max},revision:pc.defenses.revision+1}};
  }
 
- function captureConsumable(input,inventory,pc,drawClaim,baseGold){
+ function captureConsumable(input,inventory,pc,drawClaim,baseGold,o){
   const selected=inventory.filter(item=>item?.id===input.consumeItemId);
   const [item]=selected;
   if(selected.length!==1||item?.category!=='consumable'||item.storage||item.disposition||
@@ -102,6 +103,14 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy,traitConsumabl
   if(stacks.some(stack=>stack?.category!=='consumable'||!id(stack.id)||!Number.isSafeInteger(stack.quantity)||stack.quantity<1)||
    stacks.reduce((sum,stack)=>sum+stack.quantity,0)>5)throw Error('Verified carried consumable quantity required');
   const effect=planConsumable(item.name,input.amount,pc);
+  if(effect.restBonus){
+   const actor=o.readActorSnapshot(input.campaignId,input.actorId);
+   if(actor?.actorId!==input.actorId||actor.ownerUserId!==pc.life.ownerUserId||actor.controlRevision!==pc.life.controlRevision)
+    throw Error('Exact owner required for a rest-timed consumable');
+   const {value}=consumableAttribute(actor.data,effect.restBonus.attribute);
+   if(!Number.isSafeInteger(value+effect.restBonus.amount))throw Error('Canonical consumable attribute exceeds supported capacity');
+   effect.restBonusBaseline=value;
+  }
   if(effect.traitBonus&&!traitConsumables.available(input.campaignId,input.actorId,effect.traitBonus.trait))
    throw Error('A potion bonus for this trait is already pending');
   if(effect.coating){
@@ -145,13 +154,14 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy,traitConsumabl
    throw Error('Current equipment opportunity and native owner state required');
   const base=sheet.data.inventory,{inventory,revision}=state(c,a,source.principal,base);
   if(consume){
-   const consumable=captureConsumable(input,inventory,pc,drawClaim,sheet.data.resources?.gold);
+   const consumable=captureConsumable(input,inventory,pc,drawClaim,sheet.data.resources?.gold,o);
    const terms={input:structuredClone(input),ownerUserId:source.principal,controlRevision:actor.controlRevision,
     opportunity:structuredClone(opportunity),inventoryRevision:revision,inventoryHash:hash(inventory),baseHash:hash(base),
     resourceHash:hash(pc),incoming:{id:consumable.item.id,name:consumable.item.name},outgoing:null,
     stressCost:consumable.plans.stress?.delta??0,consumableEffects:consumable.plans,
     ...(consumable.draw?{consumableDraw:consumable.draw}:{}),
     ...(consumable.traitBonus?{traitBonus:consumable.traitBonus}:{}),
+    ...(consumable.restBonus?{restBonus:consumable.restBonus,restBonusBaseline:consumable.restBonusBaseline}:{}),
     ...(consumable.coating?{weaponCoating:consumable.coating}:{}),
     ...(consumable.gold?{gold:consumable.gold}:{})};
    return {terms,inventory,life:pc.life,consumable};
@@ -226,6 +236,7 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy,traitConsumabl
     if(choice.termsHash!==saved.termsHash||hash(read(c,ref))!==hash(saved)||
      read(c,headKey(a))?.hash!==hash(saved)||hash(readPcLife(c,a)?.life)!==saved.lifeAfterHash||
      saved.consumable&&saved.consumable.afterHash!==hash(readPcLife(c,a))||
+     saved.consumable?.restBonus&&!traitConsumables.restTimedBonuses(c,a,saved.ownerUserId).some(b=>b.evidenceHash===hash(saved))||
      saved.consumable?.traitBonus&&traitConsumables.modifier(c,a,saved.ownerUserId,saved.consumable.controlRevision,saved.consumable.traitBonus.trait,null)?.evidenceHash!==hash(saved)||
      saved.consumable?.coating&&weaponCoatings.inspect(c,{actorId:a,ownerUserId:saved.ownerUserId,controlRevision:saved.consumable.controlRevision},saved.inventoryAfter.find(item=>item?.id===saved.consumable.coating.itemId))?.hash!==hash(saved)||
      saved.consumable?.gold&&hash([goldWallet.project(c,a,saved.ownerUserId,o.readCharacter(a)?.data?.resources?.gold)])!==hash([saved.consumable.gold.after])||
@@ -292,6 +303,7 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy,traitConsumabl
     ...(defensesAfter?{defensesAfterHash:hash([defensesAfter,...armorBaseline])}:{}),
     ...(consumable?{consumable:{effects:consumable.plans,remaining:consumable.item.quantity-1,afterHash:hash(consumable.after),
      ...(consumable.traitBonus?{traitBonus:consumable.traitBonus,name:consumable.item.name,controlRevision:terms.controlRevision}:{}),
+     ...(consumable.restBonus?{restBonus:consumable.restBonus,name:consumable.item.name}:{}),
      ...(consumable.coating?{coating:consumable.coating,name:consumable.item.name,controlRevision:terms.controlRevision}:{}),
      ...(consumable.gold?{gold:consumable.gold,name:consumable.item.name}:{}),
      ...(consumable.roll?{roll:consumable.roll,drawClaim}: {})}}:{}),

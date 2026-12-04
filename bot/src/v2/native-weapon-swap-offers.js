@@ -22,10 +22,12 @@ const offerKey=source=>weaponSwapReceiptPrefix+hash([source.id,source.revision])
 const choiceKey=id=>'weapon-swap-choice:'+hash(id);
 const safeName=name=>escapeMarkdown(name.replace(/\s+/g,' ').slice(0,100));
 
-function consumableSummary(effects,draw,bonus,coating,gold){
+function consumableSummary(effects,draw,bonus,coating,gold,restBonus){
  if(draw?.gain==='hope')return `Clear all ${draw.clearAll.map(resource=>resource==='hp'?'HP':'Stress').join(' and ')}. Roll ${draw.expression} to gain Hope.`;
  if(draw)return `Roll ${draw.expression} to clear ${draw.clear==='hp'?'HP':'Stress'}.`;
  if(bonus)return `Gain +${bonus.amount} to your next ${bonus.trait[0].toUpperCase()+bonus.trait.slice(1)} roll.`;
+ // SRD 2.0 pp. 80, 84: these change the named attribute until rest.
+ if(restBonus)return `Gain +${restBonus.amount} ${restBonus.attribute[0].toUpperCase()+restBonus.attribute.slice(1)} until your next rest.`;
  if(coating)return `Add 1d${coating.sides} to the next damage roll with ${safeName(coating.name)}.`;
  if(gold)return `Transmute one ${safeName(gold.targetName)} into 1 handful of gold.`;
  const phrases=[];
@@ -65,6 +67,7 @@ export function createNativeWeaponSwapOffers({client,sceneStore,actionStore,sour
   return {receipt_ref:row.id,receipt_hash:hash(row),operation:consumableUse(row)?'consumable_use_offer':armorChange(row)?'armor_change_offer':row.recovery?'weapon_recovery_offer':row.input.equipItemId?'weapon_equip_offer':'weapon_swap_offer',status:'awaiting_owner',effects_committed:false,
    incoming:row.incoming,outgoing:row.outgoing,stress_cost:row.stressCost,...(row.consumableEffects?{resource_effects:row.consumableEffects}:{}),
    ...(row.consumableDraw?{effect_roll:row.consumableDraw}:{}),...(row.traitBonus?{next_trait_bonus:row.traitBonus}:{}),
+   ...(row.restBonus?{rest_timed_bonus:row.restBonus}:{}),
    ...(row.weaponCoating?{next_weapon_damage:row.weaponCoating}:{}),...(row.gold?{gold_transmutation:{item:row.gold.targetName,handfuls:1}}:{})};
  }
  function inspect(source,ref){
@@ -121,7 +124,7 @@ export function createNativeWeaponSwapOffers({client,sceneStore,actionStore,sour
     if(transmute)parameters.target_item=target.id;
     operations.push({source_ref:source.id,expected_revision:source.revision,actor_ref:actorId,
      action:{kind:consumableOperation,parameters},
-     reason:`Offer only if the owner explicitly uses ${item.name}${target?` on ${target.name}`:''}${amount===null?'':` and chooses to spend ${amount} Hope`}, and the fiction needs no action roll. ${consumableSummary(plan.terms.consumableEffects,plan.terms.consumableDraw,plan.terms.traitBonus,plan.terms.weaponCoating,plan.terms.gold)} Quote their declaration, set pressure from the scene, and await confirmation.`});
+     reason:`Offer only if the owner explicitly uses ${item.name}${target?` on ${target.name}`:''}${amount===null?'':` and chooses to spend ${amount} Hope`}, and the fiction needs no action roll. ${consumableSummary(plan.terms.consumableEffects,plan.terms.consumableDraw,plan.terms.traitBonus,plan.terms.weaponCoating,plan.terms.gold,plan.terms.restBonus)} Quote their declaration, set pressure from the scene, and await confirmation.`});
    }
   }
   return {status:'available',effects_committed:false,operations};
@@ -144,6 +147,7 @@ export function createNativeWeaponSwapOffers({client,sceneStore,actionStore,sour
    termsHash:plan.termsHash,incoming:plan.terms.incoming?.name??null,outgoing:plan.terms.outgoing?.name??null,stressCost:plan.terms.stressCost,
    ...(recovery?{recovery:true}:{}),...(consume?{consumableEffects:plan.terms.consumableEffects}:{}),
    ...(plan.terms.consumableDraw?{consumableDraw:plan.terms.consumableDraw}:{}),...(plan.terms.traitBonus?{traitBonus:plan.terms.traitBonus}:{}),
+   ...(plan.terms.restBonus?{restBonus:plan.terms.restBonus}:{}),
    ...(plan.terms.weaponCoating?{weaponCoating:plan.terms.weaponCoating}:{}),...(plan.terms.gold?{gold:plan.terms.gold}:{})};
   record(row,()=>{if(actionStore.previewWeaponSwap(request,o).termsHash!==row.termsHash)throw Error('Weapon swap offer changed');});
   return project(row);
@@ -186,7 +190,7 @@ export function createNativeWeaponSwapOffers({client,sceneStore,actionStore,sour
   const description=consumableUse(row)?`Use one ${safeName(row.incoming)}`:armorChange(row)
    ?row.incoming?`Equip ${safeName(row.incoming)}${row.outgoing?` and stow ${safeName(row.outgoing)}`:''}`:`Unequip and stow ${safeName(row.outgoing)}`
    :row.recovery?`Retrieve ${safeName(row.incoming)}${row.input.equip?' and equip it':''}`:row.input.equipItemId?`Equip ${safeName(row.incoming)}`:`Swap ${safeName(row.outgoing)} for ${safeName(row.incoming)}`;
-  const payload={content:`${description}? ${row.consumableEffects?consumableSummary(row.consumableEffects,row.consumableDraw,row.traitBonus,row.weaponCoating,row.gold):row.stressCost?'Mark 1 Stress.':'No Stress cost.'}`,
+  const payload={content:`${description}? ${row.consumableEffects?consumableSummary(row.consumableEffects,row.consumableDraw,row.traitBonus,row.weaponCoating,row.gold,row.restBonus):row.stressCost?'Mark 1 Stress.':'No Stress cost.'}`,
    components:[{type:1,components:[{type:2,style:1,label:consumableUse(row)?'Confirm use':armorChange(row)?'Confirm Armor change':row.recovery?'Confirm recovery':row.input.equipItemId?'Confirm equip':'Confirm swap',custom_id:weaponSwapControlPrefix+row.id.slice(weaponSwapReceiptPrefix.length)}]}]};
   const check=()=>{signal?.throwIfAborted();currentTerms(source,row);};
   const audience=await audiences.read(destination,{signal});
@@ -251,7 +255,7 @@ export function createNativeWeaponSwapOffers({client,sceneStore,actionStore,sour
      const content=receipt.consumable?.gold
       ?`Used one ${safeName(row.incoming)}. Transmuted one ${safeName(receipt.consumable.gold.targetName)} and gained 1 handful of gold.`
       :receipt.consumable
-      ?`Used one ${safeName(row.incoming)}.${rollText} ${consumableSummary(receipt.consumable.effects,undefined,receipt.consumable.traitBonus,receipt.consumable.coating)} ${receipt.consumable.remaining} left in this stack.`
+      ?`Used one ${safeName(row.incoming)}.${rollText} ${consumableSummary(receipt.consumable.effects,undefined,receipt.consumable.traitBonus,receipt.consumable.coating,undefined,receipt.consumable.restBonus)} ${receipt.consumable.remaining} left in this stack.`
       :`${result} ${safeName(row.incoming??row.outgoing)}.${receipt.stressCost?' Marked 1 Stress.':''}`;
      await event.editReply({content,allowedMentions:{parse:[]}});
      interactionReceipts.finishReply(binding.id,'delivered',{check:authorities.check});

@@ -24,6 +24,48 @@ test('immediate consumable plans cap Hope and validate exact owner choices and c
  }
 });
 
+test('Featherstep’s private offer and committed reply show the tier bonus and its rest duration',async t=>{
+ const f=await nativeFeatureUseFixture(t,{level:5}),root=f.f;
+ const original=root.repository.getCharacter;
+ root.repository.getCharacter=id=>{
+  const pc=original(id);
+  return id!=='pc'?pc:{...pc,data:{...pc.data,evasion:10,
+   inventory:[{id:'potion',name:'Featherstep Potion',category:'consumable',quantity:1}]}};
+ };
+ for(const [key,value] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,key)&&key!=='close')root.repository[key]=value;
+ root.rootOptions.nativeFeatureRollsEnabled=true;
+ root.rootOptions.rng=()=>{throw Error('Featherstep must not draw dice');};
+ const source=await f.authoredSource('pc','I drink my Featherstep Potion.');
+ root.rootOptions.provider={async generate({context,history}){
+  if(context.purpose==='native_intent_adjudication')return {text:'{"decision":"none","option":null,"declaration":null,"distance":null,"bands":[]}'};
+  if(context.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
+  if(context.purpose==='npc_spotlight')return {text:'{"move":"pass"}'};
+  if(!history?.length)return {toolCalls:[{id:'options',name:'context_read',arguments:{topic:'actions'}}]};
+  if(history.length===1){
+   const {reason,...proposal}=history[0].toolResults[0].result.operations.find(v=>v.action.kind==='equipment.offer_consume'&&v.action.parameters.item==='potion');
+   assert.match(reason,/Gain \+3 Evasion until your next rest/);
+   proposal.action.parameters={...proposal.action.parameters,pressure:'calm',declaration:source.text};
+   return {toolCalls:[{id:'offer',name:'action_propose',arguments:proposal}]};
+  }
+  return {text:'The vial is ready.',materialClaims:[]};
+ }};
+ f.restart();
+ const origin=f.options.sourceAuthority.eventForReference(source.id);
+ root.client.emit('messageCreate',{id:origin.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:source.text,webhookId:null,system:false});
+ await root.root.drain();
+ const notice=root.sent.find(m=>m.content?.startsWith('Use one Featherstep Potion?'));
+ assert.deepEqual(root.errors,[]);
+ assert.match(notice.content,/Gain \+3 Evasion until your next rest/);
+ assert.equal(f.options.readActorSnapshot('c','pc').data.evasion,10);
+ const choice={id:'drink-featherstep',client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},
+  message:notice,customId:notice.components[0].components[0].custom_id,isButton:()=>true,deferReply:async()=>{},editReply:async payload=>root.replies.push(payload)};
+ root.client.emit('interactionCreate',choice);
+ await root.root.drain();
+ assert.deepEqual(root.errors,[]);
+ assert.match(root.replies.at(-1).content,/Gain \+3 Evasion until your next rest/);
+ assert.equal(f.options.readActorSnapshot('c','pc').data.evasion,13);
+});
+
 for(const [name,rolled] of [['Feast of Xuria',true],['Godling’s Pomelo',false]])test(`an owner-confirmed ${name} clears both pools exactly once`,async t=>{
  const f=await nativeFeatureUseFixture(t,{hpMarked:3,stressMarked:4,hope:5}),root=f.f;
  const getCharacter=root.repository.getCharacter;

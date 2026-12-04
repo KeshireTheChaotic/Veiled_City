@@ -2,14 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {createTraitConsumableBonuses} from '../../src/v2/rules/trait-consumable-bonuses.js';
-import {consumableTraitBonus} from '../../src/v2/rules/srd-consumable-effects.js';
+import {consumableTraitBonus,consumableRestBonus} from '../../src/v2/rules/srd-consumable-effects.js';
 
 test('printed trait potions supply only their matching +1',()=>{
  for(const [name,trait] of [
   ['Stride','agility'],['Bolster','strength'],['Control','finesse'],
   ['Attune','instinct'],['Charm','presence'],['Enlighten','knowledge']
- ])assert.deepEqual(consumableTraitBonus(name+' Potion'),{trait,amount:1});
- assert.equal(consumableTraitBonus('Major Stride Potion'),null);
+ ]){
+  assert.deepEqual(consumableTraitBonus(name+' Potion'),{trait,amount:1});
+  assert.equal(consumableTraitBonus('Major '+name+' Potion'),null);
+  assert.deepEqual(consumableRestBonus('Major '+name+' Potion'),{attribute:trait,amount:1});
+ }
+ for(const [level,tier] of [[1,1],[2,2],[4,2],[5,3],[7,3],[8,4],[10,4]])
+  assert.deepEqual(consumableRestBonus('Featherstep Potion',level),{attribute:'evasion',amount:tier,level});
 });
 
 test('an authenticated dice claim binds the bonus to one request and later potions cannot rewrite its terms',t=>{

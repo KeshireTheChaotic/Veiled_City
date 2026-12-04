@@ -1,7 +1,19 @@
 import {createHash} from 'node:crypto';
 import {projectArmorDefense} from './rules/srd-armor-profiles.js';
+import {consumableAttribute} from './rules/trait-consumable-bonuses.js';
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const object=value=>value&&typeof value==='object'&&!Array.isArray(value);
+// SRD 2.0 pp. 52–53, 80 and 84: rest-timed stat changes stack over
+// equipment adjustments for every native reader of the affected attribute.
+function applyRestBonuses(data,bonuses){
+ for(const {attribute,amount} of bonuses){
+  const {key,value}=consumableAttribute(data,attribute);
+  const next=value+amount;
+  if(!Number.isSafeInteger(next))throw Error('Canonical consumable attribute exceeds supported capacity');
+  if(attribute==='evasion')data.evasion=next;
+  else data.traits[key]=next;
+ }
+}
 /** Native-only sheet/rules projection. Never expose full actor snapshots through
  * inference, player RPCs or unscoped exports. No import, bootstrap or state write.
  */
@@ -15,8 +27,11 @@ export function createCanonicalActorReaders({sceneStore,actionStore,characterRep
     const equipped=inventory();
     const gold=()=>actionStore.projectGoldBalance?.(campaignId,actorId,a.ownerUserId,d.resources.gold)??d.resources.gold;
     const balance=gold();
+    const restBonuses=()=>actionStore.readRestTimedConsumableBonuses?.(campaignId,actorId,a.ownerUserId)??[];
+    const bonuses=restBonuses();
     const snapshot={actorId,ownerUserId:a.ownerUserId,controlRevision:a.controlRevision,status:s.life.status,data:{...structuredClone(d),...projectArmorDefense(d,equipped,s.defenses.armorSlots),...(equipped===undefined?{}:{inventory:structuredClone(equipped)}),level:s.life.level,death_state:structuredClone(s.life.deathState),resources:{...structuredClone(d.resources),...(balance===undefined?{}:{gold:structuredClone(balance)}),hp:structuredClone(s.defenses.hp),armor:structuredClone(s.defenses.armorSlots),stress:structuredClone(s.life.stress),hope:s.hope.hope,hope_max:s.hope.cap}}};
-    if(hash(inputs(campaignId,actorId))!==hash(before)||hash([inventory(),gold()])!==hash([equipped,balance]))throw new Error('Native actor projection changed during read');return {snapshot,character:structuredClone(c)};
+    applyRestBonuses(snapshot.data,bonuses);
+    if(hash(inputs(campaignId,actorId))!==hash(before)||hash([inventory(),gold(),restBonuses()])!==hash([equipped,balance,bonuses]))throw new Error('Native actor projection changed during read');return {snapshot,character:structuredClone(c)};
   }
   const readActorSnapshot=(campaignId,actorId)=>project(campaignId,actorId).snapshot;
   /** Purpose-specific owned data projection; never an actor-control or execution grant. */

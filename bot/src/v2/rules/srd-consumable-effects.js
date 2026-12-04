@@ -1,29 +1,62 @@
+// Rule reference (native audit):
+// SRD 2.0 pp. 80-84: consumables
+// pp. 47-50: rolls and resources
+// p. 53: spending/stacking.
 import {nativeResourcePlan} from './native-resource-plan.js';
 import {parseDice} from './dice.js';
+import {tierForLevel} from '../../frameworks/daggerheart/encounter-budget.js';
 
 // Daggerheart SRD 2.0, Consumables. Only immediate owner-pool effects here.
 const effects=new Map([
+ // SRD 2.0 p. 80: Varik Leaves
  ['Varik Leaves',{hope:2}],
+ // SRD 2.0 p. 80: Snap Powder
  ['Snap Powder',{stress:1,hp:-1}],
+ // SRD 2.0 p. 80: Armor Stitcher
  ['Armor Stitcher',{selectHope:true}],
+ // SRD 2.0 p. 80: Minor Health Potion
  ['Minor Health Potion',{clear:'hp',dice:'1d4'}],
+ // SRD 2.0 p. 80: Health Potion
  ['Health Potion',{clear:'hp',dice:'1d4+1'}],
+ // SRD 2.0 p. 81: Major Health Potion
  ['Major Health Potion',{clear:'hp',dice:'1d4+2'}],
+ // SRD 2.0 p. 80: Minor Stamina Potion
  ['Minor Stamina Potion',{clear:'stress',dice:'1d4'}],
+ // SRD 2.0 p. 80: Stamina Potion
  ['Stamina Potion',{clear:'stress',dice:'1d4+1'}],
+ // SRD 2.0 p. 81: Major Stamina Potion
  ['Major Stamina Potion',{clear:'stress',dice:'1d4+2'}],
+ // SRD 2.0 p. 81: Feast of Xuria
  ['Feast of Xuria',{clearAll:['hp','stress'],gainHope:true,dice:'1d4'}],
+ // SRD 2.0 p. 83: Godling's Pomelo
  ["Godling's Pomelo",{clearAll:['hp','stress']}],
+ // SRD 2.0 p. 80: Stride Potion
  ['Stride Potion',{trait:'agility'}],
+ // SRD 2.0 p. 80: Bolster Potion
  ['Bolster Potion',{trait:'strength'}],
+ // SRD 2.0 p. 80: Control Potion
  ['Control Potion',{trait:'finesse'}],
+ // SRD 2.0 p. 80: Attune Potion
  ['Attune Potion',{trait:'instinct'}],
+ // SRD 2.0 p. 80: Charm Potion
  ['Charm Potion',{trait:'presence'}],
+ // SRD 2.0 p. 80: Enlighten Potion
  ['Enlighten Potion',{trait:'knowledge'}],
+ // SRD 2.0 p. 80: Major trait potions change the trait until the next rest.
+ ...[['Stride','agility'],['Bolster','strength'],['Control','finesse'],
+  ['Attune','instinct'],['Charm','presence'],['Enlighten','knowledge']]
+  .map(([name,trait])=>['Major '+name+' Potion',{restTrait:trait}]),
+ // SRD 2.0 p. 84: Featherstep Potion grants Evasion equal to tier until rest.
+ ['Featherstep Potion',{restEvasion:true}],
+ // SRD 2.0 p. 80: Grindletooth Venom
  ['Grindletooth Venom',{coating:{damageType:'physical',sides:6}}],
+ // SRD 2.0 p. 80: Improved Grindletooth Venom
  ['Improved Grindletooth Venom',{coating:{damageType:'physical',sides:8}}],
+ // SRD 2.0 p. 81: Redthorn Saliva
  ['Redthorn Saliva',{coating:{damageType:'physical',sides:12}}],
+ // SRD 2.0 p. 81: Mythic Dust
  ['Mythic Dust',{coating:{damageType:'magic',sides:12}}],
+ // SRD 2.0 p. 83: Midas Flask
  ['Midas Flask',{transmute:true}]
 ]);
 const effectFor=name=>typeof name==='string'?effects.get(name.replaceAll('’',"'")):undefined;
@@ -38,6 +71,14 @@ export function consumableDamageCoating(name){
 export function consumableTraitBonus(name){
  const trait=effectFor(name)?.trait;
  return trait?{trait,amount:1}:null;
+}
+
+export function consumableRestBonus(name,level){
+ const effect=effectFor(name);
+ if(effect?.restTrait)return {attribute:effect.restTrait,amount:1};
+ if(!effect?.restEvasion)return null;
+ if(!Number.isSafeInteger(level)||level<1||level>10)throw Error('Exact level required for tier-based consumable');
+ return {attribute:'evasion',amount:tierForLevel(level),level};
 }
 
 export function consumableChoices(name,maxSpend){
@@ -80,6 +121,7 @@ export function planConsumable(name,amount,pc,rng){
   armorSlots:plans.armor?{...defenses.armorSlots,current:plans.armor.after}:defenses.armorSlots,revision:defenses.revision+1
  }:defenses;
  const traitBonus=consumableTraitBonus(name);
+ const restBonus=consumableRestBonus(name,life.level);
  const coating=consumableDamageCoating(name);
- return {plans,after:{life:lifeAfter,defenses:defensesAfter,hope:hopeAfter},...(roll?{roll}:{}),...(traitBonus?{traitBonus}:{}),...(coating?{coating}:{}),...(effect.transmute?{transmute:true}:{})};
+ return {plans,after:{life:lifeAfter,defenses:defensesAfter,hope:hopeAfter},...(roll?{roll}:{}),...(traitBonus?{traitBonus}:{}),...(restBonus?{restBonus}:{}),...(coating?{coating}:{}),...(effect.transmute?{transmute:true}:{})};
 }

@@ -3,6 +3,7 @@ import {nativeResourcePlan} from './native-resource-plan.js';
 import {ordinaryPcLifeReady} from './pc-resources.js';
 import {d} from './dice.js';
 import {armorRestRecovery} from './srd-armor-profiles.js';
+import {createRestHistory,restReceiptKey} from './rest-history.js';
 
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const id=value=>typeof value==='string'&&value.length>0&&value.length<=256;
@@ -24,24 +25,12 @@ export function createPartyRest({db,tx,readPcLife,readFearPool,ownerBusy,readEnc
  const select=db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?');
  const insert=db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)');
  const read=(c,key)=>{const row=select.get(c,key);return row?JSON.parse(row.data):null;};
- const resultKey=ref=>'party-rest:'+hash(ref);
+ const resultKey=restReceiptKey;
  // SRD 2.0 p. 52 and Veiled City DAGGERHEART_MULTIPLAYER_CORE.md,
  // Downtime and projects: the party's rest limit survives attendance changes.
  // The campaign is the existing party scope; scene participants only determine
  // who can choose moves and receive the effects of this particular rest.
- const recentRests=db.prepare(`SELECT source,data FROM vk3_action_events
-  WHERE campaign=? AND source LIKE 'party-rest:%' AND length(source)=length('party-rest:')+64
-   AND json_extract(data,'$.result') IN ('short','long')
-  ORDER BY rowid DESC LIMIT 3`);
- function readHistory(c){
-  return recentRests.all(c).map(({source,data})=>{
-   const receipt=JSON.parse(data);
-   if(receipt.kind!=='native_party_rest'||receipt.campaignId!==c||receipt.id!==source||
-    resultKey(receipt.input?.restRef)!==source||receipt.inputHash!==hash(receipt.input)||
-    receipt.effectsCommitted!==true)throw Error('Exact party rest history required');
-   return {result:receipt.result,receiptHash:hash(receipt)};
-  });
- }
+ const restHistory=createRestHistory(db);
  function window(input,o){
   o.check();
   if(!exact(input,'campaignId,gmSourceRef,gmSourceRevision,requested,sceneId')||
@@ -63,7 +52,7 @@ export function createPartyRest({db,tx,readPcLife,readFearPool,ownerBusy,readEnc
     throw Error('Current owned PC ready to rest required');
    return {actorId:a,ownerUserId:member.userId,controlRevision:actor.controlRevision,state};
   });
-  const history=readHistory(c),lastLong=history.findIndex(rest=>rest.result==='long');
+  const history=restHistory.recent(c),lastLong=history.findIndex(rest=>rest.result==='long');
   const consecutive=lastLong<0?history.length:lastLong;
   if(input.requested==='short'&&consecutive>=3)throw Error('The party must choose a long rest after three short rests');
   return {actors,history,fear:readFearPool(c)};
