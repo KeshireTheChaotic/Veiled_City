@@ -7,21 +7,23 @@ import {DatabaseSync} from 'node:sqlite';
 import {openActionStore} from '../../src/v2/rules/action-store.js';
 import {restChoiceText} from '../../src/v2/rules/party-rest.js';
 
-function fixture(t,{hope=5}={}){
+function fixture(t,{hope=5,armorMax=4}={}){
  const dir=mkdtempSync(join(tmpdir(),'vk2-rest-')),file=join(dir,'actions.sqlite');
  let store=openActionStore(file,{rulesEnabled:true});
  t.after(()=>{store.close();assert.ok(resolve(dir).startsWith(resolve(tmpdir())+sep));rmSync(dir,{recursive:true,force:true});});
  const campaignId='c',sceneId='scene',check=()=>{},participants=['pc1','pc2'].map(actorId=>({actorId,userId:'owner-'+actorId,presence:'present'}));
- const sources=new Map(),gm={id:'gm',revision:'1',campaign:campaignId,scene:sceneId};
+ const sources=new Map(),equipment=new Map(),gm={id:'gm',revision:'1',campaign:campaignId,scene:sceneId};
  for(const {actorId,userId} of participants){
   const terms={campaignId,actorId,ownerUserId:userId},controlRevision='1';
   store.initializeHope({...terms,hope,cap:6},{check});
-  store.initializePcDefenses({...terms,controlRevision,hp:{current:4,max:6},armorSlots:{current:3,max:4}},{check});
+  store.initializePcDefenses({...terms,controlRevision,hp:{current:4,max:6},armorSlots:{current:3,max:armorMax}},{check});
   store.initializePcLife({...terms,controlRevision,level:actorId==='pc1'?2:5,sourceRef:'sheet',sourceRevision:'1',stress:{current:5,max:6}},{check});
  }
  store.fear.initialize('c',8,{check});
  const options={check,readScene:()=>({id:sceneId,campaignId,sessionId:'session',revision:'1',status:'active',participants}),readSession:()=>({id:'session',campaignId,status:'active'}),
   readActor:(c,a)=>({id:a,campaignId:c,sceneId,kind:'pc',status:'active',controlRole:'owner',ownerUserId:'owner-'+a,controllerUserId:'owner-'+a,controlRevision:'1'}),
+  readActorSnapshot:(c,a)=>({actorId:a,ownerUserId:'owner-'+a,controlRevision:'1',
+   data:{level:store.readPcLife(c,a).life.level,...equipment.get(a)}}),
   gmSourceAuthority:{inspectReference:()=>gm,revalidate:s=>s===gm,inspectControl:()=>({role:'ai_gm',kind:'world'})},
   sourceAuthority:{inspectReference:(ref,revision)=>{const value=sources.get(ref);if(value?.revision!==revision)throw Error('Stale owner choice');return value;},
    eventForReference:ref=>({messageId:ref}),revalidate:s=>s.revoked!==true,inspectControl:s=>({role:'owner',kind:'pc',actorId:s.actorId})},
@@ -36,7 +38,7 @@ function fixture(t,{hope=5}={}){
   });
   return input;
  };
- return {file,get store(){return store;},options,make,sources,reopen(){store.close();store=openActionStore(file,{rulesEnabled:true});}};
+ return {file,get store(){return store;},options,make,sources,equipment,participants,reopen(){store.close();store=openActionStore(file,{rulesEnabled:true});}};
 }
 
 test('short rest applies each confirmed move with native tier and one capped Fear gain',t=>{
@@ -78,6 +80,55 @@ test('a fourth consecutive short rest is held until a completed long rest',t=>{
  assert.equal(f.store.readPcLife('c','pc1').defenses.hp.current,0);
  assert.equal(f.store.readPcLife('c','pc2').defenses.armorSlots.current,0);
  assert.equal(f.store.settlePartyRest(f.make('short-after-long'),options).result,'short');
+});
+
+test('SRD p. 52: party rest history survives attendance changes and restart',t=>{
+ const f=fixture(t),options={...f.options,rng:()=>1};
+ const rest=(ref,requested='short',interrupted=false)=>{
+  const input=f.make(ref,requested,interrupted,[[],[]]);
+  input.choices=input.choices.filter(choice=>f.participants.some(
+   member=>member.actorId===choice.actorId&&member.presence!=='absent'));
+  return f.store.settlePartyRest(input,options);
+ };
+ rest('both');
+ f.participants[1].presence='absent';
+ rest('one');
+ assert.equal(rest('interruption','short',true).result,'none');
+ f.participants[0].presence='absent';
+ f.participants[1].presence='present';
+ rest('other');
+ f.reopen();
+ f.participants[0].presence='late';
+ assert.throws(()=>rest('four'),/must choose a long rest/);
+ assert.equal(rest('interrupted-long','long',true).result,'short');
+ assert.throws(()=>rest('still-four'),/must choose a long rest/);
+ f.participants[0].presence='absent';
+ assert.equal(rest('long','long').result,'long');
+ f.participants[0].presence='present';
+ assert.equal(rest('reset').result,'short');
+});
+
+test('SRD pp. 52, 73: equipped Self-Healing Armor clears a mark without a downtime move',t=>{
+ const f=fixture(t,{armorMax:5}),options={...f.options,rng:()=>1};
+ const armor={id:'cuirass',name:'Trollhide Cuirass',category:'armor',tier:2,equipped:true};
+ f.equipment.set('pc1',{inventory:[armor],thresholds:{major:13,severe:25}});
+ f.equipment.set('pc2',{inventory:[{...armor,equipped:false}]});
+ const interrupted=f.store.settlePartyRest(f.make('interrupted','short',true,[[],[]]),options);
+ assert.equal(interrupted.actors[0].after.defenses.armorSlots.current,3);
+ const input=f.make('self-heal','short',false,[['prepare','prepare'],[]]);
+ const short=f.store.settlePartyRest(input,options);
+ assert.equal(short.actors[0].after.defenses.armorSlots.current,2);
+ assert.equal(short.actors[0].armorRecovery.itemId,armor.id);
+ assert.equal(short.actors[0].armorRecovery.cleared,1);
+ assert.equal(short.actors[1].after.defenses.armorSlots.current,3);
+ assert.deepEqual(short.dice,[1]);
+ f.reopen();
+ assert.deepEqual(f.store.settlePartyRest(input,{...options,rng(){throw Error('redraw');}}),short);
+ const long=f.store.settlePartyRest(f.make('long','long',false,[[],[]]),options);
+ assert.equal(long.actors[0].after.defenses.armorSlots.current,1);
+ const repair=f.store.settlePartyRest(f.make('repair','short',false,[['armor'],[]]),options);
+ assert.equal(repair.actors[0].after.defenses.armorSlots.current,0);
+ assert.equal(repair.actors[0].armorRecovery,undefined);
 });
 
 test('a public confirmation, omitted owner and invalid die leave resources untouched',t=>{

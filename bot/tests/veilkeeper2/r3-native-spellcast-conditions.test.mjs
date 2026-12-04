@@ -8,6 +8,17 @@ test('real condition window and durable identity supply compulsory nonstacking S
   const request=f.prepare().commitRequest(f.source,'pc',{adjudication_ref:'spellcast'});assert.equal(request.disadvantage,1);assert.equal(request.sourceRef,f.source.id);assert.equal(f.rolls.readResultForRequest('g',request.id),null);assert.deepEqual(f.actions.readHope('g','pc'),before);
 });
 test('persisted identity cannot omit actual compulsory condition reference from accepted roll terms',t=>{const f=fixture(t);f.adjudications.save(f.source,f.decision,{check:f.check,spellcast:f.locator});assert.throws(()=>f.prepare().commitRequest(f.source,'pc',{adjudication_ref:'spellcast'}),/modifier references/);assert.equal(f.rolls.readResultForRequest('g','spellcast'),null);});
+test('Modern Equipment: equipped Channeling survives saved Spellcast identity and request preparation',t=>{
+ const f=fixture(t,{channelingArmor:true});
+ f.decision.modifierRefs=f.modifiers.previewMandatoryRefs(f.source,f.decision,f.locator);
+ assert.equal(f.decision.modifierRefs.length,2);
+ f.adjudications.save(f.source,f.decision,{check:f.check,spellcast:f.locator});
+ f.reopen();
+ const request=f.prepare().commitRequest(f.source,'pc',{adjudication_ref:'spellcast'});
+ assert.equal(request.modifier,3);
+ assert.equal(request.disadvantage,1);
+ assert.equal(f.rolls.readResultForRequest('g',request.id),null);
+});
 test('exact native owner clear ends current odds; saved stale modifier references cannot survive it',t=>{
   const f=fixture(t);f.decision.modifierRefs=f.modifiers.previewMandatoryRefs(f.source,f.decision,f.locator);f.adjudications.save(f.source,f.decision,{check:f.check,spellcast:f.locator});assert.equal(f.terms.inspect(f.source,f.decision).disadvantage,1);attachOwnerClear(f);assert.throws(()=>f.terms.inspect(f.source,f.decision),/modifier reference/);
   const fresh={...f.decision,id:'after-clear',modifierRefs:[]};assert.deepEqual(f.modifiers.previewMandatoryRefs(f.source,fresh,f.locator),[]);f.adjudications.save(f.source,fresh,{check:f.check,spellcast:f.locator});assert.equal(f.terms.inspect(f.source,fresh).disadvantage,0);

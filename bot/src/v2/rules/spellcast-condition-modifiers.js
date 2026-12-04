@@ -1,8 +1,9 @@
 import {createHash} from 'node:crypto';
 import {featureRollSource} from './feature-roll-source.js';
+import {armorSpellcastBonus} from './srd-armor-profiles.js';
 import {createHistoricalConditionReader} from './condition-history.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
-/** Compulsory Spellcast odds only. Condition inspection must validate committed ancestry;
+/** Compulsory Spellcast modifiers. Condition inspection must validate committed ancestry;
  * this adapter never treats sheet strings or model classifications as native evidence.
  */
 export function createSpellcastConditionModifiers({catalog,readRollIdentity,readConditionRefs,inspectCondition,readConditionWindow=null}){
@@ -24,12 +25,21 @@ export function createSpellcastConditionModifiers({catalog,readRollIdentity,read
    return {ref,fingerprint:hash(row.data)};
   }).filter(Boolean).sort((x,y)=>x.ref.localeCompare(y.ref));
   const material={adjudicationHash,identityHash:identity.identity_hash,conditions},fingerprint=hash(material),ref=`spellcast-condition-odds:${hash([source.campaign,a.id,a.revision,actor.actorId])}`;
-  return {refs:conditions.length?[ref]:[],modifier:{id:ref,revision:fingerprint,stackKey:`spellcast-condition:${a.id}`,kind:'disadvantage',amount:1,evidenceHash:fingerprint}};
+  const modifiers=conditions.length?[{id:ref,revision:fingerprint,stackKey:`spellcast-condition:${a.id}`,kind:'disadvantage',amount:1,evidenceHash:fingerprint}]:[];
+  // SRD 2.0 p. 74 and Veiled City MODERN_EQUIPMENT.md (Armor), Channeling:
+  // the already verified Spellcast identity supplies eligibility.
+  const armor=armorSpellcastBonus(actor.data);
+  if(armor){
+   const evidenceHash=hash([adjudicationHash,identity.identity_hash,armor]);
+   const id='spellcast-armor:'+hash([source.campaign,a.id,a.revision,actor.actorId]);
+   modifiers.push({id,revision:evidenceHash,stackKey:'spellcast-armor:'+a.id,kind:'flat',amount:armor.amount,evidenceHash});
+  }
+  return modifiers;
  }
  function current(source,a,actor,binding=null){const first=capture(source,a,actor,binding);if(hash(capture(source,a,actor,binding))!==hash(first))throw new Error('Native Spellcast condition evidence changed');return first;}
- return Object.freeze({readMandatoryRefs:(s,a,actor)=>current(s,a,actor).refs,inspectModifier(s,a,ref,actor){const value=current(s,a,actor);if(value.refs.length!==1||value.refs[0]!==ref)throw new Error('Current compulsory Spellcast modifier reference required');return value.modifier;},
+ return Object.freeze({readMandatoryRefs:(s,a,actor)=>current(s,a,actor).map(row=>row.id),inspectModifier(s,a,ref,actor){const row=current(s,a,actor).find(value=>value.id===ref);if(!row)throw new Error('Current compulsory Spellcast modifier reference required');return row;},
   // Native preflight only: current roll terms still require the persisted identity.
-  previewMandatoryRefs(source,a,actor,locator){if(!locator||Object.keys(locator).sort().join(',')!=='feature,slot,source_hash')throw new Error('Exact native Spellcast locator required');return current(source,a,actor,{adjudicationHash:hash(a),...structuredClone(locator)}).refs;}
+  previewMandatoryRefs(source,a,actor,locator){if(!locator||Object.keys(locator).sort().join(',')!=='feature,slot,source_hash')throw new Error('Exact native Spellcast locator required');return current(source,a,actor,{adjudicationHash:hash(a),...structuredClone(locator)}).map(row=>row.id);}
  });
 }
 

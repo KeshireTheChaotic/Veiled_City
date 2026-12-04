@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto';
 import {nativeResourcePlan} from './native-resource-plan.js';
 import {ordinaryPcLifeReady} from './pc-resources.js';
 import {d} from './dice.js';
+import {armorRestRecovery} from './srd-armor-profiles.js';
 
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const id=value=>typeof value==='string'&&value.length>0&&value.length<=256;
@@ -24,6 +25,23 @@ export function createPartyRest({db,tx,readPcLife,readFearPool,ownerBusy,readEnc
  const insert=db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)');
  const read=(c,key)=>{const row=select.get(c,key);return row?JSON.parse(row.data):null;};
  const resultKey=ref=>'party-rest:'+hash(ref);
+ // SRD 2.0 p. 52 and Veiled City DAGGERHEART_MULTIPLAYER_CORE.md,
+ // Downtime and projects: the party's rest limit survives attendance changes.
+ // The campaign is the existing party scope; scene participants only determine
+ // who can choose moves and receive the effects of this particular rest.
+ const recentRests=db.prepare(`SELECT source,data FROM vk3_action_events
+  WHERE campaign=? AND source LIKE 'party-rest:%' AND length(source)=length('party-rest:')+64
+   AND json_extract(data,'$.result') IN ('short','long')
+  ORDER BY rowid DESC LIMIT 3`);
+ function readHistory(c){
+  return recentRests.all(c).map(({source,data})=>{
+   const receipt=JSON.parse(data);
+   if(receipt.kind!=='native_party_rest'||receipt.campaignId!==c||receipt.id!==source||
+    resultKey(receipt.input?.restRef)!==source||receipt.inputHash!==hash(receipt.input)||
+    receipt.effectsCommitted!==true)throw Error('Exact party rest history required');
+   return {result:receipt.result,receiptHash:hash(receipt)};
+  });
+ }
  function window(input,o){
   o.check();
   if(!exact(input,'campaignId,gmSourceRef,gmSourceRevision,requested,sceneId')||
@@ -45,16 +63,16 @@ export function createPartyRest({db,tx,readPcLife,readFearPool,ownerBusy,readEnc
     throw Error('Current owned PC ready to rest required');
    return {actorId:a,ownerUserId:member.userId,controlRevision:actor.controlRevision,state};
   });
-  const historyKey='party-rest-head:'+hash(actors.map(a=>a.actorId));
-  const history=read(c,historyKey),consecutive=history?.consecutive??0;
-  if(!Number.isSafeInteger(consecutive)||consecutive<0||history&&history.receiptHash!==hash(read(c,history.receiptRef)))throw Error('Exact party rest history required');
+  const history=readHistory(c),lastLong=history.findIndex(rest=>rest.result==='long');
+  const consecutive=lastLong<0?history.length:lastLong;
   if(input.requested==='short'&&consecutive>=3)throw Error('The party must choose a long rest after three short rests');
-  return {actors,historyKey,consecutive,fear:readFearPool(c)};
+  return {actors,history,fear:readFearPool(c)};
  }
  function capture(input,o){
   if(!exact(input,'campaignId,choices,gmSourceRef,gmSourceRevision,interrupted,requested,restRef,sceneId')||
    !id(input.restRef)||typeof input.interrupted!=='boolean'||!Array.isArray(input.choices))throw Error('Exact native rest terms required');
   const {choices,interrupted,restRef,...terms}=input,{campaignId:c,sceneId:s}=input,eligible=window(terms,o);
+  const result=interrupted?(input.requested==='long'?'short':'none'):input.requested;
   if(eligible.actors.length!==choices.length)throw Error('Every present PC must confirm their own rest choices');
   const actors=eligible.actors.map(({actorId:a,ownerUserId,state})=>{
    const choice=choices.find(v=>v?.actorId===a);
@@ -65,7 +83,11 @@ export function createPartyRest({db,tx,readPcLife,readFearPool,ownerBusy,readEnc
    if(source.id!==choice.sourceRef||source.revision!==choice.sourceRevision||source.campaign!==c||source.scene!==s||source.principal!==ownerUserId||source.recipients?.length!==1||source.recipients[0]!==ownerUserId||
     control.role!=='owner'||control.kind!=='pc'||control.actorId!==a||o.readMessage(c,event.messageId)?.origin!=='discord_component'||
     source.text!==restChoiceText(input,choice.moves,choice.acceptHelp)||!o.sourceAuthority.revalidate(source))throw Error('Exact current private rest confirmation required');
-   return {actorId:a,choice,state};
+   const snapshot=result==='none'?null:o.readActorSnapshot(c,a);
+   if(result!=='none'&&(snapshot?.actorId!==a||snapshot.ownerUserId!==ownerUserId||
+    snapshot.controlRevision!==state.life.controlRevision))throw Error('Current owned rest equipment required');
+   const armorRecovery=snapshot&&armorRestRecovery(snapshot.data,state.defenses.armorSlots);
+   return {actorId:a,choice,state,...(armorRecovery?{armorRecovery}:{})};
   });
   const helpers=new Set(actors.filter(a=>a.choice.acceptHelp).map(a=>a.actorId)),groups=new Map();
   for(const {actorId,choice} of actors)for(const move of choice.moves){
@@ -76,7 +98,6 @@ export function createPartyRest({db,tx,readPcLife,readFearPool,ownerBusy,readEnc
    members.add(actorId);groups.set(move.group,members);
   }
   if([...groups.values()].some(group=>group.size<2))throw Error('Each joint Prepare group must have at least two confirmed PCs');
-  const result=interrupted?(input.requested==='long'?'short':'none'):input.requested;
   return {...eligible,result,actors};
  }
  function settle(input,o){
@@ -119,15 +140,19 @@ export function createPartyRest({db,tx,readPcLife,readFearPool,ownerBusy,readEnc
      pools[type]={...pool,current:nativeResourcePlan(pool,delta,{overflow:'cap'}).after};
     }
    }
-   const actors=before.actors.map(({actorId,state})=>{
+   const actors=before.actors.map(({actorId,state,armorRecovery})=>{
     const {life,defenses,hope}=state,pools=resources.get(actorId);
+    // SRD 2.0 pp. 52, 73: Self-Healing uses the same active Armor pool
+    // as Repair Armor and never clears more marks than remain.
+    const armorCleared=Math.min(pools.armor.current,armorRecovery?.amount??0);
+    if(armorCleared)pools.armor={...pools.armor,current:nativeResourcePlan(pools.armor,-armorCleared).after};
     const after={
      life:pools.stress.current===life.stress.current?life:{...life,stress:pools.stress,revision:life.revision+1},
      defenses:pools.hp.current===defenses.hp.current&&pools.armor.current===defenses.armorSlots.current?defenses:
       {...defenses,hp:pools.hp,armorSlots:pools.armor,revision:defenses.revision+1},
      hope:pools.hope.current===hope.hope?hope:{...hope,hope:pools.hope.current,revision:hope.revision+1}
     };
-    return {actorId,before:state,after};
+    return {actorId,before:state,after,...(armorCleared?{armorRecovery:{...armorRecovery,cleared:armorCleared}}:{})};
    });
    current();
    if(read(c,claimKey)?.fingerprint!==fingerprint||read(c,key))throw Error('Exact claimed rest dice required');
@@ -141,8 +166,6 @@ export function createPartyRest({db,tx,readPcLife,readFearPool,ownerBusy,readEnc
    const result={id:key,kind:'native_party_rest',campaignId:c,input,inputHash:hash(input),result:before.result,actors,dice,
     fear:{before:before.fear.amount,after:fear},effectsCommitted:true,publicationAuthority:false};
    insert.run(c,key,JSON.stringify(result));
-   if(before.result!=='none')db.prepare('INSERT OR REPLACE INTO vk3_action_events VALUES(?,?,?)').run(c,before.historyKey,
-    JSON.stringify({receiptRef:key,receiptHash:hash(result),consecutive:before.result==='long'?0:before.consecutive+1}));
    return result;
   });
  }

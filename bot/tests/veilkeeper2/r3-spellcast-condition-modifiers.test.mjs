@@ -10,3 +10,26 @@ test('reviewed identity cannot be replaced by prose, stale adjudication hash or 
 test('changing native condition evidence during a read cannot establish stable odds',()=>{const f=fixture();f.add('one');let n=0;f.deps.inspectCondition=()=>({...f.rows.get('one'),data:{cause:{condition:'Restrained',expiry:'until_freed',spellcast_disadvantage:true},revision:++n}});const m=createSpellcastConditionModifiers(f.deps);assert.throws(()=>m.readMandatoryRefs(f.source,f.a,f.actor),/evidence changed/);});
 
 test('sheet condition prose grants no odds without native condition evidence',()=>{const f=fixture();f.actor.data.conditions=['Restrained'];assert.deepEqual(f.modifiers.readMandatoryRefs(f.source,f.a,f.actor),[]);assert.equal(f.reader.inspect(f.source,f.a).disadvantage,0);});
+
+test('SRD p. 74 and Modern Equipment: Channeling adds one to verified Spellcast terms',()=>{
+ for(const [name,tier,level,major,severe,slots] of [
+  ['Channeling Armor',4,8,21,44,5],
+  ['Sigil-Lined Vest',2,2,11,23,4]
+ ]){
+  const f=fixture(),item={id:'armor',name,tier,category:'armor',equipped:true};
+  Object.assign(f.actor.data,{level,inventory:[item],thresholds:{major,severe},resources:{armor:{current:0,max:slots}}});
+  f.add('one');
+  f.a.modifierRefs=f.modifiers.readMandatoryRefs(f.source,f.a,f.actor);
+  const terms=f.reader.inspect(f.source,f.a);
+  assert.equal(terms.modifier,3);
+  assert.equal(terms.disadvantage,1);
+  assert.equal(terms.termProof.modifiers.length,2);
+  item.equipped=false;
+  assert.throws(()=>f.reader.inspect(f.source,f.a),/modifier reference/);
+  f.a.modifierRefs=f.modifiers.readMandatoryRefs(f.source,f.a,f.actor);
+  assert.equal(f.reader.inspect(f.source,f.a).modifier,2);
+  item.equipped=true;
+  f.actor.data.thresholds.major++;
+  assert.throws(()=>f.modifiers.readMandatoryRefs(f.source,f.a,f.actor),/baseline requires reconciliation/);
+ }
+});
