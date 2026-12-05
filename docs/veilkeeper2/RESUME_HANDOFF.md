@@ -2,6 +2,14 @@
 
 Updated 2026-11-27. Read [PRIORITY_ITEMS.md](PRIORITY_ITEMS.md) for the parent backlog, [PRIORITY_WORK_PACKAGES.md](PRIORITY_WORK_PACKAGES.md) for individually tracked closure packages and current next IDs, [PHASE_STATUS.md](PHASE_STATUS.md) for phase gates, [DEFAULT_RUNTIME.md](DEFAULT_RUNTIME.md) for startup, and [archive/README.md](archive/README.md) for historical evidence. These supersede the stale November 14 opt-in and current-root descriptions.
 
+## Current NC consolidation handoff (2026-12-05)
+
+- Coordinator runtime checkpoint: **022764b5** (shared Experience payment adopted after NC6 07002cf4; death confirmation and interrupted owner-roll continuations already adopted). See [shared payment adoption](NC05_SHARED_EXPERIENCE_PAYMENT_ADOPTION_REPORT.md).
+- Next isolated candidate: **71ae510d**, [dedicated Spellcast Experience](NC05_DEDICATED_SPELLCAST_EXPERIENCE_REPORT.md), 26 scoped final-source passes. Independent NC6 acceptance pending; do not adopt until affected tests qualify. Reuse the latest NC3 original compatibility and conversational fixture and stack evidence.
+- Next dependent slice: Reaction Roll Experience admission using the exact affected-owner reaction child and shared payment receipt. Other distinct holds: recovery source/owned instance qualification (NC6 35b1aff2), mixed PC/NPC cohorts, semantic equipment and both bounded discovery windows, contextual incidental travel, narrative fallback adoption, comparative parity and named integrated NC7 qualification.
+- Legacy unfinished P0-02-M work is terminal Superseded, not Complete. [NC contracts](NC_CONTRACTS.md) and [transfer ledger](NC_TRANSFER_LEDGER.json) govern. No transferred row closed in this checkpoint; existing runnable non-NC packages and separate migration/release gates remain unchanged.
+- The historical checkpoints below are retained evidence, not the active consolidation queue.
+
 ## Exact checkpoint
 
 - 2026-12-04: Modern field gear actual ChatGPT decision qualification 10/10 after initial 7/10; native barter real tool loop and owner confirmation 3/3 fixture after exact stack and pressure corrections. See [P0_02_M04_FIELD_GEAR_INFERENCE_REPORT_20261204.md](P0_02_M04_FIELD_GEAR_INFERENCE_REPORT_20261204.md). Full free-form, live Discord and migration qualification remain separate; no mixed commit.
