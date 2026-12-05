@@ -23,3 +23,17 @@ export function weaponStressBatches(riders,substitutedMarks,hpMarks){
  if(poisonous&&hpMarks)batches.push(hpMarks);
  return batches;
 }
+
+// SRD 2.0 pp. 50, 58-60, 67, 69, 72: ordinary post-mitigation damage
+// marks and compulsory weapon Stress. Nonlethal substitutes the full number
+// of otherwise required HP marks; Poisonous uses actual HP marked. Input
+// marks already include severity reduction and any Deadly extra mark.
+// Caller owns mitigation, pre-damage effects, source/owner qualification,
+// Minion defeat/overflow, and the resource transaction. No entropy or writes.
+export function postSeverityDamagePlan(marks,remainingHp,riders=null){
+ if(!Number.isSafeInteger(marks)||marks<0||marks>4||!Number.isSafeInteger(remainingHp)||remainingHp<0)throw Error('Exact ordinary damage marks and remaining HP required');
+ if(riders!==null&&(!riders||typeof riders!=='object'||Array.isArray(riders)||Object.keys(riders).sort().join(',')!=='nonlethal,poisonous,stressOnHit'||typeof riders.nonlethal!=='boolean'||typeof riders.poisonous!=='boolean'))throw Error('Exact post-damage weapon riders required');
+ const substitutedMarks=riders?.nonlethal?marks:0;
+ const hpMarks=riders?.nonlethal?0:Math.min(remainingHp,marks);
+ return Object.freeze({hpMarks,substitutedMarks,stressBatches:Object.freeze(weaponStressBatches(riders,substitutedMarks,hpMarks))});
+}

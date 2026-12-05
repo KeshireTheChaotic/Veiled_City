@@ -15,7 +15,7 @@ import {staticWeaponFeature} from './weapon-static-attributes.js';
 import {planGoldChange} from './gold-wallet.js';
 import {diceSpec,parseDice} from './dice.js';
 import {nativeResourcePlan,imposedStressPlan,aggregateHitPayments,voluntaryRollCostPlan,imposedStressBatchPlan} from './native-resource-plan.js';
-import {weaponStressBatches} from './damage-severity.js';
+import {weaponStressBatches,postSeverityDamagePlan} from './damage-severity.js';
 import {RANGE_BANDS} from './encounter-state.js';
 import {weaponForcedMovementRule,hasPrintedForcedMovementProfile,rootedMovementSource,areaWeaponMovementRule} from './forced-movement-rules.js';
 import {adversaryTaxonomyProof} from './adversary-taxonomy.js';
@@ -1203,10 +1203,12 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
    // an actual Stress mark gives the attacker recovery.
    const drain=hit&&!extra&&main.successDrain?imposedStressPlan(pool.stress,main.successDrain.amount):null;
    const hpAfterDrain=pool.hp.current-(drain?.hpMarked??0);
-   const damageMarks=extra?1:nonlethal?0:Math.min(hpAfterDrain,severityMarks);
    // SRD 2.0 pp. 50, 58 (Scary), 60 (Burning), 69 (Poisonous), 93 (adversary Stress).
    const riders=hit&&!extra?weaponTargetRiders(main.weapon,damage,duality):null;
-   const triggers=weaponStressBatches(riders,nonlethal?severityMarks:0,damageMarks);
+   // SRD p. 94: Minion direct defeat and overflow retain their existing path.
+   const post=!extra&&profile.template.type!=='Minion'?postSeverityDamagePlan(severityMarks,hpAfterDrain,riders?{nonlethal:!!nonlethal,poisonous:riders.poisonous,stressOnHit:riders.stressOnHit}:null):null;
+   const damageMarks=post?post.hpMarks:extra?1:nonlethal?0:Math.min(hpAfterDrain,severityMarks);
+   const triggers=post?[...post.stressBatches]:weaponStressBatches(riders,nonlethal?severityMarks:0,damageMarks);
    // Veiled City MODERN_EQUIPMENT.md Disruptive; SRD pp. 50,93:
    // actual Severe damage after resistance/mitigation, not remaining HP
    // or raw dice. Minions have no Severe threshold. One imposed Stress
