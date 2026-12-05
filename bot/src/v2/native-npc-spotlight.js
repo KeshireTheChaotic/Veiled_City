@@ -60,6 +60,13 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
  }
  function candidates(c,ref,proof,source,observer,gm,clear=null,reactionOnly=false,rollInteractionId=null){
   const visible=scope(c,ref,proof,source,observer,clear)??[],rows=[];
+  // A staged continuation needs a complete qualified opportunity, not a
+  // best-effort list that silently discards native authority failures.
+  const stagedClear=clear?.kind==='native_npc_temporary_condition_clear'&&actionStore.readNpcClearMovementPlan(c,clear.request.id);
+  if(stagedClear){
+   const condition=actionStore.readNativeNpcConditionWindow(c,clear.npcId).conditions.find(v=>v.id===clear.conditionRef);
+   if(!visible.some(v=>v.targetActorId===clear.npcId)||condition?.status!=='cleared'||condition.clearRef!==clear.id||condition.condition!==clear.condition)throw Error('Current staged clearance reaction scope required');
+  }
   const ordinary=!reactionOnly&&actionStore.fear.readPool(c).available>=1;
   for(const t of visible){
    const range=actionStore.inspectEncounterRange(c,source.scene,t.targetActorId,observer,options),i=RANGE_BANDS.indexOf(range.band);
@@ -70,11 +77,23 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
     const npc=actionStore.inspectEncounterNpc(c,source.scene,t.targetActorId,options);
     for(const rule of movementReactionRules(npc.profileRef,npc.profileHash)){
      const all=actionStore.inspectNpcMovementRanges(c,source.scene,t.targetActorId,options),anchorRange=all.find(v=>v.actorId===anchor)?.range;
-     if(!anchorRange)continue;
+     if(stagedClear){
+      if(!rule.conditions.includes(clear.condition)||npc.hp.current<=0)continue;
+      if(!anchorRange)throw Error('Current clearance reaction anchor range required');
+      const current=RANGE_BANDS.indexOf(anchorRange.band),limit=RANGE_BANDS.indexOf(rule.maximumRange),destination=RANGE_BANDS.indexOf(rule.destination);
+      if([current,limit,destination].some(v=>v<0))throw Error('Exact clearance reaction range required');
+      if(current>limit||current===destination)continue;
+      // Only source-qualified, positively known unavailable costs are
+      // exclusions. Other preview failures remain unresolved.
+      if(!Array.isArray(rule.costs)||rule.costs.some(v=>!['npc_stress','fear'].includes(v.resource)||!Number.isSafeInteger(v.amount)||v.amount<0))throw Error('Exact clearance reaction cost required');
+      const stress=rule.costs.filter(v=>v.resource==='npc_stress').reduce((sum,v)=>sum+v.amount,0),fear=rule.costs.filter(v=>v.resource==='fear').reduce((sum,v)=>sum+v.amount,0),available=actionStore.fear.readPool(c).available;
+      if(!Number.isSafeInteger(available)||available<0)throw Error('Exact current Fear balance required');
+      if(stress>npc.stress.max-npc.stress.current||fear>available)continue;
+     }else if(!anchorRange)continue;
      const updates=all.filter(v=>v.actorId!==anchor).map(({actorId,range})=>({actorId,band:range.band,expectedRangeHash:hash(range)}));
      const input={campaignId:c,id:'npc-condition-reaction:'+hash([clear.id,t.targetActorId,rule.feature]),sceneId:source.scene,npcId:t.targetActorId,actorId:anchor,band:rule.destination,expectedRangeHash:hash(anchorRange),gmSourceRef:gm.id,gmSourceRevision:gm.revision,distance:'Very Close',rangeUpdates:updates,reaction:{feature:rule.feature,clearRef:clear.id,clearHash:hash(clear),triggerSourceRef:ref,triggerSourceRevision:proof.revision,...(rollInteractionId?{rollInteractionId}:{})}};
      if(actionStore.readNpcSpotlightMovement(c,input.id))continue;
-     try{actionStore.previewNpcSpotlightMovement(input,{...options,check:()=>{}});rows.push({move:'condition_reaction:'+t.targetActorId+':'+rule.feature,input,reactionRule:rule,label:t.label,from:anchorRange.band,closer:RANGE_BANDS.indexOf(rule.destination)<i});}catch{}
+     try{actionStore.previewNpcSpotlightMovement(input,{...options,check:()=>{}});rows.push({move:'condition_reaction:'+t.targetActorId+':'+rule.feature,input,reactionRule:rule,label:t.label,from:anchorRange.band,closer:RANGE_BANDS.indexOf(rule.destination)<i});}catch(error){if(stagedClear)throw error;}
     }
    }
    if(!ordinary)continue;
@@ -146,11 +165,14 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
   if(reactionOnly&&!eligibleClear)return {status:'no_reaction'};
   const prior=knowledgeStore.proposal(c,attempt);
   if(prior)return resume(c,attempt,{signal,refreshSource});
-  const visible=scope(c,ref,proof,source,observer,eligibleClear);
-  if(!visible)return {status:'no_spotlight_move'};
-  const gm=gmSourceAuthority.authenticate(gmSourceAuthority.issueFrame({campaignId:c,sceneId:source.scene,actorIds:visible.map(t=>t.targetActorId).sort()}));
-  const initial=candidates(c,ref,proof,source,observer,gm,eligibleClear,reactionOnly,rollInteractionId);
   const pendingClear=npcClear&&actionStore.readNpcClearMovementPlan(c,npcClear.request.id);
+  let gm,initial;
+  try{
+   const visible=scope(c,ref,proof,source,observer,eligibleClear);
+   if(!visible)return {status:pendingClear?'reaction_unresolved':'no_spotlight_move'};
+   gm=gmSourceAuthority.authenticate(gmSourceAuthority.issueFrame({campaignId:c,sceneId:source.scene,actorIds:visible.map(t=>t.targetActorId).sort()}));
+   initial=candidates(c,ref,proof,source,observer,gm,eligibleClear,reactionOnly,rollInteractionId);
+  }catch(error){signal?.throwIfAborted();if(pendingClear)return {status:'reaction_unresolved'};throw error;}
   if(!initial.length){
    if(!pendingClear)return {status:'no_spotlight_move'};
    const check=()=>{signal?.throwIfAborted();authoritiesCurrent(source);if(candidates(c,ref,proof,source,observer,gm,eligibleClear,reactionOnly,rollInteractionId).length)throw Error('Immediate reaction eligibility changed');};
@@ -223,7 +245,9 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
   if(clearMoving){
    const {clearance,...movement}=saved.input,existing=actionStore.readNpcClearMovementPlan(c,clearance.id);
    const condition=actionStore.readNativeNpcConditionWindow(c,clearance.npcId).conditions.find(v=>v.id===clearance.conditionRef);
-   const defer=!!existing||Boolean(scope(c,source.id,readDeliveredNarrative(turnStore,c,source.id),source,sourceAuthority.inspectControl(source).actorId,clearance)?.some(t=>{
+   const visible=existing?null:scope(c,source.id,readDeliveredNarrative(turnStore,c,source.id),source,sourceAuthority.inspectControl(source).actorId,clearance);
+   if(!existing&&(!condition||!visible?.some(t=>t.targetActorId===clearance.npcId)))throw Error('Current combined clearance scope required');
+   const defer=!!existing||Boolean(visible?.some(t=>{
     if(t.targetActorId===clearance.npcId)return false;
     const npc=actionStore.inspectEncounterNpc(c,source.scene,t.targetActorId,options);
     return movementReactionRules(npc.profileRef,npc.profileHash).some(rule=>rule.conditions.includes(condition?.condition));
