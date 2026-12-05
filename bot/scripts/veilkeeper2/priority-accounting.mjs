@@ -48,15 +48,32 @@ for(const row of allQueueRows){
  require(parent?.status!=='Superseded'||!isRunnable(row),'Superseded parent has runnable work: '+row.id);
  require(row.status!=='Superseded'||!parent||parent.status==='Superseded','Superseded row has active parent: '+row.id);
 }
-if(supersededRows.length){
+// NC0: a restored legacy register must not disable the approved transition guard.
+{
  const ledger=JSON.parse(read('NC_TRANSFER_LEDGER.json'));
- const ids=new Set(ledger.transfers.map(entry=>entry.originalId));
- require(ids.size===ledger.transfers.length&&ids.size===supersededRows.length
-  &&supersededRows.every(row=>ids.has(row.id)),'Superseded queue and NC transfer ledger differ');
+ const snapshot=JSON.parse(read('NC0_COORDINATION_INVENTORY_20261204.json'));
+ const historical=snapshot.registerRows;
+ const unfinished=historical.filter(row=>['Open','In progress'].includes(row.oldStatus));
+ const preserved=historical.filter(row=>['Closed','Excluded'].includes(row.oldStatus));
+ unique(historical,'NC original requirement');
+ require(unfinished.length+preserved.length===historical.length,'Unknown NC historical status');
+ const queue=new Map(allQueueRows.map(row=>[row.id,row.status]));
+ const originalIds=new Set(historical.map(row=>row.id));
+ require(allQueueRows.filter(row=>/^P0-02-M(?:\.|$)/.test(row.id)).every(row=>originalIds.has(row.id)),'Unexpected old NC queue ID');
+ for(const row of unfinished)require(queue.get(row.id)==='Superseded','NC transition reverted or incomplete: '+row.id);
+ for(const row of preserved)require(queue.get(row.id)===row.oldStatus,'NC historical disposition changed: '+row.id);
+ const transfers=new Map(ledger.transfers.map(row=>[row.originalId,row]));
+ const retained=new Map(ledger.retained.map(row=>[row.originalId,row]));
+ require(transfers.size===ledger.transfers.length&&transfers.size===unfinished.length
+  &&supersededRows.length===transfers.size&&supersededRows.every(row=>transfers.has(row.id))
+  &&unfinished.every(row=>transfers.get(row.id)?.previousStatus===row.oldStatus),'Superseded queue and NC transfer ledger differ');
+ require(retained.size===ledger.retained.length&&retained.size===preserved.length
+  &&preserved.every(row=>retained.get(row.id)?.status===row.oldStatus),'NC retained evidence differs from baseline');
  for(const entry of ledger.transfers){
-  require(['Open','In progress'].includes(entry.previousStatus)&&entry.sourceRefs?.length
-    &&entry.currentEvidence&&entry.gap&&entry.disposition&&entry.owner&&entry.acceptance,
-    'Incomplete NC transfer: '+entry.originalId);
+  require(entry.sourceRefs?.length&&entry.currentEvidence&&entry.gap&&entry.acceptance
+    &&/^NC[1-7]$/.test(entry.owner)&&Array.isArray(entry.dependencies)&&entry.dependencies.every(lane=>/^NC[1-7]$/.test(lane))
+    &&entry.disposition==='Transferred; qualification outstanding',
+    'Incomplete or unauthorized NC transfer: '+entry.originalId);
  }
 }
 const runnable=allQueueRows.filter(isRunnable).map(row=>row.id);

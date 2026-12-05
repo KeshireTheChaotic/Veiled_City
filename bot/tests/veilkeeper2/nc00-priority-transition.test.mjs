@@ -11,6 +11,7 @@ const docs = 'docs/veilkeeper2';
 const script = 'bot/scripts/veilkeeper2/priority-accounting.mjs';
 const packageRegister = docs + '/PRIORITY_WORK_PACKAGES.md';
 const ledgerPath = docs + '/NC_TRANSFER_LEDGER.json';
+const snapshotPath = docs + '/NC0_COORDINATION_INVENTORY_20261204.json';
 const read = path => readFileSync(join(root, path), 'utf8');
 const run = (cwd, ...args) => spawnSync(process.execPath, [script, ...args], {cwd, encoding: 'utf8'});
 
@@ -55,7 +56,7 @@ test('supersession preserves evidence, transfer parity, and unrelated runnable p
 test('selection rejects reopened descendants and missing transfer rows', () => {
   const fixture = mkdtempSync(join(tmpdir(), 'nc00-scheduling-'));
   try {
-    const files = [script, packageRegister, ledgerPath, docs + '/PRIORITY_ITEMS.md', docs + '/RESUME_HANDOFF.md',
+    const files = [script, packageRegister, ledgerPath, snapshotPath, docs + '/PRIORITY_ITEMS.md', docs + '/RESUME_HANDOFF.md',
       'bot/src/v2/rules/srd-inventory-catalog.json', 'content/PLAYER/MODERN_EQUIPMENT.md', docs + '/NC_CATALOG_SOURCE_DELTA.json', 'content/SRD/21-combat-wheelchair.md'];
     for (const path of files) {
       const destination = join(fixture, path);
@@ -88,7 +89,7 @@ test('reviewed source imports preserve historical coverage and reject altered or
   const manifestPath=docs+'/NC_CATALOG_SOURCE_DELTA.json';
   const sourcePath='content/SRD/21-combat-wheelchair.md';
   try{
-    for(const p of [script,packageRegister,ledgerPath,docs+'/PRIORITY_ITEMS.md',docs+'/RESUME_HANDOFF.md',catalogPath,manifestPath,sourcePath,'content/PLAYER/MODERN_EQUIPMENT.md']){
+    for(const p of [script,packageRegister,ledgerPath,snapshotPath,docs+'/PRIORITY_ITEMS.md',docs+'/RESUME_HANDOFF.md',catalogPath,manifestPath,sourcePath,'content/PLAYER/MODERN_EQUIPMENT.md']){
       const dest=join(fixture,p);mkdirSync(dirname(dest),{recursive:true});cpSync(join(root,p),dest);
     }
     const manifest=JSON.parse(read(manifestPath));
@@ -135,4 +136,35 @@ test('reviewed source imports preserve historical coverage and reject altered or
     writeFileSync(join(fixture,sourcePath),changed);
     const invalid=run(fixture);assert.notEqual(invalid.status,0);assert.match(invalid.stderr,/Reviewed source evidence drift/);
   }finally{rmSync(fixture,{recursive:true,force:true});}
+});
+
+test('approved NC transition fails closed after legacy restore or invalid ledger disposition', () => {
+ const fixture=mkdtempSync(join(tmpdir(),'nc00-transition-integrity-'));
+ try {
+  for(const p of [script,packageRegister,ledgerPath,snapshotPath,docs+'/PRIORITY_ITEMS.md',docs+'/RESUME_HANDOFF.md','bot/src/v2/rules/srd-inventory-catalog.json',docs+'/NC_CATALOG_SOURCE_DELTA.json','content/SRD/21-combat-wheelchair.md','content/PLAYER/MODERN_EQUIPMENT.md']){
+   const dest=join(fixture,p);mkdirSync(dirname(dest),{recursive:true});cpSync(join(root,p),dest);
+  }
+  const original=read(packageRegister);
+  const snapshot=JSON.parse(read(snapshotPath));
+  const rows=new Map(snapshot.registerRows.map(row=>[row.id,row.rawRow]));
+  const restore=original.replace(/^\| (P0-02-M(?:\.\d+){0,2}) \|.*$/gm,(line,id)=>rows.get(id)||line);
+  writeFileSync(join(fixture,packageRegister),restore);
+  for(const args of [['--runnable'],['--write']]){
+   const result=run(fixture,...args);assert.notEqual(result.status,0);assert.match(result.stderr,/NC transition reverted or incomplete/);assert.equal(result.stdout,'');
+  }
+  assert.equal(readFileSync(join(fixture,packageRegister),'utf8'),restore);
+  writeFileSync(join(fixture,packageRegister),original);
+  const mutations=[
+   [ledger=>{ledger.retained=ledger.retained.filter(row=>row.originalId!=='P0-02-M.01')},/NC retained evidence differs/],
+   [ledger=>{ledger.transfers.find(row=>row.originalId==='P0-02-M.08').owner='NC99'},/Incomplete or unauthorized NC transfer/],
+   [ledger=>{ledger.transfers.find(row=>row.originalId==='P0-02-M.08').disposition='Complete'},/Incomplete or unauthorized NC transfer/]
+  ];
+  for(const [mutate,error] of mutations){
+   const ledger=JSON.parse(read(ledgerPath));mutate(ledger);writeFileSync(join(fixture,ledgerPath),JSON.stringify(ledger));
+   const result=run(fixture,'--runnable');assert.notEqual(result.status,0);assert.match(result.stderr,error);assert.equal(result.stdout,'');
+  }
+  writeFileSync(join(fixture,ledgerPath),read(ledgerPath));
+  const valid=run(fixture,'--runnable');assert.equal(valid.status,0,valid.stderr);
+  assert.deepEqual(JSON.parse(valid.stdout),['P0-02-N','P2-04-D','P2-04-E','P2-04-F','P2-04-G']);
+ } finally {rmSync(fixture,{recursive:true,force:true});}
 });
