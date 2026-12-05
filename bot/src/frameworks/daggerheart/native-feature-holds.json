@@ -10090,5 +10090,1170 @@
       "legacyConsumer": "bot/src/frameworks/daggerheart/pc-death-eligibility.js#assertDeathMapping",
       "disposition": "held_before_risk_it_all_entropy"
     }
+  },
+  "classSupplementCoverage": {
+    "version": 1,
+    "authority": "audit_only_no_execution_or_publication_grant",
+    "classification": "H; source options and reuse candidates only, active owner eligibility and settlement unqualified",
+    "martialStances": {
+      "sections": [
+        {
+          "heading": "STANCES",
+          "sourceRef": "content/SRD/03-class-03-brawler.md#page=13",
+          "sourceHash": "eeb15a97c3b267e65feddb421488667d2a1a846467672216b37a97cfa6e052c9"
+        },
+        {
+          "heading": "FOCUS",
+          "sourceRef": "content/SRD/03-class-03-brawler.md#page=13",
+          "sourceHash": "a776d8c38f46b81887dfdd2ba5992a7736deac014bc8e65db21ea049b65a6626"
+        },
+        {
+          "heading": "SHIFTING INTO STANCES",
+          "sourceRef": "content/SRD/03-class-03-brawler.md#page=13",
+          "sourceHash": "0cf8598722e7c9c7d078609b916ea887426b167c1bf5845645b7a79021d4806f"
+        },
+        {
+          "heading": "DROPPING OUT OF STANCES",
+          "sourceRef": "content/SRD/03-class-03-brawler.md#page=13",
+          "sourceHash": "52ebc2ad8765f244deb5b4103009e15873932d39a774f2fa51fa9e429c2c52d8"
+        }
+      ],
+      "options": [
+        {
+          "id": "stance:favored",
+          "name": "Favored",
+          "tier": 1,
+          "sourceRef": "content/SRD/03-class-03-brawler.md#page=13",
+          "sourceHash": "ccfd77430d5a9dfcbbb56437b29ad0ea2f5df278d8155571d177987af865aac4",
+          "reuseCandidates": [
+            "damage_modifier",
+            "owner_trait_selection"
+          ],
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "stance:invigorating",
+          "name": "Invigorating",
+          "tier": 1,
+          "sourceRef": "content/SRD/03-class-03-brawler.md#page=13",
+          "sourceHash": "b3366702c9f875af0a1ad482463efbf49c7981fdd892a6d6cc3365c71beca292",
+          "reuseCandidates": [
+            "hit_trigger",
+            "die_outcome",
+            "focus_gain"
+          ],
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "stance:quick",
+          "name": "Quick",
+          "tier": 1,
+          "sourceRef": "content/SRD/03-class-03-brawler.md#page=13",
+          "sourceHash": "0628956bc1813815c97d288a19522b3510662a3913957536b23f75499a783355",
+          "reuseCandidates": [
+            "additional_attack_target",
+            "alternative_owner_cost"
+          ],
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "stance:reliable",
+          "name": "Reliable",
+          "tier": 1,
+          "sourceRef": "content/SRD/03-class-03-brawler.md#page=13",
+          "sourceHash": "3f9138e0b24fc8a3d5dc10701638aa72581c88ddafd6a8d27214181987e173dd",
+          "reuseCandidates": [
+            "attack_modifier"
+          ],
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "stance:aggressive",
+          "name": "Aggressive",
+          "tier": 2,
+          "sourceRef": "content/SRD/03-class-03-brawler.md#page=13",
+          "sourceHash": "3100831be315c84815e93705f06a44e31d4ee8a4b9f16b9f4118a9a78567b6b7",
+          "reuseCandidates": [
+            "evasion_modifier",
+            "damage_keep"
+          ],
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "stance:anchored",
+          "name": "Anchored",
+          "tier": 2,
+          "sourceRef": "content/SRD/03-class-03-brawler.md#page=13",
+          "sourceHash": "05dbfa9b42217918c886da944d839952d556a0b325449245746244d6e80b661e",
+          "reuseCandidates": [
+            "threshold_modifier",
+            "movement_prevention"
+          ],
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "stance:defensive",
+          "name": "Defensive",
+          "tier": 2,
+          "sourceRef": "content/SRD/03-class-03-brawler.md#page=13",
+          "sourceHash": "03064b0803841e9e83d774ec5cc00f49209f3f88fee778460312855abc7f83ee",
+          "reuseCandidates": [
+            "attack_disadvantage",
+            "attacker_optional_stress"
+          ],
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "stance:otherworldly",
+          "name": "Otherworldly",
+          "tier": 2,
+          "sourceRef": "content/SRD/03-class-03-brawler.md#page=13",
+          "sourceHash": "18096903282fd2767603f38a929c672469e96f70fcf56a63066322291ecf3540",
+          "reuseCandidates": [
+            "typed_damage_choice"
+          ],
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "stance:grappling",
+          "name": "Grappling",
+          "tier": 3,
+          "sourceRef": "content/SRD/03-class-03-brawler.md#page=13",
+          "sourceHash": "1c056ae6ad04489b8db07d4d9d66181861cd0ecaebf74daee156be7295355300",
+          "reuseCandidates": [
+            "hit_trigger",
+            "condition_or_forced_movement",
+            "alternative_owner_cost"
+          ],
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "stance:scary",
+          "name": "Scary",
+          "tier": 3,
+          "sourceRef": "content/SRD/03-class-03-brawler.md#page=13",
+          "sourceHash": "4286eb89f4f6356a2b765684eb367f26dbb70c31e60a323001627f03f0749c0a",
+          "reuseCandidates": [
+            "hit_stress"
+          ],
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "stance:stable",
+          "name": "Stable",
+          "tier": 3,
+          "sourceRef": "content/SRD/03-class-03-brawler.md#page=13",
+          "sourceHash": "5a31c4bb9aa54947bf7e2c35b71dee641dae21c62a32c3de307d226972ccf126",
+          "reuseCandidates": [
+            "damage_reduction",
+            "alternative_owner_cost"
+          ],
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "stance:vigilant",
+          "name": "Vigilant",
+          "tier": 3,
+          "sourceRef": "content/SRD/03-class-03-brawler.md#page=13",
+          "sourceHash": "e6de315d6ce161ee6746edcc30ebd409a807dc2fb94c2f8082aa65a0c6bfbec3",
+          "reuseCandidates": [
+            "attack_reaction",
+            "die_evasion_modifier"
+          ],
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "stance:crushing",
+          "name": "Crushing",
+          "tier": 4,
+          "sourceRef": "content/SRD/03-class-03-brawler.md#page=13",
+          "sourceHash": "5ec7a933cd6758aee2064979054078145ea46157e30f3e7021b1cb66f739d29e",
+          "reuseCandidates": [
+            "severe_hp",
+            "optional_hope"
+          ],
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "stance:exacting",
+          "name": "Exacting",
+          "tier": 4,
+          "sourceRef": "content/SRD/03-class-03-brawler.md#page=13",
+          "sourceHash": "5d28cd92261cc151b501762a0a56507970b29e536c1b5872e693523827b017c7",
+          "reuseCandidates": [
+            "damage_die_face"
+          ],
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "stance:honed",
+          "name": "Honed",
+          "tier": 4,
+          "sourceRef": "content/SRD/03-class-03-brawler.md#page=13",
+          "sourceHash": "15027b41349b2096231a73d3848c5dd062045a35b152b950b257e8934f0e8d9b",
+          "reuseCandidates": [
+            "pre_attack_proficiency",
+            "focus_cost"
+          ],
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "stance:isolating",
+          "name": "Isolating",
+          "tier": 4,
+          "sourceRef": "content/SRD/03-class-03-brawler.md#page=13",
+          "sourceHash": "11125bd242f489e72e72324f4fbb11a7a78ef30c3cb51007fbb7ea82016cf35c",
+          "reuseCandidates": [
+            "positional_advantage"
+          ],
+          "disposition": "qualification_outstanding"
+        }
+      ]
+    },
+    "beastform": {
+      "options": [
+        {
+          "id": "beastform:agile-scout",
+          "name": "AGILE SCOUT",
+          "tier": 1,
+          "formKind": "fixed",
+          "sourceRef": "content/SRD/03-class-04-druid.md#page=15",
+          "sourceHash": "dc6fc25760c3829a41568f14b4e92fa5c6894338688a43a496abf270d6e6a477",
+          "profile": {
+            "trait": "Agility",
+            "traitBonus": 1,
+            "evasionBonus": 2,
+            "range": "Melee",
+            "attackTrait": "Agility",
+            "damageDie": 4,
+            "damageModifier": 0,
+            "damageType": "physical"
+          },
+          "advantages": [
+            "deceive",
+            "locate",
+            "sneak"
+          ],
+          "features": [
+            {
+              "id": "beastform:agile-scout:agile",
+              "name": "Agile",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=15",
+              "sourceHash": "e0b732d428b701b3606d3a86534bc409159cb4bb20f3b274bcc4cd2cae6985dd"
+            },
+            {
+              "id": "beastform:agile-scout:fragile",
+              "name": "Fragile",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=15",
+              "sourceHash": "b0f2ded0d256edc95ec1aacdbe6b54b1b4b8bcf4c49a060198c2c68f44323439"
+            }
+          ],
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "beastform:household-friend",
+          "name": "HOUSEHOLD FRIEND",
+          "tier": 1,
+          "formKind": "fixed",
+          "sourceRef": "content/SRD/03-class-04-druid.md#page=16",
+          "sourceHash": "e437acf980c13b309fd0d43dc0abab9e54bbd64542141eb6538f1ec81e2ed401",
+          "profile": {
+            "trait": "Instinct",
+            "traitBonus": 1,
+            "evasionBonus": 2,
+            "range": "Melee",
+            "attackTrait": "Instinct",
+            "damageDie": 6,
+            "damageModifier": 0,
+            "damageType": "physical"
+          },
+          "advantages": [
+            "climb",
+            "locate",
+            "protect"
+          ],
+          "features": [
+            {
+              "id": "beastform:household-friend:companion",
+              "name": "Companion",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=16",
+              "sourceHash": "4bd7bbb3ddeb335cd636bbbae54819ad32cfbf8ef920db94f9d4f707690c2269"
+            },
+            {
+              "id": "beastform:household-friend:fragile",
+              "name": "Fragile",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=16",
+              "sourceHash": "b0f2ded0d256edc95ec1aacdbe6b54b1b4b8bcf4c49a060198c2c68f44323439"
+            }
+          ],
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "beastform:nimble-grazer",
+          "name": "NIMBLE GRAZER",
+          "tier": 1,
+          "formKind": "fixed",
+          "sourceRef": "content/SRD/03-class-04-druid.md#page=16",
+          "sourceHash": "821cc075a8ca694b5341632f5a5da03c6f5ce06fc79d5db79f85a868841d1371",
+          "profile": {
+            "trait": "Agility",
+            "traitBonus": 1,
+            "evasionBonus": 3,
+            "range": "Melee",
+            "attackTrait": "Agility",
+            "damageDie": 6,
+            "damageModifier": 0,
+            "damageType": "physical"
+          },
+          "advantages": [
+            "leap",
+            "sneak",
+            "sprint"
+          ],
+          "features": [
+            {
+              "id": "beastform:nimble-grazer:elusive-prey",
+              "name": "Elusive Prey",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=16",
+              "sourceHash": "930e70947929e4ba79b053f78fa38bf63006850d16421923699fdf4384222103"
+            },
+            {
+              "id": "beastform:nimble-grazer:fragile",
+              "name": "Fragile",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=16",
+              "sourceHash": "b0f2ded0d256edc95ec1aacdbe6b54b1b4b8bcf4c49a060198c2c68f44323439"
+            }
+          ],
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "beastform:pack-predator",
+          "name": "PACK PREDATOR",
+          "tier": 1,
+          "formKind": "fixed",
+          "sourceRef": "content/SRD/03-class-04-druid.md#page=16",
+          "sourceHash": "664ddccd98ab0cbd869771c53605b0a2ac832d0e3f8750d9b85da6233cab94c1",
+          "profile": {
+            "trait": "Strength",
+            "traitBonus": 2,
+            "evasionBonus": 1,
+            "range": "Melee",
+            "attackTrait": "Strength",
+            "damageDie": 8,
+            "damageModifier": 2,
+            "damageType": "physical"
+          },
+          "advantages": [
+            "attack",
+            "sprint",
+            "track"
+          ],
+          "features": [
+            {
+              "id": "beastform:pack-predator:hobbling-strike",
+              "name": "Hobbling Strike",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=16",
+              "sourceHash": "266ca9bbb8800a6129442922bea8a65330a578bf1525c68d38d16a620a158e36"
+            },
+            {
+              "id": "beastform:pack-predator:pack-hunting",
+              "name": "Pack Hunting",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=16",
+              "sourceHash": "b0cb97ee490f242a6c7fd8b022a97db1bd3ac52f36e1734a1ad8e5dc2dddecff"
+            }
+          ],
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "beastform:aquatic-scout",
+          "name": "AQUATIC SCOUT",
+          "tier": 1,
+          "formKind": "fixed",
+          "sourceRef": "content/SRD/03-class-04-druid.md#page=16",
+          "sourceHash": "78130659546c82dbcf42304d3865e02d41325b14ce78769ba2fc3139857bcf2a",
+          "profile": {
+            "trait": "Agility",
+            "traitBonus": 1,
+            "evasionBonus": 2,
+            "range": "Melee",
+            "attackTrait": "Agility",
+            "damageDie": 4,
+            "damageModifier": 0,
+            "damageType": "physical"
+          },
+          "advantages": [
+            "navigate",
+            "sneak",
+            "swim"
+          ],
+          "features": [
+            {
+              "id": "beastform:aquatic-scout:aquatic",
+              "name": "Aquatic",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=16",
+              "sourceHash": "73c8dec53986a75f16bac6c2975476568eabf6b99dfd325c5504ac8e20080f9f"
+            },
+            {
+              "id": "beastform:aquatic-scout:fragile",
+              "name": "Fragile",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=16",
+              "sourceHash": "b0f2ded0d256edc95ec1aacdbe6b54b1b4b8bcf4c49a060198c2c68f44323439"
+            }
+          ],
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "beastform:stalking-arachnid",
+          "name": "STALKING ARACHNID",
+          "tier": 1,
+          "formKind": "fixed",
+          "sourceRef": "content/SRD/03-class-04-druid.md#page=16",
+          "sourceHash": "9d63c9afb3b80d5e91c60611536a0697c83835411869dcd7180365468146e5f9",
+          "profile": {
+            "trait": "Finesse",
+            "traitBonus": 1,
+            "evasionBonus": 2,
+            "range": "Melee",
+            "attackTrait": "Finesse",
+            "damageDie": 6,
+            "damageModifier": 1,
+            "damageType": "physical"
+          },
+          "advantages": [
+            "attack",
+            "climb",
+            "sneak"
+          ],
+          "features": [
+            {
+              "id": "beastform:stalking-arachnid:venomous-bite",
+              "name": "Venomous Bite",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=16",
+              "sourceHash": "92782f396fc2f95cb53b146964733aea0dd0319bb98d35ecf474dc178754caf6"
+            },
+            {
+              "id": "beastform:stalking-arachnid:webslinger",
+              "name": "Webslinger",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=16",
+              "sourceHash": "d3c5831b444ad7c7605f475a7cf265440d9e5dab461adcb43947db64f0c0ca60"
+            }
+          ],
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "beastform:armored-sentry",
+          "name": "ARMORED SENTRY",
+          "tier": 2,
+          "formKind": "fixed",
+          "sourceRef": "content/SRD/03-class-04-druid.md#page=16",
+          "sourceHash": "ed76b5e03f06213ece67d99f5c0fc39ceb9c296521049d2847dff21b1593e6d5",
+          "profile": {
+            "trait": "Strength",
+            "traitBonus": 1,
+            "evasionBonus": 1,
+            "range": "Melee",
+            "attackTrait": "Strength",
+            "damageDie": 8,
+            "damageModifier": 2,
+            "damageType": "physical"
+          },
+          "advantages": [
+            "dig",
+            "locate",
+            "protect"
+          ],
+          "features": [
+            {
+              "id": "beastform:armored-sentry:armored-shell",
+              "name": "Armored Shell",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=16",
+              "sourceHash": "1c9016ca5d4d862c6f74c374d8ce500f282089696694870cf3749c0202f4011c"
+            },
+            {
+              "id": "beastform:armored-sentry:cannonball",
+              "name": "Cannonball",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=16",
+              "sourceHash": "eaaab98df8627921ec5e67936ae94da245a87827f1cc334bf2fe79ab983ca5a6"
+            }
+          ],
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "beastform:powerful-beast",
+          "name": "POWERFUL BEAST",
+          "tier": 2,
+          "formKind": "fixed",
+          "sourceRef": "content/SRD/03-class-04-druid.md#page=16",
+          "sourceHash": "12959a3b2d493434a7c9c443bd185f9f1dc5711242d321ea55be3966d93867da",
+          "profile": {
+            "trait": "Strength",
+            "traitBonus": 3,
+            "evasionBonus": 1,
+            "range": "Melee",
+            "attackTrait": "Strength",
+            "damageDie": 10,
+            "damageModifier": 4,
+            "damageType": "physical"
+          },
+          "advantages": [
+            "navigate",
+            "protect",
+            "scare"
+          ],
+          "features": [
+            {
+              "id": "beastform:powerful-beast:rampage",
+              "name": "Rampage",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=16",
+              "sourceHash": "8aca75c3cd19c9badfd99f0a89331834f0572405c4dc87d4dfd8d5a9c4c78124"
+            },
+            {
+              "id": "beastform:powerful-beast:thick-hide",
+              "name": "Thick Hide",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=16",
+              "sourceHash": "cde4bd1e89c36bf9622b64bffce5e0c7476c38bd111cb8c0bd69566e7e36fb5d"
+            }
+          ],
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "beastform:mighty-strider",
+          "name": "MIGHTY STRIDER",
+          "tier": 2,
+          "formKind": "fixed",
+          "sourceRef": "content/SRD/03-class-04-druid.md#page=17",
+          "sourceHash": "8957245dde382ca0f3973e77722150d8ca14e9bffb7893a29a09fe0a8564c519",
+          "profile": {
+            "trait": "Agility",
+            "traitBonus": 1,
+            "evasionBonus": 2,
+            "range": "Melee",
+            "attackTrait": "Agility",
+            "damageDie": 8,
+            "damageModifier": 1,
+            "damageType": "physical"
+          },
+          "advantages": [
+            "leap",
+            "navigate",
+            "sprint"
+          ],
+          "features": [
+            {
+              "id": "beastform:mighty-strider:carrier",
+              "name": "Carrier",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=17",
+              "sourceHash": "73f75eaa574bcbe37c16230a878abc5cd2f6db6adb778ca03b2351f3938f2b42"
+            },
+            {
+              "id": "beastform:mighty-strider:trample",
+              "name": "Trample",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=17",
+              "sourceHash": "9de151ef24a8ef1a66e2f651357b5db229d90777292a57ae03954db71714083a"
+            }
+          ],
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "beastform:striking-serpent",
+          "name": "STRIKING SERPENT",
+          "tier": 2,
+          "formKind": "fixed",
+          "sourceRef": "content/SRD/03-class-04-druid.md#page=17",
+          "sourceHash": "a03494c52b5a2aec14d265fbc22a9959e1a94062948ad5e4e866530f8fc1257c",
+          "profile": {
+            "trait": "Finesse",
+            "traitBonus": 1,
+            "evasionBonus": 2,
+            "range": "Very Close",
+            "attackTrait": "Finesse",
+            "damageDie": 8,
+            "damageModifier": 4,
+            "damageType": "physical"
+          },
+          "advantages": [
+            "climb",
+            "deceive",
+            "sprint"
+          ],
+          "features": [
+            {
+              "id": "beastform:striking-serpent:venomous-strike",
+              "name": "Venomous Strike",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=17",
+              "sourceHash": "0d5e42411b65fbd4df3eb3e3ed02fd83d881a6fe73b0205bc8f271e4d043e5a6"
+            },
+            {
+              "id": "beastform:striking-serpent:warning-hiss",
+              "name": "Warning Hiss",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=17",
+              "sourceHash": "3d1b05db3bf3a5ce144867269ffb84ca9a96fb6d610acd94ea6d2f6afaac1c24"
+            }
+          ],
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "beastform:pouncing-predator",
+          "name": "POUNCING PREDATOR",
+          "tier": 2,
+          "formKind": "fixed",
+          "sourceRef": "content/SRD/03-class-04-druid.md#page=17",
+          "sourceHash": "82bcd4752addcd6c3d4a9b23712b298a8cedf510944b9b873d4140f67c53a3fe",
+          "profile": {
+            "trait": "Instinct",
+            "traitBonus": 1,
+            "evasionBonus": 3,
+            "range": "Melee",
+            "attackTrait": "Instinct",
+            "damageDie": 8,
+            "damageModifier": 6,
+            "damageType": "physical"
+          },
+          "advantages": [
+            "attack",
+            "climb",
+            "sneak"
+          ],
+          "features": [
+            {
+              "id": "beastform:pouncing-predator:fleet",
+              "name": "Fleet",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=17",
+              "sourceHash": "7b543cf364047af7d23cc39276eb2d7d2defacca3f5eb5e75de4c4f2a04b534f"
+            },
+            {
+              "id": "beastform:pouncing-predator:takedown",
+              "name": "Takedown",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=17",
+              "sourceHash": "9053be5645f1b23bfec29205b0a830e9aee192ad3df8e7c8e15f09e714e87c2d"
+            }
+          ],
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "beastform:winged-beast",
+          "name": "WINGED BEAST",
+          "tier": 2,
+          "formKind": "fixed",
+          "sourceRef": "content/SRD/03-class-04-druid.md#page=17",
+          "sourceHash": "c3edd3fba0bbfbfe8ea988b4c16b69d82ed1df5173e2371c1eedba389319f00d",
+          "profile": {
+            "trait": "Finesse",
+            "traitBonus": 1,
+            "evasionBonus": 3,
+            "range": "Melee",
+            "attackTrait": "Finesse",
+            "damageDie": 4,
+            "damageModifier": 2,
+            "damageType": "physical"
+          },
+          "advantages": [
+            "deceive",
+            "locate",
+            "scare"
+          ],
+          "features": [
+            {
+              "id": "beastform:winged-beast:birds-eye-view",
+              "name": "Bird’s-Eye View",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=17",
+              "sourceHash": "a4bf3b03af45f2020930f6dd1b5f962668b978f60146dc3f8916c3027bfdb24d"
+            },
+            {
+              "id": "beastform:winged-beast:hollow-bones",
+              "name": "Hollow Bones",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=17",
+              "sourceHash": "f18d29d50a2dc38e29ec3f7d9e84701cfeab0a5492ca2ddc290defdf21aa3aba"
+            }
+          ],
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "beastform:great-predator",
+          "name": "GREAT PREDATOR",
+          "tier": 3,
+          "formKind": "fixed",
+          "sourceRef": "content/SRD/03-class-04-druid.md#page=17",
+          "sourceHash": "8449c39b5705d56f4bdd5b01e649a40a66f028cacdcc191070b3411b817454c4",
+          "profile": {
+            "trait": "Strength",
+            "traitBonus": 2,
+            "evasionBonus": 2,
+            "range": "Melee",
+            "attackTrait": "Strength",
+            "damageDie": 12,
+            "damageModifier": 8,
+            "damageType": "physical"
+          },
+          "advantages": [
+            "attack",
+            "sneak",
+            "sprint"
+          ],
+          "features": [
+            {
+              "id": "beastform:great-predator:carrier",
+              "name": "Carrier",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=17",
+              "sourceHash": "73f75eaa574bcbe37c16230a878abc5cd2f6db6adb778ca03b2351f3938f2b42"
+            },
+            {
+              "id": "beastform:great-predator:vicious-maul",
+              "name": "Vicious Maul",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=17",
+              "sourceHash": "8c750d5a14dde07ae4e5e818c4b8a6288705af6f805e1963704f2b079a49cd81"
+            }
+          ],
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "beastform:mighty-lizard",
+          "name": "MIGHTY LIZARD",
+          "tier": 3,
+          "formKind": "fixed",
+          "sourceRef": "content/SRD/03-class-04-druid.md#page=17",
+          "sourceHash": "8099547f89b0740e71b3f543079e1830b3defec584800f601ea7763b535f29b3",
+          "profile": {
+            "trait": "Instinct",
+            "traitBonus": 2,
+            "evasionBonus": 1,
+            "range": "Melee",
+            "attackTrait": "Instinct",
+            "damageDie": 10,
+            "damageModifier": 7,
+            "damageType": "physical"
+          },
+          "advantages": [
+            "attack",
+            "sneak",
+            "track"
+          ],
+          "features": [
+            {
+              "id": "beastform:mighty-lizard:physical-defense",
+              "name": "Physical Defense",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=17",
+              "sourceHash": "cb4e6833cad68fa489df86a4d66e378db10bb549fb8eef2db553add22fa29288"
+            },
+            {
+              "id": "beastform:mighty-lizard:snapping-strike",
+              "name": "Snapping Strike",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=17",
+              "sourceHash": "dea33bf10dc0343b9f0b1c1efed9021b137ad0bbfa3105aebf6e43dc995c4772"
+            }
+          ],
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "beastform:great-winged-beast",
+          "name": "GREAT WINGED BEAST",
+          "tier": 3,
+          "formKind": "fixed",
+          "sourceRef": "content/SRD/03-class-04-druid.md#page=17",
+          "sourceHash": "cb565b306997a8e36f2d82befdb90cb119f7cfe0a9c40744ab2ea5da97a7b868",
+          "profile": {
+            "trait": "Finesse",
+            "traitBonus": 2,
+            "evasionBonus": 3,
+            "range": "Melee",
+            "attackTrait": "Finesse",
+            "damageDie": 8,
+            "damageModifier": 6,
+            "damageType": "physical"
+          },
+          "advantages": [
+            "deceive",
+            "distract",
+            "locate"
+          ],
+          "features": [
+            {
+              "id": "beastform:great-winged-beast:birds-eye-view",
+              "name": "Bird’s-Eye View",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=17",
+              "sourceHash": "a4bf3b03af45f2020930f6dd1b5f962668b978f60146dc3f8916c3027bfdb24d"
+            },
+            {
+              "id": "beastform:great-winged-beast:carrier",
+              "name": "Carrier",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=17",
+              "sourceHash": "73f75eaa574bcbe37c16230a878abc5cd2f6db6adb778ca03b2351f3938f2b42"
+            }
+          ],
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "beastform:aquatic-predator",
+          "name": "AQUATIC PREDATOR",
+          "tier": 3,
+          "formKind": "fixed",
+          "sourceRef": "content/SRD/03-class-04-druid.md#page=17",
+          "sourceHash": "cd4e0e14569e18ca5135cea74caf712b5a1df00da0f7788bd8c3035cce92eb57",
+          "profile": {
+            "trait": "Agility",
+            "traitBonus": 2,
+            "evasionBonus": 4,
+            "range": "Melee",
+            "attackTrait": "Agility",
+            "damageDie": 10,
+            "damageModifier": 6,
+            "damageType": "physical"
+          },
+          "advantages": [
+            "attack",
+            "swim",
+            "track"
+          ],
+          "features": [
+            {
+              "id": "beastform:aquatic-predator:aquatic",
+              "name": "Aquatic",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=17",
+              "sourceHash": "73c8dec53986a75f16bac6c2975476568eabf6b99dfd325c5504ac8e20080f9f"
+            },
+            {
+              "id": "beastform:aquatic-predator:vicious-maul",
+              "name": "Vicious Maul",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=17",
+              "sourceHash": "ea5bca01bf7d133f7b21d50de3be4c6441a916bf624d6f4d47170dd7cfe81e18"
+            }
+          ],
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "beastform:legendary-beast",
+          "name": "LEGENDARY BEAST",
+          "tier": 3,
+          "formKind": "evolved",
+          "sourceRef": "content/SRD/03-class-04-druid.md#page=18",
+          "sourceHash": "ea36b39f9ef32605f6d61e313baeb0819e37b8f96b27491a0b858c859aef8082",
+          "profile": null,
+          "advantages": [],
+          "features": [
+            {
+              "id": "beastform:legendary-beast:evolved",
+              "name": "Evolved",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=18",
+              "sourceHash": "4f6be5b6a9c273998b3474efe7d90448d271331865f540e2bb701de0f9d9e041"
+            }
+          ],
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "beastform:legendary-hybrid",
+          "name": "LEGENDARY HYBRID",
+          "tier": 3,
+          "formKind": "hybrid",
+          "sourceRef": "content/SRD/03-class-04-druid.md#page=18",
+          "sourceHash": "87eac8a335e0ead52ad339a48d2e7b229ce2780d613ff582780d787739152dbb",
+          "profile": {
+            "trait": "Strength",
+            "traitBonus": 2,
+            "evasionBonus": 3,
+            "range": "Melee",
+            "attackTrait": "Strength",
+            "damageDie": 10,
+            "damageModifier": 8,
+            "damageType": "physical"
+          },
+          "advantages": [],
+          "features": [
+            {
+              "id": "beastform:legendary-hybrid:hybrid-features",
+              "name": "Hybrid Features",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=18",
+              "sourceHash": "4912628ca8d1c0939ddf22b698eca1140e98e9b5c8461973ab502000899e7028"
+            }
+          ],
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "beastform:massive-behemoth",
+          "name": "MASSIVE BEHEMOTH",
+          "tier": 4,
+          "formKind": "fixed",
+          "sourceRef": "content/SRD/03-class-04-druid.md#page=18",
+          "sourceHash": "e7236be3dd5a0fab66a98bc3c741bff0c0dc46a04ae424ba500f3e6d75eaf867",
+          "profile": {
+            "trait": "Strength",
+            "traitBonus": 3,
+            "evasionBonus": 1,
+            "range": "Melee",
+            "attackTrait": "Strength",
+            "damageDie": 12,
+            "damageModifier": 12,
+            "damageType": "physical"
+          },
+          "advantages": [
+            "locate",
+            "protect",
+            "scare",
+            "sprint"
+          ],
+          "features": [
+            {
+              "id": "beastform:massive-behemoth:carrier",
+              "name": "Carrier",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=18",
+              "sourceHash": "1c017daff9d9b4c229e6939032590e72dd637ccb83f01cc2ed237298f74fab90"
+            },
+            {
+              "id": "beastform:massive-behemoth:demolish",
+              "name": "Demolish",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=18",
+              "sourceHash": "fe5f3ed81b88e09ede4e9cdfa2999f1bda420b5bec226a238c6f64e58d63a6ec"
+            },
+            {
+              "id": "beastform:massive-behemoth:undaunted",
+              "name": "Undaunted",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=18",
+              "sourceHash": "ae14bbd301842459dd8b7521d7ee5963569a053d22496a9fc6b786421c51dc60"
+            }
+          ],
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "beastform:terrible-lizard",
+          "name": "TERRIBLE LIZARD",
+          "tier": 4,
+          "formKind": "fixed",
+          "sourceRef": "content/SRD/03-class-04-druid.md#page=18",
+          "sourceHash": "082d13bdecf8af934e84202a52b9332eab9ab163ba49957e3f76de78a938ab75",
+          "profile": {
+            "trait": "Strength",
+            "traitBonus": 3,
+            "evasionBonus": 2,
+            "range": "Melee",
+            "attackTrait": "Strength",
+            "damageDie": 12,
+            "damageModifier": 10,
+            "damageType": "physical"
+          },
+          "advantages": [
+            "attack",
+            "deceive",
+            "scare",
+            "track"
+          ],
+          "features": [
+            {
+              "id": "beastform:terrible-lizard:devastating-strikes",
+              "name": "Devastating Strikes",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=18",
+              "sourceHash": "2ac6eae06ad33ce7dad39665ef0e5004b624aca946d4cc7da30e755214d7c4f3"
+            },
+            {
+              "id": "beastform:terrible-lizard:massive-stride",
+              "name": "Massive Stride",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=18",
+              "sourceHash": "67b2f68e7ff47dd9b31c7ff2387b19e32d07b3b3946af3a9b25a9455f748f282"
+            }
+          ],
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "beastform:mythic-aerial-hunter",
+          "name": "MYTHIC AERIAL HUNTER",
+          "tier": 4,
+          "formKind": "fixed",
+          "sourceRef": "content/SRD/03-class-04-druid.md#page=18",
+          "sourceHash": "db1f7c9d6013db1f2f31761eb8759696a416dc84567b4073ca5e856226b9bdd2",
+          "profile": {
+            "trait": "Finesse",
+            "traitBonus": 3,
+            "evasionBonus": 4,
+            "range": "Melee",
+            "attackTrait": "Finesse",
+            "damageDie": 10,
+            "damageModifier": 11,
+            "damageType": "physical"
+          },
+          "advantages": [
+            "attack",
+            "deceive",
+            "locate",
+            "navigate"
+          ],
+          "features": [
+            {
+              "id": "beastform:mythic-aerial-hunter:carrier",
+              "name": "Carrier",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=18",
+              "sourceHash": "267427a33692feb57c070f757ec436f6af6fd68c30f6733a39fb7c6d2ff378a0"
+            },
+            {
+              "id": "beastform:mythic-aerial-hunter:deadly-raptor",
+              "name": "Deadly Raptor",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=18",
+              "sourceHash": "c92428df9d32db3b9af2eb5abd2baa7deb44d2b5de5fd6d0d2fe5808ee77a5d6"
+            }
+          ],
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "beastform:epic-aquatic-beast",
+          "name": "EPIC AQUATIC BEAST",
+          "tier": 4,
+          "formKind": "fixed",
+          "sourceRef": "content/SRD/03-class-04-druid.md#page=18",
+          "sourceHash": "46d3ffd1b56aa52c34d37a9da5fbf70c91d70defa01a7a513a09872294e16f57",
+          "profile": {
+            "trait": "Agility",
+            "traitBonus": 3,
+            "evasionBonus": 3,
+            "range": "Melee",
+            "attackTrait": "Agility",
+            "damageDie": 10,
+            "damageModifier": 10,
+            "damageType": "physical"
+          },
+          "advantages": [
+            "locate",
+            "protect",
+            "scare",
+            "track"
+          ],
+          "features": [
+            {
+              "id": "beastform:epic-aquatic-beast:ocean-master",
+              "name": "Ocean Master",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=18",
+              "sourceHash": "1a3ba635e7611e0f7b8560d84ecdb144c56e7210f63a86675d0a3afdea8ec2fa"
+            },
+            {
+              "id": "beastform:epic-aquatic-beast:unyielding",
+              "name": "Unyielding",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=18",
+              "sourceHash": "675984464e867f3b7c89fc9b64c45180f29f29d45198f70ef01e3d1468bbac10"
+            }
+          ],
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "beastform:mythic-beast",
+          "name": "MYTHIC BEAST",
+          "tier": 4,
+          "formKind": "evolved",
+          "sourceRef": "content/SRD/03-class-04-druid.md#page=18",
+          "sourceHash": "e84cb566eeb50cfb24cd3e265c53d7fe79384945a434669cf4b73a41be62e28c",
+          "profile": null,
+          "advantages": [],
+          "features": [
+            {
+              "id": "beastform:mythic-beast:evolved",
+              "name": "Evolved",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=18",
+              "sourceHash": "1324cbef70537c74c86994d27daca84210af15e9b75227fe09e34198432eaca6"
+            }
+          ],
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "beastform:mythic-hybrid",
+          "name": "MYTHIC HYBRID",
+          "tier": 4,
+          "formKind": "hybrid",
+          "sourceRef": "content/SRD/03-class-04-druid.md#page=18",
+          "sourceHash": "29adf109384da87d7c193819daac1b5ef9728e84678bb28594de933a2a2a0b65",
+          "profile": {
+            "trait": "Strength",
+            "traitBonus": 3,
+            "evasionBonus": 2,
+            "range": "Melee",
+            "attackTrait": "Strength",
+            "damageDie": 12,
+            "damageModifier": 10,
+            "damageType": "physical"
+          },
+          "advantages": [],
+          "features": [
+            {
+              "id": "beastform:mythic-hybrid:hybrid-features",
+              "name": "Hybrid Features",
+              "sourceRef": "content/SRD/03-class-04-druid.md#page=18",
+              "sourceHash": "93c7c69fb45e4fb5aae7777e8ceceb208c4cc3124757ecd935e20dd64241d3e5"
+            }
+          ],
+          "disposition": "qualification_outstanding"
+        }
+      ]
+    },
+    "rangerCompanion": {
+      "sections": [
+        {
+          "heading": "RANGER COMPANION",
+          "sourceRef": "content/SRD/03-class-06-ranger.md#page=21",
+          "sourceHash": "938b264a7044c629aa7afb66f5352de2daee576d174ec21ffef8ca886e561b74"
+        },
+        {
+          "heading": "WORKING WITH YOUR COMPANION",
+          "sourceRef": "content/SRD/03-class-06-ranger.md#page=21",
+          "sourceHash": "6b60d3643bd46a9ca225f0495f7998ca2aca4ed7273179828647bbb309ffec53"
+        },
+        {
+          "heading": "LEVELING UP YOUR COMPANION",
+          "sourceRef": "content/SRD/03-class-06-ranger.md#page=22",
+          "sourceHash": "eddce8ff5f7a47d8942fa8e4df91e5dad0c7b101ec136839289586cc3adfdabb"
+        }
+      ],
+      "options": [
+        {
+          "id": "companion-upgrade:intelligent",
+          "name": "Intelligent",
+          "sourceRef": "content/SRD/03-class-06-ranger.md#page=22",
+          "sourceHash": "f6f4186d5b8d860df448f62911239bbd6f78dfd8cad58a33d68672c1719c6543",
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "companion-upgrade:light-in-the-dark",
+          "name": "Light in the Dark",
+          "sourceRef": "content/SRD/03-class-06-ranger.md#page=22",
+          "sourceHash": "f254d96f090b88247761ef44f68089c1afbcca8193b3f2c3a2ef7cc76c13278a",
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "companion-upgrade:creature-comfort",
+          "name": "Creature Comfort",
+          "sourceRef": "content/SRD/03-class-06-ranger.md#page=22",
+          "sourceHash": "ff961990405239cbf7a7caa5031987f4644ab9642f14f89475677fafc0702334",
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "companion-upgrade:armored",
+          "name": "Armored",
+          "sourceRef": "content/SRD/03-class-06-ranger.md#page=22",
+          "sourceHash": "44fec759bbe67d293008ce543181c596884016e5f261f01ead7bc3c544c473e3",
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "companion-upgrade:vicious",
+          "name": "Vicious",
+          "sourceRef": "content/SRD/03-class-06-ranger.md#page=22",
+          "sourceHash": "85a02b141515456521fc2bb6d111a7e2c407346a6480005d1ed02a47a882f77a",
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "companion-upgrade:resilient",
+          "name": "Resilient",
+          "sourceRef": "content/SRD/03-class-06-ranger.md#page=22",
+          "sourceHash": "47b8bf1cd75101fcd79711c4012c574741b96f0aa0c3f4f70ab0001924292143",
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "companion-upgrade:bonded",
+          "name": "Bonded",
+          "sourceRef": "content/SRD/03-class-06-ranger.md#page=22",
+          "sourceHash": "48922bcf166ca169c78f77a0c3d9e042bc329bae0e0469cd76f51b74b233ac15",
+          "disposition": "qualification_outstanding"
+        },
+        {
+          "id": "companion-upgrade:aware",
+          "name": "Aware",
+          "sourceRef": "content/SRD/03-class-06-ranger.md#page=22",
+          "sourceHash": "3f71b79ff80f3b3f5518863a6fb7bfcce8fc96c89265ecedd8ef99c5f439f347",
+          "disposition": "qualification_outstanding"
+        }
+      ]
+    }
   }
 }

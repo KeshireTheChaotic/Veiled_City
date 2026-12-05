@@ -1237,3 +1237,54 @@ test('Reanimated Risk It All is held before entropy; the audit is not a death-mo
  }
  assert.doesNotThrow(()=>assertDeathEligibility({data:{...data,transformations:[{name:'Reanimated',active:false}]}},'risk_it_all'));
 });
+
+test('supplemental class options preserve exact source sections and distinct acquisition boundaries',()=>{
+ const audit=holds.classSupplementCoverage;
+ assert.equal(audit.authority,'audit_only_no_execution_or_publication_grant');assert.equal(audit.version,1);
+ const slug=s=>s.toLowerCase().replace(/[\u2019']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+ const source=cls=>{const c=holds.classCoverage.classes.find(c=>c.class===cls),lines=read(c.sourceRef).replace(/\r\n/g,'\n').trim().split('\n'),start=lines.indexOf('### '+c.supplement.heading);assert.equal(hash(lines.slice(start).join('\n').trim()),c.supplement.sourceHash);return {lines,start,path:c.sourceRef,page:c.supplement.page};};
+ const check=(ch,entry,i,end)=>{
+  assert.ok(i>=ch.start&&end>i);
+  let page=ch.page;for(const line of ch.lines.slice(ch.start,i+1)){const m=line.match(/^<!-- SRD page (\d+) -->$/);if(m)page=+m[1];}
+  assert.equal(entry.sourceRef,ch.path+'#page='+page);assert.equal(entry.sourceHash,hash(ch.lines.slice(i,end).join('\n').trim()));
+ };
+ const b=source('Brawler'),d=source('Druid'),r=source('Ranger'),endAt=(ch,i,pattern)=>{const end=ch.lines.findIndex((l,j)=>j>i&&pattern.test(l));return end<0?ch.lines.length:end;};
+ const seen=new Set(),remember=id=>{assert.ok(!seen.has(id));seen.add(id);};
+ const stances=audit.martialStances.options;assert.equal(stances.length,16);
+ assert.deepEqual(stances.map(o=>o.tier),[1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4]);
+ let tier=0;const stanceLines=[];
+ for(const [i,line] of b.lines.entries()){if(i<b.start)continue;const marker=line.match(/^TIER (\d)$/);if(marker)tier=+marker[1];const m=line.match(/^\*\*(.+?):/);if(m&&tier)stanceLines.push({i,name:m[1],tier});}
+ assert.equal(stanceLines.length,stances.length);
+ for(const [j,o] of stances.entries()){const s=stanceLines[j];assert.deepEqual([o.name,o.tier],[s.name,s.tier]);assert.equal(o.id,'stance:'+slug(o.name));remember(o.id);check(b,o,s.i,s.i+1);assert.equal(o.disposition,'qualification_outstanding');assert.ok(o.reuseCandidates.length);}
+ assert.deepEqual(stances.find(o=>o.name==='Quick').reuseCandidates,['additional_attack_target','alternative_owner_cost']);
+ assert.deepEqual(audit.martialStances.sections.map(s=>s.heading),['STANCES','FOCUS','SHIFTING INTO STANCES','DROPPING OUT OF STANCES']);
+ for(const s of audit.martialStances.sections){const i=b.lines.indexOf('#### '+s.heading,b.start);check(b,s,i,endAt(b,i,/^#### /));}
+ const beasts=audit.beastform.options;assert.equal(beasts.length,24);assert.equal(beasts.filter(o=>o.profile).length,22);
+ assert.deepEqual(beasts.map(o=>o.tier),Array.from({length:24},(_,i)=>Math.floor(i/6)+1));
+ const headings=d.lines.slice(d.start).filter(l=>l.startsWith('#### ')).map(l=>l.slice(5));assert.deepEqual(beasts.map(o=>o.name),headings);
+ let featureCount=0;
+ for(const o of beasts){
+  const i=d.lines.indexOf('#### '+o.name,d.start),end=endAt(d,i,/^#{3,4} /),lines=d.lines.slice(i,end);
+  check(d,o,i,end);remember(o.id);assert.equal(o.id,'beastform:'+slug(o.name));assert.equal(o.disposition,'qualification_outstanding');
+  const stats=lines.find(l=>/^_[A-Za-z]+ \+\d+ \| Evasion/.test(l));
+  if(o.formKind==='evolved'){assert.equal(stats,undefined);assert.equal(o.profile,null);assert.match(lines.join(' '),/retain all traits and features/);}
+  else{
+   const p=o.profile;const damage='d'+p.damageDie+(p.damageModifier?'+'+p.damageModifier:'')+' '+(p.damageType==='physical'?'phy':'mag');
+   const pair=o.name==='MYTHIC HYBRID'?p.attackTrait+' '+p.range:p.range+' '+p.attackTrait;
+   assert.equal(stats,'_'+p.trait+' +'+p.traitBonus+' | Evasion +'+p.evasionBonus+' '+pair+' '+damage+'_');
+  }
+  const advantage=lines.find(l=>l.startsWith('**Gain advantage on:**'));assert.deepEqual(o.advantages,advantage?advantage.slice('**Gain advantage on:**'.length).trim().split(', '):[]);
+  const expected=lines.flatMap((l,j)=>{const f=l.match(/^\*\*(.+?):/);return f&&f[1]!=='Gain advantage on'?[{name:f[1],i:i+j}]:[];});
+  assert.deepEqual(o.features.map(f=>f.name),expected.map(f=>f.name));
+  for(const [j,f] of o.features.entries()){check(d,f,expected[j].i,expected[j].i+1);assert.equal(f.id,o.id+':'+slug(f.name));remember(f.id);featureCount++;}
+ }
+ assert.equal(featureCount,45);
+ assert.equal(beasts.find(o=>o.name==='MYTHIC HYBRID').profile.range,'Melee');
+ assert.equal(beasts.find(o=>o.name==='MYTHIC HYBRID').profile.attackTrait,'Strength');
+ const upgrades=audit.rangerCompanion.options,upgradeLines=r.lines.flatMap((l,i)=>{const m=i>=r.start&&l.match(/^- \*\*(.+?):\*\*/);return m?[{i,name:m[1]}]:[];});
+ assert.equal(upgrades.length,8);assert.deepEqual(upgrades.map(o=>o.name),upgradeLines.map(o=>o.name));
+ for(const [j,o] of upgrades.entries()){remember(o.id);assert.equal(o.id,'companion-upgrade:'+slug(o.name));check(r,o,upgradeLines[j].i,upgradeLines[j].i+1);assert.equal(o.disposition,'qualification_outstanding');}
+ assert.deepEqual(audit.rangerCompanion.sections.map(s=>s.heading),['RANGER COMPANION','WORKING WITH YOUR COMPANION','LEVELING UP YOUR COMPANION']);
+ for(const s of audit.rangerCompanion.sections){const i=r.lines.indexOf('### '+s.heading,r.start);check(r,s,i,endAt(r,i,/^### /));}
+ assert.equal(seen.size,93);
+});
