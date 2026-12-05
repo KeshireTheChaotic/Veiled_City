@@ -340,7 +340,16 @@ function verifyDescriptor(spec,row,printed){
    Entangling:{resource:'hope',amount:1,condition:'Vulnerable',scope:'primary_attack',trigger:'hit',within:'Very Close'},
    Persuasive:{resource:'stress',amount:1,trait:'Presence',modifier:2,trigger:'before_roll'}
   };
-  assert.ok(Object.hasOwn(expected,feature));assert.deepEqual(terms,expected[feature]);break;}
+  assert.ok(Object.hasOwn(expected,feature));assert.deepEqual(terms,expected[feature]);
+    const text=normalize(printed).replace(/_/g,'');
+    const printedRules={
+     Greedy:/Spend a handful of gold to gain a \+1 bonus to your Proficiency on a damage roll/,
+     'Follow-Up':/On a successful attack with your primary weapon within Melee range, you can mark a Stress to gain a \+1 bonus to your Proficiency for this attack/,
+     Charged:/Mark a Stress to gain a \+1 bonus to your Proficiency on a primary weapon attack/,
+     Entangling:/On a successful attack with your primary weapon against a target within Very Close range, you can spend a Hope to make the target temporarily\s*Vulnerable/,
+     Persuasive:/Before you make a Presence Roll, you can mark a Stress to gain a \+2 bonus to the result/
+    };
+    assert.match(text,printedRules[feature]);break;}
  case 'weapon_forced_movement':{
   const {kind,alternativeCondition,...terms}=spec;
   assert.deepEqual(weaponForcedMovementRule({...weaponProjection(row),features:row.features}),terms);
@@ -1287,4 +1296,38 @@ test('supplemental class options preserve exact source sections and distinct acq
  assert.deepEqual(audit.rangerCompanion.sections.map(s=>s.heading),['RANGER COMPANION','WORKING WITH YOUR COMPANION','LEVELING UP YOUR COMPANION']);
  for(const s of audit.rangerCompanion.sections){const i=r.lines.indexOf('### '+s.heading,r.start);check(r,s,i,endAt(r,i,/^### /));}
  assert.equal(seen.size,93);
+});
+
+test('all transferred obligations retain a source link or explicit shared qualification gate',()=>{
+ const audit=holds.transferReconciliation,ledger=load('docs/veilkeeper2/NC_TRANSFER_LEDGER.json'),transfers=new Map(ledger.transfers.map(t=>[t.originalId,t]));
+ assert.equal(audit.version,1);assert.equal(audit.authority,'audit_only_no_execution_or_publication_grant');
+ assert.equal(audit.ledger.transferCount,223);assert.equal(transfers.size,223);
+ assert.match(audit.ledger.commit,/^[0-9a-f]{40}$/);assert.match(audit.ledger.hash,/^[0-9a-f]{64}$/);
+ assert.equal(audit.ledger.path,'docs/veilkeeper2/NC_TRANSFER_LEDGER.json');
+ const linked=new Set();
+ for(const row of Object.values(holds.equipment).filter(Array.isArray).flat()){
+  if(!row.originalId||row.disposition==='owner_excluded')continue;
+  assert.ok(transfers.has(row.originalId));linked.add(row.originalId);
+ }
+ for(const row of holds.actorCoverage.transferLinks)for(const entry of row.obligations){assert.ok(transfers.has(entry.originalId));linked.add(entry.originalId);}
+ linked.add(holds.classCoverage.advancement.originalId);assert.equal(linked.size,180);
+ assert.equal(audit.additionalSourceLinks.length,27);
+ const counts={};
+ for(const entry of audit.additionalSourceLinks){
+  keys(entry,'originalId sourceId kind');assert.ok(!linked.has(entry.originalId));
+  const transfer=transfers.get(entry.originalId);assert.ok(transfer);
+  const def=data.equipment.definitions[entry.sourceId],held=holds.equipment.entries.find(e=>e.id===entry.sourceId);
+  assert.equal(Boolean(def),entry.kind==='candidate_descriptor');assert.equal(Boolean(held),entry.kind==='existing_acquisition_hold');
+  const row=def??held;assert.ok(row);const category=row.category==='armor'?'Armor':'Consumable';
+  assert.equal(transfer.requirement,row.name+' ('+category+')');
+  verifySource(row,inventoryExchangeCatalog(row.name));
+  linked.add(entry.originalId);counts[entry.kind]=(counts[entry.kind]??0)+1;
+ }
+ assert.deepEqual(counts,{existing_acquisition_hold:11,candidate_descriptor:16});
+ assert.equal(linked.size,207);
+ assert.equal(audit.sharedQualificationIds.length,16);
+ for(const id of audit.sharedQualificationIds){assert.ok(transfers.has(id)&&!linked.has(id));linked.add(id);}
+ assert.deepEqual([...linked].sort(),[...transfers.keys()].sort());
+ assert.match(holds.equipment.pendingQualification.find(r=>r.name==="Night Hag's Dust").missing,/using PC's next long rest/);
+ assert.match(holds.equipment.pendingQualification.find(r=>r.name==='Tears of the Undying Hero').missing,/would mark their last HP/);
 });

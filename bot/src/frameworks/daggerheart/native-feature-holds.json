@@ -1364,7 +1364,7 @@
         },
         "classification": "D/G/F",
         "originalId": "P0-02-M.04.384",
-        "missing": "Adversary cannot clear Stress until next long rest; exact target",
+        "missing": "Target adversary cannot clear Stress until the using PC's next long rest; bind exact target and originating owner.",
         "disposition": "qualification_outstanding"
       },
       {
@@ -1544,7 +1544,7 @@
         },
         "classification": "E/G",
         "originalId": "P0-02-M.04.419",
-        "missing": "Before next long rest, last HP mark substitutes final action roll then dreamless sleep until allied Tend to Wounds clears HP",
+        "missing": "Until the using PC's next long rest, when they would mark their last HP, substitute one final action roll for the death move, then dreamless slumber until an ally chooses Tend to Wounds to clear HP; preserve exact pre-terminal ordering.",
         "disposition": "qualification_outstanding"
       }
     ],
@@ -11255,5 +11255,170 @@
         }
       ]
     }
+  },
+  "transferReconciliation": {
+    "version": 1,
+    "authority": "audit_only_no_execution_or_publication_grant",
+    "ledger": {
+      "commit": "36bc666507e555f808b2a513d9ce59f896d08aae",
+      "path": "docs/veilkeeper2/NC_TRANSFER_LEDGER.json",
+      "hash": "c4baac2f2fcc41f6d05d990bed5afb7443ee3dd92e75fce777705a6fa1487ba0",
+      "transferCount": 223
+    },
+    "additionalSourceLinks": [
+      {
+        "originalId": "P0-02-M.04.004",
+        "sourceId": "equipment:armor:warded-coat",
+        "kind": "existing_acquisition_hold"
+      },
+      {
+        "originalId": "P0-02-M.04.011",
+        "sourceId": "equipment:armor:ghostglass-coat",
+        "kind": "existing_acquisition_hold"
+      },
+      {
+        "originalId": "P0-02-M.04.031",
+        "sourceId": "equipment:armor:hawkguards-mantle",
+        "kind": "existing_acquisition_hold"
+      },
+      {
+        "originalId": "P0-02-M.04.037",
+        "sourceId": "equipment:armor:runetan-floating-armor",
+        "kind": "candidate_descriptor"
+      },
+      {
+        "originalId": "P0-02-M.04.040",
+        "sourceId": "equipment:armor:rosewild-armor",
+        "kind": "existing_acquisition_hold"
+      },
+      {
+        "originalId": "P0-02-M.04.042",
+        "sourceId": "equipment:armor:gilded-sunplate",
+        "kind": "existing_acquisition_hold"
+      },
+      {
+        "originalId": "P0-02-M.04.055",
+        "sourceId": "equipment:armor:cloverweave-cloak",
+        "kind": "existing_acquisition_hold"
+      },
+      {
+        "originalId": "P0-02-M.04.056",
+        "sourceId": "equipment:armor:dragonscale-armor",
+        "kind": "existing_acquisition_hold"
+      },
+      {
+        "originalId": "P0-02-M.04.059",
+        "sourceId": "equipment:armor:deep-forged-coral-armor",
+        "kind": "existing_acquisition_hold"
+      },
+      {
+        "originalId": "P0-02-M.04.062",
+        "sourceId": "equipment:armor:runes-of-fortification",
+        "kind": "candidate_descriptor"
+      },
+      {
+        "originalId": "P0-02-M.04.073",
+        "sourceId": "equipment:armor:darkweave-shroud",
+        "kind": "existing_acquisition_hold"
+      },
+      {
+        "originalId": "P0-02-M.04.076",
+        "sourceId": "equipment:armor:veritas-opal-armor",
+        "kind": "existing_acquisition_hold"
+      },
+      {
+        "originalId": "P0-02-M.04.077",
+        "sourceId": "equipment:armor:circle-forged-dreadplate",
+        "kind": "candidate_descriptor"
+      },
+      {
+        "originalId": "P0-02-M.04.079",
+        "sourceId": "equipment:armor:dunamis-silkchain",
+        "kind": "candidate_descriptor"
+      },
+      {
+        "originalId": "P0-02-M.04.081",
+        "sourceId": "equipment:armor:resonant-harness",
+        "kind": "existing_acquisition_hold"
+      },
+      {
+        "originalId": "P0-02-M.04.353",
+        "sourceId": "equipment:consumable:shrinking-potion",
+        "kind": "candidate_descriptor"
+      },
+      {
+        "originalId": "P0-02-M.04.361",
+        "sourceId": "equipment:consumable:warding-candle",
+        "kind": "candidate_descriptor"
+      },
+      {
+        "originalId": "P0-02-M.04.364",
+        "sourceId": "equipment:consumable:cupbearers-bezoar",
+        "kind": "candidate_descriptor"
+      },
+      {
+        "originalId": "P0-02-M.04.368",
+        "sourceId": "equipment:consumable:chimeric-saliva",
+        "kind": "candidate_descriptor"
+      },
+      {
+        "originalId": "P0-02-M.04.371",
+        "sourceId": "equipment:consumable:deathseers-powder",
+        "kind": "candidate_descriptor"
+      },
+      {
+        "originalId": "P0-02-M.04.372",
+        "sourceId": "equipment:consumable:slayers-salt",
+        "kind": "candidate_descriptor"
+      },
+      {
+        "originalId": "P0-02-M.04.382",
+        "sourceId": "equipment:consumable:gossip-flower",
+        "kind": "candidate_descriptor"
+      },
+      {
+        "originalId": "P0-02-M.04.387",
+        "sourceId": "equipment:consumable:mnemonic-potion",
+        "kind": "candidate_descriptor"
+      },
+      {
+        "originalId": "P0-02-M.04.388",
+        "sourceId": "equipment:consumable:salamander-salve",
+        "kind": "candidate_descriptor"
+      },
+      {
+        "originalId": "P0-02-M.04.404",
+        "sourceId": "equipment:consumable:psychopomps-shroud",
+        "kind": "candidate_descriptor"
+      },
+      {
+        "originalId": "P0-02-M.04.413",
+        "sourceId": "equipment:consumable:quintessential-severant",
+        "kind": "candidate_descriptor"
+      },
+      {
+        "originalId": "P0-02-M.04.415",
+        "sourceId": "equipment:consumable:necroprancers-bell",
+        "kind": "candidate_descriptor"
+      }
+    ],
+    "sharedQualificationIds": [
+      "P0-02-M",
+      "P0-02-M.02",
+      "P0-02-M.03",
+      "P0-02-M.04",
+      "P0-02-M.06",
+      "P0-02-M.08",
+      "P0-02-M.03.19",
+      "P0-02-M.02.97",
+      "P0-02-M.02.98",
+      "P0-02-M.02.99",
+      "P0-02-M.02.100",
+      "P0-02-M.04.607",
+      "P0-02-M.04.608",
+      "P0-02-M.04.609",
+      "P0-02-M.04.612",
+      "P0-02-M.04.613"
+    ]
   }
 }
