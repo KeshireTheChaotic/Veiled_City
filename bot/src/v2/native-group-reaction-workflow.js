@@ -4,6 +4,7 @@
 // p. 94: adversary features. Veiled City content/GM_PRIVATE/ADVERSARIES/ADVERSARY_COMPENDIUM.md: All Lanes Stop, Flashbang, Command the Blood, Null Foam
 // errata (native-house-errata.json) HR06 v1, HR07 v1, HR17 v2 (interpretation, not blanket support).
 import {rollInteractionRoute} from './discord-roll-control.js';
+import {postAttackMovementText} from './rules/post-hit-reaction.js';
 import {createDiscordAudienceReader} from './discord-audience-reader.js';
 import {createHash} from 'node:crypto';
 import {MessageFlags} from 'discord.js';
@@ -17,7 +18,7 @@ const parse=e=>/^vk2react:(group-reaction-roll:[a-f0-9]{64})$/.exec(e.customId??
 /** Native orchestration of an already selected and bound GM reaction.
  * The caller of continueGroup is already inside the shared scene queue.
  * The SDK route below acquires that queue; no second listener is installed. */
-export function createNativeGroupReactionWorkflow({client,sceneStore,actionStore,authorities,readGmRoleId,clock=()=>Date.now(),rng,wasObserved,sceneQueue,interactionReceipts,onError=()=>{},presentDeath=null,narrateReaction=null}){
+export function createNativeGroupReactionWorkflow({client,sceneStore,actionStore,authorities,readGmRoleId,clock=()=>Date.now(),rng,wasObserved,sceneQueue,interactionReceipts,onError=()=>{},presentDeath=null,narrateReaction=null,onPostHitComplete=null}){
  if(typeof sceneQueue?.enqueue!=='function'||typeof wasObserved!=='function'||typeof interactionReceipts?.claim!=='function')throw new TypeError('Native reaction workflow dependencies required');
  const common={client,sceneStore,actionStore,readGmRoleId,clock,wasObserved},announcements=createDiscordGroupReactionAnnouncements(common),rolls=createDiscordGroupReactionRolls(common),outcomes=createDiscordGroupReactionOutcomes(common);
  const audiences=createDiscordAudienceReader({client});
@@ -27,7 +28,13 @@ export function createNativeGroupReactionWorkflow({client,sceneStore,actionStore
  async function continueGroup(c,q,{signal,recoverRef=null,freshRef=null}={}){
   const o=options(signal);o.check();
   const narrate=async(ref,fresh)=>{if(narrateReaction)try{await narrateReaction(c,ref,{signal,fresh});}catch(error){try{onError(error,{stage:'native_group_reaction_narration',campaignId:c});}catch{}}};
-  const terminal=actionStore.readGroupReactionCompletion(c,q);if(terminal){if(recoverRef&&terminal.children.some(v=>v.ref===recoverRef))await narrate(recoverRef,false);return {allActionConsequencesCommitted:true};}
+  const follow=async terminal=>{
+   if(!terminal?.postHit||!onPostHitComplete)return null;
+   const trigger=actionStore.readActiveGroupReactionTrigger(c,q);
+   if(!trigger?.postHit||trigger.request.requestRef!==q||trigger.request.attackRef!==terminal.parentBefore?.reservation?.incoming?.terms?.requestRef)throw Error('Exact post-hit continuation parent required');
+   return onPostHitComplete(c,trigger.request.attackRef,{signal});
+  };
+  const terminal=actionStore.readGroupReactionCompletion(c,q);if(terminal){const postHitFollow=await follow(terminal);if(recoverRef&&terminal.children.some(v=>v.ref===recoverRef))await narrate(recoverRef,false);return {allActionConsequencesCommitted:true,...(postHitFollow?{postHitFollow}:{})};}
   const trigger=actionStore.readActiveGroupReactionTrigger(c,q),plan=trigger&&actionStore.readGroupReactionPlan(c,trigger.request.planRef);
   if(!trigger||!plan||trigger.planHash!==hash(plan))throw new Error('Exact bound native group reaction required');
   await announcements.activate({campaignId:c,requestRef:q,triggerRef:trigger.id},o,{signal});
@@ -55,8 +62,9 @@ export function createNativeGroupReactionWorkflow({client,sceneStore,actionStore
    }catch(error){o.check();held=true;try{onError(error,{stage:'native_group_reaction_owner_progression',campaignId:c,sceneId:plan.sceneId});}catch{}}
   }
   const result=held?null:actionStore.completeGroupReaction({campaignId:c,requestRef:q},o);
+  const postHitFollow=await follow(result);
   for(const item of narration)await narrate(item.ref,item.fresh);
-  return {allActionConsequencesCommitted:result?.allActionConsequencesCommitted===true};
+  return {allActionConsequencesCommitted:result?.allActionConsequencesCommitted===true,...(postHitFollow?{postHitFollow}:{})};
  }
  function recoveryRoute(e){
   try{const route=rollInteractionRoute(e);return !route?.button&&route?.identity[2]==='reconcile'&&/^group-reaction-roll:[a-f0-9]{64}$/.test(route.ref)?route:null;}catch{return null;}
@@ -103,15 +111,15 @@ export function createNativeGroupReactionWorkflow({client,sceneStore,actionStore
      const audience=await audiences.read(route,{signal}),{revision,...stored}=ch;
      const normalize=x=>JSON.stringify(Object.fromEntries(Object.entries(x).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>[k,Array.isArray(v)?[...v].sort():v])));
      if(normalize(stored)!==normalize(audience.channelRecord))throw new Error('Native reaction recovery audience requires reconciliation');
-     current();await continueGroup(b.campaignId,r.parentRef,{signal,recoverRef:b.requestRef});current();
+     current();const progress=await continueGroup(b.campaignId,r.parentRef,{signal,recoverRef:b.requestRef});current();
      const result=actionStore.readGroupReactionRollResult(b.campaignId,b.requestRef),effect=actionStore.readGroupReactionEffect(b.campaignId,b.requestRef);
      stage='receipt';interactionReceipts.complete(e.id,{id:'native-reaction-reconcile:'+e.id,hash:hash([result,effect])},{check:()=>{}});
-     await reply(result?'Your recorded reaction was checked. No dice were redrawn. Check your private channel for available outcomes or choices.':'No recorded reaction result. No dice were drawn. Any existing terms remain authoritative.');return;
+     await reply((result?'Your recorded reaction was checked. No dice were redrawn. Check your private channel for available outcomes or choices.':'No recorded reaction result. No dice were drawn. Any existing terms remain authoritative.')+postAttackMovementText(progress.postHitFollow));return;
     }
     const receipt=e.customId.startsWith('vk2rc:')?await outcomes.resolve(e,o,{signal}):await rolls.resolve(e,o,{signal});
     stage='receipt';interactionReceipts.complete(e.id,{id:receipt.id,hash:hash(receipt)},{check:()=>{}});
-    stage='progression';await continueGroup(b.campaignId,r.parentRef,{signal,freshRef:b.requestRef});
-    await reply('Your reaction response is recorded. Check your private channel for effects and required choices. If delivery is incomplete, use /vc-roll reconcile request:'+b.requestRef+'.');
+    stage='progression';const progress=await continueGroup(b.campaignId,r.parentRef,{signal,freshRef:b.requestRef});
+    await reply('Your reaction response is recorded. Check your private channel for effects and required choices. If delivery is incomplete, use /vc-roll reconcile request:'+b.requestRef+'.'+postAttackMovementText(progress.postHitFollow));
    });
   }catch(error){
    report(error);

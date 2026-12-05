@@ -1,4 +1,5 @@
 import {peerHitDefenses} from './rules/pc-attack.js';
+import {postAttackMovementText} from './rules/post-hit-reaction.js';
 import {createHash} from 'node:crypto';
 import {MessageFlags} from 'discord.js';
 import {createDiscordAudienceReader} from './discord-audience-reader.js';
@@ -202,7 +203,7 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   if(actionStore.readNpcSpotlightAnchor?.(c,q)){
    // SRD p. 51: this is the same adversary action, after owner defense.
    const {completion,follow}=actionStore.completeNpcPostAttack? actionStore.completeNpcPostAttack(c,q,{...authorities,check:current},complete):{completion:complete(),follow:null};
-   return {status:'completed',completion,content:(i.result.roll.success?'The attack is resolved.':'The attack misses. It is resolved.')+(follow?.effectsCommitted?' The NPC moves to '+follow.band+' range.':follow?.reason?' Planned movement requires fresh GM adjudication.':'')};
+   return {status:'completed',completion,...(follow?.pendingReaction?{followPending:true}:{}),content:(i.result.roll.success?'The attack is resolved.':'The attack misses. It is resolved.')+postAttackMovementText(follow)};
   }
   const completion=complete();
   try{
@@ -325,7 +326,7 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
      reconcileChoice(c,q,ref,outcome,current);
     }
     const done=finish(c,q,current);
-    if(done.status==='completed'&&i.result.roll.success)await onNpcHitSettled?.(c,q,{signal});
+    if(done.status==='completed'&&i.result.roll.success){const follow=await onNpcHitSettled?.(c,q,{signal});if(follow&&done.followPending)return {...done,content:done.content+postAttackMovementText(follow)};}
     return done;
    }
   }
@@ -358,7 +359,7 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
      if(!outcome.roll.success)return finish(c,q,current);
      const next=await present(c,q,{signal});return {...next,content:'Your recorded defense confirmation was applied. The first GM attack roll is saved; choose Armor using the private controls.'};
     }
-   }else{outcome=damage.commit(c,q,ref);reconcileChoice(c,q,ref,outcome,current);const done=finish(c,q,current);if(done.status==='completed')await onNpcHitSettled?.(c,q,{signal});return done;}
+   }else{outcome=damage.commit(c,q,ref);reconcileChoice(c,q,ref,outcome,current);const done=finish(c,q,current);if(done.status==='completed'){const follow=await onNpcHitSettled?.(c,q,{signal});if(follow&&done.followPending)return {...done,content:done.content+postAttackMovementText(follow)};}return done;}
    reconcileChoice(c,q,ref,outcome,current);
   }else if(phase==='defense'&&i.review){
    const last=i.choices.at(-1),ref=last?.decision==='withhold_defense'?last.id:!last?i.review.id:null;
@@ -455,9 +456,14 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
      content='HP marked: '+outcome.outcome.hpMarks+'. Armor marked: '+(outcome.after.armorSlots.current-outcome.before.armorSlots.current+(outcome.outcome.armorRecovery?.cleared??0))+'. '+(outcome.outcome.armorRecovery?'Armor cleared: 1 (Absorbing). ':'')+(outcome.outcome.stressMarked?'Stress marked: '+outcome.outcome.stressMarked+'. ':'')+(outcome.outcome.hopeGain?'Hope gained: '+outcome.outcome.hopeGain+'. ':'')+(outcome.outcome.retaliationRoll?'Armor retaliation d4: '+outcome.outcome.retaliationRoll.face+'. '+(state.peer?(outcome.outcome.retaliationRoll.face===4?'Retaliation triggered. ':''):'Attacker Stress marked: '+outcome.outcome.retaliationRoll.stressMarked+'. '+(outcome.outcome.retaliationRoll.hpMarked?'Attacker HP from Stress overflow: '+outcome.outcome.retaliationRoll.hpMarked+'. ':'')):'')+(outcome.outcome.lastSlotRoll?'Last-slot Armor d6: '+outcome.outcome.lastSlotRoll.face+(outcome.outcome.lastSlotRoll.waived?' (slot preserved). ':'. '):'')+done.content;
     }
     interactionReceipts.complete(e.id,{id:'incoming-choice:'+hash(e.id),hash:hash(outcome)},{check:()=>{}});step='receipt';
+    // The damage interaction is already durably recorded. A staged
+    // post-hit decision may finish travel on an explicit pass, or retain
+    // the pending plan while the owner reacts. Report only committed travel.
+    const deferredPostHit=!state.peer&&p.phase==='armor'&&!outcome.outcome.deathChoiceRequired&&Boolean(actionStore.readNpcPostAttackReactionHold?.(c,q));
+    if(deferredPostHit)try{const follow=await onNpcHitSettled?.(c,q,{signal});content+=postAttackMovementText(follow);}catch(error){report(error,e,'post_hit_reaction');}
     await reply(content);if(advance)await present(c,q,{signal});
     if(state.peer&&p.phase==='armor')try{await presentPeerDeaths(c,q,{check,signal});if(!actionStore.readPeerHitCompletion(c,q).deathPending)await onPeerSettled?.(c,q,{signal});}catch(error){report(error,e,'peer_continuation');}
-    if(!state.peer&&p.phase==='armor'&&!outcome.outcome.deathChoiceRequired)try{await onNpcHitSettled?.(c,q,{signal});}catch(error){report(error,e,'post_hit_reaction');}
+    if(!deferredPostHit&&!state.peer&&p.phase==='armor'&&!outcome.outcome.deathChoiceRequired)try{await onNpcHitSettled?.(c,q,{signal});}catch(error){report(error,e,'post_hit_reaction');}
     return {handled:true,status:'committed'};
    });
   }catch(error){

@@ -281,6 +281,12 @@ export function createEncounterState({db,tx,readReactionEffect=()=>null}){
    }else if(move.timing==='after'){
     const plan=event(c,move.completion?.planRef),fear=decode(db.prepare('SELECT data FROM vk3_fear_reservations WHERE campaign=? AND request=?').get(c,move.attackRef));
     if(plan?.kind!=='native_npc_post_attack_plan'||hash(plan)!==move.completion.planHash||plan.requestHash!==move.requestHash||fear?.status!=='completed'||hash(fear.completion)!==move.completion.completionHash||move.cost?.fear!==0)throw Error('Post-attack movement ancestry requires reconciliation');
+    const hold=event(c,'npc-post-attack-reaction-hold:'+hash(move.attackRef));
+    if(hold){
+     const resolution=event(c,'npc-post-attack-reaction-resolution:'+hash(move.attackRef)),position=ref=>db.prepare('SELECT rowid FROM vk3_action_events WHERE campaign=? AND source=?').get(c,ref)?.rowid;
+     if(hold.kind!=='native_npc_post_attack_reaction_hold'||hold.campaignId!==c||hold.requestRef!==move.attackRef||hold.planHash!==hash(plan)||hold.completionHash!==hash(fear.completion)||resolution?.kind!=='native_npc_post_attack_reaction_resolution'||resolution.holdHash!==hash(hold)||move.completion.reactionResolutionRef!==resolution.id||move.completion.reactionResolutionHash!==hash(resolution)||
+      !(position(plan.id)<position(hold.id)&&position(hold.id)<position(resolution.id)&&position(resolution.id)<position(move.id))||resolution.decisions.some(v=>v.terminalRef&&(hash(event(c,v.terminalRef))!==v.terminalHash||!(position(hold.id)<position(v.terminalRef)&&position(v.terminalRef)<position(resolution.id)))))throw Error('Post-hit reaction ordering ancestry requires reconciliation');
+    }else if(move.completion.reactionResolutionRef)throw Error('Missing post-hit reaction ancestry');
    }
    const gm=o.gmSourceAuthority.inspectRecordedOrigin(move.request.gmSourceRef,move.request.gmSourceRevision);
    if(gm.campaignId!==c||gm.sceneId!==s||gm.role!=='ai_gm'||!gm.actorIds.includes(move.npcId))throw new Error('Native NPC movement GM ancestry changed');
@@ -657,7 +663,13 @@ export function createEncounterState({db,tx,readReactionEffect=()=>null}){
    if(plan?.kind!=='native_npc_post_attack_plan'||plan.requestHash!==signature||hash(plan.request)!==signature||
      reservation?.status!=='completed'||!reservation.completion||reservation.terms?.actorId!==r.actorId||reservation.terms?.npcId!==r.npcId||
      reservation.terms?.sceneId!==s||reservation.completion.deathOutcomeRef)throw Error('Exact completed NPC attack and unchanged post-attack plan required');
-   return {planRef:plan.id,planHash:hash(plan),completionHash:hash(reservation.completion)};
+   const hold=event(c,'npc-post-attack-reaction-hold:'+hash(attackRef));
+   if(!hold)return {planRef:plan.id,planHash:hash(plan),completionHash:hash(reservation.completion)};
+   const resolution=event(c,'npc-post-attack-reaction-resolution:'+hash(attackRef));
+   if(hold.kind!=='native_npc_post_attack_reaction_hold'||hold.campaignId!==c||hold.requestRef!==attackRef||hold.planHash!==hash(plan)||hold.completionHash!==hash(reservation.completion)||
+    resolution?.kind!=='native_npc_post_attack_reaction_resolution'||resolution.campaignId!==c||resolution.requestRef!==attackRef||resolution.holdHash!==hash(hold)||!Array.isArray(resolution.decisions)||resolution.decisions.length!==hold.rules?.length||
+    resolution.decisions.some((v,i)=>v.feature!==hold.rules[i].feature||v.terminalRef&&hash(event(c,v.terminalRef))!==v.terminalHash))throw Error('Exact completed post-hit reaction decision required');
+   return {planRef:plan.id,planHash:hash(plan),completionHash:hash(reservation.completion),reactionResolutionRef:resolution.id,reactionResolutionHash:hash(resolution)};
   }
   function exitProof(){
    if(!withdrawal)return null;
