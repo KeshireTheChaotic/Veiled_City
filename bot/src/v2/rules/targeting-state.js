@@ -4,7 +4,7 @@
 // ENGINE/MULTIPLAYER_GM_RULES.md sections 2, 5, 16.
 import {createHash,randomUUID} from 'node:crypto';
 import {readDeliveredNarrative} from '../publication-memory.js';
-import {verifyOwnerRolledEffect} from './owner-rolled-effect.js';
+import {verifyCompletedOwnerMovement} from './owner-clearance-continuation.js';
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const id=value=>typeof value==='string'&&value.length>0&&value.length<=256;
 const exact=(value,keys)=>value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).sort().join(',')===keys;
@@ -97,7 +97,7 @@ export function createTargetingState({db,tx,encounter}){
     const before=move.before?.find(pair),after=move.after?.find(pair);
     if(move.kind!=='native_pc_movement'||move.actorId!==first.actor.id||move.campaignId!==source.campaign||move.sceneId!==source.scene||
      move.request?.sourceRef!==source.id||move.request?.sourceRevision!==source.revision||move.effectsCommitted!==true||
-     hash(event(source.campaign,move.id))!==hash(move)||!verifyOwnerRolledEffect(db,move)||
+     hash(event(source.campaign,move.id))!==hash(move)||!verifyCompletedOwnerMovement(db,move)||
      !before||!after||hash(before)!==old.rangeHash||hash(after)!==current.rangeHash||
      hash({...current,rangeHash:old.rangeHash})!==hash(old))throw Error('Exact committed approach and current PC sight required');
    }else if(hash(current)!==hash(old))throw Error('Current PC sight range or attendance changed');
@@ -106,10 +106,30 @@ export function createTargetingState({db,tx,encounter}){
   if(hash(label)!==hash(row.label)||hash(owner(source,options))!==hash(first))throw new Error('Target description or observer changed');
   return Object.freeze({targetRef:ref,targetActorId:target.id,observerActorId:first.actor.id,sceneId:source.scene,campaignId:source.campaign,openingRevision:first.opening,revision:row.revision,receiptRef:row.id,label:label.text,perceptionAuthority:'native_gm_adjudication',effectsCommitted:false,actionOpportunity:false});
  }
- function describeTargets(source,options,pc=false){
+ function describeTargets(source,options,pc=false,requireComplete=false){
   const view=owner(source,options),refs=db.prepare("SELECT json_extract(data,'$.targetRef') ref FROM vk3_action_events WHERE campaign=? AND source LIKE 'target-head:%' AND json_extract(data,'$.observerActorId')=? AND json_extract(data,'$.controllerUserId')=? AND json_extract(data,'$.openingRevision')=? AND json_extract(data,'$.sceneId')=? AND json_extract(data,'$.availability')='available' AND COALESCE(json_extract(data,'$.targetKind'),'npc')=? ORDER BY source LIMIT 65").all(source.campaign,view.actor.id,source.principal,view.opening,source.scene,pc?'pc':'npc');
   if(refs.length>64)throw new Error('Target discovery requires curation');
-  const targets=[];for(const {ref}of refs){try{const t=inspectTarget(source,ref,options,pc);targets.push({target_ref:ref,label:t.label});}catch{}}
+  // Internal staged reaction discovery must account for the current encounter,
+  // not just the subset of contact heads returned by the visible projection.
+  if(requireComplete){
+   const scope=encounter.readEncounter(source.campaign,source.scene,options);
+   if(!scope?.actorIds.includes(view.actor.id))throw Error('Immediate reaction contact ancestry requires reconciliation');
+   const actors=scope.actorIds.map(a=>options.readActor(source.campaign,a));
+   if(actors.some(a=>!a))throw Error('Immediate reaction contact ancestry requires reconciliation');
+   const npcs=actors.filter(a=>a.kind==='npc');
+   if(npcs.length>32)throw Error('Immediate reaction contact ancestry requires reconciliation');
+   const available=[];
+   for(const npc of npcs){
+    const head=readTargetingHead(source.campaign,source.scene,view.opening,view.actor.id,npc.id);
+    if(!head||head.controllerUserId!==source.principal||head.observerControlRevision!==view.actor.controlRevision||head.observerAttendanceRevision!==(view.scene.participantRevisions?.[view.actor.id]??view.scene.revision)||head.targetControlRevision!==npc.controlRevision||head.sense!=='sight'||(head.targetKind??'npc')!=='npc'||!['available','unavailable'].includes(head.availability)||(head.admissionRef??null)!==(encounter.readEncounterRoster(source.campaign,source.scene,view.opening)?.npcs.find(n=>n.actorId===npc.id)?.admissionRef??null))throw Error('Immediate reaction contact ancestry requires reconciliation');
+    const origin=options.gmSourceAuthority.inspectRecordedOrigin(head.request.sourceRef,head.request.sourceRevision);
+    if(origin.role!=='ai_gm'||origin.currentAuthority!==false||origin.campaignId!==source.campaign||origin.sceneId!==source.scene||!origin.actorIds.includes(npc.id))throw Error('Immediate reaction contact ancestry requires reconciliation');
+    if(head.availability==='available')available.push(head.targetRef);
+    else if(head.label!==null||head.request.availability!=='unavailable'||head.request.description!==null)throw Error('Immediate reaction contact ancestry requires reconciliation');
+   }
+   if(hash(available.sort())!==hash(refs.map(v=>v.ref).sort()))throw Error('Immediate reaction contact ancestry requires reconciliation');
+  }
+  const targets=[];for(const {ref}of refs){try{const t=inspectTarget(source,ref,options,pc);targets.push({target_ref:ref,label:t.label});}catch{if(requireComplete)throw Error('Immediate reaction contact ancestry requires reconciliation');}}
   owner(source,options);return Object.freeze({status:'available',targets:Object.freeze(targets.map(Object.freeze)),effects_committed:false});
  }
  // Internal head read for independent adjudication. No model-facing metadata.
@@ -119,5 +139,5 @@ export function createTargetingState({db,tx,encounter}){
   if(row&&(row.kind!=='native_targeting_adjudication'||row.campaignId!==c||row.sceneId!==s||row.openingRevision!==opening||row.observerActorId!==observer||row.targetActorId!==target||!Number.isSafeInteger(row.revision)||row.revision<1||hash(event(c,row.id))!==hash(row)))throw new Error('Native targeting history requires reconciliation');
   return row;
  }
- return Object.freeze({readTargetingHead,recordTargeting:(input,options)=>execute(input,options),previewTargeting:(input,options)=>execute(input,options,true),inspectTarget:(s,r,o)=>inspectTarget(s,r,o),describeTargets:(s,o)=>describeTargets(s,o),inspectPcTarget:(s,r,o)=>inspectTarget(s,r,o,true),inspectPcTargetAfterApproach:(s,r,o,move)=>inspectTarget(s,r,o,true,move),describePcTargets:(s,o)=>describeTargets(s,o,true),readTargetingAdjudication(c,ref){if(!id(ref)||!ref.startsWith('target-adjudication:'))throw new Error('Native targeting receipt namespace required');return event(c,ref);}});
+ return Object.freeze({readTargetingHead,recordTargeting:(input,options)=>execute(input,options),previewTargeting:(input,options)=>execute(input,options,true),inspectTarget:(s,r,o)=>inspectTarget(s,r,o),describeTargets:(s,o)=>describeTargets(s,o),describeImmediateReactionTargets:(s,o)=>describeTargets(s,o,false,true),inspectPcTarget:(s,r,o)=>inspectTarget(s,r,o,true),inspectPcTargetAfterApproach:(s,r,o,move)=>inspectTarget(s,r,o,true,move),describePcTargets:(s,o)=>describeTargets(s,o,true),readTargetingAdjudication(c,ref){if(!id(ref)||!ref.startsWith('target-adjudication:'))throw new Error('Native targeting receipt namespace required');return event(c,ref);}});
 }

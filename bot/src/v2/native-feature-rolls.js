@@ -119,7 +119,15 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
     if(clear?.kind==='native_pc_condition_clear'&&clear.rollProof?.requestRef===q&&result.roll?.success===true){
      const transport=interactionReceipts.read(interactionId);
      if(transport?.processing==='committed'&&transport.receipt?.hash===hash(result)){
-      await npcSpotlight.consider(c,r.sourceRef,{signal:o.signal,reactionOnly:true,rollInteractionId:interactionId,refreshSource:opts=>refreshRecovery(transport.binding,opts)});
+      const staged=actionStore.readPcClearMovementPlan(c,q),terminal=staged&&actionStore.readPcClearMovementTerminal(c,q);
+      if(!terminal){
+       const reaction=await npcSpotlight.consider(c,r.sourceRef,{signal:o.signal,reactionOnly:true,rollInteractionId:interactionId,refreshSource:opts=>refreshRecovery(transport.binding,opts)});
+       if(staged){
+        if(!['passed','delivered'].includes(reaction.status))throw Error('Dependent owner travel awaits immediate clearance reaction reconciliation');
+        await refreshRecovery(transport.binding,{signal:o.signal});
+        actionStore.settlePcClearMovement(c,q,interactionId,{...options,verifyClearancePass:()=>npcSpotlight.verifyClearancePass(c,r.sourceRef,interactionId)});
+       }
+      }
      }
     }
     return ordinaryGmConsequences.settle(c,q,interactionId,result,o);

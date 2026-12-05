@@ -29,8 +29,9 @@ export function createNativeRollNarration({client,sceneStore,actionStore,sourceA
   if(!request||consequence?.kind!=='native_owner_action_intrinsic')return null;
   const thrown=consequence.weaponDispositionRef?actionStore.readThrow(c,q):null;
   const plan=actionStore.readNativeOwnerActionPlanForRequest(c,q);
-  const movement=consequence.movementRef?actionStore.readNativePcNoRoll(c,request.sourceRef,plan?.input.effect.kind==='condition_recovery'):null;
-  if(consequence.movementRef&&(movement?.id!==consequence.movementRef||hash(movement)!==consequence.movementHash))throw Error('Exact committed bundled movement required');
+  const staged=consequence.stagedMovementRef?actionStore.readPcClearMovementTerminal(c,q):null,movementRef=consequence.movementRef??staged?.movementRef;
+  const movement=movementRef?actionStore.readNativePcNoRoll(c,request.sourceRef,plan?.input.effect.kind==='condition_recovery'):null;
+  if(movementRef&&(movement?.id!==movementRef||hash(movement)!==(consequence.movementHash??staged?.movementHash)))throw Error('Exact committed bundled movement required');
   // SRD p. 60: Volleyed's pre-roll Hope expenditure is separate from the outcome.
   const payment=consequence.weaponCostRef?actionStore.readPcAttackCost(c,q):null;
   if(payment&&hash(payment)!==consequence.weaponCostHash)throw Error('Exact committed weapon payment required');
@@ -79,7 +80,7 @@ export function createNativeRollNarration({client,sceneStore,actionStore,sourceA
   if(!plan||!effect||effect.id!==consequence.effectRef||hash(effect)!==consequence.effectHash)throw Error('Exact committed planned effect required');
   if(plan.input.effect.kind==='movement')return {movement:effect.request.distance};
   const condition=actionStore.readNativePcReactionConditionWindow(c,request.actorId).conditions.find(v=>v.id===effect.request.conditionRef);if(condition?.clearRef!==effect.id)throw Error('Exact cleared owner condition required');
-  return {...disposition,condition:condition.condition,cleared:true};
+  return {...disposition,condition:condition.condition,cleared:true,...(consequence.stagedMovementRef&&!movement?{dependentMovement:staged?'fresh_adjudication':'held'}:{})};
  }
  async function narrate(c,q,interactionId,{signal,recoverOnly=false}={}){
   signal?.throwIfAborted();if(closed)throw new Error('Native roll narration closed');
@@ -128,9 +129,11 @@ export function createNativeRollNarration({client,sceneStore,actionStore,sourceA
   if(gmConsequence&&(gmConsequence.request.rollRef!==dice.id||gmConsequence.actorId!==request.actorId||gmConsequence.ownerUserId!==request.ownerUserId||hash(gmConsequence.actionBefore)!==hash(consequence.actionAfter)||gmConsequence.effectsCommitted!==true||gmConsequence.allActionConsequencesCommitted!==true))throw new Error('Exact committed GM consequence required');
   const sceneFrame=()=>({scene:readers.readScene(c,request.sceneId),actors:sceneStore.sceneNpcRefs(c,request.sceneId).map(ref=>readers.readActor(c,ref))});
   const sceneFingerprint=hash(sceneFrame());
-  const evidenceHash=hash([request,dice,settlement,consequence,env,receipt.receipt,prior,sceneFingerprint,...(peerCompletion?[peerCompletion]:[]),...(gmConsequence?[gmConsequence]:[])]);
+  const clearanceTravel=consequence.stagedMovementRef?actionStore.readPcClearMovementTerminal(c,q):null;
+  if(consequence.stagedMovementRef&&!clearanceTravel)return {status:'awaiting_clearance_reaction'};
+  const evidenceHash=hash([request,dice,settlement,consequence,env,receipt.receipt,prior,sceneFingerprint,...(clearanceTravel?[clearanceTravel]:[]),...(peerCompletion?[peerCompletion]:[]),...(gmConsequence?[gmConsequence]:[])]);
   function current(){
-   signal?.throwIfAborted();if(recoverOnly&&!turnStore.isLatestTurn(c,sourceRef,request.sceneId)&&!turnStore.isLatestTurn(c,request.sourceRef,request.sceneId))throw new Error("Consequence recovery is no longer current");if(closed||!sourceAuthority.revalidate(original)||hash(actionStore.read(c,q))!==hash(actionAfter)||hash([rolls.readRequest(c,q),rolls.readResultForRequest(c,q),actionStore.readActionRollSettlement(c,q),intrinsic(c,q),decisionStore.readCommand(interactionId),interactionReceipts.read(interactionId)?.receipt,readDeliveredNarrative(turnStore,c,request.sourceRef),hash(sceneFrame()),...(peerCompletion?[actionStore.readPeerHitCompletion(c,q)]:[]),...(gmConsequence?[actionStore.readGmRollConsequence(c,q)]:[])])!==evidenceHash||savedTurn?.status==="draft_saved"&&!turnStore.isLatestTurn(c,sourceRef,request.sceneId))throw new Error('Native roll consequence authority changed');
+   signal?.throwIfAborted();if(recoverOnly&&!turnStore.isLatestTurn(c,sourceRef,request.sceneId)&&!turnStore.isLatestTurn(c,request.sourceRef,request.sceneId))throw new Error("Consequence recovery is no longer current");if(closed||!sourceAuthority.revalidate(original)||hash(actionStore.read(c,q))!==hash(actionAfter)||hash([rolls.readRequest(c,q),rolls.readResultForRequest(c,q),actionStore.readActionRollSettlement(c,q),intrinsic(c,q),decisionStore.readCommand(interactionId),interactionReceipts.read(interactionId)?.receipt,readDeliveredNarrative(turnStore,c,request.sourceRef),hash(sceneFrame()),...(clearanceTravel?[actionStore.readPcClearMovementTerminal(c,q)]:[]),...(peerCompletion?[actionStore.readPeerHitCompletion(c,q)]:[]),...(gmConsequence?[actionStore.readGmRollConsequence(c,q)]:[])])!==evidenceHash||savedTurn?.status==="draft_saved"&&!turnStore.isLatestTurn(c,sourceRef,request.sceneId))throw new Error('Native roll consequence authority changed');
    const channel=sceneStore.ownerPrivateChannel(c,request.sceneId,request.ownerUserId);
    if(channel?.id!==route.channelId||channel.permissionsVerified!==true||channel.recipientIds.length!==1||channel.recipientIds[0]!==request.ownerUserId)throw new Error('Current private consequence audience required');
   }

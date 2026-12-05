@@ -3,6 +3,7 @@
 // ENGINE/PERSISTENCE_SCHEMA.md: Save rule and Never cross the firewall. Infrastructure delegates specific mechanics
 // no independent SRD rule asserted.
 import {createOwnerActionRollPlans} from './owner-action-roll-plans.js';
+import {verifyCompletedOwnerMovement} from './owner-clearance-continuation.js';
 import {armorSlotMarkPlan,imposedStressPlan} from './native-resource-plan.js';
 import {validHpMarkStress,hpMarkStressPlan,settleHpMarkStress,readNpcAttackStressPool} from './npc-attack-stress.js';
 import {ACTION_BASE_SCHEMA,ACTION_RULES_SCHEMA,actionTableSql} from './action-schema.js';
@@ -92,7 +93,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
   function readNativePcNoRoll(c,source,sideEffect=false){
     if(![c,source].every(id))throw new Error('Exact native no-roll source required');
     const ref=(sideEffect?'pc-roll-movement:':'pc-no-roll:')+hash([c,source]),row=decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,ref));
-    if(row&&(!['native_pc_movement','native_pc_condition_clear','native_pc_area_movement'].includes(row.kind)||sideEffect&&(row.kind!=='native_pc_movement'||row.sideEffect!==true)||row.id!==ref||row.campaignId!==c||row.request?.campaignId!==c||row.request?.sourceRef!==source||row.requestHash!==hash(row.request)||row.effectsCommitted!==true))throw new Error('Native no-roll receipt ancestry requires reconciliation');
+    if(row&&(!['native_pc_movement','native_pc_condition_clear','native_pc_area_movement'].includes(row.kind)||sideEffect&&(row.kind!=='native_pc_movement'||row.sideEffect!==true)||row.id!==ref||row.campaignId!==c||row.request?.campaignId!==c||row.request?.sourceRef!==source||row.requestHash!==hash(row.request)||row.effectsCommitted!==true||row.kind==='native_pc_movement'&&!verifyCompletedOwnerMovement(db,row)))throw new Error('Native no-roll receipt ancestry requires reconciliation');
     return row;
   }
   function create(input,{check}){
