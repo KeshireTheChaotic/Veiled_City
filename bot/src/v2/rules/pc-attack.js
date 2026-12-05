@@ -14,7 +14,7 @@ import {damageDiceDefenseSources} from './weapon-damage-dice-defense.js';
 import {staticWeaponFeature} from './weapon-static-attributes.js';
 import {planGoldChange} from './gold-wallet.js';
 import {diceSpec,parseDice} from './dice.js';
-import {nativeResourcePlan,imposedStressPlan,aggregateHitPayments,voluntaryRollCostPlan} from './native-resource-plan.js';
+import {nativeResourcePlan,imposedStressPlan,aggregateHitPayments,voluntaryRollCostPlan,imposedStressBatchPlan} from './native-resource-plan.js';
 import {weaponStressBatches} from './damage-severity.js';
 import {RANGE_BANDS} from './encounter-state.js';
 import {weaponForcedMovementRule,hasPrintedForcedMovementProfile,rootedMovementSource,areaWeaponMovementRule} from './forced-movement-rules.js';
@@ -1215,10 +1215,10 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
    const severityStress=!!(hit&&!extra&&severityRule&&thresholds&&severityRule.taxonomy.some(k=>target.damageTaxonomy?.[k]===true)&&damageSeverityMarks(appliedDamage,thresholds.major,thresholds.severe)>=severityRule.minimumSeverity);
    if(severityStress)triggers.push(severityRule.amount);
    let hp={...pool.hp,current:hpAfterDrain-damageMarks},stress=drain?{...pool.stress,current:drain.after}:pool.stress,stressMarked=drain?.delta??0,stressOverflowHp=drain?.hpMarked??0;
-   for(const amount of triggers){
-    const plan=imposedStressPlan(stress,amount);
-    stress={...stress,current:plan.after};stressMarked+=plan.delta;
-    if(plan.hpMarked&&hp.current>0){hp={...hp,current:hp.current-1};stressOverflowHp++;}
+   if(triggers.length){
+    const batch=imposedStressBatchPlan(stress,triggers,hp.current);
+    stress={...stress,current:batch.after};stressMarked+=batch.delta;
+    if(batch.hpMarked){hp={...hp,current:hp.current-batch.hpMarked};stressOverflowHp+=batch.hpMarked;}
    }
    const marks=damageMarks+stressOverflowHp;
    if(marks||stressMarked)db.prepare('INSERT OR REPLACE INTO vk3_action_events VALUES(?,?,?)').run(c,resourceKey(npcId),JSON.stringify({...pool,hp,stress,revision:pool.revision+1}));

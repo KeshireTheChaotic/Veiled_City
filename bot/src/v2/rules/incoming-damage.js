@@ -26,7 +26,7 @@ export function mitigatedIncomingDamage(damage,defenses){
  return Math.max(0,damageAfterMitigation(damage,defenses.resistance)-flat);
 }
 import {damageAfterMitigation} from './damage-mitigation.js';
-import {nativeResourcePlan,imposedStressPlan,armorSlotMarkPlan} from './native-resource-plan.js';
+import {nativeResourcePlan,imposedStressPlan,armorSlotMarkPlan,imposedStressBatchPlan} from './native-resource-plan.js';
 import {damageSeverityMarks,addSevereHp,weaponStressBatches} from './damage-severity.js';
 // SRD 2.0 pp. 72-74: Lined, a voluntary 1 Stress cost negates Minor damage.
 // SRD pp. 72-74, Bulky: mandatory Stress after final Severe severity.
@@ -91,10 +91,10 @@ export function incomingDamageOutcome({damage,major,severe,hp,armorSlots,defense
   // SRD p. 73: Painful triggers only when a slot is actually marked.
   const slotMark=armorSlotMarkPlan(armorSlots,Number(useArmor&&!waived),{stressPerMark:Number(!!defenses.armorMarkStress),hopePerMark:Number(!!defenses.armorMarkHope)});
   batches.push(...slotMark.stressBatches);
-  for(const amount of batches){
-   const plan=imposedStressPlan(stressAfter,amount);
-   stressAfter={...stressAfter,current:plan.after};
-   if(plan.hpMarked&&afterHp<hp.max){afterHp++;stressOverflowHp++;}
+  if(batches.length){
+   const batch=imposedStressBatchPlan(stressAfter,batches,hp.max-afterHp);
+   stressAfter={...stressAfter,current:batch.after};
+   afterHp+=batch.hpMarked;stressOverflowHp+=batch.hpMarked;
   }
   // SRD pp. 50,72-73: finish normal mitigation, then optionally clear a mark
   // only if the hit still deals damage. Zero damage is not taking magic damage.

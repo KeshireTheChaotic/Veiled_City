@@ -92,3 +92,19 @@ export function imposedStressPlan(balance,amount=1){
  if(balance.max-balance.current<amount)return Object.freeze({...current,hpMarked:1});
  return Object.freeze({...nativeResourcePlan(balance,amount),hpMarked:0});
 }
+
+// SRD 2.0 pp. 50, 93: resolve each compulsory Stress instruction in order.
+// A batch that cannot be marked costs one HP instead. The caller supplies
+// remaining HP (PC unmarked slots or NPC HP remaining) and owns the write.
+export function imposedStressBatchPlan(balance,batches,remainingHp){
+ if(!Array.isArray(batches)||!Number.isSafeInteger(remainingHp)||remainingHp<0)throw Error('Exact compulsory Stress batches and remaining HP required');
+ const {before}=nativeResourcePlan(balance,0);
+ let current=before,hpMarked=0;
+ for(const amount of batches){
+  if(amount===undefined)throw Error('Explicit compulsory Stress amount required');
+  const plan=imposedStressPlan({current,max:balance.max},amount);
+  current=plan.after;
+  hpMarked=Math.min(remainingHp,hpMarked+plan.hpMarked);
+ }
+ return Object.freeze({before,after:current,delta:current-before,hpMarked});
+}
