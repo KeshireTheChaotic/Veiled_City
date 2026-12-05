@@ -14,8 +14,9 @@ import {attachmentProfile,planEquipmentAttachment,equipmentAttachment,equipmentA
 import {weaponStaticProfile,weaponStaticAttributes} from '../../src/v2/rules/weapon-static-attributes.js';
 import {pcWeaponDamage,weaponTargetRiders,sourceWeaponDamageRule,hasDevastating,extraTargetWeaponRule,weaponTargetCondition,attackPreRollPayment,paidWeaponTraitOptions,paidWeaponProficiency,paidWeaponCondition,sheetWeapons,hasAimed,aimedAttackTerms,hasExtending,weaponRangeTerms,weaponUseEligible,acquiredWeaponEquipQualified} from '../../src/v2/rules/pc-attack.js';
 import {weaponMajorThreshold,addSevereHp} from '../../src/v2/rules/damage-severity.js';
-import {availableRestItems,planRestRecipes,countRestMoves,effectiveRestMoves} from '../../src/v2/rules/rest-item-recipes.js';
+import {availableRestItems,planRestRecipes,countRestMoves,effectiveRestMoves,availableRestRecipes} from '../../src/v2/rules/rest-item-recipes.js';
 import {levelupEquipmentOptions} from '../../src/v2/rules/party-advancement.js';
+import {ownedItemEffect,ownedItemActivationOptions,ownedItemAttributeDeltas,planOwnedItemSelection,ownedItemExperienceDeltas} from '../../src/v2/rules/owned-item-effects.js';
 import {narrativeEquipmentProfile,planNarrativeEquipmentUse,equipmentAttributeBonuses,contextualWeaponRollProfile,narrativeWeaponProfile} from '../../src/v2/rules/narrative-equipment-use.js';
 import {planConsumable,consumableChoices,consumableTraitBonus,consumableRestBonus,consumableDamageCoating,transmutationConsumable} from '../../src/v2/rules/srd-consumable-effects.js';
 
@@ -367,6 +368,30 @@ function verifyDescriptor(spec,row,printed){
   assert.deepEqual(spec,{kind:'weapon_movement_prevention',feature:'Rooted',ground:'natural',ownerOverride:true});assert.match(row.feature,/natural ground/);break;
  case 'weapon_rest_selection':{
   const {kind,selectionKind,...terms}=spec;assert.deepEqual(restEquipmentSelectionProfile(row.name),{kind:selectionKind,...terms});assert.deepEqual(spec.choices,['radiant','cold-iron','silver','mundane']);assert.match(row.feature,/after a long rest/);break;}
+ case 'loot_passive':{
+  assert.equal(row.category,'item');assert.equal(spec.amount,1);
+  if(spec.trigger.startsWith('attribute:')){
+   keys(spec,'kind trigger amount relic');assert.equal(spec.relic,true);
+   oneOf(spec.trigger.slice(10),['agility','strength','finesse','instinct','presence','knowledge']);
+   assert.match(printed,/only carry one relic/);assert.ok(printed.toLowerCase().includes(spec.trigger.slice(10)));
+  }else{
+   oneOf(spec.trigger,['completed_rest','scar_roll','risk_hope_die','physical_melee_reach','downtime_moves']);
+   if(spec.trigger==='completed_rest'){keys(spec,'kind trigger amount resource');assert.equal(spec.resource,'stress');assert.match(printed,/automatically clear a Stress/);}
+   else if(['scar_roll','physical_melee_reach'].includes(spec.trigger)){keys(spec,'kind trigger amount nonstacking');assert.equal(spec.nonstacking,true);assert.match(printed,spec.trigger==='scar_roll'?/at least one/:/Very Close range/);}
+   else {keys(spec,'kind trigger amount');assert.match(printed,spec.trigger==='risk_hope_die'?/Risk It All/:/additional downtime move/);}
+  }
+  break;}
+ case 'loot_rest_recipe':{
+  assert.equal(row.category,'item');assert.equal(spec.moves,1);
+  assert.equal(inventoryExchangeCatalog(spec.output)?.category,'consumable');
+  assert.match(printed,/As a downtime move/);assert.ok(printed.includes('craft a '+spec.output)||printed.includes('craft '+spec.output));
+  if(spec.stress){keys(spec,'kind moves output stress');assert.equal(spec.stress,1);assert.match(printed,/mark a Stress/);}
+  else {keys(spec,'kind moves output materials');assert.ok([['bone','creature bone','bone of a creature'],['vial of blood'],['handful of fine gold dust','fine gold dust']].some(a=>JSON.stringify(a)===JSON.stringify(spec.materials)));assert.ok(spec.materials.some(m=>printed.toLowerCase().includes(m)));}
+  break;}
+ case 'loot_limited_advantage':
+  assert.deepEqual(spec,{kind:'loot_limited_advantage',trigger:'attack',advantage:1,limit:1,refresh:'short_rest'});assert.match(printed.replaceAll('<br>',' '),/Once per short\s+rest.*advantage on an attack roll/);break;
+ case 'loot_selectable_bonus':
+  assert.deepEqual(spec,{kind:'loot_selectable_bonus',selection:'experience',amount:1,relic:true});assert.match(printed,/Experience of your choice/);assert.match(printed,/only carry one relic/);break;
  case 'fiction_permission':
   keys(spec,'kind text');
   assert.ok(spec.text&&printed.endsWith(spec.text));break;
@@ -385,8 +410,8 @@ function verifyDescriptor(spec,row,printed){
 test('equipment descriptors are bounded and pin exact catalog rows and printed source',()=>{
  assert.equal(data.equipment.version,1);
  const entries=Object.entries(data.equipment.definitions);
- assert.equal(entries.length,397);
- assert.equal(entries.reduce((sum,[,def])=>sum+def.descriptors.length,0),419);
+ assert.equal(entries.length,414);
+ assert.equal(entries.reduce((sum,[,def])=>sum+def.descriptors.length,0),436);
  for(const [id,def] of entries){
   keys(def,'name category itemHash source descriptors');
   assert.equal(id,idFor(def.name,def.category));
@@ -884,4 +909,76 @@ test('all twelve combat wheelchair rows preserve printed identity and explicit a
    verifySource(gap,row);assert.equal(gap.feature,'Reliable');assert.equal(gap.disposition,'qualification_outstanding');
   }
  }
+});
+
+test('loot passive, activation and crafting descriptors preserve existing planner semantics',()=>{
+ const kinds=['loot_passive','loot_rest_recipe','loot_limited_advantage','loot_selectable_bonus'];
+ const defs=Object.values(data.equipment.definitions).filter(d=>d.descriptors.some(s=>kinds.includes(s.kind)));
+ assert.equal(defs.length,17);
+ for(const def of defs){
+  const row=inventoryExchangeCatalog(def.name),spec=def.descriptors[0],item={...row,id:'owned',quantity:1};
+  if(spec.kind==='loot_passive'){
+   const effect=ownedItemEffect({inventory:[item]},spec.trigger);assert.equal(effect.amount,spec.amount);
+   assert.equal(ownedItemEffect({inventory:[{...item,storage:'stowed'}]},spec.trigger),null);
+   assert.equal(ownedItemEffect({inventory:[{...item,quantity:2}]},spec.trigger).amount,spec.nonstacking?1:2);
+   assert.throws(()=>ownedItemEffect({inventory:[item,item]},spec.trigger));
+   if(spec.relic){
+    assert.deepEqual(ownedItemAttributeDeltas([],[item]),[{attribute:spec.trigger.slice(10),amount:1}]);
+    assert.deepEqual(ownedItemAttributeDeltas([item],[]),[{attribute:spec.trigger.slice(10),amount:-1}]);
+    assert.throws(()=>ownedItemAttributeDeltas([],[{...item,quantity:2}]));
+   }
+  }else if(spec.kind==='loot_limited_advantage'){
+   const [option]=ownedItemActivationOptions({inventory:[item]},'attack');assert.equal(option.advantage,spec.advantage);assert.equal(option.limit,spec.limit);
+   assert.equal(ownedItemActivationOptions({inventory:[{...item,quantity:2}]},'attack')[0].limit,2);
+   assert.deepEqual(ownedItemActivationOptions({inventory:[item]},'reaction'),[]);
+   assert.deepEqual(ownedItemActivationOptions({inventory:[{...item,storage:'stowed'}]},'attack'),[]);
+   assert.throws(()=>ownedItemActivationOptions({inventory:[item,item]},'attack'));
+  }else if(spec.kind==='loot_selectable_bonus'){
+   const sheet={experiences:[{name:'Scout',modifier:2}]};
+   const plan=planOwnedItemSelection([item],item.id,'Scout',sheet);
+   assert.deepEqual(plan.selection,{kind:'experience',name:'Scout'});
+   assert.deepEqual(ownedItemExperienceDeltas([item],plan.inventoryAfter),[{name:'Scout',amount:1}]);
+   assert.throws(()=>planOwnedItemSelection([item],item.id,'Unknown',sheet));
+   assert.throws(()=>planOwnedItemSelection(plan.inventoryAfter,item.id,'Scout',sheet));
+  }else{
+   const ingredient=spec.materials?{id:'ingredient',name:spec.materials[0],category:'mundane',quantity:2}:null;
+   const items=[item,...(ingredient?[ingredient]:[])],move={kind:'craft',recipeItemId:item.id,ingredientItemId:ingredient?.id??null};
+   const args={campaignId:'c',actorId:'a',restRef:'rest',moves:[move],inventory:items,stress:{current:2,max:6},level:1,restKind:'short'};
+   const [option]=availableRestRecipes(items);assert.equal(option.output,spec.output);assert.equal(option.stress,spec.stress??0);
+   assert.equal(countRestMoves([move]),1);
+   const plan=planRestRecipes(args),[craft]=plan.crafts;
+   assert.equal(craft.output,spec.output);assert.equal(craft.stress,spec.stress??0);assert.equal(craft.page,row.page);
+   assert.deepEqual(plan.inventoryAfter.find(i=>i.id===item.id),item);
+   assert.deepEqual(plan.inventoryAfter.find(i=>i.id===craft.outputId),{id:craft.outputId,name:spec.output,category:'consumable',quantity:1});
+   assert.deepEqual(planRestRecipes(args),plan);
+   if(ingredient){assert.equal(plan.inventoryAfter.find(i=>i.id===ingredient.id).quantity,1);assert.throws(()=>planRestRecipes({...args,inventory:[item,{...ingredient,category:'item'}]}));}
+   else assert.throws(()=>planRestRecipes({...args,stress:{current:6,max:6}}));
+   assert.throws(()=>planRestRecipes({...args,inventory:[...items,{id:'full',name:spec.output,category:'consumable',quantity:5}]}));
+   assert.throws(()=>planRestRecipes({...args,moves:[{...move,recipeItemId:'wrong'}]}));
+  }
+ }
+});
+test('all 120 printed loot items retain exact source, transfer or excluded disposition',()=>{
+ const rows=inventory.filter(r=>r.category==='item'),dispositions=holds.equipment.lootDispositions;
+ const ledger=load('docs/veilkeeper2/NC_TRANSFER_LEDGER.json'),transfers=ledger.transfers.filter(t=>t.originalId.startsWith('P0-02-M.04.')&&t.requirement.endsWith('(Loot)'));
+ assert.equal(rows.length,120);assert.equal(dispositions.length,106);assert.equal(transfers.length,105);
+ assert.equal(new Set(dispositions.map(d=>d.id)).size,106);assert.equal(new Set(dispositions.map(d=>d.originalId)).size,106);
+ for(const d of dispositions){
+  const row=inventoryExchangeCatalog(d.name),printed=verifySource(d,row);assert.equal(d.id,idFor(d.name,row.category));
+  if(d.disposition==='owner_excluded'){
+   keys(d,'id name category itemHash source classification disposition originalId override');assert.equal(d.name,'Gloves of Alacrity');assert.equal(d.classification,'X');
+   assert.ok(ledger.retained.some(t=>t.originalId===d.originalId&&t.status==='Excluded'));
+   const override=read(d.override.ref).split(/\r?\n/).map(l=>l.trim()).find(l=>l.includes('does not mechanically track ammunition')&&l.includes('Reloading'));assert.equal(d.override.hash,hash(override));
+  }else{
+   keys(d,'id name category itemHash source classification disposition originalId sourceRequirement missing');
+   assert.equal(d.disposition,'qualification_outstanding');assert.equal(transfers.find(t=>t.originalId===d.originalId)?.requirement,d.name+' (Loot)');
+   assert.equal(d.sourceRequirement,normalize(printed.split('|')[3]).replace(/_/g,''));assert.ok(d.missing);
+   oneOf(d.classification,['D/G','F/H','H']);
+  }
+ }
+ const represented=rows.filter(r=>data.equipment.definitions[idFor(r.name,r.category)]);
+ assert.equal(represented.length,27);
+ assert.equal(dispositions.filter(d=>data.equipment.definitions[d.id]).length,13);
+ assert.ok(rows.every(r=>data.equipment.definitions[idFor(r.name,r.category)]||dispositions.some(d=>d.id===idFor(r.name,r.category))));
+ assert.ok(transfers.every(t=>dispositions.some(d=>d.originalId===t.originalId)));
 });

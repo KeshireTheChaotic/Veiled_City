@@ -3266,6 +3266,24 @@
           }
         ]
       },
+      "equipment:item:attune-relic": {
+        "name": "Attune Relic",
+        "category": "item",
+        "itemHash": "ced4b42e2832317d628e4e2a01c75388bfbd157f96497e50eac79f8ae3e1b900",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "0cfcd16c6a1ccff8b19e5ed37d0ed781ae31f465a8607c7596c60733d5a1c068"
+        },
+        "descriptors": [
+          {
+            "kind": "loot_passive",
+            "trigger": "attribute:instinct",
+            "amount": 1,
+            "relic": true
+          }
+        ]
+      },
       "equipment:item:bloodstone": {
         "name": "Bloodstone",
         "category": "item",
@@ -3283,6 +3301,42 @@
           }
         ]
       },
+      "equipment:item:bolster-relic": {
+        "name": "Bolster Relic",
+        "category": "item",
+        "itemHash": "a3b3f80aebc6ea6880e2b3d4bf13d996f4cd7b78f0222565aff8f2b10a637f05",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "02a6021c83618deb7b10e3bd6ce0035c4f0936e7192e49c9618613b7b7d91f0e"
+        },
+        "descriptors": [
+          {
+            "kind": "loot_passive",
+            "trigger": "attribute:strength",
+            "amount": 1,
+            "relic": true
+          }
+        ]
+      },
+      "equipment:item:charm-relic": {
+        "name": "Charm Relic",
+        "category": "item",
+        "itemHash": "d41209648a9d9a4bc6ea9e0a4d602d22842d9dcc70f1f3537e8076822d070931",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "7db655c00532f6a2462e5197d285e67f5ae7b8acbe7ade1bd5f3c20fb6cb0650"
+        },
+        "descriptors": [
+          {
+            "kind": "loot_passive",
+            "trigger": "attribute:presence",
+            "amount": 1,
+            "relic": true
+          }
+        ]
+      },
       "equipment:item:cold-iron-nails": {
         "name": "Cold-Iron Nails",
         "category": "item",
@@ -3296,6 +3350,43 @@
           {
             "kind": "fiction_permission",
             "text": "establish a crude Very Close anti-fae boundary during a moment of preparation; it inconveniences rather than absolutely bars powerful entities."
+          }
+        ]
+      },
+      "equipment:item:control-relic": {
+        "name": "Control Relic",
+        "category": "item",
+        "itemHash": "9eb03b2894b52ea8c4e9cee9a8572ae67e690702fe15df059294b48691adc67a",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "ebaf1f3ae7443db748bdf015d13896447de762db33a75f09d6bc92966645a7a1"
+        },
+        "descriptors": [
+          {
+            "kind": "loot_passive",
+            "trigger": "attribute:finesse",
+            "amount": 1,
+            "relic": true
+          }
+        ]
+      },
+      "equipment:item:corrector-sprite": {
+        "name": "Corrector Sprite",
+        "category": "item",
+        "itemHash": "21c7b81b30952ac4ace7a7a8af36ef33f99dc2a454d724930e71c65ee4c217f2",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "6b55041fe8175a38147362e80951ebe2d87970b1af6aa550c59664b22795755e"
+        },
+        "descriptors": [
+          {
+            "kind": "loot_limited_advantage",
+            "trigger": "attack",
+            "advantage": 1,
+            "limit": 1,
+            "refresh": "short_rest"
           }
         ]
       },
@@ -3319,6 +3410,42 @@
           {
             "kind": "fiction_permission",
             "text": "apply to a doorway; the first hostile supernatural creature crossing it becomes Vulnerable until its next spotlight."
+          }
+        ]
+      },
+      "equipment:item:enlighten-relic": {
+        "name": "Enlighten Relic",
+        "category": "item",
+        "itemHash": "da522c39f7db3504db4aab23e69a8ab9a006bb09c91a29966fb359e27651cdf3",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "4db7d14f6533488fd36f3ce79970a8a0188b00c7f27b7dec971c30e15f24f9b8"
+        },
+        "descriptors": [
+          {
+            "kind": "loot_passive",
+            "trigger": "attribute:knowledge",
+            "amount": 1,
+            "relic": true
+          }
+        ]
+      },
+      "equipment:item:flickerfly-pendant": {
+        "name": "Flickerfly Pendant",
+        "category": "item",
+        "itemHash": "1c8b220cdbc79cee4929d1ffc52d774ba146bb87bd0b4bf5636cca87958e8b50",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "b778c941774cea9d4773e53d824dd7dee44995350d900f2c4f37616fe1842b58"
+        },
+        "descriptors": [
+          {
+            "kind": "loot_passive",
+            "trigger": "physical_melee_reach",
+            "amount": 1,
+            "nonstacking": true
           }
         ]
       },
@@ -3479,6 +3606,66 @@
           }
         ]
       },
+      "equipment:item:honing-relic": {
+        "name": "Honing Relic",
+        "category": "item",
+        "itemHash": "fb219a2428bf7cc48adf1f9ab6599846d8ecac4b18c4d63efe1020f4de4be7ef",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "6b0473a21147b676a774e867c9568306b377899d285f444a8e8cdcd9c0756be6"
+        },
+        "descriptors": [
+          {
+            "kind": "loot_selectable_bonus",
+            "selection": "experience",
+            "amount": 1,
+            "relic": true
+          }
+        ]
+      },
+      "equipment:item:minor-health-potion-recipe": {
+        "name": "Minor Health Potion Recipe",
+        "category": "item",
+        "itemHash": "d456464327459c962d772b34c1ed53dc1e3518db1fcd1fe4b71233eb75255e1d",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "19dda5a5f9df0ac8cb40d92181b0a02c4f70362c60b23da459b087046a0d755d"
+        },
+        "descriptors": [
+          {
+            "kind": "loot_rest_recipe",
+            "moves": 1,
+            "output": "Minor Health Potion",
+            "materials": [
+              "vial of blood"
+            ]
+          }
+        ]
+      },
+      "equipment:item:minor-stamina-potion-recipe": {
+        "name": "Minor Stamina Potion Recipe",
+        "category": "item",
+        "itemHash": "ce82b97b8d9fdee1570a733bc40097b74057fa9d2e4c4a2376353a51f952a8f6",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "bd9c5189448f9d35e8f6a3a9fd80fcb68fac4c4f41e9bea86c846815ca0f73cd"
+        },
+        "descriptors": [
+          {
+            "kind": "loot_rest_recipe",
+            "moves": 1,
+            "output": "Minor Stamina Potion",
+            "materials": [
+              "bone",
+              "creature bone",
+              "bone of a creature"
+            ]
+          }
+        ]
+      },
       "equipment:item:mourners-candle": {
         "name": "Mourner's Candle",
         "category": "item",
@@ -3492,6 +3679,63 @@
           {
             "kind": "fiction_permission",
             "text": "while lit, nearby ghosts can manifest visibly if they choose."
+          }
+        ]
+      },
+      "equipment:item:mythic-dust-recipe": {
+        "name": "Mythic Dust Recipe",
+        "category": "item",
+        "itemHash": "17d9b778f9926b7997d5d84618f8d7f2e8587cff129a097280bc07dee0b8c538",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "6cffc7cbd11ac76a999c270e2de733c031448a49d6a13ffe9f135c78f085ce16"
+        },
+        "descriptors": [
+          {
+            "kind": "loot_rest_recipe",
+            "moves": 1,
+            "output": "Mythic Dust",
+            "materials": [
+              "handful of fine gold dust",
+              "fine gold dust"
+            ]
+          }
+        ]
+      },
+      "equipment:item:phoenix-feather": {
+        "name": "Phoenix Feather",
+        "category": "item",
+        "itemHash": "859cd16d6dcfc05fcabb3c6a8d426913c6df32156598b9e9d89394ab2f0aa8d6",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "3f2fb2949f1cb42f53415171c6c0b73bfafe25b9773bd6746f7817dfafa1e43e"
+        },
+        "descriptors": [
+          {
+            "kind": "loot_passive",
+            "trigger": "scar_roll",
+            "amount": 1,
+            "nonstacking": true
+          }
+        ]
+      },
+      "equipment:item:premium-bedroll": {
+        "name": "Premium Bedroll",
+        "category": "item",
+        "itemHash": "525d804647d445132b8607598a5866b0ad2b245104cc77b9886c6acee646fcbf",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "58e3f70004d0deae5cadf96c109293bffa1c36be222c388891f9a353a9f836ca"
+        },
+        "descriptors": [
+          {
+            "kind": "loot_passive",
+            "trigger": "completed_rest",
+            "resource": "stress",
+            "amount": 1
           }
         ]
       },
@@ -3517,6 +3761,23 @@
           }
         ]
       },
+      "equipment:item:reliquary-of-the-sightless-saint": {
+        "name": "Reliquary of the Sightless Saint",
+        "category": "item",
+        "itemHash": "b898833d25e8bff8cba3f4c56d383872d3cbb304cb2cb340bdd76460545b155a",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "e713a48c4eb178db225cb891f42f58c7f1569a270473f8e3228ce556b0602c66"
+        },
+        "descriptors": [
+          {
+            "kind": "loot_passive",
+            "trigger": "risk_hope_die",
+            "amount": 1
+          }
+        ]
+      },
       "equipment:item:static-coin": {
         "name": "Static Coin",
         "category": "item",
@@ -3530,6 +3791,41 @@
           {
             "kind": "fiction_permission",
             "text": "flip it near hidden electronics; it lands edge-up when an active concealed transmitter is within Very Close range."
+          }
+        ]
+      },
+      "equipment:item:stride-relic": {
+        "name": "Stride Relic",
+        "category": "item",
+        "itemHash": "16e882efd1c9f888002a5957da2d80f64af732eed9d88d6271fd5160e61cb84d",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "b824ae2134e879695384d7fa6411f4efbe77f55f57f32eafd0ee050486b3d9e1"
+        },
+        "descriptors": [
+          {
+            "kind": "loot_passive",
+            "trigger": "attribute:agility",
+            "amount": 1,
+            "relic": true
+          }
+        ]
+      },
+      "equipment:item:timekeepers-pendant": {
+        "name": "Timekeeper's Pendant",
+        "category": "item",
+        "itemHash": "0ebf3bd8331a11f049a79271e0138444ab3b06c51073e17dc4ee8674654f1196",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "35d347d7feb1838e06f823a5edd39940143ed116ad16bc803e2714c7de52ad3a"
+        },
+        "descriptors": [
+          {
+            "kind": "loot_passive",
+            "trigger": "downtime_moves",
+            "amount": 1
           }
         ]
       },
@@ -3569,6 +3865,24 @@
           {
             "kind": "fiction_permission",
             "text": "gives advantage on one roll to create a temporary threshold, circle, or occult boundary."
+          }
+        ]
+      },
+      "equipment:item:vial-of-darksmoke-recipe": {
+        "name": "Vial of Darksmoke Recipe",
+        "category": "item",
+        "itemHash": "5b1415128c591bfcc54bf474c67ec01d5e9020f956ff2a3b12078cc074df0d79",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "d7084f90c5cc26486634a0a1a1577b29160c099daa8f47506f9f6f0c8f74503c"
+        },
+        "descriptors": [
+          {
+            "kind": "loot_rest_recipe",
+            "moves": 1,
+            "output": "Vial of Darksmoke",
+            "stress": 1
           }
         ]
       },

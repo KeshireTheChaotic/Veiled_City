@@ -2621,6 +2621,1706 @@
         "disposition": "qualification_outstanding",
         "missing": "Printed Spellcast attack trait must resolve from the verified subclass without replacing printed identity. Current sheetWeapons projection admits six ordinary traits only."
       }
+    ],
+    "lootDispositions": [
+      {
+        "id": "equipment:item:piper-whistle",
+        "name": "Piper Whistle",
+        "category": "item",
+        "itemHash": "cc524464a2d0617f94ff3b0bf7d8e249a5e4ce51166d80a494f5c8fda46bef5b",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "52490af193d1c43d7a7c8455a024e92af3659e4327ef6193ba3b775db5836239"
+        },
+        "classification": "F/H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.102",
+        "sourceRequirement": "This handcrafted whistle has a distinctive sound. When you blow this whistle, its piercing tone can be heard within a 1-mile radius.",
+        "missing": "Full source qualification for Piper Whistle (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+      },
+      {
+        "id": "equipment:item:charging-quiver",
+        "name": "Charging Quiver",
+        "category": "item",
+        "itemHash": "420fa564b0b38199a31991a20c198c1021526bde0e51ae239dd932cb7663bca9",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "496f2374bb27632a4d26980c3524e500be0bf9030d5a665019d3c770690a51f0"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.103",
+        "sourceRequirement": "When you succeed on an attack with an arrow stored in this quiver, gain a bonus to the damage roll equal to your current tier.",
+        "missing": "Outstanding acceptance for Charging Quiver (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:alistairs-torch",
+        "name": "Alistair's Torch",
+        "category": "item",
+        "itemHash": "388639b78d1a0f098593d837d0da3c10ba6793805c0e8d07f1d0ffffea9bd952",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "77b26efd83fceb7fe7daebfe66a1f3489fb0334167f9f6eee108c78383cce547"
+        },
+        "classification": "F/H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.104",
+        "sourceRequirement": "You can light this magic torch at will. The flame's light fills a much larger space than it should, enough to illuminate a cave bright as day.",
+        "missing": "Full source qualification for Alistair's Torch (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+      },
+      {
+        "id": "equipment:item:speaking-orbs",
+        "name": "Speaking Orbs",
+        "category": "item",
+        "itemHash": "cf9dcfd1a1c0142bd45199c7a42edaa4c47da8c627391f9e9a35ad894646dac5",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "deb97620e869b6e65d6aad49b3a1389761f1b36adcb79c6174098bffd806e898"
+        },
+        "classification": "F/H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.105",
+        "sourceRequirement": "This pair of orbs allows any creatures holding them to communicate with each other across any distance.",
+        "missing": "Full source qualification for Speaking Orbs (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+      },
+      {
+        "id": "equipment:item:manacles",
+        "name": "Manacles",
+        "category": "item",
+        "itemHash": "65fee4488689d677ad73581eb5eef33d7f26d03ddcacc96e08ada544d532b851",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "10f45f18220a7d7a6cef07d6e39e2976398d64042428b91a49dd6d8adf8ae167"
+        },
+        "classification": "F/H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.106",
+        "sourceRequirement": "This pair of locking cuffs comes with a key.",
+        "missing": "Full source qualification for Manacles (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+      },
+      {
+        "id": "equipment:item:arcane-cloak",
+        "name": "Arcane Cloak",
+        "category": "item",
+        "itemHash": "0f6b063b0ad14dbc28cce73ea45967df7070432633cdfc9c128a16a8086361bd",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "80c5371674c2bd4020b0d9851481224d82a94766b17c3bf310393517fb4ac7a0"
+        },
+        "classification": "F/H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.107",
+        "sourceRequirement": "A creature with a Spellcast trait wearing this cloak can adjust its color, texture, and size at will.",
+        "missing": "Full source qualification for Arcane Cloak (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+      },
+      {
+        "id": "equipment:item:woven-net",
+        "name": "Woven Net",
+        "category": "item",
+        "itemHash": "a9c23d5cd58a01283442e6849a23f5a5e6a6426362b5cd1b723cc8a55aec1ace",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "abefecd096924eb97870db257cde27e66755e49d1bdfb70b82bf530b89004e60"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.108",
+        "sourceRequirement": "You can make a Finesse Roll using this net to trap a small creature. A trapped target can break free with a successful Attack Roll (16).",
+        "missing": "Outstanding acceptance for Woven Net (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:fire-jar",
+        "name": "Fire Jar",
+        "category": "item",
+        "itemHash": "9a46664ae840da91d774b847bace6cec2b9e609033d45d339c4e05cba2f262e4",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "fbda1fd987b18aafffb6f858ff404445b9cee05c8d4af01b6dc6feff776cea90"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.109",
+        "sourceRequirement": "You can pour out the strange liquid contents of this jar to instantly produce fire. The contents regenerate when you take a long rest.",
+        "missing": "Outstanding acceptance for Fire Jar (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:suspended-rod",
+        "name": "Suspended Rod",
+        "category": "item",
+        "itemHash": "7b85d975e2fff0c8995c0af9433e00473d4ff3422de87d21d34468f5c6e73560",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "d915bf6b56520fddb6e2f82b8a9ef27d4d8bfd08f6a74029a527b68be739363a"
+        },
+        "classification": "F/H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.110",
+        "sourceRequirement": "This flat rod is inscribed with runes. When you activate the rod, it is immediately suspended in place. Until the rod is deactivated, it can't move, doesn't abide by the rules of gravity, and remains in place.",
+        "missing": "Full source qualification for Suspended Rod (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+      },
+      {
+        "id": "equipment:item:glamour-stone",
+        "name": "Glamour Stone",
+        "category": "item",
+        "itemHash": "80a79212cfa072b664e3ea9e15b53dd6a7f3f63714bd52f9e0dba971e083c14a",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "25cfa8b7503a25ee966d27793e952a6bd6e51cc8077bcc6a7d089bf49a08260f"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.111",
+        "sourceRequirement": "Activate this pebble-sized stone to memorize the appearance of someone you can see. Spend a Hope to magically recreate this guise on yourself as an illusion.",
+        "missing": "Outstanding acceptance for Glamour Stone (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:empty-chest",
+        "name": "Empty Chest",
+        "category": "item",
+        "itemHash": "0862b0bbd9ec185be6b221cbd3ba3c4eeaa195a296a328dd6a188f54a20992e7",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "a8392431e409f85fb0dcea038f1c4a691c3d7cad98c2de49288e1808440f4684"
+        },
+        "classification": "F/H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.112",
+        "sourceRequirement": "This magical chest appears empty. When you speak a specific trigger word or action and open the chest, you can see the items stored within it.",
+        "missing": "Full source qualification for Empty Chest (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+      },
+      {
+        "id": "equipment:item:companion-case",
+        "name": "Companion Case",
+        "category": "item",
+        "itemHash": "e12c4d252aeff7d03a20880a3399cba27b2126f447ba9ae39732b1a1c48e1cbd",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "19ff2dc7fd4fbd0b9e978d6d437841aaa30961eb8a67ee8d1525b6a566548c2c"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.113",
+        "sourceRequirement": "This case can fit a small animal companion. While the companion is inside, the animal and case are immune to all damage and harmful effects.",
+        "missing": "Outstanding acceptance for Companion Case (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:piercing-arrows",
+        "name": "Piercing Arrows",
+        "category": "item",
+        "itemHash": "c628d17a88e91a1757da70635121913a1977684ee13266979034af826d04d94a",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "2195795900a68b942f6490e8becd5d330ecf3d02d2398cbccdc15a8574b02355"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.114",
+        "sourceRequirement": "Three times per rest when you succeed on an attack with one of these arrows, you can add your Proficiency to the damage roll.",
+        "missing": "Outstanding acceptance for Piercing Arrows (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:skeleton-key",
+        "name": "Skeleton Key",
+        "category": "item",
+        "itemHash": "66ca92c921f83d51c7efd5a54fbb5198c5af05d7249a1aac5a5dffee548099e9",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "464aa67ea4374d40f51a096a1b038dbfcaf78835d5e3dd2e445c507bb3ba7b82"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.116",
+        "sourceRequirement": "When you use this key to open a locked door, you gain advantage on the Finesse Roll.",
+        "missing": "Outstanding acceptance for Skeleton Key (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:arcane-prism",
+        "name": "Arcane Prism",
+        "category": "item",
+        "itemHash": "80672416bcf4d50ed5214396f1bdc3c00fd5f1feb6068641304787b7fb24ceeb",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "9dada80793b1c795fb57e9f30ac625cc511ab8ddce8a39c84cc72324b9f6b39d"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.117",
+        "sourceRequirement": "Position this prism in a location of your choosing and activate it. All allies within Close range of it gain a +1 bonus to their Spellcast Rolls. While activated, the prism can't be moved. Once the prism is deactivated, it can't be activated again until your next long rest.",
+        "missing": "Outstanding acceptance for Arcane Prism (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:minor-stamina-potion-recipe",
+        "name": "Minor Stamina Potion Recipe",
+        "category": "item",
+        "itemHash": "ce82b97b8d9fdee1570a733bc40097b74057fa9d2e4c4a2376353a51f952a8f6",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "bd9c5189448f9d35e8f6a3a9fd80fcb68fac4c4f41e9bea86c846815ca0f73cd"
+        },
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.118",
+        "sourceRequirement": "As a downtime move, you can use the bone of a creature to craft a Minor Stamina Potion.",
+        "missing": "Outstanding acceptance for Minor Stamina Potion Recipe (Loot): remaining guaranteed-recovery preflight and conversational qualification."
+      },
+      {
+        "id": "equipment:item:minor-health-potion-recipe",
+        "name": "Minor Health Potion Recipe",
+        "category": "item",
+        "itemHash": "d456464327459c962d772b34c1ed53dc1e3518db1fcd1fe4b71233eb75255e1d",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "19dda5a5f9df0ac8cb40d92181b0a02c4f70362c60b23da459b087046a0d755d"
+        },
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.119",
+        "sourceRequirement": "As a downtime move, you can use a vial of blood to craft a Minor Health Potion.",
+        "missing": "Outstanding acceptance for Minor Health Potion Recipe (Loot): remaining guaranteed-recovery preflight and conversational qualification."
+      },
+      {
+        "id": "equipment:item:homing-compasses",
+        "name": "Homing Compasses",
+        "category": "item",
+        "itemHash": "dc0e482be16d0c2fbc81cb11ac278c5df0eaaf9e389619f7e50f75fb903816ca",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "caa969f75c65c640d01e7159f057ea535a61bc557163e144ac8212827a869cff"
+        },
+        "classification": "F/H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.120",
+        "sourceRequirement": "These two compasses point toward each other no matter how far apart they are.",
+        "missing": "Full source qualification for Homing Compasses (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+      },
+      {
+        "id": "equipment:item:corrector-sprite",
+        "name": "Corrector Sprite",
+        "category": "item",
+        "itemHash": "21c7b81b30952ac4ace7a7a8af36ef33f99dc2a454d724930e71c65ee4c217f2",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "6b55041fe8175a38147362e80951ebe2d87970b1af6aa550c59664b22795755e"
+        },
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.121",
+        "sourceRequirement": "This tiny sprite sits in the curve of your ear canal and whispers helpful advice during combat. Once per short rest, you can gain advantage on an attack roll.",
+        "missing": "Outstanding acceptance for Corrector Sprite (Loot): private conversational combination qualification remains."
+      },
+      {
+        "id": "equipment:item:gecko-gloves",
+        "name": "Gecko Gloves",
+        "category": "item",
+        "itemHash": "8b6567e10414906d065a43143de4c6bd3c5224c6c721e3db7f91497cc4b3a653",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "019e341d583ebb6159e420a2108326cd2bbceb349e825fb69ecc920e98b9a221"
+        },
+        "classification": "F/H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.122",
+        "sourceRequirement": "You can climb up vertical surfaces and across ceilings.",
+        "missing": "Full source qualification for Gecko Gloves (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+      },
+      {
+        "id": "equipment:item:lorekeeper",
+        "name": "Lorekeeper",
+        "category": "item",
+        "itemHash": "5466d980e1124ef34efcb236cd16acb9d5214b3512577342ab246b457af5d2a0",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "af35b0905560997c7016ab8c0f7a0eab475788790687eb008465a6cb23ba0bbc"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.123",
+        "sourceRequirement": "You can store the name and details of up to three hostile creatures inside this book. You gain a +1 bonus to action rolls against those creatures.",
+        "missing": "Outstanding acceptance for Lorekeeper (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:vial-of-darksmoke-recipe",
+        "name": "Vial of Darksmoke Recipe",
+        "category": "item",
+        "itemHash": "5b1415128c591bfcc54bf474c67ec01d5e9020f956ff2a3b12078cc074df0d79",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "d7084f90c5cc26486634a0a1a1577b29160c099daa8f47506f9f6f0c8f74503c"
+        },
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.124",
+        "sourceRequirement": "As a downtime move, you can mark a Stress to craft a Vial of Darksmoke.",
+        "missing": "Outstanding acceptance for Vial of Darksmoke Recipe (Loot): remaining guaranteed-recovery preflight and conversational qualification."
+      },
+      {
+        "id": "equipment:item:glider",
+        "name": "Glider",
+        "category": "item",
+        "itemHash": "ee0bd65ddbf880438fd6edeb8c4583e8136c7a3fc9a64d898bb036fcd94d7a6b",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "0b9a91e99fa937f32d2e4149117f1bd6be7c2f2cf397f6c06345f82177f0e796"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.127",
+        "sourceRequirement": "While falling, you can mark a Stress to deploy this small parachute and glide safely to the ground.",
+        "missing": "Outstanding acceptance for Glider (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:ring-of-silence",
+        "name": "Ring of Silence",
+        "category": "item",
+        "itemHash": "3127ed2448cb55c3bbe9694b2958b70f9f26d9fe3c9d8ed2efebcf55a0888da6",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "34614a09798b0fa0419305a6ba314b398f44c797e29f59fc17b4a1627de8a156"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.128",
+        "sourceRequirement": "Spend a Hope to activate this ring. Your footsteps are silent until your next rest.",
+        "missing": "Outstanding acceptance for Ring of Silence (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:calming-pendant",
+        "name": "Calming Pendant",
+        "category": "item",
+        "itemHash": "b36cbbb989eae1d071a4f73400fb364606119beed274ead563be900dc82caed9",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "558fe575d2905c8fd8d8d01ec141057bee9ae9373680b42f379a3b618170c52f"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.129",
+        "sourceRequirement": "When you would mark your last Stress, roll a d6. On a result of 5 or higher, don't mark it.",
+        "missing": "Outstanding acceptance for Calming Pendant (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:dual-flask",
+        "name": "Dual Flask",
+        "category": "item",
+        "itemHash": "f6d1919c7492d13fb72e9cf7df73c1377dc78eb853ba463bd3257b9984d96999",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "93c235bec173bc40623470b6025ece4ce0bcacdc94f2ec3978bdf273e446fff4"
+        },
+        "classification": "F/H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.130",
+        "sourceRequirement": "This flask can hold two different liquids. You can swap between them by flipping a small switch on the flask's side.",
+        "missing": "Full source qualification for Dual Flask (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+      },
+      {
+        "id": "equipment:item:bag-of-ficklesand",
+        "name": "Bag of Ficklesand",
+        "category": "item",
+        "itemHash": "654fdf8cf308f59e539464aef6534b0b04a4ed2d63d927e5d59c77cd76b3ef31",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "be68e392b9d815870a9293eff99c2fc7ebf5db028fb6e047c14fa4b8753758d9"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.131",
+        "sourceRequirement": "You can convince this small bag of sand to be much heavier or lighter with a successful Presence Roll (10). Additionally, on a successful Finesse Roll (10), you can blow a bit of sand into a target's face to make them temporarilyVulnerable.",
+        "missing": "Outstanding acceptance for Bag of Ficklesand (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:ring-of-resistance",
+        "name": "Ring of Resistance",
+        "category": "item",
+        "itemHash": "d3203f11b8bfaa3faea7b0ee3580863e44de419e5d92ab1e2b3af3d5e6734ad3",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "098b9a194d12fb53f7437f867177b87f7972544de53b05b56e0b330f1ea837fd"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.132",
+        "sourceRequirement": "Once per long rest, you can activate this ring after a successful attack against you to halve the damage.",
+        "missing": "Outstanding acceptance for Ring of Resistance (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:box-of-many-goods",
+        "name": "Box of Many Goods",
+        "category": "item",
+        "itemHash": "f76bf4fc1e2505ca81d4c292c553c9f7ccbf5b6ab14fe4be438a03649261b95f",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "506a9bf89117e54d66d16c3e79fa83e726d44065c73a02ee1a9d6f8807cbc097"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.134",
+        "sourceRequirement": "Once per long rest, you can open this small box and roll a d12. On a result of 1–6, it's empty. On a result of 7–10, it contains one random common consumable. On a result of 11–12, it contains two random common consumables.",
+        "missing": "Outstanding acceptance for Box of Many Goods (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:airblade-charm",
+        "name": "Airblade Charm",
+        "category": "item",
+        "itemHash": "f86f4acd560541658dc29e4fa91868854d20ae891483d3fbe3dd831b3357b5d6",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "3aee1e3cdf98844ad189742be4c127de5ee3835394d8e4fa062d6b0d0fa47adb"
+        },
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.135",
+        "sourceRequirement": "You can attach this charm to a weapon with a Melee range. Three times per rest, you can activate the charm and attack a target within Close range.",
+        "missing": "Outstanding acceptance for Airblade Charm (Loot): private conversational combination qualification remains."
+      },
+      {
+        "id": "equipment:item:portal-seed",
+        "name": "Portal Seed",
+        "category": "item",
+        "itemHash": "6ffdf2f51e869ee08931b6788f0f88d3d2574b7b750eb2a7acb8e5d2b2369acb",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "616c62d901260698ac75773d49d5eff09cd83b44670ac12b3b1843dd2ad2b395"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.136",
+        "sourceRequirement": "You can plant this seed in the ground to grow a portal in that spot. The portal is ready to use in 24 hours. You can use this portal to travel to any other location where you planted a portal seed. A portal can be destroyed by dealing any amount of magic damage to it.",
+        "missing": "Outstanding acceptance for Portal Seed (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:paragons-chain",
+        "name": "Paragon's Chain",
+        "category": "item",
+        "itemHash": "ffe8a9cac07c873482076e24c7b2b442d4c10f9b63297aedd6ba51eb156a9809",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "fdddc52645eb13d402cf107b64bd66ec996607e9615f03381c89001e4be0b4cf"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.137",
+        "sourceRequirement": "As a downtime move, you can meditate on an ideal or principle you hold dear and focus your will into this chain. Once per long rest, you can spend a Hope to roll a d20 as your Hope Die for rolls that directly align with that principle.",
+        "missing": "Outstanding acceptance for Paragon's Chain (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:elusive-amulet",
+        "name": "Elusive Amulet",
+        "category": "item",
+        "itemHash": "9dd37671c88fa95b40f38242d209fdbd4156df717e6d326ce97f53add99b2ca7",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "9cd96894ea7fccb6c542607b6ed9b055b7bc31c66fe296dee81fe1e35accda30"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.138",
+        "sourceRequirement": "Once per long rest, you can activate this amulet to becomeHidden until you move. WhileHidden in this way, you remain unseen even if an adversary moves to where they would normally see you.",
+        "missing": "Outstanding acceptance for Elusive Amulet (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:hopekeeper-locket",
+        "name": "Hopekeeper Locket",
+        "category": "item",
+        "itemHash": "1d7076e0942af67a4a8e9e2799c3de67a9a15a63bff79fbc9f9c7f2e3c4886ea",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "51d40e79cb890d3a46c185275ff6181d7fb43ae54985ab95d8082e5b2e4c0c17"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.139",
+        "sourceRequirement": "During a long rest, if you have 6 Hope, you can spend a Hope to imbue this locket with your bountiful resolve. When you have 0 Hope, you can use the locket to immediately gain a Hope. The locket must be re-imbued before it can be used this way again.",
+        "missing": "Outstanding acceptance for Hopekeeper Locket (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:infinite-bag",
+        "name": "Infinite Bag",
+        "category": "item",
+        "itemHash": "039af41dfd1f32a9f188bdef7fa6aa8d710ee5d646195f901326fc1a4b308e1a",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "157732bdeaa51941fc160004b0d2982a427f5e8c313929f41f08d88136296caa"
+        },
+        "classification": "F/H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.140",
+        "sourceRequirement": "When you store items in this bag, they are kept in a pocket dimension that never runs out of space. You can retrieve an item at any time.",
+        "missing": "Full source qualification for Infinite Bag (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+      },
+      {
+        "id": "equipment:item:honing-relic",
+        "name": "Honing Relic",
+        "category": "item",
+        "itemHash": "fb219a2428bf7cc48adf1f9ab6599846d8ecac4b18c4d63efe1020f4de4be7ef",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "6b0473a21147b676a774e867c9568306b377899d285f444a8e8cdcd9c0756be6"
+        },
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.147",
+        "sourceRequirement": "You gain a +1 bonus to an Experience of your choice. You can only carry one relic.",
+        "missing": "Outstanding acceptance for Honing Relic (Loot): advancement-created Experience source needs qualification."
+      },
+      {
+        "id": "equipment:item:lakestrider-boots",
+        "name": "Lakestrider Boots",
+        "category": "item",
+        "itemHash": "bdaabec0cfa9975c6b6c94f3cb1b285166b921771d88021abbf8bf98b479c57a",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "f544f1bad9b8f9dfff7a0abc2be299783be447c1367275e249865e735abdf75e"
+        },
+        "classification": "F/H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.149",
+        "sourceRequirement": "You can walk on the surface of water as if it were soft ground.",
+        "missing": "Full source qualification for Lakestrider Boots (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+      },
+      {
+        "id": "equipment:item:clay-companion",
+        "name": "Clay Companion",
+        "category": "item",
+        "itemHash": "30fbcfe790039f53d0d2886cccefc46c207b9579e2dca6661e8561ef2ce504e1",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "a83b45a6cbde9be24b94a32b0c966b401d991b82d7dbf6a1e849f532ca5514d6"
+        },
+        "classification": "F/H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.150",
+        "sourceRequirement": "When you sculpt this ball of clay into a clay animal companion, it behaves as that animal. For example, a clay spider can spin clay webs, while a clay bird can fly. The clay companion retains memory and identity across different shapes, but they can adopt new mannerisms with each form.",
+        "missing": "Full source qualification for Clay Companion (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+      },
+      {
+        "id": "equipment:item:mythic-dust-recipe",
+        "name": "Mythic Dust Recipe",
+        "category": "item",
+        "itemHash": "17d9b778f9926b7997d5d84618f8d7f2e8587cff129a097280bc07dee0b8c538",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "6cffc7cbd11ac76a999c270e2de733c031448a49d6a13ffe9f135c78f085ce16"
+        },
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.151",
+        "sourceRequirement": "As a downtime move, you can use a handful of fine gold dust to craft Mythic Dust.",
+        "missing": "Outstanding acceptance for Mythic Dust Recipe (Loot): remaining guaranteed-recovery preflight and conversational qualification."
+      },
+      {
+        "id": "equipment:item:shard-of-memory",
+        "name": "Shard of Memory",
+        "category": "item",
+        "itemHash": "dfd4ace8273e7f727b97d7a901354507007d52fb7fb1f542b9c30e4eee222b6f",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "75a2dc854918f6809c4ea66162fd5969aae320d25eeb6ec5be72cad99c07c54a"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.152",
+        "sourceRequirement": "Once per long rest, you can spend 2 Hope to recall a domain card from your vault instead of paying its Recall Cost.",
+        "missing": "Outstanding acceptance for Shard of Memory (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:gem-of-alacrity",
+        "name": "Gem of Alacrity",
+        "category": "item",
+        "itemHash": "ae61e7e90041c485062a573375f37abab28f086a34e5c6b2fcf27b0bb6e3b57f",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "820aece14e0308b982f354623b01bd5f912757248350d7dd2389e91605c4f455"
+        },
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.153",
+        "sourceRequirement": "You can attach this gem to a weapon, allowing you to use your Agility when making an attack with that weapon.",
+        "missing": "Outstanding acceptance for Gem of Alacrity (Loot): conversational integration pending."
+      },
+      {
+        "id": "equipment:item:gem-of-might",
+        "name": "Gem of Might",
+        "category": "item",
+        "itemHash": "6d31d74512214a0ad185298d7b7c8821079b76a824d0ef1c825b230c916ddc95",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "2aef4896de456a85cdbb74ecd2e5fdf30f985ad561f7a1dc72c4017784d480d3"
+        },
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.154",
+        "sourceRequirement": "You can attach this gem to a weapon, allowing you to use your Strength when making an attack with that weapon.",
+        "missing": "Outstanding acceptance for Gem of Might (Loot): conversational integration pending."
+      },
+      {
+        "id": "equipment:item:gem-of-precision",
+        "name": "Gem of Precision",
+        "category": "item",
+        "itemHash": "345ac5f8acd984971b91391582b54107f1e1c9caa885305f318c5f91bfb08ce4",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "f1f34207547fee562ea9868f9c5a2d4c1b8af81e307947d19336fb14850d98db"
+        },
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.155",
+        "sourceRequirement": "You can attach this gem to a weapon, allowing you to use your Finesse when making an attack with that weapon.",
+        "missing": "Outstanding acceptance for Gem of Precision (Loot): conversational integration pending."
+      },
+      {
+        "id": "equipment:item:gem-of-insight",
+        "name": "Gem of Insight",
+        "category": "item",
+        "itemHash": "b1733bb694f865736ead2e6ae5a81bda14c8da5ccc73ab842b5b5bff1005773a",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "4fdd3324e26f1d448f8f2b79a6236153865219a273fd2dc7a5ef6f1dd6104155"
+        },
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.156",
+        "sourceRequirement": "You can attach this gem to a weapon, allowing you to use your Instinct when making an attack with that weapon.",
+        "missing": "Outstanding acceptance for Gem of Insight (Loot): conversational integration pending."
+      },
+      {
+        "id": "equipment:item:gem-of-audacity",
+        "name": "Gem of Audacity",
+        "category": "item",
+        "itemHash": "ae737c628fa6f32697fbd3802d3868f6004f9fec0fb5c73416715c6840a58932",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "3f579f98090954bd2942ad7e54a6081d0e5fa52430c43c441432d8ca9353b66f"
+        },
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.157",
+        "sourceRequirement": "You can attach this gem to a weapon, allowing you to use your Presence when making an attack with that weapon.",
+        "missing": "Outstanding acceptance for Gem of Audacity (Loot): conversational integration pending."
+      },
+      {
+        "id": "equipment:item:gem-of-sagacity",
+        "name": "Gem of Sagacity",
+        "category": "item",
+        "itemHash": "8ad47e00b8d323301e294b28baf0167db3c92e7fe5b3c69cf8b1155c37698fc9",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "616e54ad81071ff1e74706c56af885953c48b33869c872422258e54ad7468ed1"
+        },
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.158",
+        "sourceRequirement": "You can attach this gem to a weapon, allowing you to use your Knowledge when making an attack with that weapon.",
+        "missing": "Outstanding acceptance for Gem of Sagacity (Loot): conversational integration pending."
+      },
+      {
+        "id": "equipment:item:ring-of-unbreakable-resolve",
+        "name": "Ring of Unbreakable Resolve",
+        "category": "item",
+        "itemHash": "53376c7ed776df77a484ab591037038af58dd8762e04924b1c8ecc968afdc1fd",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "a10731156f46405e74ffa93a416546bab64f13a896596108724874cda19408b8"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.159",
+        "sourceRequirement": "Once per session, when the GM spends a Fear, you can spend 4 Hope to cancel the effects of that spent Fear.",
+        "missing": "Outstanding acceptance for Ring of Unbreakable Resolve (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:belt-of-unity",
+        "name": "Belt of Unity",
+        "category": "item",
+        "itemHash": "9e194601d0aae3b9ab6fdf268ecff9604ffeff8f59937aa93688fb344f722789",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "f6c22b85f8c068a00a03358f7a38a731a5d2d87c9e93c525385857f8c9634231"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.160",
+        "sourceRequirement": "Once per session, you can spend 5 Hope to lead a Tag Team Roll with three PCs instead of two.",
+        "missing": "Outstanding acceptance for Belt of Unity (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:caltrops",
+        "name": "Caltrops",
+        "category": "item",
+        "itemHash": "bfffa77409f6d7a9e96de8897861e074420de21cd513db6f0d0d267856e06cbc",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "a1409194453a24896ec7c75db78f347858489607f9108051e842c3fa6c035d38"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.161",
+        "sourceRequirement": "You can spread these caltrops in a Very Close area around you. A creature hastening through that area must mark a Stress.",
+        "missing": "Outstanding acceptance for Caltrops (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:grapnel",
+        "name": "Grapnel",
+        "category": "item",
+        "itemHash": "aed4b8c3a8c85866485a7d1bd70b704ae996706903d5dbaa3a09bbc6f7d16392",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "0ed3b2cf08be6e8be9135bafff2a9a3042ba8443ded8d3f076351fb28624eae8"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.162",
+        "sourceRequirement": "You gain advantage on action rolls to climb sheer surfaces.",
+        "missing": "Outstanding acceptance for Grapnel (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:ball-bearings",
+        "name": "Ball Bearings",
+        "category": "item",
+        "itemHash": "870740ffee408addd3ac7a1815c5489fa6a4fc89e9707aaa7671473786b24e69",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "867d63a9fba4b41276a1f448e378e0b1b46cd89c0bc09050931c32fe80bfad95"
+        },
+        "classification": "F/H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.163",
+        "sourceRequirement": "This pouch contains perfectly smooth metal spheres.",
+        "missing": "Full source qualification for Ball Bearings (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+      },
+      {
+        "id": "equipment:item:box-of-dragon-dust",
+        "name": "Box of Dragon Dust",
+        "category": "item",
+        "itemHash": "ac891a72d6c9b5405feb1008a7360cf0fc1d042c7f4ec1f2b370213b7dc879a1",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "860daed1796491354806403a59a03e30a7117014fef4b1d869fa79339e21cb59"
+        },
+        "classification": "F/H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.164",
+        "sourceRequirement": "This snuffbox is filled with combustible powder.",
+        "missing": "Full source qualification for Box of Dragon Dust (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+      },
+      {
+        "id": "equipment:item:nighthawkers-ring",
+        "name": "Nighthawker's Ring",
+        "category": "item",
+        "itemHash": "2e8aea7d57890746836a7ca39d95cf207370f958e57a5c5846711fe2bf5ff295",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "a8c5e75b8f7b3536f63009b56d59908a3529f835c3295dc37fce1bcd86b5505b"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.165",
+        "sourceRequirement": "Spend a Hope to activate the gemstone in this ring until the end of the scene. While active, the gemstone changes color to indicate the wearer's proximity to hidden treasure: warm colors for near, cool colors for far.",
+        "missing": "Outstanding acceptance for Nighthawker's Ring (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:elven-spyglass",
+        "name": "Elven Spyglass",
+        "category": "item",
+        "itemHash": "2d8cddcbfe97afbbb1b4f6753bd6f19b188f7423995558966bc7c142e9999282",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "8169509bbfb83724e5dc290aa13324232a7ad70521703209680a9b543b01605b"
+        },
+        "classification": "F/H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.166",
+        "sourceRequirement": "You can use this spyglass to magnify your vision a hundredfold.",
+        "missing": "Full source qualification for Elven Spyglass (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+      },
+      {
+        "id": "equipment:item:gourmet-granules",
+        "name": "Gourmet Granules",
+        "category": "item",
+        "itemHash": "06ee9191d018544ab3644d19de532922d591f8fb97af0590ebe9b23a33d1c15e",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "205a74945af5ff0d13f700846d5d44d8486262ff8acae7b63aca708b3dee0317"
+        },
+        "classification": "F/H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.167",
+        "sourceRequirement": "This savory powder makes any food it's sprinkled on delicious and healthy, no matter how bland or rotten it is.",
+        "missing": "Full source qualification for Gourmet Granules (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+      },
+      {
+        "id": "equipment:item:collapsible-pole",
+        "name": "Collapsible Pole",
+        "category": "item",
+        "itemHash": "b2a0a3da15dbcc92d2ab0690c1ffbad86f0e0571547343282bc9199188d72860",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "8ddc3a6c020dd23695d464c1370215fc1d4e34ec634cdf7727dd287b32ffaeb4"
+        },
+        "classification": "F/H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.168",
+        "sourceRequirement": "You can break down this 18-foot pole into six interlinked 3-foot segments.",
+        "missing": "Full source qualification for Collapsible Pole (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+      },
+      {
+        "id": "equipment:item:blackwing-quill",
+        "name": "Blackwing Quill",
+        "category": "item",
+        "itemHash": "a1036ecd8f2a8ce903fefc2547ac7eecd5ec70478ae3995850c18e82bc8735a9",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "9293b3a7be935510f999729e7fef894fb3ebc5498648712209e7568b2c1bf816"
+        },
+        "classification": "F/H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.169",
+        "sourceRequirement": "This writing quill never runs out of ink or needs to be sharpened.",
+        "missing": "Full source qualification for Blackwing Quill (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+      },
+      {
+        "id": "equipment:item:silees-folding-knife",
+        "name": "Silee's Folding Knife",
+        "category": "item",
+        "itemHash": "54531a04c52f5167359ca56931d57d9fe80063f70def945348c1cdb42dbcf595",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "db5066db3f086050fbec6bedc0caf03a595633e4d2035387e0ae1f97956c713c"
+        },
+        "classification": "F/H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.170",
+        "sourceRequirement": "This 3-inch blade has an edge that easily cuts through anything except the handle it's stored in.",
+        "missing": "Full source qualification for Silee's Folding Knife (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+      },
+      {
+        "id": "equipment:item:windup-toy",
+        "name": "Windup Toy",
+        "category": "item",
+        "itemHash": "a1fe1eec92b595a2e8dd34ac42ed3d49dd7622e60a7cf59bc21c9efa800ace44",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "9f795a30cab0c7ac3217c5f55b73b197e06a0704c37be12b715f965ded25946a"
+        },
+        "classification": "F/H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.171",
+        "sourceRequirement": "This small mechanical device is shaped like a strixwolf pup and can be programmed to perform simple tricks.",
+        "missing": "Full source qualification for Windup Toy (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+      },
+      {
+        "id": "equipment:item:loaded-dice",
+        "name": "Loaded Dice",
+        "category": "item",
+        "itemHash": "39eb1b56fe52fc2c29df24f8ec057182e054368e82ef92fcd5a7a74301e8d072",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "731e32fef0b2ced0e06a6b85fa1b25332e33dda36175ea2ef7e3bcbfc72b8f6a"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.172",
+        "sourceRequirement": "You can choose what result this set of weighted dice rolls with a successful Finesse Roll (14). If you roll with Fear, anyone watching knows the dice are loaded.",
+        "missing": "Outstanding acceptance for Loaded Dice (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:hollowbark-horn",
+        "name": "Hollowbark Horn",
+        "category": "item",
+        "itemHash": "a0d708585aaddb416bc82847d4a54c69ba0e59ee3fa522b71c95fac06b355026",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "bf97f1bb27acc1e5a2d448f7e234fe620bc6e438f8a3a043b0f8d019cfe51464"
+        },
+        "classification": "F/H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.173",
+        "sourceRequirement": "You can blow this horn to summon a small woodland creature to perform a simple task.",
+        "missing": "Full source qualification for Hollowbark Horn (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+      },
+      {
+        "id": "equipment:item:self-tying-rope",
+        "name": "Self-Tying Rope",
+        "category": "item",
+        "itemHash": "ecb0d7185e61af405c4346a482b14d3594cbf09229886d4e70559bab2b615fd9",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "c25488c5989ff616712857f60fd02b629da69190d87d381014ba979913c471b0"
+        },
+        "classification": "F/H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.174",
+        "sourceRequirement": "You can command this rope to tie or untie itself.",
+        "missing": "Full source qualification for Self-Tying Rope (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+      },
+      {
+        "id": "equipment:item:thiefs-compass",
+        "name": "Thief's Compass",
+        "category": "item",
+        "itemHash": "1242c6663c99984ab2bcdc9f15557bac1e02b5deb5cf412d8495f90aae9a8553",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "9edf03b9006fbf0866afb21c2c8f451360db19c189dd3fea5c307d3bc2d16d68"
+        },
+        "classification": "F/H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.175",
+        "sourceRequirement": "This compass points the way toward the nearest exit while indoors and the closest entrance while outdoors.",
+        "missing": "Full source qualification for Thief's Compass (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+      },
+      {
+        "id": "equipment:item:travelers-bell",
+        "name": "Traveler's Bell",
+        "category": "item",
+        "itemHash": "f10a1345ef1663b81bb01438fca49192a7af3cfe07d1fcfc3b6fe4fbcde6de0c",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "4004912e6d275448ede64eb3dd964b037cbfdb73810707d2239e7a9de73e5f4c"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.176",
+        "sourceRequirement": "Once per long rest, you can ring this bell to magically open the shortest safe path through rough terrain for 1 hour.",
+        "missing": "Outstanding acceptance for Traveler's Bell (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:mandragorian-torch",
+        "name": "Mandragorian Torch",
+        "category": "item",
+        "itemHash": "8a5d49262ba745adb7031cb191f646bc4a255c160476c36c80d12bfbbb929169",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "62265f60266c1b8399d617516bf0420bae1adc09ff81a506a308e320c74211e7"
+        },
+        "classification": "F/H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.177",
+        "sourceRequirement": "This torch gives off light only the bearer can see.",
+        "missing": "Full source qualification for Mandragorian Torch (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+      },
+      {
+        "id": "equipment:item:boots-of-supple-mystique",
+        "name": "Boots of Supple Mystique",
+        "category": "item",
+        "itemHash": "c027af97407141e462883b031afb89dacae32ef88a6ff7046172b1c2158afc9a",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "1d545e36630dcd47855125ac7068ee5e75934d39988ab0fb9abe5a6532563a4d"
+        },
+        "classification": "F/H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.178",
+        "sourceRequirement": "While wearing these boots, you don't leave tracks or footprints.",
+        "missing": "Full source qualification for Boots of Supple Mystique (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+      },
+      {
+        "id": "equipment:item:zephyrs-jar",
+        "name": "Zephyr's Jar",
+        "category": "item",
+        "itemHash": "72fac7bc2e0f2e4a139864dbbe427fc93a525b85bd553ad8e5d211a45b426f4f",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "5e0c81b3bdc91e2753f7275c902b75b6cde7ea78a2faf0e421227bf5b995ccb5"
+        },
+        "classification": "F/H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.179",
+        "sourceRequirement": "You can open this empty jar during inclement weather to capture the storm and leave behind clear skies. The storm remains inside until unleashed by reopening the jar.",
+        "missing": "Full source qualification for Zephyr's Jar (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+      },
+      {
+        "id": "equipment:item:returning-ring",
+        "name": "Returning Ring",
+        "category": "item",
+        "itemHash": "aa3141c6cdc9b39e5d76481cabf8eacb8afb6c4ae9c7aead21621b4b6ad9a722",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "35456e4be319fb1c7a012c989752f57e4b20ff3121a4e62ea95cdd38da33f97f"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.180",
+        "sourceRequirement": "When you throw your primary weapon while wearing this ring, the weapon appears in your hand immediately after the attack.",
+        "missing": "Outstanding acceptance for Returning Ring (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:kingfishers-net",
+        "name": "Kingfisher's Net",
+        "category": "item",
+        "itemHash": "5c09c2668f5ff98043ca4d5df9c0f92230aa4532216ee06a56cc0a7322eff45d",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "01b8c7f26ca276dd93c65daeed5b4c04270dc50f05d03da7aa9dfee499ef79d3"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.181",
+        "sourceRequirement": "Once per long rest, you can use this net to scoop one live fish out of any amount of water, no matter how unlikely it is for that water to have fish in it.",
+        "missing": "Outstanding acceptance for Kingfisher's Net (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:titans-girdle",
+        "name": "Titan's Girdle",
+        "category": "item",
+        "itemHash": "5a4e6195d6732a5e0497849fca13c8ff49e9bdeef4e5b3a56ab5aa235a99208e",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "3180117105302817d59e64174f4c166d11c9c74442b176d1533ec55ce537d828"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.182",
+        "sourceRequirement": "Once per scene, you can activate this girdle to gain a +1 bonus to your Proficiency for your next attack.",
+        "missing": "Outstanding acceptance for Titan's Girdle (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:iron-veil",
+        "name": "Iron Veil",
+        "category": "item",
+        "itemHash": "d6823561f7a78d35250cd46f274596f5d70167a8cb6ee598c6be3980b3cef952",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "326e69fddef6d3af974c69f2ad246c863a8a704d4adb71c502ee9e365e541698"
+        },
+        "classification": "F/H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.183",
+        "sourceRequirement": "This chain-link head covering renders the wearer invisible to fey creatures.",
+        "missing": "Full source qualification for Iron Veil (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+      },
+      {
+        "id": "equipment:item:furball-bag",
+        "name": "Furball Bag",
+        "category": "item",
+        "itemHash": "3a7c218a9ece895c0a3cc09d932d1cad9b7eace64ff895d54be4e364fd5f165c",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "091906232126a0fe37a03e34abb8f478465d8766277f276d29634340c3e9e733"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.184",
+        "sourceRequirement": "Once per rest, you can produce 2d20 harmless, cat-sized fur creatures of indeterminate origin and species from this bag.",
+        "missing": "Outstanding acceptance for Furball Bag (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:whisperstep-anklet",
+        "name": "Whisperstep Anklet",
+        "category": "item",
+        "itemHash": "9de220b438a1bbbda186e16cc048e11b3ac2b688862d12aa5f6b8240f776b3c7",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "d8953afa8d8372ac7afb5ea90c16af6f4d6c278c01d9cbe29dae93f8aa058409"
+        },
+        "classification": "F/H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.185",
+        "sourceRequirement": "This anklet makes your steps silent as long as you don't move faster than walking speed.",
+        "missing": "Full source qualification for Whisperstep Anklet (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+      },
+      {
+        "id": "equipment:item:enchanters-loupe",
+        "name": "Enchanter's Loupe",
+        "category": "item",
+        "itemHash": "339922e8f9cd42f42a6836393c6b7679681a0cf5bfcc8c8b73d8679a3684c4d6",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "1f368135ff3c3bb7691e288dbfda258fc1b2a1e2dfbefd28fa884dfa61de0793"
+        },
+        "classification": "F/H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.186",
+        "sourceRequirement": "You can use this loupe to see through illusions and enchantments.",
+        "missing": "Full source qualification for Enchanter's Loupe (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+      },
+      {
+        "id": "equipment:item:eschers-mirrorball",
+        "name": "Escher's Mirrorball",
+        "category": "item",
+        "itemHash": "861d54de2c32cbd4058faa0c821047299ff3819d77d3eb61a115633088508ddc",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "acd7e3f2bbbd5f6c2e04ccc3bcb325ef73fa77acc5faa1fbe95805e652677063"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.187",
+        "sourceRequirement": "Once per long rest, you can command this fist-sized silver orb to capture an omnidirectional image of its surroundings on its surface. This image lasts until your next long rest.",
+        "missing": "Outstanding acceptance for Escher's Mirrorball (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:cheaters-coin",
+        "name": "Cheater's Coin",
+        "category": "item",
+        "itemHash": "e8d3b457dcd8fd7224972e91ba256288a3b174308d760e4fa4d030821f398460",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "6a5a7c3889157301a74dac90c40778fb70f694bd51fbb38f9d3831367c43a43e"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.188",
+        "sourceRequirement": "When you flip this coin, you can spend a Hope to determine which side it lands on.",
+        "missing": "Outstanding acceptance for Cheater's Coin (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:gravewardens-bell",
+        "name": "Gravewarden's Bell",
+        "category": "item",
+        "itemHash": "db9cff82392e714de211c8584f1faf4896fa5cb26994944af98dbc66b9d2d2b9",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "e26c0e4ccf2a59fb3383eafadf0e5d0e3db310117a47cdbfaa614ed12091bed5"
+        },
+        "classification": "F/H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.189",
+        "sourceRequirement": "This bell rings when a ghost or undead creature moves within Far range of it.",
+        "missing": "Full source qualification for Gravewarden's Bell (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+      },
+      {
+        "id": "equipment:item:map-of-revelation",
+        "name": "Map of Revelation",
+        "category": "item",
+        "itemHash": "9ec0ba8279e020cc6993490a47f0820bfcf4b1424f6d2f8590702c5d2592f2fb",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "7b26836a1910be06e01b5649ae3241f064959fd9e26bdd4d2d59ca510589a0ca"
+        },
+        "classification": "F/H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.191",
+        "sourceRequirement": "You can attune this map to one creature at a time. The map always shows the attuned creature's location.",
+        "missing": "Full source qualification for Map of Revelation (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+      },
+      {
+        "id": "equipment:item:dagginaes-obsidian-slate",
+        "name": "Dagginae's Obsidian Slate",
+        "category": "item",
+        "itemHash": "1286f94735f561cce67ab5f0cc4392a58d8b6952f7f96cf56dc3a643581ea6ed",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "f84bf309bed5de5c42882e9c83e266e6decf08f17135b6d0e13f6fb198b211c5"
+        },
+        "classification": "F/H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.192",
+        "sourceRequirement": "This wafer-thin sheet of volcanic glass is used by archivists to keep notes. Any information etched onto its surface disappears but can be recalled via a command you set.",
+        "missing": "Full source qualification for Dagginae's Obsidian Slate (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+      },
+      {
+        "id": "equipment:item:gadimans-backpack",
+        "name": "Gadiman's Backpack",
+        "category": "item",
+        "itemHash": "a83bc1ce75d678679dd01e4e202a18570f34841efea77e861b57af5a35eebc4b",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "4b3f0b3669e3a2220fa275535f892c4af15d4e80c48f9d3721591d1ec34ad30f"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.193",
+        "sourceRequirement": "Once per rest, you can spend a Hope to conjure a mundane item up to a cubic foot in size inside this satchel.",
+        "missing": "Outstanding acceptance for Gadiman's Backpack (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:eclipse-coin",
+        "name": "Eclipse Coin",
+        "category": "item",
+        "itemHash": "8d3cb0b47c6aeb087937c04cb7a64763af4a0c7d42b421ab1312ec3ed5522be1",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "bd9d39037ef507e390eb2857a3aecc9870e2b98e7432e9f9cc3a5fe9bed9cd3c"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.194",
+        "sourceRequirement": "Once per rest, flip a coin. On heads, you gain a +1 bonus to attack rolls until your next successful attack. On tails, you gain +1 to your Evasion until an attack fails against you.",
+        "missing": "Outstanding acceptance for Eclipse Coin (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:sorcerers-hat",
+        "name": "Sorcerer's Hat",
+        "category": "item",
+        "itemHash": "ebc8cc57a19c438c8a45945bdbace23d11a22f66d1bf2252178258c9a41670ac",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "a269f1ce9e42f8986cd7e672cf7431f0b0602e4f81ec8673d7a750a8586f97df"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.195",
+        "sourceRequirement": "This conical blue hat is covered in silver stars. Once per rest, you can cast a spell from your vault with a Recall Cost equal to or less than your tier. This doesn't work for permanently vaulted cards.",
+        "missing": "Outstanding acceptance for Sorcerer's Hat (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:ghoulskin-gloves",
+        "name": "Ghoulskin Gloves",
+        "category": "item",
+        "itemHash": "0b07e9b03440dcd9600c4a209e6841518fe24d492876637c27e63373654590bd",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "0e4d2c15305f2641d5dde0f71eb87428d70e21dd342c891b30525cca9513f04d"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.196",
+        "sourceRequirement": "When you attack with a physical weapon while wearing these gloves, the damage is considered both physical and magic.",
+        "missing": "Outstanding acceptance for Ghoulskin Gloves (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:gloves-of-alacrity",
+        "name": "Gloves of Alacrity",
+        "category": "item",
+        "itemHash": "6f0ed5a99f80ae4f5486155a5e8653c88cedf8d335696d6d5b15932ed7f534fb",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "5ec3cf25e02d668dcf9db327a3101d199da69ef9952b54a1899547ac6f0202a4"
+        },
+        "classification": "X",
+        "disposition": "owner_excluded",
+        "originalId": "P0-02-M.04.197",
+        "override": {
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md",
+          "hash": "f8b2f84523dab56bbdb49bec43b32415112ec40af552f50e11cfd4076c22c281"
+        }
+      },
+      {
+        "id": "equipment:item:insomniacs-periapt",
+        "name": "Insomniac's Periapt",
+        "category": "item",
+        "itemHash": "61af84049b030cf710553d7c059e3da959e8ce5d94e79da2ee9e10ca57b6195a",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "86d3284eead73f345af630a4625cfaf78fc2af10af4a7a17962280f1f52998bc"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.198",
+        "sourceRequirement": "When you take a rest without clearing Hit Points or Stress, you gain a +2 bonus to attack and damage rolls until your next rest.",
+        "missing": "Outstanding acceptance for Insomniac's Periapt (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:wildriders-saddle",
+        "name": "Wildrider's Saddle",
+        "category": "item",
+        "itemHash": "a0212822aca3112a24ef3b9b6ed582f8c233f43899ac1ee6fae2c802df4dc80f",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "6411455258327f07394d8104a4ea6c194faba4e8ef5b71ddf7868a2e42486a79"
+        },
+        "classification": "F/H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.199",
+        "sourceRequirement": "This saddle grants any animal it's strapped onto the ability to understand their rider's commands.",
+        "missing": "Full source qualification for Wildrider's Saddle (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+      },
+      {
+        "id": "equipment:item:soul-twin-circlets",
+        "name": "Soul-Twin Circlets",
+        "category": "item",
+        "itemHash": "701874df5eaeaa46d4d33e40d2a59456ff8d33c63b8f21802ce243ac760a9644",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "c2bf5c8ad4afe8bf6a1ae7d13b7d49b7524eb2108c27b8ea46e4acedbdd82802"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.200",
+        "sourceRequirement": "Two creatures can wear this pair of circlets. You can spend a Hope to switch places with whoever is wearing the other circlet.",
+        "missing": "Outstanding acceptance for Soul-Twin Circlets (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:namers-oracle",
+        "name": "Namer's Oracle",
+        "category": "item",
+        "itemHash": "ff9b2704916b5f551991067d00c952937d9858ca5d2eb59019007f728e734a1c",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "d4c46a5422347edeaad340d70a4f9e484bce5f514d6d2b11acda3411f0a75771"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.201",
+        "sourceRequirement": "Once per session, you can roll this set of runic dice to reveal the full name of the last person you touched.",
+        "missing": "Outstanding acceptance for Namer's Oracle (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:crucible-frames",
+        "name": "Crucible Frames",
+        "category": "item",
+        "itemHash": "edc7afd65119d4957b699f01e8cd19a5b2e7e122ff360dd362feef4c68b205f4",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "838f77b10fe6621472e650724ea016da04a83bd855b8e4f7ea33c285b005da82"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.202",
+        "sourceRequirement": "These eyeglasses reveal weak points in objects and creatures. Three times per rest, you can spend a Hope to gain advantage on an attack roll.",
+        "missing": "Outstanding acceptance for Crucible Frames (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:two-faced-aegis-brooch",
+        "name": "Two-Faced Aegis Brooch",
+        "category": "item",
+        "itemHash": "36aa95f032f00c399f2724af6e2c38301ea8ef0f6650e9e19c13e04326008ea0",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "c3fd4c2cf24c4b073297d9e673ffdcc2a720948507b9f6b345f4336659d5c6b6"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.203",
+        "sourceRequirement": "Once per rest, flip a coin. On heads, you become immune to the next physical damage you take. On tails, you become immune to the next magic damage you take.",
+        "missing": "Outstanding acceptance for Two-Faced Aegis Brooch (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:knockback-bracelets",
+        "name": "Knockback Bracelets",
+        "category": "item",
+        "itemHash": "557103078bff41c0e7c7790f61cc1f44feb6d42404e2507483d708f57c5c4f08",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "77ecd1e5132536ff139dfd3c08fc34c286b9d4e94ad61baa53d84b9933e2873b"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.204",
+        "sourceRequirement": "On a successful weapon attack, you can knock your target back up to Close range from their location.",
+        "missing": "Outstanding acceptance for Knockback Bracelets (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:force-disc",
+        "name": "Force Disc",
+        "category": "item",
+        "itemHash": "099f670f8ac8b161ee19914e0e06ed0fea928b475df52057a809f020a4235171",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "02f47f0fca69c43753a0ad7176eb3a89e868fb15ba3ddfbca5b7c4263dded6d9"
+        },
+        "classification": "F/H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.205",
+        "sourceRequirement": "This shimmering two-dimensional disc of magical force has a 4-foot diameter and is magically tethered to a pebble. The disc always floats 3 feet north of, and at the same elevation as, the pebble. The pebble has a mass equal to one-hundredth of the total mass carried by the disc.",
+        "missing": "Full source qualification for Force Disc (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+      },
+      {
+        "id": "equipment:item:molepaw-mittens",
+        "name": "Molepaw Mittens",
+        "category": "item",
+        "itemHash": "1bedccefef27747893c1f4ab40638532f1e10b02573983578dc53cca6253eb99",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "32344cead2614165b3e1638eb6293c3c267c729de674b91d5f3db744fc097ecf"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.206",
+        "sourceRequirement": "Spend a Hope to swim through earth as if it were water for the next 10 minutes.",
+        "missing": "Outstanding acceptance for Molepaw Mittens (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:iron-dagger-pendant",
+        "name": "Iron Dagger Pendant",
+        "category": "item",
+        "itemHash": "e3be96d578bb9d82d1a919d73f7b15efbe86b4b0f51d45075ebf98e68a76d855",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "5fe0ed7b46dbfc6d6872c1e3ccf9f674059a42f10de9f395774f831eb7f08b64"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.208",
+        "sourceRequirement": "Once per long rest, you can spend a Hope to tell the pendant a creature's name. The pendant gently pulls you toward that creature's current location until your next long rest.",
+        "missing": "Outstanding acceptance for Iron Dagger Pendant (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:collar-of-ascendancy",
+        "name": "Collar of Ascendancy",
+        "category": "item",
+        "itemHash": "b7e2447ca4fa32b4f6e7e6ff876666685913e5d78c911db1f2e7eea7fad8f9e0",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "b199892c7282d18b1d5cca77fb7b1a0542b23e46807abeba46bb1794d1151c02"
+        },
+        "classification": "F/H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.209",
+        "sourceRequirement": "An animal who wears this collar gains the ability to speak and understand common speech.",
+        "missing": "Full source qualification for Collar of Ascendancy (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+      },
+      {
+        "id": "equipment:item:temporal-sanctuary",
+        "name": "Temporal Sanctuary",
+        "category": "item",
+        "itemHash": "eda2abb36afdd29a256cdd422fac599dd625b94fbba38f8a17a7c4c95783c2bc",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "112c33bb662f7190ad04e2a9ba898e6d60018fba19f677946b832e26396cdfc2"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.210",
+        "sourceRequirement": "A PC who takes a rest in the temporal sanctuary can choose an additional downtime move.",
+        "missing": "Outstanding acceptance for Temporal Sanctuary (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:heros-helm",
+        "name": "Hero's Helm",
+        "category": "item",
+        "itemHash": "596cc55ad43ebb4a09a1ed94608309b58b200b327840882657bd5c910f38f2f0",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "82583415a6a9186663afea15e2e87bf82c013e26c51c98881f33f20db856ce93"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.211",
+        "sourceRequirement": "When you critically succeed on an attack, all allies within Close range gain a Hope.",
+        "missing": "Outstanding acceptance for Hero's Helm (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:rings-of-friendship",
+        "name": "Rings of Friendship",
+        "category": "item",
+        "itemHash": "a720735eaed23467b0b068bae92532ced2f24593151cda9bfbc31250c5daa29b",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "ec59cc7b8df510c0fa1cd2fbb1d7ebc8addc95e602bcd834f9e0f207ac500739"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.212",
+        "sourceRequirement": "Two creatures can wear this pair of rings shaped like coiled snakes. You can spend the Hope of whoever is wearing the other ring (with their permission) as if it were your own.",
+        "missing": "Outstanding acceptance for Rings of Friendship (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:rings-of-camaraderie",
+        "name": "Rings of Camaraderie",
+        "category": "item",
+        "itemHash": "90b71ced4fb2190e811a85c488f71de1a4df81055e2fa4f58e2f922f1c071a3f",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "d275b8585b56ac5153bfbfcbf32f306337fd71e09c26db4d9e6a3529ad24b37c"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.213",
+        "sourceRequirement": "Two creatures can wear this pair of wooden rings. You can mark the Stress of whoever is wearing the other ring (with their permission) as if it were your own.",
+        "missing": "Outstanding acceptance for Rings of Camaraderie (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:rings-of-alliance",
+        "name": "Rings of Alliance",
+        "category": "item",
+        "itemHash": "58495f91a49e49e3148927c47e7fc983a3fa16fad44405e3ee44b9388140218b",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "0e18dbeb662cc50791ef64c8733db98904a6bd57e725796ea54adc195ce6f953"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.214",
+        "sourceRequirement": "Two creatures can wear this pair of rose gold rings. Once per session, you can initiate a Tag Team Roll with whoever is wearing the other ring without spending Hope or counting against your session limit for Tag Team Rolls.",
+        "missing": "Outstanding acceptance for Rings of Alliance (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:phobophages-circlet",
+        "name": "Phobophage's Circlet",
+        "category": "item",
+        "itemHash": "b354447d0498908fc04f1bcd7ec19fee1434ca10632a411a61050cfac813091b",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "b48b53c701b68ce5e93e4cbf3595eb205201b104c059060c20df0ba7ef951cfa"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.215",
+        "sourceRequirement": "When the GM spends a Fear, roll a d4. Once per scene on a result of 4, you clear a Stress.",
+        "missing": "Outstanding acceptance for Phobophage's Circlet (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:quillshawl",
+        "name": "Quillshawl",
+        "category": "item",
+        "itemHash": "54940c6b15164957fe50448acfc136797d7d5c9cf1bc916f70d845e1beabd6fd",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "3c021cfef66a5379585623b7a04d3275d0327c9b165ec88c9b8ca1280382bafc"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.216",
+        "sourceRequirement": "If an adversary attacks you within Melee range, they must succeed on a Reaction Roll (12) or mark a Hit Point.",
+        "missing": "Outstanding acceptance for Quillshawl (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:warp-pendant",
+        "name": "Warp Pendant",
+        "category": "item",
+        "itemHash": "72046867af4e917a3aa58f6ebe9566fc1c40e42448a66f0bf024a8d34cd7a7f7",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "aeda686154a03170bc28d7839dd03a7876db89e37768362b9e74bac9a3dab073"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.217",
+        "sourceRequirement": "Once per rest, mark a Stress to teleport to a location you can clearly see.",
+        "missing": "Outstanding acceptance for Warp Pendant (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:portal-frames",
+        "name": "Portal Frames",
+        "category": "item",
+        "itemHash": "46510dec21e83df1a692a86015211d99a09b56c8a6a967a85749c692d5f80ca3",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "d93fb16fb19678e2042325224a0f3b350ca6c73c2c7b7c2579bc468bc688d8b8"
+        },
+        "classification": "F/H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.218",
+        "sourceRequirement": "This pair of small ornate frames, one red and one blue, are connected. Anything that passes into one exits from the other.",
+        "missing": "Full source qualification for Portal Frames (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+      },
+      {
+        "id": "equipment:item:communion-relic",
+        "name": "Communion Relic",
+        "category": "item",
+        "itemHash": "fbf011814d2467f6c864ff7bd8ab5bd4755e96eddb90eeeb406239f9c5ea03ce",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "01be1a46a289531583d62599a6ae21af18d47460ed6f2725f32855a52d5aaa44"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.219",
+        "sourceRequirement": "Once per rest, you can spend a Hope to use an ally's Experience as if it were your own. You can carry only one relic.",
+        "missing": "Outstanding acceptance for Communion Relic (Loot): Printed effect not yet qualified."
+      },
+      {
+        "id": "equipment:item:augurs-relic",
+        "name": "Augur's Relic",
+        "category": "item",
+        "itemHash": "d937d8a71af5c96ff0222fa075cc017e71594f2ded74cf5fe1251ee03a7243cc",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "30e748bd91e3bda87c3014952e815b7f30aa2e9dbeb6a2f805b93fa1cb01dd5e"
+        },
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.04.220",
+        "sourceRequirement": "Once per long rest, you can activate your Hope feature without spending Hope. You can carry only one relic.",
+        "missing": "Outstanding acceptance for Augur's Relic (Loot): Printed effect not yet qualified."
+      }
     ]
   }
 }
