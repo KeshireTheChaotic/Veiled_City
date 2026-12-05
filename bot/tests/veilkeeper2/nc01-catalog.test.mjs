@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync,readdirSync} from 'node:fs';
 import {createDomainCardCatalog} from '../../src/v2/rules/domain-card-catalog.js';
-import {featureRollSource} from '../../src/v2/rules/feature-roll-source.js';
+import {featureRollSource,spellcastTraitSource,passiveSpellcastTraitSource} from '../../src/v2/rules/feature-roll-source.js';
+import {CLASS_DOMAINS} from '../../src/character-system.js';
 import {domainFeatureConditionPolicy} from '../../src/v2/rules/domain-feature-rules.js';
 import test from 'node:test';
 import {inventoryExchangeCatalog,printedWeaponFeatureDeclarationsMatch} from '../../src/v2/rules/inventory-catalog.js';
@@ -19,7 +20,7 @@ import {weaponStaticProfile,weaponStaticAttributes} from '../../src/v2/rules/wea
 import {pcWeaponDamage,weaponTargetRiders,sourceWeaponDamageRule,hasDevastating,extraTargetWeaponRule,weaponTargetCondition,attackPreRollPayment,paidWeaponTraitOptions,paidWeaponProficiency,paidWeaponCondition,sheetWeapons,hasAimed,aimedAttackTerms,hasExtending,weaponRangeTerms,weaponUseEligible,acquiredWeaponEquipQualified} from '../../src/v2/rules/pc-attack.js';
 import {weaponMajorThreshold,addSevereHp} from '../../src/v2/rules/damage-severity.js';
 import {availableRestItems,planRestRecipes,countRestMoves,effectiveRestMoves,availableRestRecipes} from '../../src/v2/rules/rest-item-recipes.js';
-import {levelupEquipmentOptions} from '../../src/v2/rules/party-advancement.js';
+import {levelupEquipmentOptions,planNativeLevelup} from '../../src/v2/rules/party-advancement.js';
 import {ownedItemEffect,ownedItemActivationOptions,ownedItemAttributeDeltas,planOwnedItemSelection,ownedItemExperienceDeltas} from '../../src/v2/rules/owned-item-effects.js';
 import {narrativeEquipmentProfile,planNarrativeEquipmentUse,equipmentAttributeBonuses,contextualWeaponRollProfile,narrativeWeaponProfile} from '../../src/v2/rules/narrative-equipment-use.js';
 import {planConsumable,consumableChoices,consumableTraitBonus,consumableRestBonus,consumableDamageCoating,transmutationConsumable} from '../../src/v2/rules/srd-consumable-effects.js';
@@ -1100,4 +1101,90 @@ test('domain coverage distinguishes all printed recall entries from reviewed rol
  const expected=rules.entries.flatMap(r=>r.sources.filter(s=>s.kind==='signal_card').map(s=>({feature:'domain:signal:'+key(s.key),id:r.id,version:r.version,hash:hash(r),status:r.status,printedSectionHash:s.source_hash})));
  assert.deepEqual(audit.houseRulings,expected);assert.equal(expected.length,2);
  for(const r of expected){assert.equal(r.status,'review_only');assert.equal(Object.values(groups).flat().find(e=>e.feature===r.feature).printedSectionHash,r.printedSectionHash);}
+});
+
+test('all class and subclass feature groups retain their printed scope, trait and source without granting effects',()=>{
+ const audit=holds.classCoverage;
+ assert.equal(audit.authority,'audit_only_no_execution_or_publication_grant');
+ assert.equal(audit.version,1);assert.equal(audit.classes.length,13);
+ const occurrences=new Set(),counts={},casting=[],noncasting=[];
+ const slug=s=>s.toLowerCase().replace(/[\u2019']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+ for(const cls of audit.classes){
+  const text=read(cls.sourceRef).replace(/\r\n/g,'\n').trim();
+  assert.equal(hash(text),cls.sourceHash);
+  const lines=text.split('\n');
+  const field=name=>lines.find(l=>l.startsWith('#### '+name+' ')).split(/\s+[-\u2013\u2014]\s+/)[1];
+  assert.deepEqual(cls.domains,field('DOMAINS').split(' & '));
+  assert.deepEqual([...cls.domains].sort(),[...CLASS_DOMAINS[cls.class]].sort());
+  assert.equal(cls.startingHp,Number(field('STARTING HIT POINTS')));
+  assert.equal(cls.startingEvasion,Number(field('STARTING EVASION')));
+  const groups=(owner,sourceLines,initialPage)=>{
+   const isSub=owner!==cls;
+   assert.deepEqual(owner.features.map(g=>g.rank),isSub?['foundation','specialization','mastery']:['hope','class']);
+   for(const g of owner.features){
+    const index=sourceLines.findIndex(l=>g.rank==='hope'?/^#### .*HOPE FEATURE$/.test(l):new RegExp('^#### '+g.rank.toUpperCase()+' FEATURES?$').test(l));
+    assert.ok(index>=0);
+    let end=sourceLines.findIndex((l,i)=>i>index&&/^#{3,4} /.test(l));if(end<0)end=sourceLines.length;
+    const section=sourceLines.slice(index,end);
+    assert.equal(hash(section.join('\n').trim()),g.sourceHash);
+    const pageBefore=sourceLines.slice(0,index).reverse().find(l=>/^<!-- SRD page /.test(l));
+    let page=pageBefore?Number(pageBefore.match(/\d+/)[0]):initialPage;
+    assert.equal(g.page,page);
+    const expected=[];
+    for(const line of section){
+     const marker=line.match(/^<!-- SRD page (\d+) -->$/);if(marker)page=+marker[1];
+     const m=line.match(/^\*\*(.+?)(?::|\.)/);
+     if(m&&!/^(Tip|Note|SPHERE OF INFLUENCE EXAMPLES)$/i.test(m[1]))expected.push({id:(isSub?'subclass:'+slug(cls.class)+':'+slug(owner.name):'class:'+slug(cls.class))+':'+g.rank+':'+slug(m[1]),name:m[1],page});
+    }
+    assert.deepEqual(g.occurrences,expected);
+    for(const o of expected){assert.ok(!occurrences.has(o.id));occurrences.add(o.id);counts[g.rank]=(counts[g.rank]??0)+1;}
+   }
+  };
+  const boundary=lines.findIndex(l=>l==='### '+cls.class.toUpperCase()+' SUBCLASSES');
+  assert.ok(boundary>=0);
+  groups(cls,lines.slice(0,boundary+1),0);
+  assert.equal(cls.subclasses.length,2);
+  for(const sub of cls.subclasses){
+   const start=lines.indexOf('### '+sub.name);assert.ok(start>boundary);
+   let end=lines.findIndex((l,i)=>i>start&&/^### /.test(l));if(end<0)end=lines.length;
+   const before=lines.slice(0,start).reverse().find(l=>/^<!-- SRD page /.test(l)),page=Number(before.match(/\d+/)[0]);
+   const sourceLines=lines.slice(start,end+Number(end<lines.length));
+   groups(sub,sourceLines,page);
+   const traitIndex=sourceLines.indexOf('#### SPELLCAST TRAIT'),role={class:cls.class,subclass:sub.name};
+   if(traitIndex<0){
+    assert.equal(sub.spellcastTrait,null);assert.equal(sub.traitSource,null);assert.equal(passiveSpellcastTraitSource(role),null);assert.throws(()=>spellcastTraitSource(role));noncasting.push(role);
+   }else{
+    const trait=sourceLines.slice(traitIndex+1).find(l=>l.trim()).trim(),proof=spellcastTraitSource(role);
+    assert.equal(sub.spellcastTrait,trait);assert.equal(proof.trait,trait);
+    assert.deepEqual(passiveSpellcastTraitSource(role),proof);
+    assert.equal(sub.traitSource.sourceHash,hash(['#### SPELLCAST TRAIT',trait]));assert.equal(sub.traitSource.proofHash,hash(proof));
+    const marker=sourceLines.slice(0,traitIndex).reverse().find(l=>/^<!-- SRD page /.test(l));
+    assert.equal(sub.traitSource.page,marker?Number(marker.match(/\d+/)[0]):page);
+    casting.push(role);
+   }
+  }
+  if(cls.supplement){const start=lines.indexOf('### '+cls.supplement.heading);assert.ok(start>0);assert.equal(hash(lines.slice(start).join('\n').trim()),cls.supplement.sourceHash);assert.equal(cls.supplement.disposition,'qualification_outstanding');}
+ }
+ assert.equal(occurrences.size,152);assert.deepEqual(counts,{hope:13,class:23,foundation:40,specialization:39,mastery:37});
+ assert.equal(casting.length,20);assert.equal(noncasting.length,6);
+ for(const role of noncasting)for(const multiclass of casting){
+  assert.equal(passiveSpellcastTraitSource({...role,multiclass}).trait,spellcastTraitSource(multiclass).trait);
+  assert.equal(spellcastTraitSource({...role,multiclass},{slot:'multiclass'}).slot,'multiclass');
+ }
+ assert.deepEqual(audit.classes.filter(c=>c.supplement).map(c=>c.supplement.heading),['MARTIAL STANCES','BEASTFORM OPTIONS','RANGER COMPANION']);
+ const ledger=load('docs/veilkeeper2/NC_TRANSFER_LEDGER.json');
+ assert.equal(audit.advancement.originalId,'P0-02-M.05');assert.ok(ledger.transfers.some(t=>t.originalId===audit.advancement.originalId));assert.equal(audit.advancement.disposition,'qualification_outstanding');
+ assert.equal(hash(read(audit.advancement.sourceRef).replace(/\r\n/g,'\n').trim()),audit.advancement.sourceHash);
+});
+
+test('unqualified subclass and multiclass grants remain held without changing the character baseline',()=>{
+ const catalog=createDomainCardCatalog(new URL('../../../content/CARDS/domain_cards.json',import.meta.url));
+ const data={level:4,class:'Warrior',subclass:'Call of the Brave',domains:['Blade','Hex'],proficiency:2,evasion:10,
+ traits:{Agility:1,Strength:2,Finesse:0,Instinct:1,Presence:-1,Knowledge:0},experiences:[{name:'Watchman',modifier:2}],thresholds:{major:10,severe:17},
+ resources:{hp:{current:2,max:6},stress:{current:3,max:6},armor:{current:1,max:3}},domain_cards:[{name:'Jinx',domain:'Hex',level:1,active:true}],inventory:[]};
+ const before=structuredClone(data);
+ const choice={advancementOne:'subclass',advancementTwo:'hp',detailOne:'',detailTwo:'',tierExperience:'Old Streets',domain:'Hex',domainCard:'Salt Circle',cardLevel:1,loadout:['Jinx','Salt Circle'],exchange:null};
+ assert.throws(()=>planNativeLevelup(data,choice,catalog,5),/Subclass and multiclass feature grants require native source qualification/);
+ assert.throws(()=>planNativeLevelup(data,{...choice,advancementOne:'multiclass',advancementTwo:'multiclass',detailOne:'Witch|Dread|Hedge',detailTwo:'Witch|Dread|Hedge'},catalog,5),/Subclass and multiclass feature grants require native source qualification/);
+ assert.deepEqual(data,before);
 });

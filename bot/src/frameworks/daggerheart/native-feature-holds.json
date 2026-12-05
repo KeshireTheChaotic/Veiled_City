@@ -6919,5 +6919,1997 @@
         "printedSectionHash": "1986619180a02bd30e1a692d13b0134c12d9351541b66e72ab62e420828a83fb"
       }
     ]
+  },
+  "classCoverage": {
+    "version": 1,
+    "authority": "audit_only_no_execution_or_publication_grant",
+    "classification": {
+      "classMetadata": "existing character source vocabulary",
+      "spellcastTrait": "verified roll or passive trait identity only",
+      "featureGroups": "H; source inventory, no class/rank-specific native grant qualification established",
+      "supplement": "H; source supplement requires its own scoped qualification"
+    },
+    "classes": [
+      {
+        "class": "Assassin",
+        "sourceRef": "content/SRD/03-class-01-assassin.md",
+        "domains": [
+          "Blade",
+          "Midnight"
+        ],
+        "startingEvasion": 12,
+        "startingHp": 5,
+        "features": [
+          {
+            "rank": "hope",
+            "page": 9,
+            "sourceHash": "22a9ed40765f44907bb1c51cf0878688bd5cf043bd09dbbba641bdc6b4b48391",
+            "occurrences": [
+              {
+                "id": "class:assassin:hope:deadly-determination",
+                "name": "Deadly Determination",
+                "page": 9
+              }
+            ]
+          },
+          {
+            "rank": "class",
+            "page": 9,
+            "sourceHash": "ed365ec7cf046703c2d5ff97d5fd72afe11e09b998315b831d42f3cd3f8d0329",
+            "occurrences": [
+              {
+                "id": "class:assassin:class:marked-for-death",
+                "name": "Marked for Death",
+                "page": 9
+              },
+              {
+                "id": "class:assassin:class:get-in-get-out",
+                "name": "Get In & Get Out",
+                "page": 9
+              }
+            ]
+          }
+        ],
+        "subclasses": [
+          {
+            "name": "EXECUTIONERS GUILD",
+            "spellcastTrait": "Agility",
+            "traitSource": {
+              "page": 9,
+              "sourceHash": "4d19d2d4afac1a6a1734bc9071963874718a8e124f5f583a529cb4dcea9417ec",
+              "proofHash": "d087a525581b6d0d301a53a299e7befc08e956ac9c9ac767a32e4ae4060d5a62"
+            },
+            "features": [
+              {
+                "rank": "foundation",
+                "page": 9,
+                "sourceHash": "38fab8b6b2043f0103a61f69c3d045007db4737689ececb5f3ebdfacb8ad363f",
+                "occurrences": [
+                  {
+                    "id": "subclass:assassin:executioners-guild:foundation:first-strike",
+                    "name": "First Strike",
+                    "page": 9
+                  },
+                  {
+                    "id": "subclass:assassin:executioners-guild:foundation:ambush",
+                    "name": "Ambush",
+                    "page": 9
+                  }
+                ]
+              },
+              {
+                "rank": "specialization",
+                "page": 9,
+                "sourceHash": "cfed34d8d0b66852aa43157718088a7638936a7f387702fe141aef609d1590b2",
+                "occurrences": [
+                  {
+                    "id": "subclass:assassin:executioners-guild:specialization:death-strike",
+                    "name": "Death Strike",
+                    "page": 9
+                  },
+                  {
+                    "id": "subclass:assassin:executioners-guild:specialization:scorpions-poise",
+                    "name": "Scorpion’s Poise",
+                    "page": 9
+                  }
+                ]
+              },
+              {
+                "rank": "mastery",
+                "page": 9,
+                "sourceHash": "61381872320b6ee97e24810eada17eed77702d071845abd34bf401a96e077422",
+                "occurrences": [
+                  {
+                    "id": "subclass:assassin:executioners-guild:mastery:true-strike",
+                    "name": "True Strike",
+                    "page": 9
+                  },
+                  {
+                    "id": "subclass:assassin:executioners-guild:mastery:backstab",
+                    "name": "Backstab",
+                    "page": 9
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "POISONERS GUILD",
+            "spellcastTrait": "Knowledge",
+            "traitSource": {
+              "page": 10,
+              "sourceHash": "b55fabf5ca90246b2d6eab5504df76816f884cf8152ce7b6b42ddbf08ed13745",
+              "proofHash": "5cf75cc7ace56098a528e560fee6ca8115ccd1a854f7f024eab1a0c6eaaf7039"
+            },
+            "features": [
+              {
+                "rank": "foundation",
+                "page": 10,
+                "sourceHash": "fb1d0ae8d2371d69b9e69d92c4153563122b7164c04ec12fc4d9585d717b6d00",
+                "occurrences": [
+                  {
+                    "id": "subclass:assassin:poisoners-guild:foundation:toxic-concoctions",
+                    "name": "Toxic Concoctions",
+                    "page": 10
+                  }
+                ]
+              },
+              {
+                "rank": "specialization",
+                "page": 10,
+                "sourceHash": "60c0ab2f4ae9badec3465a4ead960efdb14c95effd2546b8d4158518fe535efe",
+                "occurrences": [
+                  {
+                    "id": "subclass:assassin:poisoners-guild:specialization:poison-compendium",
+                    "name": "Poison Compendium",
+                    "page": 10
+                  }
+                ]
+              },
+              {
+                "rank": "mastery",
+                "page": 10,
+                "sourceHash": "f9b4d89ef224dfe831f2d23a85b37b8eff9136628b3d96cf5f686d02bcf80a01",
+                "occurrences": [
+                  {
+                    "id": "subclass:assassin:poisoners-guild:mastery:venomancer",
+                    "name": "Venomancer",
+                    "page": 10
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "supplement": null,
+        "sourceHash": "accf4f83beeda0a83909a2b800ee4403c63ed79b4b46f96bf31fb94b686f0e8c"
+      },
+      {
+        "class": "Bard",
+        "sourceRef": "content/SRD/03-class-02-bard.md",
+        "domains": [
+          "Grace",
+          "Codex"
+        ],
+        "startingEvasion": 10,
+        "startingHp": 5,
+        "features": [
+          {
+            "rank": "hope",
+            "page": 10,
+            "sourceHash": "0d36ac4f8801166e9e8b28aa5997b34fdd78a2dda0837bcc7ab7880f61da1510",
+            "occurrences": [
+              {
+                "id": "class:bard:hope:make-a-scene",
+                "name": "Make a Scene",
+                "page": 10
+              }
+            ]
+          },
+          {
+            "rank": "class",
+            "page": 10,
+            "sourceHash": "c85ca3b3623e029b028ca0496745719b12b255e22dc71b418b84985ab263a698",
+            "occurrences": [
+              {
+                "id": "class:bard:class:rally",
+                "name": "Rally",
+                "page": 10
+              }
+            ]
+          }
+        ],
+        "subclasses": [
+          {
+            "name": "TROUBADOUR",
+            "spellcastTrait": "Presence",
+            "traitSource": {
+              "page": 11,
+              "sourceHash": "3e3f059cc5ac60ed502f8dfd0178b2b5045beea50eed2334abe2e9f2799df7a3",
+              "proofHash": "ef863d5a163c3852444885e84c68b99cde0240929589ffefc6105c129199a7f7"
+            },
+            "features": [
+              {
+                "rank": "foundation",
+                "page": 11,
+                "sourceHash": "c8907b914efd0dd5eea39e31fd04dee85ed490c64a9e5c379e233a3d75d6614e",
+                "occurrences": [
+                  {
+                    "id": "subclass:bard:troubadour:foundation:gifted-performer",
+                    "name": "Gifted Performer",
+                    "page": 11
+                  }
+                ]
+              },
+              {
+                "rank": "specialization",
+                "page": 11,
+                "sourceHash": "65e666951d5902ae3aa833a06dfad268ecdfe0e9a51c9c52a5bf971475a22625",
+                "occurrences": [
+                  {
+                    "id": "subclass:bard:troubadour:specialization:maestro",
+                    "name": "Maestro",
+                    "page": 11
+                  }
+                ]
+              },
+              {
+                "rank": "mastery",
+                "page": 11,
+                "sourceHash": "cc682e58cbc35f1376906b9a9fc960e2e614928f10be6231e18139b4408a9a8a",
+                "occurrences": [
+                  {
+                    "id": "subclass:bard:troubadour:mastery:virtuoso",
+                    "name": "Virtuoso",
+                    "page": 11
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "WORDSMITH",
+            "spellcastTrait": "Presence",
+            "traitSource": {
+              "page": 11,
+              "sourceHash": "3e3f059cc5ac60ed502f8dfd0178b2b5045beea50eed2334abe2e9f2799df7a3",
+              "proofHash": "4d5ae00e2e00112d5c59aae89346486bcfed14cd64862f2b02f3a034b5e1044d"
+            },
+            "features": [
+              {
+                "rank": "foundation",
+                "page": 11,
+                "sourceHash": "2dd472b1fe5e6ec623329ab3d5bc6e991a50545570c888b628930c756b16627d",
+                "occurrences": [
+                  {
+                    "id": "subclass:bard:wordsmith:foundation:rousing-speech",
+                    "name": "Rousing Speech",
+                    "page": 11
+                  },
+                  {
+                    "id": "subclass:bard:wordsmith:foundation:heart-of-a-poet",
+                    "name": "Heart of a Poet",
+                    "page": 11
+                  }
+                ]
+              },
+              {
+                "rank": "specialization",
+                "page": 11,
+                "sourceHash": "427b0401b3b5dad40c03c30e4bf1a524089306d0246d3c41a1045d55bc7ec409",
+                "occurrences": [
+                  {
+                    "id": "subclass:bard:wordsmith:specialization:eloquent",
+                    "name": "Eloquent",
+                    "page": 11
+                  }
+                ]
+              },
+              {
+                "rank": "mastery",
+                "page": 11,
+                "sourceHash": "31154031be9bb9acb0dac93a56db46f779b4d79647e1453c97bcbcfeb8ebdbf6",
+                "occurrences": [
+                  {
+                    "id": "subclass:bard:wordsmith:mastery:epic-poetry",
+                    "name": "Epic Poetry",
+                    "page": 11
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "supplement": null,
+        "sourceHash": "308131d1d5b8e28d1f9ce7289f3216562821a7d555b3b80e3ebf902ec271a56b"
+      },
+      {
+        "class": "Brawler",
+        "sourceRef": "content/SRD/03-class-03-brawler.md",
+        "domains": [
+          "Valor",
+          "Bone"
+        ],
+        "startingEvasion": 10,
+        "startingHp": 6,
+        "features": [
+          {
+            "rank": "hope",
+            "page": 12,
+            "sourceHash": "010a42295c82e2496ed0a72b9fc675a4f01e5e37cae464d36152fe7956ae03d6",
+            "occurrences": [
+              {
+                "id": "class:brawler:hope:square-up",
+                "name": "Square Up",
+                "page": 12
+              }
+            ]
+          },
+          {
+            "rank": "class",
+            "page": 12,
+            "sourceHash": "f729f7df068b380dee7df3ed3305f2797c343ee3339b2888e3a4254211278cec",
+            "occurrences": [
+              {
+                "id": "class:brawler:class:i-am-the-weapon",
+                "name": "I Am the Weapon",
+                "page": 12
+              },
+              {
+                "id": "class:brawler:class:combo-strike",
+                "name": "Combo Strike",
+                "page": 12
+              }
+            ]
+          }
+        ],
+        "subclasses": [
+          {
+            "name": "JUGGERNAUT",
+            "spellcastTrait": null,
+            "traitSource": null,
+            "features": [
+              {
+                "rank": "foundation",
+                "page": 12,
+                "sourceHash": "4371c9aa6fc900c13b49c082a7fda21b320f6b8fd4c22d7900864e1f41ddd1e7",
+                "occurrences": [
+                  {
+                    "id": "subclass:brawler:juggernaut:foundation:rugged",
+                    "name": "Rugged",
+                    "page": 12
+                  },
+                  {
+                    "id": "subclass:brawler:juggernaut:foundation:overwhelm",
+                    "name": "Overwhelm",
+                    "page": 12
+                  }
+                ]
+              },
+              {
+                "rank": "specialization",
+                "page": 12,
+                "sourceHash": "c93b47914399a423d0986b61f068759571458c4d9b077bc951689bab1c779757",
+                "occurrences": [
+                  {
+                    "id": "subclass:brawler:juggernaut:specialization:surrounded",
+                    "name": "Surrounded",
+                    "page": 12
+                  },
+                  {
+                    "id": "subclass:brawler:juggernaut:specialization:eye-for-an-eye",
+                    "name": "Eye for an Eye",
+                    "page": 12
+                  }
+                ]
+              },
+              {
+                "rank": "mastery",
+                "page": 12,
+                "sourceHash": "4d993dc784d606ceeae9d9a6b472bd7ae42b5dcc621c8c31334114e28b4cd4b4",
+                "occurrences": [
+                  {
+                    "id": "subclass:brawler:juggernaut:mastery:pummeljoy",
+                    "name": "Pummeljoy",
+                    "page": 12
+                  },
+                  {
+                    "id": "subclass:brawler:juggernaut:mastery:not-done-yet",
+                    "name": "Not Done Yet",
+                    "page": 12
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "MARTIAL ARTIST",
+            "spellcastTrait": null,
+            "traitSource": null,
+            "features": [
+              {
+                "rank": "foundation",
+                "page": 12,
+                "sourceHash": "5ef186309c82410c6607a25337af4fcc0f5db54fe13189ce16855807ed393255",
+                "occurrences": [
+                  {
+                    "id": "subclass:brawler:martial-artist:foundation:stance-fighter",
+                    "name": "Stance Fighter",
+                    "page": 12
+                  }
+                ]
+              },
+              {
+                "rank": "specialization",
+                "page": 12,
+                "sourceHash": "af8510898cd7eab4a8fadd25b743ed03a530acc7a25b9ad03b03c39477dac2a8",
+                "occurrences": [
+                  {
+                    "id": "subclass:brawler:martial-artist:specialization:keen-defenses",
+                    "name": "Keen Defenses",
+                    "page": 12
+                  },
+                  {
+                    "id": "subclass:brawler:martial-artist:specialization:focus-cannon",
+                    "name": "Focus Cannon",
+                    "page": 12
+                  }
+                ]
+              },
+              {
+                "rank": "mastery",
+                "page": 12,
+                "sourceHash": "21b1e3459a2b1b0f77d5332efc0c8bfbcc568c55e69f6e4bc30b7b463e60b88b",
+                "occurrences": [
+                  {
+                    "id": "subclass:brawler:martial-artist:mastery:limit-breaker",
+                    "name": "Limit Breaker",
+                    "page": 12
+                  },
+                  {
+                    "id": "subclass:brawler:martial-artist:mastery:flow-state",
+                    "name": "Flow State",
+                    "page": 12
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "supplement": {
+          "heading": "MARTIAL STANCES",
+          "page": 13,
+          "sourceHash": "10a8fa02ca9d281f985fe6f58b01551e435620c194cd5d22fadf0ed2ee8bc144",
+          "disposition": "qualification_outstanding"
+        },
+        "sourceHash": "956203f4f888bfe73f4547b6a7be02339747c737f65d7fd2a269827f44050590"
+      },
+      {
+        "class": "Druid",
+        "sourceRef": "content/SRD/03-class-04-druid.md",
+        "domains": [
+          "Sage",
+          "Arcana"
+        ],
+        "startingEvasion": 10,
+        "startingHp": 6,
+        "features": [
+          {
+            "rank": "hope",
+            "page": 14,
+            "sourceHash": "b833e5c69948b0192af047183f70c4148892a081863f2f6494bdb969be86dc01",
+            "occurrences": [
+              {
+                "id": "class:druid:hope:evolution",
+                "name": "Evolution",
+                "page": 14
+              }
+            ]
+          },
+          {
+            "rank": "class",
+            "page": 14,
+            "sourceHash": "a2a7ccbe67e2131c6d3ad792b4c47b11642b1dc208e7115aa812e3f84a2935c7",
+            "occurrences": [
+              {
+                "id": "class:druid:class:beastform",
+                "name": "Beastform",
+                "page": 14
+              },
+              {
+                "id": "class:druid:class:wildtouch",
+                "name": "Wildtouch",
+                "page": 14
+              }
+            ]
+          }
+        ],
+        "subclasses": [
+          {
+            "name": "WARDEN OF THE ELEMENTS",
+            "spellcastTrait": "Instinct",
+            "traitSource": {
+              "page": 14,
+              "sourceHash": "0b37ff1f1d6a6280d75c27e5cbf4738aefb18597551732e30fef47aeb9a64981",
+              "proofHash": "4d7a2d635155e56dbd792ca479c7c68d87c590b25066df58b47f47ea29f04455"
+            },
+            "features": [
+              {
+                "rank": "foundation",
+                "page": 14,
+                "sourceHash": "de27250dd8ef9ccfba7b283f9d884737ff46fda5d3859b7183007404c78049c0",
+                "occurrences": [
+                  {
+                    "id": "subclass:druid:warden-of-the-elements:foundation:elemental-incarnation",
+                    "name": "Elemental Incarnation",
+                    "page": 14
+                  }
+                ]
+              },
+              {
+                "rank": "specialization",
+                "page": 14,
+                "sourceHash": "96e8ae863c6c0922acc63b50fc6f999f3da786cb7799ffd28909196473f1c32b",
+                "occurrences": [
+                  {
+                    "id": "subclass:druid:warden-of-the-elements:specialization:elemental-aura",
+                    "name": "Elemental Aura",
+                    "page": 14
+                  }
+                ]
+              },
+              {
+                "rank": "mastery",
+                "page": 14,
+                "sourceHash": "b889e101b7acc823caa4df29d8977b559aa5e8ff6a3ef63bc08f5586cbcaf48a",
+                "occurrences": [
+                  {
+                    "id": "subclass:druid:warden-of-the-elements:mastery:elemental-dominion",
+                    "name": "Elemental Dominion",
+                    "page": 14
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "WARDEN OF RENEWAL",
+            "spellcastTrait": "Instinct",
+            "traitSource": {
+              "page": 15,
+              "sourceHash": "0b37ff1f1d6a6280d75c27e5cbf4738aefb18597551732e30fef47aeb9a64981",
+              "proofHash": "592b52f0ea2ea5c20a8c982826c0ef2394994168be9f873834ff8405c8483a8a"
+            },
+            "features": [
+              {
+                "rank": "foundation",
+                "page": 15,
+                "sourceHash": "27b9987959ea63aced5f40859bd423b805ce903bc43e78527a1c109921b57dbc",
+                "occurrences": [
+                  {
+                    "id": "subclass:druid:warden-of-renewal:foundation:clarity-of-nature",
+                    "name": "Clarity of Nature",
+                    "page": 15
+                  },
+                  {
+                    "id": "subclass:druid:warden-of-renewal:foundation:regeneration",
+                    "name": "Regeneration",
+                    "page": 15
+                  }
+                ]
+              },
+              {
+                "rank": "specialization",
+                "page": 15,
+                "sourceHash": "3e2b17890cb42934d2594d9ba0a21f620fad7d77f43bc9fe90f8bf258c08f606",
+                "occurrences": [
+                  {
+                    "id": "subclass:druid:warden-of-renewal:specialization:regenerative-reach",
+                    "name": "Regenerative Reach",
+                    "page": 15
+                  },
+                  {
+                    "id": "subclass:druid:warden-of-renewal:specialization:wardens-protection",
+                    "name": "Warden’s Protection",
+                    "page": 15
+                  }
+                ]
+              },
+              {
+                "rank": "mastery",
+                "page": 15,
+                "sourceHash": "13b4ca2196eba5fdcb557a9966889fb74be2ad9c04b47bf56f38a7eadaebfd8d",
+                "occurrences": [
+                  {
+                    "id": "subclass:druid:warden-of-renewal:mastery:defender",
+                    "name": "Defender",
+                    "page": 15
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "supplement": {
+          "heading": "BEASTFORM OPTIONS",
+          "page": 15,
+          "sourceHash": "a6be854c9e6c3015a5390a26789085348ab7feee6052d7fe1972a3759bc193bb",
+          "disposition": "qualification_outstanding"
+        },
+        "sourceHash": "00c057978bfc20ac3e5f896967cd0440e75c11d3d6202a0b9ea1cd88d4285344"
+      },
+      {
+        "class": "Guardian",
+        "sourceRef": "content/SRD/03-class-05-guardian.md",
+        "domains": [
+          "Valor",
+          "Blade"
+        ],
+        "startingEvasion": 9,
+        "startingHp": 7,
+        "features": [
+          {
+            "rank": "hope",
+            "page": 19,
+            "sourceHash": "dc55d9197e3ff61cc41d5782fc3f80d9c8936f6cd5885aef66f9b999f0e98ac1",
+            "occurrences": [
+              {
+                "id": "class:guardian:hope:frontline-tank",
+                "name": "Frontline Tank",
+                "page": 19
+              }
+            ]
+          },
+          {
+            "rank": "class",
+            "page": 19,
+            "sourceHash": "a66dad75db074db1c020be3fd532fdd7975515c5055dae0bb82aeda6335bea7d",
+            "occurrences": [
+              {
+                "id": "class:guardian:class:unstoppable",
+                "name": "Unstoppable",
+                "page": 19
+              }
+            ]
+          }
+        ],
+        "subclasses": [
+          {
+            "name": "STALWART",
+            "spellcastTrait": null,
+            "traitSource": null,
+            "features": [
+              {
+                "rank": "foundation",
+                "page": 19,
+                "sourceHash": "7780bd3dd817be0dd5bf6d0f88d87f8756efee92a2b13ae68eec30133d950a28",
+                "occurrences": [
+                  {
+                    "id": "subclass:guardian:stalwart:foundation:unwavering",
+                    "name": "Unwavering",
+                    "page": 19
+                  },
+                  {
+                    "id": "subclass:guardian:stalwart:foundation:iron-will",
+                    "name": "Iron Will",
+                    "page": 19
+                  }
+                ]
+              },
+              {
+                "rank": "specialization",
+                "page": 19,
+                "sourceHash": "cdc299c9c3857e22ae608cbccb1b0fe23f6d31f264d262dadab0e3ae11fefbcb",
+                "occurrences": [
+                  {
+                    "id": "subclass:guardian:stalwart:specialization:unrelenting",
+                    "name": "Unrelenting",
+                    "page": 19
+                  },
+                  {
+                    "id": "subclass:guardian:stalwart:specialization:partners-in-arms",
+                    "name": "Partners-in-Arms",
+                    "page": 19
+                  }
+                ]
+              },
+              {
+                "rank": "mastery",
+                "page": 19,
+                "sourceHash": "a4528d74a2308a6e4f34d8c7af79cb53d91591f124c6388da50aa32b3cc0ccc9",
+                "occurrences": [
+                  {
+                    "id": "subclass:guardian:stalwart:mastery:undaunted",
+                    "name": "Undaunted",
+                    "page": 19
+                  },
+                  {
+                    "id": "subclass:guardian:stalwart:mastery:loyal-protector",
+                    "name": "Loyal Protector",
+                    "page": 19
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "VENGEANCE",
+            "spellcastTrait": null,
+            "traitSource": null,
+            "features": [
+              {
+                "rank": "foundation",
+                "page": 19,
+                "sourceHash": "0e4c1ef98c574f363f729503c36d5bd4abc7192468ddeabca0bcea0ec60eec90",
+                "occurrences": [
+                  {
+                    "id": "subclass:guardian:vengeance:foundation:at-ease",
+                    "name": "At Ease",
+                    "page": 19
+                  },
+                  {
+                    "id": "subclass:guardian:vengeance:foundation:revenge",
+                    "name": "Revenge",
+                    "page": 19
+                  }
+                ]
+              },
+              {
+                "rank": "specialization",
+                "page": 19,
+                "sourceHash": "1ea06035a46b98f52deba94abc7284bfbfd17d1a5d88062400f3ca5782e89a9d",
+                "occurrences": [
+                  {
+                    "id": "subclass:guardian:vengeance:specialization:act-of-reprisal",
+                    "name": "Act of Reprisal",
+                    "page": 19
+                  }
+                ]
+              },
+              {
+                "rank": "mastery",
+                "page": 19,
+                "sourceHash": "5d0d73267b399fc8351f2394c77028505f93655517050b96d20135905519634a",
+                "occurrences": [
+                  {
+                    "id": "subclass:guardian:vengeance:mastery:nemesis",
+                    "name": "Nemesis",
+                    "page": 19
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "supplement": null,
+        "sourceHash": "00cf40c1d572be0b19c41fddbbaf865ac21a23a480e2f6506e6edbe20774ce58"
+      },
+      {
+        "class": "Ranger",
+        "sourceRef": "content/SRD/03-class-06-ranger.md",
+        "domains": [
+          "Bone",
+          "Sage"
+        ],
+        "startingEvasion": 12,
+        "startingHp": 6,
+        "features": [
+          {
+            "rank": "hope",
+            "page": 20,
+            "sourceHash": "4fcaf07e9ae1c2756da28843385703fbc1ca4bdc6f9891af060c95c3d247aa08",
+            "occurrences": [
+              {
+                "id": "class:ranger:hope:hold-them-off",
+                "name": "Hold Them Off",
+                "page": 20
+              }
+            ]
+          },
+          {
+            "rank": "class",
+            "page": 20,
+            "sourceHash": "b778d16d91569bb474ff9c7f071c6a0dc2ee36387ada5159ce412b03e667f0e2",
+            "occurrences": [
+              {
+                "id": "class:ranger:class:rangers-focus",
+                "name": "Ranger’s Focus",
+                "page": 20
+              }
+            ]
+          }
+        ],
+        "subclasses": [
+          {
+            "name": "BEASTBOUND",
+            "spellcastTrait": "Agility",
+            "traitSource": {
+              "page": 20,
+              "sourceHash": "4d19d2d4afac1a6a1734bc9071963874718a8e124f5f583a529cb4dcea9417ec",
+              "proofHash": "9b8261f43adbe247c8ec42873be1b0475c4ff4becbef1fc74fd60b3fc836a589"
+            },
+            "features": [
+              {
+                "rank": "foundation",
+                "page": 20,
+                "sourceHash": "798d992ae6fbfd45e4f7ca7c66ba8913f8ddd2cbd94ab9b47cb42b09b17e9fd4",
+                "occurrences": [
+                  {
+                    "id": "subclass:ranger:beastbound:foundation:companion",
+                    "name": "Companion",
+                    "page": 20
+                  }
+                ]
+              },
+              {
+                "rank": "specialization",
+                "page": 20,
+                "sourceHash": "6ea484cceca6321655e6616c5dcf6438c00dfff3dcdfcccf238d186621b66dee",
+                "occurrences": [
+                  {
+                    "id": "subclass:ranger:beastbound:specialization:expert-training",
+                    "name": "Expert Training",
+                    "page": 20
+                  },
+                  {
+                    "id": "subclass:ranger:beastbound:specialization:battle-bonded",
+                    "name": "Battle-Bonded",
+                    "page": 20
+                  }
+                ]
+              },
+              {
+                "rank": "mastery",
+                "page": 20,
+                "sourceHash": "f9bd49faae836d76e2f265146f9fbbebfe09b28c1d749af8f0a3708c44428fe2",
+                "occurrences": [
+                  {
+                    "id": "subclass:ranger:beastbound:mastery:advanced-training",
+                    "name": "Advanced Training",
+                    "page": 20
+                  },
+                  {
+                    "id": "subclass:ranger:beastbound:mastery:loyal-friend",
+                    "name": "Loyal Friend",
+                    "page": 20
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "WAYFINDER",
+            "spellcastTrait": "Agility",
+            "traitSource": {
+              "page": 21,
+              "sourceHash": "4d19d2d4afac1a6a1734bc9071963874718a8e124f5f583a529cb4dcea9417ec",
+              "proofHash": "c6b92e4af40bba76d37fe27fd4b589143d1739ed1524a89abd45e7904290d219"
+            },
+            "features": [
+              {
+                "rank": "foundation",
+                "page": 21,
+                "sourceHash": "fb5dc26cb5115189729189ebbfcbe826035e6222a2cd0f4edcf24233d93d60db",
+                "occurrences": [
+                  {
+                    "id": "subclass:ranger:wayfinder:foundation:ruthless-predator",
+                    "name": "Ruthless Predator",
+                    "page": 21
+                  },
+                  {
+                    "id": "subclass:ranger:wayfinder:foundation:path-forward",
+                    "name": "Path Forward",
+                    "page": 21
+                  }
+                ]
+              },
+              {
+                "rank": "specialization",
+                "page": 21,
+                "sourceHash": "c5d5906b765f63e6fb9851315958e08f3dfd659c89b45f70d7a3a72ec850b548",
+                "occurrences": [
+                  {
+                    "id": "subclass:ranger:wayfinder:specialization:elusive-predator",
+                    "name": "Elusive Predator",
+                    "page": 21
+                  }
+                ]
+              },
+              {
+                "rank": "mastery",
+                "page": 21,
+                "sourceHash": "934c50fa2685316cf2c5306b3be202c2abb78bb4c8dd5b0f6033bdd886fe20f9",
+                "occurrences": [
+                  {
+                    "id": "subclass:ranger:wayfinder:mastery:apex-predator",
+                    "name": "Apex Predator",
+                    "page": 21
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "supplement": {
+          "heading": "RANGER COMPANION",
+          "page": 21,
+          "sourceHash": "307afd19fedd0c24529174a15bd2a701f454e719fabb37fbd666f448ea2491e2",
+          "disposition": "qualification_outstanding"
+        },
+        "sourceHash": "a1afccd7a5f29703d86f87947adae6c6059edb9c77d5c105ffc68aa538b8f43d"
+      },
+      {
+        "class": "Rogue",
+        "sourceRef": "content/SRD/03-class-07-rogue.md",
+        "domains": [
+          "Midnight",
+          "Grace"
+        ],
+        "startingEvasion": 12,
+        "startingHp": 6,
+        "features": [
+          {
+            "rank": "hope",
+            "page": 22,
+            "sourceHash": "cebfaae69dcf48ea3c30e4f0644e66d3dba6dff4813454d697ed81e7c7d94f75",
+            "occurrences": [
+              {
+                "id": "class:rogue:hope:rogues-dodge",
+                "name": "Rogue’s Dodge",
+                "page": 22
+              }
+            ]
+          },
+          {
+            "rank": "class",
+            "page": 22,
+            "sourceHash": "c79659ace7aabdba80362df36e084040fed0288f445112a2a0c76d067aa51c8c",
+            "occurrences": [
+              {
+                "id": "class:rogue:class:cloaked",
+                "name": "Cloaked",
+                "page": 22
+              },
+              {
+                "id": "class:rogue:class:sneak-attack",
+                "name": "Sneak Attack",
+                "page": 22
+              }
+            ]
+          }
+        ],
+        "subclasses": [
+          {
+            "name": "NIGHTWALKER",
+            "spellcastTrait": "Finesse",
+            "traitSource": {
+              "page": 23,
+              "sourceHash": "26b63b8bf34f31971709ccdb3a8e4fe282a285001ed6387296cb7a693a3e4ee9",
+              "proofHash": "743bed27578e987338a364ef1f4528f86828876f98a255e3fbf2844bbc2f9879"
+            },
+            "features": [
+              {
+                "rank": "foundation",
+                "page": 23,
+                "sourceHash": "d37561c50c1c49939135907340d532710d5fb6e83d5871284007e005e3362430",
+                "occurrences": [
+                  {
+                    "id": "subclass:rogue:nightwalker:foundation:shadow-stepper",
+                    "name": "Shadow Stepper",
+                    "page": 23
+                  }
+                ]
+              },
+              {
+                "rank": "specialization",
+                "page": 23,
+                "sourceHash": "1326ae512470432a0acc6e486cf54c3f8bf8f92b6d472931f4e4cf6c6b740ae1",
+                "occurrences": [
+                  {
+                    "id": "subclass:rogue:nightwalker:specialization:dark-cloud",
+                    "name": "Dark Cloud",
+                    "page": 23
+                  },
+                  {
+                    "id": "subclass:rogue:nightwalker:specialization:adrenaline",
+                    "name": "Adrenaline",
+                    "page": 23
+                  }
+                ]
+              },
+              {
+                "rank": "mastery",
+                "page": 23,
+                "sourceHash": "5c9d539daba11c6bd14973eb87378b7dafc7cf5f084f36baf8bb5d9b690866bf",
+                "occurrences": [
+                  {
+                    "id": "subclass:rogue:nightwalker:mastery:fleeting-shadow",
+                    "name": "Fleeting Shadow",
+                    "page": 23
+                  },
+                  {
+                    "id": "subclass:rogue:nightwalker:mastery:vanishing-act",
+                    "name": "Vanishing Act",
+                    "page": 23
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "SYNDICATE",
+            "spellcastTrait": "Finesse",
+            "traitSource": {
+              "page": 23,
+              "sourceHash": "26b63b8bf34f31971709ccdb3a8e4fe282a285001ed6387296cb7a693a3e4ee9",
+              "proofHash": "ac0026711e23d8a8842d5d823a375fbac86e9e15ebee8b9da8376a05552611db"
+            },
+            "features": [
+              {
+                "rank": "foundation",
+                "page": 23,
+                "sourceHash": "050bb250568900115c0828e380952cde84783eb10329e150bf242fd87d364044",
+                "occurrences": [
+                  {
+                    "id": "subclass:rogue:syndicate:foundation:well-connected",
+                    "name": "Well-Connected",
+                    "page": 23
+                  }
+                ]
+              },
+              {
+                "rank": "specialization",
+                "page": 23,
+                "sourceHash": "508e92afb2041497b20c2bb83a48cb429d9645ecfde5f53154afd12d213b20ec",
+                "occurrences": [
+                  {
+                    "id": "subclass:rogue:syndicate:specialization:contacts-everywhere",
+                    "name": "Contacts Everywhere",
+                    "page": 23
+                  }
+                ]
+              },
+              {
+                "rank": "mastery",
+                "page": 23,
+                "sourceHash": "1ae3f17156d391eb8974a23e9bd1d35cfc51a9c937dcd72a60bf1f65d1139276",
+                "occurrences": [
+                  {
+                    "id": "subclass:rogue:syndicate:mastery:reliable-backup",
+                    "name": "Reliable Backup",
+                    "page": 23
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "supplement": null,
+        "sourceHash": "2f24eb111147ba74773063585756da40c65adfb1fd7c8392b556bf9e515ff382"
+      },
+      {
+        "class": "Seraph",
+        "sourceRef": "content/SRD/03-class-08-seraph.md",
+        "domains": [
+          "Splendor",
+          "Valor"
+        ],
+        "startingEvasion": 9,
+        "startingHp": 7,
+        "features": [
+          {
+            "rank": "hope",
+            "page": 24,
+            "sourceHash": "771eb55817c927171871f773290c991478dee7fadb1cda93b962384cad715037",
+            "occurrences": [
+              {
+                "id": "class:seraph:hope:life-support",
+                "name": "Life Support",
+                "page": 24
+              }
+            ]
+          },
+          {
+            "rank": "class",
+            "page": 24,
+            "sourceHash": "66f8730fdc9a907194fd392aded7390882a085b2d32a77cd93bdac8518bea439",
+            "occurrences": [
+              {
+                "id": "class:seraph:class:prayer-dice",
+                "name": "Prayer Dice",
+                "page": 24
+              }
+            ]
+          }
+        ],
+        "subclasses": [
+          {
+            "name": "DIVINE WIELDER",
+            "spellcastTrait": "Strength",
+            "traitSource": {
+              "page": 24,
+              "sourceHash": "3945503a841e073d7c345aa7e70d68349bd7e5679f526b720fb6a5d0a63eb23e",
+              "proofHash": "153d92563ba7c5fc20d1bfb8cdee6f60e8dda57dc031d10f93a8202cf1ccaa1d"
+            },
+            "features": [
+              {
+                "rank": "foundation",
+                "page": 24,
+                "sourceHash": "5f449e8fa79742e2d4072b3b40225972daf3a354ef1f80b0b1299023b8f851df",
+                "occurrences": [
+                  {
+                    "id": "subclass:seraph:divine-wielder:foundation:spirit-weapon",
+                    "name": "Spirit Weapon",
+                    "page": 24
+                  },
+                  {
+                    "id": "subclass:seraph:divine-wielder:foundation:sparing-touch",
+                    "name": "Sparing Touch",
+                    "page": 24
+                  }
+                ]
+              },
+              {
+                "rank": "specialization",
+                "page": 24,
+                "sourceHash": "1dedacc3be11652edd531992a56131a837adf1d458833dac533bfbf7202b9e27",
+                "occurrences": [
+                  {
+                    "id": "subclass:seraph:divine-wielder:specialization:devout",
+                    "name": "Devout",
+                    "page": 24
+                  }
+                ]
+              },
+              {
+                "rank": "mastery",
+                "page": 24,
+                "sourceHash": "57207d87f1ec56f11916957b21f1691cc5f4ed3c8153595d068633910d6c0ba5",
+                "occurrences": [
+                  {
+                    "id": "subclass:seraph:divine-wielder:mastery:sacred-resonance",
+                    "name": "Sacred Resonance",
+                    "page": 24
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "WINGED SENTINEL",
+            "spellcastTrait": "Strength",
+            "traitSource": {
+              "page": 24,
+              "sourceHash": "3945503a841e073d7c345aa7e70d68349bd7e5679f526b720fb6a5d0a63eb23e",
+              "proofHash": "54d2075e7e631c0d41df6b871053b13969f69f7eef6b4d987ab1bb0bcc169b5c"
+            },
+            "features": [
+              {
+                "rank": "foundation",
+                "page": 24,
+                "sourceHash": "3c1043299c82519b113bd57733298770145ce6deb4608b341bb51138547ff380",
+                "occurrences": [
+                  {
+                    "id": "subclass:seraph:winged-sentinel:foundation:wings-of-light",
+                    "name": "Wings of Light",
+                    "page": 24
+                  }
+                ]
+              },
+              {
+                "rank": "specialization",
+                "page": 24,
+                "sourceHash": "ec63fe9e28d9e3e6a6d14d2009e96eb970c207d373c09dd1940bc2b30193dab7",
+                "occurrences": [
+                  {
+                    "id": "subclass:seraph:winged-sentinel:specialization:ethereal-visage",
+                    "name": "Ethereal Visage",
+                    "page": 24
+                  }
+                ]
+              },
+              {
+                "rank": "mastery",
+                "page": 24,
+                "sourceHash": "32a0368772475e7fdc2ec064533fa8365617129cb80dc29088a96447a383cf32",
+                "occurrences": [
+                  {
+                    "id": "subclass:seraph:winged-sentinel:mastery:ascendant",
+                    "name": "Ascendant",
+                    "page": 24
+                  },
+                  {
+                    "id": "subclass:seraph:winged-sentinel:mastery:power-of-the-gods",
+                    "name": "Power of the Gods",
+                    "page": 24
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "supplement": null,
+        "sourceHash": "0c443f163d2c8809da9a5b4bf29321c0cb8b30e26a5c3913ea21a4799cca21a4"
+      },
+      {
+        "class": "Sorcerer",
+        "sourceRef": "content/SRD/03-class-09-sorcerer.md",
+        "domains": [
+          "Arcana",
+          "Midnight"
+        ],
+        "startingEvasion": 10,
+        "startingHp": 6,
+        "features": [
+          {
+            "rank": "hope",
+            "page": 25,
+            "sourceHash": "61649587a65300b58ee68060847349a092a47e7781ce6bb52c01e296ab000ae2",
+            "occurrences": [
+              {
+                "id": "class:sorcerer:hope:volatile-magic",
+                "name": "Volatile Magic",
+                "page": 25
+              }
+            ]
+          },
+          {
+            "rank": "class",
+            "page": 25,
+            "sourceHash": "a8df38d5b8456b8c15351e5ef9f7470a84e2a6b54bbe2c9a596bdb5110fe4566",
+            "occurrences": [
+              {
+                "id": "class:sorcerer:class:arcane-sense",
+                "name": "Arcane Sense",
+                "page": 25
+              },
+              {
+                "id": "class:sorcerer:class:minor-illusion",
+                "name": "Minor Illusion",
+                "page": 25
+              },
+              {
+                "id": "class:sorcerer:class:channel-raw-power",
+                "name": "Channel Raw Power",
+                "page": 25
+              }
+            ]
+          }
+        ],
+        "subclasses": [
+          {
+            "name": "ELEMENTAL ORIGIN",
+            "spellcastTrait": "Instinct",
+            "traitSource": {
+              "page": 25,
+              "sourceHash": "0b37ff1f1d6a6280d75c27e5cbf4738aefb18597551732e30fef47aeb9a64981",
+              "proofHash": "a83626ca0bf9defaf6a84d1d01d4358e6f658d0ec78f86f4e7bd391a04d8eb9d"
+            },
+            "features": [
+              {
+                "rank": "foundation",
+                "page": 25,
+                "sourceHash": "e489e1b09c9e525b85c1389396943e2c1b1c5fb04524e9868a221257da95bbe9",
+                "occurrences": [
+                  {
+                    "id": "subclass:sorcerer:elemental-origin:foundation:elementalist",
+                    "name": "Elementalist",
+                    "page": 25
+                  }
+                ]
+              },
+              {
+                "rank": "specialization",
+                "page": 25,
+                "sourceHash": "ad9afea59778df377b5ab94943fa3379f3cf3639b41dbdd1bbbbe2e6f7ed5c75",
+                "occurrences": [
+                  {
+                    "id": "subclass:sorcerer:elemental-origin:specialization:natural-evasion",
+                    "name": "Natural Evasion",
+                    "page": 25
+                  }
+                ]
+              },
+              {
+                "rank": "mastery",
+                "page": 25,
+                "sourceHash": "bca6d3e607f9e4ea3ca82b58f25bb6f082713b32fd3ee213b73ddfa522e7eea3",
+                "occurrences": [
+                  {
+                    "id": "subclass:sorcerer:elemental-origin:mastery:transcendence",
+                    "name": "Transcendence",
+                    "page": 25
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "PRIMAL ORIGIN",
+            "spellcastTrait": "Instinct",
+            "traitSource": {
+              "page": 25,
+              "sourceHash": "0b37ff1f1d6a6280d75c27e5cbf4738aefb18597551732e30fef47aeb9a64981",
+              "proofHash": "b459c28133bb11b8bfcc7310457d00cdc62493d5412b4145b7807bf7874d4148"
+            },
+            "features": [
+              {
+                "rank": "foundation",
+                "page": 25,
+                "sourceHash": "6b51ea31be309cae5abfb0b30e961a4a633e8160c2df9be39f53888b344533a9",
+                "occurrences": [
+                  {
+                    "id": "subclass:sorcerer:primal-origin:foundation:manipulate-magic",
+                    "name": "Manipulate Magic",
+                    "page": 25
+                  }
+                ]
+              },
+              {
+                "rank": "specialization",
+                "page": 26,
+                "sourceHash": "99eb0f6b1fcb10d27caf0883424adfdd817540b8544c592b9bae0b9847e7a4e0",
+                "occurrences": [
+                  {
+                    "id": "subclass:sorcerer:primal-origin:specialization:enchanted-aid",
+                    "name": "Enchanted Aid",
+                    "page": 26
+                  }
+                ]
+              },
+              {
+                "rank": "mastery",
+                "page": 26,
+                "sourceHash": "c24568eb8966210bebdcbdc8dfed6e11b18a2bee7308f46a1cac187e7ffcfd87",
+                "occurrences": [
+                  {
+                    "id": "subclass:sorcerer:primal-origin:mastery:arcane-charge",
+                    "name": "Arcane Charge",
+                    "page": 26
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "supplement": null,
+        "sourceHash": "44ad6a63bc6b689968d0d8cae82fb6dd294c1875de8ef4882776b137a209e636"
+      },
+      {
+        "class": "Warlock",
+        "sourceRef": "content/SRD/03-class-10-warlock.md",
+        "domains": [
+          "Dread",
+          "Grace"
+        ],
+        "startingEvasion": 11,
+        "startingHp": 5,
+        "features": [
+          {
+            "rank": "hope",
+            "page": 26,
+            "sourceHash": "6a73ac3c91fce1c56c894f8194d56145509f1c44a1d2c095069f197efb5eb6ec",
+            "occurrences": [
+              {
+                "id": "class:warlock:hope:patrons-boon",
+                "name": "Patron’s Boon",
+                "page": 26
+              }
+            ]
+          },
+          {
+            "rank": "class",
+            "page": 26,
+            "sourceHash": "9686823153171410c71ef1cbc1ed2370b9149722380eeb7ade65680da50f1cb2",
+            "occurrences": [
+              {
+                "id": "class:warlock:class:patrons-pact",
+                "name": "Patron’s Pact",
+                "page": 26
+              },
+              {
+                "id": "class:warlock:class:favor",
+                "name": "Favor",
+                "page": 26
+              }
+            ]
+          }
+        ],
+        "subclasses": [
+          {
+            "name": "PACT OF THE ENDLESS",
+            "spellcastTrait": "Presence",
+            "traitSource": {
+              "page": 27,
+              "sourceHash": "3e3f059cc5ac60ed502f8dfd0178b2b5045beea50eed2334abe2e9f2799df7a3",
+              "proofHash": "b15d587f564beb79824b13e3c0a113dfb72100476eacb0078a75010209cb5f69"
+            },
+            "features": [
+              {
+                "rank": "foundation",
+                "page": 27,
+                "sourceHash": "7d9eb217b39f6fcef1dc569e992c7850be32e8de36c428a71e15e75bd23e8ecf",
+                "occurrences": [
+                  {
+                    "id": "subclass:warlock:pact-of-the-endless:foundation:patrons-mantle",
+                    "name": "Patron’s Mantle",
+                    "page": 27
+                  },
+                  {
+                    "id": "subclass:warlock:pact-of-the-endless:foundation:deathless-embrace",
+                    "name": "Deathless Embrace",
+                    "page": 27
+                  }
+                ]
+              },
+              {
+                "rank": "specialization",
+                "page": 27,
+                "sourceHash": "6862f396b3f2ad1fc214fd5ffed0071488d817ef8cfd1710fff1afc69ff28f5c",
+                "occurrences": [
+                  {
+                    "id": "subclass:warlock:pact-of-the-endless:specialization:harrowing-invocation",
+                    "name": "Harrowing Invocation",
+                    "page": 27
+                  },
+                  {
+                    "id": "subclass:warlock:pact-of-the-endless:specialization:damage-sink",
+                    "name": "Damage Sink",
+                    "page": 27
+                  }
+                ]
+              },
+              {
+                "rank": "mastery",
+                "page": 27,
+                "sourceHash": "7dcd3d2e3130d123075198427d1e1cbe253e56c5278e271455f5949a75dc21a8",
+                "occurrences": [
+                  {
+                    "id": "subclass:warlock:pact-of-the-endless:mastery:dark-aegis",
+                    "name": "Dark Aegis",
+                    "page": 27
+                  },
+                  {
+                    "id": "subclass:warlock:pact-of-the-endless:mastery:draining-bane",
+                    "name": "Draining Bane",
+                    "page": 27
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "PACT OF THE WRATHFUL",
+            "spellcastTrait": "Presence",
+            "traitSource": {
+              "page": 27,
+              "sourceHash": "3e3f059cc5ac60ed502f8dfd0178b2b5045beea50eed2334abe2e9f2799df7a3",
+              "proofHash": "807925167ec0a2469dbf79328c3e8bfa89443bd85806d9aeea2b04bc18c7446a"
+            },
+            "features": [
+              {
+                "rank": "foundation",
+                "page": 27,
+                "sourceHash": "80357bcc0e39070991d4ceb625900d45c9687d4c5dde4fc7b5ca2e155adf5dda",
+                "occurrences": [
+                  {
+                    "id": "subclass:warlock:pact-of-the-wrathful:foundation:patrons-fury",
+                    "name": "Patron’s Fury",
+                    "page": 27
+                  },
+                  {
+                    "id": "subclass:warlock:pact-of-the-wrathful:foundation:deadly-vengeance",
+                    "name": "Deadly Vengeance",
+                    "page": 27
+                  }
+                ]
+              },
+              {
+                "rank": "specialization",
+                "page": 27,
+                "sourceHash": "32aca2b3bddb39b25524c3bc417d94e589596480146e8015df9f3a77dd34456e",
+                "occurrences": [
+                  {
+                    "id": "subclass:warlock:pact-of-the-wrathful:specialization:menacing-reach",
+                    "name": "Menacing Reach",
+                    "page": 27
+                  },
+                  {
+                    "id": "subclass:warlock:pact-of-the-wrathful:specialization:diminish-my-foes",
+                    "name": "Diminish My Foes",
+                    "page": 27
+                  }
+                ]
+              },
+              {
+                "rank": "mastery",
+                "page": 27,
+                "sourceHash": "1fa18ff80e9302fd08b36f1955971e4ba735c4ee0af1d6c944b75efec2c17422",
+                "occurrences": [
+                  {
+                    "id": "subclass:warlock:pact-of-the-wrathful:mastery:fearsome-attack",
+                    "name": "Fearsome Attack",
+                    "page": 27
+                  },
+                  {
+                    "id": "subclass:warlock:pact-of-the-wrathful:mastery:otherworldly-ire",
+                    "name": "Otherworldly Ire",
+                    "page": 27
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "supplement": null,
+        "sourceHash": "6b8ff56655ee11071accd54f99d983073b8be19e953efa7f264b900ffb5ee258"
+      },
+      {
+        "class": "Warrior",
+        "sourceRef": "content/SRD/03-class-11-warrior.md",
+        "domains": [
+          "Blade",
+          "Bone"
+        ],
+        "startingEvasion": 11,
+        "startingHp": 6,
+        "features": [
+          {
+            "rank": "hope",
+            "page": 28,
+            "sourceHash": "84137c82a06763b6134092366c5b9a6ce4bc61b90dadb7356761baa88b953a3f",
+            "occurrences": [
+              {
+                "id": "class:warrior:hope:no-mercy",
+                "name": "No Mercy",
+                "page": 28
+              }
+            ]
+          },
+          {
+            "rank": "class",
+            "page": 28,
+            "sourceHash": "27630b8ad328a13451d13dd7329a7f848872705ecfec1128530755c4ccad2d61",
+            "occurrences": [
+              {
+                "id": "class:warrior:class:attack-of-opportunity",
+                "name": "Attack of Opportunity",
+                "page": 28
+              },
+              {
+                "id": "class:warrior:class:combat-training",
+                "name": "Combat Training",
+                "page": 28
+              }
+            ]
+          }
+        ],
+        "subclasses": [
+          {
+            "name": "CALL OF THE BRAVE",
+            "spellcastTrait": null,
+            "traitSource": null,
+            "features": [
+              {
+                "rank": "foundation",
+                "page": 28,
+                "sourceHash": "7d7782da2f29c1894067acf9557fa1198943359132cf1d367271cbafdd0aebe9",
+                "occurrences": [
+                  {
+                    "id": "subclass:warrior:call-of-the-brave:foundation:courage",
+                    "name": "Courage",
+                    "page": 28
+                  },
+                  {
+                    "id": "subclass:warrior:call-of-the-brave:foundation:battle-ritual",
+                    "name": "Battle Ritual",
+                    "page": 28
+                  }
+                ]
+              },
+              {
+                "rank": "specialization",
+                "page": 28,
+                "sourceHash": "cd67bf2cd1d1f19e3fd44b8a8626c273adae484094ac23f54453be9a8daa1b26",
+                "occurrences": [
+                  {
+                    "id": "subclass:warrior:call-of-the-brave:specialization:rise-to-the-challenge",
+                    "name": "Rise to the Challenge",
+                    "page": 28
+                  }
+                ]
+              },
+              {
+                "rank": "mastery",
+                "page": 28,
+                "sourceHash": "50e73897d85198f0423bd0d9feec88bd9a3bff08bce95f6dc237fb2da727411d",
+                "occurrences": [
+                  {
+                    "id": "subclass:warrior:call-of-the-brave:mastery:camaraderie",
+                    "name": "Camaraderie",
+                    "page": 28
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "CALL OF THE SLAYER",
+            "spellcastTrait": null,
+            "traitSource": null,
+            "features": [
+              {
+                "rank": "foundation",
+                "page": 28,
+                "sourceHash": "5366dfb27ace5404321ac60f74b55f8ca80bd7869c4cf1f90ee0162a59812105",
+                "occurrences": [
+                  {
+                    "id": "subclass:warrior:call-of-the-slayer:foundation:slayer",
+                    "name": "Slayer",
+                    "page": 28
+                  }
+                ]
+              },
+              {
+                "rank": "specialization",
+                "page": 28,
+                "sourceHash": "b7a5102c6a2fc2998edd25cf86b69116ccbd26cfc73cd46dffb29c499a429702",
+                "occurrences": [
+                  {
+                    "id": "subclass:warrior:call-of-the-slayer:specialization:weapon-specialist",
+                    "name": "Weapon Specialist",
+                    "page": 28
+                  }
+                ]
+              },
+              {
+                "rank": "mastery",
+                "page": 28,
+                "sourceHash": "3a88c1364c6346456dc6c02723dc3d683cc23d3e889635245504f243ad838d9e",
+                "occurrences": [
+                  {
+                    "id": "subclass:warrior:call-of-the-slayer:mastery:martial-preparation",
+                    "name": "Martial Preparation",
+                    "page": 28
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "supplement": null,
+        "sourceHash": "d7fb8c69e09d46a1be4b9271f08e52e558b3e37d2ca86b006d87a1a68af1a666"
+      },
+      {
+        "class": "Witch",
+        "sourceRef": "content/SRD/03-class-12-witch.md",
+        "domains": [
+          "Sage",
+          "Dread"
+        ],
+        "startingEvasion": 10,
+        "startingHp": 6,
+        "features": [
+          {
+            "rank": "hope",
+            "page": 29,
+            "sourceHash": "fc662ec3205946362dbafa0918f494f691e1f4306001b9f3bf8a56be50e0b0f9",
+            "occurrences": [
+              {
+                "id": "class:witch:hope:witchs-charm",
+                "name": "Witch’s Charm",
+                "page": 29
+              }
+            ]
+          },
+          {
+            "rank": "class",
+            "page": 29,
+            "sourceHash": "f313e88417bac60d64a1f891828a0b904275403a2cd89bbca9ff75dc39051e8d",
+            "occurrences": [
+              {
+                "id": "class:witch:class:hex",
+                "name": "Hex",
+                "page": 29
+              },
+              {
+                "id": "class:witch:class:commune",
+                "name": "Commune",
+                "page": 29
+              }
+            ]
+          }
+        ],
+        "subclasses": [
+          {
+            "name": "HEDGE",
+            "spellcastTrait": "Knowledge",
+            "traitSource": {
+              "page": 29,
+              "sourceHash": "b55fabf5ca90246b2d6eab5504df76816f884cf8152ce7b6b42ddbf08ed13745",
+              "proofHash": "58b4f3672e82ee4df31cdbdac1d73623b513abfc56cedee3d4da512f85dc84b3"
+            },
+            "features": [
+              {
+                "rank": "foundation",
+                "page": 29,
+                "sourceHash": "2f728a4148a00aec8b826bfaebe511c33c64139a8762d617e5e8bdf67d88bfff",
+                "occurrences": [
+                  {
+                    "id": "subclass:witch:hedge:foundation:herbal-remedies",
+                    "name": "Herbal Remedies",
+                    "page": 29
+                  },
+                  {
+                    "id": "subclass:witch:hedge:foundation:enchanted-talisman",
+                    "name": "Enchanted Talisman",
+                    "page": 29
+                  }
+                ]
+              },
+              {
+                "rank": "specialization",
+                "page": 29,
+                "sourceHash": "67ec9385b53fbfc232541e91876b667bc74f400dc0f2aec15278a7fff1204c19",
+                "occurrences": [
+                  {
+                    "id": "subclass:witch:hedge:specialization:walk-between-worlds",
+                    "name": "Walk Between Worlds",
+                    "page": 29
+                  },
+                  {
+                    "id": "subclass:witch:hedge:specialization:vexing-malison",
+                    "name": "Vexing Malison",
+                    "page": 29
+                  }
+                ]
+              },
+              {
+                "rank": "mastery",
+                "page": 29,
+                "sourceHash": "34ae95650ff3cbf8b372d0fbd422a8b996d43c9d568e35d3c3726c01e9bdfab3",
+                "occurrences": [
+                  {
+                    "id": "subclass:witch:hedge:mastery:circle-of-power",
+                    "name": "Circle of Power",
+                    "page": 29
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "MOON",
+            "spellcastTrait": "Instinct",
+            "traitSource": {
+              "page": 30,
+              "sourceHash": "0b37ff1f1d6a6280d75c27e5cbf4738aefb18597551732e30fef47aeb9a64981",
+              "proofHash": "b7d56d6f6b8def1e178125c7d3baa8836027ad0be97830416e2d21d22dd339df"
+            },
+            "features": [
+              {
+                "rank": "foundation",
+                "page": 30,
+                "sourceHash": "78300f608836cb9f17017d3a57ffbe4ef3c57eac41f3e90001af142fd604caa6",
+                "occurrences": [
+                  {
+                    "id": "subclass:witch:moon:foundation:nights-glamour",
+                    "name": "Night’s Glamour",
+                    "page": 30
+                  }
+                ]
+              },
+              {
+                "rank": "specialization",
+                "page": 30,
+                "sourceHash": "558c19b69c7cabc2d064b07e9608c30e68acdc2dc690e2f3f31f3e95cfa03d3a",
+                "occurrences": [
+                  {
+                    "id": "subclass:witch:moon:specialization:moonbeam",
+                    "name": "Moonbeam",
+                    "page": 30
+                  },
+                  {
+                    "id": "subclass:witch:moon:specialization:ire-of-pale-light",
+                    "name": "Ire of Pale Light",
+                    "page": 30
+                  }
+                ]
+              },
+              {
+                "rank": "mastery",
+                "page": 30,
+                "sourceHash": "1ba970e48fd35b54b14e5a52bc450d7147bf76fd25957e72f291c57c2080db0d",
+                "occurrences": [
+                  {
+                    "id": "subclass:witch:moon:mastery:lunar-phases",
+                    "name": "Lunar Phases",
+                    "page": 30
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "supplement": null,
+        "sourceHash": "309254ac3cd413c680ec6cd834e022aee89d0cd26459c7e8d605d9d632c5680c"
+      },
+      {
+        "class": "Wizard",
+        "sourceRef": "content/SRD/03-class-13-wizard.md",
+        "domains": [
+          "Codex",
+          "Splendor"
+        ],
+        "startingEvasion": 11,
+        "startingHp": 5,
+        "features": [
+          {
+            "rank": "hope",
+            "page": 30,
+            "sourceHash": "29da8ac480bf5d094ad0f2ffd12923b3295c95f4ccc3c6de0bb51fb30df34289",
+            "occurrences": [
+              {
+                "id": "class:wizard:hope:not-this-time",
+                "name": "Not This Time",
+                "page": 30
+              }
+            ]
+          },
+          {
+            "rank": "class",
+            "page": 30,
+            "sourceHash": "3f84a03797aae237e147646bd426ca4d3f28f920bbdba7eec55ccbd8711b73d3",
+            "occurrences": [
+              {
+                "id": "class:wizard:class:prestidigitation",
+                "name": "Prestidigitation",
+                "page": 30
+              },
+              {
+                "id": "class:wizard:class:strange-patterns",
+                "name": "Strange Patterns",
+                "page": 30
+              }
+            ]
+          }
+        ],
+        "subclasses": [
+          {
+            "name": "SCHOOL OF KNOWLEDGE",
+            "spellcastTrait": "Knowledge",
+            "traitSource": {
+              "page": 31,
+              "sourceHash": "b55fabf5ca90246b2d6eab5504df76816f884cf8152ce7b6b42ddbf08ed13745",
+              "proofHash": "70c3424e0e0679dd1a5cc929e305770b939840d28c00de12c14f38cc2bd6400c"
+            },
+            "features": [
+              {
+                "rank": "foundation",
+                "page": 31,
+                "sourceHash": "f208b3ad78087c2d020f8cc4bab722d8ecdaadbc7ec0bfcdc603a20bcaf1ee87",
+                "occurrences": [
+                  {
+                    "id": "subclass:wizard:school-of-knowledge:foundation:prepared",
+                    "name": "Prepared",
+                    "page": 31
+                  },
+                  {
+                    "id": "subclass:wizard:school-of-knowledge:foundation:adept",
+                    "name": "Adept",
+                    "page": 31
+                  }
+                ]
+              },
+              {
+                "rank": "specialization",
+                "page": 31,
+                "sourceHash": "887c676b2bbc091145fbcd9b096902fa19f10d129a1db71704dbb44b2e95aef5",
+                "occurrences": [
+                  {
+                    "id": "subclass:wizard:school-of-knowledge:specialization:accomplished",
+                    "name": "Accomplished",
+                    "page": 31
+                  },
+                  {
+                    "id": "subclass:wizard:school-of-knowledge:specialization:perfect-recall",
+                    "name": "Perfect Recall",
+                    "page": 31
+                  }
+                ]
+              },
+              {
+                "rank": "mastery",
+                "page": 31,
+                "sourceHash": "de9bcf4edfb80ab4e5caef8c14876ebc2c43f79920f1da52f7e6b76f0c0f7709",
+                "occurrences": [
+                  {
+                    "id": "subclass:wizard:school-of-knowledge:mastery:brilliant",
+                    "name": "Brilliant",
+                    "page": 31
+                  },
+                  {
+                    "id": "subclass:wizard:school-of-knowledge:mastery:honed-expertise",
+                    "name": "Honed Expertise",
+                    "page": 31
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "SCHOOL OF WAR",
+            "spellcastTrait": "Knowledge",
+            "traitSource": {
+              "page": 31,
+              "sourceHash": "b55fabf5ca90246b2d6eab5504df76816f884cf8152ce7b6b42ddbf08ed13745",
+              "proofHash": "08b3d092da541d2950785364596ac5b6c07c082429fc8eb742043ea2627d0fcc"
+            },
+            "features": [
+              {
+                "rank": "foundation",
+                "page": 31,
+                "sourceHash": "41d3b22b2fa88b8f47bb6eb35d105a365c4f37a46bdfad79197597fc4dd79c10",
+                "occurrences": [
+                  {
+                    "id": "subclass:wizard:school-of-war:foundation:battlemage",
+                    "name": "Battlemage",
+                    "page": 31
+                  },
+                  {
+                    "id": "subclass:wizard:school-of-war:foundation:face-your-fear",
+                    "name": "Face Your Fear",
+                    "page": 31
+                  }
+                ]
+              },
+              {
+                "rank": "specialization",
+                "page": 31,
+                "sourceHash": "2e770048748035a8fbbf9215b993997d139b07e3eb15e76138a7cca3301e455c",
+                "occurrences": [
+                  {
+                    "id": "subclass:wizard:school-of-war:specialization:conjure-shield",
+                    "name": "Conjure Shield",
+                    "page": 31
+                  },
+                  {
+                    "id": "subclass:wizard:school-of-war:specialization:fueled-by-fear",
+                    "name": "Fueled by Fear",
+                    "page": 31
+                  }
+                ]
+              },
+              {
+                "rank": "mastery",
+                "page": 31,
+                "sourceHash": "a310d9fcbddd6786f2ceb543943091dbca358468852cb076277430b204d2d65f",
+                "occurrences": [
+                  {
+                    "id": "subclass:wizard:school-of-war:mastery:thrive-in-chaos",
+                    "name": "Thrive in Chaos",
+                    "page": 31
+                  },
+                  {
+                    "id": "subclass:wizard:school-of-war:mastery:have-no-fear",
+                    "name": "Have No Fear",
+                    "page": 31
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "supplement": null,
+        "sourceHash": "20280038e941946859fd1f8b27de2fb05f181ae012ab1019908051a8c608d4aa"
+      }
+    ],
+    "advancement": {
+      "originalId": "P0-02-M.05",
+      "gap": "Refresh/expiry, special recall/loadout, subclass and multiclass grants, divided or absent party advancement, standing full-marked HP eligibility and synchronous rest/project interleaving.",
+      "sourceRef": "content/SRD/15-leveling-up-and-multiclassing.md",
+      "sourceHash": "e40f3276736526a62d666b59af7cd10f9012f69e3ab754ec758110fd1223108e",
+      "disposition": "qualification_outstanding"
+    }
   }
 }
