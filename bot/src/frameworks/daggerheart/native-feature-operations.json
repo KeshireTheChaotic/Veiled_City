@@ -3625,6 +3625,29 @@
           }
         ]
       },
+      "equipment:weapon:advanced-arcane-rifle": {
+        "name": "Advanced Arcane Rifle",
+        "category": "weapon",
+        "itemHash": "60589a07f2f6048570dc6dd819f179728c013e084f3f044c303bacab122b27ef",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=62",
+          "hash": "9a958e75b1223c71439452b0dfb98b0732b3c48eae6e575cf98b5e1a675363f6"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_positional_odds",
+            "feature": "Aimed",
+            "odds": "disadvantage",
+            "targetWithin": "Very Close",
+            "allyWithinTarget": "Melee",
+            "ignoreCost": {
+              "resource": "stress",
+              "amount": 1
+            }
+          }
+        ]
+      },
       "equipment:weapon:advanced-broadsword": {
         "name": "Advanced Broadsword",
         "category": "weapon",
@@ -3725,6 +3748,24 @@
             "feature": "Focused",
             "amount": 1,
             "within": "Very Close"
+          }
+        ]
+      },
+      "equipment:weapon:advanced-grappler": {
+        "name": "Advanced Grappler",
+        "category": "weapon",
+        "itemHash": "eee6205e655ff3bfd03532b57af37d2a37d8be2063a25712e47b2d3f885a8327",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=68",
+          "hash": "d3084aba521aeea0da5a5a9c3e4ed6489840b1ff8a73b7c79f3f78e06dc6bcdc"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_forced_movement",
+            "feature": "Hooked",
+            "trigger": "hit",
+            "anchorBand": "Melee"
           }
         ]
       },
@@ -4092,6 +4133,27 @@
           }
         ]
       },
+      "equipment:weapon:advanced-whip": {
+        "name": "Advanced Whip",
+        "category": "weapon",
+        "itemHash": "2a302ed70fbbbaf2ef87dceddf4843d367dac57382d496b350e70a1b0c84ce9f",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=68",
+          "hash": "649c42d61ef7ce8c128220b7e048a7047090e9be3cff82e6b4b85d3e828c5b5a"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_area_movement",
+            "feature": "Startling",
+            "trigger": "owner_action",
+            "within": "Melee",
+            "anchorBand": "Close",
+            "stressCost": 1,
+            "mandatory": true
+          }
+        ]
+      },
       "equipment:weapon:advanced-whipsword": {
         "name": "Advanced Whipsword",
         "category": "weapon",
@@ -4129,6 +4191,29 @@
             "resource": "stress",
             "costMode": "per_target",
             "halfDamage": false
+          }
+        ]
+      },
+      "equipment:weapon:arcane-rifle": {
+        "name": "Arcane Rifle",
+        "category": "weapon",
+        "itemHash": "01d8858b19b57673c5ecfe643da2c22626bc493eaf32d9f2f3a5397646271e72",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=57",
+          "hash": "f2519fb1e46df58a76fa8d93becae6f1dcc4f87155da7d743d7a3e5c8b188d3b"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_positional_odds",
+            "feature": "Aimed",
+            "odds": "disadvantage",
+            "targetWithin": "Very Close",
+            "allyWithinTarget": "Melee",
+            "ignoreCost": {
+              "resource": "stress",
+              "amount": 1
+            }
           }
         ]
       },
@@ -4212,6 +4297,25 @@
             "kind": "weapon_conditional_rider",
             "feature": "Poisonous",
             "stressOnFearDamage": true
+          }
+        ]
+      },
+      "equipment:weapon:bladed-fan": {
+        "name": "Bladed Fan",
+        "category": "weapon",
+        "itemHash": "e391861c1fa7741047dee6fd0f87397e5d92679fd5882cab2f027af79c792d24",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=58",
+          "hash": "0098e3a03cb7449280bc555b49c07fa18440e47b783b014d50cb876119180364"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_dice_defense",
+            "feature": "Parry",
+            "count": "proficiency",
+            "sides": 8,
+            "discard": "matching_natural_faces"
           }
         ]
       },
@@ -4328,6 +4432,27 @@
             "kind": "weapon_attack_modifier",
             "amount": 1,
             "feature": "Reliable"
+          }
+        ]
+      },
+      "equipment:weapon:buckler": {
+        "name": "Buckler",
+        "category": "weapon",
+        "itemHash": "e3b8b1d5be6da939fb87b155ba17ed9a3919e293f46128cbb32ce7237769ce4c",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=68",
+          "hash": "e5252e757438389fff55dc9eef88fe4b57e1d2c22af5f9be3f15e518472e6ca9"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_paid_defense",
+            "feature": "Deflecting",
+            "cost": {
+              "resource": "armor",
+              "amount": 1
+            },
+            "basis": "available"
           }
         ]
       },
@@ -4581,6 +4706,24 @@
           }
         ]
       },
+      "equipment:weapon:displacement-razor": {
+        "name": "Displacement Razor",
+        "category": "weapon",
+        "itemHash": "5e4e979587d544cd6a4fe28835a1fe1cfff97ce09cf64b5267a741588eb1ef4d",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=59",
+          "hash": "3076e822bbcb057bde0135cb68db2cb02205883a4ffe5d54a8227d6c09dda0ab"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_range_modifier",
+            "feature": "Omnipresent",
+            "maximumRange": "Very Far",
+            "odds": "disadvantage"
+          }
+        ]
+      },
       "equipment:weapon:double-flail": {
         "name": "Double Flail",
         "category": "weapon",
@@ -4621,6 +4764,24 @@
           }
         ]
       },
+      "equipment:weapon:ego-blade": {
+        "name": "Ego Blade",
+        "category": "weapon",
+        "itemHash": "d27b34d4545b624b7c5fe651cacefcd51db5e22baeb764cd6906759820821030",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=59",
+          "hash": "753555139cc022c40ff846b83e67c3bf3e16fcc9072a211eb550cd36c8c666a9"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_trait_limit",
+            "feature": "Pompous",
+            "trait": "Presence",
+            "maximum": 0
+          }
+        ]
+      },
       "equipment:weapon:elder-bow": {
         "name": "Elder Bow",
         "category": "weapon",
@@ -4636,6 +4797,27 @@
             "extraDice": 1,
             "discard": "lowest",
             "feature": "Powerful"
+          }
+        ]
+      },
+      "equipment:weapon:eldritch-vambrace": {
+        "name": "Eldritch Vambrace",
+        "category": "weapon",
+        "itemHash": "76fc2e6941ba1c3d587ecb0a3494118bb7901f6236c8135887e759b09d582b46",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=67",
+          "hash": "13fc3fd8a42646fd0f6251ee4c8b029dcb9f011c3cad4bd82546324414facb4a"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_paid_defense",
+            "feature": "Deflecting",
+            "cost": {
+              "resource": "armor",
+              "amount": 1
+            },
+            "basis": "total"
           }
         ]
       },
@@ -4904,6 +5086,24 @@
           }
         ]
       },
+      "equipment:weapon:grappler": {
+        "name": "Grappler",
+        "category": "weapon",
+        "itemHash": "6635602f4b6f66d17aafdc150fa491462b8ceed37216dcf4ba9d093d9500f74f",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=66",
+          "hash": "332a24db7032173ace9bcd84aa6ecafdcbc780f9ed624849cd1c89934ad02ee8"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_forced_movement",
+            "feature": "Hooked",
+            "trigger": "hit",
+            "anchorBand": "Melee"
+          }
+        ]
+      },
       "equipment:weapon:greatbow": {
         "name": "Greatbow",
         "category": "weapon",
@@ -4960,6 +5160,24 @@
             "extraDice": 1,
             "discard": "lowest",
             "feature": "Massive"
+          }
+        ]
+      },
+      "equipment:weapon:greenheart-maul": {
+        "name": "Greenheart Maul",
+        "category": "weapon",
+        "itemHash": "6bcf9e0271c23aefe11d6eb82353fcc0302fe62b80c098efb375886f22bace3c",
+        "source": {
+          "edition": "Veiled City House Rules",
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md#Higher-tier modern armaments",
+          "hash": "68dd45ecec5b369832fecf9443b57e557c4e13e716831e0ac1996d2c163093e7"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_movement_prevention",
+            "feature": "Rooted",
+            "ground": "natural",
+            "ownerOverride": true
           }
         ]
       },
@@ -5087,6 +5305,71 @@
           }
         ]
       },
+      "equipment:weapon:hunting-rifle": {
+        "name": "Hunting Rifle",
+        "category": "weapon",
+        "itemHash": "7c17107361fcb4fa4c55a9a12c821562eac1df3ca811c5983cab3990349263a8",
+        "source": {
+          "edition": "Veiled City House Rules",
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md#Tier 1 primary weapons",
+          "hash": "914aa442645733f833396b90366274886f1e6ab1d9d99cfa7aa4926412fc3b6d"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_positional_odds",
+            "feature": "Aimed",
+            "odds": "disadvantage",
+            "targetWithin": "Very Close",
+            "allyWithinTarget": "Melee",
+            "ignoreCost": {
+              "resource": "stress",
+              "amount": 1
+            }
+          }
+        ]
+      },
+      "equipment:weapon:impact-gauntlet": {
+        "name": "Impact Gauntlet",
+        "category": "weapon",
+        "itemHash": "a38db1f6f039bf9d45447533210bcc464dd9caadcef9fe6e9d690e1b1ae936ed",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=63",
+          "hash": "adea7073258776670e54d51e632044a1274abfa9eed9f922b45a7784912fd4b4"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_forced_movement",
+            "feature": "Concussive",
+            "trigger": "hit",
+            "anchorBand": "Far",
+            "hopeCost": 1
+          }
+        ]
+      },
+      "equipment:weapon:improved-arcane-rifle": {
+        "name": "Improved Arcane Rifle",
+        "category": "weapon",
+        "itemHash": "311c9ef6d9985d5f534aa27d3055d558c2b96fe24026013adb8426a5c4e42d3f",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=59",
+          "hash": "bf4c3c4fc59f33e08e9325152a7f9ded402e57f5790bee1562acc5c66e1dc920"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_positional_odds",
+            "feature": "Aimed",
+            "odds": "disadvantage",
+            "targetWithin": "Very Close",
+            "allyWithinTarget": "Melee",
+            "ignoreCost": {
+              "resource": "stress",
+              "amount": 1
+            }
+          }
+        ]
+      },
       "equipment:weapon:improved-broadsword": {
         "name": "Improved Broadsword",
         "category": "weapon",
@@ -5187,6 +5470,24 @@
             "feature": "Focused",
             "amount": 1,
             "within": "Very Close"
+          }
+        ]
+      },
+      "equipment:weapon:improved-grappler": {
+        "name": "Improved Grappler",
+        "category": "weapon",
+        "itemHash": "45641894af08dae467fe564b69f5335fc7c87b26437425c92b42d7831f12a1ed",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=67",
+          "hash": "ee26dcb0d50a83ce839ecf21fbf566aedd87643400f354daa76ce48a3a3deac4"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_forced_movement",
+            "feature": "Hooked",
+            "trigger": "hit",
+            "anchorBand": "Melee"
           }
         ]
       },
@@ -5554,6 +5855,27 @@
           }
         ]
       },
+      "equipment:weapon:improved-whip": {
+        "name": "Improved Whip",
+        "category": "weapon",
+        "itemHash": "c681aeb82ebd0974c9863681696293416fdb1dbe35312928fdffe15a4a6950bc",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=67",
+          "hash": "168753b5a9be140a5a9e2ffda2b795c1447e3e0621b2e447022649590039b58e"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_area_movement",
+            "feature": "Startling",
+            "trigger": "owner_action",
+            "within": "Melee",
+            "anchorBand": "Close",
+            "stressCost": 1,
+            "mandatory": true
+          }
+        ]
+      },
       "equipment:weapon:improved-whipsword": {
         "name": "Improved Whipsword",
         "category": "weapon",
@@ -5571,6 +5893,24 @@
             "range": "Melee",
             "damage": "d10+3",
             "damageType": "physical"
+          }
+        ]
+      },
+      "equipment:weapon:infinite-staff": {
+        "name": "Infinite Staff",
+        "category": "weapon",
+        "itemHash": "04d050a17c04da738a519bcaf7a5faf52d013d54666ef31f745247bf2a46b006",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=64",
+          "hash": "94900d55d9047d3c6b41a536a59be67335bd8607ffc489c82931d4c2b983746c"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_range_modifier",
+            "feature": "Extending",
+            "maximumRange": "Very Far",
+            "perStep": -1
           }
         ]
       },
@@ -5686,6 +6026,53 @@
           }
         ]
       },
+      "equipment:weapon:lantern-office-sidearm": {
+        "name": "Lantern Office Sidearm",
+        "category": "weapon",
+        "itemHash": "af3165366d3aba16a3aca1e2c3442c57db83cd2bc0edb29d8567aac3d0faab6f",
+        "source": {
+          "edition": "Veiled City House Rules",
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md#Higher-tier modern armaments",
+          "hash": "7b792e1033ead0f2aad8098e44a5144542d311655a0a7e8e50f5c014f8f3244a"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_rest_selection",
+            "selectionKind": "attack_material",
+            "feature": "Authorized Load",
+            "restKind": "long",
+            "choices": [
+              "radiant",
+              "cold-iron",
+              "silver",
+              "mundane"
+            ]
+          }
+        ]
+      },
+      "equipment:weapon:legendary-arcane-rifle": {
+        "name": "Legendary Arcane Rifle",
+        "category": "weapon",
+        "itemHash": "ee7e5b4a14470808620e5cee045b4b04e327e20faf46d6f2a314c19d5a3c8de5",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=65",
+          "hash": "d80d78acd91344ab21fa581f6a0f4963ad59501a1fe8bee8fcac51bd46f2a8f8"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_positional_odds",
+            "feature": "Aimed",
+            "odds": "disadvantage",
+            "targetWithin": "Very Close",
+            "allyWithinTarget": "Melee",
+            "ignoreCost": {
+              "resource": "stress",
+              "amount": 1
+            }
+          }
+        ]
+      },
       "equipment:weapon:legendary-broadsword": {
         "name": "Legendary Broadsword",
         "category": "weapon",
@@ -5786,6 +6173,24 @@
             "feature": "Focused",
             "amount": 1,
             "within": "Very Close"
+          }
+        ]
+      },
+      "equipment:weapon:legendary-grappler": {
+        "name": "Legendary Grappler",
+        "category": "weapon",
+        "itemHash": "121bedd6bb64f969ef2ba3ce017acb1eaa28d58bba282ba08179b82d2e1a12e4",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=69",
+          "hash": "213bb435a8b54d81041f61e17a203eb0535c589f3f8d9fa1b74639fbe0d4c079"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_forced_movement",
+            "feature": "Hooked",
+            "trigger": "hit",
+            "anchorBand": "Melee"
           }
         ]
       },
@@ -6153,6 +6558,27 @@
           }
         ]
       },
+      "equipment:weapon:legendary-whip": {
+        "name": "Legendary Whip",
+        "category": "weapon",
+        "itemHash": "88194c76cf09a8bfb7779236e5dfebd2b8d1aaf8945fe6821ed15eb9711ae27a",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=69",
+          "hash": "e697914754d58e018d655362287566e9c886974f39f8c03acd1b7a1db293cdac"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_area_movement",
+            "feature": "Startling",
+            "trigger": "owner_action",
+            "within": "Melee",
+            "anchorBand": "Close",
+            "stressCost": 1,
+            "mandatory": true
+          }
+        ]
+      },
       "equipment:weapon:legendary-whipsword": {
         "name": "Legendary Whipsword",
         "category": "weapon",
@@ -6189,6 +6615,24 @@
             "traits": {
               "Finesse": -1
             }
+          }
+        ]
+      },
+      "equipment:weapon:meridian-cutlass": {
+        "name": "Meridian Cutlass",
+        "category": "weapon",
+        "itemHash": "4c24cf0634d03d2f7e493004a53cce51c65c3a87b8b78c417393403f7ea72ac5",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=61",
+          "hash": "d90944af0ce604429dea8d3af74daa5590faa670ae5995910998223fdf37ec72"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_positional_odds",
+            "feature": "Dueling",
+            "odds": "advantage",
+            "isolatedWithin": "Close"
           }
         ]
       },
@@ -6246,6 +6690,25 @@
             "feature": "Paired",
             "amount": 2,
             "within": "Melee"
+          }
+        ]
+      },
+      "equipment:weapon:parrying-dagger": {
+        "name": "Parrying Dagger",
+        "category": "weapon",
+        "itemHash": "4cc6706077ade4bbfd6f9fab508305cdcd69b198e8b1f75546d53db24b6eebfe",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=67",
+          "hash": "735e79fd990fa000d8de04d655543da77f8cc2d5dc59fea4c50093223e8cace4"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_dice_defense",
+            "feature": "Parry",
+            "count": "proficiency",
+            "sides": 6,
+            "discard": "matching_natural_faces"
           }
         ]
       },
@@ -6441,6 +6904,25 @@
             "kind": "weapon_static_modifier",
             "feature": "Protective",
             "armor": 1
+          }
+        ]
+      },
+      "equipment:weapon:rocket-maul": {
+        "name": "Rocket Maul",
+        "category": "weapon",
+        "itemHash": "13230664d934c5ba5506c4384e6af11640888e6443050c95491f03527f54b9e8",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=62",
+          "hash": "d2e03445277f51b08c1870f2bfa889c50cf9a4b486102a3dbe52e7aa1393eaf0"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_forced_movement",
+            "feature": "Concussive",
+            "trigger": "hit",
+            "anchorBand": "Far",
+            "hopeCost": 1
           }
         ]
       },
@@ -6743,6 +7225,24 @@
           }
         ]
       },
+      "equipment:weapon:spirit-chain": {
+        "name": "Spirit Chain",
+        "category": "weapon",
+        "itemHash": "0f73be7c21e977f68bcfa1e30b4d2dc4fbb99e869fb3ba130a395111663e423f",
+        "source": {
+          "edition": "Veiled City House Rules",
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md#Tier 1 primary weapons",
+          "hash": "6e9265f77a496070925bc08f21119eaa285d7739dcfaaa8043954a5b1c150f5d"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_forced_movement",
+            "feature": "Hooked",
+            "trigger": "hit",
+            "anchorBand": "Melee"
+          }
+        ]
+      },
       "equipment:weapon:splintershaft-bow": {
         "name": "Splintershaft Bow",
         "category": "weapon",
@@ -6815,6 +7315,26 @@
             "resource": "stress",
             "costMode": "per_target",
             "halfDamage": false
+          }
+        ]
+      },
+      "equipment:weapon:swinging-ropeblade": {
+        "name": "Swinging Ropeblade",
+        "category": "weapon",
+        "itemHash": "87559942812cca47038b0e263594e6b18c075ba66bde8855bd288db5d92e1b60",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=64",
+          "hash": "5aad099ef693ef5d409b9405a57983541e7dfc79466452034aba593bbf50de16"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_forced_movement",
+            "feature": "Grappling",
+            "trigger": "hit",
+            "anchorBand": "Melee",
+            "hopeCost": 1,
+            "alternativeCondition": "Restrained"
           }
         ]
       },
@@ -7120,6 +7640,27 @@
             "kind": "weapon_static_modifier",
             "feature": "Heavy",
             "evasion": -1
+          }
+        ]
+      },
+      "equipment:weapon:whip": {
+        "name": "Whip",
+        "category": "weapon",
+        "itemHash": "511a430bc5fe268e555b58ae61c7a3fb1602e9014870d7b49a6497d99ccfd645",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=66",
+          "hash": "00a18d43cba20e95ed0d0b764fbc9e0694ef42a869c3d0f462a4e05053467c6a"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_area_movement",
+            "feature": "Startling",
+            "trigger": "owner_action",
+            "within": "Melee",
+            "anchorBand": "Close",
+            "stressCost": 1,
+            "mandatory": true
           }
         ]
       },

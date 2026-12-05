@@ -6,10 +6,13 @@ import {inventoryExchangeCatalog,printedWeaponFeatureDeclarationsMatch} from '..
 import {hasQuick} from '../../src/v2/rules/srd-quick-weapon-profiles.js';
 import {alternateWeaponProfile} from '../../src/v2/rules/srd-alternate-weapon-profiles.js';
 import {sourcedThrowProfile} from '../../src/v2/rules/srd-throw-profiles.js';
-import {armorProfile} from '../../src/v2/rules/srd-armor-profiles.js';
+import {armorProfile,armorAttackDefense} from '../../src/v2/rules/srd-armor-profiles.js';
+import {weaponForcedMovementRule,areaWeaponMovementRule,areaWeaponMovementSources,rootedMovementSource} from '../../src/v2/rules/forced-movement-rules.js';
+import {damageDiceDefenseSources,applyDamageDiceDefense} from '../../src/v2/rules/weapon-damage-dice-defense.js';
+import {restEquipmentSelectionProfile,planRestEquipmentSelection} from '../../src/v2/rules/rest-equipment-selection.js';
 import {attachmentProfile,planEquipmentAttachment,equipmentAttachment,equipmentAttackTraits,equipmentRangeAttachments} from '../../src/v2/rules/equipment-attachment.js';
 import {weaponStaticProfile,weaponStaticAttributes} from '../../src/v2/rules/weapon-static-attributes.js';
-import {pcWeaponDamage,weaponTargetRiders,sourceWeaponDamageRule,hasDevastating,extraTargetWeaponRule,weaponTargetCondition,attackPreRollPayment,paidWeaponTraitOptions,paidWeaponProficiency,paidWeaponCondition,sheetWeapons} from '../../src/v2/rules/pc-attack.js';
+import {pcWeaponDamage,weaponTargetRiders,sourceWeaponDamageRule,hasDevastating,extraTargetWeaponRule,weaponTargetCondition,attackPreRollPayment,paidWeaponTraitOptions,paidWeaponProficiency,paidWeaponCondition,sheetWeapons,hasAimed,aimedAttackTerms,hasExtending,weaponRangeTerms,weaponUseEligible} from '../../src/v2/rules/pc-attack.js';
 import {weaponMajorThreshold,addSevereHp} from '../../src/v2/rules/damage-severity.js';
 import {availableRestItems,planRestRecipes,countRestMoves,effectiveRestMoves} from '../../src/v2/rules/rest-item-recipes.js';
 import {levelupEquipmentOptions} from '../../src/v2/rules/party-advancement.js';
@@ -331,6 +334,39 @@ function verifyDescriptor(spec,row,printed){
    Persuasive:{resource:'stress',amount:1,trait:'Presence',modifier:2,trigger:'before_roll'}
   };
   assert.ok(Object.hasOwn(expected,feature));assert.deepEqual(terms,expected[feature]);break;}
+ case 'weapon_forced_movement':{
+  const {kind,alternativeCondition,...terms}=spec;
+  assert.deepEqual(weaponForcedMovementRule({...weaponProjection(row),features:row.features}),terms);
+  assert.equal(weaponForcedMovementRule({...weaponProjection(row),features:row.features,damage:'d2'}),null);
+  if(spec.feature==='Grappling'){assert.equal(alternativeCondition,'Restrained');assert.match(row.feature,/Restrain/);}
+  else assert.equal(alternativeCondition,undefined);
+  break;}
+ case 'weapon_area_movement':{
+  const {kind,...terms}=spec;assert.deepEqual(areaWeaponMovementRule(row.name),terms);assert.match(row.feature,/all adversaries within Melee range back to Close range/);break;}
+ case 'weapon_positional_odds':
+  if(spec.feature==='Aimed'){
+   assert.deepEqual(spec,{kind:'weapon_positional_odds',feature:'Aimed',odds:'disadvantage',targetWithin:'Very Close',allyWithinTarget:'Melee',ignoreCost:{resource:'stress',amount:1}});
+   assert.ok(hasAimed({...weaponProjection(row),features:row.features}));assert.match(row.feature,/Very Close range.*Melee range of one of your allies/);
+  }else {assert.deepEqual(spec,{kind:'weapon_positional_odds',feature:'Dueling',odds:'advantage',isolatedWithin:'Close'});assert.match(row.feature,/no other creatures within Close range/);}
+  break;
+ case 'weapon_range_modifier':
+  if(spec.feature==='Extending'){
+   assert.deepEqual(spec,{kind:'weapon_range_modifier',feature:'Extending',maximumRange:'Very Far',perStep:-1});
+   assert.ok(hasExtending({...weaponProjection(row),features:row.features}));
+  }else assert.deepEqual(spec,{kind:'weapon_range_modifier',feature:'Omnipresent',maximumRange:'Very Far',odds:'disadvantage'});
+  assert.match(row.feature,/Very Far/);break;
+ case 'weapon_trait_limit':
+  assert.deepEqual(spec,{kind:'weapon_trait_limit',feature:'Pompous',trait:'Presence',maximum:0});assert.match(row.feature,/Presence of 0 or lower/);break;
+ case 'weapon_dice_defense':
+  assert.deepEqual(spec,{kind:'weapon_dice_defense',feature:'Parry',count:'proficiency',sides:row.damage_die,discard:'matching_natural_faces'});
+  assert.match(row.feature,/matching results are discarded/);break;
+ case 'weapon_paid_defense':
+  assert.deepEqual(spec,{kind:'weapon_paid_defense',feature:'Deflecting',cost:{resource:'armor',amount:1},basis:row.feature.includes('available Armor Score')?'available':'total'});
+  assert.match(row.feature,/mark an Armor Slot/);break;
+ case 'weapon_movement_prevention':
+  assert.deepEqual(spec,{kind:'weapon_movement_prevention',feature:'Rooted',ground:'natural',ownerOverride:true});assert.match(row.feature,/natural ground/);break;
+ case 'weapon_rest_selection':{
+  const {kind,selectionKind,...terms}=spec;assert.deepEqual(restEquipmentSelectionProfile(row.name),{kind:selectionKind,...terms});assert.deepEqual(spec.choices,['radiant','cold-iron','silver','mundane']);assert.match(row.feature,/after a long rest/);break;}
  case 'fiction_permission':
   keys(spec,'kind text');
   assert.ok(spec.text&&printed.endsWith(spec.text));break;
@@ -349,8 +385,8 @@ function verifyDescriptor(spec,row,printed){
 test('equipment descriptors are bounded and pin exact catalog rows and printed source',()=>{
  assert.equal(data.equipment.version,1);
  const entries=Object.entries(data.equipment.definitions);
- assert.equal(entries.length,358);
- assert.equal(entries.reduce((sum,[,def])=>sum+def.descriptors.length,0),380);
+ assert.equal(entries.length,385);
+ assert.equal(entries.reduce((sum,[,def])=>sum+def.descriptors.length,0),407);
  for(const [id,def] of entries){
   keys(def,'name category itemHash source descriptors');
   assert.equal(id,idFor(def.name,def.category));
@@ -617,12 +653,12 @@ test('all printed SRD consumables have a descriptor or source-pinned qualificati
 
 test('weapon descriptor projections preserve static and fixed-input native arithmetic',()=>{
  const defs=Object.values(data.equipment.definitions).filter(d=>d.category==='weapon');
- assert.equal(defs.length,184);
+ assert.equal(defs.length,211);
  let count=0;
  for(const def of defs){
   const row=inventoryExchangeCatalog(def.name),weapon={...weaponProjection(row),features:row.features};
   for(const spec of def.descriptors){
-   if(!spec.kind.startsWith('weapon_')||['weapon_conditional_rider','weapon_group_attack','weapon_paid_modifier','weapon_paid_damage_die'].includes(spec.kind))continue;
+   if(!['weapon_static_modifier','weapon_contextual_advantage','weapon_fiction_permission','weapon_attack_modifier','weapon_damage_keep','weapon_maximum_die','weapon_damage_face','weapon_threshold_modifier','weapon_severe_hp','weapon_hit_stress','weapon_damage_attribute'].includes(spec.kind))continue;
    count++;
    const {kind,feature,...terms}=spec;
    if(kind==='weapon_static_modifier'){
@@ -745,4 +781,68 @@ test('conditional and paid weapon descriptors preserve source-bound rules and di
   }
  }
  assert.equal(count,37);
+});
+
+test('weapon movement, range and defense descriptors project existing bounded paths',()=>{
+ const kinds=['weapon_forced_movement','weapon_area_movement','weapon_positional_odds','weapon_range_modifier','weapon_trait_limit','weapon_dice_defense','weapon_paid_defense','weapon_movement_prevention','weapon_rest_selection'];
+ let count=0;
+ for(const def of Object.values(data.equipment.definitions).filter(d=>d.category==='weapon')){
+  const row=inventoryExchangeCatalog(def.name),w={...weaponProjection(row),features:row.features},item={...row,id:'owned',equipped:true},sheet={inventory:[item],level:10,proficiency:2,resources:{armor:{current:1,max:4}}};
+  for(const spec of def.descriptors.filter(s=>kinds.includes(s.kind))){
+   count++;
+   switch(spec.kind){
+   case 'weapon_area_movement':
+    assert.deepEqual(areaWeaponMovementSources(sheet),[{item,rule:areaWeaponMovementRule(row.name)}]);
+    assert.deepEqual(areaWeaponMovementSources({...sheet,inventory:[{...item,equipped:false}]}),[]);break;
+   case 'weapon_positional_odds':
+    if(spec.feature==='Aimed'){assert.equal(aimedAttackTerms(w,'Melee').disadvantage,true);assert.equal(hasAimed({...w,damage:'d2'}),false);}break;
+   case 'weapon_range_modifier':
+    assert.deepEqual(weaponRangeTerms(w,'Very Far'),spec.feature==='Extending'?{reachable:true,extending:-4}:{reachable:true,odds:'disadvantage'});break;
+   case 'weapon_trait_limit':
+    assert.equal(weaponUseEligible({traits:{Presence:0}},w),true);assert.equal(weaponUseEligible({traits:{Presence:1}},w),false);break;
+   case 'weapon_dice_defense':{
+    const sources=damageDiceDefenseSources(sheet);assert.equal(sources.length,1);assert.equal(sources[0].count,2);assert.equal(sources[0].sides,spec.sides);
+    const result=applyDamageDiceDefense({dice:[2,2,3],total:12},sources,()=>2);assert.equal(result.total,8);assert.deepEqual(result.damageDiceDefense.discarded,[2,2]);
+    assert.deepEqual(damageDiceDefenseSources({...sheet,proficiency:0}),[]);break;}
+   case 'weapon_paid_defense':{
+    const p=armorAttackDefense(sheet);assert.equal(p.basis,spec.basis);assert.equal(p.cost,1);
+    assert.equal(armorAttackDefense({...sheet,resources:{armor:{current:4,max:4}}}),null);break;}
+   case 'weapon_movement_prevention':
+    assert.deepEqual(rootedMovementSource(sheet),item);assert.equal(rootedMovementSource({inventory:[{...item,equipped:false}]}),null);break;
+   case 'weapon_rest_selection':
+    for(const selection of spec.choices){
+     const p=planRestEquipmentSelection([item],{kind:'rest_selection',itemId:item.id,selection},10,'long',new Set());
+     assert.deepEqual(p.inventoryAfter[0].restSelection,{kind:spec.selectionKind,name:selection});
+    }
+    assert.throws(()=>planRestEquipmentSelection([item],{kind:'rest_selection',itemId:item.id,selection:'silver'},10,'short',new Set()));break;
+   }
+  }
+ }
+ assert.equal(count,27);
+});
+test('every catalog weapon feature has a candidate descriptor or explicit source disposition',()=>{
+ const ledger=load('docs/veilkeeper2/NC_TRANSFER_LEDGER.json');
+ const transfers=new Map(ledger.transfers.map(t=>[t.originalId,t]));
+ const rows=inventory.filter(r=>r.category==='weapon'&&r.features?.length);
+ const dispositions=holds.equipment.weaponDispositions;
+ assert.equal(rows.length,240);assert.equal(dispositions.length,58);
+ assert.equal(new Set(dispositions.map(d=>d.id+'|'+d.feature)).size,58);
+ for(const d of dispositions){
+  const row=inventoryExchangeCatalog(d.name);verifySource(d,row);assert.equal(d.id,idFor(d.name,d.category));assert.ok(row.features.includes(d.feature));
+  if(d.disposition==='owner_excluded'){
+   keys(d,'id name category itemHash source feature classification disposition override');assert.equal(d.feature,'Reloading');assert.equal(d.classification,'X');
+   assert.equal(d.override.ref,'content/PLAYER/MODERN_EQUIPMENT.md');
+   const line=read(d.override.ref).split(/\r?\n/).map(l=>l.trim()).find(l=>l.includes('does not mechanically track ammunition')&&l.includes('Reloading'));
+   assert.equal(d.override.hash,hash(line));assert.ok(!data.equipment.definitions[d.id]);
+  }else{
+   keys(d,'id name category itemHash source feature classification disposition originalId missing');
+   assert.equal(d.disposition,'qualification_outstanding');assert.equal(transfers.get(d.originalId)?.requirement,d.feature);assert.ok(d.missing);
+  }
+ }
+ for(const row of rows)for(const feature of row.features){
+  const id=idFor(row.name,row.category),def=data.equipment.definitions[id];
+  assert.ok(def?.descriptors.some(s=>s.feature===feature)||dispositions.some(d=>d.id===id&&d.feature===feature),row.name+' '+feature);
+ }
+ assert.equal(dispositions.filter(d=>d.disposition==='owner_excluded').length,9);
+ assert.equal(dispositions.filter(d=>!data.equipment.definitions[d.id]).length,29);
 });

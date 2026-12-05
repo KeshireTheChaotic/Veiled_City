@@ -1547,6 +1547,954 @@
         "missing": "Before next long rest, last HP mark substitutes final action roll then dreamless sleep until allied Tend to Wounds clears HP",
         "disposition": "qualification_outstanding"
       }
+    ],
+    "weaponDispositions": [
+      {
+        "id": "equipment:weapon:katana",
+        "name": "Katana",
+        "category": "weapon",
+        "itemHash": "50cd4f05f64095687577da3e1ea9b4c2af60680d78c695d0957a8cad93bd9fbe",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=56",
+          "hash": "1e995eae43af82c82d27a9c00a45064a018cdfdf8f0f7b3c0ea2ac56619a03e9"
+        },
+        "feature": "Quick",
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.66",
+        "missing": "Outstanding acceptance for Quick: mixed cohorts gate remains."
+      },
+      {
+        "id": "equipment:weapon:rapier",
+        "name": "Rapier",
+        "category": "weapon",
+        "itemHash": "f21e0374eb6846cbfb567a37a5bfc16f7df57911aeda2537091d23d721df0525",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=56",
+          "hash": "91bfe40f0e2fc64b7dc611aa65a276cb1acdac994965904f245c04167f787a5c"
+        },
+        "feature": "Quick",
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.66",
+        "missing": "Outstanding acceptance for Quick: mixed cohorts gate remains."
+      },
+      {
+        "id": "equipment:weapon:enchanted-chakram",
+        "name": "Enchanted Chakram",
+        "category": "weapon",
+        "itemHash": "e1da0903214ac88dca7e973c1691bc9987fb64d27709aa022e154f1e87f333f0",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=57",
+          "hash": "211bb34c598393b7e003a4cfc4f8effd0a495f75ed178aa8709cb6bf8d059eb7"
+        },
+        "feature": "Ricochet",
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.73",
+        "missing": "Outstanding acceptance for Ricochet: mixed cohorts gate remains."
+      },
+      {
+        "id": "equipment:weapon:runelock-pistol",
+        "name": "Runelock Pistol",
+        "category": "weapon",
+        "itemHash": "d3b765692b6f52f3978e6ed3ceb574ba43e52f47871302aba078f540de10277a",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=57",
+          "hash": "4278fb9a9b1d1c780a1398e27ff7ae96286aa9bd4effe2406f519d494471ba04"
+        },
+        "feature": "Reloading",
+        "classification": "X",
+        "disposition": "owner_excluded",
+        "override": {
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md",
+          "hash": "f8b2f84523dab56bbdb49bec43b32415112ec40af552f50e11cfd4076c22c281"
+        }
+      },
+      {
+        "id": "equipment:weapon:improved-katana",
+        "name": "Improved Katana",
+        "category": "weapon",
+        "itemHash": "b2c2af9ce0ae482ef6797d896448c727e655ca2948d48e1d67b565cf281f6f82",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=57",
+          "hash": "03b5ea66016bbc3edeb60b9873875b7f43927b18b3e577a898d9a28e41d7946e"
+        },
+        "feature": "Quick",
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.66",
+        "missing": "Outstanding acceptance for Quick: mixed cohorts gate remains."
+      },
+      {
+        "id": "equipment:weapon:improved-rapier",
+        "name": "Improved Rapier",
+        "category": "weapon",
+        "itemHash": "8d9caa03cc863c90e819b6dd8ea46d236655e93a096aac89a36defb2ad49ca7c",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=57",
+          "hash": "b5506fb42a5927cfc43a3b831a322ce67cb447d0c6ae3824cdddc3986850efe0"
+        },
+        "feature": "Quick",
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.66",
+        "missing": "Outstanding acceptance for Quick: mixed cohorts gate remains."
+      },
+      {
+        "id": "equipment:weapon:bladed-whip",
+        "name": "Bladed Whip",
+        "category": "weapon",
+        "itemHash": "622d06f2c2c1dcfa7c4783f2f76aff42ddb178cf7ead6d1cb501c9d5e756b8ba",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=58",
+          "hash": "f01a6c8d2cd386af3ea07f23ba06efc65a50c59e3372931945c6bd1a4aed211f"
+        },
+        "feature": "Quick",
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.66",
+        "missing": "Outstanding acceptance for Quick: mixed cohorts gate remains."
+      },
+      {
+        "id": "equipment:weapon:blunderbuss",
+        "name": "Blunderbuss",
+        "category": "weapon",
+        "itemHash": "5560aaadfdbfc04a51424087732b754c7dd342fb30440b78b59a961098fa8d04",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=58",
+          "hash": "04b756d63bd75d9274ad030936db067d48ee67608f7cc0f36b87dbe2f60487e1"
+        },
+        "feature": "Reloading",
+        "classification": "X",
+        "disposition": "owner_excluded",
+        "override": {
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md",
+          "hash": "f8b2f84523dab56bbdb49bec43b32415112ec40af552f50e11cfd4076c22c281"
+        }
+      },
+      {
+        "id": "equipment:weapon:improved-enchanted-chakram",
+        "name": "Improved Enchanted Chakram",
+        "category": "weapon",
+        "itemHash": "b4d9df7a93d4b04414818e26dca6c01d86e111624ddd18e2dad5a0a911a925ad",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=59",
+          "hash": "1fdbe900d59899360a38c8e3decb3cdd750f46379fffcbf2fe1acd8a893ec260"
+        },
+        "feature": "Ricochet",
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.73",
+        "missing": "Outstanding acceptance for Ricochet: mixed cohorts gate remains."
+      },
+      {
+        "id": "equipment:weapon:improved-runelock-pistol",
+        "name": "Improved Runelock Pistol",
+        "category": "weapon",
+        "itemHash": "c551d839e1acd4e8adfe2c7fa1cc8540f8697816f55224afc41bf117a7b25584",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=59",
+          "hash": "dc60b6709e40cab0834d54c032ad6e759b3b42e2eab4d9c495a4c22206b598f4"
+        },
+        "feature": "Reloading",
+        "classification": "X",
+        "disposition": "owner_excluded",
+        "override": {
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md",
+          "hash": "f8b2f84523dab56bbdb49bec43b32415112ec40af552f50e11cfd4076c22c281"
+        }
+      },
+      {
+        "id": "equipment:weapon:hammer-of-exota",
+        "name": "Hammer of Exota",
+        "category": "weapon",
+        "itemHash": "41d84ff27623c1bccad690fdf6b91a47b4fce2500079ae45d51136f282915fe4",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=60",
+          "hash": "63dd4a1d66c0d6504846783885dc98dcb2f51c67f9f079b6f6b5f40ae4304079"
+        },
+        "feature": "Eruptive",
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.31",
+        "missing": "Outstanding acceptance for Eruptive: peer/mixed reactions and optional GM Experience remain."
+      },
+      {
+        "id": "equipment:weapon:splintershaft-bow",
+        "name": "Splintershaft Bow",
+        "category": "weapon",
+        "itemHash": "4736e0d26e1987c91f7109f85ee7481746120b5d2973cc133029bc687532b25a",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=60",
+          "hash": "0c8c0f564f18d2d1a03576d4257901301317411b1c4420317ef30040e9535d45"
+        },
+        "feature": "Volleyed",
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.90",
+        "missing": "Outstanding acceptance for Volleyed: mixed cohorts gate remains."
+      },
+      {
+        "id": "equipment:weapon:wand-of-enthrallment",
+        "name": "Wand of Enthrallment",
+        "category": "weapon",
+        "itemHash": "d1abd9ec1f539c1aa360caade3ecc834df5ae6fa106db20caa7cfc4a3cd5fc13",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=60",
+          "hash": "ab131016b8546fc2006403efc72992a3f00d9d7f67a06d3ebf26706aaa626a17"
+        },
+        "feature": "Persuasive",
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.59",
+        "missing": "Outstanding acceptance for Persuasive: separate Spellcast/Reaction Roll and combined-mode support outstanding."
+      },
+      {
+        "id": "equipment:weapon:advanced-katana",
+        "name": "Advanced Katana",
+        "category": "weapon",
+        "itemHash": "255fe99f0efc61c21212492442fbe768e19c9d6a03f445751e36db6da35b0686",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=60",
+          "hash": "81afab4e96ac9005c52fa500544eb1f5fc2fa175a8d281cc868342b458422d78"
+        },
+        "feature": "Quick",
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.66",
+        "missing": "Outstanding acceptance for Quick: mixed cohorts gate remains."
+      },
+      {
+        "id": "equipment:weapon:advanced-rapier",
+        "name": "Advanced Rapier",
+        "category": "weapon",
+        "itemHash": "d1d197fd9b4f2c22c1fa2f24478a55ef2337bbb47e2e8dd010392769b7a063cf",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=60",
+          "hash": "28b24c538a1b302da454ca71bc2735c5ed2106d7270fa448992b5dbdf48118ab"
+        },
+        "feature": "Quick",
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.66",
+        "missing": "Outstanding acceptance for Quick: mixed cohorts gate remains."
+      },
+      {
+        "id": "equipment:weapon:blitz-hammer",
+        "name": "Blitz Hammer",
+        "category": "weapon",
+        "itemHash": "733235999a6d11bdeb4d077b2d2d0a1eebf2f7b836e871c457cd7d4247296039",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=61",
+          "hash": "82c7d0e11274c9442782ac23c1b531b040b82bce8ac1e703c1c33b5d6df4c2a6"
+        },
+        "feature": "Accelerator",
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.01",
+        "missing": "Unqualified source behavior for Accelerator: Reuse native movement and duration/owner resource paths."
+      },
+      {
+        "id": "equipment:weapon:soldiers-pike",
+        "name": "Soldier's Pike",
+        "category": "weapon",
+        "itemHash": "04b17b151fef3a23be002dd70305c23b1975bba07d6dd896f0a9dd9e04c97dde",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=61",
+          "hash": "3e545d654f8471ab18be48a19828eb12fedced61b70b3870afef6fd60588a611"
+        },
+        "feature": "Braced",
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.08",
+        "missing": "Unqualified source behavior for Braced: Reuse incoming damage/reaction/Armor choice with actual source timing."
+      },
+      {
+        "id": "equipment:weapon:chained-scythe",
+        "name": "Chained Scythe",
+        "category": "weapon",
+        "itemHash": "81b466d6f59e33c6d4ba7750a24e060edd3a6c01de5ef0aa29e9ce982eb09b40",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=61",
+          "hash": "d9124eda22da578cd121b33e5f96ace39401c18d041d1eda985ffef27a411602"
+        },
+        "feature": "Quick",
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.66",
+        "missing": "Outstanding acceptance for Quick: mixed cohorts gate remains."
+      },
+      {
+        "id": "equipment:weapon:singing-sword",
+        "name": "Singing Sword",
+        "category": "weapon",
+        "itemHash": "3cc03007a0002de7d39756579864c3d04f60d2045584f1a9eb1d0ec2be339661",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=61",
+          "hash": "0be9a8184941daa5d28a20c4c8487dd961296840b6131ce21ae850fcfea05630"
+        },
+        "feature": "Bolstering",
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.05",
+        "missing": "Unqualified source behavior for Bolstering: Reuse critical or success resource settlement, range and affected-owner delivery."
+      },
+      {
+        "id": "equipment:weapon:black-powder-revolver",
+        "name": "Black Powder Revolver",
+        "category": "weapon",
+        "itemHash": "aaf8c2cfb897dc555d2fb6d2844ad1ab0e897625f6c92fe20ce60a802bf0cabe",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=61",
+          "hash": "bb8f8aa0b222fd38e76eb55991969d8f85a77d6c8795c39d74e37bed8a5f6912"
+        },
+        "feature": "Reloading",
+        "classification": "X",
+        "disposition": "owner_excluded",
+        "override": {
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md",
+          "hash": "f8b2f84523dab56bbdb49bec43b32415112ec40af552f50e11cfd4076c22c281"
+        }
+      },
+      {
+        "id": "equipment:weapon:advanced-enchanted-chakram",
+        "name": "Advanced Enchanted Chakram",
+        "category": "weapon",
+        "itemHash": "ae324ae2d871b364c1361c71528f9b83a0eb6a69ac2c4dab0bdac66577eab282",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=62",
+          "hash": "4cebc1d21cf5b3e60abe2607382839542f0960d0dee15109b6422a4ab3ccb91c"
+        },
+        "feature": "Ricochet",
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.73",
+        "missing": "Outstanding acceptance for Ricochet: mixed cohorts gate remains."
+      },
+      {
+        "id": "equipment:weapon:advanced-runelock-pistol",
+        "name": "Advanced Runelock Pistol",
+        "category": "weapon",
+        "itemHash": "d657b40a9a0da614c922101534053e558ac45130b3f7f199cac711a896b8bc85",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=62",
+          "hash": "1f446777081728e6db78ac9decab6b7d3529660375d6cddc0b9b9f83c478cd3a"
+        },
+        "feature": "Reloading",
+        "classification": "X",
+        "disposition": "owner_excluded",
+        "override": {
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md",
+          "hash": "f8b2f84523dab56bbdb49bec43b32415112ec40af552f50e11cfd4076c22c281"
+        }
+      },
+      {
+        "id": "equipment:weapon:arc-wand",
+        "name": "Arc Wand",
+        "category": "weapon",
+        "itemHash": "2dbebf1b8bb16f59a2efa90a888fcd3a5f4ba310416353e084d04211d3fd0469",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=62",
+          "hash": "0ebcc8bc767ddabfaa71c3eba3c6c06992273e7e7f8610a787ae5324d5da0bbd"
+        },
+        "feature": "Bouncing",
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.07",
+        "missing": "Outstanding acceptance for Bouncing: mixed cohorts gate remains."
+      },
+      {
+        "id": "equipment:weapon:staff-of-augma",
+        "name": "Staff of Augma",
+        "category": "weapon",
+        "itemHash": "0f9691b942f08c5ccc5efcfdfd87d54a2225bc2861c66be8206c5ea449ca6fa7",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=63",
+          "hash": "baf105f8ec96e8b8e54351a1df9aecce49f7b55e398d8a465b2ec226179961b4"
+        },
+        "feature": "Catalytic",
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.13",
+        "missing": "Unqualified source behavior for Catalytic: Reuse critical or success resource settlement, range and affected-owner delivery."
+      },
+      {
+        "id": "equipment:weapon:legendary-katana",
+        "name": "Legendary Katana",
+        "category": "weapon",
+        "itemHash": "d12c96c9b809dfb99dde67f488699201ac3f6ddc1342bb076ec5114473c2f2f4",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=63",
+          "hash": "085edd1155aac6732c443405eefc19aba993575949567302f783c9e9907d723a"
+        },
+        "feature": "Quick",
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.66",
+        "missing": "Outstanding acceptance for Quick: mixed cohorts gate remains."
+      },
+      {
+        "id": "equipment:weapon:legendary-rapier",
+        "name": "Legendary Rapier",
+        "category": "weapon",
+        "itemHash": "e12518dc32a738ca8bdb2dfec1f18d9b2954a84fb199b4cddb07a3279c63532c",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=63",
+          "hash": "5626ec50589d316b6f1227666a5f900ab04fa94571c7ec62ca17d7c03b2722e3"
+        },
+        "feature": "Quick",
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.66",
+        "missing": "Outstanding acceptance for Quick: mixed cohorts gate remains."
+      },
+      {
+        "id": "equipment:weapon:dual-ended-sword",
+        "name": "Dual-Ended Sword",
+        "category": "weapon",
+        "itemHash": "3cbcbc247a0dc257f3c39d24a41c2f709584a46199886f13f640e7aff029c1ea",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=63",
+          "hash": "57374081b9d876e56babf4724361711fd0aef33bba4844e35b5a9afa45ed8ffd"
+        },
+        "feature": "Quick",
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.66",
+        "missing": "Outstanding acceptance for Quick: mixed cohorts gate remains."
+      },
+      {
+        "id": "equipment:weapon:sledge-axe",
+        "name": "Sledge Axe",
+        "category": "weapon",
+        "itemHash": "cc64db348e69ab966ffcf046c8cb474910745fa918b5bbac09a48ce88479e514",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=63",
+          "hash": "c3261669dcfde0d97bbbdfe9159c73a4228a8b96888dbc2d1eb55b3e8437e2d2"
+        },
+        "feature": "Destructive",
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.22",
+        "missing": "Outstanding acceptance for Destructive: mixed hostile cohort qualification remains."
+      },
+      {
+        "id": "equipment:weapon:severed-dragon-claw",
+        "name": "Severed Dragon Claw",
+        "category": "weapon",
+        "itemHash": "566d6e8703493239d53647e581089dec0aa131f89f122ac4ac5ef6e960d5e6e0",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=64",
+          "hash": "9c0491ecb0e767f33f093aa270b0631ff6c11e1b00ed02f811bde85d837e9d92"
+        },
+        "feature": "Destructive",
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.22",
+        "missing": "Outstanding acceptance for Destructive: mixed hostile cohort qualification remains."
+      },
+      {
+        "id": "equipment:weapon:extended-polearm",
+        "name": "Extended Polearm",
+        "category": "weapon",
+        "itemHash": "57fee9c536394bf0cf9ae41ebb8b866b05f3297332377754f52f49a157fd6d8f",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=64",
+          "hash": "1a607734abfb4337893ecfdbfa78458091f7497f56f64a8a1eb957a9ee64806b"
+        },
+        "feature": "Long",
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.48",
+        "missing": "Unqualified source behavior for Long: Requires exact directional cohort; reuse shared target group roll and complete geometry."
+      },
+      {
+        "id": "equipment:weapon:black-powder-serpentine",
+        "name": "Black Powder Serpentine",
+        "category": "weapon",
+        "itemHash": "5eb7f11714aed9797ec83eb55c83752a76515c9fddd1accd651ebfde938db465",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=64",
+          "hash": "077d3feab727f260ebf4a84ca27334752444f648804c61aca57e4dbdd179e3f9"
+        },
+        "feature": "Incendiary",
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.43",
+        "missing": "Outstanding acceptance for Incendiary: other-owner collateral remains."
+      },
+      {
+        "id": "equipment:weapon:ricochet-axes",
+        "name": "Ricochet Axes",
+        "category": "weapon",
+        "itemHash": "2cf09139d784774e755eeb6f71fa04935f3d8c0a9f881a2ef9beb0a309048653",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=64",
+          "hash": "3f59dffcfdb4913e877c7216597569736e864ed129abfd7c054cd7efb8403f1e"
+        },
+        "feature": "Bouncing",
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.07",
+        "missing": "Outstanding acceptance for Bouncing: mixed cohorts gate remains."
+      },
+      {
+        "id": "equipment:weapon:clockwork-crossbow",
+        "name": "Clockwork Crossbow",
+        "category": "weapon",
+        "itemHash": "a8d924e62f6707be4e0c1908502a438ac1d22b29b9409c91254a76167f21fecb",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=64",
+          "hash": "b5d41e04ec817f79d2ce1cdacb97347aaafc1ddd9f0d241f56b008ac0ab84dca"
+        },
+        "feature": "Quick",
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.66",
+        "missing": "Outstanding acceptance for Quick: mixed cohorts gate remains."
+      },
+      {
+        "id": "equipment:weapon:arquebus",
+        "name": "Arquebus",
+        "category": "weapon",
+        "itemHash": "d8819714cb5ce55dfb013df8c5f3c394ca94afe861fab0221b9bea7ca5415a71",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=64",
+          "hash": "603b51665e958f5653e67c2c5265027ab879086162527656fe4ce798e7079387"
+        },
+        "feature": "Reloading",
+        "classification": "X",
+        "disposition": "owner_excluded",
+        "override": {
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md",
+          "hash": "f8b2f84523dab56bbdb49bec43b32415112ec40af552f50e11cfd4076c22c281"
+        }
+      },
+      {
+        "id": "equipment:weapon:hand-cannon",
+        "name": "Hand Cannon",
+        "category": "weapon",
+        "itemHash": "dc8210d19cc9b9e57f635e1164f52255795377a5b6308a3013b4c5f3bf9e7273",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=64",
+          "hash": "d519c1f743f75ca894ebcf5e68850e41e97877f3441c869ee6d8ef41e09fb862"
+        },
+        "feature": "Reloading",
+        "classification": "X",
+        "disposition": "owner_excluded",
+        "override": {
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md",
+          "hash": "f8b2f84523dab56bbdb49bec43b32415112ec40af552f50e11cfd4076c22c281"
+        }
+      },
+      {
+        "id": "equipment:weapon:legendary-enchanted-chakram",
+        "name": "Legendary Enchanted Chakram",
+        "category": "weapon",
+        "itemHash": "bc0d99d9162ef910f870dbf1853843b941028272b5021c1bd03c33bc55a6b6b9",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=65",
+          "hash": "b34b524a1f5e3c732f41514abfac36061a9d91d6cf1eada0670c27452fbb8c7f"
+        },
+        "feature": "Ricochet",
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.73",
+        "missing": "Outstanding acceptance for Ricochet: mixed cohorts gate remains."
+      },
+      {
+        "id": "equipment:weapon:legendary-runelock-pistol",
+        "name": "Legendary Runelock Pistol",
+        "category": "weapon",
+        "itemHash": "6ac92042049e95744f2f0ab301cc1bf130a27c91c207e084a687387de96425ec",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=65",
+          "hash": "255b94868d6b58bb95937e5b62895c4281ad21e614d1e54406f876b45d5f2c13"
+        },
+        "feature": "Reloading",
+        "classification": "X",
+        "disposition": "owner_excluded",
+        "override": {
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md",
+          "hash": "f8b2f84523dab56bbdb49bec43b32415112ec40af552f50e11cfd4076c22c281"
+        }
+      },
+      {
+        "id": "equipment:weapon:demons-edge",
+        "name": "Demon's Edge",
+        "category": "weapon",
+        "itemHash": "b8e9a709627d032f47a94bbb8f968d85a1a724baca9a17a848e1a23fe65a8353",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=65",
+          "hash": "a5cbc7a4d9e624ca1a6a2957b34b0aeed80b4932d88fcb102c427fcc3cbffa39"
+        },
+        "feature": "Disturbing",
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.25",
+        "missing": "Outstanding acceptance for Disturbing: mixed hostile cohort qualification remains."
+      },
+      {
+        "id": "equipment:weapon:storm-gods-greataxe",
+        "name": "Storm God's Greataxe",
+        "category": "weapon",
+        "itemHash": "48c280ea92bdee4c3a651cd33956a70c59c31ba30c369f81d9d33c091bd242e9",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=65",
+          "hash": "d183ad2de9ff08362a23744a8031b94a259474b5dcb30273d021590f45157516"
+        },
+        "feature": "Bouncing",
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.07",
+        "missing": "Outstanding acceptance for Bouncing: mixed cohorts gate remains."
+      },
+      {
+        "id": "equipment:weapon:gravity-arbalest",
+        "name": "Gravity Arbalest",
+        "category": "weapon",
+        "itemHash": "a34f8510ea4e44edaea249b6909721ca7934d03ddd823cf4b8e4866407358067",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=66",
+          "hash": "265a639f307901d0b5fabc0855763d208ff2254412876cb75a44980866e75122"
+        },
+        "feature": "Magnetic",
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.49",
+        "missing": "Unqualified source behavior for Magnetic: Requires source-triggered area reaction/forced movement or standalone cost and complete pairs."
+      },
+      {
+        "id": "equipment:weapon:wand-of-essek",
+        "name": "Wand of Essek",
+        "category": "weapon",
+        "itemHash": "59a62a913a9dcc3a425c921d61472cfc07505cdc4122c2017bb33e63ca7d638b",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=66",
+          "hash": "348f3b386e4e991a8f5350d3062cf9f221a9f2f5eb3bb90a59b783160571e9c6"
+        },
+        "feature": "Timebending",
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.86",
+        "missing": "Unqualified source behavior for Timebending: Reuse owner post-roll review with prequalified target set."
+      },
+      {
+        "id": "equipment:weapon:magus-revolver",
+        "name": "Magus Revolver",
+        "category": "weapon",
+        "itemHash": "88d17b36623ce70f27b648b2d3740043930b6c92639e5b313d15765e003d51c3",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=66",
+          "hash": "343247992638d4cf73abd59fc21853e70cffee85d0ee9359111003631d2f6368"
+        },
+        "feature": "Reloading",
+        "classification": "X",
+        "disposition": "owner_excluded",
+        "override": {
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md",
+          "hash": "f8b2f84523dab56bbdb49bec43b32415112ec40af552f50e11cfd4076c22c281"
+        }
+      },
+      {
+        "id": "equipment:weapon:eldritch-vambrace",
+        "name": "Eldritch Vambrace",
+        "category": "weapon",
+        "itemHash": "76fc2e6941ba1c3d587ecb0a3494118bb7901f6236c8135887e759b09d582b46",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=67",
+          "hash": "13fc3fd8a42646fd0f6251ee4c8b029dcb9f011c3cad4bd82546324414facb4a"
+        },
+        "feature": "Deflecting",
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.21",
+        "missing": "Outstanding acceptance for Deflecting: peer pre-entropy choice, compound source choices and voluntary Armor-mark riders remain."
+      },
+      {
+        "id": "equipment:weapon:buckler",
+        "name": "Buckler",
+        "category": "weapon",
+        "itemHash": "e3b8b1d5be6da939fb87b155ba17ed9a3919e293f46128cbb32ce7237769ce4c",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=68",
+          "hash": "e5252e757438389fff55dc9eef88fe4b57e1d2c22af5f9be3f15e518472e6ca9"
+        },
+        "feature": "Deflecting",
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.21",
+        "missing": "Outstanding acceptance for Deflecting: peer pre-entropy choice, compound source choices and voluntary Armor-mark riders remain."
+      },
+      {
+        "id": "equipment:weapon:vorpal-shard",
+        "name": "Vorpal Shard",
+        "category": "weapon",
+        "itemHash": "9ac164704ffb5fd0e49a19eb841b6f34f3372cecb25e955fbfd0b0d92fa99b19",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=68",
+          "hash": "ad9bf4c957e190ca5b3de6da2de76b7684833eb35b3d7c969361a4e266f18eae"
+        },
+        "feature": "Targeted",
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.85",
+        "missing": "Unqualified source behavior for Targeted: Reuse native next-action feature duration, target binding and automatic-success settlement."
+      },
+      {
+        "id": "equipment:weapon:braveshield",
+        "name": "Braveshield",
+        "category": "weapon",
+        "itemHash": "ed5c21cc71e8afb66613b436625c348422f9c7046c88ffa53bdaf72b4828f3ff",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=69",
+          "hash": "bbaa586734f1b8ffa28dd8a2a2ee29e52b4697713b684030b4dbcab33fba47ac"
+        },
+        "feature": "Sheltering",
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.80",
+        "missing": "Unqualified source behavior for Sheltering: Reuse incoming damage/reaction/Armor choice with actual source timing."
+      },
+      {
+        "id": "equipment:weapon:knuckle-claws",
+        "name": "Knuckle Claws",
+        "category": "weapon",
+        "itemHash": "264f0be5ff0d43690ff0544749f8fc4290247dfb0e4fa044e8d8413fda8ef38b",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=69",
+          "hash": "4dcdb45fd26c79cc20c86086742b326986406c05adf2a2cc5a508836494208ea"
+        },
+        "feature": "Doubled Up",
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.27",
+        "missing": "Unqualified source behavior for Doubled Up: Reuse primary damage and secondary target selection; preserve distinct source timing."
+      },
+      {
+        "id": "equipment:weapon:echo-blade",
+        "name": "Echo Blade",
+        "category": "weapon",
+        "itemHash": "2f292d94ebf851e6416292e0d9cc25e5bd156ab6ab76048793880c068af3da86",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=69",
+          "hash": "4b9752ec9783a3b09c430f2b08dc33503fdd0f4c798cc9ddd27729f93dd5c005"
+        },
+        "feature": "Doubled Up",
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.27",
+        "missing": "Unqualified source behavior for Doubled Up: Reuse primary damage and secondary target selection; preserve distinct source timing."
+      },
+      {
+        "id": "equipment:weapon:primer-shard",
+        "name": "Primer Shard",
+        "category": "weapon",
+        "itemHash": "26f988c11f1e1c3f7f3cf0b3bdbfdcb7129ec76a490e035bcb1b1f4b49fa617f",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=69",
+          "hash": "87c524a7105846b966f13401ead3005d339309fe6ec60056097042e2cb112902"
+        },
+        "feature": "Locked On",
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.47",
+        "missing": "Unqualified source behavior for Locked On: Reuse native next-action feature duration, target binding and automatic-success settlement."
+      },
+      {
+        "id": "equipment:weapon:pump-shotgun",
+        "name": "Pump Shotgun",
+        "category": "weapon",
+        "itemHash": "c86865a3144ed895ef273cf1ada0025a74f554f29d7ee05d399d6532ce6f9a55",
+        "source": {
+          "edition": "Veiled City House Rules",
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md#Tier 1 primary weapons",
+          "hash": "1db247e5c2c4b0aa741967e910e3e1a73d402b9e4a18d4b004c61b3cc2779e1f"
+        },
+        "feature": "Scattershot",
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.77",
+        "missing": "Unqualified source behavior for Scattershot: Requires exact directional cohort; reuse shared target group roll and complete geometry."
+      },
+      {
+        "id": "equipment:weapon:ritual-focus",
+        "name": "Ritual Focus",
+        "category": "weapon",
+        "itemHash": "0f28f73e1bcf20c13cd8f9c72437b825cec0b13ef67b1815efa4e90a3ba9a543",
+        "source": {
+          "edition": "Veiled City House Rules",
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md#Tier 1 primary weapons",
+          "hash": "f4fdffb7e77fa3eb61326e4abbdd70849160cc03e0dcbefcba5401630b83d9f7"
+        },
+        "feature": "Ritual Precision",
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.74",
+        "missing": "Unqualified source behavior for Ritual Precision: Source-qualified contextual rolls: ritual setup, mundane barrier, routine search."
+      },
+      {
+        "id": "equipment:weapon:silver-jacket-service-pistol",
+        "name": "Silver-Jacket Service Pistol",
+        "category": "weapon",
+        "itemHash": "d006eb3a98338512e82d9649a6587d2b412b307e5f2f4c9f5cc06c7f52d77062",
+        "source": {
+          "edition": "Veiled City House Rules",
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md#Higher-tier modern armaments",
+          "hash": "f7fdc6e10a37e8832c7a7821d5c2aeab713c51a1c1327926afa6daff882fc56b"
+        },
+        "feature": "Silvered",
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.81",
+        "missing": "Unqualified source behavior for Silvered: Reuse world-backed contextual findings, conditional dice and compulsory Stress."
+      },
+      {
+        "id": "equipment:weapon:cold-iron-crowbar",
+        "name": "Cold-Iron Crowbar",
+        "category": "weapon",
+        "itemHash": "610b75fa87a498fa3685424d299d05ef151a3cf0d95834bb085a7aa0b32a8c92",
+        "source": {
+          "edition": "Veiled City House Rules",
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md#Higher-tier modern armaments",
+          "hash": "03c7c5557807a5d2477eb2d062af81e766ad1bfe6541237242a1283435fe100e"
+        },
+        "feature": "Cold Iron",
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.15",
+        "missing": "Unqualified source behavior for Cold Iron: Reuse world-backed contextual findings, conditional dice and compulsory Stress."
+      },
+      {
+        "id": "equipment:weapon:choirbreaker-rifle",
+        "name": "Choirbreaker Rifle",
+        "category": "weapon",
+        "itemHash": "d2e51f933c55c184b0ff82fc536a784a39264f4fcd676b9fe15ffc3af135fa7a",
+        "source": {
+          "edition": "Veiled City House Rules",
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md#Higher-tier modern armaments",
+          "hash": "6d717116eb22db1196d7dc36175c668c8daac2497c888e925eeef2e215350850"
+        },
+        "feature": "Disruptive",
+        "classification": "D/G",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.24",
+        "missing": "Outstanding acceptance for Disruptive: peer negative integration and world-established classifications outside pinned profiles remain."
+      },
+      {
+        "id": "equipment:weapon:court-duelling-blade",
+        "name": "Court Duelling Blade",
+        "category": "weapon",
+        "itemHash": "89ad74787d26ab8597b2e60bdda2a7d9743b4dc09025dba12c9a9b3072697db4",
+        "source": {
+          "edition": "Veiled City House Rules",
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md#Higher-tier modern armaments",
+          "hash": "adaf12a70e8450c5e74882474e908e4af4742571a2bd1cc338dcfc26fe09278c"
+        },
+        "feature": "Formal",
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.36",
+        "missing": "Unqualified source behavior for Formal: Exact accepted duel context, target-specific Evasion; no PvP consent gate."
+      },
+      {
+        "id": "equipment:weapon:null-pistol",
+        "name": "Null Pistol",
+        "category": "weapon",
+        "itemHash": "11d1d98d42e454d447fce2c9a2cb96511cc1cca07e316a7acc4cb0de3de73bd3",
+        "source": {
+          "edition": "Veiled City House Rules",
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md#Higher-tier modern armaments",
+          "hash": "f7d71562b1a8fa8078c340bd99d4e7fd07f12c3a757f99652554dc5787b60a64"
+        },
+        "feature": "Null",
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.52",
+        "missing": "Unqualified source behavior for Null: Reuse revealed feature suppression, duration, owner cost and current intent authority."
+      },
+      {
+        "id": "equipment:weapon:saints-emergency-hammer",
+        "name": "Saint's Emergency Hammer",
+        "category": "weapon",
+        "itemHash": "bbd953bfd7fb69c62d5925a2ff706b9f0f758f97e188f92cc7ae7a268e05c5f3",
+        "source": {
+          "edition": "Veiled City House Rules",
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md#Higher-tier modern armaments",
+          "hash": "d689faad33ea9944bc483c6051a967518b6f9ee39350af0b3d5f837105fea62d"
+        },
+        "feature": "Consecrated",
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.18",
+        "missing": "Unqualified source behavior for Consecrated: Reuse critical or success resource settlement, range and affected-owner delivery."
+      },
+      {
+        "id": "equipment:weapon:oracular-rail",
+        "name": "Oracular Rail",
+        "category": "weapon",
+        "itemHash": "098f422e26b878c4345f819088f08322d40115ec37d42c1882891b92965214ac",
+        "source": {
+          "edition": "Veiled City House Rules",
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md#Higher-tier modern armaments",
+          "hash": "7fd8823faf2637bf1198de76d1ea3c1754c1d1ec315b0e1b0253ad5be6699c53"
+        },
+        "feature": "Predictive",
+        "classification": "H",
+        "disposition": "qualification_outstanding",
+        "originalId": "P0-02-M.02.64",
+        "missing": "Unqualified source behavior for Predictive: Reuse revealed feature suppression, duration, owner cost and current intent authority."
+      }
     ]
   }
 }
