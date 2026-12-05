@@ -259,11 +259,25 @@ export function createEncounterState({db,tx,readReactionEffect=()=>null}){
     const original=move.before?.find(v=>[v.first,v.second].includes(move.actorId)&&[v.first,v.second].includes(move.npcId));
     const cost=featureCostPlan(proof.rule,{timing:'reaction',fear:0,stress:move.cost?.stressBefore?.current,stressMax:move.cost?.stressBefore?.max});
     if(!original||hash(original)!==move.request.expectedRangeHash||RANGE_BANDS.indexOf(original.band)>RANGE_BANDS.indexOf(proof.rule.maximumRange)||hash(proof)!==hash(move.reactionProof)||move.cost?.fear!==cost.fear||move.cost?.npcStress!==cost.npc_stress||hash(move.cost.stressAfter)!==hash({...move.cost.stressBefore,current:move.cost.stressBefore.current+cost.npc_stress})||move.spotlight!==undefined)throw Error('Native condition-triggered movement ancestry requires reconciliation');
+    if(proof.planRef){
+     const clear=event(c,proof.clearRef),resolution=event(c,'npc-post-clear-resolution:'+hash(clear.request.id));
+     const position=ref=>db.prepare('SELECT rowid FROM vk3_action_events WHERE campaign=? AND source=?').get(c,ref)?.rowid;
+     if(!(position(proof.clearRef)<position(proof.planRef)&&position(proof.planRef)<position(move.id))||
+      resolution&&(resolution.planRef!==proof.planRef||resolution.planHash!==proof.planHash||resolution.reactionRef!==move.id||resolution.reactionHash!==hash(move)||!(position(move.id)<position(resolution.id))))throw Error('Immediate reaction ordering ancestry requires reconciliation');
+    }
    }else if(move.clearRef){
     const clear=event(c,move.clearRef);
     if(move.timing!=='after'||move.attackRef||clear?.kind!=='native_npc_temporary_condition_clear'||clear.npcId!==move.npcId||
       clear.campaignId!==c||clear.sceneId!==s||clear.id!==move.completion?.clearRef||hash(clear)!==move.completion.clearHash||
       clear.requestHash!==hash(clear.request)||clear.cost?.fear!==1||move.cost?.fear!==0||hash(clear.spotlight)!==hash(move.spotlight))throw Error('Post-clearance movement ancestry requires reconciliation');
+    const plan=event(c,'npc-post-clear-plan:'+hash(move.request.id));
+    if(plan){
+     const resolution=event(c,'npc-post-clear-resolution:'+hash(move.request.id));
+     const position=ref=>db.prepare('SELECT rowid FROM vk3_action_events WHERE campaign=? AND source=?').get(c,ref)?.rowid;
+     if(plan.kind!=='native_npc_post_clear_plan'||plan.campaignId!==c||plan.clearRef!==clear.id||plan.clearHash!==hash(clear)||plan.requestHash!==move.requestHash||hash(plan.request)!==move.requestHash||
+      move.completion.planRef!==plan.id||move.completion.planHash!==hash(plan)||resolution?.kind!=='native_npc_post_clear_resolution'||resolution.campaignId!==c||resolution.planRef!==plan.id||resolution.planHash!==hash(plan)||resolution.clearHash!==hash(clear)||resolution.move!=='pass'||resolution.reactionRef!==null||move.completion.resolutionRef!==resolution.id||move.completion.resolutionHash!==hash(resolution)||
+      !(position(clear.id)<position(plan.id)&&position(plan.id)<position(resolution.id)&&position(resolution.id)<position(move.id)))throw Error('Post-clearance reaction decision ancestry requires reconciliation');
+    }else if(move.completion.planRef||move.completion.resolutionRef)throw Error('Missing staged clearance ancestry');
    }else if(move.timing==='after'){
     const plan=event(c,move.completion?.planRef),fear=decode(db.prepare('SELECT data FROM vk3_fear_reservations WHERE campaign=? AND request=?').get(c,move.attackRef));
     if(plan?.kind!=='native_npc_post_attack_plan'||hash(plan)!==move.completion.planHash||plan.requestHash!==move.requestHash||fear?.status!=='completed'||hash(fear.completion)!==move.completion.completionHash||move.cost?.fear!==0)throw Error('Post-attack movement ancestry requires reconciliation');
@@ -550,7 +564,9 @@ export function createEncounterState({db,tx,readReactionEffect=()=>null}){
   if(clear?.kind==='native_npc_temporary_condition_clear'){
    const condition=event(r.campaignId,clear.conditionRef);
    if(clear.npcId!==r.actorId||clear.campaignId!==r.campaignId||clear.sceneId!==r.sceneId||clear.effectsCommitted!==true||hash(clear)!==t.clearHash||clear.id!=='npc-condition-clear:'+hash([r.campaignId,clear.request.id])||clear.requestHash!==hash(clear.request)||clear.request.npcId!==r.actorId||condition?.kind!=='native_npc_condition'||condition.targetActorId!==r.actorId||condition.status!=='cleared'||condition.clearRef!==clear.id||condition.revision!==2||!rule.conditions.includes(condition.condition)||clear.condition!==condition.condition||clear.conditionHash!==hash(Object.fromEntries(Object.entries({...condition,status:'active',revision:1}).filter(([k])=>k!=='clearRef')))||clear.cost?.fear!==1||clear.cost.fearAfter!==clear.cost.fearBefore-1||clear.spotlight?.actorId!==r.actorId||event(r.campaignId,npcMoveKey(r.campaignId,clear.request.id)))throw Error('Exact immediate NPC condition clearance required');
-   return {rule,clearRef:clear.id,clearHash:hash(clear),conditionRef:condition.id,conditionHash:clear.conditionHash,condition:condition.condition,targetKind:'npc'};
+   const plan=event(r.campaignId,'npc-post-clear-plan:'+hash(clear.request.id));
+   if(plan&&(plan.kind!=='native_npc_post_clear_plan'||plan.campaignId!==r.campaignId||plan.clearRef!==clear.id||plan.clearHash!==hash(clear)||plan.request?.id!==clear.request.id||plan.request.npcId!==r.actorId||plan.requestHash!==hash(plan.request)))throw Error('Exact staged clearance ancestry required');
+   return {rule,clearRef:clear.id,clearHash:hash(clear),conditionRef:condition.id,conditionHash:clear.conditionHash,condition:condition.condition,targetKind:'npc',...(plan?{planRef:plan.id,planHash:hash(plan)}:{})};
   }
   const condition=clear&&event(r.campaignId,clear.request.conditionRef),pointer=condition&&event(r.campaignId,'pc-reaction-clear:'+hash(condition.id));
   if(clear?.kind!=='native_pc_condition_clear'||clear.actorId!==r.actorId||clear.campaignId!==r.campaignId||clear.sceneId!==r.sceneId||clear.effectsCommitted!==true||hash(clear)!==t.clearHash||clear.requestHash!==hash(clear.request)||!verifyOwnerRolledEffect(db,clear)||condition?.kind!=='native_pc_reaction_condition'||condition.actorId!==r.actorId||!rule.conditions.includes(condition.condition)||clear.conditionHash!==hash(condition)||pointer?.receiptRef!==clear.id||pointer.receiptHash!==hash(clear))throw Error('Exact committed qualifying condition clearance required');
@@ -581,7 +597,13 @@ export function createEncounterState({db,tx,readReactionEffect=()=>null}){
    // The previous spotlight selection and acknowledged private notice
    // establish this exact clearance's immediate origin, not a later turn.
    const key='npc-spotlight:'+hash([r.campaignId,source.id,source.revision]),store=o.knowledgeStore,op=store?.proposal(r.campaignId,key),choice=store?.proposal(r.campaignId,key+':decision'),notice=store?.proposal(r.campaignId,key+':notice'),response=store?.proposal(r.campaignId,key+':notice:response');
-   if(!op||op.sourceRef!==source.id||op.sourceRevision!==source.revision||op.gmSourceRef!==clear.request.gmSourceRef||op.gmSourceRevision!==clear.request.gmSourceRevision||choice?.move!=='clear_condition:'+r.actorId+':'+clear.conditionRef||hash(choice.input)!==hash(clear.request)||notice?.receiptRef!==clear.id||notice.receiptHash!==hash(clear)||!response?.messageId||response.audienceFingerprint!==notice.audienceFingerprint)throw Error('Exact delivered NPC clearance origin required');
+   const plan=event(r.campaignId,'npc-post-clear-plan:'+hash(clear.request.id)),terminal=event(r.campaignId,'npc-post-clear-terminal:'+hash(clear.request.id));
+   const standalone=choice?.move==='clear_condition:'+r.actorId+':'+clear.conditionRef&&hash(choice.input)===hash(clear.request);
+   const bundled=choice?.move==='after_clear:'+r.actorId+':'+clear.conditionRef+':'+plan?.request?.band&&
+    plan?.kind==='native_npc_post_clear_plan'&&plan.campaignId===r.campaignId&&plan.clearRef===clear.id&&plan.clearHash===hash(clear)&&
+    hash(choice.input?.clearance)===clear.requestHash&&hash(Object.fromEntries(Object.entries(choice.input).filter(([k])=>k!=='clearance')))===plan.requestHash&&
+    hash(plan.request)===plan.requestHash&&notice?.planRef===plan.id&&notice.planHash===hash(plan)&&!terminal;
+   if(!op||op.sourceRef!==source.id||op.sourceRevision!==source.revision||op.gmSourceRef!==clear.request.gmSourceRef||op.gmSourceRevision!==clear.request.gmSourceRevision||!(standalone||bundled)||notice?.receiptRef!==clear.id||notice.receiptHash!==hash(clear)||!response?.messageId||response.audienceFingerprint!==notice.audienceFingerprint)throw Error('Exact delivered NPC clearance origin required');
    const condition=o.readNativeNpcConditionWindow(r.campaignId,r.actorId).conditions.find(v=>v.id===clear.conditionRef);
    if(condition?.status!=='cleared'||condition.clearRef!==clear.id)throw Error('Exact native NPC clearance history required');
   }else if(t.rollInteractionId){
@@ -623,7 +645,12 @@ export function createEncounterState({db,tx,readReactionEffect=()=>null}){
       clear.request.gmSourceRevision!==r.gmSourceRevision||clear.effectsCommitted!==true||clear.cost?.fear!==1||
       clear.spotlight?.actorId!==r.npcId||condition?.status!=='cleared'||condition.clearRef!==clearRef)
       throw Error('Exact completed temporary condition clearance required');
-    return {clearRef,clearHash:hash(clear)};
+    const plan=event(c,'npc-post-clear-plan:'+hash(r.id));
+    if(!plan)return {clearRef,clearHash:hash(clear)};
+    const resolution=event(c,'npc-post-clear-resolution:'+hash(r.id));
+    if(plan.kind!=='native_npc_post_clear_plan'||plan.campaignId!==c||plan.clearRef!==clear.id||plan.clearHash!==hash(clear)||plan.requestHash!==signature||hash(plan.request)!==signature||
+     resolution?.kind!=='native_npc_post_clear_resolution'||resolution.campaignId!==c||resolution.requestRef!==r.id||resolution.planRef!==plan.id||resolution.planHash!==hash(plan)||resolution.clearHash!==hash(clear)||resolution.move!=='pass'||resolution.reactionRef!==null||resolution.reactionHash!==null)throw Error('Exact completed clearance reaction decision required');
+    return {clearRef,clearHash:hash(clear),planRef:plan.id,planHash:hash(plan),resolutionRef:resolution.id,resolutionHash:hash(resolution)};
    }
    const plan=event(c,'npc-post-attack-plan:'+hash(attackRef));
    const reservation=decode(db.prepare('SELECT data FROM vk3_fear_reservations WHERE campaign=? AND request=?').get(c,attackRef));
@@ -763,5 +790,5 @@ export function createEncounterState({db,tx,readReactionEffect=()=>null}){
  }
  // Native-private readers only; no audience, target entitlement or generic AI
  // state_inspect adapter is minted by these internal mechanics operations.
- return Object.freeze({initializeEncounter:(input,options)=>execute(input,options),previewEncounter:(input,options)=>execute(input,options,true),readEncounterOpening:read,readEncounterRoster:roster,readNpcArrivalStatus,extendEncounter:(input,options)=>extend(input,options),previewEncounterExtension:(input,options)=>extend(input,options,true),readEncounter,inspectEncounterNpc,inspectEncounterRange,inspectNpcMovementRanges,inspectActorMovementRanges,recordEncounterAttackAccess,inspectEncounterAttackAccess,readEncounterAttackAccessHead:readAccessHead,resolveMovement,resolveNpcAttackMovement:(input,options,attackRef,timing='before',preview=false)=>resolveNpcSpotlightMovement(input,options,preview,attackRef,timing),resolveNpcClearMovement:(input,options,clearRef)=>resolveNpcSpotlightMovement(input,options,false,null,'after',clearRef),previewNpcSpotlightMovement:(input,options)=>resolveNpcSpotlightMovement(input,options,true),commitNpcSpotlightMovement:(input,options)=>resolveNpcSpotlightMovement(input,options),readNpcSpotlightMovement,previewEffectMovement,recordEffectMovement,inspectAreaMovement,resolveAreaMovement,readOwnerSpotlightBusy:(c,a)=>ownerBusy(c,a),readPeerDefenseBusy:peerDefenseBusy});
+ return Object.freeze({initializeEncounter:(input,options)=>execute(input,options),previewEncounter:(input,options)=>execute(input,options,true),readEncounterOpening:read,readEncounterRoster:roster,readNpcArrivalStatus,extendEncounter:(input,options)=>extend(input,options),previewEncounterExtension:(input,options)=>extend(input,options,true),readEncounter,inspectEncounterNpc,inspectEncounterRange,inspectNpcMovementRanges,inspectActorMovementRanges,recordEncounterAttackAccess,inspectEncounterAttackAccess,readEncounterAttackAccessHead:readAccessHead,resolveMovement,resolveNpcAttackMovement:(input,options,attackRef,timing='before',preview=false)=>resolveNpcSpotlightMovement(input,options,preview,attackRef,timing),resolveNpcClearMovement:(input,options,clearRef,preview=false)=>resolveNpcSpotlightMovement(input,options,preview,null,'after',clearRef),previewNpcSpotlightMovement:(input,options)=>resolveNpcSpotlightMovement(input,options,true),commitNpcSpotlightMovement:(input,options)=>resolveNpcSpotlightMovement(input,options),readNpcSpotlightMovement,previewEffectMovement,recordEffectMovement,inspectAreaMovement,resolveAreaMovement,readOwnerSpotlightBusy:(c,a)=>ownerBusy(c,a),readPeerDefenseBusy:peerDefenseBusy});
 }

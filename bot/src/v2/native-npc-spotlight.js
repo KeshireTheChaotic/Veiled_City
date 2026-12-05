@@ -150,11 +150,18 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
   if(!visible)return {status:'no_spotlight_move'};
   const gm=gmSourceAuthority.authenticate(gmSourceAuthority.issueFrame({campaignId:c,sceneId:source.scene,actorIds:visible.map(t=>t.targetActorId).sort()}));
   const initial=candidates(c,ref,proof,source,observer,gm,eligibleClear,reactionOnly,rollInteractionId);
-  if(!initial.length)return {status:'no_spotlight_move'};
+  const pendingClear=npcClear&&actionStore.readNpcClearMovementPlan(c,npcClear.request.id);
+  if(!initial.length){
+   if(!pendingClear)return {status:'no_spotlight_move'};
+   const check=()=>{signal?.throwIfAborted();authoritiesCurrent(source);if(candidates(c,ref,proof,source,observer,gm,eligibleClear,reactionOnly,rollInteractionId).length)throw Error('Immediate reaction eligibility changed');};
+   if(!knowledgeStore.propose({id:attempt,campaignId:c,kind:'native_npc_spotlight_opportunity',sourceRef:ref,sourceRevision:proof.revision,gmSourceRef:gm.id,gmSourceRevision:gm.revision,evidenceHash:hash([]),executionAuthority:false},{check,claim:true}).created)return resume(c,attempt,{signal,refreshSource});
+   knowledgeStore.propose({id:attempt+':decision',campaignId:c,kind:'native_npc_spotlight_selection',sourceRef:ref,move:'pass',executionAuthority:false},{check});
+   return {status:'passed'};
+  }
   const fear=actionStore.fear.readPool(c),evidence=hash(initial.map(v=>v.input)),current=()=>{signal?.throwIfAborted();if(hash(candidates(c,ref,proof,source,observer,gm,eligibleClear,reactionOnly,rollInteractionId).map(v=>v.input))!==evidence)throw new Error('Spotlight evidence changed');};
   if(!knowledgeStore.propose({id:attempt,campaignId:c,kind:'native_npc_spotlight_opportunity',sourceRef:ref,sourceRevision:proof.revision,gmSourceRef:gm.id,gmSourceRevision:gm.revision,evidenceHash:evidence,executionAuthority:false},{check:current,claim:true}).created)return {status:'already_considered'};
   const moves=['pass',...initial.map(v=>v.move)],deadline=AbortSignal.timeout(inferenceDeadlineMs),combined=signal?AbortSignal.any([signal,deadline]):deadline;
-  let selection={move:'pass'};
+  let selection=pendingClear?null:{move:'pass'};
   try{
    const npcs=[...new Set(initial.map(v=>v.input.npcId))].map(npcId=>{
     const candidate=initial.find(v=>v.input.npcId===npcId&&v.input.rangeUpdates)??initial.find(v=>v.input.npcId===npcId),attack=initial.find(v=>v.input.npcId===npcId&&v.attack);
@@ -166,6 +173,8 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
   }catch{signal?.throwIfAborted();}
   if(typeof refreshSource!=='function')throw new Error('Native spotlight transport refresh required');
   await refreshSource({signal});
+  if(!selection)return {status:'reaction_unresolved'};
+  if(pendingClear)try{current();}catch{return {status:'reaction_unresolved'};}
   const chosen=candidates(c,ref,proof,source,observer,gm,eligibleClear,reactionOnly,rollInteractionId).find(v=>v.move===selection.move&&hash(v.input)===hash(initial.find(x=>x.move===selection.move)?.input));
   let input=chosen?movementTerms(chosen,selection):null;
   if(input&&chosen.approach)try{
@@ -178,7 +187,8 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
    if(input.clearance){const {clearance,...movement}=input;actionStore.stageNpcClearMovement(clearance,movement,o,true);}
    else (chosen.condition?actionStore.previewNpcTemporaryConditionClear:actionStore.previewNpcSpotlightMovement)(input,o);
   }catch{input=null;}
-  knowledgeStore.propose({id:attempt+':decision',campaignId:c,kind:'native_npc_spotlight_selection',sourceRef:ref,move:input?chosen.move:'pass',...(input?{input,label:chosen.label,closer:chosen.closer}:{}),executionAuthority:false},{check:()=>{signal?.throwIfAborted();authoritiesCurrent(source);}});
+  if(pendingClear&&!input&&(selection.move!=='pass'||Object.keys(selection).length!==1))return {status:'reaction_unresolved'};
+  knowledgeStore.propose({id:attempt+':decision',campaignId:c,kind:'native_npc_spotlight_selection',sourceRef:ref,move:input?chosen.move:'pass',...(input?{input,label:chosen.label,closer:chosen.closer}:{}),executionAuthority:false},{check:pendingClear?current:()=>{signal?.throwIfAborted();authoritiesCurrent(source);}});
   return resume(c,attempt,{signal,refreshSource});
  }
  function authoritiesCurrent(source){if(!sourceAuthority.revalidate(source))throw new Error('Spotlight source revoked');}
@@ -210,25 +220,55 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
   }
   const clearMoving=saved.move.startsWith('after_clear:'),clearing=saved.move.startsWith('clear_condition:')||clearMoving;
   let combined=null;
-  if(clearMoving){const {clearance,...movement}=saved.input;combined=actionStore.stageNpcClearMovement(clearance,movement,{...options,check});}
+  if(clearMoving){
+   const {clearance,...movement}=saved.input,existing=actionStore.readNpcClearMovementPlan(c,clearance.id);
+   const condition=actionStore.readNativeNpcConditionWindow(c,clearance.npcId).conditions.find(v=>v.id===clearance.conditionRef);
+   const defer=!!existing||Boolean(scope(c,source.id,readDeliveredNarrative(turnStore,c,source.id),source,sourceAuthority.inspectControl(source).actorId,clearance)?.some(t=>{
+    if(t.targetActorId===clearance.npcId)return false;
+    const npc=actionStore.inspectEncounterNpc(c,source.scene,t.targetActorId,options);
+    return movementReactionRules(npc.profileRef,npc.profileHash).some(rule=>rule.conditions.includes(condition?.condition));
+   }));
+   combined=actionStore.stageNpcClearMovement(clearance,movement,{...options,check},false,defer);
+  }
   const row=combined?.clearance??(clearing?(actionStore.readNpcTemporaryConditionClear(c,saved.input.id)??actionStore.commitNpcTemporaryConditionClear(saved.input,{...options,check})):(actionStore.readNpcSpotlightMovement(c,saved.input.id)??actionStore.commitNpcSpotlightMovement(saved.input,{...options,check})));
   const owner=source.principal,channel=sceneStore.ownerPrivateChannel(c,source.scene,owner);
   if(channel?.permissionsVerified!==true||channel.recipientIds.length!==1||channel.recipientIds[0]!==owner)throw new Error('Owner-private spotlight route required');
   const reactionTargetNpc=row.reactionProof?.targetKind==='npc';
-  const content=row.reactionProof?'"'+saved.label+'" reacts to '+(reactionTargetNpc?'the other figure?s recovery':'your recovery')+', marking '+row.cost.npcStress+' Stress and moving '+(reactionTargetNpc?'toward that figure.':'to '+saved.input.band+' range.'): row.withdrawal?'The GM spends 1 Fear. "'+saved.label+'" withdraws beyond the bounds of the conflict.':clearing?'The GM spends 1 Fear. "'+saved.label+'" overcomes the temporary '+row.condition+' condition.'+(combined?' It moves to '+saved.input.band+' range.':''):'The GM spends 1 Fear. "'+saved.label+'" moves '+(saved.closer?'closer to':'away from')+' you, now at '+saved.input.band+' range.';
+  const content=row.reactionProof?'"'+saved.label+'" reacts to '+(reactionTargetNpc?'the other figure?s recovery':'your recovery')+', marking '+row.cost.npcStress+' Stress and moving '+(reactionTargetNpc?'toward that figure.':'to '+saved.input.band+' range.'): row.withdrawal?'The GM spends 1 Fear. "'+saved.label+'" withdraws beyond the bounds of the conflict.':clearing?'The GM spends 1 Fear. "'+saved.label+'" overcomes the temporary '+row.condition+' condition.'+(combined?.movement&&!combined.plan?' It moves to '+saved.input.band+' range.':''):'The GM spends 1 Fear. "'+saved.label+'" moves '+(saved.closer?'closer to':'away from')+' you, now at '+saved.input.band+' range.';
   const key=attempt+':notice',route={guildId:c,sceneId:source.scene,channelId:channel.id,ownerUserId:owner,gmRoleId:readGmRoleId(c),mode:'private'};
+  const followClear=async()=>{
+   if(!clearing||!refreshSource||combined&&!combined.plan)return;
+   if(!combined?.plan){await consider(c,source.id,{signal,refreshSource,reactionOnly:true,npcClear:row});return;}
+   if(!combined.terminal){
+    const reaction=await consider(c,source.id,{signal,refreshSource,reactionOnly:true,npcClear:row});
+    if(!['passed','delivered'].includes(reaction.status))return;
+   }
+   const terminal=actionStore.settleNpcClearMovement(c,row.request.id,source,{...options,check});
+   if(!terminal.effectsCommitted)return;
+   // Publish only the actual committed continuation, using the same private
+   // claim and acknowledgement path as an ordinary spotlight notice.
+   await deliverNotice(c,attempt+':movement-notice',terminal.movementRef,terminal.movementHash,'"'+saved.label+'" moves to '+terminal.band+' range.',route,check,signal);
+  };
+  const extra=combined?.plan?{planRef:combined.plan.id,planHash:hash(combined.plan)}:combined?{movementRef:combined.movement.id,movementHash:hash(combined.movement)}:{};
+  const delivery=await deliverNotice(c,key,row.id,hash(row),content,route,check,signal,extra);
+  if(delivery.status==='delivered')await followClear();
+  return {...delivery,move:saved.move,receiptRef:row.id};
+ }
+ async function deliverNotice(c,key,receiptRef,receiptHash,content,route,check,signal,extra={}){
   const claim=knowledgeStore.proposal(c,key),response=knowledgeStore.proposal(c,key+':response');
-  const followClear=async()=>{if(clearing&&!combined&&refreshSource)await consider(c,source.id,{signal,refreshSource,reactionOnly:true,npcClear:row});};
-  if(response){await followClear();return {status:'delivered',move:saved.move,receiptRef:row.id,messageId:response.messageId};}
-  if(claim)return {status:'notice_uncertain',move:saved.move,receiptRef:row.id};
+  if(response){
+   if(!claim||claim.receiptRef!==receiptRef||claim.receiptHash!==receiptHash||response.audienceFingerprint!==claim.audienceFingerprint||!Object.entries(extra).every(([k,v])=>claim[k]===v))throw Error('Spotlight notice ancestry changed');
+   return {status:'delivered',messageId:response.messageId};
+  }
+  if(claim)return {status:'notice_uncertain'};
   const audience=await audiences.read(route,{signal});check();
-  if(!knowledgeStore.propose({id:key,campaignId:c,kind:'native_npc_spotlight_notice',receiptRef:row.id,receiptHash:hash(row),...(combined?{movementRef:combined.movement.id,movementHash:hash(combined.movement)}:{}),channelId:channel.id,content,audienceFingerprint:audience.fingerprint,publicationAuthority:false},{check,claim:true}).created)return {status:'notice_uncertain',move:saved.move,receiptRef:row.id};
-  const guild=await client.guilds.fetch({guild:c,force:true}),target=await guild.channels.fetch(channel.id,{force:true});
-  if(target?.id!==channel.id||typeof target.send!=='function')throw new Error('Owner-private spotlight channel unavailable');
+  if(!knowledgeStore.propose({id:key,campaignId:c,kind:'native_npc_spotlight_notice',receiptRef,receiptHash,...extra,channelId:route.channelId,content,audienceFingerprint:audience.fingerprint,publicationAuthority:false},{check,claim:true}).created)return {status:'notice_uncertain'};
+  const guild=await client.guilds.fetch({guild:c,force:true}),target=await guild.channels.fetch(route.channelId,{force:true});
+  if(target?.id!==route.channelId||typeof target.send!=='function')throw new Error('Owner-private spotlight channel unavailable');
   const sent=await target.send({content,allowedMentions:{parse:[]},nonce:hash(key).slice(0,24),enforceNonce:true});
   if(typeof sent?.id!=='string'||!sent.id)throw new Error('Spotlight notice send acknowledgement missing');
   knowledgeStore.propose({id:key+':response',campaignId:c,kind:'native_npc_spotlight_notice_response',messageId:sent.id,audienceFingerprint:audience.fingerprint},{check:()=>{}});
-  await followClear();return {status:'delivered',move:saved.move,receiptRef:row.id,messageId:sent.id};
+  return {status:'delivered',messageId:sent.id};
  }
  return Object.freeze({consider});
 }

@@ -488,21 +488,70 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
       return {completion,follow};
     });
   }
-  // SRD 2.0 pp. 51-52: temporary clearance uses a spotlight, and
-  // legal Close travel may accompany it. Use the actual clearance receipt.
-  // Preview rolls back BOTH writes; a failed destination never consumes Fear.
-  function stageNpcClearMovement(clear,movement,o,preview=false){
-    const c=clear.campaignId,check=o.check;
+  // SRD 2.0 pp. 51-52, 94; Veiled City ADVERSARY_COMPENDIUM.md:
+  // immediate condition-cleared reactions precede accompanying travel.
+  const clearTravelKey=q=>'npc-post-clear-plan:'+hash(q);
+  const clearTravelTerminalKey=q=>'npc-post-clear-terminal:'+hash(q);
+  const readClearTravel=(c,q)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,clearTravelKey(q)));
+  const readClearTravelTerminal=(c,q)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,clearTravelTerminalKey(q)));
+  function stageNpcClearMovement(clear,movement,o,preview=false,defer=false){
+    const c=clear.campaignId,q=clear.id,check=o.check;
     if(['campaignId','sceneId','npcId','id','gmSourceRef','gmSourceRevision'].some(k=>clear[k]!==movement[k]))throw Error('Exact NPC clearance and movement binding required');
     const rollback={};let result;
     try{return tx(check,()=>{
-      const previous=featureConditions.api.readNpcTemporaryConditionClear(c,clear.id);
-      if(previous&&!encounters.readNpcSpotlightMovement(c,movement.id))throw Error('A completed standalone clearance cannot acquire new movement');
-      const cleared=rules.commitNpcTemporaryConditionClear(clear,o),move=resolveNpcClearMovement(movement,npcMoveOptions(o),cleared.id);
-      result={clearance:cleared,movement:move};
-      if(preview)throw rollback;
-      return result;
+      const previous=featureConditions.api.readNpcTemporaryConditionClear(c,q),plan=readClearTravel(c,q),moved=encounters.readNpcSpotlightMovement(c,q);
+      if(plan){
+        if(!previous||plan.kind!=='native_npc_post_clear_plan'||plan.campaignId!==c||plan.id!==clearTravelKey(q)||hash(clear)!==previous.requestHash||plan.clearRef!==previous.id||plan.clearHash!==hash(previous)||plan.requestHash!==hash(movement)||hash(plan.request)!==plan.requestHash)throw Error('Exact pending clearance travel required');
+        return {clearance:previous,plan,movement:moved,terminal:readClearTravelTerminal(c,q)};
+      }
+      if(previous&&!moved)throw Error('A completed standalone clearance cannot acquire new movement');
+      const cleared=rules.commitNpcTemporaryConditionClear(clear,o);
+      if(preview||!defer||moved){
+        result={clearance:cleared,movement:resolveNpcClearMovement(movement,npcMoveOptions(o),cleared.id)};
+        if(preview)throw rollback;
+        return result;
+      }
+      resolveNpcClearMovement(movement,npcMoveOptions(o),cleared.id,true);
+      const staged={id:clearTravelKey(q),kind:'native_npc_post_clear_plan',campaignId:c,clearRef:cleared.id,clearHash:hash(cleared),request:structuredClone(movement),requestHash:hash(movement),effectsCommitted:false};
+      db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,staged.id,JSON.stringify(staged));
+      return {clearance:cleared,plan:staged,movement:null,terminal:null};
     });}catch(error){if(error===rollback)return result;throw error;}
+  }
+  function settleNpcClearMovement(c,q,source,o){
+    return tx(o.check,()=>{
+      const plan=readClearTravel(c,q),clear=featureConditions.api.readNpcTemporaryConditionClear(c,q),prior=readClearTravelTerminal(c,q);
+      if(!plan||plan.kind!=='native_npc_post_clear_plan'||plan.campaignId!==c||plan.clearRef!==clear?.id||plan.clearHash!==hash(clear)||plan.requestHash!==hash(plan.request))throw Error('Exact staged clearance required');
+      const move=encounters.readNpcSpotlightMovement(c,q);
+      if(prior){
+        const resolution=decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,prior.resolutionRef));
+        const reaction=prior.reactionRef?decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,prior.reactionRef)):null;
+        if(prior.kind!=='native_npc_post_clear_terminal'||prior.campaignId!==c||prior.requestRef!==q||prior.planHash!==hash(plan)||prior.clearHash!==hash(clear)||
+         resolution?.kind!=='native_npc_post_clear_resolution'||resolution.campaignId!==c||resolution.requestRef!==q||resolution.id!=='npc-post-clear-resolution:'+hash(q)||prior.resolutionHash!==hash(resolution)||resolution.planRef!==plan.id||resolution.planHash!==hash(plan)||resolution.clearHash!==hash(clear)||resolution.decisionHash!==prior.decisionHash||
+         prior.reactionRef!==resolution.reactionRef||prior.reactionHash!==resolution.reactionHash||(prior.reactionRef?reaction?.id!==prior.reactionRef||hash(reaction)!==prior.reactionHash:prior.reactionHash!==null)||
+         (prior.effectsCommitted?resolution.move!=='pass'||move?.id!==prior.movementRef||hash(move)!==prior.movementHash:!!move))throw Error('Clearance continuation receipt changed');
+        return prior;
+      }
+      if(move)throw Error('Clearance movement already settled without continuation');
+      const origin='npc-spotlight:'+hash([c,source.id,source.revision]),attempt='npc-spotlight:'+hash([c,source.id,source.revision,clear.id]),store=o.knowledgeStore;
+      const opening=store?.proposal(c,origin),original=store?.proposal(c,origin+':decision'),notice=store?.proposal(c,origin+':notice'),delivered=store?.proposal(c,origin+':notice:response'),op=store?.proposal(c,attempt),choice=store?.proposal(c,attempt+':decision');
+      if(opening?.sourceRef!==source.id||opening.sourceRevision!==source.revision||opening.gmSourceRef!==clear.request.gmSourceRef||opening.gmSourceRevision!==clear.request.gmSourceRevision||original?.move!=='after_clear:'+clear.npcId+':'+clear.conditionRef+':'+plan.request.band||hash(original.input?.clearance)!==clear.requestHash||hash(Object.fromEntries(Object.entries(original.input).filter(([k])=>k!=='clearance')))!==plan.requestHash||notice?.receiptRef!==clear.id||notice.receiptHash!==hash(clear)||notice.planRef!==plan.id||notice.planHash!==hash(plan)||!delivered?.messageId||delivered.audienceFingerprint!==notice.audienceFingerprint||op?.sourceRef!==source.id||op.sourceRevision!==source.revision||choice?.sourceRef!==source.id)throw Error('Exact delivered clearance and reaction decision required');
+      let reaction=null;
+      if(choice.move!=='pass'){
+        reaction=encounters.readNpcSpotlightMovement(c,choice.input?.id);
+        const n=store.proposal(c,attempt+':notice'),d=store.proposal(c,attempt+':notice:response');
+        if(!choice.move.startsWith('condition_reaction:')||reaction?.reactionProof?.clearRef!==clear.id||reaction.requestHash!==hash(choice.input)||n?.receiptRef!==reaction.id||n.receiptHash!==hash(reaction)||!d?.messageId||d.audienceFingerprint!==n.audienceFingerprint)throw Error('Exact completed immediate reaction required');
+      }
+      const resolution={id:'npc-post-clear-resolution:'+hash(q),kind:'native_npc_post_clear_resolution',campaignId:c,requestRef:q,planRef:plan.id,planHash:hash(plan),clearHash:hash(clear),decisionHash:hash(choice),move:choice.move,reactionRef:reaction?.id??null,reactionHash:reaction?hash(reaction):null};
+      db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,resolution.id,JSON.stringify(resolution));
+      let next=null,reason=null;
+      try{resolveNpcClearMovement(plan.request,npcMoveOptions(o),clear.id,true);}catch{reason='current_movement_authority_changed';}
+      // The current condition reaction must change the tracked target pair.
+      // Do not authorize a move over stale pre-reaction geometry.
+      if(reaction&&!reason)throw Error('Immediate reaction did not invalidate staged clearance geometry');
+      if(!reason)next=resolveNpcClearMovement(plan.request,npcMoveOptions(o),clear.id);
+      const terminal={id:clearTravelTerminalKey(q),kind:'native_npc_post_clear_terminal',campaignId:c,requestRef:q,planHash:hash(plan),clearHash:hash(clear),resolutionRef:resolution.id,resolutionHash:hash(resolution),decisionHash:hash(choice),reactionRef:reaction?.id??null,reactionHash:reaction?hash(reaction):null,movementRef:next?.id??null,movementHash:next?hash(next):null,band:next?plan.request.band:null,reason,effectsCommitted:!!next};
+      db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,terminal.id,JSON.stringify(terminal));return terminal;
+    });
   }
   // Veiled City MULTIPLAYER_GM_RULES.md sections 6-7: check the
   // condition's actual source publication, not a synthetic delivery.
@@ -851,7 +900,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
       return {kind:'fear_attack',id:r.id,campaignId:c,sceneId:t.sceneId,receiptHash:hash([t,r,done]),consequence:{kind:'npc_attack',npcId:t.npcId,actorId:t.actorId,hit:r.roll.success,damageRef:done.damageRef,deathOutcomeRef:done.deathOutcomeRef}};
     })];
   }
-  return Object.freeze({...rules,...equipment,...goldTransfer,...partyRest,...partyAdvancement,...(rulesEnabled?{readFearPressureCauses,stageNpcAttackMovement,completeNpcPostAttack,stageNpcClearMovement,readPendingSuccessfulAttackRider:(c,a,u,q)=>pendingSuccessfulAttackRider(db,c,a,u,q),readPendingCriticalConversion:(c,a,u,q)=>pendingCriticalConversion(db,c,a,u,q),readPendingExperienceWaivers:(c,a,u)=>pendingExperienceWaivers(db,c,a,u),projectAttackResult:(request,result)=>projectAttackResult(db,request,result),readTraitConsumableModifier:traitConsumables.modifier,readRestTimedConsumableBonuses:traitConsumables.restTimedBonuses,readActiveConsumableEffectSources:(c,actor,inventory)=>[...traitConsumables.activeEffectSources(c,actor.actorId,actor.ownerUserId,actor.controlRevision),...weaponCoatings.activeEffectSources(c,actor,inventory)],prepareOwnerRollAction,prepareFeatureOwnerRollAction,replaceFeatureOwnerRollAction,readFeatureRollReplacement,readFeatureRollPredecessor,closeDeathInterruptedAction,withdrawOwnerRoll,cancelRevokedFearAttack}:{}),...pcLife,...createPcBootstrap({db,tx}),create,transition,read,readyActionMetadata,pendingRollMetadata,pendingCostMetadata,acceptedConsentRefs,initializeHope,readHope,commitHopeCost,registerHopeTerms,recordHopeConsent,readActionTerms,readConsent,readConsentsForAction:(c,ref)=>db.prepare("SELECT data FROM vk3_cost_consents WHERE campaign=? AND json_extract(data,'$.actionRef')=? LIMIT 2").all(c,ref).map(decode),initializePcDefenses,readPcDefenses,commitIncomingDamage:(input,options)=>executeIncomingDamage(input,options),previewIncomingDamage:(input,options)=>executeIncomingDamage(input,options,true),readIncomingDamage:damageEvent,incomingArmorRecoveryAvailable:(c,a,s)=>!readArmorRecovery(c,a,s),
+  return Object.freeze({...rules,...equipment,...goldTransfer,...partyRest,...partyAdvancement,...(rulesEnabled?{readFearPressureCauses,stageNpcAttackMovement,completeNpcPostAttack,stageNpcClearMovement,readNpcClearMovementPlan:readClearTravel,settleNpcClearMovement,readPendingSuccessfulAttackRider:(c,a,u,q)=>pendingSuccessfulAttackRider(db,c,a,u,q),readPendingCriticalConversion:(c,a,u,q)=>pendingCriticalConversion(db,c,a,u,q),readPendingExperienceWaivers:(c,a,u)=>pendingExperienceWaivers(db,c,a,u),projectAttackResult:(request,result)=>projectAttackResult(db,request,result),readTraitConsumableModifier:traitConsumables.modifier,readRestTimedConsumableBonuses:traitConsumables.restTimedBonuses,readActiveConsumableEffectSources:(c,actor,inventory)=>[...traitConsumables.activeEffectSources(c,actor.actorId,actor.ownerUserId,actor.controlRevision),...weaponCoatings.activeEffectSources(c,actor,inventory)],prepareOwnerRollAction,prepareFeatureOwnerRollAction,replaceFeatureOwnerRollAction,readFeatureRollReplacement,readFeatureRollPredecessor,closeDeathInterruptedAction,withdrawOwnerRoll,cancelRevokedFearAttack}:{}),...pcLife,...createPcBootstrap({db,tx}),create,transition,read,readyActionMetadata,pendingRollMetadata,pendingCostMetadata,acceptedConsentRefs,initializeHope,readHope,commitHopeCost,registerHopeTerms,recordHopeConsent,readActionTerms,readConsent,readConsentsForAction:(c,ref)=>db.prepare("SELECT data FROM vk3_cost_consents WHERE campaign=? AND json_extract(data,'$.actionRef')=? LIMIT 2").all(c,ref).map(decode),initializePcDefenses,readPcDefenses,commitIncomingDamage:(input,options)=>executeIncomingDamage(input,options),previewIncomingDamage:(input,options)=>executeIncomingDamage(input,options,true),readIncomingDamage:damageEvent,incomingArmorRecoveryAvailable:(c,a,s)=>!readArmorRecovery(c,a,s),
     recordIncomingDeathReview:(c,a,options)=>recordDeathEvidence(c,a,'review',options),recordIncomingDeathChoice:(c,a,options)=>recordDeathEvidence(c,a,'choice',options),
     readIncomingDeathReview:(c,a)=>deathEvent(c,a,'review'),readIncomingDeathChoice:(c,a)=>deathEvent(c,a,'choice'),
     readIncomingDeath:(c,a)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,`incoming-death:${a}`)),
