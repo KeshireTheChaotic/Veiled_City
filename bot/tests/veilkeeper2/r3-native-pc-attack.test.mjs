@@ -13,6 +13,7 @@ import {alternateWeaponProfile} from '../../src/v2/rules/srd-alternate-weapon-pr
 import {createNativeNoRollAuthority} from '../../src/v2/native-no-roll-authority.js';
 import {adjudicateNativeIntent} from '../../src/v2/native-intent-adjudication.js';
 import {nativeResponseSchema} from '../../src/v2/native-response-schema.js';
+import {inventoryExchangeCatalog} from '../../src/v2/rules/inventory-catalog.js';
 const equippedPistol={id:'owned-pistol',name:'Compact Pistol',equipped:true,trait:'Finesse',range:'Close',damage_die:8,damage_modifier:0,damage_type:'physical'};
 
 test('crowded attack discovery retains every seen primary target in one weapon choice',async t=>{
@@ -405,7 +406,7 @@ const castingSword={...equippedPistol,id:'casting-sword',name:'Casting Sword',tr
 const bladedStar={...equippedPistol,id:'bladed-star',name:'Bladed Star',trait:'Knowledge',damage_modifier:7,features:['Rebounding']};
 for(const [outcome,faces] of [['hit',[12,4,5]],['miss',[3,1]]]){
  test('bundled movement reaches melee and settles on an attack '+outcome,async t=>{
-  const dagger={...equippedPistol,id:'dagger',name:'Dagger',range:'Melee',damage_die:6};
+  const dagger={...inventoryExchangeCatalog('Dagger'),id:'dagger',equipped:true};
   const {f,q,plan,draws}=await attack(t,faces,{inventory:[dagger],moveBefore:true});
   assert.match(plan.input.stakes,/Move Close before the attack, ending Melee/);
   const settlement=f.rules.readActionRollSettlement('c',q),intrinsic=f.rules.readNativeOwnerActionIntrinsic('c',q);
@@ -421,7 +422,7 @@ for(const [outcome,faces] of [['hit',[12,4,5]],['miss',[3,1]]]){
  });
 }
 test('bundled movement rolls back if attack damage fails after the range write',async t=>{
- const dagger={...equippedPistol,id:'dagger',name:'Dagger',range:'Melee',damage_die:6};
+ const dagger={...inventoryExchangeCatalog('Dagger'),id:'dagger',equipped:true};
  const {f,q,draws}=await attack(t,[12,4,0],{inventory:[dagger],moveBefore:true,damageFault:true});
  assert.equal(draws(),3);
  assert.equal(f.rules.inspectEncounterRange('c','s','pc','npc',f.options).band,'Close');
@@ -436,7 +437,7 @@ test('bundled movement rolls back if attack damage fails after the range write',
 });
 for(const [outcome,faces] of [['hit',[12,4,5]],['miss',[3,1]]]){
  test('attack then move uses the starting reach on a '+outcome,async t=>{
-  const dagger={...equippedPistol,id:'dagger',name:'Dagger',range:'Melee',damage_die:6};
+  const dagger={...inventoryExchangeCatalog('Dagger'),id:'dagger',equipped:true};
   const {f,q,plan,draws}=await attack(t,faces,{inventory:[dagger],moveAfter:true});
   assert.equal(plan.input.effect.movementAfter,true);
   assert.match(plan.input.stakes,/Move Close after the attack, ending Close/);

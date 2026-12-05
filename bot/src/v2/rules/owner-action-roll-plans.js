@@ -132,7 +132,7 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,inspectPo
   const preview=equipmentPreview??(input.effect.kind==='project'?projectRolls.preview(r,o):input.effect.kind==='attack'?pcAttack.previewPcAttack(r,{...o,readPcLife,allowProspectiveSuccessCost:true},qRef,movementAfter?undefined:movementPreview?.after):(input.effect.kind==='movement'?previewMovement(r,o,qRef):recoveryPreview??previewClear(r,o,qRef)));
   let forcedFollowup=null;
   if(input.effect.movementHitBands){
-   const forced=pcAttack.previewForcedMovement(r,{...o,readPcLife,allowProspectiveSuccessCost:true});
+   const forced=pcAttack.previewForcedMovement(r,{...o,readPcLife,allowProspectiveSuccessCost:true},qRef);
    if(!forced)throw Error('Exact prospective forced movement required');
    if(!forced.prevented)forcedFollowup=previewMovement(movementAfterForcedEffect(input.effect,forced),o,qRef,null,forced.after);
   }
