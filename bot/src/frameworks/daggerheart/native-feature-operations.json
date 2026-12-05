@@ -1742,6 +1742,41 @@
           }
         ]
       },
+      "equipment:consumable:armor-stitcher": {
+        "name": "Armor Stitcher",
+        "category": "consumable",
+        "itemHash": "b0efeac6af5b609ad77315ed36a21ad6daa4f5e574fc2ae9f3883c945b8d62b6",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=80",
+          "hash": "45e53db74464cf50073c4c1b0ee27b4a1acd673d731c894fba3c4c44e2674f70"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_paid_recovery",
+            "costResource": "hope",
+            "clearResource": "armor",
+            "ratio": 1
+          }
+        ]
+      },
+      "equipment:consumable:attune-potion": {
+        "name": "Attune Potion",
+        "category": "consumable",
+        "itemHash": "95d7edd07788e20a273f8afd79977ac108fc112ad3ecef3fa083c2fa5bde5f39",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=80",
+          "hash": "5c9869a38679b28e066768bd18340b4c304a9171273d0a6d23bd387c5a32133a"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_next_trait_roll",
+            "trait": "instinct",
+            "amount": 1
+          }
+        ]
+      },
       "equipment:consumable:black-salt-ampoule": {
         "name": "Black Salt Ampoule",
         "category": "consumable",
@@ -1762,6 +1797,169 @@
           }
         ]
       },
+      "equipment:consumable:bolster-potion": {
+        "name": "Bolster Potion",
+        "category": "consumable",
+        "itemHash": "9d0299be6996267b86b1e6e20a178f670adcdfaa6033c652443636475b64c05b",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=80",
+          "hash": "2e9bff1df5471cd698000270faf23a09cf046598b9a80acfd0655fae361997cb"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_next_trait_roll",
+            "trait": "strength",
+            "amount": 1
+          }
+        ]
+      },
+      "equipment:consumable:charm-potion": {
+        "name": "Charm Potion",
+        "category": "consumable",
+        "itemHash": "a688158f6c133f4a66bf4c9e3f4adf5e0ee07c658b1a1cd6bfc75efd73c52ca5",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=80",
+          "hash": "831b08a42cee5c0e64b5e9daf16fe1367b3f6e3c0a58bf2feb044ee55df89ecf"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_next_trait_roll",
+            "trait": "presence",
+            "amount": 1
+          }
+        ]
+      },
+      "equipment:consumable:chimeric-saliva": {
+        "name": "Chimeric Saliva",
+        "category": "consumable",
+        "itemHash": "74f147dba0b6aaa84da5973d9d2e99e2f13a18590bd803b348079d8fbcd382e7",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "2e1abcece2a3a4b1464ee0bbbb2fd3744895e6dc4c14220d442d44f1e76de932"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_weapon_coating",
+            "damageType": "physical",
+            "replacementDamageType": "magic",
+            "until": "rest"
+          }
+        ]
+      },
+      "equipment:consumable:control-potion": {
+        "name": "Control Potion",
+        "category": "consumable",
+        "itemHash": "2b2ce2a026edd6210775cdca2ee41f4d25b4e87133ef79140334ac4fa103b09e",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=80",
+          "hash": "4b045961ac2c3e0be1566985b228502efef2224001a963377aa7fab7eb6166a5"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_next_trait_roll",
+            "trait": "finesse",
+            "amount": 1
+          }
+        ]
+      },
+      "equipment:consumable:enlighten-potion": {
+        "name": "Enlighten Potion",
+        "category": "consumable",
+        "itemHash": "24e226b6c5a905f44c768e7ebee42028d02325dbebe1ac4937d4391a39aa259e",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=80",
+          "hash": "9ae8eed96d736c863f86c71a954ca4070832f43e6b3ce8e7c208d0b4623d1830"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_next_trait_roll",
+            "trait": "knowledge",
+            "amount": 1
+          }
+        ]
+      },
+      "equipment:consumable:feast-of-xuria": {
+        "name": "Feast of Xuria",
+        "category": "consumable",
+        "itemHash": "26e2a49ac78eb6342b78f27668dfa133f63c011d8b676b7bd8d175630bce081b",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "1d13076fe43f19280ad1f1ed888d25dfc26aa322ee02637601d4606c43d7ba12"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_clear_all",
+            "resources": [
+              "hp",
+              "stress"
+            ]
+          },
+          {
+            "kind": "consumable_gain_roll",
+            "resource": "hope",
+            "dice": "1d4"
+          }
+        ]
+      },
+      "equipment:consumable:featherstep-potion": {
+        "name": "Featherstep Potion",
+        "category": "consumable",
+        "itemHash": "d5eb8fa9e2b1bd615df07383d8af9cd54750db138ce82bab12e5dce319ac2f1b",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=84",
+          "hash": "69d19980d53d243e7d185d55c61d7c6911ab4a47780963f349f5c85116ae73e3"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_rest_bonus",
+            "attribute": "evasion",
+            "amount": "tier"
+          }
+        ]
+      },
+      "equipment:consumable:godlings-pomelo": {
+        "name": "Godling's Pomelo",
+        "category": "consumable",
+        "itemHash": "1deffd63c1f493ba08c79111a8986efa330eecaff92b4416e82f938a8946f43c",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=83",
+          "hash": "195f2a907cd35ec41ef4b9fc157ade7bde3f6af474c49f83243da6de3867a52a"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_clear_all",
+            "resources": [
+              "hp",
+              "stress"
+            ]
+          }
+        ]
+      },
+      "equipment:consumable:grindletooth-venom": {
+        "name": "Grindletooth Venom",
+        "category": "consumable",
+        "itemHash": "aa3255975b3667b4dc8dc74ab1ac1856e71b775b0660bf5563daa9ff7cce214e",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=80",
+          "hash": "d50b8ac125f22295269fb9f8bd5a8a15804d69b8de2ab86f268bf7a0b33a7a18"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_weapon_coating",
+            "damageType": "physical",
+            "sides": 6
+          }
+        ]
+      },
       "equipment:consumable:health-potion": {
         "name": "Health Potion",
         "category": "consumable",
@@ -1776,6 +1974,108 @@
             "kind": "consumable_recovery",
             "resource": "hp",
             "dice": "1d4+1"
+          }
+        ]
+      },
+      "equipment:consumable:improved-grindletooth-venom": {
+        "name": "Improved Grindletooth Venom",
+        "category": "consumable",
+        "itemHash": "1ff391027da514b6c688a634588f761e071d3960955806645dc67c08303aacc2",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=80",
+          "hash": "2ed8134386de66edeb587be7d378c578c241317c5a305a4b52f01443e514f032"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_weapon_coating",
+            "damageType": "physical",
+            "sides": 8
+          }
+        ]
+      },
+      "equipment:consumable:major-attune-potion": {
+        "name": "Major Attune Potion",
+        "category": "consumable",
+        "itemHash": "4e72f5c871cfc281d94be79e668f2f1ef7ce293d0712582ed5c84efdd6f9dd4d",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=80",
+          "hash": "c3b757adfef48d526ee7472a8c316ee979eb643f79600af9755120ac51ed7e3b"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_rest_bonus",
+            "attribute": "instinct",
+            "amount": 1
+          }
+        ]
+      },
+      "equipment:consumable:major-bolster-potion": {
+        "name": "Major Bolster Potion",
+        "category": "consumable",
+        "itemHash": "e2826d97944852ccbf38e61496f1a7a36a066228424117b6194ea3897f88ca45",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=80",
+          "hash": "78d7daad50a819680d4906a5d17508687ec4cb42b2cb6e657d0b1a448748252c"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_rest_bonus",
+            "attribute": "strength",
+            "amount": 1
+          }
+        ]
+      },
+      "equipment:consumable:major-charm-potion": {
+        "name": "Major Charm Potion",
+        "category": "consumable",
+        "itemHash": "14a0b5afad74a0cf32b3a887863a5684cfe4afd48641b1e20c800c1868f52838",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=80",
+          "hash": "08365f3763b53f0206ff1f9852b3da60e717407a60ba000ac798fb2bd4de5303"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_rest_bonus",
+            "attribute": "presence",
+            "amount": 1
+          }
+        ]
+      },
+      "equipment:consumable:major-control-potion": {
+        "name": "Major Control Potion",
+        "category": "consumable",
+        "itemHash": "54fb42baf295a071edaeb41963b6b811d776e119e6b96b492233d171cdc0c3fe",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=80",
+          "hash": "765d6980bbcf2c21a8e9d5a2ee462436a68ab158b145f1eafc52b16bdb8e3d6d"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_rest_bonus",
+            "attribute": "finesse",
+            "amount": 1
+          }
+        ]
+      },
+      "equipment:consumable:major-enlighten-potion": {
+        "name": "Major Enlighten Potion",
+        "category": "consumable",
+        "itemHash": "0b02c3366b11abbb725c8d4fc738d4a0552197ac83c1e0fd01b33a6f54e7b1b7",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=80",
+          "hash": "dd7ca793738c51197013379e2f35944187d1465b5a3a4e7ca41ae233495b69fc"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_rest_bonus",
+            "attribute": "knowledge",
+            "amount": 1
           }
         ]
       },
@@ -1810,6 +2110,40 @@
             "kind": "consumable_recovery",
             "resource": "stress",
             "dice": "1d4+2"
+          }
+        ]
+      },
+      "equipment:consumable:major-stride-potion": {
+        "name": "Major Stride Potion",
+        "category": "consumable",
+        "itemHash": "5ee446996b263baf6e9a507233357bb8e498029cdc456fc256b58e4a494d07bf",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=80",
+          "hash": "eb59bffa6daf3bc7aedd4ba7c1950f42c5307896101447f1d7e7871678448605"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_rest_bonus",
+            "attribute": "agility",
+            "amount": 1
+          }
+        ]
+      },
+      "equipment:consumable:midas-flask": {
+        "name": "Midas Flask",
+        "category": "consumable",
+        "itemHash": "0603b3586ea5403b0eae6db6af27bbdd6ad6a9f59b028da82dc6bd327e45fc57",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=83",
+          "hash": "e306e94868446069bd1c31b0ce412e19e8195fa6296abccf306b0c04f8c88b58"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_transmutation",
+            "targetCategory": "mundane",
+            "goldHandfuls": 1
           }
         ]
       },
@@ -1869,6 +2203,84 @@
           }
         ]
       },
+      "equipment:consumable:mythic-dust": {
+        "name": "Mythic Dust",
+        "category": "consumable",
+        "itemHash": "1ac7d74dd11aba99d95dc57099d2ec6f722a1de54d3fb664eea81cd3346613eb",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "2cf8276a90bffe2c090d55eb6418cfc438b4ccdc8ded1d0895c152a49a342be9"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_weapon_coating",
+            "damageType": "magic",
+            "sides": 12
+          }
+        ]
+      },
+      "equipment:consumable:potion-of-stability": {
+        "name": "Potion of Stability",
+        "category": "consumable",
+        "itemHash": "0b21deb401a66d81a5ac052934aeda5f722d6feba4bbab20986e2900a1822080",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=80",
+          "hash": "7cb247842457819eb15affe4375827151bbaa19f777016837f0b8c2f6f90bf10"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_rest_bonus",
+            "attribute": "downtime_moves",
+            "amount": 1
+          }
+        ]
+      },
+      "equipment:consumable:redthorn-saliva": {
+        "name": "Redthorn Saliva",
+        "category": "consumable",
+        "itemHash": "5e2e94398c17f30f1ea73b2b602dec6947dbe0257478891935940ce7919dd9a7",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "2d46391614df84af91ee0738a45951c3be1ffb7ec1cf6880b424fb25bcecd79d"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_weapon_coating",
+            "damageType": "physical",
+            "sides": 12
+          }
+        ]
+      },
+      "equipment:consumable:self-sewing-thread": {
+        "name": "Self-Sewing Thread",
+        "category": "consumable",
+        "itemHash": "2f6445464a751162e530b5a7d1e5baca13f44946881ffc0ae79d8d4df45619a5",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "04bb2cb844df54fcf23888ac2722102dd96a82fd1ac1472bbeb0690fbc979ab5"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_recovery_choice",
+            "options": [
+              {
+                "choice": 1,
+                "resource": "hp",
+                "amount": 1
+              },
+              {
+                "choice": 2,
+                "resource": "armor",
+                "amount": 2
+              }
+            ]
+          }
+        ]
+      },
       "equipment:consumable:silver-nitrate-spray": {
         "name": "Silver Nitrate Spray",
         "category": "consumable",
@@ -1889,6 +2301,44 @@
           }
         ]
       },
+      "equipment:consumable:snakeskin-spirit": {
+        "name": "Snakeskin Spirit",
+        "category": "consumable",
+        "itemHash": "36489e9fd3d9f54656cb1653de7ab699e4f332320d261a93358d84ef41606010",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=83",
+          "hash": "487a7cf0f610e3a819aa4cb2117e0b86e8e5467c5ab13c502d89c5ca94498802"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_scar_recovery",
+            "amount": 1
+          }
+        ]
+      },
+      "equipment:consumable:snap-powder": {
+        "name": "Snap Powder",
+        "category": "consumable",
+        "itemHash": "2f0c8435c7c2c505d340e9d73bc3e574259db09d300f8aa1460798fc0819a81b",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=80",
+          "hash": "e6b2edf3fae7af2641b8d11f07dbcfe70100b5d2b7b0b05c7af094a03cc16677"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_resource_delta",
+            "resource": "stress",
+            "amount": 1
+          },
+          {
+            "kind": "consumable_recovery_fixed",
+            "resource": "hp",
+            "amount": 1
+          }
+        ]
+      },
       "equipment:consumable:stamina-potion": {
         "name": "Stamina Potion",
         "category": "consumable",
@@ -1903,6 +2353,81 @@
             "kind": "consumable_recovery",
             "resource": "stress",
             "dice": "1d4+1"
+          }
+        ]
+      },
+      "equipment:consumable:stride-potion": {
+        "name": "Stride Potion",
+        "category": "consumable",
+        "itemHash": "c6d46c245ad24ebe796239b097ac187e8882660e6cb743474ea59f358cc366c6",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=80",
+          "hash": "2ef9347862b7bc33c2ca48aefb78f3a1c27a081bbd9f97086a2f2f984f04e185"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_next_trait_roll",
+            "trait": "agility",
+            "amount": 1
+          }
+        ]
+      },
+      "equipment:consumable:sun-tree-sap": {
+        "name": "Sun Tree Sap",
+        "category": "consumable",
+        "itemHash": "187ed015df10b20a5f8d1c796b2624de99a15820eca504da04c01db8cbe106f8",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "b3d26c322d8cb54e162c33a83f696785c19f49636d9ce1e768b2dc9c0f077e08"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_die_outcome",
+            "dice": "1d6",
+            "outcomes": [
+              {
+                "faces": [
+                  1
+                ],
+                "scar": 1
+              },
+              {
+                "faces": [
+                  2,
+                  3,
+                  4
+                ],
+                "clear": "stress",
+                "amount": 3
+              },
+              {
+                "faces": [
+                  5,
+                  6
+                ],
+                "clear": "hp",
+                "amount": 2
+              }
+            ]
+          }
+        ]
+      },
+      "equipment:consumable:varik-leaves": {
+        "name": "Varik Leaves",
+        "category": "consumable",
+        "itemHash": "ed773022da2d9032f1b330e877f68b850cde48ad26826ea5feb250228f1eda16",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=80",
+          "hash": "3bbc766710dcf40e206da66f538ad0640536211f5eb32daeff3dbb4a959fca7c"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_resource_delta",
+            "resource": "hope",
+            "amount": 2
           }
         ]
       },

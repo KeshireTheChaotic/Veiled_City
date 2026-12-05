@@ -7,7 +7,7 @@ import {hasQuick} from '../../src/v2/rules/srd-quick-weapon-profiles.js';
 import {alternateWeaponProfile} from '../../src/v2/rules/srd-alternate-weapon-profiles.js';
 import {sourcedThrowProfile} from '../../src/v2/rules/srd-throw-profiles.js';
 import {armorProfile} from '../../src/v2/rules/srd-armor-profiles.js';
-import {planConsumable} from '../../src/v2/rules/srd-consumable-effects.js';
+import {planConsumable,consumableChoices,consumableTraitBonus,consumableRestBonus,consumableDamageCoating,transmutationConsumable} from '../../src/v2/rules/srd-consumable-effects.js';
 
 const read=path=>readFileSync(new URL('../../../'+path,import.meta.url),'utf8');
 const load=path=>JSON.parse(read(path));
@@ -116,6 +116,57 @@ function verifyDescriptor(spec,row,printed){
   oneOf(spec.resource,['hp','stress']);oneOf(spec.dice,['1d4','1d4+1','1d4+2']);
   assert.ok(printed.includes(spec.dice+' '+(spec.resource==='hp'?'HP':'Stress')));
   break;
+ case 'consumable_resource_delta':
+  keys(spec,'kind resource amount');assert.equal(row.category,'consumable');
+  assert.ok(spec.resource==='hope'&&spec.amount===2||spec.resource==='stress'&&spec.amount===1);
+  assert.match(printed,spec.resource==='hope'?/gain 2 Hope/:/Mark a Stress/);break;
+ case 'consumable_recovery_fixed':
+  keys(spec,'kind resource amount');assert.equal(row.category,'consumable');
+  assert.deepEqual([spec.resource,spec.amount],['hp',1]);assert.match(printed,/clear a HP/i);break;
+ case 'consumable_paid_recovery':
+  keys(spec,'kind costResource clearResource ratio');assert.equal(row.category,'consumable');
+  assert.deepEqual([spec.costResource,spec.clearResource,spec.ratio],['hope','armor',1]);
+  assert.match(printed.replaceAll('<br>',' '),/spend any number of Hope and clear that many Armor Slots/);break;
+ case 'consumable_recovery_choice':
+  keys(spec,'kind options');assert.equal(row.category,'consumable');
+  assert.deepEqual(spec.options,[{choice:1,resource:'hp',amount:1},{choice:2,resource:'armor',amount:2}]);
+  assert.match(printed.replaceAll('<br>',' '),/clear either a Hit Point or 2 Armor Slots/);break;
+ case 'consumable_clear_all':
+  keys(spec,'kind resources');assert.equal(row.category,'consumable');
+  assert.deepEqual(spec.resources,['hp','stress']);
+  assert.match(printed.replaceAll('<br>',' '),/clear all (HP|Hit Points) and Stress/);break;
+ case 'consumable_gain_roll':
+  keys(spec,'kind resource dice');assert.equal(row.category,'consumable');
+  assert.deepEqual([spec.resource,spec.dice],['hope','1d4']);assert.match(printed,/gain 1d4 Hope/);break;
+ case 'consumable_die_outcome':
+  keys(spec,'kind dice outcomes');assert.equal(row.category,'consumable');assert.equal(spec.dice,'1d6');
+  assert.deepEqual(spec.outcomes,[{faces:[1],scar:1},{faces:[2,3,4],clear:'stress',amount:3},{faces:[5,6],clear:'hp',amount:2}]);
+  assert.match(printed,/roll a d6/);assert.match(printed,/clear 2 HP/);assert.match(printed,/clear 3 Stress/);assert.match(printed,/gaining one scar/);break;
+ case 'consumable_next_trait_roll':
+  keys(spec,'kind trait amount');assert.equal(row.category,'consumable');
+  oneOf(spec.trait,traits.slice(0,6).map(t=>t.toLowerCase()));assert.equal(spec.amount,1);
+  assert.ok(printed.replaceAll('<br>',' ').toLowerCase().includes('+1 bonus to your next '+spec.trait+' roll'));break;
+ case 'consumable_rest_bonus':
+  keys(spec,'kind attribute amount');assert.equal(row.category,'consumable');
+  if(spec.attribute==='downtime_moves'){assert.equal(spec.amount,1);assert.match(printed,/one additional downtime move/);}
+  else if(spec.attribute==='evasion'){assert.equal(spec.amount,'tier');assert.match(printed.replaceAll('<br>',' '),/Evasion equal to your tier until your next rest/);}
+  else {oneOf(spec.attribute,traits.slice(0,6).map(t=>t.toLowerCase()));assert.equal(spec.amount,1);
+   assert.ok(printed.replaceAll('<br>',' ').toLowerCase().includes('+1 bonus to your '+spec.attribute+' until your next rest'));}
+  break;
+ case 'consumable_weapon_coating':
+  assert.equal(row.category,'consumable');
+  if('sides' in spec){keys(spec,'kind damageType sides');oneOf(spec.damageType,['physical','magic']);oneOf(spec.sides,[6,8,12]);
+   const plain=printed.replaceAll('<br>',' ');
+   assert.ok(plain.includes(spec.damageType+' damage'));assert.ok(plain.includes('d'+spec.sides));assert.match(plain,/next damage roll/);}
+  else {keys(spec,'kind damageType replacementDamageType until');assert.deepEqual([spec.damageType,spec.replacementDamageType,spec.until],['physical','magic','rest']);
+   assert.match(printed.replaceAll('<br>',' '),/physical damage to change its damage type to magic until your next rest/);}
+  break;
+ case 'consumable_transmutation':
+  keys(spec,'kind targetCategory goldHandfuls');assert.equal(row.category,'consumable');
+  assert.deepEqual([spec.targetCategory,spec.goldHandfuls],['mundane',1]);
+  assert.match(printed.replaceAll('<br>',' '),/mundane item to instantly transmute it into a handful of gold/);break;
+ case 'consumable_scar_recovery':
+  keys(spec,'kind amount');assert.equal(row.category,'consumable');assert.equal(spec.amount,1);assert.match(printed.replaceAll('<br>',' '),/heal a scar/);break;
  case 'fiction_permission':
   keys(spec,'kind text');
   assert.ok(spec.text&&printed.endsWith(spec.text));break;
@@ -134,8 +185,8 @@ function verifyDescriptor(spec,row,printed){
 test('equipment descriptors are bounded and pin exact catalog rows and printed source',()=>{
  assert.equal(data.equipment.version,1);
  const entries=Object.entries(data.equipment.definitions);
- assert.equal(entries.length,155);
- assert.equal(entries.reduce((sum,[,def])=>sum+def.descriptors.length,0),166);
+ assert.equal(entries.length,183);
+ assert.equal(entries.reduce((sum,[,def])=>sum+def.descriptors.length,0),196);
  for(const [id,def] of entries){
   keys(def,'name category itemHash source descriptors');
   assert.equal(id,idFor(def.name,def.category));
@@ -241,4 +292,60 @@ test('test-only printed Quick fixture needs only a definition in the candidate l
  assert.equal(resolve(defs,[item],'different-owner-instance'),null);
  assert.equal(resolve({[id]:{...def,source:{...def.source,hash:'0'.repeat(64)}}}),null);
  assert.equal(resolve({[id]:{...def,descriptors:[{...spec,cost:{resource:'hope',amount:1}}]}}),null);
+});
+
+test('remaining immediate consumable descriptors match current planner terms and fixed-input outcomes',()=>{
+ const pc={hope:{hope:3,cap:5,revision:1},life:{status:'active',level:5,stress:{current:4,max:6},revision:1},
+  defenses:{hp:{current:5,max:6},armorSlots:{current:3,max:4},revision:1}};
+ const defs=Object.values(data.equipment.definitions).filter(d=>d.category==='consumable'&&d.source.ref.includes('24-consumables'));
+ assert.equal(defs.length,34);
+ for(const {name,descriptors} of defs){
+  if(descriptors[0].kind==='consumable_recovery')continue; // covered above
+  const choices=consumableChoices(name,3);
+  for(const spec of descriptors){
+   switch(spec.kind){
+   case 'consumable_resource_delta':{
+    assert.equal(planConsumable(name,null,pc).plans[spec.resource].delta,spec.amount);break;}
+   case 'consumable_recovery_fixed':{
+    assert.equal(planConsumable(name,null,pc).plans[spec.resource].delta,-spec.amount);break;}
+   case 'consumable_paid_recovery':{
+    assert.deepEqual(choices,[1,2,3]);for(const n of choices){const {plans}=planConsumable(name,n,pc);
+     assert.equal(plans[spec.costResource].delta,-n);assert.equal(plans[spec.clearResource].delta,-n*spec.ratio);}
+    assert.throws(()=>planConsumable(name,4,pc));break;}
+   case 'consumable_recovery_choice':{
+    assert.deepEqual(choices,spec.options.map(o=>o.choice));
+    for(const option of spec.options){const {plans}=planConsumable(name,option.choice,pc);
+     assert.equal(plans[option.resource].delta,-option.amount);assert.equal(Object.keys(plans).length,1);}
+    assert.throws(()=>planConsumable(name,3,pc));break;}
+   case 'consumable_clear_all':{
+    const {plans}=planConsumable(name,null,pc);
+    for(const resource of spec.resources)assert.equal(plans[resource].after,0);break;}
+   case 'consumable_gain_roll':{
+    const {draw}=planConsumable(name,null,pc);assert.equal(draw.expression,spec.dice);assert.equal(draw.gain,spec.resource);
+    for(let face=1;face<=4;face++){let calls=0;const result=planConsumable(name,null,pc,sides=>{calls++;assert.equal(sides,4);return face;});
+     assert.equal(calls,1);assert.equal(result.plans.hope.after,Math.min(5,3+face));assert.equal(result.plans.hp.after,0);assert.equal(result.plans.stress.after,0);}break;}
+   case 'consumable_die_outcome':{
+    const {draw}=planConsumable(name,null,pc);assert.deepEqual(draw,{expression:spec.dice,outcomes:spec.outcomes});
+    for(const outcome of spec.outcomes)for(const face of outcome.faces){let calls=0;const result=planConsumable(name,null,pc,sides=>{calls++;assert.equal(sides,6);return face;});
+     assert.equal(calls,1);
+     if(outcome.scar)assert.equal(result.plans.hopeCap.after,4);
+     else assert.equal(result.plans[outcome.clear].delta,-outcome.amount);
+     assert.equal(Object.keys(result.plans).length,1);}break;}
+   case 'consumable_next_trait_roll':
+    assert.deepEqual(consumableTraitBonus(name),{trait:spec.trait,amount:spec.amount});break;
+   case 'consumable_rest_bonus':
+    if(spec.amount==='tier'){
+     for(const [level,amount] of [[1,1],[2,2],[4,2],[5,3],[7,3],[8,4],[10,4]])assert.deepEqual(consumableRestBonus(name,level),{attribute:spec.attribute,amount,level});
+     assert.throws(()=>consumableRestBonus(name,0));
+    }else assert.deepEqual(consumableRestBonus(name,5),{attribute:spec.attribute,amount:spec.amount});break;
+   case 'consumable_weapon_coating':{
+    const {kind,...coating}=spec;assert.deepEqual(consumableDamageCoating(name),coating);break;}
+   case 'consumable_transmutation':
+    assert.equal(transmutationConsumable(name),true);assert.equal(planConsumable(name,null,pc).transmute,true);break;
+   case 'consumable_scar_recovery':{
+    const {plans}=planConsumable(name,null,pc);assert.equal(plans.hopeCap.after,pc.hope.cap+spec.amount);assert.equal(plans.hope,undefined);break;}
+   default:assert.fail('Unqualified immediate consumable '+spec.kind);
+   }
+  }
+ }
 });
