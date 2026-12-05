@@ -3,7 +3,48 @@
 // The action receipt sequence is shared with equipment activation. No new
 // gameplay authority, dice, mutation, or separate expiry counter.
 import {createHash} from 'node:crypto';
+import {imposedStressOutcome} from './pc-resources.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
+const hpMarkError=()=>Error('Exact committed owner HP-mark event required');
+const ownerHpFrame=(v,c,a,u)=>v?.campaignId===c&&v.actorId===a&&v.ownerUserId===u&&
+ Number.isSafeInteger(v.hp?.current)&&Number.isSafeInteger(v.hp?.max)&&v.hp.current>=0&&v.hp.current<=v.hp.max;
+
+// SRD 2.0 pp. 49,74,83: Accursed Stress can mark the peer attacker's
+// HP. Its recorded damage receipt also owns the defender's separate mark.
+function verifyPeerRetaliationMark(db,c,a,u,event,r){
+ const attack=r.attack,roll=r.outcome.retaliationRoll;
+ const read=db.prepare('SELECT rowid,data FROM vk3_action_events WHERE campaign=? AND source=?');
+ const parentRow=read.get(c,attack.id),parent=parentRow&&JSON.parse(parentRow.data);
+ const claimKey='incoming-armor-draw:'+hash(attack.id),claimRow=read.get(c,claimKey);
+ const claim=claimRow&&JSON.parse(claimRow.data);
+ if(r.id!==event.source||r.id!=='incoming-damage:'+attack.id||r.request?.attackRef!==attack.id||
+  r.request.campaignId!==c||attack.campaignId!==c||attack.actorId===a||attack.resultRef!==attack.id||
+  parent?.kind!=='native_pc_attack'||parent.id!==attack.id||parent.campaignId!==c||parent.actorId!==a||
+  parent.requestRef!==attack.retaliation?.requestRef||parent.effectsCommitted!==true||parentRow.rowid>=event.rowid||
+  !parent.peerTarget||parent.peerTarget.actorId!==attack.actorId||parent.peerTarget.ownerUserId!==attack.ownerUserId||
+  hash(parent)!==attack.resultHash||hash(parent.peerTarget)!==attack.termsHash||
+  !attack.retaliation?.source||hash(roll.source??null)!==hash(attack.retaliation.source)||
+  hash(parent.peerTarget.hpMarkStress??null)!==hash(attack.retaliation.source)||
+  roll.face!==4||roll.sides!==4||roll.hpMarked!==1||roll.hpMarks!==r.outcome.hpMarks||
+  !Number.isSafeInteger(roll.hpMarks)||roll.hpMarks<1||roll.hpMarks>12||roll.existingDeathRef||
+  ![roll.before,roll.after].every(v=>ownerHpFrame(v?.defenses,c,a,u)&&
+   v.life?.campaignId===c&&v.life.actorId===a&&v.life.ownerUserId===u)||
+  ![r.before,r.after].every(v=>ownerHpFrame(v,c,attack.actorId,attack.ownerUserId))||
+  r.after.hp.current-r.before.hp.current!==roll.hpMarks||
+  claim?.id!==claimKey||claim.kind!=='native_incoming_armor_draw'||claim.campaignId!==c||
+  claim.attackRef!==attack.id||claim.status!=='recorded'||claim.sides!==4||claim.face!==roll.face||
+  claimRow.rowid<=parentRow.rowid||claimRow.rowid>=event.rowid||claim.receiptHash!==hash(r)||
+  claim.attackerHash!==hash(roll.before)||claim.fingerprint!==hash([r.request,attack,r.ownerChoice,r.before]))
+  throw hpMarkError();
+ // SRD p. 50: reuse the same mandatory Stress arithmetic as settlement.
+ // An internally rehashed receipt still cannot substitute a different outcome.
+ let plan;
+ try{plan=imposedStressOutcome({stress:roll.before.life.stress,hp:roll.before.defenses.hp},roll.hpMarks);}
+ catch{throw hpMarkError();}
+ if(plan.hpMarked!==roll.hpMarked||plan.stressMarked!==roll.stressMarked||
+  hash(plan.stress)!==hash(roll.after.life.stress)||hash(plan.hp)!==hash(roll.after.defenses.hp))throw hpMarkError();
+}
+
 export function latestEquipmentExpiryEvents(db,c,a,u){
  const hp=db.prepare(`SELECT rowid,source,data FROM vk3_action_events
  WHERE campaign=? AND (
@@ -12,12 +53,17 @@ export function latestEquipmentExpiryEvents(db,c,a,u){
  AND json_extract(data,'$.attack.ownerUserId')=?
  AND json_extract(data,'$.outcome.effectsCommitted')=1
  AND json_extract(data,'$.after.hp.current')>json_extract(data,'$.before.hp.current'))
+ OR (json_extract(data,'$.kind')='incoming_damage'
+ AND json_extract(data,'$.outcome.effectsCommitted')=1
+ AND json_extract(data,'$.outcome.retaliationRoll.before.defenses.actorId')=?
+ AND json_extract(data,'$.outcome.retaliationRoll.before.defenses.ownerUserId')=?
+ AND json_extract(data,'$.outcome.retaliationRoll.hpMarked')>0)
  OR (json_extract(data,'$.kind') IN ('native_gm_roll_stress','native_action_success_stress','native_group_reaction_effect')
  AND json_extract(data,'$.actorId')=?
  AND json_extract(data,'$.ownerUserId')=?
  AND json_extract(data,'$.effectsCommitted')=1
  AND json_extract(data,'$.after.defenses.hp.current')>json_extract(data,'$.before.defenses.hp.current')))
- ORDER BY rowid DESC LIMIT 1`).get(c,a,u,a,u);
+ ORDER BY rowid DESC LIMIT 1`).get(c,a,u,a,u,a,u);
  const fear=db.prepare(`SELECT rowid,source,data FROM vk3_action_events
  WHERE campaign=? AND json_extract(data,'$.kind')='action_roll_metacurrency'
  AND json_extract(data,'$.actionAfter.actorId')=?
@@ -27,11 +73,13 @@ export function latestEquipmentExpiryEvents(db,c,a,u){
  ORDER BY rowid DESC LIMIT 1`).get(c,a,u);
  if(hp){
   const r=JSON.parse(hp.data),incoming=r.kind==='incoming_damage';
-  const before=incoming?r.before:r.before?.defenses,after=incoming?r.after:r.after?.defenses;
-  if(r.id!==hp.source||(incoming?r.outcome?.effectsCommitted:r.effectsCommitted)!==true||
-   [before,after].some(v=>v?.campaignId!==c||v.actorId!==a||v.ownerUserId!==u||
-    !Number.isSafeInteger(v.hp?.current)||!Number.isSafeInteger(v.hp?.max)||v.hp.current<0||v.hp.current>v.hp.max)||
-   after.hp.current<=before.hp.current)throw Error('Exact committed owner HP-mark event required');
+  if(incoming&&r.attack?.actorId!==a)verifyPeerRetaliationMark(db,c,a,u,hp,r);
+  else{
+   const before=incoming?r.before:r.before?.defenses,after=incoming?r.after:r.after?.defenses;
+   if(r.id!==hp.source||(incoming?r.outcome?.effectsCommitted:r.effectsCommitted)!==true||
+    ![before,after].every(v=>ownerHpFrame(v,c,a,u))||after.hp.current<=before.hp.current)
+    throw hpMarkError();
+  }
  }
  if(fear){
   const r=JSON.parse(fear.data),e=r.evidence;
