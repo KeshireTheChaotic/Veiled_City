@@ -536,3 +536,21 @@ Exact detached `4c7742b7de7e1c3628c752e3383adcbbe93fca71` from NC5 recovery bran
 ### Reaction replay evidence
 
 Exact `6e57e05f28b295eb26c3f9b580597a0929ea2850` has coordinator evidence and remains pending independent NC6 acceptance. The clean NC6 report at `de10c765` has predecessor evidence, with no acceptance record for this successor. No duplicate Reaction tests launched. This checkpoint changes the report only.
+
+## Checkpoint 37 - Reaction replay and narrative stakes candidates
+
+### Reaction replay
+
+Exact detached 6e57e05f28b295eb26c3f9b580597a0929ea2850, parent 0b27af1db4a73da00ed3ef059ed353fef6bcfaca, clean tracked checkout. Verified all three retained fixture SHA-256 hashes against the coordinator report. The change is limited to recovery after an existing exact durable, deferred interaction claim. The workflow reports the error without a second transport reply. Initial owner-facing refusal and native source checks stay active.
+
+Command: `node --test --test-timeout=180000 --test-concurrency=3 bot/tests/veilkeeper2/nc06-reaction-original-source-probe.test.mjs bot/tests/veilkeeper2/nc06-reaction-ingress-receipt-fault.test.mjs bot/tests/veilkeeper2/nc05-reaction-experience-ingress.test.mjs`. **6/6 passed**, exit 0, 295481.6987 ms, zero failed, skipped or cancelled. Four retained ingress cases, one committed waiver/successor recovery, and the unchanged original-source revocation probe. Exact revocation still reports `Current authenticated scene source required` during progression and during cold recovery, with four draws, 14 sends before and after, six replies before and after, no movement and no extra reply. Independent scoped acceptance of the successor. Remaining stale travel, paid modifier chains, reverse/competing cross-family waivers and fresh adjudication stay open. Simulated transport and controlled provider.
+
+### Narrative fallback and testimony
+
+Preferred candidate 17f56ce2af32aefc10f1e632de9802de742abb09, parent 0fe980082c0f00b49f2b0424954c720958f3672d. The parent matches the adopted recovery source, test, content and package paths at 4f0da6ab. The candidate adjusts pending-action screening and selective testimony guidance. Exact delivery, current NPC authorship and audience entitlement remain prerequisites.
+
+With `VK2_NC4_SHARED=0`, `node --test --test-timeout=120000 --test-concurrency=4 bot/tests/veilkeeper2/nc04-narrative.test.mjs bot/tests/veilkeeper2/r3-pending-action-review.test.mjs bot/tests/veilkeeper2/r4-prose-material-review.test.mjs bot/tests/veilkeeper2/r2-context-authority.test.mjs` passed **45**, skipped **6** shared equipment/movement opt-ins, exit 0, 15847.7895 ms. `node --test --test-timeout=120000 bot/tests/veilkeeper2/r4-conversation-path.test.mjs` passed **8/8**, exit 0, 169.7515 ms. Includes mixed-subject and indirect effects, attributed testimony, affirmative outcomes, independent NPC initiative, missing receipts and audience ancestry.
+
+Independent `node --input-type=module -` probe of the real `reviewPendingAction` and `createProseMaterialReview` supplied synthetic awaiting-roll narration and a controlled semantic reviewer. Seven cases. The retained comparison 9d6dba43409313951e145f7de50ed2106ee0bd98 passed 5 and failed 2, with zero skips. The unchanged probe at preferred 17f56ce2 passed **6** and failed **1**, exit 1, 9.1252 ms. Both preserve ordinary If/Unless stakes and withhold an ordinary unsupported landing. The successor also correctly withholds “If the banner tears, there is a risk, but regardless, you land on the far platform.” with an empty semantic review. A supplied exact semantic claim withheld that landing on both revisions. The real fallback on both incorrectly withholds “On a failure, you fall into the canal.” even when the reviewer correctly supplies no material claim. This is prospective failure wording common in pending roll stakes. The issue affects passage selection with an unambiguous prospective stake. Hold narrative adoption for that correction; preserve the successor's mixed-sentence and affirmative controls. Send any fallback change through NC5. No live/model acceptance or NC7 handoff.
+
+No production code changes, transfer closure, phase closure or change to live Discord deferrals. Report-only rollback is revert of this entry.
