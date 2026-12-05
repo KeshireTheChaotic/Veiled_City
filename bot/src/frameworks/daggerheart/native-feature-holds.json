@@ -809,5 +809,142 @@
         "compatible native location/obstacle creation without PC relocation or canon laundering"
       ]
     }
-  ]
+  ],
+  "equipment": {
+    "version": 1,
+    "entries": [
+      {
+        "id": "equipment:armor:warded-coat",
+        "name": "Warded Coat",
+        "category": "armor",
+        "itemHash": "11a4afa3a7699f493d77e7ef0e8ee0837a363d3b0218e529c94b37ad35419fb5",
+        "source": {
+          "edition": "Veiled City House Rules",
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md#Armor",
+          "hash": "1f8b87d084efbf6b426de18f7d98411673180ed7104660f80fac5ec6113e0004"
+        },
+        "missing": "Qualify a reaction to magical environmental effects before applying the printed +1."
+      },
+      {
+        "id": "equipment:armor:ghostglass-coat",
+        "name": "Ghostglass Coat",
+        "category": "armor",
+        "itemHash": "74a2abcbbd6bde063e2911608e4aba08fb5f8e6f41b85f464c08a5b727d40174",
+        "source": {
+          "edition": "Veiled City House Rules",
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md#Armor",
+          "hash": "b7c9ea0c687dd5db5e76d8c41fe1285581906e2417b11f99c961b9ee08474ffc"
+        },
+        "missing": "Qualify the optional Armor Slot cost and once-per-rest Agility reaction advantage."
+      },
+      {
+        "id": "equipment:armor:hawkguards-mantle",
+        "name": "Hawkguard's Mantle",
+        "category": "armor",
+        "itemHash": "8feda106edcf861ef8ad59ea5f5c6296e71041e3464c37404386371315c0fc93",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/22-armor.md#page=72",
+          "hash": "66ac6b5dae4a573b77f366739c39f4b87cc84ca7df30066cba9968c2394182b5"
+        },
+        "missing": "Qualify Far gliding and falling-damage immunity."
+      },
+      {
+        "id": "equipment:armor:rosewild-armor",
+        "name": "Rosewild Armor",
+        "category": "armor",
+        "itemHash": "ca2cc90e9f4a427282d750815659d5141f3992cf70b8dc77b38602c722fbe342",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/22-armor.md#page=73",
+          "hash": "20640dcd18bd10b3afa8872509c6eb4a09176a1c23f89b67c976f6a475461b56"
+        },
+        "missing": "Qualify the owner-elected Armor Slot substitution for a Hope cost."
+      },
+      {
+        "id": "equipment:armor:gilded-sunplate",
+        "name": "Gilded Sunplate",
+        "category": "armor",
+        "itemHash": "8673dca4647c5cea56ed6b0d0cc930079e8a8b47314cd18716e3e23acd8e2752",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/22-armor.md#page=73",
+          "hash": "6302f9fd6cdb75eb2978518805075bff6cd694f8fd11aede2e351ec0d4080b33"
+        },
+        "missing": "Qualify once-per-scene Armor Slot recovery triggered by an actual Hope spend."
+      },
+      {
+        "id": "equipment:armor:cloverweave-cloak",
+        "name": "Cloverweave Cloak",
+        "category": "armor",
+        "itemHash": "f85d811b900a8476233fd4bc44adc0d57a069409f4215cb146e6f8142e78cee2",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/22-armor.md#page=73",
+          "hash": "552953edcbbc8a243b761a974bdd7953d6a5f4b946709aff3fc656dab8976dcb"
+        },
+        "missing": "Qualify the owner-elected, once-per-scene change from failure with Hope to success with Fear."
+      },
+      {
+        "id": "equipment:armor:dragonscale-armor",
+        "name": "Dragonscale Armor",
+        "category": "armor",
+        "itemHash": "2463eff295c0f7d554da6f73ee971dcc60a46b000c6e017ed2bcb22c5df58c9a",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/22-armor.md#page=73",
+          "hash": "35c95e4df8b41db230d79397f93ca69c656dc0d4cd3b744b657f64621381b2e0"
+        },
+        "missing": "Qualify the once-per-short-rest replacement of the last HP mark with a Stress mark."
+      },
+      {
+        "id": "equipment:armor:deep-forged-coral-armor",
+        "name": "Deep-Forged Coral Armor",
+        "category": "armor",
+        "itemHash": "60d955092baf02e737a36afb18b09839ef7e3372f8d598370067ca6455367e56",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/22-armor.md#page=73",
+          "hash": "8c912407ef60474a54ce7338ec6df0573d2b2f25b3570f4cb1db58cbfcd330c5"
+        },
+        "missing": "Qualify submerged Agility advantage and underwater breathing through the applicable evidence paths."
+      },
+      {
+        "id": "equipment:armor:darkweave-shroud",
+        "name": "Darkweave Shroud",
+        "category": "armor",
+        "itemHash": "9d246be847d9624a57b4c311fcb9f3b7a0e0c6814beeab46b204d05f8f122f8f",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/22-armor.md#page=74",
+          "hash": "1a2899c59f3ce3d6442bbd0762114a9dbc021dc29b6ae9246c6b40756366d202"
+        },
+        "missing": "Qualify the once-per-rest Stress cost and movement through solid objects."
+      },
+      {
+        "id": "equipment:armor:veritas-opal-armor",
+        "name": "Veritas Opal Armor",
+        "category": "armor",
+        "itemHash": "59b00660c6aef152020cd587e3c9f2439c805637b84f46b8b744675fcb5eb585",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/22-armor.md#page=74",
+          "hash": "067d8ecc2d0e91d3cf3b40f125422ae95af2507998f4245e98a6113990471a62"
+        },
+        "missing": "Qualify the observable glow from a Close-range lie without granting privileged truth knowledge."
+      },
+      {
+        "id": "equipment:armor:resonant-harness",
+        "name": "Resonant Harness",
+        "category": "armor",
+        "itemHash": "4669645788e877b564433ff9b4edaf5d0f51167c0577abafd09e904c59029c4b",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/22-armor.md#page=74",
+          "hash": "cf7c9a460212119f18284c842fdc664c2e34fc3444e82b53fbff0208b1c7c0f3"
+        },
+        "missing": "Qualify the two-slot damage negation and threshold penalty through the chosen Repair Armor downtime move."
+      }
+    ]
+  }
 }
