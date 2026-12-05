@@ -64,12 +64,20 @@ export function hopeCapacityPlan(cap,delta){
  return {before:cap,after,delta:after-cap};
 }
 
+// SRD 2.0 pp. 50, 52-53, 60, 80-84: clear marked HP, Stress or Armor
+// only up to the amount actually marked. This is not Hope spending, a
+// compulsory mark, or recovery authority; callers bind the source and choice.
+export function markedSlotRecoveryPlan(balance,amount){
+ if(!Number.isSafeInteger(amount)||amount<0)throw Error('Exact nonnegative marked-slot recovery required');
+ return nativeResourcePlan(balance,-Math.min(balance?.current,amount));
+}
+
 // SRD 2.0 pp. 50, 60: capped recovery after a source-qualified successful attack.
 // The caller supplies the printed rule and actual claimed die; this is arithmetic only.
 export function conditionalRecoveryPlan(balance,rule,face){
- const current=nativeResourcePlan(balance,0);
+ nativeResourcePlan(balance,0);
  if(!exact(rule,'amount,face,resource,sides')||!['hp','stress'].includes(rule.resource)||![rule.amount,rule.face,rule.sides,face].every(Number.isSafeInteger)||rule.amount<1||rule.sides<2||rule.face<1||rule.face>rule.sides||face<1||face>rule.sides)throw Error('Exact printed conditional recovery and die required');
- return nativeResourcePlan(balance,-Math.min(current.before,face===rule.face?rule.amount:0));
+ return markedSlotRecoveryPlan(balance,face===rule.face?rule.amount:0);
 }
 
 // SRD 2.0 pp. 49-50,72-74: Armor costs and on-mark effects.
