@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {readFileSync} from 'node:fs';
+import {readFileSync,readdirSync} from 'node:fs';
+import {createDomainCardCatalog} from '../../src/v2/rules/domain-card-catalog.js';
+import {featureRollSource} from '../../src/v2/rules/feature-roll-source.js';
+import {domainFeatureConditionPolicy} from '../../src/v2/rules/domain-feature-rules.js';
 import test from 'node:test';
 import {inventoryExchangeCatalog,printedWeaponFeatureDeclarationsMatch} from '../../src/v2/rules/inventory-catalog.js';
 import {hasQuick} from '../../src/v2/rules/srd-quick-weapon-profiles.js';
@@ -1037,4 +1040,64 @@ test('actor coverage partitions exact source occurrences without granting execut
  for(const {feature,obligations} of audit.transferLinks){
   assert.ok(index.has(feature));for(const {originalId,gap} of obligations){const t=ledger.transfers.find(t=>t.originalId===originalId);assert.ok(t);assert.ok(gap);}
  }
+});
+
+test('domain coverage distinguishes all printed recall entries from reviewed roll identity and effect authority',()=>{
+ const audit=holds.domainCoverage,groups=audit.groups,metadata=load('bot/src/v2/rules/srd-domain-card-metadata.json').entries,cards=load('content/CARDS/domain_cards.json');
+ assert.equal(audit.version,1);assert.equal(audit.authority,'audit_only_no_execution_or_publication_grant');
+ assert.deepEqual(Object.values(groups).map(g=>g.length),[210,48,34,2]);
+ const ids=new Set(Object.values(groups).flat().map(e=>e.feature));assert.equal(ids.size,294);
+ const key=s=>s.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+ const catalog=createDomainCardCatalog(new URL('../../../content/CARDS/domain_cards.json',import.meta.url));
+ const printed=new Map();
+ for(const file of readdirSync(new URL('../../../content/SRD/',import.meta.url)).filter(n=>n.startsWith('71-domain-'))){
+  const path='content/SRD/'+file,lines=read(path).replace(/\r\n/g,'\n').split('\n');let page,name,start=0;
+  for(const [i,line] of lines.entries()){
+   const marker=line.match(/^<!-- SRD page (\d+) -->$/);if(marker)page=+marker[1];
+   const heading=line.match(/^#### (.+)$/);if(heading){name=heading[1];start=i;}
+   const m=line.match(/^\*\*Level (\d+) (.+?) (Spell|Ability|Grimoire) Recall Cost: (\d+)/i);if(!m)continue;
+   const feature='domain:'+key(m[2])+':'+key(name);
+   let end=lines.findIndex((s,j)=>j>i&&/^#{3,4} /.test(s));if(end<0)end=lines.length;
+   assert.ok(!printed.has(feature));printed.set(feature,{name,level:+m[1],domain:m[2],type:m[3],recallCost:+m[4],sourceRef:path+'#page='+page,section:lines.slice(start,end).join('\n').trim()});
+  }
+ }
+ assert.equal(printed.size,210);
+ for(const entry of groups.srdRecallOnly){
+  keys(entry,'feature metadataHash printedSectionHash');
+  const row=metadata[entry.feature],{section,...source}=printed.get(entry.feature);
+  assert.deepEqual(Object.fromEntries(Object.keys(source).map(k=>[k,row[k]])),source);
+  assert.equal(hash(row),entry.metadataHash);assert.equal(hash(section),entry.printedSectionHash);
+  assert.deepEqual(catalog.findRecallCard(row.domain,row.name),row);
+  assert.equal(catalog.findDomainCard(entry.feature),null);
+  assert.throws(()=>domainFeatureConditionPolicy(entry.feature,row.sourceHash));
+ }
+ const custom=new Map(Object.entries(cards).flatMap(([domain,rows])=>rows.map(card=>['domain:'+key(domain)+':'+key(card.name),{domain,card}])));
+ assert.equal(custom.size,84);
+ for(const group of ['customRecallOnly','rollIdentityOnly','boundedPolicy'])for(const entry of groups[group]){
+  const {domain,card}=custom.get(entry.feature),source=catalog.findDomainCard(entry.feature),recall=catalog.findRecallCard(domain,card.name);
+  assert.equal(source.source_hash,hash(card));assert.equal(entry.sourceHash,source.source_hash);
+  assert.deepEqual([recall.level,recall.type,recall.recallCost],[card.level,card.type,card.recall_cost]);
+  const text=read('content/CARDS/DOMAINS/'+domain+'.md').replace(/\r\n/g,'\n'),start=text.indexOf('### '+card.name+'\n'),end=text.indexOf('\n### ',start+1);
+  assert.ok(start>=0);const section=text.slice(start,end<0?text.length:end).split('\n## Level')[0].trim();
+  assert.equal(hash(section),entry.printedSectionHash);assert.equal(section.split('\n').slice(2).join('\n').trim(),card.text);
+  const pc={data:{class:'Witch',subclass:'Hedge',level:10,domains:[domain],domain_cards:[{name:card.name,active:true}]}},locator={feature:entry.feature,slot:'base',source_hash:entry.sourceHash};
+  if(group==='customRecallOnly'){keys(entry,'feature sourceHash printedSectionHash');assert.throws(()=>featureRollSource(catalog,pc,locator),/explicit_spellcast/);}
+  else{
+   const proof=featureRollSource(catalog,pc,locator);assert.equal(proof.execution_authorized,false);assert.deepEqual(entry.rollClause,proof.clause);
+   assert.equal(proof.clause.hash,hash(card.text.slice(proof.clause.start,proof.clause.end)));
+   for(const data of [{...pc.data,domain_cards:[]},{...pc.data,domain_cards:[{name:card.name,active:false}]},{...pc.data,domains:[]}])assert.throws(()=>featureRollSource(catalog,{data},locator));
+   assert.throws(()=>featureRollSource(catalog,pc,{...locator,source_hash:'0'.repeat(64)}));
+  }
+  if(group==='boundedPolicy'){
+   keys(entry,'feature sourceHash printedSectionHash rollClause policyHash');
+   const policy=domainFeatureConditionPolicy(entry.feature,entry.sourceHash);assert.equal(hash(policy),entry.policyHash);
+   assert.deepEqual(policy.printedActivationCosts,[]);assert.equal(policy.recallCost,recall.recallCost);
+   assert.throws(()=>domainFeatureConditionPolicy(entry.feature,'0'.repeat(64)));
+  }else assert.throws(()=>domainFeatureConditionPolicy(entry.feature,entry.sourceHash));
+ }
+ assert.deepEqual(groups.boundedPolicy.map(e=>e.feature).sort(),['domain:hex:jinx','domain:signal:static-arc']);
+ const rules=load('bot/src/frameworks/daggerheart/native-house-errata.json');
+ const expected=rules.entries.flatMap(r=>r.sources.filter(s=>s.kind==='signal_card').map(s=>({feature:'domain:signal:'+key(s.key),id:r.id,version:r.version,hash:hash(r),status:r.status,printedSectionHash:s.source_hash})));
+ assert.deepEqual(audit.houseRulings,expected);assert.equal(expected.length,2);
+ for(const r of expected){assert.equal(r.status,'review_only');assert.equal(Object.values(groups).flat().find(e=>e.feature===r.feature).printedSectionHash,r.printedSectionHash);}
 });

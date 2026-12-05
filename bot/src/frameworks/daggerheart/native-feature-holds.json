@@ -5229,5 +5229,1695 @@
         ]
       }
     ]
+  },
+  "domainCoverage": {
+    "version": 1,
+    "authority": "audit_only_no_execution_or_publication_grant",
+    "classification": {
+      "srdRecallOnly": "H; recall metadata only",
+      "customRecallOnly": "H; no reviewed roll identity or effect policy",
+      "rollIdentityOnly": "H; roll source identity only",
+      "boundedPolicy": "D/G; existing bounded source policy, settlement qualification separate"
+    },
+    "groups": {
+      "srdRecallOnly": [
+        {
+          "feature": "domain:arcana:rune-ward",
+          "metadataHash": "7667995f329296486581d41c1a6ad44b3357fdb250d15950afcfc23d187feff5",
+          "printedSectionHash": "7acc9394270f4d517febb0ccfaa6c89fe481df16cfd599f82bd3872e6446fbff"
+        },
+        {
+          "feature": "domain:arcana:unleash-chaos",
+          "metadataHash": "a24a6ca8fcc5cc54304deb647b3059a87817f5c52207225f5a1885c02c75d16a",
+          "printedSectionHash": "ab24035e9299444fc8adf764f0007d7ddb0301884ce4a4d9f8f0bd2d8cfb6b6e"
+        },
+        {
+          "feature": "domain:arcana:wall-walk",
+          "metadataHash": "992f4464a7e5b16d7748897b9155fe04d87a37b6631cc7fbba647de585a77512",
+          "printedSectionHash": "7ea07ae614a8169ab06b905cf8e423714600120c110ab62e5b754c18578b5d33"
+        },
+        {
+          "feature": "domain:arcana:cinder-grasp",
+          "metadataHash": "0ad371c8beb3a64619c03342d973977bcee109bed87284882316fdf51bb7c1d0",
+          "printedSectionHash": "a2504372c2173ff05dc439cd15a47a8c4c26831e535adcea66d6fdcfc7eb61de"
+        },
+        {
+          "feature": "domain:arcana:floating-eye",
+          "metadataHash": "8046999707cbd579ba2e1c19d6b1cb480cfc0abfdcb0c17b7fe8e09f3a05e9c9",
+          "printedSectionHash": "aa78cccf19cfc2ea7b058b90a94897cb8ad79f065e4511e11e69297206cef924"
+        },
+        {
+          "feature": "domain:arcana:counterspell",
+          "metadataHash": "0f1f6bfd9b329f9b7a93caecc59f2aac52b2ce793aa278244bc41c1f0b1a808a",
+          "printedSectionHash": "d5eea15b107f5b2b29d8e1603560121de810880afd42cfe2dc3d8f37e9856e09"
+        },
+        {
+          "feature": "domain:arcana:flight",
+          "metadataHash": "7b814010a2a99f177af84f7678f7881af3a087fcea376fc7f082e7f22448b037",
+          "printedSectionHash": "aaaa67f0070bae05ec86c4f3e3d204c9db2d7160883003a54dea1ad67b75546f"
+        },
+        {
+          "feature": "domain:arcana:blink-out",
+          "metadataHash": "07f9ee4f0428712dec22c9a564e8d0bd2c16250a47719241db86183237d22cb3",
+          "printedSectionHash": "86ecf6fcb16e64b5353ac51ca3cf7d5520a64f866cb7903c19c24404914e7c20"
+        },
+        {
+          "feature": "domain:arcana:preservation-blast",
+          "metadataHash": "16353ca770c0ab1ce1cab82a968a8dec9c19d601019240a59778775ae1a088ef",
+          "printedSectionHash": "8bf2257caa92fa7257afded6b5ce258cc4342def411695d40923d62630e66f24"
+        },
+        {
+          "feature": "domain:arcana:chain-lightning",
+          "metadataHash": "95341d8269b7d2c5fe211de2e2794ec54af862e524ab340570bac234faa651e3",
+          "printedSectionHash": "8e6e922020c3adab26d77a35cba86a1ea9b0fb240aa324b165666e898da2100a"
+        },
+        {
+          "feature": "domain:arcana:premonition",
+          "metadataHash": "8a6381e30dcccfdf656bb505ff4c4858f5ce098dd2e35ad8e11c7e7ffdb218cb",
+          "printedSectionHash": "43002876485ecf2bd179a358ac7194846a278fc04a1ed5546058b0d8f75838af"
+        },
+        {
+          "feature": "domain:arcana:rift-walker",
+          "metadataHash": "893505769aedba1e28f13728239c49486d0f139002cd0a87d04f3fc5b30e7300",
+          "printedSectionHash": "993fa2bac5095ca46a13e8fac979ace81e61ffcc7e38b180e5205d77fd1d23a9"
+        },
+        {
+          "feature": "domain:arcana:telekinesis",
+          "metadataHash": "5d63d6acb902307a99485575939c1d39337b3a72bd667d22fb5abbd6a11b795f",
+          "printedSectionHash": "6ba4ff61d905ac3fbd7e91e9c69b62764d36d9d996f9a38522d56bd7f9038cf0"
+        },
+        {
+          "feature": "domain:arcana:arcana-touched",
+          "metadataHash": "748e5e90866e00cdf6f4506cc0397efb1bd633e8222bb8bd9fd80d2ea266f199",
+          "printedSectionHash": "a1739e6cda6feed10805e7b5da0291af0351f44162ca9b2c35ab293179a64e70"
+        },
+        {
+          "feature": "domain:arcana:cloaking-blast",
+          "metadataHash": "765253ef0c56daf2677943db79a9649edb0a8f19778f1e4fac83e6dcde87b382",
+          "printedSectionHash": "a240df65dbbf7e67610e4efe0fadd653bf27af6acca4cd8aeba2fe18d098bf43"
+        },
+        {
+          "feature": "domain:arcana:arcane-reflection",
+          "metadataHash": "410d1a318b2b2ffc8f500d0c40007ab250cfc00f9f9e97fdbe5026b7449349ec",
+          "printedSectionHash": "75dedc7dc4aa8ff5cb78df8406475597116eb51c749f683ac0dda9d2b2a57e74"
+        },
+        {
+          "feature": "domain:arcana:confusing-aura",
+          "metadataHash": "2791387c759a2d60405ba750e7d55f68b133ddd8b6ccaa5ed95d03b2c858782f",
+          "printedSectionHash": "4c680767e7d2cfcc68eab20184250b4ddc9bbbfeb46c2bb3b14996e95b4f6eeb"
+        },
+        {
+          "feature": "domain:arcana:earthquake",
+          "metadataHash": "68b028f1030badcf98d20d94e658fec19925f68f7beb3fa28480dce60d3aaf75",
+          "printedSectionHash": "f0f3b97898892eeabf388ac02d2840f18a04a2649aa0430c6aa0a61ce5905311"
+        },
+        {
+          "feature": "domain:arcana:sensory-projection",
+          "metadataHash": "124f29c43debb367b4d2c33ba696d1ca8f376a7d842df9b8a05bdee7e1cfc4ed",
+          "printedSectionHash": "001d53094c752823994f5cd1781944a1a361d088e178af932a9fd4c8bb8c9b1c"
+        },
+        {
+          "feature": "domain:arcana:adjust-reality",
+          "metadataHash": "d2207109203753989243122cd11b7e344efe196816fa90b7c68d05237435a4e9",
+          "printedSectionHash": "69d8e7bcf57acbd1c3f467aa876f25ad6217ba64badc68a249c43e6fd1428275"
+        },
+        {
+          "feature": "domain:arcana:falling-sky",
+          "metadataHash": "61caa4bb0121066c44e52533a0a7acefaf30987986e44fdd294c87e2f4a54a76",
+          "printedSectionHash": "d88e935dbf4fd88c874e7c8dc7518a49df3b65b916656b2acca66dd07394aa64"
+        },
+        {
+          "feature": "domain:blade:get-back-up",
+          "metadataHash": "eafe31087ad688b4d7bec604e12f1169d0039416bfd9f6afd6c33eed690875eb",
+          "printedSectionHash": "6c105f981b8b84b5ed614d52ebef9b5b882bb823093a656a2689ca294acaab06"
+        },
+        {
+          "feature": "domain:blade:not-good-enough",
+          "metadataHash": "32d265fc0c9ca604bee2fba63e75c60487292de707297d66987c457808c76926",
+          "printedSectionHash": "81e8ab6b30bf8af288a08c879a17c6ab18ac9d39ad1d072243ab4b3ed03f6d78"
+        },
+        {
+          "feature": "domain:blade:whirlwind",
+          "metadataHash": "80f53b8c03c5588ac97794cf08fcdd535277f1754d071141345bfdf0bfac0bed",
+          "printedSectionHash": "43f211c84e4da9a151981e23d2683fd3d362315b73249d45a422ee7390c64164"
+        },
+        {
+          "feature": "domain:blade:a-soldier-s-bond",
+          "metadataHash": "248c7d6543e35f9753a145132ae53570927809b5206d38e5cba97000612bb22d",
+          "printedSectionHash": "5368368aa53d312e4ab4b88cc5633feb38efa04322f1dd9c65e0065d173963e5"
+        },
+        {
+          "feature": "domain:blade:reckless",
+          "metadataHash": "397838a112e09734afe4a63dde5c4b5a132e7b420b5995a3b88ce6a716348b6c",
+          "printedSectionHash": "fccc72f8172dc7e6619a267f437b5e6eef3a27bc6131ffcf8214127dc1218d0c"
+        },
+        {
+          "feature": "domain:blade:scramble",
+          "metadataHash": "0a2a32fb54c2c2856344b96b81d7eae410865bb7a27b102d6be2c35e7327ca4b",
+          "printedSectionHash": "28d2a06771726076cda6e4d8875d1193b4784c569f636018bf9aff1ec4c35a42"
+        },
+        {
+          "feature": "domain:blade:versatile-fighter",
+          "metadataHash": "33b83bdcc262aa60107272363410ea8e12223b9a1c40b3f5766cd4701ec3c918",
+          "printedSectionHash": "a6b07448245ac96155cd63d9590c26c199a8bdf9254893202b8e0f86dd5f7baf"
+        },
+        {
+          "feature": "domain:blade:deadly-focus",
+          "metadataHash": "7e5f196318bd47e5bdca2ec9434bb0af4f5a0659350d51d0d7f8ff5bf6943885",
+          "printedSectionHash": "1bb424d0918764d3a205d28fa85067df9bd87fafdf08c0a8e1debc975b2eaa5d"
+        },
+        {
+          "feature": "domain:blade:fortified-armor",
+          "metadataHash": "44895dbcf2fb2024a61077fd758d1b688d95fe7340b1f8fec06b7a355672c3bd",
+          "printedSectionHash": "0938883210018ef6c6fabe96cdf26f151bbb9aee6d8128c5eecd7d090fc45fbb"
+        },
+        {
+          "feature": "domain:blade:champion-s-edge",
+          "metadataHash": "f4dd6a8bf19b6f07bf8893e8279351b1e85205b76ce319af4f578faa7cc541f4",
+          "printedSectionHash": "1c7f16e390dc700bcdaef4c7ef83eaa372406265988dbf1cef0718bbd9d8dd68"
+        },
+        {
+          "feature": "domain:blade:vitality",
+          "metadataHash": "711a1bc5fc7eecaaf56b6a4dfbd4d97d4ce52355faf923efb736a7092276de41",
+          "printedSectionHash": "ba777d2e1392a109222e650f132e73b42c649451d9efa9b902cb341b24e9ac3c"
+        },
+        {
+          "feature": "domain:blade:battle-hardened",
+          "metadataHash": "36e81e3f81a9d290c353a8318948fb846db7faba4487d16a433f1a6a7fc8c758",
+          "printedSectionHash": "7c826c4abdd1ef04fec19112b51ff5eb7196018a175465478fc7dc3198e90ea8"
+        },
+        {
+          "feature": "domain:blade:rage-up",
+          "metadataHash": "fe44d6c08fb9ebc376ed9fb5d4805e125107abb004e549bb3807b2388b7ed514",
+          "printedSectionHash": "dca55a770d3ab226a51674f4270a41a08fa7e623f41de2159affe5f3e55c827f"
+        },
+        {
+          "feature": "domain:blade:blade-touched",
+          "metadataHash": "ec6ccb6aa7869e6e2645a6e9f8750db0e9eacf8532a0870aa5c6f70d2a912edc",
+          "printedSectionHash": "5f4681cc1e4e3409ebe555d150e05fc3604fcf46c8bf7736b5f06dad183db977"
+        },
+        {
+          "feature": "domain:blade:glancing-blow",
+          "metadataHash": "766b8ac6f1157c14ac0df703f27c93498ec2a3f63da40b919788680d66986489",
+          "printedSectionHash": "0bc4f393effbcc2895e5b861624eb2391a359ed0be626fdd4edb9c7e9dbe67c7"
+        },
+        {
+          "feature": "domain:blade:battle-cry",
+          "metadataHash": "03c97065d06e31e5b76f0c2edff4dd5c552c4e416415f6f3d69b14c9ffd66ed7",
+          "printedSectionHash": "972f1847dc43f54176c197dbe381830c4a90182f809bfff27a164378e7471ce0"
+        },
+        {
+          "feature": "domain:blade:frenzy",
+          "metadataHash": "cfa830019e7b8f372e6530982d2fcfa83750d28b80cc15b11c7649f7d427cc16",
+          "printedSectionHash": "091f6bc52376bc17a71b8176c160d9805d5615b2979e640b86c1b4eeb4abaede"
+        },
+        {
+          "feature": "domain:blade:gore-and-glory",
+          "metadataHash": "0db7e4c5a19473c5d56f4c6dfc684801db08707e6671c7c7b3c8a5c1a7624347",
+          "printedSectionHash": "fc2b873128f9af7e8f08986fed00c82c0196b0dec5dbd49458c3f6ed35539d57"
+        },
+        {
+          "feature": "domain:bone:deft-maneuvers",
+          "metadataHash": "5374b84b299715df73eab4fe398856e9d84a63e85555430a0c0e609ba1c2fb78",
+          "printedSectionHash": "23f0e88995894469fb8634b1c694471562443079c8a615996feb48d6b2dbba04"
+        },
+        {
+          "feature": "domain:bone:i-see-it-coming",
+          "metadataHash": "b6cb70eb3021aa84eeeb220bf78de8bda84ac6a91c91e12aac4b0d8357f2ad76",
+          "printedSectionHash": "0fbddc8cf4f5b3063e13e9e0ddb40344a9656687f8c4a36bf4e6948a451ccff6"
+        },
+        {
+          "feature": "domain:bone:untouchable",
+          "metadataHash": "e8b1ffefd9dec8acef52e7948f6703f69c139ec2aa165f00fe041aaec618a93c",
+          "printedSectionHash": "daa8b94e51eb6184dfefe2928eaa9bdf88b28b6396c1c8175979fe9d2c26e64e"
+        },
+        {
+          "feature": "domain:bone:ferocity",
+          "metadataHash": "2c2a1e7c1741662e525777518d590aba4944dc375d86a1fb99b35d0075e1f05c",
+          "printedSectionHash": "d35f49928aa7adf0d24299a02ff6c3a1d9dbd2037e84023d4c0757cf6468e3d2"
+        },
+        {
+          "feature": "domain:blade:reaper-s-strike",
+          "metadataHash": "8b94a943266b28e5d50f9f3eafe75ef41fe4dc4c0fe05e212520643ad21e547d",
+          "printedSectionHash": "09f3cbabc6048e9363dce7ed51ffbf3566f506e837630a424c3b7ee8e91ed91d"
+        },
+        {
+          "feature": "domain:blade:battle-monster",
+          "metadataHash": "5082b13c66ededd7faa01f380f9407e0e181134b64504381124acbb2f74e5664",
+          "printedSectionHash": "c0d54dc97b42822706691bc33c3615d1998061e57aad363cd0ba6fb8613dbcff"
+        },
+        {
+          "feature": "domain:blade:onslaught",
+          "metadataHash": "6b56125a8f449addf1572392efd9bb10770c1a87446bff24ac015cc1db5e5013",
+          "printedSectionHash": "8357794eb504557c9a0aa119baa39919521d18f3bb548644e81c32d344a303c7"
+        },
+        {
+          "feature": "domain:bone:strategic-approach",
+          "metadataHash": "52e27cdfac8c6868f0c08f9e6083b8589b29244f8065dae8e15281cd11b9c320",
+          "printedSectionHash": "462a8a5cd660631b4f614afb7d885ee65d65ed0641dd170e2e66300a02553b2e"
+        },
+        {
+          "feature": "domain:bone:brace",
+          "metadataHash": "4a251339c6cb18f7ed7f7a37bd93ffac52f96dfba9638134d9c0a854382cb9f9",
+          "printedSectionHash": "66787573a86db24b49368320111c06fa7184ae1f3cc7b95449a162ac2968cbb4"
+        },
+        {
+          "feature": "domain:bone:tactician",
+          "metadataHash": "490edd8c0f1c9ad6448199322b45e519b4a616c0c4b2e8cf443d26b0dc059c66",
+          "printedSectionHash": "10f998947528afc462b2619fcf0d7428fd5e64c16a2237fb4b6f4d0b29f7219c"
+        },
+        {
+          "feature": "domain:bone:boost",
+          "metadataHash": "2acf388020453bc45538f2353efa4d5c979fe37b0e1de5ec100088f69bbc9b4a",
+          "printedSectionHash": "90c70143c0b8f32ab96df225433f9e58880b55ae360a7ca15bc5a3d68572020f"
+        },
+        {
+          "feature": "domain:bone:redirect",
+          "metadataHash": "802771e032ffacdd0dd2613c7d8ce80002e2b5225c9ab1a1cf5860b04190ec02",
+          "printedSectionHash": "e973720c015f75b5a74bc21a5421e0aeed721c6dc4a294314fd5a8ab93bbf713"
+        },
+        {
+          "feature": "domain:bone:know-thy-enemy",
+          "metadataHash": "1301d243ced916f793910c1ac8b97e46adb72b4acff913cc1ff812ae3500c0c3",
+          "printedSectionHash": "0a488e7b8846aefc28bd297ad1905388d850e5100890d025b101e6f6cb0d6599"
+        },
+        {
+          "feature": "domain:bone:signature-move",
+          "metadataHash": "d3be925f8bff20a319645ce6f0abfb0c85f09546592b72b33c2b102808f41ed3",
+          "printedSectionHash": "7fb11e7e6e893d8bc792371381af1bf168610b8fe56ca48f9164abf626bc2f87"
+        },
+        {
+          "feature": "domain:bone:rapid-riposte",
+          "metadataHash": "e8e9ed15825c72fc8121829d9add696caecbc848fdc3b28b2c6be3f9b192f608",
+          "printedSectionHash": "ac9bbfd9a54d9cedf041ca32e5ec43e728d9702078d3c8d144962f1399746de5"
+        },
+        {
+          "feature": "domain:bone:recovery",
+          "metadataHash": "d562912255fdf58d66c509a07c73b9766f6fa53cdbfadd9c18955d2b1320f4fa",
+          "printedSectionHash": "891acf1a3c9bf829089c21d6fdaf60e87ed602a4f2fc9de17e7800f4cd6c8680"
+        },
+        {
+          "feature": "domain:bone:bone-touched",
+          "metadataHash": "ceada903d7486be628be5951ed5c90ce372c302df74c18527826082929436765",
+          "printedSectionHash": "4c297ed12605bc4e10d705898ffc13fcc322212b703a3e6113bd5ea8e9f8aa30"
+        },
+        {
+          "feature": "domain:bone:cruel-precision",
+          "metadataHash": "7c8c0460f07b35963a2acfb884671313f51748c3dad96ba7c872158d5c6ce140",
+          "printedSectionHash": "159929440c8b87cc091a54b515fc1e6c163c9f8c4d29914736683b737fedcbd1"
+        },
+        {
+          "feature": "domain:bone:breaking-blow",
+          "metadataHash": "51dbf293672434ab48948b06b1176ded1c9b0757c0b796d6acc857fe478ffbdc",
+          "printedSectionHash": "2707a6ead8e8d2cbd2d0cbc2fdc06f12acc00ea0edc84dda4aa061e0df48b3eb"
+        },
+        {
+          "feature": "domain:bone:wrangle",
+          "metadataHash": "00803b294279fb5ae0af70887c09d087ed5518ea861e10f5856803e6aa3534b2",
+          "printedSectionHash": "e616cc91bced1e761627f00067388329b0e63e6f6c08b7bcf972be492b0d85a9"
+        },
+        {
+          "feature": "domain:bone:on-the-brink",
+          "metadataHash": "eb95ab5ea4061ac529baae9b3db2870a07cf085a0f75f7600de00ee91c8f6377",
+          "printedSectionHash": "e72272b228ee53bc28fd91ef25f69c19cc7ba771d580318f92876c0f368d15ae"
+        },
+        {
+          "feature": "domain:bone:splintering-strike",
+          "metadataHash": "64ec91a82be633dcef83fa5403d1ad793648e9e3d4fc8f795e9c794517a05ac3",
+          "printedSectionHash": "2aa40ed412ffa6ec18aa8cc0c0cd085108e2332462031a74a070257cbe2d5796"
+        },
+        {
+          "feature": "domain:bone:deathrun",
+          "metadataHash": "b9ec904e518152c788b6d8b81ce84c0531357dcf39a89b28b5f3b14035ac40e2",
+          "printedSectionHash": "c5bab29d7199d2c5fb708e1dc432d9e9d216a8cf62c3cf4bf3f5029ed010c6c8"
+        },
+        {
+          "feature": "domain:bone:swift-step",
+          "metadataHash": "da787dfa830c200f41d6e03806a290988d1e784a9b19665c8980383ae9917cb0",
+          "printedSectionHash": "52385c80b6aa17bd94ef8a04baab97115a75874ebd1777f977f3545026c846da"
+        },
+        {
+          "feature": "domain:codex:book-of-ava",
+          "metadataHash": "57ba33ca14f3f66249b84c1655091eb98a226b9bf128445b90c6a41a8867d2ff",
+          "printedSectionHash": "f379c0e30166889048a370e84451aa078ff2dc46286f90110d1aff5a4ba71d62"
+        },
+        {
+          "feature": "domain:codex:book-of-illiat",
+          "metadataHash": "972b04786cd2177f2f1aca4f636f86bb7b7515c2b8c164fd92544d8ccd2646fb",
+          "printedSectionHash": "b680903e7747a9390466ca29cc84daff637fc5211e82900b110f957ab624c883"
+        },
+        {
+          "feature": "domain:codex:book-of-tyfar",
+          "metadataHash": "ad072f55ade2a3fe896018d7a07d5080fb88dacee932583f68fdb559dafa409f",
+          "printedSectionHash": "d3beddd45240798796c5083c50c52b00142f635195e62d2f40c7ed241d5fa29c"
+        },
+        {
+          "feature": "domain:codex:book-of-sitil",
+          "metadataHash": "2f472e76792aaf5d394cf33bda2d284e0c3b162165cf9673bccb8f7c26520d1d",
+          "printedSectionHash": "4067e84196dde61288c28f8fcb7c2e01f05d6ef3dee32d83a3a240e78fe8455f"
+        },
+        {
+          "feature": "domain:codex:book-of-vagras",
+          "metadataHash": "ffc043c3982899c0bdcdd0b7a282f250b25a56425770dfd18fe9f7822f214267",
+          "printedSectionHash": "ec5e276f2ac9fb8f8b30dc31b0f88401b770bbba148d3b956fca0809b3e5078d"
+        },
+        {
+          "feature": "domain:codex:book-of-korvax",
+          "metadataHash": "8b5b8a40f3e48c9a97357076174e6a470419a2821838ccab7a7fbfd9a3f334ec",
+          "printedSectionHash": "fe5427205b7ade81c2f3f4d09b6bb21495e88be143ee0db6bfa1a4f5f5040d19"
+        },
+        {
+          "feature": "domain:codex:book-of-norai",
+          "metadataHash": "8c9a0cba2cfc4ef24789bbc3d158f3f62780732f66755d21b8626196e364f049",
+          "printedSectionHash": "e70651d0c035dca5768b7bf6b88e86e6ad3d587d8d3a27e4cfd7dac595c404cd"
+        },
+        {
+          "feature": "domain:codex:book-of-exota",
+          "metadataHash": "d6f64415ecc391472d27e7d0412f8c7d2ec5942e4dbe8c97aeb6092982080299",
+          "printedSectionHash": "ec09e0543f291fb2eb63f5b9d44196d0bd6ae1f3eb0f69ab2cfde537d704b4aa"
+        },
+        {
+          "feature": "domain:codex:book-of-grynn",
+          "metadataHash": "344f71869d9896e3dc138b446bb1f04a7cd373cf3fee25c5e0ad535c8d61a01c",
+          "printedSectionHash": "05ab9e963c94da531b56fedbbfe92ff97ca7ba1d250119fcaca214f37b69df94"
+        },
+        {
+          "feature": "domain:codex:manifest-wall",
+          "metadataHash": "2859aa056cd807ac938321a896e62f87e12b3d27cfb73d9b041e23bef905cc50",
+          "printedSectionHash": "0a5a5b5bbc4b8a383135685dfa37dabd8c4a9fe60599c7355e4350d052c155a7"
+        },
+        {
+          "feature": "domain:codex:teleport",
+          "metadataHash": "04a39747bfd430d9b1cac8a64f626c6e7889d96334b1f6bc70acf03111df5172",
+          "printedSectionHash": "bf53eff7ccfad81c6a050444754f2fc386a79f897121106e355d12878b40a212"
+        },
+        {
+          "feature": "domain:codex:banish",
+          "metadataHash": "f692135b7a0b9e03a5b56f5a76a2de57e47f2435c71c3f7feda9d8864bfc219a",
+          "printedSectionHash": "ea8c39ccd7a335d203e7cf5fcce42e4b553e0ccf1c8b2b16a33ec7640e277534"
+        },
+        {
+          "feature": "domain:codex:sigil-of-retribution",
+          "metadataHash": "a5f145958333465d716cf2b6b2de33430a665babf634d24cae50232b3886b37d",
+          "printedSectionHash": "07a1aa9f0e80267dcc37cb57106d0bbea5a21f16cece8ba52f562d22e94248f0"
+        },
+        {
+          "feature": "domain:codex:book-of-homet",
+          "metadataHash": "99ce95c2f79a461f0deee5e260f097729b9e852e7f31360638fdbc1e079ddf15",
+          "printedSectionHash": "35a61b65db70ed44a568522070a0f721db492432166d3aea25547e323020a3a1"
+        },
+        {
+          "feature": "domain:codex:codex-touched",
+          "metadataHash": "69191eeecd61f1ac0593a38cee2e2ded6bdf75bc5bf888e32b817c733c413d26",
+          "printedSectionHash": "c375721eacf1fcb48789118b80f57043dac576b99513fa3c8a8bd424ea92a579"
+        },
+        {
+          "feature": "domain:codex:book-of-vyola",
+          "metadataHash": "552519a6196c88a961b2dd06587cacf359d21db9ad04547974758624cd0bcbe1",
+          "printedSectionHash": "48aa7861b9db5b0379e0892aac11dacdff09cc05ba930f73e0761811777f0dcb"
+        },
+        {
+          "feature": "domain:codex:safe-haven",
+          "metadataHash": "ebfc2919ef52951a8e7bb3b2df8d9cd638283f6a5d482916677d8d50f4ee119b",
+          "printedSectionHash": "faa3695e19d94ea1029668fe7049e72877631ad4ebe0ca277cabcff6a9ffac45"
+        },
+        {
+          "feature": "domain:codex:book-of-ronin",
+          "metadataHash": "8df7d3fbaf5fb768695841db328e8f5347bc9c29b0768cad679629204b3d9c52",
+          "printedSectionHash": "b70140148216ec9c8482cb1d9ee2954862f8954ac2f4a2d3ba3805f3f1f9ee55"
+        },
+        {
+          "feature": "domain:codex:disintegration-wave",
+          "metadataHash": "7a0911ddf96945503277b596ff65042c396fe3b802df0d89912d312b3a70e6ad",
+          "printedSectionHash": "118ce1bfa9fc5b251f586b44a78c7e7d477120e66d2d392fd4a576c546727bb0"
+        },
+        {
+          "feature": "domain:dread:blighting-strike",
+          "metadataHash": "545b795d6d2746befa924521f53ca2e7787735b148e0df3b8bede557f6bc1661",
+          "printedSectionHash": "8232104fec8dcac4e072ee319c7ea2fb0def11f6c6355cfe524d9f1b37a62b5e"
+        },
+        {
+          "feature": "domain:dread:umbral-veil",
+          "metadataHash": "e49284c3c056f6debfaa857b00c91ebe293733709abc1ab3755890d6d6efc448",
+          "printedSectionHash": "202b167777d351a5c75abce7a2a0653895a0bae6a0613bc67756227a109410f9"
+        },
+        {
+          "feature": "domain:dread:voice-of-dread",
+          "metadataHash": "12c553eba3fe58417f6ca47b16bf17e8404ba4db1586c3b2867da3d4c6ca3650",
+          "printedSectionHash": "a6257dd28b1ad9effff9729c8d1a08a2a7def87c77ae40abe435c87b61dfe193"
+        },
+        {
+          "feature": "domain:dread:hideous-retribution",
+          "metadataHash": "afb4f1061dfdfba3dd390dfb293e7a8646ed849776463df86ff924c428f01789",
+          "printedSectionHash": "9758551ae3b7e6d1f29dff87bf4c31c9d3385a384bbc4f71ed78402d72a75356"
+        },
+        {
+          "feature": "domain:codex:book-of-yarrow",
+          "metadataHash": "a5c0e76af06519dea8e496520b7ecbd1a7d5578bf6ed7eab386b8c2481c507ab",
+          "printedSectionHash": "9452df8beff80a8f0d2def64980f15f0d9ec5a3e28e20fb83583f5b0654d0fef"
+        },
+        {
+          "feature": "domain:codex:transcendent-union",
+          "metadataHash": "c3e8c939bac305e537c7ff64230484cf51b5c871854880e6ef26447e113b266e",
+          "printedSectionHash": "5c89b6fa5d242f1dd85d5646cd7367aed310cedf47ede2162951317123e7fbad"
+        },
+        {
+          "feature": "domain:dread:siphon-essence",
+          "metadataHash": "952cf56f31a650980ea1a72f85f6a56e8efb71711151fbeb4197e14e16159047",
+          "printedSectionHash": "3302e162276cf6aa0ab36e8ea25d0e3df1400e5712ccd094eea14d2c4fa57c4f"
+        },
+        {
+          "feature": "domain:dread:shared-trauma",
+          "metadataHash": "9958c21ee589a0e942c0ec3a659c3a8956ccdff06458c5a811084f811299c72d",
+          "printedSectionHash": "5c98148876b1d16bb0373500c9b20075d8f3924e025db04b78b3418694f1b573"
+        },
+        {
+          "feature": "domain:dread:terrify",
+          "metadataHash": "7a0806bfdfee8ddf1c043d95b6d4a8e98e46f6bf4f86a7add595fb04190e4c50",
+          "printedSectionHash": "69139485e56909fd8afee69316bc7197e52455f987c544407d0bd5496314028d"
+        },
+        {
+          "feature": "domain:dread:chains-of-affliction",
+          "metadataHash": "9cfe203486cdb3a03be495bca5572e2cb9800174f7f55dc247b9e783d5a72c6f",
+          "printedSectionHash": "13b9f60d816989e815213b32c7abae4d563e1ebf86fa532b8476c4b914614fe0"
+        },
+        {
+          "feature": "domain:dread:summon-horror",
+          "metadataHash": "c485b3a5762f622b09de2d5505a51af77158ddf8228db2c43f2112611429140b",
+          "printedSectionHash": "3ac75790e3e5bc5c3ca816314a110693f73344d99d2f9302f224f4d77de2a70d"
+        },
+        {
+          "feature": "domain:dread:dire-strike",
+          "metadataHash": "487ce6a4c0f4c798d453350b8a2c32901bf04c795b4fbc10c9597bb9c59c9d46",
+          "printedSectionHash": "80e025b1c2668f0e4aa84b55ef7c20a11cf775d9a343afc5dc13541770d498e7"
+        },
+        {
+          "feature": "domain:dread:spectral-mist",
+          "metadataHash": "3bfc4743d59a0f4fb907349143e73fbfe6e4bbf47f17870e295905399be25766",
+          "printedSectionHash": "ab77ad80571615b5c2c270099314baa036d0fcb01bf75912e16423a9faf2d2dc"
+        },
+        {
+          "feature": "domain:dread:darkfire",
+          "metadataHash": "f0ef77e3bb37399ba84619ce6ee24f317fc68b06c5701a7b8c932e30eb80eff3",
+          "printedSectionHash": "49aeb70bd2f1a288d1fb8172a6314cbc5f1fdcc6098d007691f308d7ee002324"
+        },
+        {
+          "feature": "domain:dread:jump-scare",
+          "metadataHash": "14dffe549b8e59078cc18786843d1fa7c78a1bf910ece09e3dcb8a834d8d2294",
+          "printedSectionHash": "e0ce0fea1c73d72abaa2042968dbe1a70dbd399641cca4af073f1195969c8ef9"
+        },
+        {
+          "feature": "domain:dread:dread-touched",
+          "metadataHash": "268b407f2d8550b2b54d7f783a87db3eafd977d8dad2f7718628c77587f4f15b",
+          "printedSectionHash": "f3c15891e7d76a560e02e5e8a873f33ad4eea25a49a9fd8c20c38791daeacc56"
+        },
+        {
+          "feature": "domain:dread:wall-of-hunger",
+          "metadataHash": "e212d6486b06954b6eb9f6a75d5c2f64e05bcb78d506d48126632233a51fe9c4",
+          "printedSectionHash": "8a3376a9d1c427ef50cba6643598eda1d1e955775e89fd50e141fc328ce2fb2a"
+        },
+        {
+          "feature": "domain:dread:dark-army",
+          "metadataHash": "a4bc280a3053b276abcaa887ee987696c7e5475a6b526a8899ce11f840ef6e86",
+          "printedSectionHash": "303f72612d49c6f5e920a444453079d291fa8ce8ae0ea17202df6a2b77c6b138"
+        },
+        {
+          "feature": "domain:dread:eldritch-flesh",
+          "metadataHash": "cece7c8a742b1c165c02d5cb4cededf7eb8db05d816dc2d2cce29e2a3c15e948",
+          "printedSectionHash": "2a89969343eb66731b23d2c197f724dcc26ceda0360257c8041accd06bddd539"
+        },
+        {
+          "feature": "domain:dread:damnation",
+          "metadataHash": "18ff08e4e92d2ee6b1669f2334bbc1847c7ba7db61d3ee984b51cbcba88ba5eb",
+          "printedSectionHash": "f98d1eb50f2fd4af5ac18fe4d7f3565685147afc215e4aca5a5004c713349098"
+        },
+        {
+          "feature": "domain:dread:savor-the-anguish",
+          "metadataHash": "1ab757b3d6d85dc038525c52590aa1fcd449df22066a7a1c3a971ce0c54d33e2",
+          "printedSectionHash": "d25846414af9e379f2979b412f18873e28008f9a096fb7026b9605e4094b7698"
+        },
+        {
+          "feature": "domain:dread:avatar-of-terror",
+          "metadataHash": "06ea914a20596c816044a5765a88f5f9d29c74882f347bfa0cc2ea07c9e40700",
+          "printedSectionHash": "a677d2ba5a3651d042fbfe78eba966318ec2c58d51b5ca3d53d5178fded678ef"
+        },
+        {
+          "feature": "domain:dread:invoke-torment",
+          "metadataHash": "33f007b8eb4a6004f3453ddae6f6ff80db7e967c03cacbb93ef2051e982bbe40",
+          "printedSectionHash": "1752d663b06838ca34dfae8ad5555673c2706b7b0b0621820ac23bd0a994d55e"
+        },
+        {
+          "feature": "domain:grace:deft-deceiver",
+          "metadataHash": "22d889b6a9c71a30d3455ed39f09f23cd8afa6f548d3d681295b73b4f41130fa",
+          "printedSectionHash": "8bad200bef05fbcc0739c5ff9e468d04d7593f225bc6e8c262c26b98185c88de"
+        },
+        {
+          "feature": "domain:grace:enrapture",
+          "metadataHash": "c18cb874b74e5e5698da8f55433c494888b730757c1800fd557b63544a7dcaec",
+          "printedSectionHash": "e87ba970d9bcd71f2ad815c9ec42e9a90e60b606155c607d13ab5c32e7d95557"
+        },
+        {
+          "feature": "domain:grace:inspirational-words",
+          "metadataHash": "c1411ba4f0f60236bc48f1b89b247920adbf5045391220c41a8a78d4188d7519",
+          "printedSectionHash": "1df0bd5be124cadf6d5525bf1284887c0106e1d729864e233e7d49dbe3433fe7"
+        },
+        {
+          "feature": "domain:grace:tell-no-lies",
+          "metadataHash": "2035cbc028b1e76ce4f0d293cffc82a4886af9c518f344b21129636700bf4e34",
+          "printedSectionHash": "dd47db2b789c7552b3b271ea8011922f553810df78f6b2b8778458df1d372d9e"
+        },
+        {
+          "feature": "domain:grace:troublemaker",
+          "metadataHash": "055788dc64e293a4ae8019e37e6e1c58c2814668091327519c21a8e1cc3d3591",
+          "printedSectionHash": "7bc02a7309e77b46e593d74dda2bb90d5bedf3fa5a9117e174f3270954f70699"
+        },
+        {
+          "feature": "domain:grace:hypnotic-shimmer",
+          "metadataHash": "03e26c40aa5a2a4654caa9c523b6c8c46b866fe31785d66983c85f9820497113",
+          "printedSectionHash": "f0c0dac6eb88feff3aea63e9854b48e4d4ab222c2a8d29361ab93f8bb2771a36"
+        },
+        {
+          "feature": "domain:grace:invisibility",
+          "metadataHash": "c112897f864e66a32377caceff1b6f0f737e0a68a4133af5a5b69874ad6ec30b",
+          "printedSectionHash": "88d29319b8574453b82ce9a790f0558430899f5d2785ea72a082b9fbcb8c977f"
+        },
+        {
+          "feature": "domain:grace:soothing-speech",
+          "metadataHash": "7909ce7b5ce6515a0e2049d9610043eee0fbf5e1302c6cae53c1596903e0a6d5",
+          "printedSectionHash": "b28d21f959fe03d750699af93baec2b995ac557b611150a8f0f72040b0cdb7e6"
+        },
+        {
+          "feature": "domain:grace:through-your-eyes",
+          "metadataHash": "f7faa0d298e538985178e245fe30d4478b374d0a77a68e7e21f59ffdf48733ce",
+          "printedSectionHash": "4b3c5b29a576e4c93ab52b5875c67f18a4151b3ceed641a5884771dae1d58250"
+        },
+        {
+          "feature": "domain:grace:thought-delver",
+          "metadataHash": "f2a542a0c355a5724ada6e1016bfb853f1ea55e295fb47e0d28b43fc1f3b9de9",
+          "printedSectionHash": "1b37357723751dcded8d02123d32015b64821e36ea3d6c6f7e892e02a49a4f0f"
+        },
+        {
+          "feature": "domain:grace:words-of-discord",
+          "metadataHash": "843f52f2abf2377aa346e334a0cdafad1b4b26d473ff98cb3b84a8c5de30bd3a",
+          "printedSectionHash": "7ba5654e5a8a3aae1dab231c5f2fbc2a945e58f8f56459f13237e6f7f3f02686"
+        },
+        {
+          "feature": "domain:grace:never-upstaged",
+          "metadataHash": "44cfa7f552d593061f20e78d944dbaefe0a97f94edb7b56670e8e24d4fb3b056",
+          "printedSectionHash": "27f61e7a265a20370619af1bd5259fadce67f4299d0c00f919a91f79d2a18bc8"
+        },
+        {
+          "feature": "domain:grace:share-the-burden",
+          "metadataHash": "80ebb2a377b594c83fdf12735a936b2263a653cae82a681e30f5abf8ca798ef5",
+          "printedSectionHash": "3245d2ddbe7cfcedf34f75e90cc6a4a9f2c3b3953e683795c8f7414d0b4930ba"
+        },
+        {
+          "feature": "domain:grace:endless-charisma",
+          "metadataHash": "520d99dd2a3600e1614136c353233a4c2f1a258652a48ebb7dc21e09741f1cff",
+          "printedSectionHash": "6423ac44924133a14c1932ad01495e27f2d81365c99b0856a0fdb31dcb513f98"
+        },
+        {
+          "feature": "domain:grace:grace-touched",
+          "metadataHash": "fa753401706a2c20d78ca3472fae1eed6ac03346de1c82b81a7db20d8b98c319",
+          "printedSectionHash": "d284d092a87d00a359295218df6c46aea5d0b038b0bc2055dcfca3f73a2b6336"
+        },
+        {
+          "feature": "domain:grace:astral-projection",
+          "metadataHash": "52a36cc889e532fa2eb9710c336aaed2c5692d02942f08cb08232d3ef90baaf8",
+          "printedSectionHash": "2c2a1496b420fcd56e94531b7ffe2f37c19efaedfe9c97346e7787035bd1a853"
+        },
+        {
+          "feature": "domain:midnight:pick-and-pull",
+          "metadataHash": "c89423b82b6cd90804b65bc2f4b192685618bb6f7b77bb517543f978d591c976",
+          "printedSectionHash": "1a1d86dac5e8c63b9459e2bcf0a9c1f07318bfcb39803a4cbf980170a4fa1cd4"
+        },
+        {
+          "feature": "domain:midnight:rain-of-blades",
+          "metadataHash": "c0e595dcbd74eb361bfd86194804d26a8eaaeb38438ab5dd47c5e1e5a57d8674",
+          "printedSectionHash": "cc4e35b8cb044cbc42a2e5d1ed1a115b1bbc2eef324c6ff510f4b32eabcbef5d"
+        },
+        {
+          "feature": "domain:grace:mass-enrapture",
+          "metadataHash": "217c21bb2222706d85da16c643135195cdb2816e4cd4a4d6bb36b4c049f37c26",
+          "printedSectionHash": "20acd297b0147a0d43d1ebf3791ca86da93b7a0db40a8e5a4f72d63a0e756179"
+        },
+        {
+          "feature": "domain:grace:copycat",
+          "metadataHash": "9665fc6f3e7f2e703bb0b64662f4bf9b0dd8b0b44971826f5def001cf7d77213",
+          "printedSectionHash": "ad93c86f51eee20f1c0c133c3c2864d4e4bb4a437f43b4692a5f42502d57d14d"
+        },
+        {
+          "feature": "domain:grace:master-of-the-craft",
+          "metadataHash": "7c39dab6f5f5ab6e4b5e3468b270a86dfdf5f01f19412e43c37e5656a4e3beea",
+          "printedSectionHash": "4db208bf01dbf6589ef8e0319f8a1e6e53fae44a535dfccc5d9af5883a8ba565"
+        },
+        {
+          "feature": "domain:grace:encore",
+          "metadataHash": "f6d13e78172c2b35e3be2aa02c331a0d6d961f10c07fcbaa19c8bc6a742201ea",
+          "printedSectionHash": "18360900c84fab19bf48927dfaee6c86eb896b61e532d3a8bd39f77a94f9908f"
+        },
+        {
+          "feature": "domain:grace:notorious",
+          "metadataHash": "5dbace704d57319feb5f5a5f0309306038006deb9d8d7babacf867d12f1f5238",
+          "printedSectionHash": "9d7d12ebe078e9d4e48ff61c10ed51018b8b5a1d0a839cf45a25aae9b1e1f3d6"
+        },
+        {
+          "feature": "domain:midnight:uncanny-disguise",
+          "metadataHash": "2843915d5ac1ffd29d1525a60cd023781c18c9a5e454f9867bdc27fea1115deb",
+          "printedSectionHash": "79938d604a95ef73952f4d01283a7d644f5f83d4e5a15e10d5438d9f0cecf896"
+        },
+        {
+          "feature": "domain:midnight:midnight-spirit",
+          "metadataHash": "74390150a6b27c97e1b465f8ad338e69349fdd42e263c659783a563d47dbd332",
+          "printedSectionHash": "e7ba87dc7625d605a1bf2e09846ec5cbd98261a3584a73aa3d85e498e1ab4aed"
+        },
+        {
+          "feature": "domain:midnight:shadowbind",
+          "metadataHash": "f3c52e78cb578665d4f422a60a0b17ec12117565d6c5eaab20a40004fa655384",
+          "printedSectionHash": "1dab4cefc694ad1246cb6d6b541d21b048b121bb5261b0acfafafaa633033490"
+        },
+        {
+          "feature": "domain:midnight:chokehold",
+          "metadataHash": "487f813468f6c9b3f89622513f882beb08aeaa10b388d1a175c6be6aab48f40e",
+          "printedSectionHash": "fc4611af64c13d4aa7cc481c576e4fc7c5b0f45c38494b3fa1aa4bcbf7fad32c"
+        },
+        {
+          "feature": "domain:midnight:veil-of-night",
+          "metadataHash": "b5071cd2df8a562e9c885c0653f298e2ee67aaf7dee6582ca0bc59bc5bc34198",
+          "printedSectionHash": "e1d0a9e4ea302936420f645cb245ef62278a501dfb58f23161abc9234e337305"
+        },
+        {
+          "feature": "domain:midnight:stealth-expertise",
+          "metadataHash": "9c37b85a6c69d2b68633c05541b94e440c4d6607a9cbe31c9426ba5301b680b0",
+          "printedSectionHash": "5d6790a43f8e82e2e43e7d9ccee649ae250d4483563719805fd44b29b5b61cf7"
+        },
+        {
+          "feature": "domain:midnight:glyph-of-nightfall",
+          "metadataHash": "a57a9858f9f387ddbfa774d9882c1bf8f8a0fb092a186b8399ed24b7945d95c1",
+          "printedSectionHash": "559bc4323524790967b8022f2f0def15e70d2b76dd2094c5a4ff530b4ade3764"
+        },
+        {
+          "feature": "domain:midnight:hush",
+          "metadataHash": "f0bf704bdfc28e3f7b80f57ca5064c0261ca8b8596d690291c8f0a2fc3fb457e",
+          "printedSectionHash": "7d660a5fb0b961989f0cfa7aa5cd1612a87ae5af676ca75b1e5961992258f729"
+        },
+        {
+          "feature": "domain:midnight:phantom-retreat",
+          "metadataHash": "77fe73bdfca7ce91414fb29c5ed86b1b2bb1ddc44b9bb919fc1895437bd311f7",
+          "printedSectionHash": "0a919a359797335c45ba4e02240024977ff7af26295854ca36964ba9559a1ef9"
+        },
+        {
+          "feature": "domain:midnight:dark-whispers",
+          "metadataHash": "b4c9d950092a7ac89e2eafb636bd48fd6fd0cc2dbcdc779c5f87dee30cd96b63",
+          "printedSectionHash": "1805a33f96c9f701263480a6f5572fc569aa220705df3b65a264a4daa375db55"
+        },
+        {
+          "feature": "domain:midnight:mass-disguise",
+          "metadataHash": "dc42e7a555da207fc9a333ed06bf55882b3735c41086a631b8eb8c7c090875ae",
+          "printedSectionHash": "e46bd59b0681331d837f00e4f3c2ff4f96ee01decfd635112312690aafd3b88e"
+        },
+        {
+          "feature": "domain:midnight:midnight-touched",
+          "metadataHash": "fe9ca6c5f80d8836dc8582a04c4d565530717426993e223002dfce17cad27f94",
+          "printedSectionHash": "ce06652b52b0278eccbddc18a256d8238db7d8f6414d22d8394cd9e2b6703319"
+        },
+        {
+          "feature": "domain:midnight:vanishing-dodge",
+          "metadataHash": "384ab5eca9bf29594cac57e3a30e50b9eb6245865f1ba90055c47a11f3ca3210",
+          "printedSectionHash": "8f8d41d3c95994ad15cdc66d1250490b6e5c9d7b84b5e9ec6ef4b77ddd1ae8cd"
+        },
+        {
+          "feature": "domain:midnight:shadowhunter",
+          "metadataHash": "878300eb520eff46ad49dc1fd0a93ddbf55ba2ad57e532a7c25cb8699a063ff4",
+          "printedSectionHash": "840a69b325b2b1c4b1d05125224db710cddd564f79789cf62c945fcc167533c6"
+        },
+        {
+          "feature": "domain:midnight:spellcharge",
+          "metadataHash": "64da3071534d71392e6c67262b4d4b3fbdbe0a45f8a8bee4eff599f59f544c34",
+          "printedSectionHash": "cdbd642416257fea0282c022fd5591bcac052d5e6f3998b58c539cbce5a431bb"
+        },
+        {
+          "feature": "domain:midnight:night-terror",
+          "metadataHash": "4a48504f04c5e61bec3e0d7d8260fb915cab22f095e3164260734aa7b5423d8f",
+          "printedSectionHash": "bb8e80b0b3b8ac0bb9eea93eb6598d202b2508c4d02ac9121b784162c5ae5748"
+        },
+        {
+          "feature": "domain:sage:gifted-tracker",
+          "metadataHash": "da8b7268107da1076493f2574e6829bb7b45e845790ae068a20eb6122e8b2fff",
+          "printedSectionHash": "87ae9aa063faaaa9b0d945b266b0bca2b4dc07d2e49c2837260ac91496d41151"
+        },
+        {
+          "feature": "domain:midnight:twilight-toll",
+          "metadataHash": "4c951bbecc335184c3339292ce5c48a6d8e99b7077945e8d42db4b3a5c43dffa",
+          "printedSectionHash": "b56390b20320e335e65cb00648ce9b8ceafd6d304266ce19527d32c15da44c05"
+        },
+        {
+          "feature": "domain:midnight:eclipse",
+          "metadataHash": "8217916e8479652b3ffbaeb332c1bbcc59acd87e842c754d72257774cedfab19",
+          "printedSectionHash": "21c759c5fc5cc58e92e2aa3dd923c49c7f6458b7e937b29da6da01309c6b7a92"
+        },
+        {
+          "feature": "domain:midnight:specter-of-the-dark",
+          "metadataHash": "9bc7f30763fe034aa4fe3fc1a8a7b53d9cb0bf40bff5d0f8e59002396fc87e03",
+          "printedSectionHash": "1b782a5219996de1163fb06d9864c323affc4450ceee42c66c08c1aca184defa"
+        },
+        {
+          "feature": "domain:sage:nature-s-tongue",
+          "metadataHash": "2a8833c6553627a186710236e0fc3c461f5f6897ff98effa75e620a4f6df1873",
+          "printedSectionHash": "e54d8bc53dd75192de183c024c4205791c93cf465d5ad22dfcbc097aaec93dd6"
+        },
+        {
+          "feature": "domain:sage:vicious-entangle",
+          "metadataHash": "8d11c50e763d715c6cfadf583e2b936225691456cee79b6023f0416847ab5709",
+          "printedSectionHash": "14af626ffe609b92987abad9f9a7afeb84c85c3378b3d5a2c460bd89bc6f574c"
+        },
+        {
+          "feature": "domain:sage:conjure-swarm",
+          "metadataHash": "f7268f3b51a8c80f383c85b50d93f2b5cb49f7328db185e9faa0427f587548de",
+          "printedSectionHash": "1e60bfda9f187f3a680a5296b6d04771bf38670084be407dd0c1845f0077ac7d"
+        },
+        {
+          "feature": "domain:sage:natural-familiar",
+          "metadataHash": "41acb1440f9c4767020fbf61447ee75c3329d56edfbc0b47d043fdeeeff65107",
+          "printedSectionHash": "1918b27e4fe1542eacdac740bba5a3c742669db01953544780a2e6723fb8de78"
+        },
+        {
+          "feature": "domain:sage:corrosive-projectile",
+          "metadataHash": "8d3b72eb8a4f69a8abd3b2b8fe8ab5e53213abff9340e18650437e268aa32523",
+          "printedSectionHash": "25c185043b6a4ad9c0268f20594096d07c8f9bf737c556ceb10f21e64c7a84b4"
+        },
+        {
+          "feature": "domain:sage:towering-stalk",
+          "metadataHash": "26bf05a2edd13dabd4a9005ff5f49a1953d5d0429a87fdad255d9910f2236d78",
+          "printedSectionHash": "4c0f2781307bf568912cacd7399b17256bec02b28875f9ab47adc0cc18901834"
+        },
+        {
+          "feature": "domain:sage:death-grip",
+          "metadataHash": "f386807a6908491e4f51f705d6c691dcb1b706aa3c04c9757eafe11850c17291",
+          "printedSectionHash": "9e2cf86ee91892ea70f58353f7e217874dcb14009dba7bd2643a33369cca78a2"
+        },
+        {
+          "feature": "domain:sage:healing-field",
+          "metadataHash": "03d6aeed9d611dd90c964fe77a6f00287f42eac4dd78338a04443271ea267ea5",
+          "printedSectionHash": "fe4407b706a36d7b4f4b15e0d724e1bb35d8359ee3ddb2e163c8128ec85bd503"
+        },
+        {
+          "feature": "domain:sage:thorn-skin",
+          "metadataHash": "23767e1a03637ba2a63bc95b1a652e743f583f600c4ed02458caab608c8c3b00",
+          "printedSectionHash": "a4554941f3dcb8e753caca638cc9252aa2eb089b2cc0f616e53960d51ce3c9f5"
+        },
+        {
+          "feature": "domain:sage:wild-fortress",
+          "metadataHash": "fb28aeb3d7b824004f6984358673b178029be8fba28d4d8c15f3bea89df58004",
+          "printedSectionHash": "a29a036505398ebe117a6f9ba77bd99a1b820c1562f6e55e3d3a43d1f95d16af"
+        },
+        {
+          "feature": "domain:sage:conjured-steeds",
+          "metadataHash": "d436985cfa62b01278e7b07e4fad33dcaf2b54f82a7bba44abe130ffbfbf5530",
+          "printedSectionHash": "15e4d8c3aedc1fb040575501e0b7c13bc4a0da345be27f608c13b06e66b3747e"
+        },
+        {
+          "feature": "domain:sage:forager",
+          "metadataHash": "73e59f307778435bd82ef8d789e27e24366afba93a0b77bf2ba8d90bae81c1a7",
+          "printedSectionHash": "852a4d4d9b97b913b31446f36f7a46254db5d4fc571bd5e57007eb013fd80fd4"
+        },
+        {
+          "feature": "domain:sage:sage-touched",
+          "metadataHash": "650e3c74f255df81957f8153f0c8bb439a84359295616cfb74b63e049ee0d365",
+          "printedSectionHash": "5098686bd716f12ac8197b4b07c25513cce52f1064a498f463dd98da62694fed"
+        },
+        {
+          "feature": "domain:sage:wild-surge",
+          "metadataHash": "85f73dc3185d342e18fea8825378db046801b2156fb981357a01b0afa4595485",
+          "printedSectionHash": "652ae0f22a6eec4bfb502040deb689d3fd3b771551c61b13886857a336ff0c5a"
+        },
+        {
+          "feature": "domain:sage:forest-sprites",
+          "metadataHash": "60d6d41a7726d41a7dd32b2a9f5c27c447aa51d45b7ff5c8dd8a8a5e6eb59336",
+          "printedSectionHash": "c4e09f9a9e444b92217932c8345c740cf7d55ea5a99ed89ed14fa864cb659f76"
+        },
+        {
+          "feature": "domain:sage:rejuvenation-barrier",
+          "metadataHash": "acddc0633fddede1a0e3604fb4477af5f10eda26f508fbb7566c888e6cbf4e18",
+          "printedSectionHash": "5509c117a82773703a23b38e4ef7c31e0b4186eea03f5d2a030afa8b0f7c1493"
+        },
+        {
+          "feature": "domain:sage:fane-of-the-wilds",
+          "metadataHash": "21dfbddebcc7d244393ec75ae1408ba8b56e39631a4c028684e727d9e26b25c4",
+          "printedSectionHash": "19bd78913583a471379287cb5a5d825329b932abfb09c725b4370d49d0f7a51c"
+        },
+        {
+          "feature": "domain:sage:plant-dominion",
+          "metadataHash": "0c88dea05c3cf18dd95e9d1fa979a5410fea83b287f5e88d926973feab04b9cb",
+          "printedSectionHash": "a4b664c571294980812b804cc532bbd665587937439e3d31843afe9985a10fa0"
+        },
+        {
+          "feature": "domain:sage:force-of-nature",
+          "metadataHash": "2e1b43658acb5b368fc07626dbce342acf1592fea05c52a821835fd38a76d556",
+          "printedSectionHash": "6eea71949afa9812ffb174a1dcb5bd7ceff27c25c386c101f37e1d899901c056"
+        },
+        {
+          "feature": "domain:sage:tempest",
+          "metadataHash": "c6f69a2fe40ff03d8933f5e273292b1649a23543bcf275ef24a6321f98e0e2e2",
+          "printedSectionHash": "fbb22ec086bc55112d3a0caf1e1b2ad18bd4c669c724adf2dc57a25153e5a64d"
+        },
+        {
+          "feature": "domain:splendor:bolt-beacon",
+          "metadataHash": "4550852c3491675d91c9681953d62f06041717b94ca66799674219570be366f6",
+          "printedSectionHash": "1d42d5166cb086b6baf60d65bfa04f1078decce42fd8b56273f443e1c5be5294"
+        },
+        {
+          "feature": "domain:splendor:mending-touch",
+          "metadataHash": "c979bd3b39de46f0fd569352e83cfbec9e71b8b5a8041192e18d247e1baa35d1",
+          "printedSectionHash": "96e34f1c67ebafb5b0a4f70feea3b2372591082ac73edc32ead4dfe974efbb93"
+        },
+        {
+          "feature": "domain:splendor:reassurance",
+          "metadataHash": "69d4b74ce9f3d52470b0786809c079e5a02f777cf78d2df34f97a614fd830e32",
+          "printedSectionHash": "78d60a408f56d7b34b6f931e4c5f86ec886b71b03cf87553e27d30ac6dac008d"
+        },
+        {
+          "feature": "domain:splendor:final-words",
+          "metadataHash": "ead737d6aabaf6bef4c647a7c1d7ed4418660efa7628e09a9db53c5b92474b2d",
+          "printedSectionHash": "e177b8d91a59b667cade38860eb9810fff47ef9a82d96c6a1803753293c337c4"
+        },
+        {
+          "feature": "domain:splendor:healing-hands",
+          "metadataHash": "a500f52f95dfdde9c68f75173b1dbd63e80a6f2e85cc27279b6aa4e6aa813983",
+          "printedSectionHash": "7d9f183d55155941bd144c5bd579d67c96a4018e1f299ef9e35d7b1f3752dcb1"
+        },
+        {
+          "feature": "domain:splendor:second-wind",
+          "metadataHash": "7dafebaf4d42c118332208a56747491aa11f748f1ab69a3b35b7dffb742aa5fe",
+          "printedSectionHash": "c66612cb7c6d5a705dccc9dde5c79dc5ae40225284bb6fd51136d1302d15cbb6"
+        },
+        {
+          "feature": "domain:splendor:voice-of-reason",
+          "metadataHash": "aa329bce5bd4470130f4f963a4776fa90b9332b390771a20fa1a618552429114",
+          "printedSectionHash": "e24798361c1970d6127dd0ca1a1cd385c0447740c92223dd4f35b8dfe91c9bec"
+        },
+        {
+          "feature": "domain:splendor:divination",
+          "metadataHash": "bb695e1047b90db05e087aba321eda4edce89b5d6bce2285b1293757ba7edf6b",
+          "printedSectionHash": "dcfa3ca5252ef9bc687deb485fa981b47a614473b8ae3af168f93f50c9eac1ff"
+        },
+        {
+          "feature": "domain:splendor:life-ward",
+          "metadataHash": "7dd142c9afdbce28906f616540c7d37d4606771bad616da02cc3d894715cb7d3",
+          "printedSectionHash": "ba2b7de6ef6da74bc421f377553cea07dc4f5372271d53d4267d5ebbe6d35c3a"
+        },
+        {
+          "feature": "domain:splendor:shape-material",
+          "metadataHash": "7a5263df34718f43bf92d0e8de93412c990b9d9d4138456fa839e0383abaff02",
+          "printedSectionHash": "c5382e1c32ed5d34ed88f6f1741d18c2307f2fe022826c1bf6f0bc9e488beed9"
+        },
+        {
+          "feature": "domain:splendor:smite",
+          "metadataHash": "41eeb71f352e95226be985fca39d1996c3b7e359f9c71def9acd711f7748084f",
+          "printedSectionHash": "61e83ef81e3d8e50118c4979e5e4791623a191f342619a12d6e9cbddecfec29c"
+        },
+        {
+          "feature": "domain:splendor:restoration",
+          "metadataHash": "5ecde905fdf940e69d868107f2bfc76d02d5a27d972794c34abbb05c54e52303",
+          "printedSectionHash": "bc8fc39345788e6981a7018d7c8f015725a6c7e7506ed923f529d7f4fb129d89"
+        },
+        {
+          "feature": "domain:splendor:zone-of-protection",
+          "metadataHash": "a2be4e114cbf63a32e6070437223f7e0aac23175877ec2c67a5ef20fafd3d526",
+          "printedSectionHash": "0afc9ed5d2fd6a31c90d46bba7a2f7e6effee383148da1a316ed989cb3b09f2e"
+        },
+        {
+          "feature": "domain:splendor:healing-strike",
+          "metadataHash": "fa99a85d3567f7472f34611a04bb4fc526c93d44b636f99dc36d7a835ff5f819",
+          "printedSectionHash": "0c61848c62c344a9b455491a670974dfb253e5025184b3e3ae2693b28a2213b9"
+        },
+        {
+          "feature": "domain:splendor:splendor-touched",
+          "metadataHash": "76cb86fa007a4ecbbb163b2a37000fd1d9d3c053a51a9b7e12d21151e692a085",
+          "printedSectionHash": "f4b3ac3e2778a539e2c7e7579b979cf69909ed50226c546161cdd21513a9ed94"
+        },
+        {
+          "feature": "domain:splendor:shield-aura",
+          "metadataHash": "8d30c458415db42bd787063aee742fdaeaef688830ca2c945ebd2564e00b74e1",
+          "printedSectionHash": "e79cdaf63b2dd1756241f2e9b1efa2893b96fa65aecaa9929ef08c1268aa5396"
+        },
+        {
+          "feature": "domain:valor:bare-bones",
+          "metadataHash": "abc73ab7fe21bc43168aa1a4d13ae2932ed9a1c6c707119886396c10e4cf88b1",
+          "printedSectionHash": "0c5411a14e0d660f9d0d37b6f761a5de8a6e4bdca7755eae507b123f991bf1d2"
+        },
+        {
+          "feature": "domain:splendor:stunning-sunlight",
+          "metadataHash": "138ab0b0049077f864c275a11667ea2055583ac21a28fc92a32cc9ac9bb6f6c2",
+          "printedSectionHash": "c06644fb848b03ed3228c68db88d8a7b140e6ee105eed94ec3920e8c67eee03c"
+        },
+        {
+          "feature": "domain:splendor:overwhelming-aura",
+          "metadataHash": "31a3b48b0ffb87d7837dc2d8d52f8472afed0aa48694dde0f9e71e8b3c63d936",
+          "printedSectionHash": "fb71c0c63cf69a782dd826796d055935378bc2d11a431f90ca1fc531c254d105"
+        },
+        {
+          "feature": "domain:splendor:salvation-beam",
+          "metadataHash": "8338bd388c4e9283cf154ee8fcbfb48018a95fa8bf7eb6662a701634ffd0ec23",
+          "printedSectionHash": "5b17af6c63d5681dd57866caa2e616701b1bebf6192f51c35de4bbcb56bf9ff8"
+        },
+        {
+          "feature": "domain:splendor:invigoration",
+          "metadataHash": "c46ca8a133f7262f9934784539d1c299ef8ac7a06c08d1ed4ba738a3bbf95bd6",
+          "printedSectionHash": "da045e91775b936d45b38882ba853bb1a18e4de75747ab93cb73bf775650dfbd"
+        },
+        {
+          "feature": "domain:splendor:resurrection",
+          "metadataHash": "9f9da8500ed6d8d537724813586a46ae3a3104f41e5938a6fdb7e0f6fbc17c46",
+          "printedSectionHash": "a0915acb5401879956d11e7a14590d46a748d3f5f7aa911d29af8d048d83036c"
+        },
+        {
+          "feature": "domain:valor:forceful-push",
+          "metadataHash": "684f13be951656188a8171775a11686e8f1ccd79431ffc9816beceebc443e88e",
+          "printedSectionHash": "bad0e619367756839ca92c90604bafe9361aea7d4471c4c58fd3ff78c8c355b8"
+        },
+        {
+          "feature": "domain:valor:i-am-your-shield",
+          "metadataHash": "65a192a8173610562cd9e0b2cba8ad9ebb6d8fc8d1e00531752e5e9cca03945a",
+          "printedSectionHash": "441c826dd42380179f062d5410101a35fb99fc15b17af6845835cc64e8d2236e"
+        },
+        {
+          "feature": "domain:valor:body-basher",
+          "metadataHash": "c780ce3c69f3a5ddc19ca9d85af74195abf1c971a22eb87b9ec90f63a501ef0b",
+          "printedSectionHash": "3b1fb1518e292dbb919a6a68508856b5dae4f20cd005c87918b6510a9f40a78a"
+        },
+        {
+          "feature": "domain:valor:bold-presence",
+          "metadataHash": "76c9c97fb07bf8b572f4229f6357d53ea957dad7338f5b267506621a606bde2d",
+          "printedSectionHash": "81d1027a8e283d31c5c36c0df4625c10edb7e0e0adaef939fab911da50c4a041"
+        },
+        {
+          "feature": "domain:valor:critical-inspiration",
+          "metadataHash": "55c519b3c835b1196e496356333e45fb17c065eff04f789e47f2fa03d54cca9d",
+          "printedSectionHash": "36cb953fee3770364be22f2f1b54d48de3fb46e2f0c120c2737083e2c6af467d"
+        },
+        {
+          "feature": "domain:valor:lean-on-me",
+          "metadataHash": "177dbeaaa2cebb463ffc3d3423c7fe2d6bfd748104f24c3b521a4a0adaae2a19",
+          "printedSectionHash": "a8b98e883e568405826176d909f3858e7baefbe70b961d6056980ab99fa921f2"
+        },
+        {
+          "feature": "domain:valor:goad-them-on",
+          "metadataHash": "eb3a7e0c6e7be403f5adfdb529329f3144b965cbb09da9b1bb13c0205604590f",
+          "printedSectionHash": "120a5f39b9de4314ef2291da8a3190957439284ae63b4f52faa95cfc6fb7c7f6"
+        },
+        {
+          "feature": "domain:valor:support-tank",
+          "metadataHash": "fb769d9045a0d9ce9463d09d4d3fe1f3ce41a49862947735212bfc21c0b36075",
+          "printedSectionHash": "16a452f760dcf773d5af28b2adcb4b310a86bfe82eec2837882c6584fc3228a3"
+        },
+        {
+          "feature": "domain:valor:armorer",
+          "metadataHash": "bd6e9e11560af871afd258da3a620f392dbfceb76f1286bd72a80ee71564e2af",
+          "printedSectionHash": "8c0c4e4e66281d9184f577db1782bfc7de2a397bc7191a5ec0bbb114aed5baf3"
+        },
+        {
+          "feature": "domain:valor:rousing-strike",
+          "metadataHash": "3f6f6fb4c27876a50d3756ba3b688ef0e10253af7ddd1d9b84ab1e53b2a07dfa",
+          "printedSectionHash": "c1a51147be7fd7ed4d09f236913ef659aaac6cb7e07f9fd144594175029beedd"
+        },
+        {
+          "feature": "domain:valor:inevitable",
+          "metadataHash": "a791bb7cd6aa784a7dd01d7134a9c8f487a9fca1d7c5b1de66fcdc4312fbc0e4",
+          "printedSectionHash": "a18ca30b0d2ef28a18c1702a6f293e60e0095e3518e8133f7c445e8a5f7dda4f"
+        },
+        {
+          "feature": "domain:valor:rise-up",
+          "metadataHash": "ad5691079eadf3232821e40f3851b5fec80a41a1251458345474083043e91272",
+          "printedSectionHash": "009973370fda695f3cf3a463987c94cc1a5036f08fcdbd633eae1c56f0eace3d"
+        },
+        {
+          "feature": "domain:valor:shrug-it-off",
+          "metadataHash": "b78dbfb343d31d26b8ac57af0a1d1b32b2d4f786588ec86307d53f25fb041075",
+          "printedSectionHash": "32fe0ae4a09d2ac2dd28503d2df927aae25af5da05e34a6c94f0a755d4a50a43"
+        },
+        {
+          "feature": "domain:valor:valor-touched",
+          "metadataHash": "f718f67502be6a4c12b904ab9eeda9978206acfb9f19ea6ff367b0e73b141e11",
+          "printedSectionHash": "ca74a37a21d31714e6f23de29ee8e5769301a935f24d3bd0125d1aaad32b1f58"
+        },
+        {
+          "feature": "domain:valor:full-surge",
+          "metadataHash": "5e2d74779cced656611b697d1859dccfa4f155038d5e0d380c18367648cd4530",
+          "printedSectionHash": "ddcb065f2679d1969a0f8428990aa83c0f155eafbb8e11e6826f223ccce983b7"
+        },
+        {
+          "feature": "domain:valor:ground-pound",
+          "metadataHash": "559a760bd58146b0150500ad5a957b6a982bc4183a30e2ce8442991eb1fe5a59",
+          "printedSectionHash": "447c7b5f912480004cd139e14798b44342ef0c96d6b1e9446b155fe16b7a0a8c"
+        },
+        {
+          "feature": "domain:valor:hold-the-line",
+          "metadataHash": "cbd4eba8d665a26e425a2cd2119da11d4d74f0f9674747d0fbbaa669dc1319b3",
+          "printedSectionHash": "f7dd46040bbfe8d320d96ae96f19f16915e7828d58042061cb4d8447fc87c23c"
+        },
+        {
+          "feature": "domain:valor:lead-by-example",
+          "metadataHash": "a6f35cb9c760f2f0092608e6d4dc32d25f732f70f16ae1a79699035487b1c3c3",
+          "printedSectionHash": "621558febf4c2013575f7d3a5e3e92a6d75853d9d5d30d6122adc7957c7134c9"
+        },
+        {
+          "feature": "domain:valor:unbreakable",
+          "metadataHash": "7135f173d016fea137212ec8ecbe73c25fd500c94cfc9ea711f0d3fe98db14e5",
+          "printedSectionHash": "bc9df02078000c9500f2d778fee3a393f24d3a69e558ff42f86623f3fe98b27c"
+        },
+        {
+          "feature": "domain:valor:unyielding-armor",
+          "metadataHash": "d489c1480ce33164dee7f5eb727e5629e0d29cad8fe3ebcb110cb1358ef86c16",
+          "printedSectionHash": "3d83993537a46390c69fe940d0cd7034a9416d6f845e1043f281c8f7c8129be0"
+        }
+      ],
+      "customRecallOnly": [
+        {
+          "feature": "domain:hex:hexsense",
+          "sourceHash": "86788f674371415b6be7428620282bd72893c14434d7a49ccfc5232ef898e245",
+          "printedSectionHash": "eb1f6f45791f2dfffe925f18c1f8fcad380053fd9a94ffe805fa1245e49f36a2"
+        },
+        {
+          "feature": "domain:hex:crooked-fortune",
+          "sourceHash": "323fef712c76705e579e418b0ad55dd20be4f8270e77746e89c581ff1c44214c",
+          "printedSectionHash": "0ef12b6d566321cf02f265c3c0d693aa813a2929b17888bad79f53503e201d6a"
+        },
+        {
+          "feature": "domain:hex:name-s-weight",
+          "sourceHash": "d8898f6322d7c8932e0cdc32079bfe4a8326a74dd653918365af0cc7d18dca76",
+          "printedSectionHash": "4b3f24b15d9c4fef440e18a1d68097ab4d29c0cb4651c1dd8ee2b0012474b5c7"
+        },
+        {
+          "feature": "domain:hex:black-thread",
+          "sourceHash": "3586ba9d69926e6f50b673c3eaae8465af274f869a58ab6d7481d20f001257bb",
+          "printedSectionHash": "e60115b04429e4200f5e29b2ba22c3d3210fe435823239c2266f6fe7b81505d7"
+        },
+        {
+          "feature": "domain:hex:witch-s-ladder",
+          "sourceHash": "070daed37768d4622ec186a63a1de730c232777a9b55fb0e782c7199364862dd",
+          "printedSectionHash": "a389dcf930e9809a3536675e872d4b2d73a34664df05f9795cb88003706e0de2"
+        },
+        {
+          "feature": "domain:hex:hex-touched",
+          "sourceHash": "c9d954d2ac6db822841f1e7bc9679a84169f3af190624621c545864ecfe313da",
+          "printedSectionHash": "e2f58d9bced8acafa2fba1e18191eb8355a1df55942db9105f492183c4368e21"
+        },
+        {
+          "feature": "domain:hex:stolen-fortune",
+          "sourceHash": "f3066a54923809a97046e3bfaaf0aeace41824874197482e418ae3a9699e55e3",
+          "printedSectionHash": "bc97b679e09f9799ed57b10fc164be7b7383369f8868db86daa42d719c3d0d9b"
+        },
+        {
+          "feature": "domain:hex:generational-curse",
+          "sourceHash": "c8b1c0b12aae1ee4f01d6859c0f4f654f98851d87b20be2919f8800238ef7a14",
+          "printedSectionHash": "b3303cdfa7eaf74552d34ecd73423ae18963f1ce511a1342aa752a27d1e99091"
+        },
+        {
+          "feature": "domain:signal:trace-route",
+          "sourceHash": "21fb0e1e7cf1194aecdd81fb790ea1650854c8c8d2ec6f323e35632fd9a57e47",
+          "printedSectionHash": "fec01c83bd3297afc765f6d3dbdd594eb1418fdd2274002f6ddd7a78e9cdd4b2"
+        },
+        {
+          "feature": "domain:signal:live-feed",
+          "sourceHash": "cbbe13f0bd01540eddb43562b6941acfb46d4d42e796f769c2c5f96c5e271bb0",
+          "printedSectionHash": "ed301a98719d9cf63acdcb74fa515a4702ad11306d37ae5c592e35ed74aa6de0"
+        },
+        {
+          "feature": "domain:signal:pattern-recognition",
+          "sourceHash": "914214939bbd9b6710cf8ff5d3c0f912ea61e22fe459b15017f1441b8fff25b1",
+          "printedSectionHash": "56f81c39dcedf172bbff320467779602d14720f52174d3f061d9e09222e38e29"
+        },
+        {
+          "feature": "domain:signal:augmented-awareness",
+          "sourceHash": "1df4f61b2563084091142d58bf1af8a97111881a4531eedf4566bb9d7640c39f",
+          "printedSectionHash": "1455bd65a2d658775e0a9268040e8f18fbd59419254cf9771f0a311277b25198"
+        },
+        {
+          "feature": "domain:signal:burner-identity",
+          "sourceHash": "b64ece43dbf51cd47e05661017afbc300ec7aa1b342f69e26eb8b7f26cc2dc6d",
+          "printedSectionHash": "38e779725772f0ab5aa375de5b8914d632d2af23f6267afb13acbe827b25d0d8"
+        },
+        {
+          "feature": "domain:signal:viral-haunting",
+          "sourceHash": "db135bc6991bdb5bf2a13753cb6cb8c9efa3fba3d584649a4c06e84831a0c4df",
+          "printedSectionHash": "523929e5f7b27611018b25db052f4445fe91fd11204c944467dabc859bbc3eab"
+        },
+        {
+          "feature": "domain:signal:predictive-model",
+          "sourceHash": "21231fc2f601eeaa37c6eb6f8b726949852a340afb80387479733e432565b5c4",
+          "printedSectionHash": "1f64733e0dd5ae8435e3d04c0efe9330f0633a2c6f407127a14d2263ff22378d"
+        },
+        {
+          "feature": "domain:signal:signal-touched",
+          "sourceHash": "c281db88ccc8dc5ddbcdb563878cf91ef8f799fb950132535cefd4d7bc4b21d3",
+          "printedSectionHash": "5242693d9d5a365ab491ae7cd2eeffbb12b9aae0078192ea8e787cdc5a9df665"
+        },
+        {
+          "feature": "domain:signal:ghost-network",
+          "sourceHash": "e2fbf2fe3f8f67f9638eb1da85395ad349d73ba0d77197f6c91e4ca099923c67",
+          "printedSectionHash": "1c6010bbb19402444850af432990a292fb409fad436ea6bf2bc942f3a2a44f6e"
+        },
+        {
+          "feature": "domain:signal:city-as-circuit",
+          "sourceHash": "2d32f45691efc852b21969c6ee24cf6723ee9b9fcf3473b83c597fa0719a17d3",
+          "printedSectionHash": "879e61300e6a44da7b86578ce9e650809c35c444d11430ea717ba1296bc9d81f"
+        },
+        {
+          "feature": "domain:signal:everywhere-at-once",
+          "sourceHash": "a47d754d7d2ae18a5e4dd61d5fcacf325435b3d1c97b336d98cd87d7fed7c34e",
+          "printedSectionHash": "a694df7ed8e6deda1ac07f84ef5b1052c74694c311bddc49a02422bc7ad476d9"
+        },
+        {
+          "feature": "domain:veil:look-away",
+          "sourceHash": "6df86532370bf377ec7ddd2c3a50b1da40c0ed6ca362f8b55afc7085be09b093",
+          "printedSectionHash": "c224eaad94846042196e903f66f8a00b0f4d4f8c6b4f1a915249c9fb1b88780d"
+        },
+        {
+          "feature": "domain:veil:read-the-room",
+          "sourceHash": "b8fd44998375586b045394afe6a25a9add832c2167406fd8fc553fc7d2eadb9f",
+          "printedSectionHash": "cd3a099bf99d8b03e82338079d85d0aa109336e8b8726042c8f1d95b92ae7286"
+        },
+        {
+          "feature": "domain:veil:threshold-sense",
+          "sourceHash": "fc20b2144900b16b2264d65a57da4b0126faf774aed894b3e27422ba406590c4",
+          "printedSectionHash": "b62d2907b401b44ded8dcab9d4932a141c246ee0a3c89ebecb247f2b003b03af"
+        },
+        {
+          "feature": "domain:veil:blur-evidence",
+          "sourceHash": "a3da1385ad65c9080c9c37c18dd3632b7873bd3c899c116b04580c49812ade32",
+          "printedSectionHash": "43ca071d2308841f2803b750a358ee575635b564728042e807a2ed0763626e4a"
+        },
+        {
+          "feature": "domain:veil:hidden-room",
+          "sourceHash": "cabc795df8356184c2313a2959d673acb5eaa6c0fe5f929b71768ff07bbdcde3",
+          "printedSectionHash": "d5b1618b4df42c9334dd088fff7d0bce8c90b34751b1cc1d70dcf8e9d31b1c1e"
+        },
+        {
+          "feature": "domain:veil:mirror-double",
+          "sourceHash": "fe25cc3d5c29ae883a62be4e8044f0420b5d90e4605060c76dee29fe26e65695",
+          "printedSectionHash": "6ed693a3e273b6fb0c289afddee1092fa1ebd051be11a89bf28be2c120389e7c"
+        },
+        {
+          "feature": "domain:veil:nobody-here",
+          "sourceHash": "133f79e296b75fbfb6b0cadf988c8c412410b1775ae1c819f3a6abdf86b41234",
+          "printedSectionHash": "7dd27f8ea8732bbdecb9145e40fa50ded8c45e01f256a46a5386480f6920af38"
+        },
+        {
+          "feature": "domain:veil:protected-witness",
+          "sourceHash": "3ded2646b1d5c559053aebbaae7ee660b6c5d8d38071479d0be5dfc4d66d62cb",
+          "printedSectionHash": "c282f08269f42555fda8d5fb20f695ccc29713d6ca8e73dabf9cb7322184302f"
+        },
+        {
+          "feature": "domain:veil:veil-touched",
+          "sourceHash": "ad13790dcc6277555e462ec79873dac4af210f6e300866f21bc477bd80330752",
+          "printedSectionHash": "ec194a378c2b0c21f253f35233760bd50a8b20000d773cb351865ec19ae2efc2"
+        },
+        {
+          "feature": "domain:veil:false-history",
+          "sourceHash": "9269f3395fbbd034bd27361491ec9390bc15ce6e94819d54562943b0baf1ef6e",
+          "printedSectionHash": "eade4b75b47037a439ef73bd01b6a93f58a606d88e27bdb4545f25eeec3e56f8"
+        },
+        {
+          "feature": "domain:veil:walk-between-notice",
+          "sourceHash": "de4d823964a91fddfbf36a732c493a9004aa3921ad5645b7695ef017b4fdc950",
+          "printedSectionHash": "fb3942bb0d2e4cf4e57529b0180f05f97a8afa6eca45218cf4b13849c2659e89"
+        },
+        {
+          "feature": "domain:veil:memory-palace",
+          "sourceHash": "5b5bbe65548ce4c3141281979fd3fae816781abcf7138eebc1db9bb8a7bc0544",
+          "printedSectionHash": "ed913f2f0d0a28736bf101cab56934b892f7533343a7441d0b918f9af66af33c"
+        },
+        {
+          "feature": "domain:veil:perfect-disappearance",
+          "sourceHash": "30ef84fb7d4fc24aa0a37a41da3a87474d7d43c7eb2bdd9d4329dca2947ebff2",
+          "printedSectionHash": "1a768dc66ee30dccbe9b34b7efb08c7b38461f56d7d73de2972d8af3d41917d4"
+        },
+        {
+          "feature": "domain:pact:minor-favor",
+          "sourceHash": "a8b129f7749c809ecf321122895574a3b8d5c8fb36e10b2d81f2e11f6f0880c0",
+          "printedSectionHash": "271ac3d22455cace7207ba3fa5397b7e66819888360a292a047c6d3f2e27f310"
+        },
+        {
+          "feature": "domain:pact:oathmark",
+          "sourceHash": "c3df172290a1037c9abd15ff8271a5b012e9e2b6da028bd5c01686a3042d13d7",
+          "printedSectionHash": "ac28998931f767fd79e2be46e22f1f2df3cfd90621b77fae8af3b1311981fd50"
+        },
+        {
+          "feature": "domain:pact:borrowed-aspect",
+          "sourceHash": "764618049ea00d4083bf85e0d3332a7acb7593a8604740de763b68d58bfe935d",
+          "printedSectionHash": "ef261af8b5a0fcaaf2b7c89ffb0dc63fed27d10e12d1164a2d3dcb01fd412cb5"
+        },
+        {
+          "feature": "domain:pact:price-named",
+          "sourceHash": "c220e095d20e74e65a2e83c01540fdf44f3841456810af19fb99a9b0e4f97ab1",
+          "printedSectionHash": "3b45a60004d4dffe62dd6bf3697a84a400b74fd3de2ed7bcdcd8b2259299542c"
+        },
+        {
+          "feature": "domain:pact:familiar-covenant",
+          "sourceHash": "b933bf645e8ae2e9a58c7a80f0005751967d6477a2d2ff2002694a560092a1cf",
+          "printedSectionHash": "01e223b90412ebed4fbf062ca91bb03d13fe3c596f305924dcf38e28beb6ba89"
+        },
+        {
+          "feature": "domain:pact:take-my-hand",
+          "sourceHash": "bf5e2b8f0bb9c122e7a3f2b96244f9417d12cd9cadc147bf67aaf9c8339ea3aa",
+          "printedSectionHash": "7a6ea96e4540970267ca68b9d1bb0219d91001bfcc8a965292535df05d3f6727"
+        },
+        {
+          "feature": "domain:pact:favor-bank",
+          "sourceHash": "b6a0f39aa7ea0f72d3a87607856fa8ae1b0b55720bda366354cb7f25f9a89deb",
+          "printedSectionHash": "4ae01f8720695a3d8cef6cf1d6b32304878c7c92278bea160e14a95fe1c6ae38"
+        },
+        {
+          "feature": "domain:pact:collect-the-debt",
+          "sourceHash": "b19a85ed9907b5c16caaec48d843198a6cddac0ef315a2dc914f1d6ac736f616",
+          "printedSectionHash": "9d8edaaa6b8eeb501813626739700f46943c4fe515cd2e5f951a168ad61b93b8"
+        },
+        {
+          "feature": "domain:pact:vessel",
+          "sourceHash": "fdf77c5f28e96533c28ec5d954551a1fb27460023b33cfbd7ab9ab13aeb6d535",
+          "printedSectionHash": "e8caae485e03e549e0fef6f84bec408f8ba98ef0169bc2c14793e68dd55cbb3d"
+        },
+        {
+          "feature": "domain:pact:intercession",
+          "sourceHash": "b499a3f999c268c31987a85228a6d332b4af3f2ff76427c4def56bef00dd5eb8",
+          "printedSectionHash": "ba2ff3e09355c525b1afc34cfb75f142bee2a065ce78cb9c2b8f1638d47ff19b"
+        },
+        {
+          "feature": "domain:pact:pact-touched",
+          "sourceHash": "dde200b74096f5293e9a70be81cac1e967e892b05d654f3af83903bad56a0f55",
+          "printedSectionHash": "b6ed19f15cedcbbc3a34caca3b09a20abfecff32e95bff4e146a1b5505a3e9f9"
+        },
+        {
+          "feature": "domain:pact:renegotiate",
+          "sourceHash": "19e0d9146276bb8489f2018c1bb880665ec2bf40bb9b6a99d4eecaf41d917311",
+          "printedSectionHash": "d87a548c31e2ca5346bdbdb46f24fc3037f97bc6bed0bf1455d8730cf6e83d3c"
+        },
+        {
+          "feature": "domain:pact:patron-s-emissary",
+          "sourceHash": "056a8afc8bc18fe6106d2d31aae0f3cebbed65e0cd5e0146dce28020ffb94d33",
+          "printedSectionHash": "cf4abfd89624c86f00319708884913f1cb85a4f7878addae5153734f34e54879"
+        },
+        {
+          "feature": "domain:pact:covenant",
+          "sourceHash": "3c62822fea2557eb1ce55555ba57c0b5360130c8d397fd4f2b837efa26a57f47",
+          "printedSectionHash": "4ef26dd3598e334c90fe2f7ec2696c60e03fb3f0408407f04d3d30f5c665d951"
+        },
+        {
+          "feature": "domain:pact:authority-of-witness",
+          "sourceHash": "995c970aa683881330dc8ad21d5bbea1a057d65a821961c91c11e7eeacd351c6",
+          "printedSectionHash": "a722c313a6bba7e561037eb5c68b7f7844e36be82c9878f01a0bb2db6b7c54cc"
+        },
+        {
+          "feature": "domain:pact:call-in-everything",
+          "sourceHash": "72c30c34a606087da60021e57445c1a18cd6a5ad29c346a7bdc2321ff2a8d4d8",
+          "printedSectionHash": "0cc53707a18b0946fef93d56de2e0d67423fe2be96c7eb5da8c39fc212179eb9"
+        }
+      ],
+      "rollIdentityOnly": [
+        {
+          "feature": "domain:hex:sympathetic-thread",
+          "sourceHash": "06e95ae2435b8edb75436fd97688cf0d945daa0765a66c644d2b19b8ce6752ee",
+          "printedSectionHash": "6906a398732f8af18516d85ae289097d261f5a0c08d47013806ef2f06a8f9ea7",
+          "rollClause": {
+            "start": 71,
+            "end": 92,
+            "hash": "ab392f74008d7024d7e93e4cb223a9ac1d0fad928648fb66bcf399d702739c50"
+          }
+        },
+        {
+          "feature": "domain:hex:salt-circle",
+          "sourceHash": "523511c474ca6ee7fefe27ac62f5b0f9d4bac657d8aa04be8aafbae65aef9597",
+          "printedSectionHash": "7fb539f12e88323e0ecb899ff07e93fc9045d7147f2c0ead2cca7ac64b8d6ad9",
+          "rollClause": {
+            "start": 50,
+            "end": 71,
+            "hash": "ab392f74008d7024d7e93e4cb223a9ac1d0fad928648fb66bcf399d702739c50"
+          }
+        },
+        {
+          "feature": "domain:hex:pin-the-shadow",
+          "sourceHash": "2f4a0e20f4e571b81d2b22209ea12acb5214f13a601c4afbd956fec183eb7e98",
+          "printedSectionHash": "9126c2a32bdfc698bba725a5785c704f5646aec115e0db936f3fccbb5c04b342",
+          "rollClause": {
+            "start": 0,
+            "end": 21,
+            "hash": "502dc88cbd3e5de74bf2eb02479a46fb9b05a02e9dc3e4a69b536ef70858ae24"
+          }
+        },
+        {
+          "feature": "domain:hex:countercurse",
+          "sourceHash": "a342b1e1826c204a075666619213eafa33b67786f48815ade131cbf099d75d41",
+          "printedSectionHash": "5733babf9819abeeeb3f3ae48b46ec5ffb75ae3a308688451bd23ce64b184a54",
+          "rollClause": {
+            "start": 32,
+            "end": 53,
+            "hash": "ab392f74008d7024d7e93e4cb223a9ac1d0fad928648fb66bcf399d702739c50"
+          }
+        },
+        {
+          "feature": "domain:hex:mirror-the-malice",
+          "sourceHash": "2901535d58c0b0d32c329554094ece3d9158df9613d95c3c8b391800e8a31925",
+          "printedSectionHash": "f531c56c5958502675b533c90f4a69c3024ee3fb34ab572db7fe752eb20bb506",
+          "rollClause": {
+            "start": 78,
+            "end": 99,
+            "hash": "ab392f74008d7024d7e93e4cb223a9ac1d0fad928648fb66bcf399d702739c50"
+          }
+        },
+        {
+          "feature": "domain:hex:binding-clause",
+          "sourceHash": "78f21885d49f2dccbd0adeff47e11023c943a45cfc2684647618a1ab2f383336",
+          "printedSectionHash": "b73e4509a621b53dd836ba511c2e262ec80c3367842d5588941c80cf8a0333a9",
+          "rollClause": {
+            "start": 71,
+            "end": 92,
+            "hash": "ab392f74008d7024d7e93e4cb223a9ac1d0fad928648fb66bcf399d702739c50"
+          }
+        },
+        {
+          "feature": "domain:hex:break-the-working",
+          "sourceHash": "e99dfd6a8d729273d8e76af8de6e738f550bc9a19fa549b985a08e587578d7ad",
+          "printedSectionHash": "13ce0963269a9b1d69d0c717e57080f537a4e091dcd745c9f6fb3064d91c7c42",
+          "rollClause": {
+            "start": 0,
+            "end": 21,
+            "hash": "502dc88cbd3e5de74bf2eb02479a46fb9b05a02e9dc3e4a69b536ef70858ae24"
+          }
+        },
+        {
+          "feature": "domain:hex:circle-without-door",
+          "sourceHash": "f7f5c71efd25795482b87cc90032e54bfdafe5483f77585d952af89581a847e9",
+          "printedSectionHash": "e8f02598704cd2467ea1b16222e5b648b9a5eb3ebcd923aaeb4431aacc1cb269",
+          "rollClause": {
+            "start": 0,
+            "end": 21,
+            "hash": "502dc88cbd3e5de74bf2eb02479a46fb9b05a02e9dc3e4a69b536ef70858ae24"
+          }
+        },
+        {
+          "feature": "domain:hex:sever-the-name",
+          "sourceHash": "7cd59ac044945642a6cd868c85e1023605e43f5c91535759eeb46f65c8059395",
+          "printedSectionHash": "d3b672420766be32728f48cc756f0471037cc7938df451e3fa7a112bbcf0773c",
+          "rollClause": {
+            "start": 20,
+            "end": 41,
+            "hash": "ab392f74008d7024d7e93e4cb223a9ac1d0fad928648fb66bcf399d702739c50"
+          }
+        },
+        {
+          "feature": "domain:hex:doom-mark",
+          "sourceHash": "2c205436ba064dc735daa3f0a1862b05e2bef2b5e49f65b4144e762d2f8585e2",
+          "printedSectionHash": "aba1efdaad61b986d073e2c1df3fddcb449e1e20eef0769394b66285f5be7cff",
+          "rollClause": {
+            "start": 17,
+            "end": 38,
+            "hash": "ab392f74008d7024d7e93e4cb223a9ac1d0fad928648fb66bcf399d702739c50"
+          }
+        },
+        {
+          "feature": "domain:hex:rewrite-the-bargain",
+          "sourceHash": "691b09b991ce557ae3a80594e1572a0f48a6361e5dbe440284b34a403b76c3a7",
+          "printedSectionHash": "2a50a7e4d40bc2cfb3beec5de4c269e2c2ac9e51933a3e4924b1a7765cb5ce9f",
+          "rollClause": {
+            "start": 101,
+            "end": 122,
+            "hash": "ab392f74008d7024d7e93e4cb223a9ac1d0fad928648fb66bcf399d702739c50"
+          }
+        },
+        {
+          "feature": "domain:hex:word-of-unmaking",
+          "sourceHash": "e32a0103db1324396254675bc706c144d786fccd60ddcf7d73d7873d95edb2b8",
+          "printedSectionHash": "380dfe4be68c35436c7d1c28d27c7afc8935702c1a25a7398702dc2b34884aa1",
+          "rollClause": {
+            "start": 136,
+            "end": 157,
+            "hash": "502dc88cbd3e5de74bf2eb02479a46fb9b05a02e9dc3e4a69b536ef70858ae24"
+          }
+        },
+        {
+          "feature": "domain:signal:ghost-in-the-machine",
+          "sourceHash": "0e31221746147619d5ea6985133c61b45377e4379da9deade53edf9737073f69",
+          "printedSectionHash": "e68ba42bf63698412319078279f3b4ea4a44af4b6cf5782e4f6d2e5c75f90c78",
+          "rollClause": {
+            "start": 45,
+            "end": 66,
+            "hash": "ab392f74008d7024d7e93e4cb223a9ac1d0fad928648fb66bcf399d702739c50"
+          }
+        },
+        {
+          "feature": "domain:signal:dead-zone",
+          "sourceHash": "60d3a37119b6e0d5e2a7880e20370acb017594f1eaf962396990ddc9850b5f85",
+          "printedSectionHash": "281d3fcf70b31d220b88470d64ca985c48f632930b0abe4ade51c5b70243f3aa",
+          "rollClause": {
+            "start": 0,
+            "end": 21,
+            "hash": "502dc88cbd3e5de74bf2eb02479a46fb9b05a02e9dc3e4a69b536ef70858ae24"
+          }
+        },
+        {
+          "feature": "domain:signal:backdoor",
+          "sourceHash": "3a35b831ce0957c2ea021cac908713f1707714a5660878b06aad2139b25ccb0c",
+          "printedSectionHash": "c1ca86c742ffa133ce88427e4953ea6bdf5e99d411c4cd47c0ca14b236d38d0f",
+          "rollClause": {
+            "start": 0,
+            "end": 21,
+            "hash": "502dc88cbd3e5de74bf2eb02479a46fb9b05a02e9dc3e4a69b536ef70858ae24"
+          }
+        },
+        {
+          "feature": "domain:signal:infrastructure-spirit",
+          "sourceHash": "884b34ad7373b8dd4a7beafd6ad2af5756512727ed603f4b3b4c0171dd5bd6c3",
+          "printedSectionHash": "0d7c168d2661c3a67d66b00e529fa1f3e4fd0eee3600ec1e414f775ac0d268ba",
+          "rollClause": {
+            "start": 76,
+            "end": 97,
+            "hash": "502dc88cbd3e5de74bf2eb02479a46fb9b05a02e9dc3e4a69b536ef70858ae24"
+          }
+        },
+        {
+          "feature": "domain:signal:hard-reset",
+          "sourceHash": "bb2c63aefe496353bacc017457855fb401bbb39a4e9203c1598fa9c624c2c82e",
+          "printedSectionHash": "2d82db8bdf821008dbdba9dbe38d4117b846370b0938777a337eee08d94c19ba",
+          "rollClause": {
+            "start": 0,
+            "end": 21,
+            "hash": "502dc88cbd3e5de74bf2eb02479a46fb9b05a02e9dc3e4a69b536ef70858ae24"
+          }
+        },
+        {
+          "feature": "domain:signal:blackout",
+          "sourceHash": "0bcb83e1acdf3efa4be57509ca8c90652669ed37fc5f53b89759adf2765a9422",
+          "printedSectionHash": "1986619180a02bd30e1a692d13b0134c12d9351541b66e72ab62e420828a83fb",
+          "rollClause": {
+            "start": 15,
+            "end": 36,
+            "hash": "ab392f74008d7024d7e93e4cb223a9ac1d0fad928648fb66bcf399d702739c50"
+          }
+        },
+        {
+          "feature": "domain:signal:machine-possession",
+          "sourceHash": "9a2665797e4a7e68451f59fb38dc58f5da63d6f1230103a55a2ee2a8354bf666",
+          "printedSectionHash": "7f379f7ccecad51dffc672000af8e41f2865b72f09db343a25b4d9d5f2e745c0",
+          "rollClause": {
+            "start": 0,
+            "end": 21,
+            "hash": "502dc88cbd3e5de74bf2eb02479a46fb9b05a02e9dc3e4a69b536ef70858ae24"
+          }
+        },
+        {
+          "feature": "domain:signal:quantum-alibi",
+          "sourceHash": "53860de76f4331a2498545ee23c8fe888f7b6bd7e03c0690da575da70db990ed",
+          "printedSectionHash": "8bb16fb2a3c97e8b6464d2496a8ad184a24f35d0e9370572b8109687e42fee3a",
+          "rollClause": {
+            "start": 99,
+            "end": 120,
+            "hash": "ab392f74008d7024d7e93e4cb223a9ac1d0fad928648fb66bcf399d702739c50"
+          }
+        },
+        {
+          "feature": "domain:signal:kill-switch",
+          "sourceHash": "945d665286509f060206befe4b4991b6911227b819740882dc5b39b757923c3e",
+          "printedSectionHash": "b65a6b739b5e7e0a14061af86160738b328cf4f796196845200901421468049e",
+          "rollClause": {
+            "start": 20,
+            "end": 41,
+            "hash": "ab392f74008d7024d7e93e4cb223a9ac1d0fad928648fb66bcf399d702739c50"
+          }
+        },
+        {
+          "feature": "domain:veil:borrowed-face",
+          "sourceHash": "3559139a376a9251b9cd4f2368217d0c16fb18e52cf206ba8516d2e5241096bd",
+          "printedSectionHash": "15359a6e3d7dd51a7f2261b98545f50da21c9e6852cd051f55bb81387a748025",
+          "rollClause": {
+            "start": 0,
+            "end": 21,
+            "hash": "502dc88cbd3e5de74bf2eb02479a46fb9b05a02e9dc3e4a69b536ef70858ae24"
+          }
+        },
+        {
+          "feature": "domain:veil:sanctuary-line",
+          "sourceHash": "9b406072edaeb46af70a9fe2fac797175431fa2199153fb4e15fc90522def0a3",
+          "printedSectionHash": "19367ddd8e9886a5e81b440e587e2366ff7aac788b566ca262219ccb47ffad77",
+          "rollClause": {
+            "start": 44,
+            "end": 65,
+            "hash": "ab392f74008d7024d7e93e4cb223a9ac1d0fad928648fb66bcf399d702739c50"
+          }
+        },
+        {
+          "feature": "domain:veil:blind-spot",
+          "sourceHash": "bdb0eb0da8edccceeb6d2a3a892bc13895866108f18a8050fbeefd0359ed0d76",
+          "printedSectionHash": "481f5a2c27d926a6271aa06f95710abfd769ff7ca61196e45a811759bdc93d02",
+          "rollClause": {
+            "start": 0,
+            "end": 21,
+            "hash": "502dc88cbd3e5de74bf2eb02479a46fb9b05a02e9dc3e4a69b536ef70858ae24"
+          }
+        },
+        {
+          "feature": "domain:veil:missing-minute",
+          "sourceHash": "a68fd9e7df8dc757a93b15ca31016d19b91ea073f9e91f9b9cdebcfeb8992c9b",
+          "printedSectionHash": "11313fc3f21055da5f6efd6bfe0c4ec5b7e4a74e08830c62a6198d79d9e158b5",
+          "rollClause": {
+            "start": 34,
+            "end": 55,
+            "hash": "ab392f74008d7024d7e93e4cb223a9ac1d0fad928648fb66bcf399d702739c50"
+          }
+        },
+        {
+          "feature": "domain:veil:door-between",
+          "sourceHash": "3d42bd898b55924466d0530ada2868158dfeddc791de4a58cda67a9d537a6276",
+          "printedSectionHash": "beeb3d4f465962dd2b5e04daa54aaf6032e9095936f4fe8a741fc3755ca82175",
+          "rollClause": {
+            "start": 86,
+            "end": 107,
+            "hash": "ab392f74008d7024d7e93e4cb223a9ac1d0fad928648fb66bcf399d702739c50"
+          }
+        },
+        {
+          "feature": "domain:veil:seal-the-threshold",
+          "sourceHash": "254eb71b4b973ea0d6b7985fa0c8154cf97698e366d713d943b0ff6bfbd1685d",
+          "printedSectionHash": "54a341f1a10d8093f0189a00e9979b86f1253101e0f1efdef8acf99cda21bacc",
+          "rollClause": {
+            "start": 0,
+            "end": 21,
+            "hash": "502dc88cbd3e5de74bf2eb02479a46fb9b05a02e9dc3e4a69b536ef70858ae24"
+          }
+        },
+        {
+          "feature": "domain:veil:local-rewrite",
+          "sourceHash": "8f723a1cbdd7dea7b5cbb7b1aa832702f4ce5c2931142b163687c912bb5e59c9",
+          "printedSectionHash": "649fd3e8e868b7b58d51ab89a22f325b24b85be24164cfad6c96905a41cf951f",
+          "rollClause": {
+            "start": 129,
+            "end": 150,
+            "hash": "502dc88cbd3e5de74bf2eb02479a46fb9b05a02e9dc3e4a69b536ef70858ae24"
+          }
+        },
+        {
+          "feature": "domain:veil:veil-sovereign",
+          "sourceHash": "1708a3030ffeb2a81132bc2857e6de7bbb94833f327d65445f566f1110cfee11",
+          "printedSectionHash": "9868a6111c82108e432920300bc63e9faef49a511eb2dc964230476a5ff49b83",
+          "rollClause": {
+            "start": 0,
+            "end": 21,
+            "hash": "502dc88cbd3e5de74bf2eb02479a46fb9b05a02e9dc3e4a69b536ef70858ae24"
+          }
+        },
+        {
+          "feature": "domain:pact:call-the-witness",
+          "sourceHash": "3b2f8bdede8fb5c7f16ae59d1b13a970dc220f2835dca44875f87c4bc327c32c",
+          "printedSectionHash": "ccd60697dffef20cbb04cb61ecd12c06760ab9701cd2a68897d2ff8a606086bd",
+          "rollClause": {
+            "start": 0,
+            "end": 21,
+            "hash": "502dc88cbd3e5de74bf2eb02479a46fb9b05a02e9dc3e4a69b536ef70858ae24"
+          }
+        },
+        {
+          "feature": "domain:pact:spirit-road",
+          "sourceHash": "254b61efa49259aaa6770d2823644eda60f40648e841fd450d4d3a711c49e9d0",
+          "printedSectionHash": "832ec604880953cc428f8237d9818dba674b38504a1db19dce146fb1e761a20a",
+          "rollClause": {
+            "start": 17,
+            "end": 38,
+            "hash": "ab392f74008d7024d7e93e4cb223a9ac1d0fad928648fb66bcf399d702739c50"
+          }
+        },
+        {
+          "feature": "domain:pact:greater-invocation",
+          "sourceHash": "c7aad3a72e88d7a728759d88d9d8d153963139161432da19d0b597b5f7aacf67",
+          "printedSectionHash": "1b2c2fe0a100d242706a6e26cd8d0536c10b8c919c2f62b95b7120a07aa9b880",
+          "rollClause": {
+            "start": 170,
+            "end": 191,
+            "hash": "ab392f74008d7024d7e93e4cb223a9ac1d0fad928648fb66bcf399d702739c50"
+          }
+        },
+        {
+          "feature": "domain:pact:shared-fate",
+          "sourceHash": "2caa6bc08e761f749b72d14789641ac5b9a68c49990b358de4da5f8a014679f6",
+          "printedSectionHash": "404d4825c621d44abaa8f25676b5ff79a8210af3bcb80616e42bbcbb1946bcb9",
+          "rollClause": {
+            "start": 45,
+            "end": 66,
+            "hash": "ab392f74008d7024d7e93e4cb223a9ac1d0fad928648fb66bcf399d702739c50"
+          }
+        },
+        {
+          "feature": "domain:pact:become-the-clause",
+          "sourceHash": "1dc49ef061348ff8a801796af109a8b353c29112983fdb57db295542496d4a9f",
+          "printedSectionHash": "274f34aa8ea86af7666aa9801197605543fb2171acd673cb2d3ecafc996520d2",
+          "rollClause": {
+            "start": 20,
+            "end": 41,
+            "hash": "ab392f74008d7024d7e93e4cb223a9ac1d0fad928648fb66bcf399d702739c50"
+          }
+        }
+      ],
+      "boundedPolicy": [
+        {
+          "feature": "domain:hex:jinx",
+          "sourceHash": "237ac94aa6cbf6d23f72e954fdc0c958947d33dca427664295985b2a1b2829bd",
+          "printedSectionHash": "1f4d5275cb9bbb21e4b6f61ccae3ed177bdb6705c531bdfea45e51d346bf7325",
+          "rollClause": {
+            "start": 0,
+            "end": 21,
+            "hash": "502dc88cbd3e5de74bf2eb02479a46fb9b05a02e9dc3e4a69b536ef70858ae24"
+          },
+          "policyHash": "34aa6a9bbf6787b0a0dc1ad6da9da248edda6d53490fc8d3bc8d59a5f394d635"
+        },
+        {
+          "feature": "domain:signal:static-arc",
+          "sourceHash": "0949bc46932ea31fca8734203848d0c69e3132e662a8c9a419b81e8f689826f0",
+          "printedSectionHash": "b276721794fc9670b2a110784820eb105b00adf4c0b9d9ec098ec1496be743f3",
+          "rollClause": {
+            "start": 0,
+            "end": 21,
+            "hash": "502dc88cbd3e5de74bf2eb02479a46fb9b05a02e9dc3e4a69b536ef70858ae24"
+          },
+          "policyHash": "8ba39d497e43f0d97e1f61ed9903514922b51ae6b369590ec5fa1617c81668a5"
+        }
+      ]
+    },
+    "houseRulings": [
+      {
+        "feature": "domain:signal:signal-touched",
+        "id": "HR05",
+        "version": 1,
+        "hash": "e8f361fccbad6a25a0d8a9d2e833f95f8c287a37b7cf2e7f7fdd398fc8b01771",
+        "status": "review_only",
+        "printedSectionHash": "5242693d9d5a365ab491ae7cd2eeffbb12b9aae0078192ea8e787cdc5a9df665"
+      },
+      {
+        "feature": "domain:signal:blackout",
+        "id": "HR09",
+        "version": 1,
+        "hash": "1dd83827a85837bf2e69bb6346f2c8ddf3338809e1d11585a7e4cf7c4b3fac6c",
+        "status": "review_only",
+        "printedSectionHash": "1986619180a02bd30e1a692d13b0134c12d9351541b66e72ab62e420828a83fb"
+      }
+    ]
   }
 }
