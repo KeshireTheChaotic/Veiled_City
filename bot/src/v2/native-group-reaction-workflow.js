@@ -139,7 +139,7 @@ export function createNativeGroupReactionWorkflow({client,sceneStore,actionStore
   if(!claimed.created){
    // A duplicate observation may recover progression from a canonical result,
    // but cannot create a new draw or choice on an uncertain interaction.
-   if(!recoveryRoute(e)&&claimed.row.ack==='deferred')await sceneQueue.enqueue(JSON.stringify([b.campaignId,b.sceneId]),async()=>{
+   if(!recoveryRoute(e)&&claimed.row.ack==='deferred')try{await sceneQueue.enqueue(JSON.stringify([b.campaignId,b.sceneId]),async()=>{
     current();const r=actionStore.readGroupReactionRollRequest(b.campaignId,b.requestRef),result=actionStore.readGroupReactionRollResult(b.campaignId,b.requestRef),effect=actionStore.readGroupReactionEffect(b.campaignId,b.requestRef);
     if(experienceRoute(e)){
      const saved=actionStore.readGroupReactionExperienceReplacement(b.campaignId,b.requestRef);
@@ -159,7 +159,11 @@ export function createNativeGroupReactionWorkflow({client,sceneStore,actionStore
     }
     const exact=e.customId.startsWith('vk2rc:')?effect?.choice&&authorities.sourceAuthority.eventForReference(effect.choice.sourceRef).messageId===e.id:result?.id==='owner-roll:'+e.id;
     if(exact)await continueGroup(b.campaignId,r.parentRef,{signal,recoverRef:b.requestRef});
-   });
+   });}catch(error){
+    // The exact durable claim owns this acknowledged interaction. Recovery
+    // failure is reportable, not authority for another transport reply.
+    try{onError(error,{interactionId:b.id,stage:'native_group_reaction_recovery'});}catch{}
+   }
    return;
   }
   let stage='defer';
