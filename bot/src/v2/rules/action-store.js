@@ -123,7 +123,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
       const registeredTerms=readActionTerms(input.campaignId,action.id);
       if(registeredTerms?.blaze!==undefined&&(life?.status!=='active'||life.deathState?.status!=='blaze_pending'))throw new Error('Blaze-linked cost requires its pending native final action');
       let blazeAuthorization=null;
-      if(life&&(life.status!=='active'||life.deathState&&life.deathState.status!=='recovered'||readPcDefenses(input.campaignId,action.actorId)?.hp.current>=readPcDefenses(input.campaignId,action.actorId)?.hp.max)){
+      if(life&&(life.status!=='active'||life.deathState&&life.deathState.status!=='recovered'||readPcDefenses(input.campaignId,action.actorId)?.hp.current>=readPcDefenses(input.campaignId,action.actorId)?.hp.max&&!standingFullHpReady(input.campaignId,action.actorId))){
         if(life.status!=='active'||life.deathState?.status!=='blaze_pending'||typeof inspectBlazeCost!=='function')throw new Error('PC lifecycle requires native recovery before an ordinary Hope action');
         const terms=registeredTerms,proof=structuredClone(inspectBlazeCost(input.campaignId,action.id));
         const plan=proof&&decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(input.campaignId,proof.planRef));
@@ -324,6 +324,32 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
     db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,receipt.id,JSON.stringify(receipt));return receipt;
   });}
   const pcLife=createPcLifeState({db,tx,readPcDefenses,readHope,damageEvent,deathEvent,peerDeathReady});
+  // SRD p. 53: recovery can restore standing without clearing HP (Avoid
+  // Death long rest, or Risk It All allocation to Stress). A previous
+  // recovered marker alone does not resolve a newer final-HP cause.
+  function standingFullHpReady(c,a){
+    const state=pcLife.readPcLife(c,a),life=state?.life,request=life?.deathState?.request;
+    if(!ordinaryPcLifeReady(life)||life.deathState?.status!=='recovered'||!id(request)||!request.startsWith('incoming-death:')||state.defenses.hp.current!==state.defenses.hp.max)return false;
+    const eligible=db.prepare("SELECT source,data FROM vk3_action_events WHERE campaign=? AND source LIKE 'incoming-death:%' AND json_extract(data,'$.actorId')=?").all(c,a);
+    // A surviving final-HP cause must not disappear from the eligibility
+    // scan when its corresponding owner-decision record is missing.
+    const causes=db.prepare("SELECT source FROM vk3_action_events WHERE campaign=? AND source LIKE 'incoming-damage:%' AND json_extract(data,'$.attack.actorId')=? AND json_extract(data,'$.outcome.deathChoiceRequired')=1").all(c,a);
+    const refs=new Set(eligible.map(row=>row.source.slice('incoming-death:'.length)));
+    if(causes.length!==eligible.length||causes.some(row=>!refs.has(row.source.slice('incoming-damage:'.length))))return false;
+    let recovered=false;
+    for(const row of eligible){
+      const e=JSON.parse(row.data),ref=row.source.slice('incoming-death:'.length),cause=damageEvent(c,ref),outcome=pcLife.readIncomingDeathOutcome(c,ref);
+      const attack=cause?.attack;
+      if(cause?.id!=='incoming-damage:'+ref||cause.id!==e.causeRef||cause.outcome?.deathChoiceRequired!==true||cause.outcome.effectsCommitted!==true||attack?.campaignId!==c||attack.actorId!==a||['sceneId','ownerUserId','controlRevision','sourceRef','sourceRevision'].some(k=>attack[k]!==e[k]))return false;
+      if(e.id!==row.source||e.campaignId!==c||e.actorId!==a||e.status!=='awaiting_owner'||outcome?.status!=='resolved'||outcome.effectsCommitted!==true||outcome.requestRef!==e.id||outcome.causeRef!==e.causeRef||outcome.after?.life?.actorId!==a||outcome.after.life.ownerUserId!==e.ownerUserId||outcome.after.life.controlRevision!==e.controlRevision)return false;
+      if(e.id===request){
+        // Current lifecycle is canonical, written by native recovery, not a
+        // character import or caller flag. Match its original death ancestry.
+        recovered=e.ownerUserId===life.ownerUserId&&e.controlRevision===life.controlRevision&&outcome.after.life.status==='active'&&outcome.after.life.deathState?.request===request&&['unconscious','recovered'].includes(outcome.after.life.deathState.status);
+      }
+    }
+    return recovered;
+  }
   const encounters=rulesEnabled?createEncounterState({db,tx,readReactionEffect:(c,ref)=>groupReactions.readGroupReactionEffect(c,ref)}):null;
   const targeting=rulesEnabled?createTargetingState({db,tx,encounter:encounters}):null;
   const domainDamage=rulesEnabled?createDomainDamage({db,tx,encounter:encounters,targeting}):null;
@@ -376,7 +402,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
       const claim=pcAttack.readPcAttackDamageClaim(c,q);
       return {rule:p.criticalHpRecovery,claimed:claim?.status==='claimed'&&claim.requestHash===hash(request)&&hash(claim.criticalHpRecovery)===hash(p.criticalHpRecovery),claimRef:claim?.id??null};
     };
-    const actionRolls=rulesEnabled?createActionRollSettlement({db,tx,readPcLife:pcLife.readPcLife,rollStore:nativeRolls,readSuccessRecovery,readCriticalHpRecovery,readFearHope,readSuccessHopeCost,readSuccessStressCost,readSuppressPlayerGains:(c,q)=>Boolean(ownerActionPlans?.readNativeOwnerActionPlanForRequest(c,q)?.input?.effect?.kind==='attack'&&ownerActionPlans.readNativeOwnerActionPlanForRequest(c,q).input.effect.request.peerTargetRef),plannedAuthority}):null;
+    const actionRolls=rulesEnabled?createActionRollSettlement({db,tx,readPcLife:pcLife.readPcLife,standingFullHpReady,rollStore:nativeRolls,readSuccessRecovery,readCriticalHpRecovery,readFearHope,readSuccessHopeCost,readSuccessStressCost,readSuppressPlayerGains:(c,q)=>Boolean(ownerActionPlans?.readNativeOwnerActionPlanForRequest(c,q)?.input?.effect?.kind==='attack'&&ownerActionPlans.readNativeOwnerActionPlanForRequest(c,q).input.effect.request.peerTargetRef),plannedAuthority}):null;
   const featureConditions=rulesEnabled?createFeatureConditions({db,tx,featureUsage,rollStore:nativeRolls,actionRolls,readAction:read,domainDamage,commitMovement:(r,o,ctx)=>internalMovement(r,moveOptions(o),false,{...ctx,replacedRequests:featureMovementPredecessors(r.campaignId,ctx.requestRef)})}):null;
   const nativeFear=rulesEnabled?createFearReservations({db,tx,...featureConditions.hooks,readFeatureReserved:c=>groupReactionReservedFear(db,c)}):null;
   // Import the actual saved campaign balance only once. Never replace an
