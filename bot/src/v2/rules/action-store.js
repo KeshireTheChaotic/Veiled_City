@@ -517,18 +517,25 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
       return {clearance:cleared,plan:staged,movement:null,terminal:null};
     });}catch(error){if(error===rollback)return result;throw error;}
   }
+  // The publication fields are a projection of the committed movement,
+  // never independent authority carried by the saved terminal.
+  function clearTravelTerminalReceipt(c,q,plan,clear,resolution,move){
+    return {id:clearTravelTerminalKey(q),kind:'native_npc_post_clear_terminal',campaignId:c,requestRef:q,planHash:hash(plan),clearHash:hash(clear),resolutionRef:resolution.id,resolutionHash:hash(resolution),decisionHash:resolution.decisionHash,reactionRef:resolution.reactionRef,reactionHash:resolution.reactionHash,movementRef:move?.id??null,movementHash:move?hash(move):null,band:move?plan.request.band:null,reason:move?null:'current_movement_authority_changed',effectsCommitted:!!move};
+  }
   function settleNpcClearMovement(c,q,source,o){
     return tx(o.check,()=>{
       const plan=readClearTravel(c,q),clear=featureConditions.api.readNpcTemporaryConditionClear(c,q),prior=readClearTravelTerminal(c,q);
       if(!plan||plan.kind!=='native_npc_post_clear_plan'||plan.campaignId!==c||plan.clearRef!==clear?.id||plan.clearHash!==hash(clear)||plan.requestHash!==hash(plan.request))throw Error('Exact staged clearance required');
       const move=encounters.readNpcSpotlightMovement(c,q);
       if(prior){
-        const resolution=decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,prior.resolutionRef));
-        const reaction=prior.reactionRef?decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,prior.reactionRef)):null;
-        if(prior.kind!=='native_npc_post_clear_terminal'||prior.campaignId!==c||prior.requestRef!==q||prior.planHash!==hash(plan)||prior.clearHash!==hash(clear)||
-         resolution?.kind!=='native_npc_post_clear_resolution'||resolution.campaignId!==c||resolution.requestRef!==q||resolution.id!=='npc-post-clear-resolution:'+hash(q)||prior.resolutionHash!==hash(resolution)||resolution.planRef!==plan.id||resolution.planHash!==hash(plan)||resolution.clearHash!==hash(clear)||resolution.decisionHash!==prior.decisionHash||
-         prior.reactionRef!==resolution.reactionRef||prior.reactionHash!==resolution.reactionHash||(prior.reactionRef?reaction?.id!==prior.reactionRef||hash(reaction)!==prior.reactionHash:prior.reactionHash!==null)||
-         (prior.effectsCommitted?resolution.move!=='pass'||move?.id!==prior.movementRef||hash(move)!==prior.movementHash:!!move))throw Error('Clearance continuation receipt changed');
+        const resolutionRef='npc-post-clear-resolution:'+hash(q),resolution=decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,resolutionRef));
+        const reaction=resolution?.reactionRef?decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,resolution.reactionRef)):null;
+        const position=ref=>db.prepare('SELECT rowid FROM vk3_action_events WHERE campaign=? AND source=?').get(c,ref)?.rowid;
+        if(plan.id!==clearTravelKey(q)||resolution?.kind!=='native_npc_post_clear_resolution'||resolution.campaignId!==c||resolution.requestRef!==q||resolution.id!==resolutionRef||resolution.planRef!==plan.id||resolution.planHash!==hash(plan)||resolution.clearHash!==hash(clear)||
+         !(position(clear.id)<position(plan.id)&&position(plan.id)<position(resolution.id)&&position(resolution.id)<position(clearTravelTerminalKey(q)))||
+         (resolution.reactionRef?reaction?.id!==resolution.reactionRef||hash(reaction)!==resolution.reactionHash||typeof resolution.move!=='string'||!resolution.move.startsWith('condition_reaction:')||reaction.reactionProof?.clearRef!==clear.id||reaction.reactionProof?.clearHash!==hash(clear)||reaction.reactionProof?.planRef!==plan.id||reaction.reactionProof?.planHash!==hash(plan)||!(position(plan.id)<position(reaction.id)&&position(reaction.id)<position(resolution.id)):resolution.reactionRef!==null||resolution.reactionHash!==null||resolution.move!=='pass')||
+         (move&&(resolution.move!=='pass'||move.kind!=='native_npc_spotlight_movement'||move.campaignId!==c||move.clearRef!==clear.id||move.timing!=='after'||move.effectsCommitted!==true||move.requestHash!==plan.requestHash||hash(move.request)!==plan.requestHash||move.request.band!==plan.request.band||move.completion?.planRef!==plan.id||move.completion.planHash!==hash(plan)||move.completion.resolutionRef!==resolution.id||move.completion.resolutionHash!==hash(resolution)||!(position(resolution.id)<position(move.id)&&position(move.id)<position(clearTravelTerminalKey(q)))))||
+         hash(prior)!==hash(clearTravelTerminalReceipt(c,q,plan,clear,resolution,move)))throw Error('Clearance continuation receipt changed');
         return prior;
       }
       if(move)throw Error('Clearance movement already settled without continuation');
@@ -549,7 +556,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
       // Do not authorize a move over stale pre-reaction geometry.
       if(reaction&&!reason)throw Error('Immediate reaction did not invalidate staged clearance geometry');
       if(!reason)next=resolveNpcClearMovement(plan.request,npcMoveOptions(o),clear.id);
-      const terminal={id:clearTravelTerminalKey(q),kind:'native_npc_post_clear_terminal',campaignId:c,requestRef:q,planHash:hash(plan),clearHash:hash(clear),resolutionRef:resolution.id,resolutionHash:hash(resolution),decisionHash:hash(choice),reactionRef:reaction?.id??null,reactionHash:reaction?hash(reaction):null,movementRef:next?.id??null,movementHash:next?hash(next):null,band:next?plan.request.band:null,reason,effectsCommitted:!!next};
+      const terminal=clearTravelTerminalReceipt(c,q,plan,clear,resolution,next);
       db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,terminal.id,JSON.stringify(terminal));return terminal;
     });
   }
