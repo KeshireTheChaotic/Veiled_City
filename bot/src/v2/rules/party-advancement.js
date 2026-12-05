@@ -10,6 +10,7 @@ import {planDomainLoadout} from './domain-loadout.js';
 import {armorProfile,armorStats,domainLoadoutCapacity,dynamicArmorProfile,dynamicArmorSlotChange} from './srd-armor-profiles.js';
 import {weaponStaticAttributes} from './weapon-static-attributes.js';
 import {ordinaryPcLifeReady} from './pc-resources.js';
+import {passiveSpellcastTraitSource} from './feature-roll-source.js';
 import {inventoryExchangeCatalog} from './inventory-catalog.js';
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const id=x=>typeof x==='string'&&x.trim()===x&&x.length>0&&x.length<=256;
@@ -64,7 +65,19 @@ export function planNativeLevelup(data,selection,catalog,capacity,inventory=data
  if(selected.some(v=>['subclass','multiclass'].includes(v)))throw Error('Subclass and multiclass feature grants require native source qualification');
  const target=data.level+1,domains=[...data.domains,...(data.multiclass?.domain?[data.multiclass.domain]:[])];
  const card=(domain,name,level,ceiling=target)=>{
-  const limit=data.domains.some(d=>norm(d)===norm(domain))?ceiling:norm(data.multiclass?.domain)===norm(domain)?Math.min(ceiling,Math.ceil(target/2)):0;
+  const baseDomain=data.domains.some(d=>norm(d)===norm(domain)),multiclassDomain=!baseDomain&&norm(data.multiclass?.domain)===norm(domain);
+  // SRD p. 54: an already acquired additional class/domain must be
+  // coherent before its half-level access applies. This is identity only,
+  // not proof of a new class feature grant or authority to execute it.
+  if(multiclassDomain){
+   const base=normalizeClassName(data.class),role=data.multiclass,cls=normalizeClassName(role.class);
+   if(data.level<5||typeof data.class!=='string'||typeof role.class!=='string'||!base||!cls||base===cls||!CLASS_DOMAINS[cls].some(d=>norm(d)===norm(domain)))throw Error('Exact acquired multiclass source required');
+   // The existing complete foundation identity reader accepts the six
+   // non-Spellcast foundations as null and rejects unknown class/subclass pairs.
+   try{passiveSpellcastTraitSource({class:cls,subclass:role.subclass});}
+   catch{throw Error('Exact acquired multiclass source required');}
+  }
+  const limit=baseDomain?ceiling:multiclassDomain?Math.min(ceiling,Math.ceil(target/2)):0;
   const source=catalog.findRecallCard(domain,name);
   if(!source||norm(source.name)!==norm(name)||norm(source.domain)!==norm(domain)||!Number.isSafeInteger(source.level)||source.level<1||source.level>limit||level!==undefined&&source.level!==level||!id(source.sourceRef)||!id(source.sourceHash))
    throw Error('Exact eligible printed domain card required');
@@ -157,15 +170,15 @@ export function createPartyAdvancement({db,tx,readPcLife,ownerBusy,readEncounter
   const party=rawParty.filter(v=>readPcLife(c,v.id)?.life.status!=='dead');
   if(!Array.isArray(party)||!party.length||party.length>256||new Set(party.map(v=>v.id)).size!==party.length||party.some(v=>v.guild_id!==c||!['active','guest'].includes(v.status)))throw Error('Complete current campaign party required');
   const actors=[...party].sort((a,b)=>a.id.localeCompare(b.id)).map(raw=>{
-   const a=raw.id,u=raw.owner_user_id,actor=o.readActor(c,a),state=readPcLife(c,a);
-   if(!id(a)||!id(u)||actor?.id!==a||actor.kind!=='pc'||actor.status!=='active'||actor.sceneId!==s||actor.controlRole!=='owner'||actor.ownerUserId!==u||actor.controllerUserId!==u||
-    !scene.participants.some(v=>v.actorId===a&&v.userId===u&&['present','late','guest'].includes(v.presence))||
+   const a=raw.id,u=raw.owner_user_id,actor=o.readActor(c,a),state=readPcLife(c,a),memberScene=actor?.sceneId===s?scene:actor?.sceneId&&o.readScene(c,actor.sceneId);
+   if(!id(a)||!id(u)||actor?.id!==a||actor.kind!=='pc'||actor.status!=='active'||!id(actor.sceneId)||memberScene?.id!==actor.sceneId||memberScene.campaignId!==c||memberScene.status!=='active'||memberScene.sessionId!==scene.sessionId||readEncounter(c,actor.sceneId,o)||actor.controlRole!=='owner'||actor.ownerUserId!==u||actor.controllerUserId!==u||
+    !memberScene.participants.some(v=>v.actorId===a&&v.userId===u&&['present','late','guest'].includes(v.presence))||
     !ordinaryPcLifeReady(state?.life)||state.life.controlRevision!==actor.controlRevision||state.life.ownerUserId!==u||ownerBusy(c,a)||
     hash(o.readImportedCharacter(a))!==hash(raw))throw Error('Every party owner must be available for advancement');
    const data=projectAdvancementBase(c,a,u,raw.data);
    if(data.level!==state.life.level)throw Error('Exact native level baseline required');
    const cards=domainLoadout.project(c,a,u,raw.data.domain_cards),inventory=projectInventory(c,a,u,raw.data.inventory);
-   return {actorId:a,ownerUserId:u,controlRevision:actor.controlRevision,raw,base:data,state,cards,inventory};
+   return {actorId:a,ownerUserId:u,controlRevision:actor.controlRevision,sceneId:actor.sceneId,raw,base:data,state,cards,inventory};
   });
   if(new Set(actors.map(a=>a.state.life.level)).size!==1||actors[0].state.life.level>=10)throw Error('Party must share a current level below ten');
   return {gm,scene,actors};
@@ -188,7 +201,7 @@ export function createPartyAdvancement({db,tx,readPcLife,ownerBusy,readEncounter
    const choice=choices.find(v=>v.actorId===a.actorId);
    if(!exact(choice,'actorId,selection,sourceRef,sourceRevision')||![choice.sourceRef,choice.sourceRevision].every(id))throw Error('Exact owner advancement confirmation required');
    const source=o.sourceAuthority.inspectReference(choice.sourceRef,choice.sourceRevision),control=o.sourceAuthority.inspectControl(source),origin=o.sourceAuthority.eventForReference(source.id);
-   if(source.id!==choice.sourceRef||source.revision!==choice.sourceRevision||source.campaign!==c||source.scene!==terms.sceneId||source.principal!==a.ownerUserId||source.recipients?.length!==1||source.recipients[0]!==a.ownerUserId||
+   if(source.id!==choice.sourceRef||source.revision!==choice.sourceRevision||source.campaign!==c||source.scene!==a.sceneId||source.principal!==a.ownerUserId||source.recipients?.length!==1||source.recipients[0]!==a.ownerUserId||
     control.role!=='owner'||control.kind!=='pc'||control.actorId!==a.actorId||o.readMessage(c,origin.messageId)?.origin!=='discord_component'||!o.sourceAuthority.revalidate(source)||source.text!==advancementChoiceText(terms,a.actorId,choice.selection))throw Error('Exact private advancement confirmation required');
    return memberPlan(a,choice.selection,o);
   });
@@ -219,7 +232,7 @@ export function createPartyAdvancement({db,tx,readPcLife,ownerBusy,readEncounter
  // privately confirm their selections. Reuse the same plan and atomic settlement.
  const offerHead='party-advancement-offer-head',offerKey=r=>'party-advancement-offer:'+hash(r),choiceKey=(r,a)=>'party-advancement-choice:'+hash([r,a]);
  function roster(terms,o){
-  return frame(terms,o).actors.map(a=>({actorId:a.actorId,ownerUserId:a.ownerUserId,controlRevision:a.controlRevision,level:a.state.life.level}));
+  return frame(terms,o).actors.map(a=>({actorId:a.actorId,ownerUserId:a.ownerUserId,controlRevision:a.controlRevision,level:a.state.life.level,...(a.sceneId!==terms.sceneId?{sceneId:a.sceneId}:{})}));
  }
  function readPartyAdvancementOffer(c){
   const h=read(c,offerHead);if(!h)return null;
@@ -260,7 +273,7 @@ export function createPartyAdvancement({db,tx,readPcLife,ownerBusy,readEncounter
    if((prior?hash(prior):null)!==expectedChoiceHash)throw Error('Advancement selection already changed');
    // A saved choice is not a grant. Validate exact source now and again at settlement.
    const a=row.actors.find(v=>v.actorId===choice.actorId),src=o.sourceAuthority.inspectReference(choice.sourceRef,choice.sourceRevision),control=o.sourceAuthority.inspectControl(src),origin=o.sourceAuthority.eventForReference(src.id);
-   if(src.campaign!==c||src.scene!==row.terms.sceneId||src.principal!==a.ownerUserId||src.recipients?.length!==1||src.recipients[0]!==a.ownerUserId||control.role!=='owner'||control.kind!=='pc'||control.actorId!==a.actorId||o.readMessage(c,origin.messageId)?.origin!=='discord_component'||!o.sourceAuthority.revalidate(src)||src.text!==advancementChoiceText(row.terms,a.actorId,choice.selection))throw Error('Exact private advancement confirmation required');
+   if(src.id!==choice.sourceRef||src.revision!==choice.sourceRevision||src.campaign!==c||src.scene!==(a.sceneId??row.terms.sceneId)||src.principal!==a.ownerUserId||src.recipients?.length!==1||src.recipients[0]!==a.ownerUserId||control.role!=='owner'||control.kind!=='pc'||control.actorId!==a.actorId||o.readMessage(c,origin.messageId)?.origin!=='discord_component'||!o.sourceAuthority.revalidate(src)||src.text!==advancementChoiceText(row.terms,a.actorId,choice.selection))throw Error('Exact private advancement confirmation required');
    const revision=k+':'+hash(saved);if(read(c,revision))throw Error('Previously superseded advancement selection');
    insert.run(c,revision,JSON.stringify(saved));set.run(c,k,JSON.stringify(saved));return saved;
   });
