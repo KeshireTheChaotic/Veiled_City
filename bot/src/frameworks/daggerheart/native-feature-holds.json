@@ -8911,5 +8911,1184 @@
       "sourceHash": "e40f3276736526a62d666b59af7cd10f9012f69e3ab754ec758110fd1223108e",
       "disposition": "qualification_outstanding"
     }
+  },
+  "heritageCoverage": {
+    "version": 1,
+    "authority": "audit_only_no_execution_or_publication_grant",
+    "classification": "H; source inventory, individual mechanical grants not qualified; fictional prerequisites remain GM-adjudicated",
+    "sourceFiles": {
+      "ancestry": {
+        "ref": "content/SRD/04-ancestries.md",
+        "hash": "7635f64355252eb1bae3d8491aaad17a85df52b24fb689b7b71dade4780d1f5b"
+      },
+      "community": {
+        "ref": "content/SRD/05-communities.md",
+        "hash": "85e40098ce927df64e40d2bd6a2ff9e5ffb3bb0582c6bb4052a9c11476a30b9c"
+      },
+      "transformation": {
+        "ref": "content/SRD/06-transformations.md",
+        "hash": "92a1b88e94bfb9ff6805a75d7ff5cf6c93703b19e34fbe0d0035051ed7445e86"
+      },
+      "heritage": {
+        "ref": "content/CARDS/ANCESTRIES_AND_COMMUNITIES.md",
+        "hash": "ed485c985f7682f563f917eed1cccc1c88ec8be452d4d82b81ef5952cbf6027f"
+      },
+      "scar": {
+        "ref": "content/CARDS/OCCULT_SCARS.md",
+        "hash": "3d5e8aefe1431d83143763d6892a62ad5ce2c6898590ddb9dd1bd48a090479de"
+      }
+    },
+    "groups": {
+      "ancestry": [
+        {
+          "name": "AETHERIS",
+          "sourceRef": "content/SRD/04-ancestries.md#page=32",
+          "features": [
+            {
+              "id": "ancestry:aetheris:hallowed-aura",
+              "name": "Hallowed Aura",
+              "page": 32,
+              "sourceHash": "f34e3f8497dec4ab25cd3dd5d80eb50649cc4fe21c083e27631897485943a591"
+            },
+            {
+              "id": "ancestry:aetheris:celestial-wings",
+              "name": "Celestial Wings",
+              "page": 32,
+              "sourceHash": "f5f8697a4640e746e099579b916b12d7f27617cfda2eac83bebecc98dc358e77"
+            }
+          ],
+          "featureSectionHash": "c518a276e49a7693210f7aadf27da60e60a4776b148668d0e8c53181e1864a87",
+          "featurePage": 32
+        },
+        {
+          "name": "CLANK",
+          "sourceRef": "content/SRD/04-ancestries.md#page=32",
+          "features": [
+            {
+              "id": "ancestry:clank:purposeful-design",
+              "name": "Purposeful Design",
+              "page": 32,
+              "sourceHash": "431935311e7225ae339732d450333e4843ca7a95ca9d5ff4e1f66f90f706ce6b"
+            },
+            {
+              "id": "ancestry:clank:efficient",
+              "name": "Efficient",
+              "page": 32,
+              "sourceHash": "42bba25b669bf804023f0f015d14ef0d8a52ae210bd2b5a044f29d8af64f3d9d"
+            }
+          ],
+          "featureSectionHash": "2efaf016a4b91220c0a2493338a7ff1a4afdba67dffba714476a9534b58f3ec3",
+          "featurePage": 32
+        },
+        {
+          "name": "DRAKONA",
+          "sourceRef": "content/SRD/04-ancestries.md#page=32",
+          "features": [
+            {
+              "id": "ancestry:drakona:scales",
+              "name": "Scales",
+              "page": 33,
+              "sourceHash": "6ac7ba5ea0f7a4f4c6e63eddea44f305e35352c500f5d965ba158e51c6a274bb"
+            },
+            {
+              "id": "ancestry:drakona:elemental-breath",
+              "name": "Elemental Breath",
+              "page": 33,
+              "sourceHash": "ee6ded498ac02cada3b87c012d9af1b465a29ae26d417ec0a8d0da6574289bca"
+            }
+          ],
+          "featureSectionHash": "885a1975e6547a4987a6cbb75f256e5b890e6e07a59157803e467e9f903eb521",
+          "featurePage": 33
+        },
+        {
+          "name": "DWARF",
+          "sourceRef": "content/SRD/04-ancestries.md#page=33",
+          "features": [
+            {
+              "id": "ancestry:dwarf:thick-skin",
+              "name": "Thick Skin",
+              "page": 33,
+              "sourceHash": "2ed58b6cb3cbd0737d7905cf35b090116c877ed841ff13074b1624ae7bcd2f10"
+            },
+            {
+              "id": "ancestry:dwarf:increased-fortitude",
+              "name": "Increased Fortitude",
+              "page": 33,
+              "sourceHash": "b2880c8dd55cad12ac4bc965e7b991eaa011fbd6716a47b2d50ee7663249fcf4"
+            }
+          ],
+          "featureSectionHash": "1152388604aaec317f89c845ebaa6890c550aa4287cd202de9b85622afee3eec",
+          "featurePage": 33
+        },
+        {
+          "name": "EARTHKIN",
+          "sourceRef": "content/SRD/04-ancestries.md#page=33",
+          "features": [
+            {
+              "id": "ancestry:earthkin:stoneskin",
+              "name": "Stoneskin",
+              "page": 33,
+              "sourceHash": "6d7f552702731d14e88a5a891266e0e5460e050e84faff63dea3442e91f2dc7d"
+            },
+            {
+              "id": "ancestry:earthkin:immovable",
+              "name": "Immovable",
+              "page": 33,
+              "sourceHash": "7ffe958156cdfc59fe7486d53ceb976c21a365ff0aae14d6b0bfdce7855ceb41"
+            }
+          ],
+          "featureSectionHash": "05ae4fc7959c6930a625d0b63fa4d09d75163455ce6c0a12fce065e07708b237",
+          "featurePage": 33
+        },
+        {
+          "name": "EMBERKIN",
+          "sourceRef": "content/SRD/04-ancestries.md#page=33",
+          "features": [
+            {
+              "id": "ancestry:emberkin:fireproof",
+              "name": "Fireproof",
+              "page": 34,
+              "sourceHash": "bd64376a36b7d27fbec54b806530873161c6cd4be8f827c6a421b6f0121c2930"
+            },
+            {
+              "id": "ancestry:emberkin:ignition",
+              "name": "Ignition",
+              "page": 34,
+              "sourceHash": "9ee84cc8406674d372028429e23993954daf750211a43299e162f46744d7360a"
+            }
+          ],
+          "featureSectionHash": "596d6f927b04f9431a44dab37b17ea0123ae55dbc89432498f83f66ac94eca23",
+          "featurePage": 34
+        },
+        {
+          "name": "SKYKIN",
+          "sourceRef": "content/SRD/04-ancestries.md#page=34",
+          "features": [
+            {
+              "id": "ancestry:skykin:gale-force",
+              "name": "Gale Force",
+              "page": 34,
+              "sourceHash": "534309498a664c17107604c26d5e03d017e66101ed0b1a8f8442e4edaeec8216"
+            },
+            {
+              "id": "ancestry:skykin:eye-of-the-storm",
+              "name": "Eye of the Storm",
+              "page": 34,
+              "sourceHash": "48ddb4f14223f65daa5ee7ac43ef9d259322c03481c383fcd713f28293e29c87"
+            }
+          ],
+          "featureSectionHash": "527162c643a2af0fc0c43e834833037d4d5d187aac7fe3e81bda1ef7c5b327f9",
+          "featurePage": 34
+        },
+        {
+          "name": "TIDEKIN",
+          "sourceRef": "content/SRD/04-ancestries.md#page=34",
+          "features": [
+            {
+              "id": "ancestry:tidekin:amphibious",
+              "name": "Amphibious",
+              "page": 34,
+              "sourceHash": "2b7ef2a362e14b34f809db14b602fd70f5edfdd8f154f8c91e5d018928c8fbe7"
+            },
+            {
+              "id": "ancestry:tidekin:lifespring",
+              "name": "Lifespring",
+              "page": 34,
+              "sourceHash": "3269f41c5f943362d89752c1d8cc331e0b76a736db0d12b8499a47a0ff23a21f"
+            }
+          ],
+          "featureSectionHash": "f659c47bc3f69688742dc43bf3c882c8fd6450c49fbdf1d57546902e6477629b",
+          "featurePage": 34
+        },
+        {
+          "name": "ELF",
+          "sourceRef": "content/SRD/04-ancestries.md#page=34",
+          "features": [
+            {
+              "id": "ancestry:elf:quick-reactions",
+              "name": "Quick Reactions",
+              "page": 34,
+              "sourceHash": "1c9db27a69692127e58d1e5b10ae00e6bf097ff40eadac7babfa2471c31505dd"
+            },
+            {
+              "id": "ancestry:elf:celestial-trance",
+              "name": "Celestial Trance",
+              "page": 34,
+              "sourceHash": "93f6d36e6111eea0a8669991b307de23842459ea969d340d4a94f67dc7565552"
+            }
+          ],
+          "featureSectionHash": "e5f516c62046fe3cb28870527d6919696c11480ba5c0e9f524064fa22063ef74",
+          "featurePage": 34
+        },
+        {
+          "name": "FAERIE",
+          "sourceRef": "content/SRD/04-ancestries.md#page=34",
+          "features": [
+            {
+              "id": "ancestry:faerie:luckbender",
+              "name": "Luckbender",
+              "page": 35,
+              "sourceHash": "1182006a866ee7348251ad38042c6eae689a65d833a143d84ba3d725db776e2b"
+            },
+            {
+              "id": "ancestry:faerie:wings",
+              "name": "Wings",
+              "page": 35,
+              "sourceHash": "83eab2c4e6785588f962d02822f88a61f44fa20a9d25321e3db916d16471cdf0"
+            }
+          ],
+          "featureSectionHash": "b160eeb384c1d480172f40163eec11b0a93ec75b6f4ac906fa1f2ee6ab0e442a",
+          "featurePage": 35
+        },
+        {
+          "name": "FAUN",
+          "sourceRef": "content/SRD/04-ancestries.md#page=35",
+          "features": [
+            {
+              "id": "ancestry:faun:caprine-leap",
+              "name": "Caprine Leap",
+              "page": 35,
+              "sourceHash": "72346bb66780eeebedd25d1ab353c6828cd6c24d5bb6740102c0a3a794e72c18"
+            },
+            {
+              "id": "ancestry:faun:kick",
+              "name": "Kick",
+              "page": 35,
+              "sourceHash": "6bb71a4bc039c3b3299784790d8389c02ae8a2330115ea11f7afa951f7a8433b"
+            }
+          ],
+          "featureSectionHash": "2315946cc7f62f047ee6eba1e738f675d20fee4f09014f57141d2f2b12ab27eb",
+          "featurePage": 35
+        },
+        {
+          "name": "FIRBOLG",
+          "sourceRef": "content/SRD/04-ancestries.md#page=35",
+          "features": [
+            {
+              "id": "ancestry:firbolg:charge",
+              "name": "Charge",
+              "page": 35,
+              "sourceHash": "38ee0949de693d35127d06869b45dfa5e96ccbcbd6277c350a95d893d6136ff9"
+            },
+            {
+              "id": "ancestry:firbolg:unshakable",
+              "name": "Unshakable",
+              "page": 35,
+              "sourceHash": "efd4cafe4acc91a8c3319148c107c2ca58b7a283bf1d4deb0d3075460475087b"
+            }
+          ],
+          "featureSectionHash": "03e5a001d7c7e983c5ab3a9e1da9bb6f70975e85a4dafa03a10dda3ff012ef01",
+          "featurePage": 35
+        },
+        {
+          "name": "FUNGRIL",
+          "sourceRef": "content/SRD/04-ancestries.md#page=35",
+          "features": [
+            {
+              "id": "ancestry:fungril:fungril-network",
+              "name": "Fungril Network",
+              "page": 35,
+              "sourceHash": "36aeef2147e393595bf4c0cce270c238c5eecefef03b06954a13080029124b6b"
+            },
+            {
+              "id": "ancestry:fungril:death-connection",
+              "name": "Death Connection",
+              "page": 35,
+              "sourceHash": "72dfb31e5274afd99963a098b4c25f130b6a2c39cc8fd1ae2788d2473227ac98"
+            }
+          ],
+          "featureSectionHash": "3db38091df1f120b9d0fa098a7b6ddea0c5e91810ef55d8b880bb14a8749f98d",
+          "featurePage": 35
+        },
+        {
+          "name": "GALAPA",
+          "sourceRef": "content/SRD/04-ancestries.md#page=35",
+          "features": [
+            {
+              "id": "ancestry:galapa:shell",
+              "name": "Shell",
+              "page": 35,
+              "sourceHash": "0796aa8981df265b80a497b8ac3d0cd1f72f04d19ed1bbf9694efc7ad1f4ee34"
+            },
+            {
+              "id": "ancestry:galapa:retract",
+              "name": "Retract",
+              "page": 35,
+              "sourceHash": "639b74d2b636ba66e19f4c98a0dc89e4169eae1bf700e185d20b83ed3e722227"
+            }
+          ],
+          "featureSectionHash": "50c13f531209c2df78db6910d3b5f306548c52ee4f2585e80e2d56e3c0e18556",
+          "featurePage": 35
+        },
+        {
+          "name": "GIANT",
+          "sourceRef": "content/SRD/04-ancestries.md#page=36",
+          "features": [
+            {
+              "id": "ancestry:giant:endurance",
+              "name": "Endurance",
+              "page": 36,
+              "sourceHash": "7a1889fae28f82181b07868f22142b9727e59501c3e969d27f5e5e525976b2ba"
+            },
+            {
+              "id": "ancestry:giant:reach",
+              "name": "Reach",
+              "page": 36,
+              "sourceHash": "b55d26ab009fca5a4c72127870733f63559144a5c9defb6241790c18eff327fc"
+            }
+          ],
+          "featureSectionHash": "8ce70ad2f591a243d9859746d69ea1c1ff75f2b4e0cf2c2e24a61bec38abbacf",
+          "featurePage": 36
+        },
+        {
+          "name": "GNOME",
+          "sourceRef": "content/SRD/04-ancestries.md#page=36",
+          "features": [
+            {
+              "id": "ancestry:gnome:nimble-fingers",
+              "name": "Nimble Fingers",
+              "page": 36,
+              "sourceHash": "c5136c23542f336463b31c9cce949d2bdaef633fcecb87de99035d4e4a6376b3"
+            },
+            {
+              "id": "ancestry:gnome:flicker-step",
+              "name": "Flicker Step",
+              "page": 36,
+              "sourceHash": "9be772aa5ddea67e37b322613ed5ae000cf66cf1c2b4077497e6540f493f36e1"
+            }
+          ],
+          "featureSectionHash": "97aef91fc3cef69ead1ead2b4f5673e69c9f61bf758a6a25e6c5be318b75bf54",
+          "featurePage": 36
+        },
+        {
+          "name": "GOBLIN",
+          "sourceRef": "content/SRD/04-ancestries.md#page=36",
+          "features": [
+            {
+              "id": "ancestry:goblin:surefooted",
+              "name": "Surefooted",
+              "page": 36,
+              "sourceHash": "7bfce9136811d51837b68ec182587171f458846d99c9cf0c1470b1e2281472ad"
+            },
+            {
+              "id": "ancestry:goblin:danger-sense",
+              "name": "Danger Sense",
+              "page": 36,
+              "sourceHash": "7e0c7db8147e244789ca12ba6007754d81f4a6d71682006f806d323aadbe73e6"
+            }
+          ],
+          "featureSectionHash": "20248392a4f2f9e644533a3037c11e301e4d27b349b2766d247482e04708a9e0",
+          "featurePage": 36
+        },
+        {
+          "name": "HALFLING",
+          "sourceRef": "content/SRD/04-ancestries.md#page=36",
+          "features": [
+            {
+              "id": "ancestry:halfling:luckbringer",
+              "name": "Luckbringer",
+              "page": 36,
+              "sourceHash": "c8bb5bc17d5b5d9ba7a58c11bff1be2328b1c785a17b686cf937edbfe9f52254"
+            },
+            {
+              "id": "ancestry:halfling:internal-compass",
+              "name": "Internal Compass",
+              "page": 36,
+              "sourceHash": "b05c06e9e48073014c5d65c516e6af261e6e69c26194a466a345b4c25993dca1"
+            }
+          ],
+          "featureSectionHash": "7c47461c80f5f71fb36eb57cee252f83d83558cc23810b1eb405f57f34ef23b1",
+          "featurePage": 36
+        },
+        {
+          "name": "HUMAN",
+          "sourceRef": "content/SRD/04-ancestries.md#page=36",
+          "features": [
+            {
+              "id": "ancestry:human:high-stamina",
+              "name": "High Stamina",
+              "page": 36,
+              "sourceHash": "7ad0fc70d64a629b227ec65a029d0a8f8689c4e67bc349437d8224edbcdc68b1"
+            },
+            {
+              "id": "ancestry:human:adaptability",
+              "name": "Adaptability",
+              "page": 36,
+              "sourceHash": "5042721b82ad91ec736841ff0c1f082d8810c9d9e4b4b842d44f8ed73ebb367b"
+            }
+          ],
+          "featureSectionHash": "1ab9734c71ca79c541889edf6593220d7c2ddc3a23be132bcd8409c6aba3e9dc",
+          "featurePage": 36
+        },
+        {
+          "name": "INFERNIS",
+          "sourceRef": "content/SRD/04-ancestries.md#page=37",
+          "features": [
+            {
+              "id": "ancestry:infernis:fearless",
+              "name": "Fearless",
+              "page": 37,
+              "sourceHash": "5b1adf3299b7332bb1e17271299a46a4c87bebb95cc63cda67b8c3e7496e7d11"
+            },
+            {
+              "id": "ancestry:infernis:dread-visage",
+              "name": "Dread Visage",
+              "page": 37,
+              "sourceHash": "fe3a99bb2479fae9028d17b6a890a53e2938f052209c5f0efb6be19066bd1d39"
+            }
+          ],
+          "featureSectionHash": "6f2cf252a888657952e91d18c4d444662a5a05cbd411af54829e57edbec5b632",
+          "featurePage": 37
+        },
+        {
+          "name": "KATARI",
+          "sourceRef": "content/SRD/04-ancestries.md#page=37",
+          "features": [
+            {
+              "id": "ancestry:katari:feline-instincts",
+              "name": "Feline Instincts",
+              "page": 37,
+              "sourceHash": "4b1eb6b72b5b575399dfb816de99b35782e6b229bd106375f8ca915342c90491"
+            },
+            {
+              "id": "ancestry:katari:retracting-claws",
+              "name": "Retracting Claws",
+              "page": 37,
+              "sourceHash": "9adebd99a06b1d2b286e7efa5031ca1e3f4ec9efc6821afa0b428546baf9afed"
+            }
+          ],
+          "featureSectionHash": "712e2bb38d6e467d1eebfb9e946cd4145c68313fc4f73e8954940d390c332f4e",
+          "featurePage": 37
+        },
+        {
+          "name": "ORC",
+          "sourceRef": "content/SRD/04-ancestries.md#page=37",
+          "features": [
+            {
+              "id": "ancestry:orc:sturdy",
+              "name": "Sturdy",
+              "page": 37,
+              "sourceHash": "8b1bc51810df407bb9141472d74404d31c976564478b566835e3dccdb03ded9e"
+            },
+            {
+              "id": "ancestry:orc:tusks",
+              "name": "Tusks",
+              "page": 37,
+              "sourceHash": "350c1599b3766a39ebb07762949edfeadb218ea7b3e0b53dbacd29d5b167553a"
+            }
+          ],
+          "featureSectionHash": "0c2c87279aeb2b750d35fb2253b6835c6c3d35c1280305a9d8ff5a1f7c0e2948",
+          "featurePage": 37
+        },
+        {
+          "name": "RIBBET",
+          "sourceRef": "content/SRD/04-ancestries.md#page=37",
+          "features": [
+            {
+              "id": "ancestry:ribbet:amphibious",
+              "name": "Amphibious",
+              "page": 37,
+              "sourceHash": "2b7ef2a362e14b34f809db14b602fd70f5edfdd8f154f8c91e5d018928c8fbe7"
+            },
+            {
+              "id": "ancestry:ribbet:long-tongue",
+              "name": "Long Tongue",
+              "page": 37,
+              "sourceHash": "786432935e8ffb1bd3ade2361c40f60b4022199cb3e47b5af14dc0b3a2a549c4"
+            }
+          ],
+          "featureSectionHash": "f36d730ade621f6b2d0d530192ca3005121ce7561f12c9150285818ed16d74b6",
+          "featurePage": 37
+        },
+        {
+          "name": "SIMIAH",
+          "sourceRef": "content/SRD/04-ancestries.md#page=38",
+          "features": [
+            {
+              "id": "ancestry:simiah:natural-climber",
+              "name": "Natural Climber",
+              "page": 38,
+              "sourceHash": "08516cd4e518d2ba6378b2ccc4c58d9b92e36d6a9132be57ec16e5e6fcd76048"
+            },
+            {
+              "id": "ancestry:simiah:nimble",
+              "name": "Nimble",
+              "page": 38,
+              "sourceHash": "f47d4a5c12af44925a5dc2ce10b9ef989ded0f14b836f194947c711617713369"
+            }
+          ],
+          "featureSectionHash": "1be410831e6aad96d08486053a75bea2a531fe78388f9ef7fc2ae17f3fef0efc",
+          "featurePage": 38
+        }
+      ],
+      "community": [
+        {
+          "name": "DUNEBORNE",
+          "sourceRef": "content/SRD/05-communities.md#page=38",
+          "features": [
+            {
+              "id": "community:duneborne:oasis",
+              "name": "Oasis",
+              "page": 38,
+              "sourceHash": "08920a799feef764c647818a0a58260d68924db96308dc9360457876cf8e4a37"
+            }
+          ],
+          "featureSectionHash": "35ef7a29019c44428f2a4aac3aa11b0a88b297405691cc988a3d8431c6673aca",
+          "featurePage": 38
+        },
+        {
+          "name": "FREEBORNE",
+          "sourceRef": "content/SRD/05-communities.md#page=38",
+          "features": [
+            {
+              "id": "community:freeborne:unbound",
+              "name": "Unbound",
+              "page": 39,
+              "sourceHash": "eb82d7c72b992ae31bcbad0ea49f807deb97738ecd37432277e29185c01fa9bb"
+            }
+          ],
+          "featureSectionHash": "09fc703b7513b3b687b3c2a78655b4ec896c366fab71254055bb5a59526d1a04",
+          "featurePage": 39
+        },
+        {
+          "name": "FROSTBORNE",
+          "sourceRef": "content/SRD/05-communities.md#page=39",
+          "features": [
+            {
+              "id": "community:frostborne:hardy",
+              "name": "Hardy",
+              "page": 39,
+              "sourceHash": "23e091dd2100e08b40c8337b2422130249340c62afa8f43c093de9b0b6d1ff1c"
+            }
+          ],
+          "featureSectionHash": "32ebc54e1c2ce14aecc4fa3709f2ff90906395196a9bf294c89e6720591d530e",
+          "featurePage": 39
+        },
+        {
+          "name": "HEARTHBORNE",
+          "sourceRef": "content/SRD/05-communities.md#page=39",
+          "features": [
+            {
+              "id": "community:hearthborne:close-knit",
+              "name": "Close-Knit",
+              "page": 39,
+              "sourceHash": "a8aec5d117959b5daeacc0a5ea2307229939f66b9bc1c16cda6fa362256d5aa4"
+            }
+          ],
+          "featureSectionHash": "b21302844826aecb42fbbf99760ecafac14011424d0199311fda3ede53d5019a",
+          "featurePage": 39
+        },
+        {
+          "name": "HIGHBORNE",
+          "sourceRef": "content/SRD/05-communities.md#page=39",
+          "features": [
+            {
+              "id": "community:highborne:privilege",
+              "name": "Privilege",
+              "page": 39,
+              "sourceHash": "b76eaa06d5ac5fa4f242766ef0210d4ca782c1d285303ad314c6cad1dbc9d5b2"
+            }
+          ],
+          "featureSectionHash": "ee5985b42d2fca102dcc972b9a0dd1717d36a87952acf13ae70bb002a0b7a053",
+          "featurePage": 39
+        },
+        {
+          "name": "LOREBORNE",
+          "sourceRef": "content/SRD/05-communities.md#page=39",
+          "features": [
+            {
+              "id": "community:loreborne:well-read",
+              "name": "Well-Read",
+              "page": 39,
+              "sourceHash": "a9e34961acc79d0918ea4ca615ec20d8df3c9ec7ec8304e97b6c16fc418b19f3"
+            }
+          ],
+          "featureSectionHash": "8319a72379836f992b00da2802fe94711dd6d347558241c022afe494bc7bac4f",
+          "featurePage": 39
+        },
+        {
+          "name": "ORDERBORNE",
+          "sourceRef": "content/SRD/05-communities.md#page=40",
+          "features": [
+            {
+              "id": "community:orderborne:dedicated",
+              "name": "Dedicated",
+              "page": 40,
+              "sourceHash": "27a37e74d35e3ca64d2b72a417afdfef8dfa048a4a0d4bc8d08fd4f87a82899b"
+            }
+          ],
+          "featureSectionHash": "01e47ee440b8c7c87d469102400c4646a74b236a91ed7bea811e72267c40adb1",
+          "featurePage": 40
+        },
+        {
+          "name": "REBORNE",
+          "sourceRef": "content/SRD/05-communities.md#page=40",
+          "features": [
+            {
+              "id": "community:reborne:found-family",
+              "name": "Found Family",
+              "page": 40,
+              "sourceHash": "3a64f1b306dc775de4fa29295f99e5a83ae134144c6f6413de913b4ee1adedfa"
+            }
+          ],
+          "featureSectionHash": "2b96bc9cb5a9c4fe52d5bde84c987dcdc496f39285c07edf994ef9f9fb0c519f",
+          "featurePage": 40
+        },
+        {
+          "name": "RIDGEBORNE",
+          "sourceRef": "content/SRD/05-communities.md#page=40",
+          "features": [
+            {
+              "id": "community:ridgeborne:steady",
+              "name": "Steady",
+              "page": 40,
+              "sourceHash": "dc1709b6d4afe8d6686f125774b64c05daaeba69b6a50843873e239011896398"
+            }
+          ],
+          "featureSectionHash": "d501fa9995a0b3247ebec9a20cdf7a889b827799b657cce0e6b28010c5496efa",
+          "featurePage": 40
+        },
+        {
+          "name": "SEABORNE",
+          "sourceRef": "content/SRD/05-communities.md#page=40",
+          "features": [
+            {
+              "id": "community:seaborne:know-the-tide",
+              "name": "Know the Tide",
+              "page": 41,
+              "sourceHash": "59e10bd51248a734e9c5c7294bf8f3ae611d36ae48d2c3c031dc2e678a47f5e9"
+            }
+          ],
+          "featureSectionHash": "8af0711867cc2dd19c420c96994748898cee476b5d999dd6777420d75ebdb515",
+          "featurePage": 41
+        },
+        {
+          "name": "SLYBORNE",
+          "sourceRef": "content/SRD/05-communities.md#page=41",
+          "features": [
+            {
+              "id": "community:slyborne:scoundrel",
+              "name": "Scoundrel",
+              "page": 41,
+              "sourceHash": "7af9168f9ea20f553cd70b7ac2e288b034a5dc5a0c8af2f3ec8ed6d16e42632f"
+            }
+          ],
+          "featureSectionHash": "6cdd1b15cd3ad4c369e1eb33876b9f81834b950a2039c3c13ee5d8ac3bafad62",
+          "featurePage": 41
+        },
+        {
+          "name": "UNDERBORNE",
+          "sourceRef": "content/SRD/05-communities.md#page=41",
+          "features": [
+            {
+              "id": "community:underborne:low-light-living",
+              "name": "Low-Light Living",
+              "page": 41,
+              "sourceHash": "1414ed554012884e240f693f0d064e7adc49deb8e680179c704380465b6a97d5"
+            }
+          ],
+          "featureSectionHash": "2d396d9ec4d75aa951b3cdb0d5f7ab0feaac3617f0da802af70a437fa84a22e8",
+          "featurePage": 41
+        },
+        {
+          "name": "WANDERBORNE",
+          "sourceRef": "content/SRD/05-communities.md#page=41",
+          "features": [
+            {
+              "id": "community:wanderborne:nomadic-pack",
+              "name": "Nomadic Pack",
+              "page": 41,
+              "sourceHash": "a947465804e385f6b48a6e653d376b730d054090b649b2a8f4b4af05812dcd7a"
+            }
+          ],
+          "featureSectionHash": "496d590ae27ed1647f5929e675d1bf33bfa8f4712361dfbed61e49f7e05f4d81",
+          "featurePage": 41
+        },
+        {
+          "name": "WARBORNE",
+          "sourceRef": "content/SRD/05-communities.md#page=41",
+          "features": [
+            {
+              "id": "community:warborne:brave-face",
+              "name": "Brave Face",
+              "page": 41,
+              "sourceHash": "96ecd30bbccec6d2200e391fbf94ddeec54f5dcd610ad5cb89d5b8eb3e29b2e5"
+            }
+          ],
+          "featureSectionHash": "bee701a26e4727c921d29aa956ec8eb30d332b212630127f4a4bb946a1fb7edb",
+          "featurePage": 41
+        },
+        {
+          "name": "WILDBORNE",
+          "sourceRef": "content/SRD/05-communities.md#page=42",
+          "features": [
+            {
+              "id": "community:wildborne:lightfoot",
+              "name": "Lightfoot",
+              "page": 42,
+              "sourceHash": "cb6568ec090efc69527ac6b1859dbad5900697199a3003d135fd95ce2fd35313"
+            }
+          ],
+          "featureSectionHash": "4233b36c6356412cd9373062a4f49ecee281d62906a55b71c932345fce989672",
+          "featurePage": 42
+        }
+      ],
+      "transformation": [
+        {
+          "name": "DEMIGOD",
+          "sourceRef": "content/SRD/06-transformations.md#page=43",
+          "features": [
+            {
+              "id": "transformation:demigod:gifted",
+              "name": "Gifted",
+              "page": 43,
+              "sourceHash": "e47f6e46da0e9fdb045d78a229faa5f42799ebe3941e689cc8ca79312d4fc6d9"
+            },
+            {
+              "id": "transformation:demigod:weight-of-divinity",
+              "name": "Weight of Divinity",
+              "page": 43,
+              "sourceHash": "5ca4833e71cddab2d2b7865ae87289daf7831b5a6049dcc6ecc228caa0d1a667"
+            }
+          ],
+          "featureSectionHash": "b5e123958d428cb6a0a7395c6f951ca6c80eb86480532f00aa8c5d59b7a57872",
+          "featurePage": 43
+        },
+        {
+          "name": "GHOST",
+          "sourceRef": "content/SRD/06-transformations.md#page=43",
+          "features": [
+            {
+              "id": "transformation:ghost:unfinished-business",
+              "name": "Unfinished Business",
+              "page": 43,
+              "sourceHash": "60f8333fe86c81f1eaf527130fae9ab9aa9e7c8d615f7201c6d5b9fbc7db3ea7"
+            },
+            {
+              "id": "transformation:ghost:ephemeral",
+              "name": "Ephemeral",
+              "page": 43,
+              "sourceHash": "3d446660c7ed97c39d6f0b65006bcf40611b113672f812e3e42cbd49bb5c4072"
+            }
+          ],
+          "featureSectionHash": "908ff9fac29114bd8b4c30949399ef2caa2f91a8d9c0f7fc07a1ffa28ba001ae",
+          "featurePage": 43
+        },
+        {
+          "name": "REANIMATED",
+          "sourceRef": "content/SRD/06-transformations.md#page=44",
+          "features": [
+            {
+              "id": "transformation:reanimated:corpse",
+              "name": "Corpse",
+              "page": 44,
+              "sourceHash": "4da5a2a29bb65231c8a211c29093e9940108e58ade32dfc4a22dd6adb9f55064"
+            },
+            {
+              "id": "transformation:reanimated:wont-stay-dead",
+              "name": "Won’t Stay Dead",
+              "page": 44,
+              "sourceHash": "eed684967c8cc07115ae7cc7b19c0e73f982f3f4d2dad0cbf7302898258955b0"
+            }
+          ],
+          "featureSectionHash": "f04601ca15db913c9900b50f20943df80f64d0db507134839577c147d863d1db",
+          "featurePage": 44
+        },
+        {
+          "name": "SHAPESHIFTER",
+          "sourceRef": "content/SRD/06-transformations.md#page=44",
+          "features": [
+            {
+              "id": "transformation:shapeshifter:change-shape",
+              "name": "Change Shape",
+              "page": 44,
+              "sourceHash": "4646022f0bbf4e15ad85b3daecc545e3d6cfd10a342897c1d0d5c5ffe2509767"
+            },
+            {
+              "id": "transformation:shapeshifter:only-skin-deep",
+              "name": "Only Skin Deep",
+              "page": 44,
+              "sourceHash": "e0b95ee1c6ea5a4a51e80afee956a1f6da0bf9f5f4f440ecbae3d898e606ecfc"
+            }
+          ],
+          "featureSectionHash": "57b2a53e24fe9b82c552ec28aca57b0e717cbbe92da279764a153cbe51f9cfad",
+          "featurePage": 44
+        },
+        {
+          "name": "VAMPIRE",
+          "sourceRef": "content/SRD/06-transformations.md#page=45",
+          "features": [
+            {
+              "id": "transformation:vampire:fangs",
+              "name": "Fangs",
+              "page": 45,
+              "sourceHash": "773301d7f0b7aa8208d2397f01bbb529e8675aa4165de4cf6d974ca71a2e6ecf"
+            },
+            {
+              "id": "transformation:vampire:feed",
+              "name": "Feed",
+              "page": 45,
+              "sourceHash": "7e8f5a62bcc5c5259c18a2e0e1506487154acfe77eb819e69b5b065a87869a39"
+            }
+          ],
+          "featureSectionHash": "5193c37ec9ba3fbaec90b24d9eee57770081d80bcc6bc6551320b28ccff7285c",
+          "featurePage": 45
+        },
+        {
+          "name": "WEREWOLF",
+          "sourceRef": "content/SRD/06-transformations.md#page=45",
+          "features": [
+            {
+              "id": "transformation:werewolf:wolf-form",
+              "name": "Wolf Form",
+              "page": 45,
+              "sourceHash": "3be862dd9c839bad0ca5f4087de4593394d77e84633967600ab3db75543bc1ba"
+            },
+            {
+              "id": "transformation:werewolf:howling-rampage",
+              "name": "Howling Rampage",
+              "page": 45,
+              "sourceHash": "68b4217f43f40bf1dca978609b03fc53f87f41e2318a5138162c8981af29f050"
+            }
+          ],
+          "featureSectionHash": "c4678c79d13ed94930aed2e413ebeacc77c0bdf94c4bff6632c8561a7de1fc77",
+          "featurePage": 45
+        }
+      ],
+      "customAncestry": [
+        {
+          "name": "Awakened Human",
+          "sourceRef": "content/CARDS/ANCESTRIES_AND_COMMUNITIES.md#Awakened Human",
+          "featureSectionHash": "fe18d6a7808fc2b2014399540260a7ae85b15d8efef57ea67e72ff1200542c84",
+          "features": [
+            {
+              "id": "customAncestry:awakened-human:second-sight",
+              "name": "Second Sight",
+              "sourceHash": "5a8262cfbeae270d37e4d7611a5e22f36bf015b84b04c2cc1919759f10aa77d1"
+            },
+            {
+              "id": "customAncestry:awakened-human:adaptable",
+              "name": "Adaptable",
+              "sourceHash": "712f3f0fc5330561558a323c0e20017586075f15c25574bd04d005c8bd53ef7f"
+            }
+          ]
+        },
+        {
+          "name": "Changeling",
+          "sourceRef": "content/CARDS/ANCESTRIES_AND_COMMUNITIES.md#Changeling",
+          "featureSectionHash": "a9905cb768540e2aa5bbca933c87bba51d68360bd0cd06fca4d7028b33c2d482",
+          "features": [
+            {
+              "id": "customAncestry:changeling:borrowed-glamour",
+              "name": "Borrowed Glamour",
+              "sourceHash": "87f6e3f6c4fe0d21ddc6a2cb3d14f8bdfded3599f314d877c37731dd3c840f66"
+            },
+            {
+              "id": "customAncestry:changeling:not-quite-here",
+              "name": "Not Quite Here",
+              "sourceHash": "668610692a0ccb8dd7b747cf08f13feca1a4a94219d269315da5a168734079e6"
+            }
+          ]
+        },
+        {
+          "name": "Revenant",
+          "sourceRef": "content/CARDS/ANCESTRIES_AND_COMMUNITIES.md#Revenant",
+          "featureSectionHash": "ceef54c35f52f63de966eb5a9d903a4a4405d87848724e84f08971b7ac875f89",
+          "features": [
+            {
+              "id": "customAncestry:revenant:dead-memory",
+              "name": "Dead Memory",
+              "sourceHash": "0a82acf8f320d3699b984f602a4940a6ed67e34099ee8cf8f02897b84264fe81"
+            },
+            {
+              "id": "customAncestry:revenant:refuse-the-ending",
+              "name": "Refuse the Ending",
+              "sourceHash": "ddbcb615d87fb0eb3b3c4508fcdab00b775a2497719e0386a72f0af69917d0bc"
+            }
+          ]
+        },
+        {
+          "name": "Bloodbound",
+          "sourceRef": "content/CARDS/ANCESTRIES_AND_COMMUNITIES.md#Bloodbound",
+          "featureSectionHash": "c4165664b9c9a7f1e3a39520172fc24272097e8dc8c8072dd4927d973c639f29",
+          "features": [
+            {
+              "id": "customAncestry:bloodbound:predators-senses",
+              "name": "Predator's Senses",
+              "sourceHash": "25e10ae279f8b3a00a019b6988e9d484b3acf0558ec0243c08b1203d74a40f27"
+            },
+            {
+              "id": "customAncestry:bloodbound:hunger",
+              "name": "Hunger",
+              "sourceHash": "5766816887defa957a3bbe42276a606cc3c86e839e1afe265c4192bed141ed31"
+            }
+          ]
+        },
+        {
+          "name": "Spirit-Touched",
+          "sourceRef": "content/CARDS/ANCESTRIES_AND_COMMUNITIES.md#Spirit-Touched",
+          "featureSectionHash": "25082c4ba4f2682980810de9a76956f594ccc071f81ba9c0551549ece83d47c6",
+          "features": [
+            {
+              "id": "customAncestry:spirit-touched:resonance",
+              "name": "Resonance",
+              "sourceHash": "38cb9f1de2c42f687b6bfbe8e8b86b4e21f994c2d3194f2e9d3df9bdc2d9c463"
+            },
+            {
+              "id": "customAncestry:spirit-touched:manifestation",
+              "name": "Manifestation",
+              "sourceHash": "d786b97430eebc66be6ae80b366b6a40a54f9ce0690938637fb5b2785e6450c7"
+            }
+          ]
+        },
+        {
+          "name": "Constructed",
+          "sourceRef": "content/CARDS/ANCESTRIES_AND_COMMUNITIES.md#Constructed",
+          "featureSectionHash": "0c48ddac08662fe301f42965cd1ff4317ccd312cf803df9312e1aaa330bc5a25",
+          "features": [
+            {
+              "id": "customAncestry:constructed:integrated-tool",
+              "name": "Integrated Tool",
+              "sourceHash": "25e97f33d84a6fc448c57dfe712536b4b9cfb0923cf26553e440e3b990f390b4"
+            },
+            {
+              "id": "customAncestry:constructed:hard-to-kill",
+              "name": "Hard to Kill",
+              "sourceHash": "b78e9c29153c611e8702e47951b0289fb254ec2399df61b41d24b8730fed9846"
+            }
+          ]
+        }
+      ],
+      "customCommunity": [
+        {
+          "name": "Streetborne",
+          "sourceRef": "content/CARDS/ANCESTRIES_AND_COMMUNITIES.md#Streetborne",
+          "featureSectionHash": "cf69081301aae5870d3aad89defae6febb8eedcf9ffde4d5ddf247adddf3975c",
+          "features": [
+            {
+              "id": "customCommunity:streetborne:i-know-someone",
+              "name": "I Know Someone",
+              "sourceHash": "d9940c1a45a7a496568d6bf27e5ef0b82f0a14483d47149dc092ae461249ec99"
+            }
+          ]
+        },
+        {
+          "name": "Institutionborne",
+          "sourceRef": "content/CARDS/ANCESTRIES_AND_COMMUNITIES.md#Institutionborne",
+          "featureSectionHash": "d8e1ba9df693116e13d099aa69c7a7cc34d8f626be50c89686aa3aa2d4fac48e",
+          "features": [
+            {
+              "id": "customCommunity:institutionborne:credentials",
+              "name": "Credentials",
+              "sourceHash": "3a35ef558a9991d364aa7cb8254be20c160d6067ad911341e772b9c2a6b89e06"
+            }
+          ]
+        },
+        {
+          "name": "Occultborne",
+          "sourceRef": "content/CARDS/ANCESTRIES_AND_COMMUNITIES.md#Occultborne",
+          "featureSectionHash": "4097287472ede8822e2b5306d04a3c57f75fd9077d6fd0309c195d395b92315e",
+          "features": [
+            {
+              "id": "customCommunity:occultborne:old-etiquette",
+              "name": "Old Etiquette",
+              "sourceHash": "a80c955d6dcbbdfbecc6cead6f44ea38361da4421c1ea51112a4e9d784d0cab6"
+            }
+          ]
+        },
+        {
+          "name": "Networkborne",
+          "sourceRef": "content/CARDS/ANCESTRIES_AND_COMMUNITIES.md#Networkborne",
+          "featureSectionHash": "48a035078c238f167ce180576bdeb20ec0f94dfb62ffb03c0e0dfb90fe40be65",
+          "features": [
+            {
+              "id": "customCommunity:networkborne:signal-boost",
+              "name": "Signal Boost",
+              "sourceHash": "875bc7405a09437b30ac344e61178999d576607da178929feb91c4ee0e5999ec"
+            }
+          ]
+        },
+        {
+          "name": "Sanctuaryborne",
+          "sourceRef": "content/CARDS/ANCESTRIES_AND_COMMUNITIES.md#Sanctuaryborne",
+          "featureSectionHash": "1d1f648c6ecb156ad311b5060318d096862eee46cbc788bab609243e5742c277",
+          "features": [
+            {
+              "id": "customCommunity:sanctuaryborne:shelter",
+              "name": "Shelter",
+              "sourceHash": "2ef0987f7755ff4438a45f4be13d42b360fc307eb9e8ceb0e08e5f8a797018e5"
+            }
+          ]
+        },
+        {
+          "name": "Courtborne",
+          "sourceRef": "content/CARDS/ANCESTRIES_AND_COMMUNITIES.md#Courtborne",
+          "featureSectionHash": "1d214cc5173e398d88d8e604acc971f4d012affc091126ff8f0944702502bead",
+          "features": [
+            {
+              "id": "customCommunity:courtborne:protocol",
+              "name": "Protocol",
+              "sourceHash": "b53fbb2041ec05eaeb20eb0b10b446d3ceb71a16addcdfa3160dab5487c662ff"
+            }
+          ]
+        },
+        {
+          "name": "Corporateborne",
+          "sourceRef": "content/CARDS/ANCESTRIES_AND_COMMUNITIES.md#Corporateborne",
+          "featureSectionHash": "531c81e0109bd04586650bb3c22c948a2215efec7cf10f5cfdb66f21ff0ff5f9",
+          "features": [
+            {
+              "id": "customCommunity:corporateborne:paper-trail",
+              "name": "Paper Trail",
+              "sourceHash": "8c887a66dd776600795aa885052d0fd9e1cd77668abcfe2f8624aede4278b81e"
+            }
+          ]
+        },
+        {
+          "name": "Faithborne",
+          "sourceRef": "content/CARDS/ANCESTRIES_AND_COMMUNITIES.md#Faithborne",
+          "featureSectionHash": "3bfe2237acc694d0572ddcf46dbeed6aff3048dc6d52aea983681130b7355bda",
+          "features": [
+            {
+              "id": "customCommunity:faithborne:ritual-grounding",
+              "name": "Ritual Grounding",
+              "sourceHash": "de3b218651da0061e2ee0d968e06461ff7cc2ce461e57b7e6fb587ce1b3e8666"
+            }
+          ]
+        }
+      ],
+      "occultScar": [
+        {
+          "name": "Ghostbound",
+          "sourceRef": "content/CARDS/OCCULT_SCARS.md#Ghostbound",
+          "featureSectionHash": "20f3112779246c55f8acbf45d9a579127f51e6146cbed8482dee8a4ac5e99b29",
+          "features": [
+            {
+              "id": "occultScar:ghostbound:gift-cold-door",
+              "name": "Gift — Cold Door",
+              "sourceHash": "6cab434066d6cf2a63d066a94eaefe6f5b3b41d4451b4298ec0279615454c25e"
+            },
+            {
+              "id": "occultScar:ghostbound:price-thin-presence",
+              "name": "Price — Thin Presence",
+              "sourceHash": "d3d53a6498b1ab8c5adf0b726df86143fcb1cbc5feaf17126277cce30c7eedfc"
+            }
+          ]
+        },
+        {
+          "name": "Moonbound",
+          "sourceRef": "content/CARDS/OCCULT_SCARS.md#Moonbound",
+          "featureSectionHash": "2b5243d036f13ae15c7542c476985f82d323ee6c03dfb81904f4feb60fe56480",
+          "features": [
+            {
+              "id": "occultScar:moonbound:gift-hunt",
+              "name": "Gift — Hunt",
+              "sourceHash": "4d9ab5af3887663f0b3e29baabe6525eca195cc1d60ac5a9ad508271ca4a9a88"
+            },
+            {
+              "id": "occultScar:moonbound:price-instinct",
+              "name": "Price — Instinct",
+              "sourceHash": "68612d2ff6fb6ee6fa558eada18367c0b25e245a1c5ed9e8284e450dae43c073"
+            }
+          ]
+        },
+        {
+          "name": "Blood-Cursed",
+          "sourceRef": "content/CARDS/OCCULT_SCARS.md#Blood-Cursed",
+          "featureSectionHash": "29065c4d2df21264717655f42eae27493f1f1b86dc169d1087440102a053f298",
+          "features": [
+            {
+              "id": "occultScar:blood-cursed:gift-red-recovery",
+              "name": "Gift — Red Recovery",
+              "sourceHash": "7ec6c1cf973eec768ccbcb8151e7da0a3ae99637346c5dd3911c864c6b59278f"
+            },
+            {
+              "id": "occultScar:blood-cursed:price-invitation",
+              "name": "Price — Invitation",
+              "sourceHash": "51246a83daf3e26ffb68e776c3e986b31531bfe16689d4e8e61da1ac434c5e21"
+            }
+          ]
+        },
+        {
+          "name": "Hollow Passenger",
+          "sourceRef": "content/CARDS/OCCULT_SCARS.md#Hollow Passenger",
+          "featureSectionHash": "29e14a9ab353b43c5a2adb797c2b23ac028c99d83211d5ed231ec652da8b8e00",
+          "features": [
+            {
+              "id": "occultScar:hollow-passenger:gift-second-voice",
+              "name": "Gift — Second Voice",
+              "sourceHash": "2b0352cac217d88875fd908bc70f2f2b28895988af9bdc29337592b1cafe48fe"
+            },
+            {
+              "id": "occultScar:hollow-passenger:price-agenda",
+              "name": "Price — Agenda",
+              "sourceHash": "ce39dc6736217866bdf7240561ecbd62ecea94456f6b00ad1e96af928ed6f7f4"
+            }
+          ]
+        },
+        {
+          "name": "Glitch-Touched",
+          "sourceRef": "content/CARDS/OCCULT_SCARS.md#Glitch-Touched",
+          "featureSectionHash": "a1b3e9212c31649646463dfbcfd4b8e119e74f3fce400fbbc83debfcb7685c1f",
+          "features": [
+            {
+              "id": "occultScar:glitch-touched:gift-impossible-login",
+              "name": "Gift — Impossible Login",
+              "sourceHash": "e8cc864d74bdb6c443f3f2b898ea5325668b8ba0a5f2c4287787f7cac6e8b2ab"
+            },
+            {
+              "id": "occultScar:glitch-touched:price-artifact",
+              "name": "Price — Artifact",
+              "sourceHash": "28022e8cb4bb1c1fc1d2c5ca983b4e6aa8858864250cbd10b7ac9eed1bdfed66"
+            }
+          ]
+        },
+        {
+          "name": "Sainted",
+          "sourceRef": "content/CARDS/OCCULT_SCARS.md#Sainted",
+          "featureSectionHash": "ca478b75343da14d94fa9de37d1564577b907d42b4b4619bf509cc45488ce55e",
+          "features": [
+            {
+              "id": "occultScar:sainted:gift-intercession",
+              "name": "Gift — Intercession",
+              "sourceHash": "79745853a9885d05532213ad7e5962d601a730f97a343e9d892385093a0071f2"
+            },
+            {
+              "id": "occultScar:sainted:price-expectation",
+              "name": "Price — Expectation",
+              "sourceHash": "91bade4d0703abeb4acb01d5c8c92af14778a0365eee64ed29bffe571964195e"
+            }
+          ]
+        }
+      ]
+    },
+    "context": [
+      {
+        "heading": "ANCESTRY FEATURES",
+        "sourceRef": "content/SRD/04-ancestries.md#page=32",
+        "sourceHash": "b499c13de2bb665b952ea29b04f4540553dd644de11e746572f6e8fe92966c5d"
+      },
+      {
+        "heading": "ELEMENTAL KIN",
+        "sourceRef": "content/SRD/04-ancestries.md#page=33",
+        "sourceHash": "851d47a532f16f13c43ab1e475ab7545538024ec3dbbceebb20b389a8a67ea6e"
+      },
+      {
+        "heading": "MIXED ANCESTRY",
+        "sourceRef": "content/SRD/04-ancestries.md#page=38",
+        "sourceHash": "2d71a20f288d091c00385440f24f88b4bc1762aa66d51fe220d81bde988a741f"
+      },
+      {
+        "heading": "GRANTING TRANSFORMATIONS",
+        "sourceRef": "content/SRD/06-transformations.md#page=42",
+        "sourceHash": "e968af26530a01f6520db092d6c0129eec3a594f12949bb518bcf1aad908d337"
+      }
+    ],
+    "existingGuard": {
+      "feature": "transformation:reanimated:wont-stay-dead",
+      "consumer": "bot/src/v2/rules/pc-death-eligibility.js#assertDeathEligibility",
+      "legacyConsumer": "bot/src/frameworks/daggerheart/pc-death-eligibility.js#assertDeathMapping",
+      "disposition": "held_before_risk_it_all_entropy"
+    }
   }
 }

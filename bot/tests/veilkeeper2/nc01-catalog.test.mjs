@@ -5,6 +5,7 @@ import {createDomainCardCatalog} from '../../src/v2/rules/domain-card-catalog.js
 import {featureRollSource,spellcastTraitSource,passiveSpellcastTraitSource} from '../../src/v2/rules/feature-roll-source.js';
 import {CLASS_DOMAINS} from '../../src/character-system.js';
 import {domainFeatureConditionPolicy} from '../../src/v2/rules/domain-feature-rules.js';
+import {assertDeathEligibility} from '../../src/v2/rules/pc-death-eligibility.js';
 import test from 'node:test';
 import {inventoryExchangeCatalog,printedWeaponFeatureDeclarationsMatch} from '../../src/v2/rules/inventory-catalog.js';
 import {hasQuick} from '../../src/v2/rules/srd-quick-weapon-profiles.js';
@@ -1187,4 +1188,52 @@ test('unqualified subclass and multiclass grants remain held without changing th
  assert.throws(()=>planNativeLevelup(data,choice,catalog,5),/Subclass and multiclass feature grants require native source qualification/);
  assert.throws(()=>planNativeLevelup(data,{...choice,advancementOne:'multiclass',advancementTwo:'multiclass',detailOne:'Witch|Dread|Hedge',detailTwo:'Witch|Dread|Hedge'},catalog,5),/Subclass and multiclass feature grants require native source qualification/);
  assert.deepEqual(data,before);
+});
+
+test('heritage and transformation audit binds exact ordered features and separate source categories',()=>{
+ const audit=holds.heritageCoverage;assert.equal(audit.version,1);assert.equal(audit.authority,'audit_only_no_execution_or_publication_grant');
+ assert.deepEqual(Object.values(audit.groups).map(g=>g.length),[24,15,6,6,8,6]);
+ assert.deepEqual(Object.values(audit.groups).map(g=>g.reduce((n,o)=>n+o.features.length,0)),[48,15,12,12,8,12]);
+ const ids=new Set(),slug=s=>s.toLowerCase().replace(/[\u2019']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+ for(const s of Object.values(audit.sourceFiles))assert.equal(hash(read(s.ref).replace(/\r\n/g,'\n').trim()),s.hash);
+ for(const [kind,rows] of Object.entries(audit.groups))for(const row of rows){
+  const [path,ref]=row.sourceRef.split('#'),lines=read(path).replace(/\r\n/g,'\n').trim().split('\n'),official=['ancestry','community','transformation'].includes(kind);
+  const heading=(kind==='occultScar'?'## ':'### ')+row.name,start=lines.indexOf(heading);
+  assert.ok(start>=0);
+  let end=lines.findIndex((l,i)=>i>start&&/^#{2,3} /.test(l));if(end<0)end=lines.length;
+  let section=lines.slice(start,end),expected=[];
+  if(official){
+   const before=lines.slice(0,start).reverse().find(l=>/^<!-- SRD page /.test(l));let page=Number(before.match(/\d+/)[0]);assert.equal(ref,'page='+page);
+   const index=section.findIndex(l=>new RegExp('^#### '+kind.toUpperCase()+' FEATURES?$').test(l));assert.ok(index>=0);
+   for(const line of section.slice(0,index)){const m=line.match(/^<!-- SRD page (\d+) -->$/);if(m)page=+m[1];}
+   assert.equal(row.featurePage,page);
+   const stop=section.findIndex((l,i)=>i>index&&/^#### /.test(l));section=section.slice(index,stop<0?section.length:stop);
+   for(const line of section){const marker=line.match(/^<!-- SRD page (\d+) -->$/);if(marker)page=+marker[1];const m=line.match(/^\*\*(.+?):/);if(m)expected.push({id:kind+':'+slug(row.name)+':'+slug(m[1]),name:m[1],page,sourceHash:hash(line.trim())});}
+  }else{
+   assert.equal(ref,row.name);
+   for(const line of section){const m=line.match(/^- \*\*(.+?):\*\*/);if(m)expected.push({id:kind+':'+slug(row.name)+':'+slug(m[1]),name:m[1],sourceHash:hash(line.trim())});}
+  }
+  assert.equal(row.featureSectionHash,hash(section.join('\n').trim()));assert.deepEqual(row.features,expected);
+  for(const e of expected){assert.ok(!ids.has(e.id));ids.add(e.id);}
+ }
+ assert.equal(ids.size,107);
+ assert.deepEqual(audit.context.map(c=>c.heading),['ANCESTRY FEATURES','ELEMENTAL KIN','MIXED ANCESTRY','GRANTING TRANSFORMATIONS']);
+ for(const c of audit.context){
+  const [path,ref]=c.sourceRef.split('#'),lines=read(path).replace(/\r\n/g,'\n').trim().split('\n'),start=lines.indexOf('### '+c.heading);
+  assert.ok(start>=0);let end=lines.findIndex((l,i)=>i>start&&/^#{2,3} /.test(l));if(end<0)end=lines.length;
+  assert.equal(hash(lines.slice(start,end).join('\n').trim()),c.sourceHash);
+  assert.equal(ref,'page='+Number(lines.slice(0,start).reverse().find(l=>/^<!-- SRD page /.test(l)).match(/\d+/)[0]));
+ }
+});
+test('Reanimated Risk It All is held before entropy; the audit is not a death-move grant',()=>{
+ const a=holds.heritageCoverage.existingGuard;
+ assert.equal(a.feature,'transformation:reanimated:wont-stay-dead');assert.equal(a.disposition,'held_before_risk_it_all_entropy');
+ const data={level:1,resources:{hp:{current:6,max:6},stress:{current:0,max:6},hope:3,hope_max:6},inventory:[]};
+ assert.doesNotThrow(()=>assertDeathEligibility({data},'risk_it_all'));
+ for(const name of ['Reanimated',"Won't Stay Dead",'Won\u2019t Stay Dead']){
+  const snapshot={data:{...data,transformations:[{name,active:true}]}},before=structuredClone(snapshot);
+  assert.throws(()=>assertDeathEligibility(snapshot,'risk_it_all'),/supported native mapping/);
+  assert.deepEqual(snapshot,before);
+ }
+ assert.doesNotThrow(()=>assertDeathEligibility({data:{...data,transformations:[{name:'Reanimated',active:false}]}},'risk_it_all'));
 });
