@@ -167,7 +167,7 @@ test('NC6 known-source contradictions fail at discovery and direct preparation; 
  assert.deepEqual(f.rules.readPcLife('c','pc'),before);
 });
 
-test('NC6 historical Quick import settles exact owner cost, shared damage and durable replay',async t=>{
+for(const mode of ['settle','revoked'])test('NC6 historical Quick import '+(mode==='settle'?'settles exact owner cost, shared damage and durable replay':'rejects changed source after private notice and restart'),async t=>{
  const [quick]=fixtureDefinitions();
  const old=inventoryInstance(quick,{id:'imported:legacy-katana'});
  for(const key of ['category','tier','hands','weapon_slot','features','feature'])delete old[key];
@@ -175,7 +175,7 @@ test('NC6 historical Quick import settles exact owner cost, shared damage and du
   additionalNpcs:[{actorId:'second',profileRef:'adversary:pale-court-fixer'}],
   pairwiseRanges:[{first:'pc',second:'second',band:'Melee'}]});
  const root=f.f,second=f.observeTarget('second');
- installInventory(f,[old]);
+ const items=[old]; installInventory(f,items);
  for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
  const source=await f.authoredSource('pc','I mark one Stress to use Quick with my Katana against both guards.');
  const draws=[],faces=[[12,12],[12,5],[10,4]];
@@ -214,6 +214,25 @@ test('NC6 historical Quick import settles exact owner cost, shared damage and du
  const interaction={id:'nc06-legacy-quick',client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},
   message:notice,customId:'vk2roll:'+q,isButton:()=>true,createdTimestamp:20000,
   deferReply:async()=>{},editReply:async payload=>root.replies.push(payload)};
+ if(mode==='revoked'){
+  const state=()=>({life:f.rules.readPcLife('c','pc'),attack:f.rules.readPcAttack('c',q),cost:f.rules.readPcAttackCost('c',q),
+   settlement:f.rules.readActionRollSettlement('c',q),result:f.rules.rolls.readResultForRequest('c',q),
+   targets:['npc','second'].map(id=>f.rules.inspectEncounterNpc('c','s',id,f.options).hp)});
+  const initial=structuredClone(state());
+  root.client.emit('interactionCreate',{...interaction,id:'nc06-wrong-owner',user:{id:'other',bot:false}});
+  await root.root.drain();assert.equal(root.errors.length,1);root.errors.length=0;
+  assert.deepEqual(draws,[]);assert.deepEqual(state(),initial);
+  items[0]={...old,hands:1};
+  f.restart();
+  root.client.emit('interactionCreate',interaction);await root.root.drain();
+  assert.deepEqual(draws,[],'source revocation must precede all entropy');
+  assert.deepEqual(state(),initial,'revoked source must not spend Stress or commit damage');
+  const heldErrors=root.errors.length;const replies=root.replies.map(v=>v.content??'').join('\n');
+  assert.ok(heldErrors||/held|reconcil|stale|changed|obsolete|fresh/i.test(replies),'owner receives a hold or fresh-action result');
+  root.errors.length=0;f.restart();root.client.emit('interactionCreate',interaction);await root.root.drain();
+  assert.deepEqual(draws,[]);assert.deepEqual(state(),initial);
+  return;
+ }
  root.client.emit('interactionCreate',interaction);await root.root.drain();assert.deepEqual(root.errors,[]);
  const receipt=f.rules.readPcAttack('c',q),cost=f.rules.readPcAttackCost('c',q),settlement=f.rules.readActionRollSettlement('c',q);
  assert.ok(receipt);assert.ok(settlement);assert.equal(cost.feature,'Quick');
