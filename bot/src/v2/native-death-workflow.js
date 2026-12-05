@@ -32,7 +32,7 @@ export function createNativeDeathWorkflow({client,actionStore,sceneStore,sourceA
     if(!outcome&&actionStore.readIncomingDeathChoice(campaignId,attackRef))outcome=actionStore.resolveIncomingDeath(campaignId,attackRef,{check:current,sourceAuthority,readActorSnapshot,...(rng?{rng}:{})});
     if(outcome&&outcome.status!=='awaiting_allocation'){
       const closure=outcome.status==='resolved'&&actionStore.closeDeathInterruptedAction? actionStore.closeDeathInterruptedAction(campaignId,attackRef,{check:current}):null;
-      const gmRecovery=outcome.status==='resolved'&&onResolved?await onResolved(campaignId,attackRef,{signal:workSignal}):null;
+      const gmRecovery=outcome.status==='resolved'&&onResolved?await onResolved(campaignId,attackRef,{signal:workSignal,check:current}):null;
       return {status:outcome.status,requestRef:outcome.requestRef,...(gmRecovery?{gmRecovery}:{}),...(closure?{closure:{requestRef:closure.requestRef,deathStatus:closure.deathStatus,requiresFreshDeclaration:closure.requiresFreshDeclaration}}:{})};
     }
     const purpose=outcome?'death_allocation':actionStore.readIncomingDeathReview(campaignId,attackRef)?'death_choice':'death_review';

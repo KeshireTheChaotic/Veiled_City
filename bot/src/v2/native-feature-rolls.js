@@ -146,7 +146,8 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
    }
    // SRD pp. 50,53,65,86-87: exact already-settled self-caused death.
    // Reuse the original owner command and native GM consequence authority.
-   async function resumeSelfDeath(c,ref,{signal}={}){
+   async function resumeSelfDeath(c,ref,{signal,check:recoveryCheck=()=>{}}={}){
+    recoveryCheck();
     const cause=actionStore.readIncomingDamage(c,ref);
     if(!cause||cause.successStressRef!==ref||!['imposed_stress_overflow','direct_hp_mark'].includes(cause.kind)||cause.id!=='incoming-damage:'+ref||cause.attack?.campaignId!==c||cause.outcome?.deathChoiceRequired!==true||cause.outcome.effectsCommitted!==true)return null;
     const q=cause.requestRef,intrinsic=actionStore.readNativeOwnerActionIntrinsic(c,q),death=actionStore.readIncomingDeathOutcome(c,ref);
@@ -159,9 +160,10 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
     await recoveryIntake.ingest({...route,messageId:origin.messageId,userId:origin.userId,actorId:origin.actorId},{signal});
     const proof=service().recoverCommitted(transport.binding,{recoveryDeathRef:ref});
     if(!proof||proof.result.deathRequestRef!==intrinsic.deathRequestRef||transport.receipt?.hash!==hash(proof.result))return null;
+    recoveryCheck();
     const previous=actionStore.readGmRollConsequence(c,q);
-    if(previous)return null;
-    const resolved=await ordinaryGmConsequences.settle(c,q,dice.interactionId,proof.result,{signal,recoverOnly:true,recoveryDeathRef:ref,recoveryOrigin:origin});
+    const resolved=previous??await ordinaryGmConsequences.settle(c,q,dice.interactionId,proof.result,{signal,recoverOnly:true,recoveryDeathRef:ref,recoveryOrigin:origin,recoveryCheck});
+    recoveryCheck();
     if(resolved?.kind!=='native_gm_roll_stress'||resolved.deathRecoveryRef!==death.id||resolved.deathRecoveryHash!==hash(death)||resolved.actorId!==intrinsic.actorId||resolved.ownerUserId!==transport.binding.principal||resolved.effectsCommitted!==true)return null;
     return {stressMarked:resolved.stressMarked,hpMarked:resolved.hpMarked??0};
    }
