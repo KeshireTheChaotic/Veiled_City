@@ -4322,5 +4322,912 @@
         "missing": "Outstanding acceptance for Augur's Relic (Loot): Printed effect not yet qualified."
       }
     ]
+  },
+  "actorCoverage": {
+    "version": 1,
+    "authority": "audit_only_no_execution_or_publication_grant",
+    "rulesEdition": "Daggerheart SRD 2.0 2026-08-25 + exact Veiled City content",
+    "classification": {
+      "declarative": "D/G",
+      "specialized": "D/G candidate; review existing proof before exceptional classification",
+      "contextOnly": "F; mechanical effect not inferred from context",
+      "held": "H",
+      "fictionOnly": "F/H",
+      "sharedAttack": "D/G; no standalone activation"
+    },
+    "groups": {
+      "declarative": [
+        {
+          "feature": "adversary:pale-court-thrall:pack-pressure",
+          "definitionHash": "2ab3cf83c6f1926e78dcd94de5607d2b215457bf02e48f3c802fe4affa85a155",
+          "operationHash": "1dd4c3b96ea65634c3a35c87a0ff09eb9286c612da97a8712ce732ea4a8aef2b"
+        },
+        {
+          "feature": "adversary:memory-leech:taste-the-fear",
+          "definitionHash": "faac01c59315457ce40fbf44e055201cabd648c5bb33f62d5891bccc0cec3d65",
+          "operationHash": "8201250f57b82825e9ebf2dc12991799403322da4e45dc37414933a725fde1fe"
+        },
+        {
+          "feature": "adversary:choir-relay:local-mesh",
+          "definitionHash": "aae8f0e2608e5bcfbf6c56d28253c903da3a407bcb7d82ba7679c03e084812f0",
+          "operationHash": "41638b70ba281d5740b910f531e536854951dffd9b816c1421856026368f3794"
+        },
+        {
+          "feature": "adversary:pale-court-knight:blood-rush",
+          "definitionHash": "8a66b97be10761b40a741798d4420989770552a29ab84ff39e07968d28488158",
+          "operationHash": "307aa426f5e8b9b42fc20ec046427406c75df0bb72115947b65bf87394bf56d6"
+        },
+        {
+          "feature": "adversary:ritual-enforcement-team:stack-formation",
+          "definitionHash": "f8678c8843a5e1c5e0f6802992a2d5864911d3b91bf9e68c0e03b237d7eed843",
+          "operationHash": "f054c547a741accb0e1a05e399ab6ca9e872ace92576a5ce604b2d8eae26bba0"
+        },
+        {
+          "feature": "adversary:ritual-enforcement-team:horde-1d8-3",
+          "definitionHash": "a03ab92bd6f930616e81bba74642ee7c8f211ad4e2e21525c35ba46888f764f4",
+          "operationHash": "952fd50753412931bb983bfbff2b92e4bd17725644f4a2229eec3926a10c357f"
+        },
+        {
+          "feature": "adversary:wraith-pack:horde-1d8-4",
+          "definitionHash": "b9aebea766d62dc840b3bf60fc7055840453c4eaa2c84723b90aa3f74128d638",
+          "operationHash": "fdd7c4d70f25ad2b4f84247f385ec99d7241be9d4141cd017f663f9bb3cfdf05"
+        },
+        {
+          "feature": "adversary:blacksite-null-team:horde-2d8-5",
+          "definitionHash": "313a1a158f76ba91e4dc3a4ac86bb874dae957d322ab4be8c41bcdeb547365bc",
+          "operationHash": "1c007bba911a467bcdd21cba30963632c802411bcf2631e1d5af4f4e321f5820"
+        },
+        {
+          "feature": "adversary:veil-anchor-sentinel:plausible-denial",
+          "definitionHash": "329974485b246489a33323a31db84596aa9453877dfc969fc6a783b434fe2f42",
+          "operationHash": "38242725929dbf229137bc14b05b1b770944972abcd2aad7a36d740f34cfc9df"
+        },
+        {
+          "feature": "adversary:veil-engine-custodian:consensus-pressure",
+          "definitionHash": "eefcffb4a2e471bdb6bd30a372d76a0cae2abb733f0a5c3bade73df54981ceb6",
+          "operationHash": "7965b3e8177acd5a62d957091bc35cb17636077485dbc09e74e13005c4c77678"
+        },
+        {
+          "feature": "adversary:pale-court-executioner:sentence-carried-out",
+          "definitionHash": "fc93ed46698dd5ded23ae202609a8ad4cb05d0877de6e7aa675ee5ca134313a4",
+          "operationHash": "75177888afd7046a2d33e3254c49251cb49284efdcdd986cb6211390c4192e51"
+        },
+        {
+          "feature": "adversary:green-root-host:horde-3d8-8",
+          "definitionHash": "91e489399e04ab2ed9e2e1dc72586da2104f7b303f66ece62dcafceb37efd603",
+          "operationHash": "a2ea81c51ca8ec2ea88157fe85f7f10f531c8c9edc324fbfea2935b1c85881a8"
+        },
+        {
+          "feature": "adversary:aster-vale-catastrophe-analyst:contingency-stack",
+          "definitionHash": "1913309c72ad820862214a1b09810b76b1889899971c0eb2d4982e6782755525",
+          "operationHash": "307cfa282ade33dccfe661d5c1df109b6b1d0a72dcdd030fd0c1eff891ac4d03"
+        },
+        {
+          "feature": "environment:occult-crime-scene:sirens-outside",
+          "definitionHash": "c783f892df2d775bb1efa0c47212ba2f99f38d6bffd27fc7b6d5bec2387bf341",
+          "operationHash": "b91e5d88909ee06b54b92eca547f5c620fc476b1edbb470ec6a478e263a51fa7"
+        },
+        {
+          "feature": "environment:after-hours-emergency-department:code-blue",
+          "definitionHash": "1c1989dd0f6f11a472102593d4b83a925445f8e90e190c8c0845143a53f553b9",
+          "operationHash": "6ad75c3ea3a1a31d3d3531ebc9e445aa2719faee79744523372acd362173fcef"
+        },
+        {
+          "feature": "environment:storm-drain-shrine:local-memory",
+          "definitionHash": "c9a19c6f273b8e2fc0deba767a8f0fa4554e3acef953f74074e11de0dcbbd389",
+          "operationHash": "c37a7165400e1210875894db2849c65d40d1b4b0622b6265709004aaa917419a"
+        },
+        {
+          "feature": "environment:apartment-veil-breach:door-chain",
+          "definitionHash": "b72cdf3272fa49ca08b40e9d21fc5746bacf412413f707902f27754db781a824",
+          "operationHash": "19e497f2ab356e34d0d4422f0b077e837a64cf2567695fba8ec04b887d3b4e00"
+        },
+        {
+          "feature": "environment:apartment-veil-breach:upload-in-progress",
+          "definitionHash": "e8f7281051969b9843ad3e770341d29d1ee2f7e136c74adf361fb8f95e84f0db",
+          "operationHash": "b68dddc07274bc6e4a8bf65c85ee17b2c55d644f8952be6e5e88e68995b4c9d4"
+        },
+        {
+          "feature": "environment:haunted-nightclub:too-loud-to-think",
+          "definitionHash": "f0a65e36bb000d00ad29b48e7867e5a4c33814274ae7e75503a080a25ca15bdb",
+          "operationHash": "13da15ae6e35827961e38e5b80f685bf891f25663c89db257339dbc4ae9b2368"
+        },
+        {
+          "feature": "environment:haunted-nightclub:vip-threshold",
+          "definitionHash": "8be9a252fbc8d1be816fef12bb1057522abe4b0626725fd15b58d727b685ef8c",
+          "operationHash": "c43a638d0544412e362a8cbd1845aa148e6f5fb0aacf7ca0f42b29e097f68d02"
+        },
+        {
+          "feature": "environment:district-blackout:emergency-cascade",
+          "definitionHash": "c84573a81db2d91aa75ab1cf92f4b58cd4e4d577cc2c75b78fa4d7859c7eab45",
+          "operationHash": "a0237a800327037ba664eae57859af01faa6d5e0baca86f234ea36ea341cbe53"
+        },
+        {
+          "feature": "environment:veil-anchor-chamber:maintenance-memory",
+          "definitionHash": "11f6e797df281a4e00790ab3a916c3ffdc0c3946164e3ff952a619cbc731f506",
+          "operationHash": "4175b226fd9f4670057bbeaa02bdd35c741d913754e81aa46ad5f32ec4e86f3e"
+        },
+        {
+          "feature": "environment:veil-anchor-chamber:automatic-correction",
+          "definitionHash": "da3254b4f3209488bbeb4e80a58b397d5f0525803627a845f075359f0375e62e",
+          "operationHash": "594b4efe1a2643b1c77004691873f10605ae8cef2caf7142e4a0c1b82665de9a"
+        }
+      ],
+      "specialized": [
+        {
+          "feature": "adversary:aster-vale-contractor:flashbang",
+          "definitionHash": "6bd08a559f571ecbc48dc9a83497bd56e2af953e1f189b19eb6e2b2164468bd7"
+        },
+        {
+          "feature": "adversary:static-wraith:feedback",
+          "definitionHash": "03a717858e8be32609a8fc62a6f9aa9737e33922773554094a24425b7912966b"
+        },
+        {
+          "feature": "adversary:ritual-enforcement-team:coordinated-volley",
+          "definitionHash": "5b3e6e4191fb64911f443bcedf8602f988399012c518adcc29faf4a04d82df12"
+        },
+        {
+          "feature": "adversary:traffic-saint:all-lanes-stop",
+          "definitionHash": "6b43f1ecf18d3092a6932c0bf6e82424e9c6e0aaae0d5a230c04a43e570692a3"
+        },
+        {
+          "feature": "adversary:aster-vale-forecast-engine:expected-value",
+          "definitionHash": "55bbf9acdf6b654c126787cb8ff62dd1b9172cbc6935b2e52380d6a925d6e6ee"
+        },
+        {
+          "feature": "adversary:wraith-pack:many-deaths",
+          "definitionHash": "a93318f5fff864c3df9ef55023866197f3c1173333b1442cce2e32db0d5bc9a5"
+        },
+        {
+          "feature": "adversary:pale-regent:command-the-blood",
+          "definitionHash": "210f3ebacd0eff05bdb7b23743a676430efe75613b5ca8cb305072f1929952fa"
+        },
+        {
+          "feature": "environment:after-hours-emergency-department:something-in-imaging",
+          "definitionHash": "e9a31c659fb63c078138937b063879d69e009b58dd72c6f1ec8d8ee3a36dc4f6"
+        },
+        {
+          "feature": "environment:aster-vale-predictive-lab:everything-logs",
+          "definitionHash": "6fd03decfb3eb32f9722c158674528cdb2b33b1bbbf3c612f79a59d0c9198740"
+        },
+        {
+          "feature": "environment:haunted-nightclub:everybody-saw-something-different",
+          "definitionHash": "8ecbd503b495aba3e9754d3f9852dd99faa187d9b76732d2de365446a9806ee5"
+        }
+      ],
+      "contextOnly": [
+        {
+          "feature": "adversary:pale-court-thrall:break-the-hold",
+          "definitionHash": "85a9ce3453db237f1f20daed0d1af3f13e8af07bbd617635835f6f5422a2b6b7"
+        },
+        {
+          "feature": "adversary:aster-vale-contractor:professional-entry",
+          "definitionHash": "3c029790f982bed2deda4d649c3b0387d2a35bf0054bf9b5ffffb4a7a5379873"
+        },
+        {
+          "feature": "adversary:aster-vale-occult-analyst:mark-the-variable",
+          "definitionHash": "8d1388c65eeb1f35bbf6f7a354a8023ac667389989abdcca61a649e720e31835"
+        },
+        {
+          "feature": "adversary:aster-vale-occult-analyst:readout",
+          "definitionHash": "26d920e547c94d5a3f2c4fe007788569d03a578a84703b5c6b152d1c43340c71"
+        },
+        {
+          "feature": "adversary:static-wraith:ride-the-current",
+          "definitionHash": "14ecfcb5932f7210c06c63a92dc298a45da1239c7ed140e04be2c5a439b11ac1"
+        },
+        {
+          "feature": "adversary:veil-burned-stalker:peripheral",
+          "definitionHash": "d864b908053a23d4349235f93494e18b647a6c48c64a7669558003fbbd6a5419"
+        },
+        {
+          "feature": "adversary:veil-burned-stalker:steal-the-focus",
+          "definitionHash": "338957df3565bd4a7c87e77fb2588017997049bcfbc04843d69aae2ab3d12c2c"
+        },
+        {
+          "feature": "adversary:hexbound-familiar:sympathetic-relay",
+          "definitionHash": "77de031f35cfd9ab94adac49b6e3ed93a7b4acf5444603ae18a9891cddfd87a5"
+        },
+        {
+          "feature": "adversary:hexbound-familiar:snatch-a-link",
+          "definitionHash": "a5b306072846062db1a41ecccf05bc15d826e2fffa999df4190b0d037a8193d5"
+        },
+        {
+          "feature": "adversary:river-hound:flow-around-it",
+          "definitionHash": "7be96f6cd0ba21efa569d7bf5eb120f08b8747e46d8d1ba96cc53a9310e7cc43"
+        },
+        {
+          "feature": "adversary:river-hound:drag-down",
+          "definitionHash": "1b6fe70b663c9cbb7e97cd877b4629d34f5c88c23830ff19b88486157ede01a6"
+        },
+        {
+          "feature": "adversary:memory-leech:blank-spot",
+          "definitionHash": "b52852c78aa1a094fb0ce8849e504d2c4389ea0b8397fb9c1bc9f353e02dfa47"
+        },
+        {
+          "feature": "adversary:choir-relay:route-around",
+          "definitionHash": "d60273d5eff82c43d7d371ebef0b06875042b2d23bd133fae844ffdf3dd6e1f1"
+        },
+        {
+          "feature": "adversary:glass-market-knife:terms-first",
+          "definitionHash": "fd440e97141ebe6d7aa68d8003df55d720bbbeb3c454e79dced90d2889955f98"
+        },
+        {
+          "feature": "adversary:glass-market-knife:pin-to-the-deal",
+          "definitionHash": "a05bef647df2ed672bcbc5a9d392d19715be0658982aca32d46bcfe1313fbc50"
+        },
+        {
+          "feature": "adversary:morrowline-echo:i-saw-that",
+          "definitionHash": "50188e35476c97126e3a9f8b55df42d08edd616471d2b39e170705513cdfaad7"
+        },
+        {
+          "feature": "adversary:morrowline-echo:self-fulfilling-event",
+          "definitionHash": "2e2d92dbc7fea0e10506141d9f3ec98e61a952318a84ccc66588b2e3167da2c7"
+        },
+        {
+          "feature": "adversary:morrowline-echo:bad-future",
+          "definitionHash": "9f5d637a1c7f3bc192e1474c177ef0ab39aff79aee916608a2a16bc853fd80dc"
+        },
+        {
+          "feature": "adversary:cicada-runner:always-a-price",
+          "definitionHash": "3577d78cdced7b5d1d36f0cbc1da56a29b321a297a4fb461c92b8bf2f6403578"
+        },
+        {
+          "feature": "adversary:cicada-runner:exit-clause",
+          "definitionHash": "498cf1689fc5c6a8b2e6daee7072c3440293217095ae4e12953a419744e0d2da"
+        },
+        {
+          "feature": "adversary:pale-court-knight:predatory-grace",
+          "definitionHash": "9ed37af34aad5c58fff5d907bcff3e09530920dd70e23f6415877c731ef8c052"
+        },
+        {
+          "feature": "adversary:pale-court-fixer:reputation-attack",
+          "definitionHash": "d6302b59691cf15ab753703bc8848948745318d1ce04d5a91b3e8d370bafdac7"
+        },
+        {
+          "feature": "adversary:pale-court-fixer:call-security",
+          "definitionHash": "cfdc041c74ae5e8ceb2f85b19e5b4c5cce731ccb319a623b6479093bfc7995c5"
+        },
+        {
+          "feature": "adversary:thorn-hound-of-the-green:urban-cover",
+          "definitionHash": "7afab27ffbccef24e86a600b6f1e550c46bb3fc22e587f09051a239d6feef635"
+        },
+        {
+          "feature": "adversary:thorn-hound-of-the-green:root-snare",
+          "definitionHash": "7bbebf68c98b2e72f5f4e6d5d1c57ef5c1fe03fbc2b9a102a1a10ed89fa67fe7"
+        },
+        {
+          "feature": "adversary:clause-eater:loophole",
+          "definitionHash": "74e561c3371b735cdc2cd99f27566b72554200d5a2a901a0a60be7e980901a01"
+        },
+        {
+          "feature": "adversary:clause-eater:conflicting-duty",
+          "definitionHash": "f913e46c9fb4b96fcef02cc682bdbbde00339a6dacdb98babda9f8137785dc53"
+        },
+        {
+          "feature": "environment:occult-crime-scene:contaminated-scene",
+          "definitionHash": "5d3e218e62aad046ec890b58b98a97884de1e638b5d4e8fba0419adf54aa78d5"
+        },
+        {
+          "feature": "environment:occult-crime-scene:three-vectors",
+          "definitionHash": "9bf4e15d23e0bcfac8ec7304f8dcca157adc8675e85609038351c19211115c53"
+        },
+        {
+          "feature": "environment:after-hours-emergency-department:hipaa-and-procedure",
+          "definitionHash": "4a0a3a97ff3d29d6ddf77c25fcb61f834cffa5825f922f56ad7325d8799fcf7b"
+        },
+        {
+          "feature": "environment:abandoned-mall-glass-market:no-violence-in-the-aisles",
+          "definitionHash": "606223d52ecfbc81894d7165b20dc2cc0e333054cc100fc69af70a9ebe06acc1"
+        },
+        {
+          "feature": "environment:abandoned-mall-glass-market:everything-has-a-price",
+          "definitionHash": "9f84c03cadf078aa344a6688ad9fdb71fc89a93cb0f108a74087337cdaa1b913"
+        },
+        {
+          "feature": "environment:storm-drain-shrine:wrong-offering",
+          "definitionHash": "d6a3d5bd8d5629f4e11c4e0e1b8136357b790ba38d76c7da155cf981cc8db02a"
+        },
+        {
+          "feature": "environment:apartment-veil-breach:thin-walls",
+          "definitionHash": "73a1317ba0d6f3c7e02318e7cd57dc5c3df673059d6756c1d1a72d47d692b015"
+        },
+        {
+          "feature": "environment:dead-platform:last-train-rules",
+          "definitionHash": "6963258998cc8e9692b6693cd4bb223feec5f37c10909a71a7eaeaf76b82281b"
+        },
+        {
+          "feature": "environment:dead-platform:express-through-memory",
+          "definitionHash": "b58505001f2bb34c7a6e3a20151c315f8fb778a826a60a75cfa276f926fd039d"
+        },
+        {
+          "feature": "environment:dead-platform:third-rail-spirit",
+          "definitionHash": "96544e8ffd2481b0fb956badd41a938b5045929933737d57afeaa6e9c2271d0b"
+        },
+        {
+          "feature": "environment:aster-vale-predictive-lab:model-room",
+          "definitionHash": "6971ac2477d2b166c055264cbbfd42331d389f8b9fe8b531ad7ef76645288922"
+        },
+        {
+          "feature": "environment:aster-vale-predictive-lab:containment-shutters",
+          "definitionHash": "603011dbb57ba61be1630fbd038ea19764d8f7e426b6232c96e34ba35b1f8bdb"
+        },
+        {
+          "feature": "environment:pale-court-townhouse:guest-right",
+          "definitionHash": "5f12705ebdc5f7d1d0eb38486339d3bacab0887dbee6126bbd08fe1c624a8e3d"
+        },
+        {
+          "feature": "environment:pale-court-townhouse:private-room",
+          "definitionHash": "ad30adade7e467d8ea63dd93a3e260a6030adfb22a612e7b61a2ba13a64905ce"
+        },
+        {
+          "feature": "environment:glass-market-grand-concourse:auction-of-consequences",
+          "definitionHash": "ae3dc253dfeef8ea1ee080344cd93d1896116db5674a2100571bbfb615291ee6"
+        },
+        {
+          "feature": "environment:glass-market-grand-concourse:everyone-is-watching",
+          "definitionHash": "227904b82e77240749ea6bda472ce47ee72ac3c1804af866db1c5c18c20a1f69"
+        },
+        {
+          "feature": "environment:archive-beneath-the-courthouse:chain-of-title",
+          "definitionHash": "c4807f72e99a65e05e0264d2b5b4cc6f16d09e9959386a1ae37925280c82757b"
+        },
+        {
+          "feature": "environment:archive-beneath-the-courthouse:sealed-docket",
+          "definitionHash": "05c24cefa9809822cbdb95c3a64d2572059e2927b1c64d1cfd1dcfa137efc185"
+        },
+        {
+          "feature": "environment:district-blackout:no-ordinary-signal",
+          "definitionHash": "0933e6b3019d4963a361929d99dd15f9b387d30b0334a33fe59c9696871f973b"
+        },
+        {
+          "feature": "environment:veil-anchor-chamber:consensus-engine",
+          "definitionHash": "657e5d25a5cc938ff54f5d42d8a44f50a5d58162fef6a966501020541dc3b66c"
+        },
+        {
+          "feature": "environment:rupture-district:no-consensus",
+          "definitionHash": "1104ea0c47505b36b89a7b843efcd0d76ed72429c50f8343d47b74a0624245e5"
+        },
+        {
+          "feature": "environment:networked-dream:metaphor-is-physics",
+          "definitionHash": "91a0e9dc2492cbf9312e1d9a878e42c03d44efd4f5afd8515950449365d7dc03"
+        }
+      ],
+      "held": [
+        {
+          "feature": "adversary:clause-eater:digest-the-contract",
+          "definitionHash": "782c269f92dd7176a86d0d1e0b70cf5beb4a065ecacc32269709ca3c3943860e",
+          "holdHash": "f6242cf87a942fdd2b8b3e747da5ec6e586b4a286b46bb6542f3754216821126"
+        },
+        {
+          "feature": "adversary:ritual-enforcement-team:null-foam",
+          "definitionHash": "ce6037af57cc7e0f47a07c43f9a38b889c8e26358b6b7f351b5c3c1d8fff72d8",
+          "holdHash": "4944fe7cfac43c46765a51f0b1264353f953788f81b7b4d6748005fe9f33d59e"
+        },
+        {
+          "feature": "adversary:traffic-saint:right-of-way",
+          "definitionHash": "58723e5742b904114900bf5e7b1fca90fc566b94146fd7f1f88ef5ceb52089a2",
+          "holdHash": "59b6f6fbf17a9571cf09f0ecca634eb3cca1701ee5d30e2a47a8e2a1c22e8df6"
+        },
+        {
+          "feature": "adversary:skin-thief:borrow-a-memory",
+          "definitionHash": "9b62b33a6e6493b2822f9d191e242bd5e84aab291044f6cf4e9d78add016d539",
+          "holdHash": "c9bb39b94f2e5627a05601ad77fe22e4729f70551fc9ae6b838d8a8d58713119"
+        },
+        {
+          "feature": "adversary:skin-thief:wear-the-doubt",
+          "definitionHash": "646cacf7d963d02c12c1f1e6d2e69586499994db8e851a88fdfd2f7f5738a9a1",
+          "holdHash": "03ee5f198aec203ba88e620321557b4740008d2762cde2ec53c008c2e3422993"
+        },
+        {
+          "feature": "adversary:aster-vale-forecast-engine:spend-forecast",
+          "definitionHash": "caa7acab926082025d43b58d1c2c5ac7f9092649d8959b2208ef6adbc5e8112a",
+          "holdHash": "44ee2ed634ecfb061b78ad07a99e6dd22b096ee645eac19f7f3370f207ca3885"
+        },
+        {
+          "feature": "adversary:aster-vale-forecast-engine:model-collapse",
+          "definitionHash": "c9399c7e742214bda18d7c58a78a3e70b20c5f440179c17cd11a8b9c6d6142e3",
+          "holdHash": "352165607829f00607480b3e5e726bf68ed2982128ced927895ffc2984a64f71"
+        },
+        {
+          "feature": "adversary:wraith-pack:replay-the-moment",
+          "definitionHash": "15e54916fbc6b7d648baad8ef607b39a6d6bc108b95f39cbd6f0cfb4e76f701e",
+          "holdHash": "8be5a75ce0ce67962373c975c965227c177136a174e65bd9aa3aabb423f71ece"
+        },
+        {
+          "feature": "adversary:pale-court-elder:ownership-has-weight",
+          "definitionHash": "b28a0478bffb8f26825299f5ec8c1b6633b6905d10277cd517528fc520af2fec",
+          "holdHash": "e7dae45607bb49f8ce7024c373897a3a1ac4fd45881f4bb577dc60adc343a191"
+        },
+        {
+          "feature": "adversary:pale-court-elder:call-the-household",
+          "definitionHash": "75ffa801dc2814e1afe4f6f03aec00a31ab6ea83f3363d32a0ec88b81bcd11cc",
+          "holdHash": "4cae3511a1594d37aa8bc7551c17302de7da31b3dc7971367765278086e445dc"
+        },
+        {
+          "feature": "adversary:pale-court-elder:invitation-revoked",
+          "definitionHash": "321bc184bbd36fa1628b9ecd3bcfce6d122ae6d4464b5e6bc1dacc55d509615a",
+          "holdHash": "d40dbd547251f884834dd4bef04fc662f819243a17c4cebe611257969e111a06"
+        },
+        {
+          "feature": "adversary:blacksite-null-team:countermeasure-suite",
+          "definitionHash": "46ea59081d2d371496d119a088f83356aef1d7b8294a729e0ec32688801ca263",
+          "holdHash": "6fbb7ce52308e696195fb98978b88f1a89f88726e7dcd0d3ef3c8493df9b0fda"
+        },
+        {
+          "feature": "adversary:blacksite-null-team:sever-the-working",
+          "definitionHash": "1c4aa3436207a44ad129b0bba8c8db8a34a1656c9c7b313ee9f9391ccf451f1b",
+          "holdHash": "b38dfcc46fb1dd1bfb0645d1afa4347e5ca9fa3952f3340a67e20766ccd28a12"
+        },
+        {
+          "feature": "adversary:choir-junction-intelligence:distributed",
+          "definitionHash": "4249a64efa9aa710624b7679388a25cd26e6eefef635b5fad290a0beed366477",
+          "holdHash": "67cc457dcc6c4d612eec49d701152fe9985ee9c7bfe8748c1b0722849d32df40"
+        },
+        {
+          "feature": "adversary:choir-junction-intelligence:all-systems-speak",
+          "definitionHash": "81598f2b8669f6a8ff3f844491648cac4a217c63e28e15bdb047eeac9b0d5ad4",
+          "holdHash": "11b00d310ae2ca0f2e9efb714e59f286fe774f79b2ff22714708b38496a0ff0d"
+        },
+        {
+          "feature": "adversary:choir-junction-intelligence:reroute",
+          "definitionHash": "ea6c2f35f63437b5dfdb7874dc1987e4d182dee6270851e754f4d10e04d86cde",
+          "holdHash": "ca0e23454f0dcb16e891f4e21b9a29580fdf012a4a3ad423a8aa897039bd287c"
+        },
+        {
+          "feature": "adversary:old-green-warden:take-back-the-block",
+          "definitionHash": "b4332876dd44843bd38d56b4fe3ec0d5340d50118a265c7a94ae7337713cc6fb",
+          "holdHash": "e9626e53cc3cec5afec5322f174ea0e00470a774a967e3ca0e68e2544d1b0292"
+        },
+        {
+          "feature": "adversary:name-eater:hard-to-describe",
+          "definitionHash": "215a47cfd182677f6c3ed5730ec156a2c02cdccfa12e3e4f26f445d36346aea9",
+          "holdHash": "314b2393245b7f8c740376d5dc2e712d13ba79ae7133058110b9be5fa7fcb756"
+        },
+        {
+          "feature": "adversary:name-eater:eat-the-introduction",
+          "definitionHash": "6a5dc8ddb5b5edfbe91e3021686955c3ec343453b4bc57309a829dd0ac0d3225",
+          "holdHash": "d846a11e27099a7b2e21286c20f8354d405ffea1bc174972dc562630825f6ce0"
+        },
+        {
+          "feature": "adversary:name-eater:no-one-called-that",
+          "definitionHash": "0255817b41b465e4b9419ccf7ba8981adf2884c3be8e502e9776dcf2f6fae018",
+          "holdHash": "1fef50a839e0be55012cedaeb2df4554070b5fe97c15389eafd10523bcf4f829"
+        },
+        {
+          "feature": "adversary:veil-anchor-sentinel:edit-the-scene",
+          "definitionHash": "ad48dcc3997344f860ecbe43daf6371ecf2fe645507f5c0ac2dd5c7aff97f6d1",
+          "holdHash": "96cf85f04207cbc1f08b80b4af2b99fd15bf5a57ebc1161fa68469c745952a1a"
+        },
+        {
+          "feature": "adversary:morrowline-matured:three-moves-ahead",
+          "definitionHash": "f8926142de42166f375284b498e95139280467872332bc01c0e399d56c5603d0",
+          "holdHash": "5a8fd10ba0b15ddbc08443858046ccb28dc6fd992cffd96355b9ee157023afc3"
+        },
+        {
+          "feature": "adversary:morrowline-matured:spend-forecast",
+          "definitionHash": "736260b544efb9b78ec3a0ee42d5def0a02a7078ea6f8e0446ebf2c28d04b1cb",
+          "holdHash": "ca2b98bfb236fbbd320289848db53b19c9ffa2fb363bbe028a5887aeb60da6ad"
+        },
+        {
+          "feature": "adversary:morrowline-matured:branch-pruning",
+          "definitionHash": "bbac65fbd4e1b0584627cfcb3679b0bf594cd1776bad47757eee7afd7ca9d239",
+          "holdHash": "3c22386d793910db90d90456b22bddfc9d41c034c55a66a47764e9effea4bb20"
+        },
+        {
+          "feature": "adversary:morrowline-matured:unknown-variable",
+          "definitionHash": "fa5acf35bb82728a0f3da3e3fa1820aff051e928f839ee815cd4d43a321f9d19",
+          "holdHash": "f716c5152820fff0fd93d9d22280497b7a1bacd531aa2c009486e92a478e4312"
+        },
+        {
+          "feature": "adversary:glass-market-debt-reaper:standing-debt",
+          "definitionHash": "96f9e5787b81b89c05cb3e4d08dc48b452254ed3b201eb24eb2357d5e301fbab",
+          "holdHash": "5bfe2d68f815fcbe0472ce6445965b5610fcd9a1de17f6cc6ea492dfc112acd9"
+        },
+        {
+          "feature": "adversary:glass-market-debt-reaper:seize-collateral",
+          "definitionHash": "801f9d9bc9b1bf8dabb4c7e444cd5a62427c7314bf253036bc7b91639e161a89",
+          "holdHash": "340a84b5d8a07da5903161b8cdc9fb42172f0b6822710ad7f9a2b700925716e0"
+        },
+        {
+          "feature": "adversary:catastrophic-echo:pattern-hunger",
+          "definitionHash": "2e52d030307b4c2b6d059f0415a12992fec37a07b80887c34479971c356c64d0",
+          "holdHash": "48d63295b6a850c5bf905661f11bccb43b471c33ad88ea775bf6cbab3d82ce4c"
+        },
+        {
+          "feature": "adversary:catastrophic-echo:break-the-pattern",
+          "definitionHash": "28a55268d49b563f2c7c6dae986223719496b6494b850f32d2523be7610c1959",
+          "holdHash": "f89eab02fe08b3b94d640a422075e441b8c4c28b0a7133e192ad14d08ea45421"
+        },
+        {
+          "feature": "adversary:pale-regent:the-house-is-me",
+          "definitionHash": "ced0bdabd73e4141f59bd26ccc05d13946fc642e32cab89e558df6afe1fae870",
+          "holdHash": "ebdf781d3185f78b19dd915ae7844ddb8e61da46fb8d781f51f15d0072c36ccd"
+        },
+        {
+          "feature": "adversary:pale-regent:second-face",
+          "definitionHash": "a9c453ff96771ce45ee4e7319212d44f430232ab91c673e5976d3999db6636c5",
+          "holdHash": "2fc5f43f7b214cde6bd234ef9f23325f1993dd4ebf1edf138b47e11634beb6ed"
+        },
+        {
+          "feature": "adversary:citywide-choir:no-single-body",
+          "definitionHash": "75ffbb66cb48b9f73c04b0f4d3331e5ac47929407c60d857b1b2952d18266f8b",
+          "holdHash": "af12af0f6899ea304c8022c04ce708d74278aadbb7ee784611c1b4153602d631"
+        },
+        {
+          "feature": "adversary:citywide-choir:every-screen",
+          "definitionHash": "bc25ef5f7726d2cd4f8ee36f383e8a6051bc212e72ec0e343384c5e64bbf1268",
+          "holdHash": "1fccd28bc392340236a7e51dddbb543b32eb91312c5ff218d7c146e4539a12a9"
+        },
+        {
+          "feature": "adversary:citywide-choir:failover",
+          "definitionHash": "ac9189b00d58aaf4c194da64e0d2144621ce7416f300d73dbd4dbcab91d5b26f",
+          "holdHash": "772eb8ecfc61d3544f1f10460e29935430484cd2f2465530478e3fe8bb71c305"
+        },
+        {
+          "feature": "adversary:veil-engine-custodian:rewrite-witnesses",
+          "definitionHash": "25b4b300d34abb5301f5ba2fa9e7434dfdb998e67ce9a2011aac923aff60288b",
+          "holdHash": "104f5434fcfcf4df832fc8d53a6f330ccbac27555ac2c1febc368c5cf9d7fa34"
+        },
+        {
+          "feature": "adversary:veil-engine-custodian:quarantine-reality",
+          "definitionHash": "388dffa52b5d4b8a64508865944ea7e33449f729928cfdf9764f5723e59d3058",
+          "holdHash": "3f5f603779597ac1eb98f9a30a66c6c67ecfbfffd6ee5f48644f1ea189c49c29"
+        },
+        {
+          "feature": "adversary:hunger-behind-glass:compound-interest",
+          "definitionHash": "956ec0b65d99011af6973afd1d7c067efea6908504c140ed0dad600726b98232",
+          "holdHash": "3ae27ec057cbc1e96d12e45580501adebe34e68a73ad4d6521d006018258233b"
+        },
+        {
+          "feature": "adversary:hunger-behind-glass:foreclose",
+          "definitionHash": "e77031b0ad026cb31a4353fa3ee6876d7d13ad3d920f257b2cbb630847db6392",
+          "holdHash": "975ff1fa648af16a21cc8238379813761530df917bba3bbd1cdeb9d2a40f67bf"
+        },
+        {
+          "feature": "adversary:sovereign-of-the-green:territory-incarnate",
+          "definitionHash": "1ade1cd5925efc24bf42f38355496e8f0b12a7d08664fcc77c800838a367e08e",
+          "holdHash": "39fcbddd0ec69c4cbc3f16e564beb983e9aea0eb79d98750d97d6795b8dabf3d"
+        },
+        {
+          "feature": "adversary:sovereign-of-the-green:season-out-of-place",
+          "definitionHash": "6384738a0f6d2577b5d7da6f01bd81dcfae588487c40a71b86dbd35af55a6e15",
+          "holdHash": "1819e45fd85208827b1456399dc55488468170a19f27b0f444d4da02674dfb4f"
+        },
+        {
+          "feature": "adversary:sovereign-of-the-green:old-bargain",
+          "definitionHash": "1bf11bcae8108b7177da88b6a3364e542359b9993748a1dea2f98b284505da1a",
+          "holdHash": "dfd375e58b3cb38199191b74cbcbe522533209a2b462ea1ee4b4b65033eb1343"
+        },
+        {
+          "feature": "adversary:pale-court-executioner:break-the-line",
+          "definitionHash": "46a8c5c4760790bd41f4e7e08ca1b4fabf96063741b0ca5ed060d04f42e9808b",
+          "holdHash": "399240caf8997e80e8aff6786b6e473e2d400d3480b8bf15061fe3b171cef415"
+        },
+        {
+          "feature": "adversary:pale-court-executioner:no-appeal",
+          "definitionHash": "a5dec87e9765b4825b015f2b2207bbf74eade9fa6194ca04378af6a93606a1c1",
+          "holdHash": "9591b21f65dc3b719a68dcdf7bf3b6aa7890edfbf0bfc1ad25a94c53463160c8"
+        },
+        {
+          "feature": "adversary:choir-storm-node:network-sight",
+          "definitionHash": "e90e0fcd1e22c770470668358089e952e4bba559c53abebffb431c9d4bfc2367",
+          "holdHash": "530aa6c58c0df4cc7a10847b9be73807538a2f363760262ac4b1df8c884ae2c2"
+        },
+        {
+          "feature": "adversary:choir-storm-node:brownout",
+          "definitionHash": "b33cae977b9240b7790ac79d55c97533461f0217a5f7f8c48f252fc1f6a0eb99",
+          "holdHash": "a3cba1484e216a2116dd42e9f62df805f2dff8b55e86c7ed8b53cec03d695289"
+        },
+        {
+          "feature": "adversary:choir-storm-node:arc-through",
+          "definitionHash": "e241b23da10dcc8d4cf8be53519e28f7cd50bb83ffcb3737641a1469285e77d3",
+          "holdHash": "7d0aafb85333e3e0955060c899cec5ee429ced51204c2ddd736b5362365f7064"
+        },
+        {
+          "feature": "adversary:green-root-host:take-the-pavement",
+          "definitionHash": "c3079270be01fe0f69f798490df6a513e7a416152b5d34e8ebc8336d383c72f3",
+          "holdHash": "5871bbd8f91c4f504f7d2055e159002ccef5ced9d6828766f77460905df0ebbe"
+        },
+        {
+          "feature": "adversary:green-root-host:regrow-through-concrete",
+          "definitionHash": "bf1a0bb71399e6a8216a98fccb35e7b7e674ea613320a213d442f4110c81ff16",
+          "holdHash": "fd15a4c78fc67e5af3bee01ef1a66694d5fd9ab9e6ace5fbe2c2df6515768429"
+        },
+        {
+          "feature": "adversary:civic-null-operative:countermeasure-suite",
+          "definitionHash": "363c341e6095b2863662f84f5182c21a4419e26fc2c17484ffcd7263f60f676a",
+          "holdHash": "7c782f73c50254e4aa09efd037d0a8a1e39063bd9eed1a097031c3ab79236bd9"
+        },
+        {
+          "feature": "adversary:civic-null-operative:containment-foam",
+          "definitionHash": "885cde1a3ae3cdad4b6bc583ba183c9112b646eb3232f74c29f70b55532a0362",
+          "holdHash": "cf8b6a658be3c55261efe6dd6f5d6074d80b8b1294b18ed51beff22b9ed69070"
+        },
+        {
+          "feature": "adversary:civic-null-operative:clean-exit",
+          "definitionHash": "1f6af95b781721cad5184b29f04199313a7e4b738cac2176456994a5fa12963a",
+          "holdHash": "6961534beb372c8689525e133c3df29081c3e2d5b9d5e91d9f2d7be90261108f"
+        },
+        {
+          "feature": "adversary:aster-vale-catastrophe-analyst:forecast-window",
+          "definitionHash": "2a1791e88ff8216e9c8d9d00ed4483ca5fcd4fe232bbebe458a703e3c6031442",
+          "holdHash": "b003900ed464f4df06bdaa9a2126bb19e5ea158713e9229c47f9a65cd60c16cb"
+        },
+        {
+          "feature": "adversary:aster-vale-catastrophe-analyst:bad-branch",
+          "definitionHash": "5e7823aae353cf625ec82fb776db170b80baff073b7fdb0179c6409cd0e08de3",
+          "holdHash": "d0357279f83bb31acc73055cca34aa99da5761dcbf8b147268a9f6d9edc84960"
+        },
+        {
+          "feature": "adversary:veil-engine-knifewalker:outside-the-frame",
+          "definitionHash": "9c93f3ef94cd098b2cd1aaca68e4c93f95aae5394f9419ee418adda5c7584bcc",
+          "holdHash": "3e9b31a73199265a9fc12a253b02d6c6f87ffe18c3ab3463f843d7da458b56bc"
+        },
+        {
+          "feature": "adversary:veil-engine-knifewalker:cut-the-connection",
+          "definitionHash": "bf227d4c50f527d3b45656b1930beb2f550dd70c61cc78f9e118d84bd921c707",
+          "holdHash": "fd6dd6ed97b2df22e811ebd81f9a90add214ab200ec655b3167ac32739a95559"
+        },
+        {
+          "feature": "adversary:veil-engine-knifewalker:never-where-recorded",
+          "definitionHash": "47d12385856a0caff2c2241c16393c0f3c2bc5994f8c344121aba75c39fbf0f2",
+          "holdHash": "994a93aa92832b39e43f081bb336b8b78b11cca30fcb4e0381cac842a62e48aa"
+        },
+        {
+          "feature": "environment:abandoned-mall-glass-market:closing-time-moves",
+          "definitionHash": "a6f450153803b8d9cddc11dbb0f35ad6622fc9daa15889206c62f2ca7e202178",
+          "holdHash": "977fa996f510fc679a71804500feb8128be384c682d93ef4b481a1bb907d838b"
+        },
+        {
+          "feature": "environment:storm-drain-shrine:flash-flood",
+          "definitionHash": "b3c10ff091a4eebf6752c71066147f6cd0335c05f71d6bc699e1ce18e88d1098",
+          "holdHash": "c0d5750b4996282f591ece0ef4949d125d977689170e47f3704355368e6431d2"
+        },
+        {
+          "feature": "environment:pale-court-townhouse:ownership-bites",
+          "definitionHash": "b5a4641b91213d38191cdf3ee014242a1088faa86f478ac33b2fc38bf7c92880",
+          "holdHash": "3d692f5e8bbf483dd366c0d1663b99e756559b78e34a8c7296b7383e64266a5d"
+        },
+        {
+          "feature": "environment:flooded-river-threshold:current-with-intent",
+          "definitionHash": "decdd6830b0ee5bfcbe49d1633c53ff2f75e24c7081c90c59d69f462e24f461e",
+          "holdHash": "7a3e28cec4784ae4f3493a888cd1f58aaacd6b12b33561b09b1c860eb20acf1e"
+        },
+        {
+          "feature": "environment:flooded-river-threshold:old-marker-stone",
+          "definitionHash": "b7c410e76b7ea2aa252984472d3a673bacc611cc0d8a484ec1ef125896029f7a",
+          "holdHash": "6ed9bbab7f30d23aae35a22b02282176dd48eb30d9bceb03ddd82a0d78d5108b"
+        },
+        {
+          "feature": "environment:flooded-river-threshold:city-vs-river",
+          "definitionHash": "e3dbed2c79a1f2b2dfe371281ed3ce58803fa0e014bdd73f17e60d9e7d1e53db",
+          "holdHash": "759a65a3f338a40b14b46b82315467a9af1953430fb7298c595c8d66db3eaba4"
+        },
+        {
+          "feature": "environment:glass-market-grand-concourse:neutrality-has-teeth",
+          "definitionHash": "76eadbba720fbf25a7bbd1b2c035257aac7c1a5546b9eab3a92d73718276750d",
+          "holdHash": "ce6aa1ec86dc4697f5f33249caec23915078506c55c4cea328e49e07a5a05936"
+        },
+        {
+          "feature": "environment:archive-beneath-the-courthouse:records-reject-you",
+          "definitionHash": "eb250f8d872f199330c1ff51ba980fc17efbbe27b585ff600d8ff405154fd21d",
+          "holdHash": "dbf0c7873861cee8ee462597373d0735a05f550fee86836bf608a260c3142297"
+        },
+        {
+          "feature": "environment:district-blackout:choir-volume",
+          "definitionHash": "d0c014329636d2960aaa2bec3ad6065461293ab77d72a3f05405f53bd045603e",
+          "holdHash": "45b02d0552f85bbfe3596c06160dd70f25b469caab3fd437f9aa6b758b5ebef6"
+        },
+        {
+          "feature": "environment:rupture-district:reality-collision",
+          "definitionHash": "c95db39ba95c44aed8a2f7d8ee291863fff73fbdc6e43ea43c909edaffd5378c",
+          "holdHash": "59f98db06769d45c718b162d09e1daae5bc1fee18e81fa604d491921e7b17821"
+        },
+        {
+          "feature": "environment:rupture-district:mass-witness",
+          "definitionHash": "2fec7cf21b60f238809800a529c8909ec931f56ed990cc2222fac680cb4be5a7",
+          "holdHash": "1081f99422977319799655504d1da23a373fbebf108a69186552784f2ff97b0a"
+        },
+        {
+          "feature": "environment:networked-dream:algorithmic-undertow",
+          "definitionHash": "2618b83858dde29daf0472a4237c72c583e9e4359dac3b7c4fb7f561147ba8f4",
+          "holdHash": "09f614287824e350a699acb4e8caf66a43c3e208735dc204b8fa459b07f8ba15"
+        },
+        {
+          "feature": "environment:networked-dream:viral-door",
+          "definitionHash": "d188901ad4f74bc5aca847d7ca0ace2d77b7b5a93300bdffe2f528545b47ee23",
+          "holdHash": "f1da69562154c8d647305ee4ee278b782b72f1775ac1e04f6a25b6d97415fc58"
+        }
+      ],
+      "fictionOnly": [
+        {
+          "feature": "adversary:skin-thief:perfect-surface",
+          "definitionHash": "d499ce3a6326f8b34285058b81342299cf2597919fabb313cffe6377125ba94c",
+          "holdHash": "fde02c47ecb3048cddde25a4525e9418876e87d3a984174af2e24cf8c1d619a6"
+        },
+        {
+          "feature": "adversary:old-green-warden:older-than-the-street",
+          "definitionHash": "57b00920b64f4e70765f669e4754eca3fdf9cf730b59a33200e44fdf83415aa2",
+          "holdHash": "3c4ce15d27cab56851c00c87bee17ac3ba89037dfff9084209eb340d1d39a96d"
+        },
+        {
+          "feature": "adversary:glass-market-debt-reaper:paid-in-full",
+          "definitionHash": "bb2f2c895881288f1eca5882cc8da3a9396591c07f8046178f11c22c09cdb1b0",
+          "holdHash": "af2f5bb73ae67bc148320983227d9ea9d331a0633d788609ee7614e1c86d8ab5"
+        },
+        {
+          "feature": "adversary:pale-regent:terms-of-surrender",
+          "definitionHash": "d0531940530040f38ed4d11a9722cd0bc4e9de4a9ded5c15d3652fa5dc31c695",
+          "holdHash": "9bb233197236dd5ec41593ea1cc1fb93b01651605a73492df3ee4dd66e100262"
+        },
+        {
+          "feature": "adversary:hunger-behind-glass:perfect-offer",
+          "definitionHash": "cd8817ceba23c78c880d2fdd033233cc11317eca3a36f1ab49b5d6a0e72de452",
+          "holdHash": "f2e448032b280ae52d3d633507a6c09f271b44c6c3185551212fabba0daeb9e1"
+        }
+      ],
+      "sharedAttack": [
+        {
+          "feature": "adversary:pale-court-thrall:minion-5",
+          "definitionHash": "3bacdfb7b8c6de24056502ddb455a712192f1846dcb5665b0db43d6311611766",
+          "consumer": "bot/src/v2/rules/pc-attack.js#minionOverflowStep",
+          "ruleRef": "SRD 2.0 p. 94",
+          "overflowStep": 5
+        }
+      ]
+    },
+    "houseRulings": [
+      {
+        "feature": "adversary:ritual-enforcement-team:null-foam",
+        "id": "HR17",
+        "version": 2,
+        "hash": "cdfe7668e768e13f9cc59f728a75310171ecd34b9bfd3e62984ab6ef79fc3d1d",
+        "status": "review_only"
+      },
+      {
+        "feature": "adversary:ritual-enforcement-team:null-foam",
+        "id": "HR17",
+        "version": 1,
+        "hash": "d0bab06e7deef6ee3da752a9b7e52fafca02f8f91c83d825e9a7ed12334a8959",
+        "status": "review_only"
+      },
+      {
+        "feature": "adversary:pale-court-executioner:break-the-line",
+        "id": "HR16",
+        "version": 1,
+        "hash": "6c803c38a0ed8d8132876bb3694164cc2897b4db7556a78ee3ef3517e2f46de8",
+        "status": "review_only"
+      },
+      {
+        "feature": "adversary:aster-vale-forecast-engine:expected-value",
+        "id": "HR15",
+        "version": 1,
+        "hash": "978cdaa6479f093bd843c4e7d58dfc83f5aad9ac1e8ec79dd679f742267e0baf",
+        "status": "supported"
+      },
+      {
+        "feature": "environment:aster-vale-predictive-lab:everything-logs",
+        "id": "HR14",
+        "version": 1,
+        "hash": "3049254e83d5d1e055d1af6d65889b9209eaf72ceccab7ae7fbab654c4ca9929",
+        "status": "supported"
+      },
+      {
+        "feature": "adversary:catastrophic-echo:break-the-pattern",
+        "id": "HR13",
+        "version": 1,
+        "hash": "77188557fc64f4b513b3bf35414c9472110bcb56e175571da24bf44244216546",
+        "status": "review_only"
+      },
+      {
+        "feature": "adversary:wraith-pack:many-deaths",
+        "id": "HR01",
+        "version": 1,
+        "hash": "c30af49c2dd836eb39c03c2a802b24900633c13aef29330f56d75b231214faba",
+        "status": "supported"
+      },
+      {
+        "feature": "adversary:choir-relay:local-mesh",
+        "id": "HR03",
+        "version": 1,
+        "hash": "6ca6b3bf21fc91cf876589d7f62de87165c7d278c80dd76b80df8731eb369af7",
+        "status": "review_only"
+      },
+      {
+        "feature": "adversary:pale-court-elder:invitation-revoked",
+        "id": "HR04",
+        "version": 1,
+        "hash": "807efc1bdeb4bf9606ece8e0866ffd6f4cdae3ee6f68f297f157095e87bd5daa",
+        "status": "review_only"
+      },
+      {
+        "feature": "adversary:aster-vale-contractor:flashbang",
+        "id": "HR06",
+        "version": 1,
+        "hash": "e16dc95b1c035fb2bbf51ec2647a150f06e2eae911d39860a97d43c074efe0b9",
+        "status": "review_only"
+      },
+      {
+        "feature": "adversary:pale-regent:command-the-blood",
+        "id": "HR07",
+        "version": 1,
+        "hash": "82bdc9ef87fb429be83d7c11ac9a46d08ecfb46c8aea80c4ff24cb26ee3d3973",
+        "status": "review_only"
+      },
+      {
+        "feature": "adversary:morrowline-matured:spend-forecast",
+        "id": "HR08",
+        "version": 1,
+        "hash": "a082af1c12273c64fcf65ac662070359b65401a095fad7364c27ddc301e8ad0e",
+        "status": "review_only"
+      },
+      {
+        "feature": "environment:occult-crime-scene:three-vectors",
+        "id": "HR10",
+        "version": 1,
+        "hash": "eb4d85c4ebd8b76a1eb7b2bb10b90ab134383ea90675e8014426d68c5f964793",
+        "status": "review_only"
+      },
+      {
+        "feature": "adversary:green-root-host:horde-3d8-8",
+        "id": "HR11",
+        "version": 1,
+        "hash": "d4303131c2e785458b50649d6a1cc722e750f217d76d8e5ef2715fef144c0dd2",
+        "status": "review_only"
+      },
+      {
+        "feature": "adversary:morrowline-echo:bad-future",
+        "id": "HR11",
+        "version": 1,
+        "hash": "d4303131c2e785458b50649d6a1cc722e750f217d76d8e5ef2715fef144c0dd2",
+        "status": "review_only"
+      },
+      {
+        "feature": "adversary:choir-relay:local-mesh",
+        "id": "HR03",
+        "version": 2,
+        "hash": "e1902b14b630d48c72eb54e332f7a6461b9796fdacc81cda397aeaba0ec173cf",
+        "status": "supported"
+      }
+    ],
+    "transferLinks": [
+      {
+        "feature": "adversary:river-hound:drag-down",
+        "obligations": [
+          {
+            "originalId": "P0-02-M.03.16",
+            "gap": "Outstanding acceptance for Post-hit reaction forced movement (Drag Down): interruption/bundled ordering, remaining recovery variants and wider qualification remain."
+          }
+        ]
+      },
+      {
+        "feature": "adversary:pale-court-executioner:break-the-line",
+        "obligations": [
+          {
+            "originalId": "P0-02-M.03.17",
+            "gap": "Unqualified source behavior for Stress-funded forced attack and ally choice (Break the Line): Printed attack, push and independent affected-owner choice."
+          }
+        ]
+      },
+      {
+        "feature": "adversary:pale-court-executioner:no-appeal",
+        "obligations": [
+          {
+            "originalId": "P0-02-M.03.18",
+            "gap": "Outstanding acceptance for Condition-clearance-triggered movement (No Appeal): immediate bundled clearance/travel ordering remains."
+          }
+        ]
+      },
+      {
+        "feature": "adversary:wraith-pack:many-deaths",
+        "obligations": [
+          {
+            "originalId": "P0-02-M.07",
+            "gap": "Complete Many Deaths on a causal Fear result and wider adversary/environment reactions and typed defenses. Check overlap with P0-02-N without taking its scope."
+          }
+        ]
+      }
+    ]
   }
 }

@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {inventoryExchangeCatalog,printedWeaponFeatureDeclarationsMatch} from '../../src/v2/rules/inventory-catalog.js';
 import {hasQuick} from '../../src/v2/rules/srd-quick-weapon-profiles.js';
+import {compileNativeFeatures,compileNativeActors,compileNativeFeatureRuleContexts,inspectNativeFeatureOccurrence,nativeFeatureRuleContextsForTemplate,executableNativeFeatures} from '../../src/frameworks/daggerheart/native-feature-catalog.js';
 import {alternateWeaponProfile} from '../../src/v2/rules/srd-alternate-weapon-profiles.js';
 import {sourcedThrowProfile} from '../../src/v2/rules/srd-throw-profiles.js';
 import {armorProfile,armorAttackDefense} from '../../src/v2/rules/srd-armor-profiles.js';
@@ -981,4 +982,59 @@ test('all 120 printed loot items retain exact source, transfer or excluded dispo
  assert.equal(dispositions.filter(d=>data.equipment.definitions[d.id]).length,13);
  assert.ok(rows.every(r=>data.equipment.definitions[idFor(r.name,r.category)]||dispositions.some(d=>d.id===idFor(r.name,r.category))));
  assert.ok(transfers.every(t=>dispositions.some(d=>d.originalId===t.originalId)));
+});
+
+test('actor coverage partitions exact source occurrences without granting execution or disclosure',()=>{
+ const audit=holds.actorCoverage,rows=compileNativeFeatures(),actors=compileNativeActors(),contexts=compileNativeFeatureRuleContexts();
+ assert.equal(audit.version,1);assert.equal(audit.authority,'audit_only_no_execution_or_publication_grant');
+ assert.equal(audit.rulesEdition,features.rules_edition);
+ assert.equal(rows.length,157);assert.equal(actors.length,57);
+ assert.equal(actors.filter(a=>a.actor_kind==='adversary').length,41);
+ assert.equal(actors.filter(a=>a.actor_kind==='environment').length,16);
+ assert.deepEqual(Object.values(audit.groups).map(g=>g.length),[23,10,49,69,5,1]);
+ const index=new Map(rows.map(f=>[f.feature_key,f])),occurrences=new Set();
+ for(const [group,entries] of Object.entries(audit.groups))for(const entry of entries){
+  assert.ok(!occurrences.has(entry.feature));occurrences.add(entry.feature);
+  const f=index.get(entry.feature),c=contexts.find(c=>c.feature===entry.feature);
+  assert.ok(f&&c);assert.equal(hash(f),entry.definitionHash);
+  assert.equal(c.execution_authorized,false);assert.equal(c.capability.execution_authorized,false);assert.equal(c.capability.publication_authorized,false);
+  assert.equal(hash(c.printed_rule),f.source_hash);
+  const [path]=f.source_ref.split('#'),sources=load(path),template=sources.find(s=>s.name===f.actor_name);
+  assert.equal(hash(template),f.template_hash);assert.equal(template.features[f.index],c.printed_rule);
+  const op=data.entries.find(e=>e.feature===entry.feature),hold=holds.entries.find(e=>e.feature===entry.feature);
+  if(group==='declarative'){
+   keys(entry,'feature definitionHash operationHash');assert.equal(hash(op),entry.operationHash);assert.equal(c.capability.capability,'native_bounded');
+  }else if(group==='held'||group==='fictionOnly'){
+   keys(entry,'feature definitionHash holdHash');assert.equal(hash(hold),entry.holdHash);assert.equal(hold.fiction_only,group==='fictionOnly');
+   assert.equal(c.capability.capability,group==='held'?'held':'fiction_only');assert.equal(f.native_handler,null);
+  }else if(group==='sharedAttack'){
+   keys(entry,'feature definitionHash consumer ruleRef overflowStep');
+   assert.equal(f.feature_key,'adversary:pale-court-thrall:minion-5');assert.equal(entry.overflowStep,5);
+   assert.match(c.printed_rule,/For every 5 damage/);assert.equal(f.status,'review_only');assert.equal(f.native_handler,null);
+   assert.ok(!op&&!hold);
+  }else{
+   keys(entry,'feature definitionHash');assert.ok(!op&&!hold);
+   assert.equal(c.capability.capability,group==='specialized'?'native_bounded':'rule_context_only');
+  }
+  const altered=structuredClone(template);altered.features[f.index]+=' changed';
+  const inputs=f.actor_kind==='adversary'?{adversaries:[altered]}:{environments:[altered]};
+  assert.equal(inspectNativeFeatureOccurrence(f.feature_key,inputs).status,'held_source');
+  assert.deepEqual(nativeFeatureRuleContextsForTemplate(f.actor_kind,altered,inputs),[]);
+  const gm=nativeFeatureRuleContextsForTemplate(f.actor_kind,template).find(r=>r.feature===entry.feature);
+  assert.equal(gm.visibility,'gm');assert.equal(gm.execution_authorized,false);assert.equal(gm.publication_authorized,false);
+ }
+ assert.equal(occurrences.size,157);
+ assert.equal(executableNativeFeatures().length,82); // Includes context-only descriptors, not proof of settlement.
+ assert.ok(executableNativeFeatures().every(f=>f.status==='supported'));
+ const rulings=load('bot/src/frameworks/daggerheart/native-house-errata.json');
+ const expected=rulings.entries.flatMap(r=>r.sources.filter(s=>s.kind==='feature').map(s=>{
+  const f=index.get(s.key);assert.equal(s.source_hash,f.source_hash);assert.equal(s.template_hash,f.template_hash);
+  return {feature:s.key,id:r.id,version:r.version,hash:hash(r),status:r.status};
+ }));
+ assert.equal(expected.length,16);assert.deepEqual(audit.houseRulings,expected);
+ const ledger=load('docs/veilkeeper2/NC_TRANSFER_LEDGER.json');
+ assert.equal(audit.transferLinks.length,4);
+ for(const {feature,obligations} of audit.transferLinks){
+  assert.ok(index.has(feature));for(const {originalId,gap} of obligations){const t=ledger.transfers.find(t=>t.originalId===originalId);assert.ok(t);assert.ok(gap);}
+ }
 });
