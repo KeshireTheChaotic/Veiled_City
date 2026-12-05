@@ -990,7 +990,7 @@ for(const [name,trait,range,die,modifier,type,feature,destination,initialRange] 
 
 for(const [feature,condition,inventory,trait] of [
  ['Grappling','Restrained',[{...equippedPistol,name:'Swinging Ropeblade',trait:'Presence',damage_die:8,damage_modifier:9,features:['Grappling']}],'Presence'],
- ['Entangling','Vulnerable',[{...equippedPistol,name:'Dagger',range:'Melee',weapon_slot:'primary'},{id:'wire',name:'Razor Wire',equipped:true,weapon_slot:'secondary',trait:'Finesse',range:'Very Close',damage_die:6,damage_modifier:3,damage_type:'physical',features:['Entangling']}],'Finesse']
+ ['Entangling','Vulnerable',[{...inventoryExchangeCatalog('Dagger'),id:equippedPistol.id,equipped:true},{id:'wire',name:'Razor Wire',equipped:true,weapon_slot:'secondary',trait:'Finesse',range:'Very Close',damage_die:6,damage_modifier:3,damage_type:'physical',features:['Entangling']}],'Finesse']
 ])for(const [label,faces] of [['hit',[12,3,1]],['miss',[1,2]]]){
  test(feature+' uses paid temporary condition on '+label,async t=>{
   const {f,q,plan,draws}=await attack(t,faces,{inventory,throwTrait:trait,successCondition:condition,initialRange:'Melee',profileRef:'adversary:ritual-enforcement-team',declaration:'I attack with '+inventory[0].name+' and spend a Hope to apply '+condition+' on a hit using '+feature+'.'});
@@ -1010,15 +1010,15 @@ for(const [feature,secondary] of [
  ['Charged',{id:'gauntlet',name:'Powered Gauntlet',equipped:true,weapon_slot:'secondary',trait:'Knowledge',range:'Close',damage_die:6,damage_modifier:4,damage_type:'physical',features:['Charged']}]
 ])for(const [label,faces] of [['hit',[12,3,2,3]],['critical',[6,6,2,3]],['miss',[1,2]]]){
  test(feature+' adds one paid proficiency die on '+label,async t=>{
-  const inventory=[{...equippedPistol,name:'Dagger',range:'Melee',damage_modifier:2,weapon_slot:'primary'},secondary];
+  const inventory=[{...inventoryExchangeCatalog('Dagger'),id:equippedPistol.id,equipped:true},secondary];
   const {f,q,plan,draws}=await attack(t,faces,{inventory,successProficiency:feature,initialRange:'Melee',profileRef:'adversary:ritual-enforcement-team',declaration:'I attack with my Dagger and use '+feature+' for one Stress on a hit.'});
   const receipt=f.rules.readActionRollSettlement('c',q),hit=f.rules.readPcAttack('c',q);
   assert.deepEqual(plan.successStressCost,{feature,amount:1});
   assert.equal(draws(),faces.length);
   assert.equal(receipt.effects.stressSpent,label==='miss'?undefined:1);
   if(label==='miss')assert.equal(hit,null);else{
-   assert.equal(hit.damage.expression,'2d8+2');assert.equal(hit.damage.proficiencyBonus,1);
-   assert.equal(hit.damage.total,7+(label==='critical'?16:0));
+   assert.equal(hit.damage.expression,'2d8+1');assert.equal(hit.damage.proficiencyBonus,1);
+   assert.equal(hit.damage.total,6+(label==='critical'?16:0));
   }
   f.restart();assert.deepEqual(f.rules.readActionRollSettlement('c',q),receipt);assert.deepEqual(f.rules.readPcAttack('c',q),hit);
  });
@@ -1322,7 +1322,7 @@ test('SRD p.82 Yakamel Milk adds one actual HP clear to a successful Lifestealin
 // the hit. No feature payment, effect, or damage die is generated twice.
 for(const [label,options] of [
  ['hope',{inventory:[{...equippedPistol,name:'Swinging Ropeblade',trait:'Presence',damage_die:8,damage_modifier:9,features:['Grappling']}],throwTrait:'Presence',successCondition:'Restrained',declaration:'I attack with my Swinging Ropeblade and consider Grappling on a hit.'}],
- ['stress',{inventory:[{...equippedPistol,name:'Dagger',range:'Melee',damage_modifier:2,weapon_slot:'primary'},{id:'hatchet',name:'Hatchet',equipped:true,weapon_slot:'secondary',trait:'Agility',range:'Melee',damage_die:8,damage_modifier:0,damage_type:'physical',features:['Follow-Up']}],successProficiency:'Follow-Up',declaration:'I attack with my Dagger and consider Follow-Up on a hit.'}],
+ ['stress',{inventory:[{...inventoryExchangeCatalog('Dagger'),id:equippedPistol.id,equipped:true},{id:'hatchet',name:'Hatchet',equipped:true,weapon_slot:'secondary',trait:'Agility',range:'Melee',damage_die:8,damage_modifier:0,damage_type:'physical',features:['Follow-Up']}],successProficiency:'Follow-Up',declaration:'I attack with my Dagger and consider Follow-Up on a hit.'}],
  ['gold',{inventory:[{...equippedPistol,name:'Midas Scythe',trait:'Knowledge',range:'Melee',damage_die:10,damage_modifier:9,damage_type:'magic',features:['Greedy']}],gold:{handfuls:0,bags:1,chests:0},throwTrait:'Knowledge',successProficiency:'Greedy',declaration:'I attack with my Midas Scythe and consider Greedy on a hit.'}]
 ])test('post-hit cost election declines without paying '+label,async t=>{
  const {f,root,q,plan,draws}=await attack(t,[12,3,2],{...options,initialRange:'Melee',profileRef:'adversary:ritual-enforcement-team',postHitDecision:null});
@@ -1437,7 +1437,7 @@ for(const [resource,duality,faces,available] of [
  ['hope','Hope',[12,5,3],true],['hope','Fear',[5,12,3],false],
  ['stress','Critical',[6,6,3,4],true],['stress','Hope',[12,5,3],false]
 ])test('post-hit affordability follows actual Duality: '+resource+' '+duality,async t=>{
- const inventory=resource==='hope'?[{...equippedPistol,name:'Swinging Ropeblade',trait:'Presence',damage_die:8,damage_modifier:9,features:['Grappling']}]:[{...equippedPistol,name:'Dagger',range:'Melee',damage_modifier:2,weapon_slot:'primary'},{id:'hatchet',name:'Hatchet',equipped:true,weapon_slot:'secondary',trait:'Agility',range:'Melee',damage_die:8,damage_modifier:0,damage_type:'physical',features:['Follow-Up']}];
+ const inventory=resource==='hope'?[{...equippedPistol,name:'Swinging Ropeblade',trait:'Presence',damage_die:8,damage_modifier:9,features:['Grappling']}]:[{...inventoryExchangeCatalog('Dagger'),id:equippedPistol.id,equipped:true},{id:'hatchet',name:'Hatchet',equipped:true,weapon_slot:'secondary',trait:'Agility',range:'Melee',damage_die:8,damage_modifier:0,damage_type:'physical',features:['Follow-Up']}];
  const {f,root,q,plan,draws}=await attack(t,faces,{inventory,throwTrait:resource==='hope'?'Presence':'Finesse',initialRange:'Melee',profileRef:'adversary:ritual-enforcement-team',hope:resource==='hope'?0:3,stressMarked:resource==='stress'?6:0,declaration:'I attack the guard.',postHitDecision:null});
  assert.equal(plan.successCostReview.resource,resource);assert.equal(draws(),2);
  const notice=f.rules.rolls.readReviewNotice('c',q,'success_cost'),message=root.sent.find(m=>m.id===notice.messageId),before=f.rules.readPcLife('c','pc');
@@ -1648,7 +1648,7 @@ for(const [timing,feature,decision,faces] of [
  ['after','Entangling','activate',[12,5,2]]
 ])test('bundled travel with independent hit election: '+timing+' '+feature+' '+decision,async t=>{
  const proficiency=feature==='Follow-Up',paid=decision==='activate',hitExpected=decision!=='miss';
- const inventory=[{...equippedPistol,id:'dagger',name:'Dagger',range:'Melee',damage_modifier:2,weapon_slot:'primary',hands:1},proficiency?{id:'hatchet',name:'Hatchet',equipped:true,weapon_slot:'secondary',trait:'Agility',range:'Melee',damage_die:8,damage_modifier:0,damage_type:'physical',features:['Follow-Up'],hands:1}:{id:'wire',name:'Razor Wire',equipped:true,weapon_slot:'secondary',trait:'Finesse',range:'Very Close',damage_die:6,damage_modifier:3,damage_type:'physical',features:['Entangling'],hands:1}];
+ const inventory=[{...inventoryExchangeCatalog('Dagger'),id:'dagger',equipped:true},proficiency?{id:'hatchet',name:'Hatchet',equipped:true,weapon_slot:'secondary',trait:'Agility',range:'Melee',damage_die:8,damage_modifier:0,damage_type:'physical',features:['Follow-Up'],hands:1}:{id:'wire',name:'Razor Wire',equipped:true,weapon_slot:'secondary',trait:'Finesse',range:'Very Close',damage_die:6,damage_modifier:3,damage_type:'physical',features:['Entangling'],hands:1}];
  const {f,root,q,plan,draws}=await attack(t,faces,{inventory,moveBefore:timing==='before',moveAfter:timing==='after',initialRange:timing==='before'?'Close':'Melee',profileRef:'adversary:ritual-enforcement-team',postHitDecision:null});
  assert.equal(plan.successCostReview.feature,feature);assert.ok(plan.input.effect.movement);
  if(hitExpected){
@@ -1659,7 +1659,7 @@ for(const [timing,feature,decision,faces] of [
  const hit=f.rules.readPcAttack('c',q),settlement=f.rules.readActionRollSettlement('c',q),intrinsic=f.rules.readNativeOwnerActionIntrinsic('c',q);
  assert.equal(draws(),faces.length);assert.equal(Boolean(hit),hitExpected);assert.ok(intrinsic.movementRef);
  assert.equal(settlement.effects.stressSpent,paid&&proficiency?1:undefined);assert.equal(settlement.effects.hopeSpent,paid&&!proficiency?1:undefined);
- if(hitExpected){assert.equal(Object.hasOwn(hit.request,proficiency?'successProficiency':'successCondition'),paid);assert.equal(hit.damage.total,4+(paid&&proficiency?3:0));}
+ if(hitExpected){assert.equal(Object.hasOwn(hit.request,proficiency?'successProficiency':'successCondition'),paid);assert.equal(hit.damage.total,3+(paid&&proficiency?3:0));}
  assert.equal(f.rules.inspectEncounterRange('c','s','pc','npc',f.options).band,timing==='before'?'Melee':'Close');
  f.restart();assert.deepEqual(f.rules.readNativeOwnerActionIntrinsic('c',q),intrinsic);assert.deepEqual(f.rules.readPcAttack('c',q),hit);
 });
