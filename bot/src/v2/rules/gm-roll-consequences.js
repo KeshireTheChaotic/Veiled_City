@@ -6,6 +6,7 @@
 import {createHash} from 'node:crypto';
 import {imposedStressOutcome,ordinaryPcLifeReady} from './pc-resources.js';
 import {readDeliveredNarrative} from '../publication-memory.js';
+import {inspectOwnerReceiptSource} from './owner-receipt-source.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 const decode=r=>r?JSON.parse(r.data):null;
@@ -25,7 +26,7 @@ export function createGmRollConsequences({db,tx,rollStore,readAction,readPcLife,
    if(readGroupReactionTrigger(c,q))throw new Error('Native group reaction already owns this GM consequence opportunity');
    if(hash(input)!==signature||!gmSourceAuthority.revalidate(gm)||gm.campaign!==c||gmSourceAuthority.inspectControl(gm).kind!=='world')throw new Error('Current independent GM world authority required');
    const request=rollStore.readRequest(c,q),dice=rollStore.readResultForRequest(c,q),settlement=actionRolls.readActionRollSettlement(c,q),intrinsic=featureConditions.readFeatureConditionConsequence(c,q)??readOwnerActionIntrinsic(c,q);
-   const source=request&&sourceAuthority.inspectReference(request.sourceRef,request.sourceRevision),result=settlement?.evidence?.result;
+   const result=settlement?.evidence?.result;
    // SRD 2.0 pp. 50, 72, 92: finish the affected owner's damage window before the GM consequence.
    const effect=intrinsic?.effectRef&&decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,intrinsic.effectRef));
    if(effect?.peerTarget){
@@ -35,7 +36,23 @@ export function createGmRollConsequences({db,tx,rollStore,readAction,readPcLife,
     const peer=readPeerHitCompletion(c,q);
     if(!peer||peer.hitRef!==effect.id||peer.deathPending)throw Error('Pending peer damage or death move must be resolved before GM continuation');
    }
-   if(!source||source.campaign!==c||source.scene!==gm.scene||source.principal!==request.ownerUserId||source.recipients.length!==1||source.recipients[0]!==source.principal||!source.actors.includes(request.actorId)||sourceAuthority.inspectControl(source).role!=='owner'||!dice||dice.id!==r.rollRef||settlement?.request.rollRef!==dice.id||settlement.effectsCommitted!==true||intrinsic?.request.rollRef!==dice.id||(intrinsic.kind==="native_owner_action_intrinsic"?intrinsic.effectsCommitted!==true:intrinsic.featureEffectsCommitted!==true)||intrinsic.allActionConsequencesCommitted!==false||intrinsic.sourceRef!==source.id||intrinsic.sourceRevision!==source.revision||intrinsic.actionAfter.status!=='awaiting_consequence'||intrinsic.actionAfter.revision!==r.expectedActionRevision||result?.id!==dice.id||typeof result.success!=='boolean'||!['Hope','Fear'].includes(result.duality)||result.success&&result.duality!=='Fear'||rollStore.readFearHold(c,q)?.status==='held')throw new Error('Committed unresolved action roll requiring a GM move required');
+   // Native-only recovered self-death path: historical receipt ancestry is
+   // not a live declaration or a bypass for ordinary roll execution.
+   const recoveryRef=options.recoveryDeathRef,scope=request&&{campaignId:c,sceneId:request.sceneId,actorId:request.actorId,ownerUserId:request.ownerUserId};
+   let source;
+   if(recoveryRef){
+    const cause=decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,'incoming-damage:'+recoveryRef)),death=request&&intrinsic&&recoveredDeath({request,intrinsic,settlement}),transport=dice&&options.readIncomingInteraction?.(dice.interactionId),projection=options.recoveryRollResult;
+    const ref='gm-stress-selection:'+hash([c,q]),op=options.knowledgeStore?.proposal(c,ref),choice=options.knowledgeStore?.proposal(c,ref+':decision');
+    if(move!=='mark_stress'||effect?.peerTarget||!death||intrinsic.successStressRef!==recoveryRef||intrinsic.deathRequestRef!=='incoming-death:'+recoveryRef||cause?.successStressRef!==recoveryRef||cause.requestRef!==q||death.causeRef!==cause.id||cause.outcome?.deathChoiceRequired!==true||cause.outcome.effectsCommitted!==true||
+     op?.kind!=='native_gm_consequence_opportunity'||op.requestRef!==q||op.sourceRef!==request.sourceRef||op.sourceRevision!==request.sourceRevision||choice?.kind!=='native_gm_consequence_selection'||choice.requestRef!==q||choice.move!=='defer'||choice.explicitDeathDefer!==true||choice.executionAuthority!==false||
+     transport?.processing!=='committed'||transport.bindingHash!==hash(transport.binding)||transport.binding.requestRef!==q||transport.binding.actorId!==scope.actorId||transport.binding.principal!==scope.ownerUserId||transport.binding.sceneId!==scope.sceneId||transport.binding.campaignId!==c||transport.receipt?.id!==intrinsic.id||transport.receipt.hash!==hash(projection)||projection?.rollRef!==dice.id||projection.consequenceRef!==intrinsic.id||projection.deathRequestRef!==intrinsic.deathRequestRef||projection.status!=='awaiting_consequence')throw Error('Exact deferred recovered self-death authority required');
+    source=inspectOwnerReceiptSource(sourceAuthority,request,scope,{privateAudience:true});
+    if(!preview){
+     const recoveryBinding={deathRef:death.id,deathHash:hash(death),originalOpportunityHash:hash(op),originalSelectionHash:hash(choice)},key='gm-recovery-selection:'+hash([c,q,death.id,hash(death)]),saved=options.knowledgeStore.proposal(c,key),selected=options.knowledgeStore.proposal(c,key+':decision');
+     if(saved?.kind!=='native_gm_consequence_opportunity'||selected?.kind!=='native_gm_consequence_selection'||saved.requestRef!==q||selected.requestRef!==q||saved.gmSourceRef!==gm.id||saved.gmSourceRevision!==gm.revision||saved.sourceRef!==request.sourceRef||saved.sourceRevision!==request.sourceRevision||selected.move!=='mark_stress'||selected.executionAuthority!==false||hash(saved.recoveryBinding)!==hash(recoveryBinding)||hash(selected.recoveryBinding)!==hash(recoveryBinding)||selected.candidateHash!==saved.candidateHash)throw Error('Exact recovered GM decision required');
+    }
+   }else source=request&&sourceAuthority.inspectReference(request.sourceRef,request.sourceRevision);
+   if(!source||(!recoveryRef&&(source.campaign!==c||source.scene!==gm.scene||source.principal!==request.ownerUserId||source.recipients.length!==1||source.recipients[0]!==source.principal||!source.actors.includes(request.actorId)||sourceAuthority.inspectControl(source).role!=='owner'))||scope.sceneId!==gm.scene||!dice||dice.id!==r.rollRef||settlement?.request.rollRef!==dice.id||settlement.effectsCommitted!==true||intrinsic?.request.rollRef!==dice.id||(intrinsic.kind==="native_owner_action_intrinsic"?intrinsic.effectsCommitted!==true:intrinsic.featureEffectsCommitted!==true)||intrinsic.allActionConsequencesCommitted!==false||intrinsic.sourceRef!==(recoveryRef?source.sourceRef:source.id)||intrinsic.sourceRevision!==(recoveryRef?source.sourceRevision:source.revision)||intrinsic.actionAfter.status!=='awaiting_consequence'||intrinsic.actionAfter.revision!==r.expectedActionRevision||result?.id!==dice.id||typeof result.success!=='boolean'||!['Hope','Fear'].includes(result.duality)||result.success&&result.duality!=='Fear'||rollStore.readFearHold(c,q)?.status==='held')throw new Error('Committed unresolved action roll requiring a GM move required');
    return {request,dice,settlement,intrinsic,source,result};
   }
   // SRD pp. 50,53,86-87: a resolved Risk It All recovery may restore the
@@ -60,6 +77,7 @@ export function createGmRollConsequences({db,tx,rollStore,readAction,readPcLife,
    const recovery=recoveredDeath(base),peer=readPeerHitCompletion(c,q),pendingFinalHp=!!base.intrinsic.deathRequestRef&&state?.defenses.hp.current===state?.defenses.hp.max;
    if(hash(a)!==hash(base.intrinsic.actionAfter)||!actor||actor.kind!=='pc'||actor.status!=='active'||actor.ownerUserId!==a.ownerUserId||actor.controllerUserId!==a.ownerUserId||actor.controlRole!=='owner'||actor.controlRevision!==base.request.controlRevision||actor.sceneId!==gm.scene||!ordinaryPcLifeReady(life)||life.controlRevision!==actor.controlRevision||life.ownerUserId!==actor.ownerUserId||life.revision!==r.expectedLifeRevision||hash(state)!==hash(peer?.attackerAfter??recovery?.after??base.intrinsic.resourceAfter??base.settlement.after)||state.defenses.hp.current>=state.defenses.hp.max&&!(move==='fiction_only'&&pendingFinalHp)||scene?.status!=='active'||!scene.participants.some(p=>p.actorId===a.actorId&&p.userId===a.ownerUserId&&['present','late','guest'].includes(p.presence)))throw new Error('Current affected owner base GM consequence required');
    const plan=move==='mark_stress'?imposedStressOutcome({stress:life.stress,hp:state.defenses.hp}):null;
+   if(options.recoveryDeathRef&&plan?.deathChoiceRequired)throw Error('Further final HP requires separately qualified continuation');
 
    return {...base,a,state,actor,scene,plan,...(recovery?{recovery}: {})};
   }
@@ -89,6 +107,7 @@ export function createGmRollConsequences({db,tx,rollStore,readAction,readPcLife,
    }
    evidence=inspect();const {a,state,plan,actor,...base}=evidence;
    if(preview)return candidate(evidence);
+   if(options.recoveryDeathRef){const ref='gm-recovery-selection:'+hash([c,q,evidence.recovery.id,hash(evidence.recovery)]),saved=options.knowledgeStore.proposal(c,ref);if(saved.candidateHash!==hash(candidate(evidence)))throw Error('Exact recovered GM candidate changed');}
    if(move==='fiction_only')delivery=delivered(evidence);
    const after=plan?{...state,life:plan.stressMarked?{...state.life,stress:plan.stress,revision:state.life.revision+1}:state.life,defenses:plan.hpMarked?{...state.defenses,hp:plan.hp,revision:state.defenses.revision+1}:state.defenses}:state,actionAfter={...a,status:'resolved',revision:a.revision+1,gmConsequenceRef:key(q)};
    const origin={request:evidence.request,dice:evidence.dice,settlement:evidence.settlement,intrinsic:evidence.intrinsic,source:evidence.source,result:evidence.result};
@@ -97,7 +116,7 @@ export function createGmRollConsequences({db,tx,rollStore,readAction,readPcLife,
    if(plan?.hpMarked){
     db.prepare('UPDATE vk3_pc_defenses SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(after.defenses),c,a.actorId);
     // Historical death-cause contract: attack carries owner ancestry, not a hit.
-    const cause={id:'incoming-damage:'+key(q),kind:'imposed_stress_overflow',requestRef:q,gmConsequenceRef:committed.id,attack:{id:key(q),campaignId:c,sceneId:a.sceneId,actorId:a.actorId,ownerUserId:a.ownerUserId,controlRevision:state.life.controlRevision,sourceRef:evidence.source.id,sourceRevision:evidence.source.revision},before:state.defenses,after:after.defenses,outcome:{hpMarks:1,deathChoiceRequired:plan.deathChoiceRequired,effectsCommitted:true}};
+    const cause={id:'incoming-damage:'+key(q),kind:'imposed_stress_overflow',requestRef:q,gmConsequenceRef:committed.id,attack:{id:key(q),campaignId:c,sceneId:a.sceneId,actorId:a.actorId,ownerUserId:a.ownerUserId,controlRevision:state.life.controlRevision,sourceRef:evidence.source.sourceRef??evidence.source.id,sourceRevision:evidence.source.sourceRevision??evidence.source.revision},before:state.defenses,after:after.defenses,outcome:{hpMarks:1,deathChoiceRequired:plan.deathChoiceRequired,effectsCommitted:true}};
     db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,cause.id,JSON.stringify(cause));
     if(plan.deathChoiceRequired)recordFinalHpEligibility(c,key(q),cause);
    }

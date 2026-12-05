@@ -30,7 +30,7 @@ export function createDiscordInteractionRouter({client,nativeDeath,nativeRoll=nu
   let workflow,costs,costCommands,rollCommands,rollService,commands,attendance,playerChannel,gmAuthority,gmSession,characterExports,gmCharacterExports,gmHookImports,canonRequests,allyRoster,closed=false;const pending=new Map(),denials=new Set(),observed=new WeakSet(),controller=new AbortController();
   const report=(error,event,stage)=>{try{onError(error,{interactionId:event?.id??null,stage});}catch{}};
   try{
-    workflow=createNativeDeathWorkflow({...nativeDeath,client,onError,sceneQueue:nativeDeath.sceneQueue??nativeRoll?.sceneQueue??null,onResolved:async(c,ref,o)=>{await rollService?.reactions?.resumeDeath(c,ref,o);await rollService?.resumePeerDeath?.(c,ref,o);}});
+    workflow=createNativeDeathWorkflow({...nativeDeath,client,onError,sceneQueue:nativeDeath.sceneQueue??nativeRoll?.sceneQueue??null,onResolved:async(c,ref,o)=>{await rollService?.reactions?.resumeDeath(c,ref,o);await rollService?.resumePeerDeath?.(c,ref,o);return rollService?.resumeSelfDeath?.(c,ref,o);}});
     commands=createDiscordDeathCommands({...nativeDeath,client,workflow,readRoute:nativeDeath.readOwnerRoute,onError,sceneQueue:nativeDeath.sceneQueue??nativeRoll?.sceneQueue??null});
     if(nativeRoll){
       rollService=nativeRoll.build({wasObserved:e=>observed.has(e),interactionReceipts:nativeDeath.interactionReceipts,sceneQueue:nativeRoll.sceneQueue,onError,presentDeath:workflow.present});

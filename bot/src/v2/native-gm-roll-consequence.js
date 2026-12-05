@@ -8,11 +8,13 @@ import {readDeliveredNarrative} from './publication-memory.js';
 import {deliveredFeaturePreparation} from './native-feature-preparation-authority.js';
 import {createDiscordIntake} from './discord-intake.js';
 import {createDiscordMessageReader} from './discord-message-reader.js';
+import {imposedStressOutcome} from './rules/pc-resources.js';
+import {inspectOwnerReceiptSource} from './rules/owner-receipt-source.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 export function createNativeGmRollConsequence({client,sceneStore,actionStore,authorities,knowledgeStore,turnStore,provider,readGmRoleId,inferenceDeadlineMs,interactionReceipts,reactions=null}){
  const intake=createDiscordIntake({sceneStore,messageReader:createDiscordMessageReader({client})});
  const {sourceAuthority,gmSourceAuthority}=authorities,rolls=actionStore.rolls;
- async function settle(c,q,interactionId,result,{signal,recoverOnly=false}={}){
+ async function settle(c,q,interactionId,result,{signal,recoverOnly=false,recoveryDeathRef=null,recoveryOrigin=null}={}){
   if(result.status!=='awaiting_consequence')return null;
   const request=rolls.readRequest(c,q),action=actionStore.read(c,q),intrinsic=actionStore.readFeatureConditionConsequence(c,q)??actionStore.readNativeOwnerActionIntrinsic(c,q),settlement=actionStore.readActionRollSettlement(c,q),dice=rolls.readResultForRequest(c,q),receipt=interactionReceipts.read(interactionId);
   if(!request||!intrinsic||!settlement||dice?.interactionId!==interactionId||dice.id!==result.rollRef||intrinsic.id!==result.consequenceRef||receipt?.processing!=='committed'||receipt.receipt?.hash!==hash(result)||receipt.binding.requestRef!==q||receipt.binding.principal!==request.ownerUserId||receipt.binding.actorId!==request.actorId)throw new Error('Exact committed owner result required for GM consequence');
@@ -20,8 +22,12 @@ export function createNativeGmRollConsequence({client,sceneStore,actionStore,aut
   // SRD pp. 50, 53, 92: finish the affected owner's defense/death window first.
   if(actionStore.readPeerHit?.(c,q)){const completion=actionStore.readPeerHitCompletion(c,q);if(!completion||completion.deathPending||action.status==='resolved')return null;}
   // Final HP leaves only independent fictional GM consequences until the death choice.
-  const deathPending=!!intrinsic.deathRequestRef;
-  const resources=actionStore.readPeerHitCompletion?.(c,q)?.attackerAfter??intrinsic.resourceAfter??settlement.after;
+  // SRD pp. 50,53,65,86-87: resume only an explicitly deferred
+  // consequence after the exact acting owner's self-caused recovery.
+  const recovery=recoveryDeathRef&&actionStore.readIncomingDeathOutcome(c,recoveryDeathRef);
+  if(recoveryDeathRef&&(!recovery||recovery.status!=='resolved'||recovery.after?.life.deathState?.status!=='recovered'||intrinsic.deathRequestRef!=='incoming-death:'+recoveryDeathRef||intrinsic.successStressRef!==recoveryDeathRef||actionStore.readPeerHit?.(c,q)||actionStore.readActiveGroupReactionTrigger?.(c,q)||hash(recovery.before)!==hash(intrinsic.resourceAfter)))return null;
+  const deathPending=!!intrinsic.deathRequestRef&&!recovery;
+  const resources=recovery?.after??actionStore.readPeerHitCompletion?.(c,q)?.attackerAfter??intrinsic.resourceAfter??settlement.after;
   if(actionStore.readActiveGroupReactionTrigger?.(c,q)){
    const group=actionStore.readGroupReactionCompletion(c,q);
    // Only the original owner's action status may enter the command response.
@@ -30,27 +36,45 @@ export function createNativeGmRollConsequence({client,sceneStore,actionStore,aut
   }
   const turn=turnStore.inspectNative(c,request.sourceRef);
   if(turn?.status!=='published'||!deliveredFeaturePreparation(actionStore,turnStore,c,q))return null;
-  const source=sourceAuthority.inspectReference(request.sourceRef,request.sourceRevision),event=sourceAuthority.eventForReference(source.id),narration=readDeliveredNarrative(turnStore,c,source.id),route={guildId:c,sceneId:source.scene,channelId:receipt.binding.channelId,mode:'private',ownerUserId:source.principal,gmRoleId:readGmRoleId(c)};
-  if(narration.delivery.channelId!==route.channelId||narration.delivery.mode!=='private'||source.recipients.length!==1||source.recipients[0]!==source.principal)return null;
-  const ref='gm-stress-selection:'+hash([c,q]),op=knowledgeStore.proposal(c,ref),saved=knowledgeStore.proposal(c,ref+':decision');
+  const scope={campaignId:c,sceneId:request.sceneId,actorId:request.actorId,ownerUserId:request.ownerUserId};
+  const history=()=>inspectOwnerReceiptSource(sourceAuthority,request,scope,{privateAudience:true});
+  const historical=recovery?history():null,plan=recovery?actionStore.readNativeOwnerActionRollPlan(c,request.sourceRef):null;
+  if(recovery&&(!plan||!recoveryOrigin||recoveryOrigin.campaignId!==c||recoveryOrigin.actorId!==request.actorId||recoveryOrigin.userId!==request.ownerUserId||'source:'+hash([c,recoveryOrigin.messageId,request.actorId])!==request.sourceRef))return null;
+  // Do not restore a live source proof. Read only the verified historical
+  // declaration and private delivered narrative for the recovered owner.
+  const source=recovery?{id:historical.sourceRef,revision:historical.sourceRevision,scene:scope.sceneId,principal:scope.ownerUserId,recipients:historical.recipientIds,text:plan.input.declaration}:sourceAuthority.inspectReference(request.sourceRef,request.sourceRevision);
+  const event=recovery?recoveryOrigin:sourceAuthority.eventForReference(source.id),narration=readDeliveredNarrative(turnStore,c,source.id),route={guildId:c,sceneId:source.scene,channelId:receipt.binding.channelId,mode:'private',ownerUserId:source.principal,gmRoleId:readGmRoleId(c)};
+  if(narration.delivery.channelId!==route.channelId||narration.delivery.mode!=='private'||source.recipients.length!==1||source.recipients[0]!==source.principal||narration.audience.recipients.length!==1||narration.audience.recipients[0]!==source.principal||narration.revision!==source.revision)return null;
+  const originalRef='gm-stress-selection:'+hash([c,q]),originalOp=knowledgeStore.proposal(c,originalRef),originalChoice=knowledgeStore.proposal(c,originalRef+':decision');
+  const recoveryBinding=recovery?{deathRef:recovery.id,deathHash:hash(recovery),originalOpportunityHash:hash(originalOp),originalSelectionHash:hash(originalChoice)}:null;
+  if(recovery&&(!originalOp||originalOp.kind!=='native_gm_consequence_opportunity'||originalOp.requestRef!==q||originalOp.sourceRef!==source.id||originalOp.sourceRevision!==source.revision||originalChoice?.kind!=='native_gm_consequence_selection'||originalChoice.requestRef!==q||originalChoice.move!=='defer'||originalChoice.explicitDeathDefer!==true||originalChoice.executionAuthority!==false))return null;
+  const ref=recovery?'gm-recovery-selection:'+hash([c,q,recovery.id,hash(recovery)]):originalRef,op=knowledgeStore.proposal(c,ref),saved=knowledgeStore.proposal(c,ref+':decision');
+  const rollSource='source:'+hash([c,interactionId,request.actorId]);
+  const stillCurrent=()=>turnStore.isLatestTurn(c,source.id,source.scene)||!!recovery&&turnStore.inspectNative(c,rollSource)?.status==='published'&&turnStore.isLatestTurn(c,rollSource,source.scene);
   // Never redo an ambiguous inference or apply an old move after a newer turn.
-  if(recoverOnly&&!turnStore.isLatestTurn(c,source.id,source.scene))return null;
+  if((recoverOnly||recovery)&&!stillCurrent())return null;
   if(op&&(!saved||saved.move!=='mark_stress'&&!saved.move?.startsWith('group_reaction:')))return null;
   const gm=op?gmSourceAuthority.inspectReference(op.gmSourceRef,op.gmSourceRevision):gmSourceAuthority.authenticate(gmSourceAuthority.issueWorldFrame({campaignId:c,sceneId:source.scene}));
-  const current=()=>{signal?.throwIfAborted();authorities.check();if(recoverOnly&&!turnStore.isLatestTurn(c,source.id,source.scene))throw new Error("GM consequence recovery is no longer current");if(!sourceAuthority.revalidate(source)||!gmSourceAuthority.revalidate(gm)||hash(interactionReceipts.read(interactionId)?.receipt)!==hash(receipt.receipt)||hash(readDeliveredNarrative(turnStore,c,source.id))!==hash(narration))throw new Error('Current native post-roll consequence required');};
-  const opts={...authorities,check:current},input={campaignId:c,requestRef:q,rollRef:dice.id,expectedActionRevision:action.revision,expectedLifeRevision:actionStore.readPcLife(c,action.actorId).life.revision};
+  const current=()=>{signal?.throwIfAborted();authorities.check();if((recoverOnly||recovery)&&!stillCurrent())throw new Error("GM consequence recovery is no longer current");if(recovery&&(hash(actionStore.readIncomingDeathOutcome(c,recoveryDeathRef))!==recoveryBinding.deathHash||hash(knowledgeStore.proposal(c,originalRef))!==recoveryBinding.originalOpportunityHash||hash(knowledgeStore.proposal(c,originalRef+':decision'))!==recoveryBinding.originalSelectionHash))throw Error('Exact deferred self-death recovery ancestry required');if((recovery?hash(history())!==hash(historical)||hash(actionStore.readNativeOwnerActionRollPlan(c,request.sourceRef))!==hash(plan):!sourceAuthority.revalidate(source))||!gmSourceAuthority.revalidate(gm)||hash(interactionReceipts.read(interactionId)?.receipt)!==hash(receipt.receipt)||hash(readDeliveredNarrative(turnStore,c,source.id))!==hash(narration))throw new Error('Current native post-roll consequence required');};
+  const opts={...authorities,check:current,...(recovery?{recoveryDeathRef,readIncomingInteraction:interactionReceipts.read,recoveryRollResult:result}: {})},input={campaignId:c,requestRef:q,rollRef:dice.id,expectedActionRevision:action.revision,expectedLifeRevision:actionStore.readPcLife(c,action.actorId).life.revision};
   if(recoverOnly){await intake.ingest({...route,messageId:event.messageId,userId:event.userId,actorId:event.actorId},{signal});current();}
   let candidate,fiction;
-  try{fiction=actionStore.previewGmFictionConsequence(gm,input,opts);}catch(error){if(op)throw error;return null;}
-  try{candidate=actionStore.previewGmStressConsequence(gm,input,opts);}catch{}
+  if(!recovery)try{fiction=actionStore.previewGmFictionConsequence(gm,input,opts);}catch(error){if(op)throw error;return null;}
+  else fiction=null;
+  try{candidate=actionStore.previewGmStressConsequence(gm,input,opts);
+   // A second final-HP window needs its own qualified publication/choice
+   // continuation; do not silently commit it through this bounded slice.
+   if(recovery&&imposedStressOutcome({stress:resources.life.stress,hp:resources.defenses.hp}).deathChoiceRequired)candidate=null;
+  }catch{candidate=null;}
+  if(recovery&&!candidate)return null;
   function discover(){
-   if(deathPending||!reactions||!actionStore.discoverGroupReactionPlans)return [];
+   if(recovery||deathPending||!reactions||!actionStore.discoverGroupReactionPlans)return [];
    current();const refs=sceneStore.sceneNpcRefs(c,source.scene);
    if(refs.length>32)return [];
    return actionStore.discoverGroupReactionPlans({campaignId:c,sceneId:source.scene,actorId:request.actorId,requestRef:q,npcIds:refs},opts).filter(v=>v.request.targetActorIds.every(actorId=>{const actor=authorities.readActor(c,actorId),ch=actor&&sceneStore.ownerPrivateChannel(c,source.scene,actor.ownerUserId);return ch?.kind==='private'&&ch.permissionsVerified===true&&ch.ownerUserId===actor.ownerUserId&&hash(ch.recipientIds)===hash([actor.ownerUserId])&&ch.writerIds.includes(actor.ownerUserId);}));
   }
   const groupCandidates=discover(),manifest=groupCandidates.map(v=>({move:v.move,signature:v.signature}));
-  const moves=[...(candidate?['mark_stress']:[]),'fiction_only',...groupCandidates.map(v=>v.move),'defer'];
+  const moves=[...(candidate?['mark_stress']:[]),...(recovery?[]:['fiction_only',...groupCandidates.map(v=>v.move)]),'defer'];
   async function executeGroup(selected){
    const fresh=discover().find(v=>v.move===selected.move);
    if(!fresh||fresh.signature!==selected.signature)throw new Error('Saved reaction selection evidence changed');
@@ -59,7 +83,7 @@ export function createNativeGmRollConsequence({client,sceneStore,actionStore,aut
    return reactions.continueGroup(c,q,{signal});
   }
   if(op){
-   if(op.kind!=='native_gm_consequence_opportunity'||op.requestRef!==q||op.sourceRef!==source.id||op.sourceRevision!==source.revision||saved.kind!=='native_gm_consequence_selection'||saved.requestRef!==q||saved.executionAuthority!==false)throw new Error('Saved GM consequence selection requires reconciliation');
+   if(op.kind!=='native_gm_consequence_opportunity'||op.requestRef!==q||op.sourceRef!==source.id||op.sourceRevision!==source.revision||saved.kind!=='native_gm_consequence_selection'||saved.requestRef!==q||saved.executionAuthority!==false||recovery&&(hash(op.recoveryBinding)!==hash(recoveryBinding)||hash(saved.recoveryBinding)!==hash(recoveryBinding)))throw new Error('Saved GM consequence selection requires reconciliation');
    await intake.ingest({...route,messageId:event.messageId,userId:event.userId,actorId:event.actorId},{signal});current();
    if(saved.move.startsWith('group_reaction:')){
     const chosen=op.groupCandidates?.find(v=>v.move===saved.move);
@@ -69,23 +93,24 @@ export function createNativeGmRollConsequence({client,sceneStore,actionStore,aut
    if(!candidate||op.candidateHash!==hash(candidate)||saved.candidateHash!==op.candidateHash||hash(actionStore.previewGmStressConsequence(gm,input,opts))!==op.candidateHash)throw new Error('Saved GM consequence evidence changed');
    return actionStore.commitGmStressConsequence(gm,input,opts);
   }
-  if(!knowledgeStore.propose({id:ref,campaignId:c,kind:'native_gm_consequence_opportunity',requestRef:q,candidateHash:candidate?hash(candidate):null,fictionHash:hash(fiction),...(manifest.length?{groupCandidates:manifest}:{}),sourceRef:source.id,sourceRevision:source.revision,gmSourceRef:gm.id,gmSourceRevision:gm.revision,executionAuthority:false},{claim:true,check:current}).created)return null;
+  if(!knowledgeStore.propose({id:ref,campaignId:c,kind:'native_gm_consequence_opportunity',requestRef:q,candidateHash:candidate?hash(candidate):null,fictionHash:hash(fiction),...(manifest.length?{groupCandidates:manifest}:{}),sourceRef:source.id,sourceRevision:source.revision,gmSourceRef:gm.id,gmSourceRevision:gm.revision,...(recovery?{recoveryBinding}:{}),executionAuthority:false},{claim:true,check:current}).created)return null;
   const timeout=AbortSignal.timeout(inferenceDeadlineMs??120000),combined=signal?AbortSignal.any([signal,timeout]):timeout;
-  let selection='defer';
+  let selection='defer',explicitDefer=false,validSelection=false;
   try{
-   const response=await provider.generate({instructions:'Independently adjudicate the next GM move after the committed roll. The qualified mechanical option is imposing one Stress on the acting PC, not a voluntary ability cost. Full Stress means Vulnerable; further imposed Stress marks one HP, which may require a player-owned death move. Choose this only if proportionate to the established fiction and outcome. Preserve successful intrinsic effects; failure with Hope should be less severe than failure with Fear. If a concrete fictional setback, complication, revelation or NPC reaction alone completes the GM move without a mechanical effect or unresolved mandatory choice, choose fiction_only. Choose defer if another mechanical move is required or the proper outcome is uncertain. Only choose a listed move. Stress and fiction_only apply only to the acting PC. If final HP has been marked, do not impose further damage, decide the death move, or narrate voluntary actions; a fiction-only consequence can describe independent external events without resolving the death choice. A listed group_reaction option is a distinct qualified independent NPC move; only choose it if appropriate to the established fiction. Its affected cohort, costs, stakes and dice are native-controlled; never infer player responses or supply changes. Do not select a group move merely because it is available. Other present characters retain their actions and reactions; do not select fiction_only to settle a shared threat, move another character, impose effects on others, or advance past the unresolved response of another participant. Defer if a shared or multi-owner consequence is required and no listed group reaction fits. Do not invent another action or resource effect. Return only a JSON object with one key move and a listed value.',context:{visibility:'gm_private',purpose:'post_roll_gm_move',declaration:source.text,previousNarration:narration.text,stakes:request.stakes,outcome:result.roll,stressCapacity:{marked:resources.life.stress.current,max:resources.life.stress.max},hpCapacity:{marked:resources.defenses.hp.current,max:resources.defenses.hp.max},options:moves,...(groupCandidates.length?{group_reactions:groupCandidates.map(({move,npcId,feature,stakes,cost,targetCount})=>({move,npcId,feature,stakes,cost,targetCount}))}:{})},signal:combined});
+   const response=await provider.generate({instructions:'Independently adjudicate the next GM move after the committed roll. The qualified mechanical option is imposing one Stress on the acting PC, not a voluntary ability cost. Full Stress means Vulnerable; further imposed Stress marks one HP, which may require a player-owned death move. Choose this only if proportionate to the established fiction and outcome. Preserve successful intrinsic effects; failure with Hope should be less severe than failure with Fear. If a concrete fictional setback, complication, revelation or NPC reaction alone completes the GM move without a mechanical effect or unresolved mandatory choice, choose fiction_only. Choose defer if another mechanical move is required or the proper outcome is uncertain. Only choose a listed move. Stress and fiction_only apply only to the acting PC. If final HP has been marked, do not impose further damage, decide the death move, or narrate voluntary actions; a fiction-only consequence can describe independent external events without resolving the death choice. A listed group_reaction option is a distinct qualified independent NPC move; only choose it if appropriate to the established fiction. Its affected cohort, costs, stakes and dice are native-controlled; never infer player responses or supply changes. Do not select a group move merely because it is available. Other present characters retain their actions and reactions; do not select fiction_only to settle a shared threat, move another character, impose effects on others, or advance past the unresolved response of another participant. Defer if a shared or multi-owner consequence is required and no listed group reaction fits. Do not invent another action or resource effect. Return only a JSON object with one key move and a listed value.'+(recovery?' The original attack and death choice are already settled. The owner recovered. This is a single reconsideration of the earlier explicitly deferred consequence using current recovered resources. Only mark_stress or defer are qualified here; do not redo death or narrate a new player action.':''),context:{visibility:'gm_private',purpose:'post_roll_gm_move',declaration:source.text,previousNarration:narration.text,stakes:request.stakes,outcome:result.roll,stressCapacity:{marked:resources.life.stress.current,max:resources.life.stress.max},hpCapacity:{marked:resources.defenses.hp.current,max:resources.defenses.hp.max},options:moves,...(groupCandidates.length?{group_reactions:groupCandidates.map(({move,npcId,feature,stakes,cost,targetCount})=>({move,npcId,feature,stakes,cost,targetCount}))}:{})},signal:combined});
    combined.throwIfAborted();const value=JSON.parse(response.text);
-   if(!response.toolCalls?.length&&Object.keys(value).join(',')==='move'&&moves.includes(value.move))selection=value.move;
+   if(!response.toolCalls?.length&&Object.keys(value).join(',')==='move'&&moves.includes(value.move)){selection=value.move;validSelection=true;explicitDefer=value.move==='defer';}
   }catch{signal?.throwIfAborted();}
   await intake.ingest({...route,messageId:event.messageId,userId:event.userId,actorId:event.actorId},{signal});current();
+  if(recovery&&!validSelection)return null;
   let group=groupCandidates.find(v=>v.move===selection);
   if(group){
    if(!discover().some(v=>v.move===group.move&&v.signature===group.signature)){selection='defer';group=null;}
   }else if(selection!=='defer'){
    let fresh;try{fresh=selection==='mark_stress'?actionStore.previewGmStressConsequence(gm,input,opts):actionStore.previewGmFictionConsequence(gm,input,opts);}catch{}
-   if(!fresh||hash(fresh)!==hash(selection==='mark_stress'?candidate:fiction))selection='defer';
+   if(!fresh||hash(fresh)!==hash(selection==='mark_stress'?candidate:fiction)){if(recovery)return null;selection='defer';}
   }
-  knowledgeStore.propose({id:ref+':decision',campaignId:c,kind:'native_gm_consequence_selection',requestRef:q,move:selection,candidateHash:group?group.signature:selection==='fiction_only'?hash(fiction):candidate?hash(candidate):null,executionAuthority:false},{check:current});
+  knowledgeStore.propose({id:ref+':decision',campaignId:c,kind:'native_gm_consequence_selection',requestRef:q,move:selection,candidateHash:group?group.signature:selection==='fiction_only'?hash(fiction):candidate?hash(candidate):null,...(deathPending&&explicitDefer?{explicitDeathDefer:true}:{}),...(recovery?{recoveryBinding}:{}),executionAuthority:false},{check:current});
   if(group)return executeGroup(group);
   return selection==='mark_stress'?actionStore.commitGmStressConsequence(gm,input,opts):null;
  }

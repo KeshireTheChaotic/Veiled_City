@@ -138,6 +138,27 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
     if(hit){const completion=actionStore.readPeerHitCompletion(c,hit.requestRef);if(ref!==hit.id&&completion?.attackerDeathRef!==ref)throw Error('Exact peer retaliation death ancestry required');return resumePeer(c,hit.requestRef,o);}
     return null;
    }
+   // SRD pp. 50,53,65,86-87: exact already-settled self-caused death.
+   // Reuse the original owner command and native GM consequence authority.
+   async function resumeSelfDeath(c,ref,{signal}={}){
+    const cause=actionStore.readIncomingDamage(c,ref);
+    if(!cause||cause.successStressRef!==ref||!['imposed_stress_overflow','direct_hp_mark'].includes(cause.kind)||cause.id!=='incoming-damage:'+ref||cause.attack?.campaignId!==c||cause.outcome?.deathChoiceRequired!==true||cause.outcome.effectsCommitted!==true)return null;
+    const q=cause.requestRef,intrinsic=actionStore.readNativeOwnerActionIntrinsic(c,q),death=actionStore.readIncomingDeathOutcome(c,ref);
+    if(!intrinsic||intrinsic.successStressRef!==ref||intrinsic.deathRequestRef!=='incoming-death:'+ref||intrinsic.result?.duality!=='Fear'||intrinsic.result?.success!==true||death?.status!=='resolved'||death.after?.life.deathState?.status!=='recovered'||death.causeRef!==cause.id||actionStore.readPeerHit(c,q))return null;
+    const dice=rollStore.readResultForRequest(c,q),transport=dice&&interactionReceipts.read(dice.interactionId);
+    if(transport?.processing!=='committed')return null;
+    const request=rollStore.readRequest(c,q),origin=registry.get(request.sourceRef)?.event;
+    if(!origin||origin.campaignId!==c||origin.actorId!==request.actorId||origin.userId!==request.ownerUserId||transport.binding.campaignId!==c||transport.binding.sceneId!==request.sceneId||transport.binding.actorId!==request.actorId||transport.binding.principal!==request.ownerUserId)throw Error('Exact original self-death owner route required');
+    const route={guildId:c,sceneId:request.sceneId,channelId:transport.binding.channelId,mode:'private',ownerUserId:request.ownerUserId,gmRoleId:readGmRoleId(c)};
+    await recoveryIntake.ingest({...route,messageId:origin.messageId,userId:origin.userId,actorId:origin.actorId},{signal});
+    const proof=service().recoverCommitted(transport.binding,{recoveryDeathRef:ref});
+    if(!proof||proof.result.deathRequestRef!==intrinsic.deathRequestRef||transport.receipt?.hash!==hash(proof.result))return null;
+    const previous=actionStore.readGmRollConsequence(c,q);
+    if(previous)return null;
+    const resolved=await ordinaryGmConsequences.settle(c,q,dice.interactionId,proof.result,{signal,recoverOnly:true,recoveryDeathRef:ref,recoveryOrigin:origin});
+    if(resolved?.kind!=='native_gm_roll_stress'||resolved.deathRecoveryRef!==death.id||resolved.deathRecoveryHash!==hash(death)||resolved.actorId!==intrinsic.actorId||resolved.ownerUserId!==transport.binding.principal||resolved.effectsCommitted!==true)return null;
+    return {stressMarked:resolved.stressMarked,hpMarked:resolved.hpMarked??0};
+   }
    let controller;
    function service(){check();if(!controller){
     const notices=createDiscordRollNotices({client,sceneStore,sourceAuthority,rollStore,preparation:routedPreparation,readGmRoleId,readOffer});
@@ -298,7 +319,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
      actionStore.recordGmRollPass(gm,{campaignId:c,requestRef:q},{...options,check(){check();signal?.throwIfAborted();}});
     }
    }});
-   return Object.freeze({defense,narration,gmConsequences,reactions,resumePeerDeath,help:helpControls,weaponSwaps:weaponSwaps?.bind({wasObserved,interactionReceipts,sceneQueue}),goldTransfers:goldTransfers?.bind({wasObserved,interactionReceipts,sceneQueue}),partyRests:partyRests?.bind({wasObserved,interactionReceipts,sceneQueue}),advancement:advancement?.bind({wasObserved,interactionReceipts,sceneQueue}),controller:Object.freeze({publish:(...args)=>service().publish(...args),resolve:(...args)=>service().resolve(...args),resolveReview:(...args)=>service().resolveReview(...args),recoverCommitted:(...args)=>service().recoverCommitted(...args),refreshRecovery,resumeRecorded,withdraw,renewStale,readFollowupExperienceDelivery:followup.readDelivery}),close(){reactions.close();narration.close();defense.close();choices?.close();}});
+   return Object.freeze({defense,narration,gmConsequences,reactions,resumePeerDeath,resumeSelfDeath,help:helpControls,weaponSwaps:weaponSwaps?.bind({wasObserved,interactionReceipts,sceneQueue}),goldTransfers:goldTransfers?.bind({wasObserved,interactionReceipts,sceneQueue}),partyRests:partyRests?.bind({wasObserved,interactionReceipts,sceneQueue}),advancement:advancement?.bind({wasObserved,interactionReceipts,sceneQueue}),controller:Object.freeze({publish:(...args)=>service().publish(...args),resolve:(...args)=>service().resolve(...args),resolveReview:(...args)=>service().resolveReview(...args),recoverCommitted:(...args)=>service().recoverCommitted(...args),refreshRecovery,resumeRecorded,withdraw,renewStale,readFollowupExperienceDelivery:followup.readDelivery}),close(){reactions.close();narration.close();defense.close();choices?.close();}});
   }
   // Only source-qualified candidates enter private GM arbitration. Keep the
   // selected operation durable before any native decision, hold or send.

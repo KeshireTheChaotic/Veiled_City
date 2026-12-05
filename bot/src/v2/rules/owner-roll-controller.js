@@ -3,6 +3,7 @@
 // pp. 86-90: GM rolls and Difficulty. Veiled City content/ENGINE/MULTIPLAYER_GM_RULES.md sections 1, 7: owner control and dice integrity.
 import {createHash} from 'node:crypto';
 import {domainFeatureCompletionPlan} from './domain-feature-rules.js';
+import {inspectOwnerReceiptSource} from './owner-receipt-source.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 
 /** Native application controller for the existing source-owned condition family.
@@ -127,15 +128,22 @@ export function createOwnerRollController({actionStore,sourceAuthority,preparati
  }
  // Historical read of a fully committed intrinsic outcome. Never enters
  // resolve(), which can claim entropy, and never re-evaluates historical odds.
- function recoverCommitted(b){
+ function recoverCommitted(b,{recoveryDeathRef=null}={}){
   const c=b.campaignId,q=b.requestRef,choice=choices.readRecorded(b.id),dice=rolls.readResultForRequest(c,q),settlement=actionStore.readActionRollSettlement(c,q),consequence=intrinsic(c,q),request=rolls.readRequest(c,q),action=actionStore.read(c,q);
   if(!choice||!dice||!settlement||!consequence||!request)return null;
-  const source=sourceAuthority.inspectReference(choice.sourceRef,choice.sourceRevision),gm=actionStore.readGmRollConsequence?.(c,q),group=terminalGroup(c,q,consequence);
-  if(choice.campaignId!==c||choice.requestRef!==q||choice.interactionId!==b.id||choice.actorId!==b.actorId||choice.ownerUserId!==b.principal||choice.sceneId!==b.sceneId||choice.channelId!==b.channelId||request.sourceRef!==source.id||request.sourceRevision!==source.revision||source.campaign!==c||source.scene!==b.sceneId||source.principal!==b.principal||source.recipients.length!==1||source.recipients[0]!==b.principal||!source.actors.includes(b.actorId)||dice.interactionId!==b.id||dice.interactionBindingHash!==choice.bindingHash||settlement.request.rollRef!==dice.id||settlement.evidence.result.id!==dice.id||consequence.request.rollRef!==dice.id||(consequence.kind==="native_owner_action_intrinsic"?consequence.effectsCommitted!==true:consequence.featureEffectsCommitted!==true)||settlement.effectsCommitted!==true||gm&&group||hash(action)!==hash(group?.actionAfter??gm?.actionAfter??actionStore.readPeerHitCompletion?.(c,q)?.actionAfter??consequence.actionAfter)||gm&&hash(gm.actionBefore)!==hash(consequence.actionAfter))throw new Error('Exact committed native owner roll recovery required');
+  // A recovered death invalidates the old live conversation epoch. This
+  // native read is historical only and does not reauthorize the old action.
+  const recovery=recoveryDeathRef&&actionStore.readIncomingDeathOutcome(c,recoveryDeathRef);
+  if(recoveryDeathRef&&(!recovery||recovery.status!=='resolved'||recovery.after?.life.deathState?.status!=='recovered'||consequence.successStressRef!==recoveryDeathRef||consequence.deathRequestRef!=='incoming-death:'+recoveryDeathRef||recovery.causeRef!=='incoming-damage:'+recoveryDeathRef||hash(recovery.before)!==hash(consequence.resourceAfter)||actionStore.readPeerHit?.(c,q)))throw Error('Exact self-caused recovered owner receipt required');
+  const historical=()=>inspectOwnerReceiptSource(sourceAuthority,choice,{campaignId:c,sceneId:b.sceneId,actorId:b.actorId,ownerUserId:b.principal},{privateAudience:true});
+  const metadata=recovery?historical():null;
+  const source=recovery?null:sourceAuthority.inspectReference(choice.sourceRef,choice.sourceRevision),gm=actionStore.readGmRollConsequence?.(c,q),group=terminalGroup(c,q,consequence);
+  const originRef=metadata?.sourceRef??source.id,originRevision=metadata?.sourceRevision??source.revision;
+  if(choice.campaignId!==c||choice.requestRef!==q||choice.interactionId!==b.id||choice.actorId!==b.actorId||choice.ownerUserId!==b.principal||choice.sceneId!==b.sceneId||choice.channelId!==b.channelId||request.sourceRef!==originRef||request.sourceRevision!==originRevision||(!recovery&&(source.campaign!==c||source.scene!==b.sceneId||source.principal!==b.principal||source.recipients.length!==1||source.recipients[0]!==b.principal||!source.actors.includes(b.actorId)))||dice.interactionId!==b.id||dice.interactionBindingHash!==choice.bindingHash||settlement.request.rollRef!==dice.id||settlement.evidence.result.id!==dice.id||consequence.request.rollRef!==dice.id||(consequence.kind==="native_owner_action_intrinsic"?consequence.effectsCommitted!==true:consequence.featureEffectsCommitted!==true)||settlement.effectsCommitted!==true||gm&&group||hash(action)!==hash(group?.actionAfter??gm?.actionAfter??actionStore.readPeerHitCompletion?.(c,q)?.actionAfter??consequence.actionAfter)||gm&&hash(gm.actionBefore)!==hash(consequence.actionAfter))throw new Error('Exact committed native owner roll recovery required');
   featureOptions.check();
   const result=projection(q,dice,settlement,consequence,settlement.evidence.result);
-  if(!sourceAuthority.revalidate(source))throw new Error('Native recovery source changed');
-  return {kind:'native_roll_interaction_receipt',bindingHash:hash(b),campaignId:c,sceneId:b.sceneId,actorId:b.actorId,ownerUserId:b.principal,sourceRef:source.id,sourceRevision:source.revision,receipt:{id:result.consequenceRef,hash:hash(result)},result};
+  if(recovery?hash(historical())!==hash(metadata)||hash(actionStore.readIncomingDeathOutcome(c,recoveryDeathRef))!==hash(recovery):!sourceAuthority.revalidate(source))throw new Error('Native recovery source changed');
+  return {kind:'native_roll_interaction_receipt',bindingHash:hash(b),campaignId:c,sceneId:b.sceneId,actorId:b.actorId,ownerUserId:b.principal,sourceRef:originRef,sourceRevision:originRevision,receipt:{id:result.consequenceRef,hash:hash(result)},result};
  }
  async function resumeRecorded(b,{signal}={}){
   signal?.throwIfAborted();
