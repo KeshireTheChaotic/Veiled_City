@@ -1,3 +1,7 @@
+// Rule reference (native audit):
+// SRD 2.0 pp. 48-49, 53: printed feature costs and spending
+// p. 94: adversary features. Veiled City content/GM_PRIVATE/ADVERSARIES/ADVERSARY_COMPENDIUM.md and CARDS/DOMAINS/: specific source definition governs
+// ENGINE/MULTIPLAYER_GM_RULES.md section 7.
 /** Pure feature expenditure plan; native authority and atomic payment remain separate. */
 import {nativeResourcePlan} from './native-resource-plan.js';
 const nativeArbitrationFailure=code=>new Error(code);

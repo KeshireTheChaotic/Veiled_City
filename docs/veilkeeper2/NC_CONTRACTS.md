@@ -1,0 +1,36 @@
+# Native mechanics consolidation — lane contracts
+
+The owner approved retiring the unfinished P0-02-M queue and designated NC0 as the sole integration owner after confirming the legacy writers stopped. P0-02-M.01 and all recorded closed and excluded acceptance rows retain their original dispositions. All other old P0-02-M IDs are terminal Superseded. Their acceptance stays open in the [transfer ledger](NC_TRANSFER_LEDGER.json). P0-02, P0-02-N, P0-05, R3, R8, migration, and release retain their own gates.
+
+## Lane readiness and claims
+
+The following claims apply when the coordinator releases the common integration commit documented in [NC_BASELINE](NC_BASELINE.md). Until then, NC1–NC7 may prepare read-only. Proposed new files below are reservations for work a lane actually needs. Shared integration and publication belong to NC0/NC5 as a single owner. Submit patches for any additional path before editing.
+
+| Lane | Exact exclusive file claims |
+| --- | --- |
+| NC0 | `bot/scripts/veilkeeper2/priority-accounting.mjs`, `bot/tests/veilkeeper2/nc00-priority-transition.test.mjs`, `docs/veilkeeper2/PRIORITY_ITEMS.md`, `docs/veilkeeper2/PRIORITY_WORK_PACKAGES.md`, `docs/veilkeeper2/RESUME_HANDOFF.md`, `docs/veilkeeper2/P0_02_M_RESUME_HANDOFF.md`, `docs/veilkeeper2/PHASE_STATUS.md`, `docs/veilkeeper2/NC_TRANSFER_LEDGER.json`, `docs/veilkeeper2/NC_BASELINE.md`, `docs/veilkeeper2/NC_CONTRACTS.md`, `docs/veilkeeper2/NC0_COORDINATION_HANDOFF_20261204.md` |
+| NC1 | `bot/src/frameworks/daggerheart/native-feature-definitions.json`, `bot/src/frameworks/daggerheart/native-feature-operations.json`, `bot/src/frameworks/daggerheart/native-feature-holds.json`, `bot/src/v2/rules/srd-inventory-catalog.json`, `bot/tests/veilkeeper2/nc01-catalog.test.mjs`, `docs/veilkeeper2/NC01_CATALOG_REPORT.md` |
+| NC2 | `bot/src/v2/rules/native-resource-plan.js`, `bot/src/v2/rules/native-modifier-plan.js`, `bot/src/v2/rules/damage-severity.js`, `bot/tests/veilkeeper2/nc02-execution.test.mjs`, `docs/veilkeeper2/NC02_EXECUTION_REPORT.md` |
+| NC3 | `bot/src/v2/rules/equipment-expiry-events.js`, `bot/tests/veilkeeper2/nc03-lifecycle.test.mjs`, `docs/veilkeeper2/NC03_LIFECYCLE_REPORT.md` |
+| NC4 | `bot/src/v2/conversation-instructions.js`, `bot/src/v2/pending-action-review.js`, `bot/tests/veilkeeper2/nc04-narrative.test.mjs`, `docs/veilkeeper2/NC04_NARRATIVE_REPORT.md` |
+| NC5 | `docs/veilkeeper2/NC05_INTEGRATION_REPORT.md`. Shared source and retirement edits go through the same integration owner as NC0, after accepted replacement coverage. |
+| NC6 | `bot/tests/veilkeeper2/nc06-source-parity.test.mjs`, `bot/tests/veilkeeper2/helpers/nc06-source-fixtures.mjs`, `docs/veilkeeper2/NC06_PARITY_REPORT.md` |
+| NC7 | `bot/scripts/veilkeeper2/nc07-gameplay-qualification.mjs`, `docs/veilkeeper2/NC07_GAMEPLAY_REPORT.md` |
+
+The coordinator owns all cross-lane edits. In particular, these paths require a coordinator patch or explicit reassignment.
+
+- Runtime and transport: `bot/src/v2/native-root.js`, `bot/src/v2/native-action-dispatcher.js`, `bot/src/v2/tool-contracts.js`, `bot/src/v2/native-no-roll-authority.js`, `bot/src/v2/native-weapon-swap-offers.js`, `bot/src/v2/discord-interaction-router.js`, `bot/src/v2/discord-roll-commands.js`, `bot/src/v2/discord-incoming-defense.js`.
+- Settlement and persistence: `bot/src/v2/rules/pc-attack.js`, `bot/src/v2/rules/action-store.js`, `bot/src/v2/rules/owner-action-roll-plans.js`, `bot/src/v2/rules/weapon-inventory.js`, `bot/src/v2/rules/incoming-damage.js`, `bot/src/v2/rules/incoming-damage-authority.js`, `bot/src/v2/rules/party-rest.js`, `bot/src/v2/rules/rest-history.js`, `bot/src/v2/rules/equipment-trigger-history.js`, `bot/src/v2/rules/roll-store.js`.
+- Source and fiction bridges: `bot/src/frameworks/daggerheart/native-feature-catalog.js`, `bot/src/v2/rules/inventory-catalog.js`, `bot/src/v2/rules/narrative-equipment-use.js`, `bot/src/v2/rules/r3-family-contracts.js`, `bot/src/v2/private-planner.js`, `bot/src/v2/world-knowledge.js`.
+
+## Interfaces and acceptance
+
+1. **Source admission.** Reuse the canonical catalog and existing validated operation registry. The caller supplies exact source identity and the native runtime reads the owned instance, source revision, and approved definition. A display name or import alias supplies no authority. Carry exact edition/page or house section and stable identity in the verified definition. A missing descriptor holds its mechanic and records its coverage gap.
+2. **Native preview and settlement.** Reuse the resource and modifier plans, native target/owner checks, registered dispatch, dice store, and effect receipts. Preview performs no writes, spends, or draws. Recheck applicable source, owner, actor, target, revision, and entitlement before settling. Persist costs and effects exactly once, with replay and rollback in the existing transaction. Preserve marked PC slots versus remaining NPC HP, normal PvP costs and compulsory effects, owner decisions, and the PvP player-gain suppression.
+3. **Timing and choice.** Use ordered committed events and existing receipt ancestry. Distinguish the next eligible damage roll from the next successful attack, scene-epoch expiration from affected-actor spotlight, and feature refresh from benefits actually received by a rest participant. Preserve the order of eligibility, private choice and refusal, claim-before-draw, and per-participant resolution. NC3 proposes shared history, receipt, action, attack, rest, and Discord changes to the coordinator.
+4. **Fiction and audience.** Keep `context_read`, `action_propose`, `state_inspect`, and `knowledge_propose`. Use the entitled action context and exact owned item identity to let the GM interpret the declaration and printed fictional prerequisites. Keep adjudicated evidence and revalidate source, item, owner, and revision through existing confirmation and settlement. Protect unsupported or unresolved PC outcomes while allowing NPC actions and ordinary scene descriptions. Retain the closed field-gear evidence. NC4’s paraphrase and pending-narration findings are cross-cutting integration checks.
+5. **Fixture admission and qualification.** NC6 proposes a test-only input to the real source validator and registered runtime for Quick (SRD 2.0 p. 56), Health Potion recovery (p. 80), and Entangling (p. 67). The coordinator owns admission changes. Test definitions must be unavailable to production. Include forged or mismatched identity, malformed effects, fixed-input settlements, timing and choice, rollback, restart, and audience scope. Historical fixed-RNG results remain scoped. NC7 uses the named integrated candidate after the affected NC6 acceptance, and reports actual inference, simulated delivery, and live execution separately.
+
+The owner deferred live Discord execution for downtime and advancement. Native owner-choice and fixture-transport qualification remain required, including integration of privacy, receipt identity and replay. Shared mechanics keep their separate release and production gates.
+
+Use [the consolidation plan](NATIVE_MECHANICS_CONSOLIDATION_BIBLE.md) for integration order. Retiring a handler requires runtime-consumer and saved-receipt compatibility evidence plus replacement coverage and rollback. No lane may publish to production as part of NC0.

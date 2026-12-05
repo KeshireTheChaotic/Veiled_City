@@ -1,3 +1,7 @@
+// Rule reference (native audit):
+// SRD 2.0 pp. 48-49: adversary spotlight, additive Fear costs and cap
+// pp. 86-87: GM moves and Fear
+// p. 90: adversary attacks. Veiled City content/ENGINE/MULTIPLAYER_GM_RULES.md sections 5, 7. Reservation, announcement and replay are native safeguards.
 import {createHash} from 'node:crypto';
 
 const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');

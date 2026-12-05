@@ -5,18 +5,19 @@ import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {createCanonicalActorReaders} from '../../src/v2/canonical-actor-readers.js';
 import {createSourceAuthority} from '../../src/v2/source-authority.js';
+import {inventoryExchangeCatalog} from '../../src/v2/rules/inventory-catalog.js';
 import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs';
 
-async function fixture(t,{hit=true,armorMarked=0,hpMarked=0,deathDice=null,failAttackDraw=false}={}){
- const f=await nativeFeatureUseFixture(t,{armorMarked,hpMarked}),root=f.f,original=root.repository.getCharacter;
- root.repository.getCharacter=id=>{const pc=original(id);pc.data={...pc.data,evasion:12,thresholds:{major:5,severe:10}};return pc;};
+async function fixture(t,{hit=true,armorMarked=0,hpMarked=0,deathDice=null,failAttackDraw=false,lastSlotFace=null,lined=false,painful=false,absorbing=false,stressMarked=0,parry=null,preDefense=null,deflecting=null,burning=false,burningRange='Melee',burningProfile=null,retaliationFace=null,markRider=null,hope=3}={}){
+ const f=await nativeFeatureUseFixture(t,{armorMarked,hpMarked,stressMarked,hope,...(markRider?{armorMax:6,level:markRider==='hope'?8:5}:retaliationFace!==null?{armorMax:6,level:8,initialRange:'Melee',profileRef:'adversary:pale-court-fixer'}:burning?{armorMax:6,level:8,initialRange:burningRange,profileRef:burningProfile??(burningRange==='Melee'?'adversary:pale-court-fixer':'adversary:pale-court-thrall')}:deflecting?{armorMax:4,level:5}:preDefense==='evasion_die'?{armorMax:7,level:8}:preDefense==='attack_disadvantage'?{armorMax:4,level:2}:absorbing?{profileRef:'adversary:wraith-pack',initialRange:'Close',armorMax:4,level:2}:painful?{armorMax:6,level:5}:lastSlotFace!==null?{armorMax:4,level:2}:{})}),root=f.f,original=root.repository.getCharacter;
+ root.repository.getCharacter=id=>{const pc=original(id);pc.data={...pc.data,evasion:12,thresholds:markRider==='hope'?{major:21,severe:44}:markRider==='stress'?{major:22,severe:48}:retaliationFace!==null?{major:22,severe:46}:burning?{major:21,severe:44}:deflecting?{major:14,severe:24}:preDefense==='evasion_die'?{major:21,severe:44}:preDefense==='attack_disadvantage'?{major:11,severe:22}:absorbing?{major:11,severe:22}:painful?{major:22,severe:48}:lined?{major:8,severe:14}:lastSlotFace!==null?{major:11,severe:23}:{major:5,severe:10},...(retaliationFace!==null?{inventory:[{id:'retaliation-armor',name:'Circle-Forged Dreadplate',category:'armor',tier:4,equipped:true},...(deflecting?[{...inventoryExchangeCatalog(deflecting),id:'deflecting',equipped:true}]:[])]}:{}),...(burning?{inventory:[{id:'burning-armor',name:'Emberwoven Armor',category:'armor',tier:4,equipped:true}]}:{}),...(deflecting&&retaliationFace===null?{inventory:[markRider?{id:'mark-armor',name:markRider==='hope'?'Godbound Laminar':'Runes of Fortification',category:'armor',tier:markRider==='hope'?4:3,equipped:true}:{id:'leather',name:'Improved Leather Armor',category:'armor',tier:2,equipped:true},{...inventoryExchangeCatalog(deflecting),id:'deflecting',equipped:true}]}:{}),...(preDefense?{inventory:[{id:'pre-defense-armor',name:preDefense==='evasion_die'?'Dunamis Silkchain':'Runetan Floating Armor',category:'armor',tier:preDefense==='evasion_die'?4:2,equipped:true}]}:{}),...(parry?{inventory:[{...inventoryExchangeCatalog(parry),id:'parry',equipped:true}],proficiency:2}:{}),...(absorbing?{inventory:[{id:'stormthread',name:'Stormthread Habit',category:'armor',tier:2,equipped:true}]}:{}),...(painful?{inventory:[{id:'runes',name:'Runes of Fortification',category:'armor',tier:3,equipped:true}]}:{}),...(lined?{inventory:[{id:'brigandine',name:'Brigandine Armor',category:'armor',tier:1,equipped:true}]}:{}),...(lastSlotFace!==null?{inventory:[{id:'harrowbone',name:'Harrowbone Armor',category:'armor',tier:2,equipped:true}]}:{})};return pc;};
  for(const [key,value] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,key)&&key!=='close')root.repository[key]=value;
- const prepared=f.prepare({atomic:true}),q=prepared.request.id;
+ const prepared=f.prepare({atomic:true,...(retaliationFace!==null?{difficulty:15}:burning?{difficulty:f.catalog.findAdversary(burningProfile??(burningRange==='Melee'?'adversary:pale-court-fixer':'adversary:pale-court-thrall')).template.difficulty}:absorbing?{difficulty:14}:{})}),q=prepared.request.id;
 
  const gm=f.options.gmSourceAuthority.authenticate(f.options.gmSourceAuthority.issueFrame({campaignId:'c',sceneId:'s',actorIds:['npc']}));
  f.rules.recordEncounterAttackAccess({campaignId:'c',sceneId:'s',id:'incoming-access',sourceRef:gm.id,sourceRevision:gm.revision,npcId:'npc',actorId:'pc',availability:'available',expectedRevision:0},f.options);
 
- let draws=0;root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=sides=>{draws++;if(failAttackDraw&&draws===1)throw new Error("Injected attack entropy fault");if(deathDice&&draws>2)return deathDice[draws-3];return sides===20?(hit?12:1):sides===6?4:draws%2===0?1:12;};
+ let draws=0;root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=sides=>{draws++;if(failAttackDraw&&draws===1)throw new Error("Injected attack entropy fault");if(retaliationFace!==null&&sides===4)return retaliationFace;if(preDefense&&sides===4)return 4;if((preDefense||deflecting)&&sides===20)return hit?18:1;if(parry&&draws>2)return 4;if(deathDice&&draws>2)return deathDice[draws-3];if(lastSlotFace!==null&&draws===3){assert.equal(sides,6);return lastSlotFace;}return sides===20?(hit?12:1):absorbing?2:sides===6?4:draws%2===0?1:12;};
  f.restart();f.rules.inspectFeatureUseBinding('c',q,f.options);await root.root.rolls.publish('c',q);const rollNotice=root.sent.at(-1);rollNotice.createdTimestamp=10000;
  const currentGm=f.options.gmSourceAuthority.authenticate(f.options.gmSourceAuthority.issueFrame({campaignId:'c',sceneId:'s',actorIds:['npc']}));f.rules.recordGmAttackDecision(currentGm,{campaignId:'c',requestRef:q,npcId:'npc'},f.options);
  function event(message,decision,id,over={}){
@@ -421,4 +422,272 @@ test('incoming result, Fear spend and completed entropy audit are one atomic wri
  assert.ok(root.errors.length);assert.equal(x.draws,2);assert.equal(x.row.incoming.result??null,null);assert.equal(x.row.incoming.drawAttempt.status,'held');assert.deepEqual(x.row.incoming.drawAttempt.faces,[{sides:20,value:12},{sides:6,value:4}]);assert.equal(f.rules.fear.readPool('c').amount,5);assert.equal(f.rules.fear.readPool('c').reserved,1);assert.equal(f.rules.readPcDefenses('c','pc').hp.current,0);
  root.errors.length=0;const count=root.sent.length;f.restart();await defenseReconcile(x,'resume-audit-fault');
  assert.deepEqual(root.errors,[]);assert.equal(x.draws,2);assert.equal(root.sent.length,count);assert.match(root.replies.at(-1).content,/uncertain outcome/);assert.equal(f.rules.fear.readPool('c').amount,5);
+});
+
+// SRD p. 73 Resilient: the existing private owner defense flow generates
+// and reports the actual last-slot die, after the GM hit and owner choice.
+test('last-slot Armor uses existing private defense control and reports actual saved die',async t=>{
+ for(const face of [6,1]){
+  const x=await fixture(t,{armorMarked:3,lastSlotFace:face}),{f,root,q}=x;
+  await root.root.fearDefense.begin('c',q);await x.press(x.last,'review','review');await x.press(x.last,'confirm','confirm');
+  assert.deepEqual(root.errors,[]);assert.equal(x.draws,2);assert.match(x.last.content,/last Armor Slot, roll a d6/);
+  const used=await x.press(x.last,'armor','last-slot-choice');
+  assert.deepEqual(root.errors,[]);assert.equal(x.draws,3);
+  const receipt=f.rules.readIncomingDamage('c',x.row.incoming.terms.id);
+  assert.equal(receipt.outcome.lastSlotRoll.face,face);assert.equal(receipt.outcome.lastSlotRoll.waived,face===6);
+  assert.equal(receipt.after.hp.current,0);assert.equal(receipt.after.armorSlots.current,face===6?3:4);
+  assert.match(root.replies.at(-1).content,new RegExp('Armor marked: '+(face===6?0:1)+'. Last-slot Armor d6: '+face));
+  assert.equal(x.row.status,'completed');
+  f.restart();root.client.emit('interactionCreate',used);await root.root.drain();assert.equal(x.draws,3);assert.deepEqual(f.rules.readIncomingDamage('c',x.row.incoming.terms.id),receipt);
+ }
+});
+
+test('Lined Armor privately offers Stress negation only for payable Minor damage',async t=>{
+ const x=await fixture(t,{lined:true,armorMarked:3,stressMarked:5}),{f,root,q}=x;
+ await root.root.fearDefense.begin('c',q);await x.press(x.last,'review','review');await x.press(x.last,'confirm','confirm');
+ assert.deepEqual(root.errors,[]);assert.equal(x.draws,2);
+ assert.deepEqual(x.last.components[0].components.map(b=>b.label),['Take damage without Armor','Mark 1 Stress to negate Minor damage']);
+ const used=await x.press(x.last,'stress','lined-choice');
+ assert.deepEqual(root.errors,[]);assert.equal(x.draws,2);
+ const damage=f.rules.readIncomingDamage('c',x.row.incoming.terms.id);
+ assert.equal(damage.outcome.hpMarks,0);assert.equal(damage.after.armorSlots.current,3);assert.equal(damage.outcome.stressMarked,1);
+ assert.equal(f.rules.readPcLife('c','pc').life.stress.current,6);assert.match(root.replies.at(-1).content,/Stress marked: 1/);
+ assert.equal(x.row.status,'completed');f.restart();root.client.emit('interactionCreate',used);await root.root.drain();assert.equal(x.draws,2);assert.equal(f.rules.readPcLife('c','pc').life.stress.current,6);
+});
+
+test('SRD p. 73 Painful Armor discloses compulsory Stress and settles the mark once through owner defense',async t=>{
+ for(const [decision,expectedArmor,expectedStress,expectedHp] of [['armor',1,6,0],['noarmor',0,5,1]]){
+  const x=await fixture(t,{painful:true,stressMarked:5}),{f,root,q}=x;
+  await root.root.fearDefense.begin('c',q);await x.press(x.last,'review','review');await x.press(x.last,'confirm','confirm');
+  assert.deepEqual(root.errors,[]);assert.match(x.last.content,/Painful: marking an Armor Slot also marks 1 Stress/);
+  const event=await x.press(x.last,decision,'painful-choice');assert.deepEqual(root.errors,[]);
+  const r=f.rules.readIncomingDamage('c',x.row.incoming.terms.id);assert.equal(r.after.armorSlots.current,expectedArmor);assert.equal(r.after.hp.current,expectedHp);
+  assert.equal(f.rules.readPcLife('c','pc').life.stress.current,expectedStress);assert.equal(x.draws,2);
+  f.restart();root.client.emit('interactionCreate',event);await root.root.drain();assert.equal(x.draws,2);assert.deepEqual(f.rules.readIncomingDamage('c',x.row.incoming.terms.id),r);
+ }
+});
+
+test('SRD p.73 Absorbing uses the observed private incoming damage choice without extra dice',async t=>{
+ const x=await fixture(t,{absorbing:true,armorMarked:2}),{f,root,q}=x;await root.root.fearDefense.begin('c',q);
+ await x.press(x.last,'review','review');await x.press(x.last,'confirm','confirm');assert.deepEqual(root.errors,[]);
+ assert.equal(x.row.incoming.terms.damageType,'magic');assert.match(x.last.content,/Absorbing/);
+ const armor=x.last;assert.ok(armor.components[0].components.some(b=>b.custom_id.endsWith(':noarmor_recover')));
+ assert.ok(!armor.components[0].components.some(b=>b.custom_id.endsWith(':armor_recover')));
+ const used=await x.press(armor,'noarmor_recover','recover');assert.deepEqual(root.errors,[]);
+ assert.equal(f.rules.readPcDefenses('c','pc').armorSlots.current,1);assert.equal(f.rules.readPcDefenses('c','pc').hp.current,1);assert.equal(x.draws,3);
+ assert.match(root.replies.at(-1).content,/Armor cleared: 1/);f.restart();root.client.emit('interactionCreate',used);await root.root.drain();assert.equal(x.draws,3);assert.equal(f.rules.readPcDefenses('c','pc').armorSlots.current,1);
+});
+
+test('SRD pp. 50,58,67 Parry shares the confirmed NPC attack damage dice claim and replay',async t=>{
+ for(const name of ['Bladed Fan','Parrying Dagger'])await t.test(name,async t=>{
+  const x=await fixture(t,{parry:name}),{f,root,q}=x;
+  await root.root.fearDefense.begin('c',q);
+  assert.equal(x.draws,0);
+  await x.press(x.last,'review','parry-review');
+  assert.match(x.last.content,/Parry/);
+  const confirm=await x.press(x.last,'confirm','parry-confirm');
+  assert.deepEqual(root.errors,[]);
+  assert.equal(x.draws,4);
+  assert.equal(x.row.incoming.result.damage.total,2);
+  assert.deepEqual(x.row.incoming.result.damage.damageDiceDefense.discarded,[4]);
+  assert.match(x.last.content,/Parry discarded damage faces: 4/);
+  f.restart();root.client.emit('interactionCreate',confirm);await root.root.drain();
+  assert.equal(x.draws,4);
+  const done=await x.press(x.last,'noarmor','parry-damage');
+  assert.deepEqual(root.errors,[]);
+  assert.equal(f.rules.readPcDefenses('c','pc').hp.current,1);
+  assert.equal(x.row.status,'completed');
+  f.restart();root.client.emit('interactionCreate',done);await root.root.drain();
+  assert.equal(x.draws,4);
+  assert.equal(f.rules.readPcDefenses('c','pc').hp.current,1);
+ });
+});
+ // SRD pp. 73-74: pre-attack expenditure and damage mitigation are separate.
+test('Armor pre-attack defense privately spends before dice and never replays cost',async t=>{
+ for(const [kind,max] of [['attack_disadvantage',4],['evasion_die',7]])for(const hit of [true,false])await t.test(kind+' '+hit,async t=>{
+  const x=await fixture(t,{preDefense:kind,armorMarked:max-1,hit}),{f,root,q}=x;
+  await root.root.fearDefense.begin('c',q);
+  await x.press(x.last,'review','pre-review');
+  assert.equal(x.draws,0);assert.equal(f.rules.readPcDefenses('c','pc').armorSlots.current,max-1);
+  assert.ok(x.last.components[0].components.some(b=>b.custom_id.endsWith(':prearmor')));
+  const event=await x.press(x.last,'prearmor','pre-choice');
+  assert.deepEqual(root.errors,[]);
+  const r=x.row.incoming.result;
+  assert.equal(r.roll.success,hit);
+  assert.equal(f.rules.readPcDefenses('c','pc').armorSlots.current,max);
+  assert.equal(r.preAttackDefense.after.armorSlots.current,max);
+  assert.equal(r.preAttackDefense.before.armorSlots.current,max-1);
+  assert.equal(f.rules.fear.readPool('c').amount,4);
+  if(kind==='evasion_die'){assert.equal(r.preAttackDefense.face,4);assert.equal(r.roll.difficulty,16);assert.deepEqual(x.row.incoming.drawAttempt.faces[0],{sides:4,value:4});}
+  else{assert.equal(r.roll.faces.length,2);assert.equal(r.roll.difficulty,12);}
+  const draws=x.draws;
+  f.restart();root.client.emit('interactionCreate',event);await root.root.drain();assert.equal(x.draws,draws);
+  if(hit){assert.ok(!x.last.components[0].components.some(b=>b.custom_id.endsWith(':armor')));await x.press(x.last,'noarmor','pre-no-armor');assert.deepEqual(root.errors,[]);}
+  assert.equal(f.rules.readPcDefenses('c','pc').armorSlots.current,max);assert.equal(x.row.status,'completed');
+ });
+});
+test('Armor pre-attack defense is not offered with exhausted slots',async t=>{
+ const x=await fixture(t,{preDefense:'attack_disadvantage',armorMarked:4});
+ await x.root.root.fearDefense.begin('c',x.q);await x.press(x.last,'review','pre-review');
+ assert.ok(!x.last.components[0].components.some(b=>b.custom_id.endsWith(':prearmor')));
+ assert.equal(x.draws,0);
+});
+
+test('SRD p. 74 Burning triggers on a Melee hit or miss and never at Close',async t=>{
+ for(const [range,hit] of [['Melee',true],['Melee',false],['Close',true]])await t.test(range+' '+hit,async t=>{
+  const x=await fixture(t,{burning:true,burningRange:range,hit}),{f,root,q}=x;
+  const read=()=>f.rules.inspectEncounterNpc('c','s','npc',f.options);
+  const before=read();
+  await root.root.fearDefense.begin('c',q);await x.press(x.last,'review','burn-review');
+  assert.equal(x.draws,0);assert.deepEqual(read(),before);
+  const event=await x.press(x.last,'confirm','burn-confirm');
+  assert.deepEqual(root.errors,[]);
+  const result=x.row.incoming.result;
+  assert.equal(result.roll.success,hit);
+  assert.equal(read().stress.current,before.stress.current+Number(range==='Melee'));assert.equal(read().hp.current,before.hp.current);
+  if(range==='Melee'){assert.equal(result.attackStress.stressMarked,1);assert.equal(result.attackStress.hpMarked,0);}
+  else assert.equal(result.attackStress,undefined);
+  const saved=read(),draws=x.draws;
+  f.restart();root.client.emit('interactionCreate',event);await root.root.drain();
+  assert.equal(x.draws,draws);assert.deepEqual(read(),saved);
+  if(hit){await x.press(x.last,'noarmor','burn-noarmor');assert.deepEqual(root.errors,[]);}
+  assert.equal(x.row.status,'completed');assert.deepEqual(read(),saved);
+ });
+});
+
+test('SRD pp. 50,74,93 Burning overflow defeats a zero-Stress Minion without redrawing or cancelling the completed attack',async t=>{
+ const x=await fixture(t,{burning:true,burningProfile:'adversary:pale-court-thrall',hit:false}),{f,root,q}=x;
+ const read=()=>f.rules.inspectEncounterNpc('c','s','npc',f.options);
+ const before=read();assert.equal(before.stress.max,0);assert.equal(before.hp.current,1);
+ await root.root.fearDefense.begin('c',q);await x.press(x.last,'review','burn-review');
+ const event=await x.press(x.last,'confirm','burn-overflow');
+ const result=x.row.incoming.result;
+ assert.equal(result.roll.success,false);assert.equal(result.attackStress.hpMarked,1);assert.equal(result.attackStress.stressMarked,0);
+ assert.equal(read().hp.current,0);assert.equal(x.row.status,'completed');
+ // The interrupted Jinx targeted the now-defeated NPC. The existing continuation
+ // review must hold it rather than authorize a roll against a dead target.
+ assert.equal(f.rules.rolls.readFearHold('c',q).status,'held');assert.match(root.replies.at(-1).content,/misses/);
+ const saved=read(),draws=x.draws;
+ f.restart();root.client.emit('interactionCreate',event);await root.root.drain();assert.equal(x.draws,draws);assert.deepEqual(read(),saved);
+});
+
+test('Burning attacker Stress, Fear and attack result roll back together after failed result write',async t=>{
+ const x=await fixture(t,{burning:true}),{f,root,q}=x;
+ const read=()=>f.rules.inspectEncounterNpc('c','s','npc',f.options),before=read();
+ await root.root.fearDefense.begin('c',q);await x.press(x.last,'review','burn-review');
+ await fault(x,'vk3_fear_reservations',"json_extract(NEW.data,'$.incoming.drawAttempt.status')='recorded'",()=>x.press(x.last,'confirm','burn-fault'));
+ assert.ok(root.errors.length);assert.equal(x.row.incoming.drawAttempt.status,'held');assert.equal(x.row.incoming.result??null,null);
+ assert.deepEqual(read(),before);assert.equal(f.rules.fear.readPool('c').amount,5);
+ const draws=x.draws;root.errors.length=0;f.restart();await defenseReconcile(x,'burn-reconcile');
+ assert.deepEqual(root.errors,[]);assert.equal(x.draws,draws);assert.deepEqual(read(),before);assert.match(root.replies.at(-1).content,/uncertain outcome/);
+});
+
+test('SRD p.74 HP-mark retaliation rolls only on actual marks and settles once',async t=>{
+ for(const [face,choice,hit] of [[4,'noarmor',true],[1,'noarmor',true],[4,'armor',true],[4,'noarmor',false]])await t.test(face+' '+choice+' '+hit,async t=>{
+  const x=await fixture(t,{retaliationFace:face,hit}),{f,root,q}=x;
+  const read=()=>f.rules.inspectEncounterNpc('c','s','npc',f.options),before=read();
+  await root.root.fearDefense.begin('c',q);await x.press(x.last,'review','ret-review');await x.press(x.last,'confirm','ret-confirm');
+  assert.deepEqual(root.errors,[]);assert.deepEqual(read(),before);
+  if(!hit){assert.equal(x.row.status,'completed');assert.equal(x.draws,1);return;}
+  const draws=x.draws,event=await x.press(x.last,choice,'ret-choice');
+  assert.deepEqual(root.errors,[]);
+  const r=f.rules.readIncomingDamage('c',x.row.incoming.terms.id),trigger=choice==='noarmor';
+  assert.equal(r.outcome.hpMarks,Number(trigger));assert.equal(x.draws,draws+Number(trigger));
+  assert.equal(read().stress.current,before.stress.current+Number(trigger&&face===4));
+  if(trigger){assert.equal(r.outcome.retaliationRoll.face,face);assert.equal(r.outcome.retaliationRoll.hpMarks,1);}else assert.equal(r.outcome.retaliationRoll,undefined);
+  const saved=read(),afterDraws=x.draws;f.restart();root.client.emit('interactionCreate',event);await root.root.drain();
+  assert.deepEqual(read(),saved);assert.equal(x.draws,afterDraws);assert.equal(x.row.status,'completed');
+ });
+});
+
+test('SRD pp. 67-68 Deflecting pays one Armor before the attack, uses the printed score basis and never redraws',async t=>{
+ for(const [name,hit,marked,bonus] of [['Eldritch Vambrace',true,1,4],['Eldritch Vambrace',false,3,4],['Buckler',true,1,2],['Buckler',false,3,0]])await t.test(name+' '+hit+' '+marked,async t=>{
+  const x=await fixture(t,{deflecting:name,hit,armorMarked:marked}),{f,root,q}=x;
+  await root.root.fearDefense.begin('c',q);await x.press(x.last,'review','deflect-review');
+  assert.equal(x.draws,0);assert.equal(f.rules.readPcDefenses('c','pc').armorSlots.current,marked);
+  assert.ok(x.last.components[0].components.some(b=>b.label==='Mark Armor: +'+bonus+' Evasion'));
+  const event=await x.press(x.last,'prearmor','deflect-choice');
+  assert.deepEqual(root.errors,[]);
+  const r=x.row.incoming.result;
+  assert.equal(r.roll.success,hit);assert.equal(r.roll.difficulty,12+bonus);
+  assert.equal(r.roll.faces.length,1);assert.equal(r.preAttackDefense.face,undefined);
+  assert.equal(r.preAttackDefense.before.armorSlots.current,marked);
+  assert.equal(r.preAttackDefense.after.armorSlots.current,marked+1);
+  assert.equal(f.rules.readPcDefenses('c','pc').armorSlots.current,marked+1);
+  assert.equal(f.rules.fear.readPool('c').amount,4);
+  assert.match(root.replies.at(-1).content,new RegExp('Evasion for this attack: '+(12+bonus)));
+  const draws=x.draws;f.restart();root.client.emit('interactionCreate',event);await root.root.drain();assert.equal(x.draws,draws);
+  if(hit){await x.press(x.last,'noarmor','deflect-noarmor');assert.deepEqual(root.errors,[]);}
+  assert.equal(x.row.status,'completed');assert.equal(f.rules.readPcDefenses('c','pc').armorSlots.current,marked+1);
+ });
+});
+test('Deflecting is optional and exhausted Armor has no paid pre-attack option',async t=>{
+ for(const marked of [1,4])await t.test('marked '+marked,async t=>{
+  const x=await fixture(t,{deflecting:'Buckler',armorMarked:marked,hit:false}),{f,root,q}=x;
+  await root.root.fearDefense.begin('c',q);await x.press(x.last,'review','deflect-review');
+  assert.equal(x.last.components[0].components.some(b=>b.custom_id.endsWith(':prearmor')),marked<4);
+  await x.press(x.last,'confirm','deflect-decline');assert.deepEqual(root.errors,[]);
+  assert.equal(x.row.incoming.result.roll.difficulty,12);assert.equal(x.row.incoming.result.preAttackDefense,undefined);
+  assert.equal(f.rules.readPcDefenses('c','pc').armorSlots.current,marked);
+  assert.equal(x.draws,1);
+ });
+});
+
+test('HP-mark retaliation holds claimed entropy and rolls back both resource ledgers after a failed receipt write',async t=>{
+ const x=await fixture(t,{retaliationFace:4}),{f,root,q}=x;
+ const read=()=>f.rules.inspectEncounterNpc('c','s','npc',f.options),before=read();
+ await root.root.fearDefense.begin('c',q);await x.press(x.last,'review','ret-fault-review');await x.press(x.last,'confirm','ret-fault-confirm');
+ const attack=x.row.incoming.terms.id,pc=f.rules.readPcDefenses('c','pc'),draws=x.draws;
+ await fault(x,'vk3_action_events',"json_extract(NEW.data,'$.kind')='incoming_damage'",()=>x.press(x.last,'noarmor','ret-fault-choice'),'INSERT');
+ assert.ok(root.errors.length);assert.equal(x.draws,draws+1);assert.deepEqual(read(),before);assert.deepEqual(f.rules.readPcDefenses('c','pc'),pc);assert.equal(f.rules.readIncomingDamage('c',attack),null);
+ root.errors.length=0;f.restart();await defenseReconcile(x,'ret-fault-reconcile');
+ assert.equal(x.draws,draws+1);assert.deepEqual(read(),before);assert.deepEqual(f.rules.readPcDefenses('c','pc'),pc);assert.equal(f.rules.readIncomingDamage('c',attack),null);
+});
+
+test('SRD pp.73-74 voluntary Armor payments settle mandatory mark effects before attack entropy',async t=>{
+ for(const spec of [
+  {markRider:'hope',hope:3,hit:true},{markRider:'hope',hope:6,hit:false},
+  {markRider:'stress',stressMarked:2,hit:true},{markRider:'stress',stressMarked:5,hit:false},
+  {markRider:'stress',stressMarked:6,hpMarked:2,hit:false},
+  {markRider:'stress',stressMarked:6,hpMarked:5,hit:false}
+ ])await t.test(JSON.stringify(spec),async t=>{
+  const x=await fixture(t,{deflecting:'Buckler',...spec}),{f,root,q}=x;
+  const read=()=>f.rules.readPcLife('c','pc'),before=read();
+  await root.root.fearDefense.begin('c',q);await x.press(x.last,'review','mark-review');
+  const lethal=spec.hpMarked===5;
+  assert.equal(x.last.components[0].components.some(b=>b.custom_id.endsWith(':prearmor')),!lethal);
+  assert.equal(x.draws,0);assert.deepEqual(read(),before);
+  if(lethal){assert.match(x.last.content,/final HP/);return;}
+  const e=await x.press(x.last,'prearmor','mark-payment');assert.deepEqual(root.errors,[]);
+  const r=x.row.incoming.result,after=read(),effects=r.preAttackDefense.markEffects;
+  assert.equal(r.roll.success,spec.hit);assert.equal(after.defenses.armorSlots.current,before.defenses.armorSlots.current+1);
+  assert.equal(after.hope.hope,before.hope.hope+Number(spec.markRider==='hope'&&before.hope.hope<before.hope.cap));
+  assert.equal(after.life.stress.current,before.life.stress.current+Number(spec.markRider==='stress'&&before.life.stress.current<before.life.stress.max));
+  assert.equal(after.defenses.hp.current,before.defenses.hp.current+Number(spec.markRider==='stress'&&before.life.stress.current===before.life.stress.max));
+  assert.deepEqual(effects.before,before);assert.deepEqual(effects.after,after);
+  if(spec.stressMarked===5){assert.equal(effects.newVulnerable,true);assert.equal(r.preAttackDefense.postPayment.advantage,true);assert.equal(r.roll.faces.length,2);}
+  const draws=x.draws;f.restart();root.client.emit('interactionCreate',e);await root.root.drain();assert.deepEqual(read(),after);assert.equal(x.draws,draws);
+  if(spec.hit){await x.press(x.last,'noarmor','mark-noarmor');assert.deepEqual(root.errors,[]);}
+  assert.equal(x.row.status,'completed');
+ });
+});
+
+test('SRD pp.67-68,74 paid Deflecting and actual HP retaliation retain separate trigger timing',async t=>{
+ const x=await fixture(t,{retaliationFace:4,deflecting:'Buckler',armorMarked:0,hit:true}),{f,root,q}=x;
+ const read=()=>f.rules.inspectEncounterNpc('c','s','npc',f.options),before=read();
+ await root.root.fearDefense.begin('c',q);await x.press(x.last,'review','combined-review');
+ assert.equal(x.draws,0);assert.ok(x.last.components[0].components.some(b=>b.custom_id.endsWith(':prearmor')));
+ await x.press(x.last,'prearmor','combined-pay');assert.deepEqual(root.errors,[]);
+ assert.equal(x.row.incoming.result.roll.success,true);assert.equal(f.rules.readPcDefenses('c','pc').armorSlots.current,1);assert.deepEqual(read(),before);
+ const draws=x.draws,e=await x.press(x.last,'noarmor','combined-hit');assert.deepEqual(root.errors,[]);
+ const r=f.rules.readIncomingDamage('c',x.row.incoming.terms.id);
+ assert.equal(r.outcome.hpMarks,1);assert.equal(r.outcome.retaliationRoll.face,4);assert.equal(read().stress.current,before.stress.current+1);assert.equal(x.draws,draws+1);
+ const saved=read();f.restart();root.client.emit('interactionCreate',e);await root.root.drain();assert.deepEqual(read(),saved);assert.equal(x.draws,draws+1);
+});
+test('SRD pp.73-74 voluntary Armor mark riders roll back with a failed attack receipt',async t=>{
+ const x=await fixture(t,{markRider:'hope',deflecting:'Buckler'}),{f,root,q}=x,before=f.rules.readPcLife('c','pc');
+ await root.root.fearDefense.begin('c',q);await x.press(x.last,'review','mark-fault-review');
+ await fault(x,'vk3_fear_reservations',"json_extract(NEW.data,'$.incoming.drawAttempt.status')='recorded'",()=>x.press(x.last,'prearmor','mark-fault'));
+ assert.ok(root.errors.length);assert.deepEqual(f.rules.readPcLife('c','pc'),before);assert.equal(f.rules.fear.readPool('c').amount,5);assert.equal(x.row.incoming.drawAttempt.status,'held');
+ const draws=x.draws;root.errors.length=0;f.restart();await defenseReconcile(x,'mark-fault-reconcile');assert.equal(x.draws,draws);assert.deepEqual(f.rules.readPcLife('c','pc'),before);
 });

@@ -1,0 +1,6892 @@
+[
+  {
+    "name": "Premium Bedroll",
+    "category": "item",
+    "page": 75
+  },
+  {
+    "name": "Piper Whistle",
+    "category": "item",
+    "page": 75
+  },
+  {
+    "name": "Charging Quiver",
+    "category": "item",
+    "page": 75
+  },
+  {
+    "name": "Alistair's Torch",
+    "category": "item",
+    "page": 75
+  },
+  {
+    "name": "Speaking Orbs",
+    "category": "item",
+    "page": 75
+  },
+  {
+    "name": "Manacles",
+    "category": "item",
+    "page": 75
+  },
+  {
+    "name": "Arcane Cloak",
+    "category": "item",
+    "page": 75
+  },
+  {
+    "name": "Woven Net",
+    "category": "item",
+    "page": 75
+  },
+  {
+    "name": "Fire Jar",
+    "category": "item",
+    "page": 75
+  },
+  {
+    "name": "Suspended Rod",
+    "category": "item",
+    "page": 75
+  },
+  {
+    "name": "Glamour Stone",
+    "category": "item",
+    "page": 75
+  },
+  {
+    "name": "Empty Chest",
+    "category": "item",
+    "page": 75
+  },
+  {
+    "name": "Companion Case",
+    "category": "item",
+    "page": 75
+  },
+  {
+    "name": "Piercing Arrows",
+    "category": "item",
+    "page": 75
+  },
+  {
+    "name": "Valorstone",
+    "category": "item",
+    "page": 75
+  },
+  {
+    "name": "Skeleton Key",
+    "category": "item",
+    "page": 75
+  },
+  {
+    "name": "Arcane Prism",
+    "category": "item",
+    "page": 75
+  },
+  {
+    "name": "Minor Stamina Potion Recipe",
+    "category": "item",
+    "page": 75
+  },
+  {
+    "name": "Minor Health Potion Recipe",
+    "category": "item",
+    "page": 76
+  },
+  {
+    "name": "Homing Compasses",
+    "category": "item",
+    "page": 76
+  },
+  {
+    "name": "Corrector Sprite",
+    "category": "item",
+    "page": 76
+  },
+  {
+    "name": "Gecko Gloves",
+    "category": "item",
+    "page": 76
+  },
+  {
+    "name": "Lorekeeper",
+    "category": "item",
+    "page": 76
+  },
+  {
+    "name": "Vial of Darksmoke Recipe",
+    "category": "item",
+    "page": 76
+  },
+  {
+    "name": "Bloodstone",
+    "category": "item",
+    "page": 76
+  },
+  {
+    "name": "Greatstone",
+    "category": "item",
+    "page": 76
+  },
+  {
+    "name": "Glider",
+    "category": "item",
+    "page": 76
+  },
+  {
+    "name": "Ring of Silence",
+    "category": "item",
+    "page": 76
+  },
+  {
+    "name": "Calming Pendant",
+    "category": "item",
+    "page": 76
+  },
+  {
+    "name": "Dual Flask",
+    "category": "item",
+    "page": 76
+  },
+  {
+    "name": "Bag of Ficklesand",
+    "category": "item",
+    "page": 76
+  },
+  {
+    "name": "Ring of Resistance",
+    "category": "item",
+    "page": 76
+  },
+  {
+    "name": "Phoenix Feather",
+    "category": "item",
+    "page": 76
+  },
+  {
+    "name": "Box of Many Goods",
+    "category": "item",
+    "page": 76
+  },
+  {
+    "name": "Airblade Charm",
+    "category": "item",
+    "page": 76
+  },
+  {
+    "name": "Portal Seed",
+    "category": "item",
+    "page": 76
+  },
+  {
+    "name": "Paragon's Chain",
+    "category": "item",
+    "page": 76
+  },
+  {
+    "name": "Elusive Amulet",
+    "category": "item",
+    "page": 76
+  },
+  {
+    "name": "Hopekeeper Locket",
+    "category": "item",
+    "page": 76
+  },
+  {
+    "name": "Infinite Bag",
+    "category": "item",
+    "page": 76
+  },
+  {
+    "name": "Stride Relic",
+    "category": "item",
+    "page": 76
+  },
+  {
+    "name": "Bolster Relic",
+    "category": "item",
+    "page": 76
+  },
+  {
+    "name": "Control Relic",
+    "category": "item",
+    "page": 76
+  },
+  {
+    "name": "Attune Relic",
+    "category": "item",
+    "page": 76
+  },
+  {
+    "name": "Charm Relic",
+    "category": "item",
+    "page": 77
+  },
+  {
+    "name": "Enlighten Relic",
+    "category": "item",
+    "page": 77
+  },
+  {
+    "name": "Honing Relic",
+    "category": "item",
+    "page": 77
+  },
+  {
+    "name": "Flickerfly Pendant",
+    "category": "item",
+    "page": 77
+  },
+  {
+    "name": "Lakestrider Boots",
+    "category": "item",
+    "page": 77
+  },
+  {
+    "name": "Clay Companion",
+    "category": "item",
+    "page": 77
+  },
+  {
+    "name": "Mythic Dust Recipe",
+    "category": "item",
+    "page": 77
+  },
+  {
+    "name": "Shard of Memory",
+    "category": "item",
+    "page": 77
+  },
+  {
+    "name": "Gem of Alacrity",
+    "category": "item",
+    "page": 77
+  },
+  {
+    "name": "Gem of Might",
+    "category": "item",
+    "page": 77
+  },
+  {
+    "name": "Gem of Precision",
+    "category": "item",
+    "page": 77
+  },
+  {
+    "name": "Gem of Insight",
+    "category": "item",
+    "page": 77
+  },
+  {
+    "name": "Gem of Audacity",
+    "category": "item",
+    "page": 77
+  },
+  {
+    "name": "Gem of Sagacity",
+    "category": "item",
+    "page": 77
+  },
+  {
+    "name": "Ring of Unbreakable Resolve",
+    "category": "item",
+    "page": 77
+  },
+  {
+    "name": "Belt of Unity",
+    "category": "item",
+    "page": 77
+  },
+  {
+    "name": "Caltrops",
+    "category": "item",
+    "page": 77
+  },
+  {
+    "name": "Grapnel",
+    "category": "item",
+    "page": 77
+  },
+  {
+    "name": "Ball Bearings",
+    "category": "item",
+    "page": 77
+  },
+  {
+    "name": "Box of Dragon Dust",
+    "category": "item",
+    "page": 77
+  },
+  {
+    "name": "Nighthawker's Ring",
+    "category": "item",
+    "page": 77
+  },
+  {
+    "name": "Elven Spyglass",
+    "category": "item",
+    "page": 77
+  },
+  {
+    "name": "Gourmet Granules",
+    "category": "item",
+    "page": 77
+  },
+  {
+    "name": "Collapsible Pole",
+    "category": "item",
+    "page": 77
+  },
+  {
+    "name": "Blackwing Quill",
+    "category": "item",
+    "page": 77
+  },
+  {
+    "name": "Silee's Folding Knife",
+    "category": "item",
+    "page": 77
+  },
+  {
+    "name": "Windup Toy",
+    "category": "item",
+    "page": 78
+  },
+  {
+    "name": "Loaded Dice",
+    "category": "item",
+    "page": 78
+  },
+  {
+    "name": "Hollowbark Horn",
+    "category": "item",
+    "page": 78
+  },
+  {
+    "name": "Self-Tying Rope",
+    "category": "item",
+    "page": 78
+  },
+  {
+    "name": "Thief's Compass",
+    "category": "item",
+    "page": 78
+  },
+  {
+    "name": "Traveler's Bell",
+    "category": "item",
+    "page": 78
+  },
+  {
+    "name": "Mandragorian Torch",
+    "category": "item",
+    "page": 78
+  },
+  {
+    "name": "Boots of Supple Mystique",
+    "category": "item",
+    "page": 78
+  },
+  {
+    "name": "Zephyr's Jar",
+    "category": "item",
+    "page": 78
+  },
+  {
+    "name": "Returning Ring",
+    "category": "item",
+    "page": 78
+  },
+  {
+    "name": "Kingfisher's Net",
+    "category": "item",
+    "page": 78
+  },
+  {
+    "name": "Titan's Girdle",
+    "category": "item",
+    "page": 78
+  },
+  {
+    "name": "Iron Veil",
+    "category": "item",
+    "page": 78
+  },
+  {
+    "name": "Furball Bag",
+    "category": "item",
+    "page": 78
+  },
+  {
+    "name": "Whisperstep Anklet",
+    "category": "item",
+    "page": 78
+  },
+  {
+    "name": "Enchanter's Loupe",
+    "category": "item",
+    "page": 78
+  },
+  {
+    "name": "Escher's Mirrorball",
+    "category": "item",
+    "page": 78
+  },
+  {
+    "name": "Cheater's Coin",
+    "category": "item",
+    "page": 78
+  },
+  {
+    "name": "Gravewarden's Bell",
+    "category": "item",
+    "page": 78
+  },
+  {
+    "name": "Reliquary of the Sightless Saint",
+    "category": "item",
+    "page": 78
+  },
+  {
+    "name": "Map of Revelation",
+    "category": "item",
+    "page": 78
+  },
+  {
+    "name": "Dagginae's Obsidian Slate",
+    "category": "item",
+    "page": 78
+  },
+  {
+    "name": "Gadiman's Backpack",
+    "category": "item",
+    "page": 78
+  },
+  {
+    "name": "Eclipse Coin",
+    "category": "item",
+    "page": 78
+  },
+  {
+    "name": "Sorcerer's Hat",
+    "category": "item",
+    "page": 78
+  },
+  {
+    "name": "Ghoulskin Gloves",
+    "category": "item",
+    "page": 78
+  },
+  {
+    "name": "Gloves of Alacrity",
+    "category": "item",
+    "page": 78
+  },
+  {
+    "name": "Insomniac's Periapt",
+    "category": "item",
+    "page": 78
+  },
+  {
+    "name": "Wildrider's Saddle",
+    "category": "item",
+    "page": 78
+  },
+  {
+    "name": "Soul-Twin Circlets",
+    "category": "item",
+    "page": 79
+  },
+  {
+    "name": "Namer's Oracle",
+    "category": "item",
+    "page": 79
+  },
+  {
+    "name": "Crucible Frames",
+    "category": "item",
+    "page": 79
+  },
+  {
+    "name": "Two-Faced Aegis Brooch",
+    "category": "item",
+    "page": 79
+  },
+  {
+    "name": "Knockback Bracelets",
+    "category": "item",
+    "page": 79
+  },
+  {
+    "name": "Force Disc",
+    "category": "item",
+    "page": 79
+  },
+  {
+    "name": "Molepaw Mittens",
+    "category": "item",
+    "page": 79
+  },
+  {
+    "name": "Timekeeper's Pendant",
+    "category": "item",
+    "page": 79
+  },
+  {
+    "name": "Iron Dagger Pendant",
+    "category": "item",
+    "page": 79
+  },
+  {
+    "name": "Collar of Ascendancy",
+    "category": "item",
+    "page": 79
+  },
+  {
+    "name": "Temporal Sanctuary",
+    "category": "item",
+    "page": 79
+  },
+  {
+    "name": "Hero's Helm",
+    "category": "item",
+    "page": 79
+  },
+  {
+    "name": "Rings of Friendship",
+    "category": "item",
+    "page": 79
+  },
+  {
+    "name": "Rings of Camaraderie",
+    "category": "item",
+    "page": 79
+  },
+  {
+    "name": "Rings of Alliance",
+    "category": "item",
+    "page": 79
+  },
+  {
+    "name": "Phobophage's Circlet",
+    "category": "item",
+    "page": 79
+  },
+  {
+    "name": "Quillshawl",
+    "category": "item",
+    "page": 79
+  },
+  {
+    "name": "Warp Pendant",
+    "category": "item",
+    "page": 79
+  },
+  {
+    "name": "Portal Frames",
+    "category": "item",
+    "page": 79
+  },
+  {
+    "name": "Communion Relic",
+    "category": "item",
+    "page": 79
+  },
+  {
+    "name": "Augur's Relic",
+    "category": "item",
+    "page": 79
+  },
+  {
+    "name": "Stride Potion",
+    "category": "consumable",
+    "page": 80
+  },
+  {
+    "name": "Bolster Potion",
+    "category": "consumable",
+    "page": 80
+  },
+  {
+    "name": "Control Potion",
+    "category": "consumable",
+    "page": 80
+  },
+  {
+    "name": "Attune Potion",
+    "category": "consumable",
+    "page": 80
+  },
+  {
+    "name": "Charm Potion",
+    "category": "consumable",
+    "page": 80
+  },
+  {
+    "name": "Enlighten Potion",
+    "category": "consumable",
+    "page": 80
+  },
+  {
+    "name": "Minor Health Potion",
+    "category": "consumable",
+    "page": 80
+  },
+  {
+    "name": "Minor Stamina Potion",
+    "category": "consumable",
+    "page": 80
+  },
+  {
+    "name": "Grindletooth Venom",
+    "category": "consumable",
+    "page": 80
+  },
+  {
+    "name": "Varik Leaves",
+    "category": "consumable",
+    "page": 80
+  },
+  {
+    "name": "Vial of Moondrip",
+    "category": "consumable",
+    "page": 80
+  },
+  {
+    "name": "Unstable Arcane Shard",
+    "category": "consumable",
+    "page": 80
+  },
+  {
+    "name": "Potion of Stability",
+    "category": "consumable",
+    "page": 80
+  },
+  {
+    "name": "Improved Grindletooth Venom",
+    "category": "consumable",
+    "page": 80
+  },
+  {
+    "name": "Morphing Clay",
+    "category": "consumable",
+    "page": 80
+  },
+  {
+    "name": "Vial of Darksmoke",
+    "category": "consumable",
+    "page": 80
+  },
+  {
+    "name": "Jumping Root",
+    "category": "consumable",
+    "page": 80
+  },
+  {
+    "name": "Snap Powder",
+    "category": "consumable",
+    "page": 80
+  },
+  {
+    "name": "Health Potion",
+    "category": "consumable",
+    "page": 80
+  },
+  {
+    "name": "Stamina Potion",
+    "category": "consumable",
+    "page": 80
+  },
+  {
+    "name": "Armor Stitcher",
+    "category": "consumable",
+    "page": 80
+  },
+  {
+    "name": "Gill Salve",
+    "category": "consumable",
+    "page": 80
+  },
+  {
+    "name": "Replication Parchment",
+    "category": "consumable",
+    "page": 80
+  },
+  {
+    "name": "Improved Arcane Shard",
+    "category": "consumable",
+    "page": 80
+  },
+  {
+    "name": "Major Stride Potion",
+    "category": "consumable",
+    "page": 80
+  },
+  {
+    "name": "Major Bolster Potion",
+    "category": "consumable",
+    "page": 80
+  },
+  {
+    "name": "Major Control Potion",
+    "category": "consumable",
+    "page": 80
+  },
+  {
+    "name": "Major Attune Potion",
+    "category": "consumable",
+    "page": 80
+  },
+  {
+    "name": "Major Charm Potion",
+    "category": "consumable",
+    "page": 80
+  },
+  {
+    "name": "Major Enlighten Potion",
+    "category": "consumable",
+    "page": 80
+  },
+  {
+    "name": "Blood of the Yorgi",
+    "category": "consumable",
+    "page": 81
+  },
+  {
+    "name": "Homet's Secret Potion",
+    "category": "consumable",
+    "page": 81
+  },
+  {
+    "name": "Redthorn Saliva",
+    "category": "consumable",
+    "page": 81
+  },
+  {
+    "name": "Channelstone",
+    "category": "consumable",
+    "page": 81
+  },
+  {
+    "name": "Mythic Dust",
+    "category": "consumable",
+    "page": 81
+  },
+  {
+    "name": "Acidpaste",
+    "category": "consumable",
+    "page": 81
+  },
+  {
+    "name": "Hopehold Flare",
+    "category": "consumable",
+    "page": 81
+  },
+  {
+    "name": "Major Arcane Shard",
+    "category": "consumable",
+    "page": 81
+  },
+  {
+    "name": "Featherbone",
+    "category": "consumable",
+    "page": 81
+  },
+  {
+    "name": "Circle of the Void",
+    "category": "consumable",
+    "page": 81
+  },
+  {
+    "name": "Sun Tree Sap",
+    "category": "consumable",
+    "page": 81
+  },
+  {
+    "name": "Dripfang Poison",
+    "category": "consumable",
+    "page": 81
+  },
+  {
+    "name": "Major Health Potion",
+    "category": "consumable",
+    "page": 81
+  },
+  {
+    "name": "Major Stamina Potion",
+    "category": "consumable",
+    "page": 81
+  },
+  {
+    "name": "Ogre Musk",
+    "category": "consumable",
+    "page": 81
+  },
+  {
+    "name": "Wingsprout",
+    "category": "consumable",
+    "page": 81
+  },
+  {
+    "name": "Jar of Lost Voices",
+    "category": "consumable",
+    "page": 81
+  },
+  {
+    "name": "Dragonbloom Tea",
+    "category": "consumable",
+    "page": 81
+  },
+  {
+    "name": "Bridge Seed",
+    "category": "consumable",
+    "page": 81
+  },
+  {
+    "name": "Sleeping Sap",
+    "category": "consumable",
+    "page": 81
+  },
+  {
+    "name": "Feast of Xuria",
+    "category": "consumable",
+    "page": 81
+  },
+  {
+    "name": "Bonding Honey",
+    "category": "consumable",
+    "page": 81
+  },
+  {
+    "name": "Shrinking Potion",
+    "category": "consumable",
+    "page": 81
+  },
+  {
+    "name": "Growing Potion",
+    "category": "consumable",
+    "page": 81
+  },
+  {
+    "name": "Knowledge Stone",
+    "category": "consumable",
+    "page": 81
+  },
+  {
+    "name": "Sweet Moss",
+    "category": "consumable",
+    "page": 81
+  },
+  {
+    "name": "Blinding Orb",
+    "category": "consumable",
+    "page": 81
+  },
+  {
+    "name": "Death Tea",
+    "category": "consumable",
+    "page": 81
+  },
+  {
+    "name": "Mirror of Marigold",
+    "category": "consumable",
+    "page": 81
+  },
+  {
+    "name": "Stardrop",
+    "category": "consumable",
+    "page": 81
+  },
+  {
+    "name": "Warding Candle",
+    "category": "consumable",
+    "page": 82
+  },
+  {
+    "name": "Iridian Dust",
+    "category": "consumable",
+    "page": 82
+  },
+  {
+    "name": "Verglasian Seed",
+    "category": "consumable",
+    "page": 82
+  },
+  {
+    "name": "Cupbearer's Bezoar",
+    "category": "consumable",
+    "page": 82
+  },
+  {
+    "name": "Mossmantle Potion",
+    "category": "consumable",
+    "page": 82
+  },
+  {
+    "name": "Lyrebird Lozenge",
+    "category": "consumable",
+    "page": 82
+  },
+  {
+    "name": "Vial of Featherfall",
+    "category": "consumable",
+    "page": 82
+  },
+  {
+    "name": "Chimeric Saliva",
+    "category": "consumable",
+    "page": 82
+  },
+  {
+    "name": "Packet of Space Dust",
+    "category": "consumable",
+    "page": 82
+  },
+  {
+    "name": "Pipeweed",
+    "category": "consumable",
+    "page": 82
+  },
+  {
+    "name": "Deathseer's Powder",
+    "category": "consumable",
+    "page": 82
+  },
+  {
+    "name": "Slayer's Salt",
+    "category": "consumable",
+    "page": 82
+  },
+  {
+    "name": "Yakamel Milk",
+    "category": "consumable",
+    "page": 82
+  },
+  {
+    "name": "Glowmoss Mushroom",
+    "category": "consumable",
+    "page": 82
+  },
+  {
+    "name": "Red Ooze Oil",
+    "category": "consumable",
+    "page": 82
+  },
+  {
+    "name": "Instant Camp",
+    "category": "consumable",
+    "page": 82
+  },
+  {
+    "name": "Bundle of Spiderlegs",
+    "category": "consumable",
+    "page": 82
+  },
+  {
+    "name": "Ciscan Fog Bottle",
+    "category": "consumable",
+    "page": 82
+  },
+  {
+    "name": "Snapthorn Seed",
+    "category": "consumable",
+    "page": 82
+  },
+  {
+    "name": "Sprite Bottle",
+    "category": "consumable",
+    "page": 82
+  },
+  {
+    "name": "Gravity Bomb",
+    "category": "consumable",
+    "page": 82
+  },
+  {
+    "name": "Gossip Flower",
+    "category": "consumable",
+    "page": 82
+  },
+  {
+    "name": "Displacement Token",
+    "category": "consumable",
+    "page": 82
+  },
+  {
+    "name": "Night Hag's Dust",
+    "category": "consumable",
+    "page": 82
+  },
+  {
+    "name": "Self-Sewing Thread",
+    "category": "consumable",
+    "page": 82
+  },
+  {
+    "name": "Stonemason's Fortune",
+    "category": "consumable",
+    "page": 82
+  },
+  {
+    "name": "Mnemonic Potion",
+    "category": "consumable",
+    "page": 83
+  },
+  {
+    "name": "Salamander Salve",
+    "category": "consumable",
+    "page": 83
+  },
+  {
+    "name": "Green Ooze Oil",
+    "category": "consumable",
+    "page": 83
+  },
+  {
+    "name": "Sunlight Orb",
+    "category": "consumable",
+    "page": 83
+  },
+  {
+    "name": "Moonlight Orb",
+    "category": "consumable",
+    "page": 83
+  },
+  {
+    "name": "Midas Flask",
+    "category": "consumable",
+    "page": 83
+  },
+  {
+    "name": "Staff of Reversal",
+    "category": "consumable",
+    "page": 83
+  },
+  {
+    "name": "Berserker's Brew",
+    "category": "consumable",
+    "page": 83
+  },
+  {
+    "name": "Emberite Shard",
+    "category": "consumable",
+    "page": 83
+  },
+  {
+    "name": "Arcticite Shard",
+    "category": "consumable",
+    "page": 83
+  },
+  {
+    "name": "Fulgurite Shard",
+    "category": "consumable",
+    "page": 83
+  },
+  {
+    "name": "Demiurge's Draught",
+    "category": "consumable",
+    "page": 83
+  },
+  {
+    "name": "Cockerel Claw Tea",
+    "category": "consumable",
+    "page": 83
+  },
+  {
+    "name": "Potion of Vigilance",
+    "category": "consumable",
+    "page": 83
+  },
+  {
+    "name": "Cacophonous Concoction",
+    "category": "consumable",
+    "page": 83
+  },
+  {
+    "name": "Nightmare Mead",
+    "category": "consumable",
+    "page": 83
+  },
+  {
+    "name": "Stake of Abjuration",
+    "category": "consumable",
+    "page": 83
+  },
+  {
+    "name": "Psychopomp's Shroud",
+    "category": "consumable",
+    "page": 83
+  },
+  {
+    "name": "Phial of Deep Ink",
+    "category": "consumable",
+    "page": 83
+  },
+  {
+    "name": "Mesmer's Tonic",
+    "category": "consumable",
+    "page": 83
+  },
+  {
+    "name": "Invisibility Potion",
+    "category": "consumable",
+    "page": 83
+  },
+  {
+    "name": "Formoid Serum",
+    "category": "consumable",
+    "page": 83
+  },
+  {
+    "name": "Steelskin Salve",
+    "category": "consumable",
+    "page": 83
+  },
+  {
+    "name": "Godling's Pomelo",
+    "category": "consumable",
+    "page": 83
+  },
+  {
+    "name": "Snakeskin Spirit",
+    "category": "consumable",
+    "page": 83
+  },
+  {
+    "name": "Magic-User's Malison",
+    "category": "consumable",
+    "page": 84
+  },
+  {
+    "name": "Quintessential Severant",
+    "category": "consumable",
+    "page": 84
+  },
+  {
+    "name": "Mask of the Echoed Self",
+    "category": "consumable",
+    "page": 84
+  },
+  {
+    "name": "Necroprancer's Bell",
+    "category": "consumable",
+    "page": 84
+  },
+  {
+    "name": "Drakemantle",
+    "category": "consumable",
+    "page": 84
+  },
+  {
+    "name": "Gambler's Fallacy",
+    "category": "consumable",
+    "page": 84
+  },
+  {
+    "name": "Lionheart Tonic",
+    "category": "consumable",
+    "page": 84
+  },
+  {
+    "name": "Tears of the Undying Hero",
+    "category": "consumable",
+    "page": 84
+  },
+  {
+    "name": "Featherstep Potion",
+    "category": "consumable",
+    "page": 84
+  },
+  {
+    "name": "Broadsword",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Agility",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 0,
+    "damage_type": "physical",
+    "features": [
+      "Reliable"
+    ],
+    "feature": "Reliable: +1 to attack rolls",
+    "page": 56
+  },
+  {
+    "name": "Katana",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Agility",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 3,
+    "damage_type": "physical",
+    "features": [
+      "Quick"
+    ],
+    "feature": "Quick: When you make an attack, you can mark a Stress to target another creature within range.",
+    "page": 56
+  },
+  {
+    "name": "Longsword",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Agility",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 3,
+    "damage_type": "physical",
+    "page": 56
+  },
+  {
+    "name": "Battleaxe",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 3,
+    "damage_type": "physical",
+    "page": 56
+  },
+  {
+    "name": "Brass Knuckles",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 1,
+    "damage_type": "physical",
+    "page": 56
+  },
+  {
+    "name": "Greatsword",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 3,
+    "damage_type": "physical",
+    "features": [
+      "Massive"
+    ],
+    "feature": "Massive: −1 to Evasion; on a successful attack, roll an additional damage die and discard the lowest result.",
+    "page": 56
+  },
+  {
+    "name": "Mace",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 1,
+    "damage_type": "physical",
+    "page": 56
+  },
+  {
+    "name": "Warhammer",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 12,
+    "damage_modifier": 3,
+    "damage_type": "physical",
+    "features": [
+      "Heavy"
+    ],
+    "feature": "Heavy: −1 to Evasion",
+    "page": 56
+  },
+  {
+    "name": "Dagger",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 1,
+    "damage_type": "physical",
+    "page": 56
+  },
+  {
+    "name": "Quarterstaff",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Instinct",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 3,
+    "damage_type": "physical",
+    "page": 56
+  },
+  {
+    "name": "Cutlass",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Presence",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 1,
+    "damage_type": "physical",
+    "page": 56
+  },
+  {
+    "name": "Rapier",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Presence",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 0,
+    "damage_type": "physical",
+    "features": [
+      "Quick"
+    ],
+    "feature": "Quick: When you make an attack, you can mark a Stress to target another creature within range.",
+    "page": 56
+  },
+  {
+    "name": "Scimitar",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Presence",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 1,
+    "damage_type": "physical",
+    "page": 56
+  },
+  {
+    "name": "Twisted Dagger",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Knowledge",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 0,
+    "damage_type": "physical",
+    "features": [
+      "Piercing"
+    ],
+    "feature": "Piercing: Damage dealt with this weapon treats the target's Major threshold as having a −2 penalty.",
+    "page": 56
+  },
+  {
+    "name": "Halberd",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Very Close",
+    "damage_die": 10,
+    "damage_modifier": 2,
+    "damage_type": "physical",
+    "features": [
+      "Cumbersome"
+    ],
+    "feature": "Cumbersome: −1 to Finesse",
+    "page": 56
+  },
+  {
+    "name": "Spear",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Finesse",
+    "range": "Very Close",
+    "damage_die": 8,
+    "damage_modifier": 3,
+    "damage_type": "physical",
+    "page": 56
+  },
+  {
+    "name": "Whipsword",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Very Close",
+    "damage_die": 8,
+    "damage_modifier": 0,
+    "damage_type": "physical",
+    "features": [
+      "Versatile"
+    ],
+    "feature": "Versatile: This weapon can also be used with these statistics—Finesse, Melee, d10.",
+    "page": 56
+  },
+  {
+    "name": "Rope Dart",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Instinct",
+    "range": "Close",
+    "damage_die": 6,
+    "damage_modifier": 1,
+    "damage_type": "physical",
+    "page": 56
+  },
+  {
+    "name": "Shortbow",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Agility",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 3,
+    "damage_type": "physical",
+    "page": 56
+  },
+  {
+    "name": "Crossbow",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 1,
+    "damage_type": "physical",
+    "page": 56
+  },
+  {
+    "name": "Longbow",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Agility",
+    "range": "Very Far",
+    "damage_die": 8,
+    "damage_modifier": 3,
+    "damage_type": "physical",
+    "features": [
+      "Cumbersome"
+    ],
+    "feature": "Cumbersome: −1 to Finesse",
+    "page": 56
+  },
+  {
+    "name": "Arcane Gauntlets",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 3,
+    "damage_type": "magic",
+    "page": 56
+  },
+  {
+    "name": "Brightsword",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 3,
+    "damage_type": "magic",
+    "page": 56
+  },
+  {
+    "name": "Hallowed Axe",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 1,
+    "damage_type": "magic",
+    "page": 56
+  },
+  {
+    "name": "Shadowblade",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Presence",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 0,
+    "damage_type": "physical/magic",
+    "features": [
+      "Otherworldly"
+    ],
+    "feature": "Otherworldly: On a successful attack, you can deal physical or magic damage.",
+    "page": 56
+  },
+  {
+    "name": "Glowing Rings",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Agility",
+    "range": "Very Close",
+    "damage_die": 10,
+    "damage_modifier": 2,
+    "damage_type": "magic",
+    "page": 56
+  },
+  {
+    "name": "Hand Runes",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Instinct",
+    "range": "Very Close",
+    "damage_die": 10,
+    "damage_modifier": 0,
+    "damage_type": "magic",
+    "page": 56
+  },
+  {
+    "name": "Enchanted Chakram",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Close",
+    "damage_die": 6,
+    "damage_modifier": 1,
+    "damage_type": "magic",
+    "features": [
+      "Ricochet"
+    ],
+    "feature": "Ricochet: When you throw this weapon, it returns to your hand. When you make an attack, you can mark a Stress to target another creature within Very Close range of the first target with that attack.",
+    "page": 57
+  },
+  {
+    "name": "Returning Blade",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Close",
+    "damage_die": 8,
+    "damage_modifier": 0,
+    "damage_type": "magic",
+    "features": [
+      "Returning"
+    ],
+    "feature": "Returning: When this weapon is thrown within its range, it appears in your hand immediately after the attack.",
+    "page": 57
+  },
+  {
+    "name": "Casting Dagger",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Instinct",
+    "range": "Close",
+    "damage_die": 6,
+    "damage_modifier": 0,
+    "damage_type": "magic",
+    "features": [
+      "Versatile"
+    ],
+    "feature": "Versatile: This weapon can also be used with these statistics—Instinct, Melee, d8.",
+    "page": 57
+  },
+  {
+    "name": "Shortstaff",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Instinct",
+    "range": "Close",
+    "damage_die": 8,
+    "damage_modifier": 1,
+    "damage_type": "magic",
+    "page": 57
+  },
+  {
+    "name": "Dualstaff",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Instinct",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 3,
+    "damage_type": "magic",
+    "page": 57
+  },
+  {
+    "name": "Scepter",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Presence",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 0,
+    "damage_type": "magic",
+    "features": [
+      "Versatile"
+    ],
+    "feature": "Versatile: This weapon can also be used with these statistics—Presence, Melee, d8.",
+    "page": 57
+  },
+  {
+    "name": "Runelock Pistol",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Knowledge",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 3,
+    "damage_type": "magic",
+    "features": [
+      "Reloading"
+    ],
+    "feature": "Reloading: After you make an attack, roll a d6. On a result of 1, you must mark a Stress to reload this weapon before you can fire it again.",
+    "page": 57
+  },
+  {
+    "name": "Wand",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Knowledge",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 1,
+    "damage_type": "magic",
+    "page": 57
+  },
+  {
+    "name": "Arcane Rifle",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Agility",
+    "range": "Very Far",
+    "damage_die": 10,
+    "damage_modifier": 3,
+    "damage_type": "magic",
+    "features": [
+      "Aimed"
+    ],
+    "feature": "Aimed: Your attack has disadvantage if the target is within Very Close range of you or within Melee range of one of your allies. You can mark a Stress to ignore this penalty.",
+    "page": 57
+  },
+  {
+    "name": "Greatstaff",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Knowledge",
+    "range": "Very Far",
+    "damage_die": 6,
+    "damage_modifier": 0,
+    "damage_type": "magic",
+    "features": [
+      "Powerful"
+    ],
+    "feature": "Powerful: On a successful attack, roll an additional damage die and discard the lowest result.",
+    "page": 57
+  },
+  {
+    "name": "Improved Broadsword",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Agility",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 3,
+    "damage_type": "physical",
+    "features": [
+      "Reliable"
+    ],
+    "feature": "Reliable: +1 to attack rolls",
+    "page": 57
+  },
+  {
+    "name": "Improved Katana",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Agility",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 6,
+    "damage_type": "physical",
+    "features": [
+      "Quick"
+    ],
+    "feature": "Quick: When you make an attack, you can mark a Stress to target another creature within range.",
+    "page": 57
+  },
+  {
+    "name": "Improved Longsword",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Agility",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 6,
+    "damage_type": "physical",
+    "page": 57
+  },
+  {
+    "name": "Improved Battleaxe",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 6,
+    "damage_type": "physical",
+    "page": 57
+  },
+  {
+    "name": "Improved Brass Knuckles",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 4,
+    "damage_type": "physical",
+    "page": 57
+  },
+  {
+    "name": "Improved Greatsword",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 6,
+    "damage_type": "physical",
+    "features": [
+      "Massive"
+    ],
+    "feature": "Massive: −1 to Evasion; on a successful attack, roll an additional damage die and discard the lowest result.",
+    "page": 57
+  },
+  {
+    "name": "Improved Mace",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 4,
+    "damage_type": "physical",
+    "page": 57
+  },
+  {
+    "name": "Improved Warhammer",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 12,
+    "damage_modifier": 6,
+    "damage_type": "physical",
+    "features": [
+      "Heavy"
+    ],
+    "feature": "Heavy: −1 to Evasion",
+    "page": 57
+  },
+  {
+    "name": "Improved Dagger",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 4,
+    "damage_type": "physical",
+    "page": 57
+  },
+  {
+    "name": "Improved Quarterstaff",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Instinct",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 6,
+    "damage_type": "physical",
+    "page": 57
+  },
+  {
+    "name": "Improved Cutlass",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Presence",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 4,
+    "damage_type": "physical",
+    "page": 57
+  },
+  {
+    "name": "Improved Rapier",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Presence",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 3,
+    "damage_type": "physical",
+    "features": [
+      "Quick"
+    ],
+    "feature": "Quick: When you make an attack, you can mark a Stress to target another creature within range.",
+    "page": 57
+  },
+  {
+    "name": "Improved Scimitar",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Presence",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 4,
+    "damage_type": "physical",
+    "page": 57
+  },
+  {
+    "name": "Improved Twisted Dagger",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Knowledge",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 3,
+    "damage_type": "physical",
+    "features": [
+      "Piercing"
+    ],
+    "feature": "Piercing: Damage dealt with this weapon treats the target's Major threshold as having a −2 penalty.",
+    "page": 58
+  },
+  {
+    "name": "Improved Halberd",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Very Close",
+    "damage_die": 10,
+    "damage_modifier": 5,
+    "damage_type": "physical",
+    "features": [
+      "Cumbersome"
+    ],
+    "feature": "Cumbersome: −1 to Finesse",
+    "page": 58
+  },
+  {
+    "name": "Improved Spear",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Finesse",
+    "range": "Very Close",
+    "damage_die": 8,
+    "damage_modifier": 6,
+    "damage_type": "physical",
+    "page": 58
+  },
+  {
+    "name": "Improved Whipsword",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Very Close",
+    "damage_die": 8,
+    "damage_modifier": 3,
+    "damage_type": "physical",
+    "features": [
+      "Versatile"
+    ],
+    "feature": "Versatile: This weapon can also be used with these statistics—Finesse, Melee, d10+3.",
+    "page": 58
+  },
+  {
+    "name": "Improved Rope Dart",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Instinct",
+    "range": "Close",
+    "damage_die": 6,
+    "damage_modifier": 4,
+    "damage_type": "physical",
+    "page": 58
+  },
+  {
+    "name": "Improved Shortbow",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Agility",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 6,
+    "damage_type": "physical",
+    "page": 58
+  },
+  {
+    "name": "Improved Crossbow",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 4,
+    "damage_type": "physical",
+    "page": 58
+  },
+  {
+    "name": "Improved Longbow",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Agility",
+    "range": "Very Far",
+    "damage_die": 8,
+    "damage_modifier": 6,
+    "damage_type": "physical",
+    "features": [
+      "Cumbersome"
+    ],
+    "feature": "Cumbersome: −1 to Finesse",
+    "page": 58
+  },
+  {
+    "name": "Gilded Falchion",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 4,
+    "damage_type": "physical",
+    "features": [
+      "Powerful"
+    ],
+    "feature": "Powerful: On a successful attack, roll an additional damage die and discard the lowest result.",
+    "page": 58
+  },
+  {
+    "name": "Knuckle Blades",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 6,
+    "damage_type": "physical",
+    "features": [
+      "Brutal"
+    ],
+    "feature": "Brutal: When you roll the maximum value on a damage die, roll an additional damage die.",
+    "page": 58
+  },
+  {
+    "name": "War Pick",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 3,
+    "damage_type": "physical",
+    "features": [
+      "Deadly"
+    ],
+    "feature": "Deadly: When you deal Severe damage, the target must mark an additional HP.",
+    "page": 58
+  },
+  {
+    "name": "Cane Sword",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 4,
+    "damage_type": "physical",
+    "features": [
+      "Retractable"
+    ],
+    "feature": "Retractable: The blade can be hidden in the cane to avoid detection.",
+    "page": 58
+  },
+  {
+    "name": "Urok Broadsword",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 3,
+    "damage_type": "physical",
+    "features": [
+      "Deadly"
+    ],
+    "feature": "Deadly: When you deal Severe damage, the target must mark an additional HP.",
+    "page": 58
+  },
+  {
+    "name": "Bladed Fan",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Presence",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 3,
+    "damage_type": "physical",
+    "features": [
+      "Parry"
+    ],
+    "feature": "Parry: When you are attacked, roll this weapon's damage dice. If any of the attacker's damage dice rolled the same value as your dice, the matching results are discarded from the attacker's damage dice before the damage you take is totaled.",
+    "page": 58
+  },
+  {
+    "name": "Cyrurgien's Scalpel",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Knowledge",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 3,
+    "damage_type": "physical",
+    "features": [
+      "Scary"
+    ],
+    "feature": "Scary: On a successful attack, the target must mark a Stress.",
+    "page": 58
+  },
+  {
+    "name": "Bladed Whip",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Agility",
+    "range": "Very Close",
+    "damage_die": 8,
+    "damage_modifier": 3,
+    "damage_type": "physical",
+    "features": [
+      "Quick"
+    ],
+    "feature": "Quick: When you make an attack, you can mark a Stress to target another creature within range.",
+    "page": 58
+  },
+  {
+    "name": "Javelins",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Agility",
+    "range": "Very Close",
+    "damage_die": 6,
+    "damage_modifier": 6,
+    "damage_type": "physical",
+    "features": [
+      "Stockpiled"
+    ],
+    "feature": "Stockpiled: You can throw this weapon at a target within Far range by making an attack roll using Agility without having to retrieve it, as you always have another one on hand.",
+    "page": 58
+  },
+  {
+    "name": "Steelforged Halberd",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Very Close",
+    "damage_die": 8,
+    "damage_modifier": 4,
+    "damage_type": "physical",
+    "features": [
+      "Scary"
+    ],
+    "feature": "Scary: On a successful attack, the target must mark a Stress.",
+    "page": 58
+  },
+  {
+    "name": "War Scythe",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Finesse",
+    "range": "Very Close",
+    "damage_die": 8,
+    "damage_modifier": 5,
+    "damage_type": "physical",
+    "features": [
+      "Reliable"
+    ],
+    "feature": "Reliable: +1 to attack rolls",
+    "page": 58
+  },
+  {
+    "name": "Lance",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Instinct",
+    "range": "Very Close",
+    "damage_die": 10,
+    "damage_modifier": 5,
+    "damage_type": "physical",
+    "features": [
+      "Cumbersome"
+    ],
+    "feature": "Cumbersome: −1 to Finesse",
+    "page": 58
+  },
+  {
+    "name": "Blunderbuss",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Finesse",
+    "range": "Close",
+    "damage_die": 8,
+    "damage_modifier": 6,
+    "damage_type": "physical",
+    "features": [
+      "Reloading"
+    ],
+    "feature": "Reloading: After you make an attack, roll a d6. On a result of 1, you must mark a Stress to reload this weapon before you can fire it again.",
+    "page": 58
+  },
+  {
+    "name": "Greatbow",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 6,
+    "damage_type": "physical",
+    "features": [
+      "Powerful"
+    ],
+    "feature": "Powerful: On a successful attack, roll an additional damage die and discard the lowest result.",
+    "page": 58
+  },
+  {
+    "name": "Finehair Bow",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Agility",
+    "range": "Very Far",
+    "damage_die": 6,
+    "damage_modifier": 5,
+    "damage_type": "physical",
+    "features": [
+      "Reliable"
+    ],
+    "feature": "Reliable: +1 to attack rolls",
+    "page": 58
+  },
+  {
+    "name": "Improved Arcane Gauntlets",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 6,
+    "damage_type": "magic",
+    "page": 59
+  },
+  {
+    "name": "Improved Brightsword",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 6,
+    "damage_type": "magic",
+    "page": 59
+  },
+  {
+    "name": "Improved Hallowed Axe",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 4,
+    "damage_type": "magic",
+    "page": 59
+  },
+  {
+    "name": "Improved Shadowblade",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Presence",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 3,
+    "damage_type": "physical/magic",
+    "features": [
+      "Otherworldly"
+    ],
+    "feature": "Otherworldly: On a successful attack, you can deal physical or magic damage.",
+    "page": 59
+  },
+  {
+    "name": "Improved Glowing Rings",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Agility",
+    "range": "Very Close",
+    "damage_die": 10,
+    "damage_modifier": 5,
+    "damage_type": "magic",
+    "page": 59
+  },
+  {
+    "name": "Improved Hand Runes",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Instinct",
+    "range": "Very Close",
+    "damage_die": 10,
+    "damage_modifier": 3,
+    "damage_type": "magic",
+    "page": 59
+  },
+  {
+    "name": "Improved Enchanted Chakram",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Close",
+    "damage_die": 6,
+    "damage_modifier": 4,
+    "damage_type": "magic",
+    "features": [
+      "Ricochet"
+    ],
+    "feature": "Ricochet: When you throw this weapon, it returns to your hand. When you make an attack, you can mark a Stress to target another creature within Very Close range of the first target with that attack.",
+    "page": 59
+  },
+  {
+    "name": "Improved Returning Blade",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Close",
+    "damage_die": 8,
+    "damage_modifier": 3,
+    "damage_type": "magic",
+    "features": [
+      "Returning"
+    ],
+    "feature": "Returning: When this weapon is thrown within its range, it appears in your hand immediately after the attack.",
+    "page": 59
+  },
+  {
+    "name": "Improved Casting Dagger",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Instinct",
+    "range": "Close",
+    "damage_die": 6,
+    "damage_modifier": 3,
+    "damage_type": "magic",
+    "features": [
+      "Versatile"
+    ],
+    "feature": "Versatile: This weapon can also be used with these statistics—Instinct, Melee, d8+3.",
+    "page": 59
+  },
+  {
+    "name": "Improved Shortstaff",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Instinct",
+    "range": "Close",
+    "damage_die": 8,
+    "damage_modifier": 4,
+    "damage_type": "magic",
+    "page": 59
+  },
+  {
+    "name": "Improved Dualstaff",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Instinct",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 6,
+    "damage_type": "magic",
+    "page": 59
+  },
+  {
+    "name": "Improved Scepter",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Presence",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 3,
+    "damage_type": "magic",
+    "features": [
+      "Versatile"
+    ],
+    "feature": "Versatile: This weapon can also be used with these statistics—Presence, Melee, d8+3.",
+    "page": 59
+  },
+  {
+    "name": "Improved Runelock Pistol",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Knowledge",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 6,
+    "damage_type": "magic",
+    "features": [
+      "Reloading"
+    ],
+    "feature": "Reloading: After you make an attack, roll a d6. On a result of 1, you must mark a Stress to reload this weapon before you can fire it again.",
+    "page": 59
+  },
+  {
+    "name": "Improved Wand",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Knowledge",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 4,
+    "damage_type": "magic",
+    "page": 59
+  },
+  {
+    "name": "Improved Arcane Rifle",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Agility",
+    "range": "Very Far",
+    "damage_die": 10,
+    "damage_modifier": 6,
+    "damage_type": "magic",
+    "features": [
+      "Aimed"
+    ],
+    "feature": "Aimed: Your attack has disadvantage if the target is within Very Close range of you or within Melee range of one of your allies. You can mark a Stress to ignore this penalty.",
+    "page": 59
+  },
+  {
+    "name": "Improved Greatstaff",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Knowledge",
+    "range": "Very Far",
+    "damage_die": 6,
+    "damage_modifier": 3,
+    "damage_type": "magic",
+    "features": [
+      "Powerful"
+    ],
+    "feature": "Powerful: On a successful attack, roll an additional damage die and discard the lowest result.",
+    "page": 59
+  },
+  {
+    "name": "Ego Blade",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Agility",
+    "range": "Melee",
+    "damage_die": 12,
+    "damage_modifier": 4,
+    "damage_type": "magic",
+    "features": [
+      "Pompous"
+    ],
+    "feature": "Pompous: You must have a Presence of 0 or lower to use this weapon.",
+    "page": 59
+  },
+  {
+    "name": "Casting Sword",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 4,
+    "damage_type": "magic",
+    "features": [
+      "Versatile"
+    ],
+    "feature": "Versatile: This weapon can also be used with these statistics—Knowledge, Far, d6+3.",
+    "page": 59
+  },
+  {
+    "name": "Enchanted Shillelagh",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 3,
+    "damage_type": "magic",
+    "features": [
+      "Protective"
+    ],
+    "feature": "Protective: +1 to your Armor Score",
+    "page": 59
+  },
+  {
+    "name": "Devouring Dagger",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 4,
+    "damage_type": "magic",
+    "features": [
+      "Scary"
+    ],
+    "feature": "Scary: On a successful attack, the target must mark a Stress.",
+    "page": 59
+  },
+  {
+    "name": "Displacement Razor",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Finesse",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 3,
+    "damage_type": "magic",
+    "features": [
+      "Omnipresent"
+    ],
+    "feature": "Omnipresent: You can make attacks against targets within Very Far range, but must do so with disadvantage.",
+    "page": 59
+  },
+  {
+    "name": "Hammer of Exota",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Instinct",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 6,
+    "damage_type": "magic",
+    "features": [
+      "Eruptive"
+    ],
+    "feature": "Eruptive: On a successful attack against a target within Melee range, all other adversaries within Very Close range must succeed on a reaction roll (14) or take half damage.",
+    "page": 60
+  },
+  {
+    "name": "Spellbound Bangles",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Knowledge",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 6,
+    "damage_type": "magic",
+    "page": 60
+  },
+  {
+    "name": "Fury Gem",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Instinct",
+    "range": "Close",
+    "damage_die": 8,
+    "damage_modifier": 3,
+    "damage_type": "magic",
+    "features": [
+      "Burning"
+    ],
+    "feature": "Burning: When you roll the maximum result on a damage die, the target must mark a Stress.",
+    "page": 60
+  },
+  {
+    "name": "Enchanted Lute",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Presence",
+    "range": "Close",
+    "damage_die": 8,
+    "damage_modifier": 3,
+    "damage_type": "magic",
+    "features": [
+      "Invigorating"
+    ],
+    "feature": "Invigorating: On a successful attack, roll a d4. On a result of 4, clear a Stress.",
+    "page": 60
+  },
+  {
+    "name": "Splintershaft Bow",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Agility",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 6,
+    "damage_type": "magic",
+    "features": [
+      "Volleyed"
+    ],
+    "feature": "Volleyed: Spend a Hope to target a group of creatures within range. Targets you succeed against take half damage.",
+    "page": 60
+  },
+  {
+    "name": "Yutari Bloodbow",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Finesse",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 4,
+    "damage_type": "magic",
+    "features": [
+      "Brutal"
+    ],
+    "feature": "Brutal: When you roll the maximum value on a damage die, roll an additional damage die.",
+    "page": 60
+  },
+  {
+    "name": "Elder Bow",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Instinct",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 4,
+    "damage_type": "magic",
+    "features": [
+      "Powerful"
+    ],
+    "feature": "Powerful: On a successful attack, roll an additional damage die and discard the lowest result.",
+    "page": 60
+  },
+  {
+    "name": "Scepter of Elias",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Presence",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 3,
+    "damage_type": "magic",
+    "features": [
+      "Invigorating"
+    ],
+    "feature": "Invigorating: On a successful attack, roll a d4. On a result of 4, clear a Stress.",
+    "page": 60
+  },
+  {
+    "name": "Wand of Enthrallment",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Presence",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 4,
+    "damage_type": "magic",
+    "features": [
+      "Persuasive"
+    ],
+    "feature": "Persuasive: Before you make a Presence Roll, you can mark a Stress to gain a +2 bonus to the result.",
+    "page": 60
+  },
+  {
+    "name": "Keeper's Staff",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Knowledge",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 4,
+    "damage_type": "magic",
+    "features": [
+      "Reliable"
+    ],
+    "feature": "Reliable: +1 to attack rolls",
+    "page": 60
+  },
+  {
+    "name": "Advanced Broadsword",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Agility",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 6,
+    "damage_type": "physical",
+    "features": [
+      "Reliable"
+    ],
+    "feature": "Reliable: +1 to attack rolls",
+    "page": 60
+  },
+  {
+    "name": "Advanced Katana",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Agility",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 9,
+    "damage_type": "physical",
+    "features": [
+      "Quick"
+    ],
+    "feature": "Quick: When you make an attack, you can mark a Stress to target another creature within range.",
+    "page": 60
+  },
+  {
+    "name": "Advanced Longsword",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Agility",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 9,
+    "damage_type": "physical",
+    "page": 60
+  },
+  {
+    "name": "Advanced Battleaxe",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 9,
+    "damage_type": "physical",
+    "page": 60
+  },
+  {
+    "name": "Advanced Brass Knuckles",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 7,
+    "damage_type": "physical",
+    "page": 60
+  },
+  {
+    "name": "Advanced Greatsword",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 9,
+    "damage_type": "physical",
+    "features": [
+      "Massive"
+    ],
+    "feature": "Massive: −1 to Evasion; on a successful attack, roll an additional damage die and discard the lowest result.",
+    "page": 60
+  },
+  {
+    "name": "Advanced Mace",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 7,
+    "damage_type": "physical",
+    "page": 60
+  },
+  {
+    "name": "Advanced Warhammer",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 12,
+    "damage_modifier": 9,
+    "damage_type": "physical",
+    "features": [
+      "Heavy"
+    ],
+    "feature": "Heavy: −1 to Evasion",
+    "page": 60
+  },
+  {
+    "name": "Advanced Dagger",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 7,
+    "damage_type": "physical",
+    "page": 60
+  },
+  {
+    "name": "Advanced Quarterstaff",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Instinct",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 9,
+    "damage_type": "physical",
+    "page": 60
+  },
+  {
+    "name": "Advanced Cutlass",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Presence",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 7,
+    "damage_type": "physical",
+    "page": 60
+  },
+  {
+    "name": "Advanced Rapier",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Presence",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 6,
+    "damage_type": "physical",
+    "features": [
+      "Quick"
+    ],
+    "feature": "Quick: When you make an attack, you can mark a Stress to target another creature within range.",
+    "page": 60
+  },
+  {
+    "name": "Advanced Scimitar",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Presence",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 7,
+    "damage_type": "physical",
+    "page": 61
+  },
+  {
+    "name": "Advanced Twisted Dagger",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Knowledge",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 6,
+    "damage_type": "physical",
+    "features": [
+      "Piercing"
+    ],
+    "feature": "Piercing: Damage dealt with this weapon treats the target's Major threshold as having a −2 penalty.",
+    "page": 61
+  },
+  {
+    "name": "Advanced Halberd",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Very Close",
+    "damage_die": 10,
+    "damage_modifier": 8,
+    "damage_type": "physical",
+    "features": [
+      "Cumbersome"
+    ],
+    "feature": "Cumbersome: −1 to Finesse",
+    "page": 61
+  },
+  {
+    "name": "Advanced Spear",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Finesse",
+    "range": "Very Close",
+    "damage_die": 8,
+    "damage_modifier": 9,
+    "damage_type": "physical",
+    "page": 61
+  },
+  {
+    "name": "Advanced Whipsword",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Very Close",
+    "damage_die": 8,
+    "damage_modifier": 6,
+    "damage_type": "physical",
+    "features": [
+      "Versatile"
+    ],
+    "feature": "Versatile: This weapon can also be used with these statistics—Finesse, Melee, d10+6.",
+    "page": 61
+  },
+  {
+    "name": "Advanced Rope Dart",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Instinct",
+    "range": "Close",
+    "damage_die": 6,
+    "damage_modifier": 7,
+    "damage_type": "physical",
+    "page": 61
+  },
+  {
+    "name": "Advanced Shortbow",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Agility",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 9,
+    "damage_type": "physical",
+    "page": 61
+  },
+  {
+    "name": "Advanced Crossbow",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 7,
+    "damage_type": "physical",
+    "page": 61
+  },
+  {
+    "name": "Advanced Longbow",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Agility",
+    "range": "Very Far",
+    "damage_die": 8,
+    "damage_modifier": 9,
+    "damage_type": "physical",
+    "features": [
+      "Cumbersome"
+    ],
+    "feature": "Cumbersome: −1 to Finesse",
+    "page": 61
+  },
+  {
+    "name": "Flickerfly Blade",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Agility",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 5,
+    "damage_type": "physical",
+    "features": [
+      "Sharpwing"
+    ],
+    "feature": "Sharpwing: Gain a bonus to your damage rolls equal to your Agility.",
+    "page": 61
+  },
+  {
+    "name": "Blitz Hammer",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 7,
+    "damage_type": "physical",
+    "features": [
+      "Accelerator"
+    ],
+    "feature": "Accelerator: Once per scene, mark a Stress to move to Far range then make an attack. Gain a +1 bonus to your Proficiency on this attack.",
+    "page": 61
+  },
+  {
+    "name": "Bravesword",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 12,
+    "damage_modifier": 7,
+    "damage_type": "physical",
+    "features": [
+      "Brave"
+    ],
+    "feature": "Brave: −1 to Evasion; +3 to Severe damage threshold",
+    "page": 61
+  },
+  {
+    "name": "Hammer of Wrath",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 7,
+    "damage_type": "physical",
+    "features": [
+      "Devastating"
+    ],
+    "feature": "Devastating: Before you make an attack roll, you can mark a Stress to use a d20 as your damage die.",
+    "page": 61
+  },
+  {
+    "name": "Labrys Axe",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 7,
+    "damage_type": "physical",
+    "features": [
+      "Protective"
+    ],
+    "feature": "Protective: +1 to Armor Score",
+    "page": 61
+  },
+  {
+    "name": "Platinum Estoc",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 7,
+    "damage_type": "physical",
+    "features": [
+      "Piercing"
+    ],
+    "feature": "Piercing: Damage dealt with this weapon treats the target's Major threshold as having a −2 penalty.",
+    "page": 61
+  },
+  {
+    "name": "Meridian Cutlass",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Presence",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 5,
+    "damage_type": "physical",
+    "features": [
+      "Dueling"
+    ],
+    "feature": "Dueling: When there are no other creatures within Close range of the target, gain advantage on your attack roll against them.",
+    "page": 61
+  },
+  {
+    "name": "Retractable Saber",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Presence",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 7,
+    "damage_type": "physical",
+    "features": [
+      "Retractable"
+    ],
+    "feature": "Retractable: The blade can be hidden in the hilt to avoid detection.",
+    "page": 61
+  },
+  {
+    "name": "Double Flail",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Agility",
+    "range": "Very Close",
+    "damage_die": 10,
+    "damage_modifier": 8,
+    "damage_type": "physical",
+    "features": [
+      "Powerful"
+    ],
+    "feature": "Powerful: On a successful attack, roll an additional damage die and discard the lowest result.",
+    "page": 61
+  },
+  {
+    "name": "Soldier's Pike",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Agility",
+    "range": "Very Close",
+    "damage_die": 10,
+    "damage_modifier": 5,
+    "damage_type": "physical",
+    "features": [
+      "Braced"
+    ],
+    "feature": "Braced: When an adversary within this weapon's range deals damage to you, you can mark 2 Stress to force them to mark a Hit Point.",
+    "page": 61
+  },
+  {
+    "name": "Chained Scythe",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Instinct",
+    "range": "Very Close",
+    "damage_die": 10,
+    "damage_modifier": 5,
+    "damage_type": "physical",
+    "features": [
+      "Quick"
+    ],
+    "feature": "Quick: When you make an attack, you can mark a Stress to target another creature within range.",
+    "page": 61
+  },
+  {
+    "name": "Singing Sword",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Presence",
+    "range": "Very Close",
+    "damage_die": 8,
+    "damage_modifier": 5,
+    "damage_type": "physical",
+    "features": [
+      "Bolstering"
+    ],
+    "feature": "Bolstering: When you critically succeed on an attack, all PCs within Close range gain a Hope.",
+    "page": 61
+  },
+  {
+    "name": "Talon Blades",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Finesse",
+    "range": "Close",
+    "damage_die": 10,
+    "damage_modifier": 7,
+    "damage_type": "physical",
+    "features": [
+      "Brutal"
+    ],
+    "feature": "Brutal: When you roll the maximum value on a damage die, roll an additional damage die.",
+    "page": 61
+  },
+  {
+    "name": "Bladed Star",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Knowledge",
+    "range": "Close",
+    "damage_die": 8,
+    "damage_modifier": 7,
+    "damage_type": "physical",
+    "features": [
+      "Rebounding"
+    ],
+    "feature": "Rebounding: When you throw this weapon, it returns to your hand. On a failed attack, you can reroll your attack with disadvantage.",
+    "page": 61
+  },
+  {
+    "name": "Black Powder Revolver",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 8,
+    "damage_type": "physical",
+    "features": [
+      "Reloading"
+    ],
+    "feature": "Reloading: After you make an attack, roll a d6. On a result of 1, you must mark a Stress to reload this weapon before you can fire it again.",
+    "page": 61
+  },
+  {
+    "name": "Spiked Bow",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Agility",
+    "range": "Very Far",
+    "damage_die": 6,
+    "damage_modifier": 7,
+    "damage_type": "physical",
+    "features": [
+      "Versatile"
+    ],
+    "feature": "Versatile: This weapon can also be used with these statistics—Agility, Melee, d10+5.",
+    "page": 61
+  },
+  {
+    "name": "Advanced Arcane Gauntlets",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 9,
+    "damage_type": "magic",
+    "page": 62
+  },
+  {
+    "name": "Advanced Brightsword",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 9,
+    "damage_type": "magic",
+    "page": 62
+  },
+  {
+    "name": "Advanced Hallowed Axe",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 7,
+    "damage_type": "magic",
+    "page": 62
+  },
+  {
+    "name": "Advanced Shadowblade",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Presence",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 6,
+    "damage_type": "physical/magic",
+    "features": [
+      "Otherworldly"
+    ],
+    "feature": "Otherworldly: On a successful attack, you can deal physical or magic damage.",
+    "page": 62
+  },
+  {
+    "name": "Advanced Glowing Rings",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Agility",
+    "range": "Very Close",
+    "damage_die": 10,
+    "damage_modifier": 8,
+    "damage_type": "magic",
+    "page": 62
+  },
+  {
+    "name": "Advanced Hand Runes",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Instinct",
+    "range": "Very Close",
+    "damage_die": 10,
+    "damage_modifier": 6,
+    "damage_type": "magic",
+    "page": 62
+  },
+  {
+    "name": "Advanced Enchanted Chakram",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Close",
+    "damage_die": 6,
+    "damage_modifier": 7,
+    "damage_type": "magic",
+    "features": [
+      "Ricochet"
+    ],
+    "feature": "Ricochet: When you throw this weapon, it returns to your hand. When you make an attack, you can mark a Stress to target another creature within Very Close range of the first target with that attack.",
+    "page": 62
+  },
+  {
+    "name": "Advanced Returning Blade",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Close",
+    "damage_die": 8,
+    "damage_modifier": 6,
+    "damage_type": "magic",
+    "features": [
+      "Returning"
+    ],
+    "feature": "Returning: When this weapon is thrown within its range, it appears in your hand immediately after the attack.",
+    "page": 62
+  },
+  {
+    "name": "Advanced Casting Dagger",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Instinct",
+    "range": "Close",
+    "damage_die": 6,
+    "damage_modifier": 6,
+    "damage_type": "magic",
+    "features": [
+      "Versatile"
+    ],
+    "feature": "Versatile: This weapon can also be used with these statistics—Instinct, Melee, d8+6.",
+    "page": 62
+  },
+  {
+    "name": "Advanced Shortstaff",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Instinct",
+    "range": "Close",
+    "damage_die": 8,
+    "damage_modifier": 7,
+    "damage_type": "magic",
+    "page": 62
+  },
+  {
+    "name": "Advanced Dualstaff",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Instinct",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 9,
+    "damage_type": "magic",
+    "page": 62
+  },
+  {
+    "name": "Advanced Scepter",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Presence",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 6,
+    "damage_type": "magic",
+    "features": [
+      "Versatile"
+    ],
+    "feature": "Versatile: This weapon can also be used with these statistics—Presence, Melee, d8+4.",
+    "page": 62
+  },
+  {
+    "name": "Advanced Runelock Pistol",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Knowledge",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 9,
+    "damage_type": "magic",
+    "features": [
+      "Reloading"
+    ],
+    "feature": "Reloading: After you make an attack, roll a d6. On a result of 1, you must mark a Stress to reload this weapon before you can fire it again.",
+    "page": 62
+  },
+  {
+    "name": "Advanced Wand",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Knowledge",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 7,
+    "damage_type": "magic",
+    "page": 62
+  },
+  {
+    "name": "Advanced Arcane Rifle",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Agility",
+    "range": "Very Far",
+    "damage_die": 10,
+    "damage_modifier": 9,
+    "damage_type": "magic",
+    "features": [
+      "Aimed"
+    ],
+    "feature": "Aimed: Your attack has disadvantage if the target is within Very Close range of you or within Melee range of one of your allies. You can mark a Stress to ignore this penalty.",
+    "page": 62
+  },
+  {
+    "name": "Advanced Greatstaff",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Knowledge",
+    "range": "Very Far",
+    "damage_die": 6,
+    "damage_modifier": 6,
+    "damage_type": "magic",
+    "features": [
+      "Powerful"
+    ],
+    "feature": "Powerful: On a successful attack, roll an additional damage die and discard the lowest result.",
+    "page": 62
+  },
+  {
+    "name": "Rocket Maul",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 7,
+    "damage_type": "magic",
+    "features": [
+      "Concussive"
+    ],
+    "feature": "Concussive: On a successful attack, you can spend a Hope to knock the target back to Far range.",
+    "page": 62
+  },
+  {
+    "name": "Crystal Spear",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Very Close",
+    "damage_die": 10,
+    "damage_modifier": 6,
+    "damage_type": "magic",
+    "features": [
+      "Piercing"
+    ],
+    "feature": "Piercing: Damage dealt with this weapon treats the target's Major threshold as having a −2 penalty.",
+    "page": 62
+  },
+  {
+    "name": "Arc Wand",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Presence",
+    "range": "Close",
+    "damage_die": 8,
+    "damage_modifier": 6,
+    "damage_type": "magic",
+    "features": [
+      "Bouncing"
+    ],
+    "feature": "Bouncing: Mark any number of Stress to target that many additional creatures in range of the attack.",
+    "page": 62
+  },
+  {
+    "name": "Rime Scepter",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Knowledge",
+    "range": "Close",
+    "damage_die": 8,
+    "damage_modifier": 6,
+    "damage_type": "magic",
+    "features": [
+      "Freezing"
+    ],
+    "feature": "Freezing: When an attack from this weapon causes a target to mark 2 or more HP, they become temporarily_Restrained._",
+    "page": 62
+  },
+  {
+    "name": "Gunblade",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Agility",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 6,
+    "damage_type": "magic",
+    "features": [
+      "Versatile"
+    ],
+    "feature": "Versatile: This weapon can also be used with these statistics—Agility, Melee, d8+6 phy.",
+    "page": 63
+  },
+  {
+    "name": "Staff of Augma",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Instinct",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 7,
+    "damage_type": "magic",
+    "features": [
+      "Catalytic"
+    ],
+    "feature": "Catalytic: On a successful attack, you can mark a Stress to give an ally within Close range a +3 bonus to their next attack roll.",
+    "page": 63
+  },
+  {
+    "name": "Legendary Broadsword",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Agility",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 9,
+    "damage_type": "physical",
+    "features": [
+      "Reliable"
+    ],
+    "feature": "Reliable: +1 to attack rolls",
+    "page": 63
+  },
+  {
+    "name": "Legendary Katana",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Agility",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 12,
+    "damage_type": "physical",
+    "features": [
+      "Quick"
+    ],
+    "feature": "Quick: When you make an attack, you can mark a Stress to target another creature within range.",
+    "page": 63
+  },
+  {
+    "name": "Legendary Longsword",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Agility",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 12,
+    "damage_type": "physical",
+    "page": 63
+  },
+  {
+    "name": "Legendary Battleaxe",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 12,
+    "damage_type": "physical",
+    "page": 63
+  },
+  {
+    "name": "Legendary Brass Knuckles",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 10,
+    "damage_type": "physical",
+    "page": 63
+  },
+  {
+    "name": "Legendary Greatsword",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 12,
+    "damage_type": "physical",
+    "features": [
+      "Massive"
+    ],
+    "feature": "Massive: −1 to Evasion; on a successful attack, roll an additional damage die and discard the lowest result.",
+    "page": 63
+  },
+  {
+    "name": "Legendary Mace",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 10,
+    "damage_type": "physical",
+    "page": 63
+  },
+  {
+    "name": "Legendary Warhammer",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 12,
+    "damage_modifier": 12,
+    "damage_type": "physical",
+    "features": [
+      "Heavy"
+    ],
+    "feature": "Heavy: −1 to Evasion",
+    "page": 63
+  },
+  {
+    "name": "Legendary Dagger",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 10,
+    "damage_type": "physical",
+    "page": 63
+  },
+  {
+    "name": "Legendary Quarterstaff",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Instinct",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 12,
+    "damage_type": "physical",
+    "page": 63
+  },
+  {
+    "name": "Legendary Cutlass",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Presence",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 10,
+    "damage_type": "physical",
+    "page": 63
+  },
+  {
+    "name": "Legendary Rapier",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Presence",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 9,
+    "damage_type": "physical",
+    "features": [
+      "Quick"
+    ],
+    "feature": "Quick: When you make an attack, you can mark a Stress to target another creature within range.",
+    "page": 63
+  },
+  {
+    "name": "Legendary Scimitar",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Presence",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 10,
+    "damage_type": "physical",
+    "page": 63
+  },
+  {
+    "name": "Legendary Twisted Dagger",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Knowledge",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 9,
+    "damage_type": "physical",
+    "features": [
+      "Piercing"
+    ],
+    "feature": "Piercing: Damage dealt with this weapon treats the target's Major threshold as having a −2 penalty.",
+    "page": 63
+  },
+  {
+    "name": "Legendary Halberd",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Very Close",
+    "damage_die": 10,
+    "damage_modifier": 11,
+    "damage_type": "physical",
+    "features": [
+      "Cumbersome"
+    ],
+    "feature": "Cumbersome: −1 to Finesse",
+    "page": 63
+  },
+  {
+    "name": "Legendary Spear",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Finesse",
+    "range": "Very Close",
+    "damage_die": 8,
+    "damage_modifier": 12,
+    "damage_type": "physical",
+    "page": 63
+  },
+  {
+    "name": "Legendary Whipsword",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Very Close",
+    "damage_die": 8,
+    "damage_modifier": 9,
+    "damage_type": "physical",
+    "features": [
+      "Versatile"
+    ],
+    "feature": "Versatile: This weapon can also be used with these statistics—Finesse, Melee, d10+9.",
+    "page": 63
+  },
+  {
+    "name": "Legendary Rope Dart",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Instinct",
+    "range": "Close",
+    "damage_die": 6,
+    "damage_modifier": 10,
+    "damage_type": "physical",
+    "page": 63
+  },
+  {
+    "name": "Legendary Shortbow",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Agility",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 12,
+    "damage_type": "physical",
+    "page": 63
+  },
+  {
+    "name": "Legendary Crossbow",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 10,
+    "damage_type": "physical",
+    "page": 63
+  },
+  {
+    "name": "Legendary Longbow",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Agility",
+    "range": "Very Far",
+    "damage_die": 8,
+    "damage_modifier": 12,
+    "damage_type": "physical",
+    "features": [
+      "Cumbersome"
+    ],
+    "feature": "Cumbersome: −1 to Finesse",
+    "page": 63
+  },
+  {
+    "name": "Dual-Ended Sword",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Agility",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 9,
+    "damage_type": "physical",
+    "features": [
+      "Quick"
+    ],
+    "feature": "Quick: When you make an attack, you can mark a Stress to target another creature within range.",
+    "page": 63
+  },
+  {
+    "name": "Impact Gauntlet",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 11,
+    "damage_type": "physical",
+    "features": [
+      "Concussive"
+    ],
+    "feature": "Concussive: On a successful attack, you can spend a Hope to knock the target back to Far range.",
+    "page": 63
+  },
+  {
+    "name": "Sledge Axe",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 12,
+    "damage_modifier": 13,
+    "damage_type": "physical",
+    "features": [
+      "Destructive"
+    ],
+    "feature": "Destructive: −1 to Agility; on a successful attack, all adversaries within Very Close range must mark a Stress.",
+    "page": 63
+  },
+  {
+    "name": "Curved Dagger",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 9,
+    "damage_type": "physical",
+    "features": [
+      "Serrated"
+    ],
+    "feature": "Serrated: When you roll a 1 on a damage die, it deals 8 damage instead.",
+    "page": 64
+  },
+  {
+    "name": "Severed Dragon Claw",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Instinct",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 11,
+    "damage_type": "physical",
+    "features": [
+      "Destructive"
+    ],
+    "feature": "Destructive: −1 to Agility; on a successful attack, all adversaries within Very Close range must mark a Stress.",
+    "page": 64
+  },
+  {
+    "name": "Infinite Staff",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Presence",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 9,
+    "damage_type": "physical",
+    "features": [
+      "Extending"
+    ],
+    "feature": "Extending: You can increase the range of this weapon up to Very Far. You gain a −1 penalty to attack rolls for each step you increase the range by (such as Melee to Very Close, Very Close to Close, or Close to Far).",
+    "page": 64
+  },
+  {
+    "name": "Bec de Corbin",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Agility",
+    "range": "Very Close",
+    "damage_die": 10,
+    "damage_modifier": 9,
+    "damage_type": "physical",
+    "features": [
+      "Devastating"
+    ],
+    "feature": "Devastating: Before you make an attack roll, you can mark a Stress to use a d20 as your damage die.",
+    "page": 64
+  },
+  {
+    "name": "Extended Polearm",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Finesse",
+    "range": "Very Close",
+    "damage_die": 8,
+    "damage_modifier": 10,
+    "damage_type": "physical",
+    "features": [
+      "Long"
+    ],
+    "feature": "Long: This weapon's attack targets all adversaries in a line within range.",
+    "page": 64
+  },
+  {
+    "name": "Swinging Ropeblade",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Presence",
+    "range": "Close",
+    "damage_die": 8,
+    "damage_modifier": 9,
+    "damage_type": "physical",
+    "features": [
+      "Grappling"
+    ],
+    "feature": "Grappling: On a successful attack, you can spend a Hope to_Restrain_ the target or pull them into Melee range with you.",
+    "page": 64
+  },
+  {
+    "name": "Black Powder Serpentine",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Far",
+    "damage_die": 8,
+    "damage_modifier": 12,
+    "damage_type": "physical",
+    "features": [
+      "Incendiary"
+    ],
+    "feature": "Incendiary: −1 to Agility; on a successful attack, all creatures within Very Close range of the target must mark a Hit Point.",
+    "page": 64
+  },
+  {
+    "name": "Ricochet Axes",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Agility",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 11,
+    "damage_type": "physical",
+    "features": [
+      "Bouncing"
+    ],
+    "feature": "Bouncing: Mark 1 or more Stress to hit that many targets in range of the attack.",
+    "page": 64
+  },
+  {
+    "name": "Aantari Bow",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Finesse",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 11,
+    "damage_type": "physical",
+    "features": [
+      "Reliable"
+    ],
+    "feature": "Reliable: +1 to attack rolls",
+    "page": 64
+  },
+  {
+    "name": "Clockwork Crossbow",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 11,
+    "damage_type": "physical",
+    "features": [
+      "Quick"
+    ],
+    "feature": "Quick: When you make an attack, you can mark a Stress to target another creature within range.",
+    "page": 64
+  },
+  {
+    "name": "Arquebus",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Knowledge",
+    "range": "Far",
+    "damage_die": 8,
+    "damage_modifier": 10,
+    "damage_type": "physical",
+    "features": [
+      "Reloading"
+    ],
+    "feature": "Reloading: After you make an attack, roll a d6. On a result of 1, you must mark a Stress to reload this weapon before you can fire it again.",
+    "page": 64
+  },
+  {
+    "name": "Hand Cannon",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Very Far",
+    "damage_die": 6,
+    "damage_modifier": 12,
+    "damage_type": "physical",
+    "features": [
+      "Reloading"
+    ],
+    "feature": "Reloading: After you make an attack, roll a d6. On a 1, you must mark a Stress to reload this weapon before you can fire it again.",
+    "page": 64
+  },
+  {
+    "name": "Legendary Arcane Gauntlets",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 12,
+    "damage_type": "magic",
+    "page": 64
+  },
+  {
+    "name": "Legendary Brightsword",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 12,
+    "damage_type": "magic",
+    "page": 64
+  },
+  {
+    "name": "Legendary Hallowed Axe",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 10,
+    "damage_type": "magic",
+    "page": 64
+  },
+  {
+    "name": "Legendary Shadowblade",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Presence",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 9,
+    "damage_type": "physical/magic",
+    "features": [
+      "Otherworldly"
+    ],
+    "feature": "Otherworldly: On a successful attack, you can deal physical or magic damage.",
+    "page": 64
+  },
+  {
+    "name": "Legendary Glowing Rings",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Agility",
+    "range": "Very Close",
+    "damage_die": 10,
+    "damage_modifier": 11,
+    "damage_type": "magic",
+    "page": 64
+  },
+  {
+    "name": "Legendary Hand Runes",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Instinct",
+    "range": "Very Close",
+    "damage_die": 10,
+    "damage_modifier": 9,
+    "damage_type": "magic",
+    "page": 64
+  },
+  {
+    "name": "Legendary Enchanted Chakram",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Close",
+    "damage_die": 6,
+    "damage_modifier": 10,
+    "damage_type": "magic",
+    "features": [
+      "Ricochet"
+    ],
+    "feature": "Ricochet: When you throw this weapon, it returns to your hand. When you make an attack, you can mark a Stress to target another creature within Very Close range of the first target with that attack.",
+    "page": 65
+  },
+  {
+    "name": "Legendary Returning Blade",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Close",
+    "damage_die": 8,
+    "damage_modifier": 9,
+    "damage_type": "magic",
+    "features": [
+      "Returning"
+    ],
+    "feature": "Returning: When this weapon is thrown within its range, it appears in your hand immediately after the attack.",
+    "page": 65
+  },
+  {
+    "name": "Legendary Casting Dagger",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Instinct",
+    "range": "Close",
+    "damage_die": 6,
+    "damage_modifier": 9,
+    "damage_type": "magic",
+    "features": [
+      "Versatile"
+    ],
+    "feature": "Versatile: This weapon can also be used with these statistics—Instinct, Melee, d8+9.",
+    "page": 65
+  },
+  {
+    "name": "Legendary Shortstaff",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Instinct",
+    "range": "Close",
+    "damage_die": 8,
+    "damage_modifier": 10,
+    "damage_type": "magic",
+    "page": 65
+  },
+  {
+    "name": "Legendary Dualstaff",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Instinct",
+    "range": "Far",
+    "damage_die": 8,
+    "damage_modifier": 12,
+    "damage_type": "magic",
+    "page": 65
+  },
+  {
+    "name": "Legendary Scepter",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Presence",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 9,
+    "damage_type": "magic",
+    "features": [
+      "Versatile"
+    ],
+    "feature": "Versatile: This weapon can also be used with these statistics—Presence, Melee, d8+6.",
+    "page": 65
+  },
+  {
+    "name": "Legendary Runelock Pistol",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Knowledge",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 12,
+    "damage_type": "magic",
+    "features": [
+      "Reloading"
+    ],
+    "feature": "Reloading: After you make an attack, roll a d6. On a result of 1, you must mark a Stress to reload this weapon before you can fire it again.",
+    "page": 65
+  },
+  {
+    "name": "Legendary Wand",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Knowledge",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 10,
+    "damage_type": "magic",
+    "page": 65
+  },
+  {
+    "name": "Legendary Arcane Rifle",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Agility",
+    "range": "Very Far",
+    "damage_die": 10,
+    "damage_modifier": 12,
+    "damage_type": "magic",
+    "features": [
+      "Aimed"
+    ],
+    "feature": "Aimed: Your attack has disadvantage if the target is within Very Close range of you or within Melee range of one of your allies. You can mark a Stress to ignore this penalty.",
+    "page": 65
+  },
+  {
+    "name": "Legendary Greatstaff",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Knowledge",
+    "range": "Very Far",
+    "damage_die": 6,
+    "damage_modifier": 9,
+    "damage_type": "magic",
+    "features": [
+      "Powerful"
+    ],
+    "feature": "Powerful: On a successful attack, roll an additional damage die and discard the lowest result.",
+    "page": 65
+  },
+  {
+    "name": "Starmetal Blade",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Agility",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 10,
+    "damage_type": "magic",
+    "features": [
+      "Serrated"
+    ],
+    "feature": "Serrated: When you roll a 1 on a damage die, it deals 8 damage instead.",
+    "page": 65
+  },
+  {
+    "name": "Sword of Light & Flame",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 11,
+    "damage_type": "magic",
+    "features": [
+      "Hot"
+    ],
+    "feature": "Hot: This weapon cuts through solid material.",
+    "page": 65
+  },
+  {
+    "name": "Adder's Fang",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 9,
+    "damage_type": "magic",
+    "features": [
+      "Venomous"
+    ],
+    "feature": "Venomous: When you deal Major or greater damage with this weapon, the target becomes temporarily_Vulnerable_.",
+    "page": 65
+  },
+  {
+    "name": "Demon's Edge",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Presence",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 10,
+    "damage_type": "magic",
+    "features": [
+      "Disturbing"
+    ],
+    "feature": "Disturbing: When you defeat a creature with this weapon, all adversaries within Close range must mark a Stress.",
+    "page": 65
+  },
+  {
+    "name": "Siphoning Gauntlets",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Presence",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 9,
+    "damage_type": "magic",
+    "features": [
+      "Lifestealing"
+    ],
+    "feature": "Lifestealing: On a successful attack, roll a d6. On a result of 6, clear a Hit Point or clear a Stress.",
+    "page": 65
+  },
+  {
+    "name": "Midas Scythe",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Knowledge",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 9,
+    "damage_type": "magic",
+    "features": [
+      "Greedy"
+    ],
+    "feature": "Greedy: Spend a handful of gold to gain a +1 bonus to your Proficiency on a damage roll.",
+    "page": 65
+  },
+  {
+    "name": "Storm God's Greataxe",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Very Close",
+    "damage_die": 10,
+    "damage_modifier": 9,
+    "damage_type": "magic",
+    "features": [
+      "Bouncing"
+    ],
+    "feature": "Bouncing: Mark any number of Stress to target that many additional creatures in range of the attack.",
+    "page": 65
+  },
+  {
+    "name": "Ethereal Zweihänder",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Instinct",
+    "range": "Very Close",
+    "damage_die": 10,
+    "damage_modifier": 9,
+    "damage_type": "magic",
+    "features": [
+      "Ethereal"
+    ],
+    "feature": "Ethereal: You must mark a Stress to conjure this weapon. It lasts until the end of the scene.",
+    "page": 65
+  },
+  {
+    "name": "Floating Bladeshards",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Instinct",
+    "range": "Close",
+    "damage_die": 8,
+    "damage_modifier": 9,
+    "damage_type": "magic",
+    "features": [
+      "Powerful"
+    ],
+    "feature": "Powerful: On a successful attack, roll an additional damage die and discard the lowest result.",
+    "page": 65
+  },
+  {
+    "name": "Bloodstaff",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Instinct",
+    "range": "Far",
+    "damage_die": 20,
+    "damage_modifier": 7,
+    "damage_type": "magic",
+    "features": [
+      "Painful"
+    ],
+    "feature": "Painful: Each time you make a successful attack, you must mark a Stress.",
+    "page": 65
+  },
+  {
+    "name": "Thistlebow",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Instinct",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 13,
+    "damage_type": "magic",
+    "features": [
+      "Reliable"
+    ],
+    "feature": "Reliable: +1 to attack rolls",
+    "page": 65
+  },
+  {
+    "name": "Gravity Arbalest",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Knowledge",
+    "range": "Far",
+    "damage_die": 8,
+    "damage_modifier": 6,
+    "damage_type": "magic",
+    "features": [
+      "Magnetic"
+    ],
+    "feature": "Magnetic: When you make an attack with this weapon, you can spend a Hope to force all adversaries within Very Close range of the target to make a Reaction Roll (16). Creatures who fail must mark a Stress and are pulled into Melee range of the target.",
+    "page": 66
+  },
+  {
+    "name": "Wand of Essek",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Knowledge",
+    "range": "Far",
+    "damage_die": 8,
+    "damage_modifier": 13,
+    "damage_type": "magic",
+    "features": [
+      "Timebending"
+    ],
+    "feature": "Timebending: You can choose the target of your attack after making your attack roll.",
+    "page": 66
+  },
+  {
+    "name": "Magus Revolver",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Very Far",
+    "damage_die": 6,
+    "damage_modifier": 13,
+    "damage_type": "magic",
+    "features": [
+      "Reloading"
+    ],
+    "feature": "Reloading: After you make an attack, roll a d6. On a result of 1, you must mark a Stress to reload this weapon before you can fire it again.",
+    "page": 66
+  },
+  {
+    "name": "Fusion Gloves",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Knowledge",
+    "range": "Very Far",
+    "damage_die": 6,
+    "damage_modifier": 9,
+    "damage_type": "magic",
+    "features": [
+      "Bonded"
+    ],
+    "feature": "Bonded: Gain a bonus to your damage rolls equal to your level.",
+    "page": 66
+  },
+  {
+    "name": "Hatchet",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Agility",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 0,
+    "damage_type": "physical",
+    "features": [
+      "Follow-Up"
+    ],
+    "feature": "Follow-Up: On a successful attack with your primary weapon within Melee range, you can mark a Stress to gain a +1 bonus to your Proficiency for this attack.",
+    "page": 66
+  },
+  {
+    "name": "Shortsword",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Agility",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 0,
+    "damage_type": "physical",
+    "features": [
+      "Paired"
+    ],
+    "feature": "Paired: +2 to primary weapon damage to targets within Melee range",
+    "page": 66
+  },
+  {
+    "name": "Offhand Brass Knuckles",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 0,
+    "damage_type": "physical",
+    "features": [
+      "Paired"
+    ],
+    "feature": "Paired: +2 to primary weapon damage to targets within Melee range",
+    "page": 66
+  },
+  {
+    "name": "Round Shield",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 4,
+    "damage_modifier": 0,
+    "damage_type": "physical",
+    "features": [
+      "Protective"
+    ],
+    "feature": "Protective: +1 to Armor Score",
+    "page": 66
+  },
+  {
+    "name": "Tower Shield",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 6,
+    "damage_modifier": 0,
+    "damage_type": "physical",
+    "features": [
+      "Barrier"
+    ],
+    "feature": "Barrier: +2 to Armor Score; −1 to Evasion",
+    "page": 66
+  },
+  {
+    "name": "Small Dagger",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 0,
+    "damage_type": "physical",
+    "features": [
+      "Paired"
+    ],
+    "feature": "Paired: +2 to primary weapon damage to targets within Melee range",
+    "page": 66
+  },
+  {
+    "name": "Throwing Knives",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 0,
+    "damage_type": "physical",
+    "features": [
+      "Stockpiled"
+    ],
+    "feature": "Stockpiled: You can throw this weapon within Close range by making an attack roll using Finesse. You don't have to retrieve it, as you always have another on hand.",
+    "page": 66
+  },
+  {
+    "name": "Fighting Cloak",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Presence",
+    "range": "Melee",
+    "damage_die": 4,
+    "damage_modifier": 0,
+    "damage_type": "physical",
+    "features": [
+      "Padded"
+    ],
+    "feature": "Padded: +2 to damage thresholds",
+    "page": 66
+  },
+  {
+    "name": "Rune Shield",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Knowledge",
+    "range": "Melee",
+    "damage_die": 4,
+    "damage_modifier": 0,
+    "damage_type": "magic",
+    "features": [
+      "Protective"
+    ],
+    "feature": "Protective: +1 to Armor Score",
+    "page": 66
+  },
+  {
+    "name": "Focus Runes",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Instinct",
+    "range": "Very Close",
+    "damage_die": 6,
+    "damage_modifier": 0,
+    "damage_type": "magic",
+    "features": [
+      "Focused"
+    ],
+    "feature": "Focused: +1 to primary weapon damage to targets within Very Close range",
+    "page": 66
+  },
+  {
+    "name": "Whip",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Presence",
+    "range": "Very Close",
+    "damage_die": 6,
+    "damage_modifier": 0,
+    "damage_type": "physical",
+    "features": [
+      "Startling"
+    ],
+    "feature": "Startling: Mark a Stress to crack the whip and force all adversaries within Melee range back to Close range.",
+    "page": 66
+  },
+  {
+    "name": "Grappler",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Close",
+    "damage_die": 6,
+    "damage_modifier": 0,
+    "damage_type": "physical",
+    "features": [
+      "Hooked"
+    ],
+    "feature": "Hooked: On a successful attack, you can pull the target into Melee range.",
+    "page": 66
+  },
+  {
+    "name": "Hand Crossbow",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 1,
+    "damage_type": "physical",
+    "page": 66
+  },
+  {
+    "name": "Improved Hatchet",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Agility",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 2,
+    "damage_type": "physical",
+    "features": [
+      "Follow-Up"
+    ],
+    "feature": "Follow-Up: On a successful attack with your primary weapon within Melee range, you can mark a Stress to gain a +1 bonus to your Proficiency for this attack.",
+    "page": 67
+  },
+  {
+    "name": "Improved Shortsword",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Agility",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 2,
+    "damage_type": "physical",
+    "features": [
+      "Paired"
+    ],
+    "feature": "Paired: +3 to primary weapon damage to targets within Melee range",
+    "page": 67
+  },
+  {
+    "name": "Improved Offhand Brass Knuckles",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 2,
+    "damage_type": "physical",
+    "features": [
+      "Paired"
+    ],
+    "feature": "Paired: +3 to primary weapon damage to targets within Melee range",
+    "page": 67
+  },
+  {
+    "name": "Improved Round Shield",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 4,
+    "damage_modifier": 2,
+    "damage_type": "physical",
+    "features": [
+      "Protective"
+    ],
+    "feature": "Protective: +2 to Armor Score",
+    "page": 67
+  },
+  {
+    "name": "Improved Tower Shield",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 6,
+    "damage_modifier": 2,
+    "damage_type": "physical",
+    "features": [
+      "Barrier"
+    ],
+    "feature": "Barrier: +3 to Armor Score; −1 to Evasion",
+    "page": 67
+  },
+  {
+    "name": "Improved Small Dagger",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 2,
+    "damage_type": "physical",
+    "features": [
+      "Paired"
+    ],
+    "feature": "Paired: +3 to primary weapon damage to targets within Melee range",
+    "page": 67
+  },
+  {
+    "name": "Improved Throwing Knives",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 2,
+    "damage_type": "physical",
+    "features": [
+      "Stockpiled"
+    ],
+    "feature": "Stockpiled: You can throw this weapon within Close range by making an attack roll using Finesse. You don't have to retrieve it, as you always have another on hand.",
+    "page": 67
+  },
+  {
+    "name": "Improved Fighting Cloak",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Presence",
+    "range": "Melee",
+    "damage_die": 4,
+    "damage_modifier": 2,
+    "damage_type": "physical",
+    "features": [
+      "Padded"
+    ],
+    "feature": "Padded: +3 to damage thresholds",
+    "page": 67
+  },
+  {
+    "name": "Improved Rune Shield",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Knowledge",
+    "range": "Melee",
+    "damage_die": 4,
+    "damage_modifier": 2,
+    "damage_type": "magic",
+    "features": [
+      "Protective"
+    ],
+    "feature": "Protective: +2 to Armor Score",
+    "page": 67
+  },
+  {
+    "name": "Improved Focus Runes",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Instinct",
+    "range": "Very Close",
+    "damage_die": 6,
+    "damage_modifier": 2,
+    "damage_type": "magic",
+    "features": [
+      "Focused"
+    ],
+    "feature": "Focused: +1 to primary weapon damage to targets within Very Close range",
+    "page": 67
+  },
+  {
+    "name": "Improved Whip",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Presence",
+    "range": "Very Close",
+    "damage_die": 6,
+    "damage_modifier": 2,
+    "damage_type": "physical",
+    "features": [
+      "Startling"
+    ],
+    "feature": "Startling: Mark a Stress to crack the whip and force all adversaries within Melee range back to Close range.",
+    "page": 67
+  },
+  {
+    "name": "Improved Grappler",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Close",
+    "damage_die": 6,
+    "damage_modifier": 2,
+    "damage_type": "physical",
+    "features": [
+      "Hooked"
+    ],
+    "feature": "Hooked: On a successful attack, you can pull the target into Melee range.",
+    "page": 67
+  },
+  {
+    "name": "Improved Hand Crossbow",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 3,
+    "damage_type": "physical",
+    "page": 67
+  },
+  {
+    "name": "Collapsible Baton",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 0,
+    "damage_type": "physical",
+    "features": [
+      "Nonlethal"
+    ],
+    "feature": "Nonlethal: When a target would mark any number of Hit Points from an attack with this weapon, they mark an equal number of Stress instead.",
+    "page": 67
+  },
+  {
+    "name": "Spiked Shield",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 6,
+    "damage_modifier": 2,
+    "damage_type": "physical",
+    "features": [
+      "Double Duty"
+    ],
+    "feature": "Double Duty: +1 to Armor Score; +1 to primary weapon damage within Melee range",
+    "page": 67
+  },
+  {
+    "name": "Parrying Dagger",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Melee",
+    "damage_die": 6,
+    "damage_modifier": 2,
+    "damage_type": "physical",
+    "features": [
+      "Parry"
+    ],
+    "feature": "Parry: When you are attacked, roll this weapon's damage dice. If any of the attacker's damage dice rolled the same value as your dice, the matching results are discarded from the attacker's damage dice before the damage you take is totaled.",
+    "page": 67
+  },
+  {
+    "name": "Eldritch Vambrace",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Instinct",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 0,
+    "damage_type": "magic",
+    "features": [
+      "Deflecting"
+    ],
+    "feature": "Deflecting: When you are attacked, you can mark an Armor Slot to gain a bonus to your Evasion equal to your Armor Score against the attack.",
+    "page": 67
+  },
+  {
+    "name": "Segmented Staff",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Agility",
+    "range": "Very Close",
+    "damage_die": 6,
+    "damage_modifier": 4,
+    "damage_type": "physical",
+    "features": [
+      "Double Duty"
+    ],
+    "feature": "Double Duty: +1 to Armor Score; +1 to primary weapon damage within Melee range",
+    "page": 67
+  },
+  {
+    "name": "Razor Wire",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Very Close",
+    "damage_die": 6,
+    "damage_modifier": 3,
+    "damage_type": "physical",
+    "features": [
+      "Entangling"
+    ],
+    "feature": "Entangling: On a successful attack with your primary weapon against a target within Very Close range, you can spend a Hope to make the target temporarily_Vulnerable_.",
+    "page": 67
+  },
+  {
+    "name": "Returning Axe",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Agility",
+    "range": "Close",
+    "damage_die": 6,
+    "damage_modifier": 4,
+    "damage_type": "physical",
+    "features": [
+      "Returning"
+    ],
+    "feature": "Returning: When this weapon is thrown within its range, it appears in your hand immediately after the attack.",
+    "page": 67
+  },
+  {
+    "name": "Advanced Hatchet",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Agility",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 4,
+    "damage_type": "physical",
+    "features": [
+      "Follow-Up"
+    ],
+    "feature": "Follow-Up: On a successful attack with your primary weapon within Melee range, you can mark a Stress to gain a +1 bonus to your Proficiency for this attack.",
+    "page": 68
+  },
+  {
+    "name": "Advanced Shortsword",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Agility",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 4,
+    "damage_type": "physical",
+    "features": [
+      "Paired"
+    ],
+    "feature": "Paired: +4 to primary weapon damage to targets within Melee range",
+    "page": 68
+  },
+  {
+    "name": "Advanced Offhand Brass Knuckles",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 4,
+    "damage_type": "physical",
+    "features": [
+      "Paired"
+    ],
+    "feature": "Paired: +4 to primary weapon damage to targets within Melee range",
+    "page": 68
+  },
+  {
+    "name": "Advanced Round Shield",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 4,
+    "damage_modifier": 4,
+    "damage_type": "physical",
+    "features": [
+      "Protective"
+    ],
+    "feature": "Protective: +3 to Armor Score",
+    "page": 68
+  },
+  {
+    "name": "Advanced Tower Shield",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 6,
+    "damage_modifier": 4,
+    "damage_type": "physical",
+    "features": [
+      "Barrier"
+    ],
+    "feature": "Barrier: +4 to Armor Score; −1 to Evasion",
+    "page": 68
+  },
+  {
+    "name": "Advanced Small Dagger",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 4,
+    "damage_type": "physical",
+    "features": [
+      "Paired"
+    ],
+    "feature": "Paired: +4 to primary weapon damage to targets within Melee range",
+    "page": 68
+  },
+  {
+    "name": "Advanced Throwing Knives",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 4,
+    "damage_type": "physical",
+    "features": [
+      "Stockpiled"
+    ],
+    "feature": "Stockpiled: You can throw this weapon within Close range by making an attack roll using Finesse. You don't have to retrieve it, as you always have another on hand.",
+    "page": 68
+  },
+  {
+    "name": "Advanced Fighting Cloak",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Presence",
+    "range": "Melee",
+    "damage_die": 4,
+    "damage_modifier": 4,
+    "damage_type": "physical",
+    "features": [
+      "Padded"
+    ],
+    "feature": "Padded: +4 to damage thresholds",
+    "page": 68
+  },
+  {
+    "name": "Advanced Rune Shield",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Knowledge",
+    "range": "Melee",
+    "damage_die": 4,
+    "damage_modifier": 4,
+    "damage_type": "magic",
+    "features": [
+      "Protective"
+    ],
+    "feature": "Protective: +3 to Armor Score",
+    "page": 68
+  },
+  {
+    "name": "Advanced Focus Runes",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Instinct",
+    "range": "Very Close",
+    "damage_die": 6,
+    "damage_modifier": 4,
+    "damage_type": "magic",
+    "features": [
+      "Focused"
+    ],
+    "feature": "Focused: +1 to primary weapon damage to targets within Very Close range",
+    "page": 68
+  },
+  {
+    "name": "Advanced Whip",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Presence",
+    "range": "Very Close",
+    "damage_die": 6,
+    "damage_modifier": 4,
+    "damage_type": "physical",
+    "features": [
+      "Startling"
+    ],
+    "feature": "Startling: Mark a Stress to crack the whip and force all adversaries within Melee range back to Close range.",
+    "page": 68
+  },
+  {
+    "name": "Advanced Grappler",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Close",
+    "damage_die": 6,
+    "damage_modifier": 4,
+    "damage_type": "physical",
+    "features": [
+      "Hooked"
+    ],
+    "feature": "Hooked: On a successful attack, you can pull the target into Melee range.",
+    "page": 68
+  },
+  {
+    "name": "Advanced Hand Crossbow",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 5,
+    "damage_type": "physical",
+    "page": 68
+  },
+  {
+    "name": "Buckler",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Agility",
+    "range": "Melee",
+    "damage_die": 4,
+    "damage_modifier": 4,
+    "damage_type": "physical",
+    "features": [
+      "Deflecting"
+    ],
+    "feature": "Deflecting: When you are attacked, you can mark an Armor Slot to gain a bonus to your Evasion equal to your available Armor Score against the attack.",
+    "page": 68
+  },
+  {
+    "name": "Tinker's Hammer",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 4,
+    "damage_type": "physical",
+    "features": [
+      "Trusty"
+    ],
+    "feature": "Trusty: +1 to attack rolls made with your primary weapon",
+    "page": 68
+  },
+  {
+    "name": "Vorpal Shard",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Knowledge",
+    "range": "Melee",
+    "damage_die": 4,
+    "damage_modifier": 0,
+    "damage_type": "magic",
+    "features": [
+      "Targeted"
+    ],
+    "feature": "Targeted: When you fail a weapon attack, you can spend a Hope to succeed on your next weapon attack.",
+    "page": 68
+  },
+  {
+    "name": "Soul Chain",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Presence",
+    "range": "Very Close",
+    "damage_die": 6,
+    "damage_modifier": 5,
+    "damage_type": "magic",
+    "features": [
+      "Draining"
+    ],
+    "feature": "Draining: On a successful attack, you can spend a Hope to force the target to mark a Stress. If they do, you clear a Stress.",
+    "page": 68
+  },
+  {
+    "name": "Powered Gauntlet",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Knowledge",
+    "range": "Close",
+    "damage_die": 6,
+    "damage_modifier": 4,
+    "damage_type": "physical",
+    "features": [
+      "Charged"
+    ],
+    "feature": "Charged: Mark a Stress to gain a +1 bonus to your Proficiency on a primary weapon attack.",
+    "page": 68
+  },
+  {
+    "name": "War Dart",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Agility",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 5,
+    "damage_type": "physical",
+    "features": [
+      "Versatile"
+    ],
+    "feature": "Versatile: This weapon can also be used with these statistics—Agility, Melee, d8+5.",
+    "page": 68
+  },
+  {
+    "name": "Hand Sling",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Very Far",
+    "damage_die": 6,
+    "damage_modifier": 4,
+    "damage_type": "physical",
+    "features": [
+      "Versatile"
+    ],
+    "feature": "Versatile: This weapon can also be used with these statistics—Finesse, Close, d8+4.",
+    "page": 68
+  },
+  {
+    "name": "Legendary Hatchet",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Agility",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 6,
+    "damage_type": "physical",
+    "features": [
+      "Follow-Up"
+    ],
+    "feature": "Follow-Up: On a successful attack with your primary weapon within Melee range, you can mark a Stress to gain a +1 bonus to your Proficiency for this attack.",
+    "page": 69
+  },
+  {
+    "name": "Legendary Shortsword",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Agility",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 6,
+    "damage_type": "physical",
+    "features": [
+      "Paired"
+    ],
+    "feature": "Paired: +5 to primary weapon damage to targets within Melee range",
+    "page": 69
+  },
+  {
+    "name": "Legendary Offhand Brass Knuckles",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 6,
+    "damage_type": "physical",
+    "features": [
+      "Paired"
+    ],
+    "feature": "Paired: +5 to primary weapon damage to targets within Melee range",
+    "page": 69
+  },
+  {
+    "name": "Legendary Round Shield",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 4,
+    "damage_modifier": 6,
+    "damage_type": "physical",
+    "features": [
+      "Protective"
+    ],
+    "feature": "Protective: +4 to Armor Score",
+    "page": 69
+  },
+  {
+    "name": "Legendary Tower Shield",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 6,
+    "damage_modifier": 6,
+    "damage_type": "physical",
+    "features": [
+      "Barrier"
+    ],
+    "feature": "Barrier: +5 to Armor Score; −1 to Evasion.",
+    "page": 69
+  },
+  {
+    "name": "Legendary Small Dagger",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 6,
+    "damage_type": "physical",
+    "features": [
+      "Paired"
+    ],
+    "feature": "Paired: +5 to primary weapon damage to targets within Melee range",
+    "page": 69
+  },
+  {
+    "name": "Legendary Throwing Knives",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 6,
+    "damage_type": "physical",
+    "features": [
+      "Stockpiled"
+    ],
+    "feature": "Stockpiled: You can throw this weapon within Close range by making an attack roll using Finesse. You don't have to retrieve it, as you always have another on hand.",
+    "page": 69
+  },
+  {
+    "name": "Legendary Fighting Cloak",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Presence",
+    "range": "Melee",
+    "damage_die": 4,
+    "damage_modifier": 6,
+    "damage_type": "physical",
+    "features": [
+      "Padded"
+    ],
+    "feature": "Padded: +5 to damage thresholds",
+    "page": 69
+  },
+  {
+    "name": "Legendary Rune Shield",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Knowledge",
+    "range": "Melee",
+    "damage_die": 4,
+    "damage_modifier": 6,
+    "damage_type": "magic",
+    "features": [
+      "Protective"
+    ],
+    "feature": "Protective: +4 to Armor Score",
+    "page": 69
+  },
+  {
+    "name": "Legendary Focus Runes",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Instinct",
+    "range": "Very Close",
+    "damage_die": 6,
+    "damage_modifier": 6,
+    "damage_type": "magic",
+    "features": [
+      "Focused"
+    ],
+    "feature": "Focused: +1 to primary weapon damage to targets within Very Close range",
+    "page": 69
+  },
+  {
+    "name": "Legendary Whip",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Presence",
+    "range": "Very Close",
+    "damage_die": 6,
+    "damage_modifier": 6,
+    "damage_type": "physical",
+    "features": [
+      "Startling"
+    ],
+    "feature": "Startling: Mark a Stress to crack the whip and force all adversaries within Melee range back to Close range.",
+    "page": 69
+  },
+  {
+    "name": "Legendary Grappler",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Close",
+    "damage_die": 6,
+    "damage_modifier": 6,
+    "damage_type": "physical",
+    "features": [
+      "Hooked"
+    ],
+    "feature": "Hooked: On a successful attack, you can pull the target into Melee range.",
+    "page": 69
+  },
+  {
+    "name": "Legendary Hand Crossbow",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 7,
+    "damage_type": "physical",
+    "page": 69
+  },
+  {
+    "name": "Braveshield",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Agility",
+    "range": "Melee",
+    "damage_die": 4,
+    "damage_modifier": 6,
+    "damage_type": "physical",
+    "features": [
+      "Sheltering"
+    ],
+    "feature": "Sheltering: When you mark an Armor Slot, it reduces damage for you and all allies within Melee range of you who took the same damage.",
+    "page": 69
+  },
+  {
+    "name": "Knuckle Claws",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 6,
+    "damage_modifier": 8,
+    "damage_type": "physical",
+    "features": [
+      "Doubled Up"
+    ],
+    "feature": "Doubled Up: When you make an attack with your primary weapon, you can deal damage to another target within Melee range.",
+    "page": 69
+  },
+  {
+    "name": "Void Needle",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Melee",
+    "damage_die": 4,
+    "damage_modifier": 6,
+    "damage_type": "physical",
+    "features": [
+      "Inverted"
+    ],
+    "feature": "Inverted: When you roll a weapon attack with Fear, you gain a Hope.",
+    "page": 69
+  },
+  {
+    "name": "Echo Blade",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Presence",
+    "range": "Melee",
+    "damage_die": 4,
+    "damage_modifier": 6,
+    "damage_type": "magic",
+    "features": [
+      "Doubled Up"
+    ],
+    "feature": "Doubled Up: When you succeed on an attack with your primary weapon, you can deal damage to another target within Melee range.",
+    "page": 69
+  },
+  {
+    "name": "Möbius Orb",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Knowledge",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 6,
+    "damage_type": "magic",
+    "features": [
+      "Recursive"
+    ],
+    "feature": "Recursive: When you roll the maximum value on a damage die, roll an additional damage die and add the result to the total damage. This feature can trigger repeatedly.",
+    "page": 69
+  },
+  {
+    "name": "Primer Shard",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Instinct",
+    "range": "Very Close",
+    "damage_die": 4,
+    "damage_modifier": 0,
+    "damage_type": "physical",
+    "features": [
+      "Locked On"
+    ],
+    "feature": "Locked On: On a successful attack, your next attack against the same target with your primary weapon automatically succeeds.",
+    "page": 69
+  },
+  {
+    "name": "Blackblood Tendril",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Instinct",
+    "range": "Close",
+    "damage_die": 6,
+    "damage_modifier": 8,
+    "damage_type": "magic",
+    "features": [
+      "Poisonous"
+    ],
+    "feature": "Poisonous: When a target marks any number of Hit Points from an attack you rolled with Fear, they mark an equal number of Stress.",
+    "page": 69
+  },
+  {
+    "name": "Service Pistol",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 2,
+    "damage_type": "physical",
+    "house": "content/PLAYER/MODERN_EQUIPMENT.md"
+  },
+  {
+    "name": "Compact Pistol",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Close",
+    "damage_die": 8,
+    "damage_modifier": 0,
+    "damage_type": "physical",
+    "features": [
+      "Concealable"
+    ],
+    "feature": "Concealable: advantage when hiding it during a routine search.",
+    "house": "content/PLAYER/MODERN_EQUIPMENT.md"
+  },
+  {
+    "name": "Pump Shotgun",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Very Close",
+    "damage_die": 10,
+    "damage_modifier": 3,
+    "damage_type": "physical",
+    "features": [
+      "Scattershot"
+    ],
+    "feature": "Scattershot: When you make an attack, target all creatures in front of you within range.",
+    "house": "content/PLAYER/MODERN_EQUIPMENT.md"
+  },
+  {
+    "name": "Hunting Rifle",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Agility",
+    "range": "Very Far",
+    "damage_die": 8,
+    "damage_modifier": 3,
+    "damage_type": "physical",
+    "features": [
+      "Aimed"
+    ],
+    "feature": "Aimed: Your attack has disadvantage if the target is within Very Close range of you or within Melee range of one of your allies. You can mark a Stress to ignore this penalty.",
+    "house": "content/PLAYER/MODERN_EQUIPMENT.md"
+  },
+  {
+    "name": "Tactical Baton",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Agility",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 0,
+    "damage_type": "physical",
+    "features": [
+      "Nonlethal"
+    ],
+    "feature": "Nonlethal: When a target would mark any number of Hit Points from an attack with this weapon, they mark an equal number of Stress instead.",
+    "house": "content/PLAYER/MODERN_EQUIPMENT.md"
+  },
+  {
+    "name": "Fire Axe",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 3,
+    "damage_type": "physical",
+    "features": [
+      "Breaching"
+    ],
+    "feature": "Breaching: advantage when using it against mundane doors and barriers.",
+    "house": "content/PLAYER/MODERN_EQUIPMENT.md"
+  },
+  {
+    "name": "Ritual Focus",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Knowledge",
+    "range": "Far",
+    "damage_die": 8,
+    "damage_modifier": 2,
+    "damage_type": "magic",
+    "features": [
+      "Ritual Precision"
+    ],
+    "feature": "Ritual Precision: +1 to Spellcast Rolls made as part of a ritual that took at least several minutes to set up; not to attack rolls.",
+    "house": "content/PLAYER/MODERN_EQUIPMENT.md"
+  },
+  {
+    "name": "Spirit Chain",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Presence",
+    "range": "Very Close",
+    "damage_die": 8,
+    "damage_modifier": 1,
+    "damage_type": "magic",
+    "features": [
+      "Hooked"
+    ],
+    "feature": "Hooked: On a successful attack, you can pull the target into Melee range.",
+    "house": "content/PLAYER/MODERN_EQUIPMENT.md"
+  },
+  {
+    "name": "Backup Pistol",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Close",
+    "damage_die": 6,
+    "damage_modifier": 1,
+    "damage_type": "physical",
+    "features": [
+      "Paired"
+    ],
+    "feature": "Paired: +2 to primary weapon damage to targets within Melee range.",
+    "house": "content/PLAYER/MODERN_EQUIPMENT.md"
+  },
+  {
+    "name": "Folding Knife",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 0,
+    "damage_type": "physical",
+    "features": [
+      "Paired"
+    ],
+    "feature": "Paired: +2 to primary weapon damage to targets within Melee range.",
+    "house": "content/PLAYER/MODERN_EQUIPMENT.md"
+  },
+  {
+    "name": "Riot Shield",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 4,
+    "damage_modifier": 0,
+    "damage_type": "physical",
+    "features": [
+      "Protective"
+    ],
+    "feature": "Protective: +1 to Armor Score.",
+    "house": "content/PLAYER/MODERN_EQUIPMENT.md"
+  },
+  {
+    "name": "Warding Talisman",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "secondary",
+    "hands": 1,
+    "trait": "Knowledge",
+    "range": "Very Close",
+    "damage_die": 4,
+    "damage_modifier": 0,
+    "damage_type": "magic",
+    "features": [
+      "Spiritguard"
+    ],
+    "feature": "Spiritguard: +1 to reaction rolls against supernatural influence.",
+    "house": "content/PLAYER/MODERN_EQUIPMENT.md"
+  },
+  {
+    "name": "Silver-Jacket Service Pistol",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Far",
+    "damage_die": 8,
+    "damage_modifier": 4,
+    "damage_type": "physical",
+    "features": [
+      "Silvered"
+    ],
+    "feature": "Silvered: add a d6 damage against an adversary whose established vulnerability is silver.",
+    "house": "content/PLAYER/MODERN_EQUIPMENT.md"
+  },
+  {
+    "name": "Breach Shotgun",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Close",
+    "damage_die": 12,
+    "damage_modifier": 5,
+    "damage_type": "physical",
+    "features": [
+      "Powerful"
+    ],
+    "feature": "Powerful: On a successful attack, roll an additional damage die and discard the lowest result.",
+    "house": "content/PLAYER/MODERN_EQUIPMENT.md"
+  },
+  {
+    "name": "Warded Carbine",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Agility",
+    "range": "Far",
+    "damage_die": 10,
+    "damage_modifier": 4,
+    "damage_type": "physical/magic",
+    "features": [
+      "Otherworldly"
+    ],
+    "feature": "Otherworldly: On a successful attack, you can deal physical or magic damage.",
+    "house": "content/PLAYER/MODERN_EQUIPMENT.md"
+  },
+  {
+    "name": "Cold-Iron Crowbar",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 4,
+    "damage_type": "physical",
+    "features": [
+      "Cold Iron"
+    ],
+    "feature": "Cold Iron: advantage on attack rolls against a creature whose established weakness is cold iron.",
+    "house": "content/PLAYER/MODERN_EQUIPMENT.md"
+  },
+  {
+    "name": "Lantern Office Sidearm",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Far",
+    "damage_die": 10,
+    "damage_modifier": 7,
+    "damage_type": "magic",
+    "features": [
+      "Authorized Load"
+    ],
+    "feature": "Authorized Load: after a long rest choose radiant, cold-iron, silver, or mundane ammunition; attacks count as that narrative material.",
+    "house": "content/PLAYER/MODERN_EQUIPMENT.md"
+  },
+  {
+    "name": "Choirbreaker Rifle",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Knowledge",
+    "range": "Very Far",
+    "damage_die": 12,
+    "damage_modifier": 6,
+    "damage_type": "magic",
+    "features": [
+      "Disruptive"
+    ],
+    "feature": "Disruptive: on Severe damage to a Signal or spirit adversary, it marks a Stress.",
+    "house": "content/PLAYER/MODERN_EQUIPMENT.md"
+  },
+  {
+    "name": "Court Duelling Blade",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Presence",
+    "range": "Melee",
+    "damage_die": 10,
+    "damage_modifier": 7,
+    "damage_type": "physical",
+    "features": [
+      "Formal"
+    ],
+    "feature": "Formal: when a named target knowingly accepts a duel, +1 Evasion against that target.",
+    "house": "content/PLAYER/MODERN_EQUIPMENT.md"
+  },
+  {
+    "name": "Greenheart Maul",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 12,
+    "damage_modifier": 8,
+    "damage_type": "magic",
+    "features": [
+      "Rooted"
+    ],
+    "feature": "Rooted: while standing on natural ground, ignore forced movement unless you choose to move.",
+    "house": "content/PLAYER/MODERN_EQUIPMENT.md"
+  },
+  {
+    "name": "Null Pistol",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Finesse",
+    "range": "Far",
+    "damage_die": 12,
+    "damage_modifier": 10,
+    "damage_type": "magic",
+    "features": [
+      "Null"
+    ],
+    "feature": "Null: once per rest on Severe damage, suppress one revealed defensive magical feature of the target until its next spotlight.",
+    "house": "content/PLAYER/MODERN_EQUIPMENT.md"
+  },
+  {
+    "name": "Saint's Emergency Hammer",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 12,
+    "damage_modifier": 12,
+    "damage_type": "magic",
+    "features": [
+      "Consecrated"
+    ],
+    "feature": "Consecrated: Once per rest when you critically succeed on an attack with this weapon, one ally within Close range clears a Stress. Your normal Critical Success recovery is unchanged.",
+    "house": "content/PLAYER/MODERN_EQUIPMENT.md"
+  },
+  {
+    "name": "Oracular Rail",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Knowledge",
+    "range": "Very Far",
+    "damage_die": 12,
+    "damage_modifier": 10,
+    "damage_type": "magic",
+    "features": [
+      "Predictive"
+    ],
+    "feature": "Predictive: spend a Hope before attacking to ask whether the target is about to move or take cover; if yes, gain advantage.",
+    "house": "content/PLAYER/MODERN_EQUIPMENT.md"
+  },
+  {
+    "name": "Reinforced Streetwear",
+    "category": "armor",
+    "tier": 1,
+    "house": "content/PLAYER/MODERN_EQUIPMENT.md"
+  },
+  {
+    "name": "Concealable Vest",
+    "category": "armor",
+    "tier": 1,
+    "house": "content/PLAYER/MODERN_EQUIPMENT.md"
+  },
+  {
+    "name": "Tactical Vest",
+    "category": "armor",
+    "tier": 1,
+    "house": "content/PLAYER/MODERN_EQUIPMENT.md"
+  },
+  {
+    "name": "Warded Coat",
+    "category": "armor",
+    "tier": 1,
+    "house": "content/PLAYER/MODERN_EQUIPMENT.md"
+  },
+  {
+    "name": "Professional Body Armor",
+    "category": "armor",
+    "tier": 2,
+    "house": "content/PLAYER/MODERN_EQUIPMENT.md"
+  },
+  {
+    "name": "Riot Armor",
+    "category": "armor",
+    "tier": 2,
+    "house": "content/PLAYER/MODERN_EQUIPMENT.md"
+  },
+  {
+    "name": "Veilweave Coat",
+    "category": "armor",
+    "tier": 2,
+    "house": "content/PLAYER/MODERN_EQUIPMENT.md"
+  },
+  {
+    "name": "Sigil-Lined Vest",
+    "category": "armor",
+    "tier": 2,
+    "house": "content/PLAYER/MODERN_EQUIPMENT.md"
+  },
+  {
+    "name": "Lantern Response Armor",
+    "category": "armor",
+    "tier": 3,
+    "house": "content/PLAYER/MODERN_EQUIPMENT.md"
+  },
+  {
+    "name": "Court Aegis Suit",
+    "category": "armor",
+    "tier": 3,
+    "house": "content/PLAYER/MODERN_EQUIPMENT.md"
+  },
+  {
+    "name": "Ghostglass Coat",
+    "category": "armor",
+    "tier": 3,
+    "house": "content/PLAYER/MODERN_EQUIPMENT.md"
+  },
+  {
+    "name": "Consensus Harness",
+    "category": "armor",
+    "tier": 4,
+    "house": "content/PLAYER/MODERN_EQUIPMENT.md"
+  },
+  {
+    "name": "Covenant Mantle",
+    "category": "armor",
+    "tier": 4,
+    "house": "content/PLAYER/MODERN_EQUIPMENT.md"
+  },
+  {
+    "name": "Mage Robes",
+    "category": "armor",
+    "tier": 1,
+    "page": 72
+  },
+  {
+    "name": "Gambeson Armor",
+    "category": "armor",
+    "tier": 1,
+    "page": 72
+  },
+  {
+    "name": "Brigandine Armor",
+    "category": "armor",
+    "tier": 1,
+    "page": 72
+  },
+  {
+    "name": "Leather Armor",
+    "category": "armor",
+    "tier": 1,
+    "page": 72
+  },
+  {
+    "name": "Scale Mail Armor",
+    "category": "armor",
+    "tier": 1,
+    "page": 72
+  },
+  {
+    "name": "Chainmail Armor",
+    "category": "armor",
+    "tier": 1,
+    "page": 72
+  },
+  {
+    "name": "Banded Armor",
+    "category": "armor",
+    "tier": 1,
+    "page": 72
+  },
+  {
+    "name": "Full Plate Armor",
+    "category": "armor",
+    "tier": 1,
+    "page": 72
+  },
+  {
+    "name": "Improved Mage Robes",
+    "category": "armor",
+    "tier": 2,
+    "page": 72
+  },
+  {
+    "name": "Improved Gambeson Armor",
+    "category": "armor",
+    "tier": 2,
+    "page": 72
+  },
+  {
+    "name": "Improved Brigandine Armor",
+    "category": "armor",
+    "tier": 2,
+    "page": 72
+  },
+  {
+    "name": "Improved Leather Armor",
+    "category": "armor",
+    "tier": 2,
+    "page": 72
+  },
+  {
+    "name": "Improved Scale Mail Armor",
+    "category": "armor",
+    "tier": 2,
+    "page": 72
+  },
+  {
+    "name": "Improved Chainmail Armor",
+    "category": "armor",
+    "tier": 2,
+    "page": 72
+  },
+  {
+    "name": "Improved Banded Armor",
+    "category": "armor",
+    "tier": 2,
+    "page": 72
+  },
+  {
+    "name": "Improved Full Plate Armor",
+    "category": "armor",
+    "tier": 2,
+    "page": 72
+  },
+  {
+    "name": "Enchanter's Robes",
+    "category": "armor",
+    "tier": 2,
+    "page": 72
+  },
+  {
+    "name": "Hawkguard's Mantle",
+    "category": "armor",
+    "tier": 2,
+    "page": 72
+  },
+  {
+    "name": "Spidersilk Tunic",
+    "category": "armor",
+    "tier": 2,
+    "page": 72
+  },
+  {
+    "name": "Stormthread Habit",
+    "category": "armor",
+    "tier": 2,
+    "page": 73
+  },
+  {
+    "name": "Elundrian Chain Armor",
+    "category": "armor",
+    "tier": 2,
+    "page": 73
+  },
+  {
+    "name": "Harrowbone Armor",
+    "category": "armor",
+    "tier": 2,
+    "page": 73
+  },
+  {
+    "name": "Irontree Breastplate Armor",
+    "category": "armor",
+    "tier": 2,
+    "page": 73
+  },
+  {
+    "name": "Runetan Floating Armor",
+    "category": "armor",
+    "tier": 2,
+    "page": 73
+  },
+  {
+    "name": "Tyris Soft Armor",
+    "category": "armor",
+    "tier": 2,
+    "page": 73
+  },
+  {
+    "name": "Wyrdwood Splint Armor",
+    "category": "armor",
+    "tier": 2,
+    "page": 73
+  },
+  {
+    "name": "Rosewild Armor",
+    "category": "armor",
+    "tier": 2,
+    "page": 73
+  },
+  {
+    "name": "Trollhide Cuirass",
+    "category": "armor",
+    "tier": 2,
+    "page": 73
+  },
+  {
+    "name": "Gilded Sunplate",
+    "category": "armor",
+    "tier": 2,
+    "page": 73
+  },
+  {
+    "name": "Advanced Mage Robes",
+    "category": "armor",
+    "tier": 3,
+    "page": 73
+  },
+  {
+    "name": "Advanced Gambeson Armor",
+    "category": "armor",
+    "tier": 3,
+    "page": 73
+  },
+  {
+    "name": "Advanced Brigandine Armor",
+    "category": "armor",
+    "tier": 3,
+    "page": 73
+  },
+  {
+    "name": "Advanced Leather Armor",
+    "category": "armor",
+    "tier": 3,
+    "page": 73
+  },
+  {
+    "name": "Advanced Scale Mail Armor",
+    "category": "armor",
+    "tier": 3,
+    "page": 73
+  },
+  {
+    "name": "Advanced Chainmail Armor",
+    "category": "armor",
+    "tier": 3,
+    "page": 73
+  },
+  {
+    "name": "Advanced Banded Armor",
+    "category": "armor",
+    "tier": 3,
+    "page": 73
+  },
+  {
+    "name": "Advanced Full Plate Armor",
+    "category": "armor",
+    "tier": 3,
+    "page": 73
+  },
+  {
+    "name": "Granminster's Finery",
+    "category": "armor",
+    "tier": 3,
+    "page": 73
+  },
+  {
+    "name": "Spiked Plate Armor",
+    "category": "armor",
+    "tier": 3,
+    "page": 73
+  },
+  {
+    "name": "Astral Raiment",
+    "category": "armor",
+    "tier": 3,
+    "page": 73
+  },
+  {
+    "name": "Bellamoi Fine Armor",
+    "category": "armor",
+    "tier": 3,
+    "page": 73
+  },
+  {
+    "name": "Cloverweave Cloak",
+    "category": "armor",
+    "tier": 3,
+    "page": 73
+  },
+  {
+    "name": "Dragonscale Armor",
+    "category": "armor",
+    "tier": 3,
+    "page": 73
+  },
+  {
+    "name": "Skywarden's Lamellar",
+    "category": "armor",
+    "tier": 3,
+    "page": 73
+  },
+  {
+    "name": "Bloodstone Plate Armor",
+    "category": "armor",
+    "tier": 3,
+    "page": 73
+  },
+  {
+    "name": "Deep-Forged Coral Armor",
+    "category": "armor",
+    "tier": 3,
+    "page": 73
+  },
+  {
+    "name": "Bladefare Armor",
+    "category": "armor",
+    "tier": 3,
+    "page": 73
+  },
+  {
+    "name": "Monett's Cloak",
+    "category": "armor",
+    "tier": 3,
+    "page": 73
+  },
+  {
+    "name": "Runes of Fortification",
+    "category": "armor",
+    "tier": 3,
+    "page": 73
+  },
+  {
+    "name": "Legendary Mage Robes",
+    "category": "armor",
+    "tier": 4,
+    "page": 74
+  },
+  {
+    "name": "Legendary Gambeson Armor",
+    "category": "armor",
+    "tier": 4,
+    "page": 74
+  },
+  {
+    "name": "Legendary Brigandine Armor",
+    "category": "armor",
+    "tier": 4,
+    "page": 74
+  },
+  {
+    "name": "Legendary Leather Armor",
+    "category": "armor",
+    "tier": 4,
+    "page": 74
+  },
+  {
+    "name": "Legendary Scale Mail Armor",
+    "category": "armor",
+    "tier": 4,
+    "page": 74
+  },
+  {
+    "name": "Legendary Chainmail Armor",
+    "category": "armor",
+    "tier": 4,
+    "page": 74
+  },
+  {
+    "name": "Legendary Banded Armor",
+    "category": "armor",
+    "tier": 4,
+    "page": 74
+  },
+  {
+    "name": "Legendary Full Plate Armor",
+    "category": "armor",
+    "tier": 4,
+    "page": 74
+  },
+  {
+    "name": "Full Fortified Armor",
+    "category": "armor",
+    "tier": 4,
+    "page": 74
+  },
+  {
+    "name": "Channeling Armor",
+    "category": "armor",
+    "tier": 4,
+    "page": 74
+  },
+  {
+    "name": "Darkweave Shroud",
+    "category": "armor",
+    "tier": 4,
+    "page": 74
+  },
+  {
+    "name": "Emberwoven Armor",
+    "category": "armor",
+    "tier": 4,
+    "page": 74
+  },
+  {
+    "name": "Godbound Laminar",
+    "category": "armor",
+    "tier": 4,
+    "page": 74
+  },
+  {
+    "name": "Veritas Opal Armor",
+    "category": "armor",
+    "tier": 4,
+    "page": 74
+  },
+  {
+    "name": "Circle-Forged Dreadplate",
+    "category": "armor",
+    "tier": 4,
+    "page": 74
+  },
+  {
+    "name": "Rune-Forged Exosuit",
+    "category": "armor",
+    "tier": 4,
+    "page": 74
+  },
+  {
+    "name": "Dunamis Silkchain",
+    "category": "armor",
+    "tier": 4,
+    "page": 74
+  },
+  {
+    "name": "Hallowed Heroplate",
+    "category": "armor",
+    "tier": 4,
+    "page": 74
+  },
+  {
+    "name": "Resonant Harness",
+    "category": "armor",
+    "tier": 4,
+    "page": 74
+  },
+  {
+    "name": "Savior Chainmail",
+    "category": "armor",
+    "tier": 4,
+    "page": 74
+  }
+]

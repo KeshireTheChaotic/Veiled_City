@@ -14,8 +14,8 @@
     },
     {
       "feature": "adversary:ritual-enforcement-team:null-foam",
-      "source_hash": "56e5fcfe6ab7ad83c53b6234d7f13563a72a353c13cbcd74744517eb52c71cd2",
-      "template_hash": "4ff707aa710c7a898736ed4a302cd5113d8f48a9f248480e47c6cd3733f68157",
+      "source_hash": "97827440a0a5c9b19f15d2e1dd79ec70c5356fbf5bad1aea121cb5e1b2f75f04",
+      "template_hash": "5e42810c26eed17445d9c426e757f72920994b02d9be28c42179a460744a55f0",
       "fiction_only": false,
       "missing": [
         "Native designated Close-range area and exact everyone-within-area cohort under HR17 v2",
@@ -92,7 +92,7 @@
     {
       "feature": "adversary:wraith-pack:replay-the-moment",
       "source_hash": "94387394b0d7bf5be28a99d4274966f59cb8a32144333d97c616e5860c5f1113",
-      "template_hash": "f93fa4b254539a239efc9eca86c4b05225112e540f17580d7712d42cbc63011b",
+      "template_hash": "29443b5656d82edc36bc6ab63a9fdc734fa77d985ba59249da5a5027be50ec3c",
       "fiction_only": false,
       "missing": [
         "NPC Stress payment and Knowledge 14 owner reaction",
@@ -134,7 +134,7 @@
     {
       "feature": "adversary:blacksite-null-team:countermeasure-suite",
       "source_hash": "e28f49bcf72ca00a3c05f49ccfe5fe57412a0c2ae0d4cebd7dea1b6e1287cedd",
-      "template_hash": "103206298c3232ba9f286fd2a0b94454b8504bc8d4dee70c46d84f0b3fea16a7",
+      "template_hash": "1e7daab3b4a715ab22b876f37916014d28d4685db0791b9fa4aefc12341ad110",
       "fiction_only": false,
       "missing": [
         "First actual Spellcast Roll targeting this actor per scene",
@@ -144,7 +144,7 @@
     {
       "feature": "adversary:blacksite-null-team:sever-the-working",
       "source_hash": "72dbcc901b7d9b409956e302d5e70965b2c304a68145e8197d92688f51982cff",
-      "template_hash": "103206298c3232ba9f286fd2a0b94454b8504bc8d4dee70c46d84f0b3fea16a7",
+      "template_hash": "1e7daab3b4a715ab22b876f37916014d28d4685db0791b9fa4aefc12341ad110",
       "fiction_only": false,
       "missing": [
         "Two NPC Stress",
@@ -352,7 +352,7 @@
     {
       "feature": "adversary:pale-regent:the-house-is-me",
       "source_hash": "d0d674da435e8a80c0f43f6fd9f78da1a79f408ccdbd269148e2af7ad90a8b74",
-      "template_hash": "00949a801df5e696f63819d56baf70d50e6b52642c7863b1d25cbd238b7bdfab",
+      "template_hash": "348a469ebb20423c79bf7a24666a93185f3c996cb7ad0412ceef274bd8045232",
       "fiction_only": false,
       "missing": [
         "Established controlled property",
@@ -363,7 +363,7 @@
     {
       "feature": "adversary:pale-regent:second-face",
       "source_hash": "de3056934af6f2afbcf01fa7ca00a7c533a0564f130a93947fefce5dd12578e2",
-      "template_hash": "00949a801df5e696f63819d56baf70d50e6b52642c7863b1d25cbd238b7bdfab",
+      "template_hash": "348a469ebb20423c79bf7a24666a93185f3c996cb7ad0412ceef274bd8045232",
       "fiction_only": false,
       "missing": [
         "Pending first final-HP interrupt",
@@ -374,7 +374,7 @@
     {
       "feature": "adversary:pale-regent:terms-of-surrender",
       "source_hash": "66e07027d79194305314010505a9fcb11800b4ddfdd1a56ecbe2fa9b48a1817a",
-      "template_hash": "00949a801df5e696f63819d56baf70d50e6b52642c7863b1d25cbd238b7bdfab",
+      "template_hash": "348a469ebb20423c79bf7a24666a93185f3c996cb7ad0412ceef274bd8045232",
       "fiction_only": true,
       "missing": [
         "Actual owner-offered binding concession and NPC valuation",
@@ -521,9 +521,9 @@
       "template_hash": "ec35d5f7a7f19a5c41df6a53b3e54511dc2b2e84a856051d6bce00e1e1a6c7c7",
       "fiction_only": false,
       "missing": [
-        "Actual condition-clear/escape occurrence within Close",
-        "one NPC Stress",
-        "actor-only move to actual Very Close position"
+        "Immediate reaction ordering between clearance and explicitly subsequent bundled travel",
+        "Broader condition origin and hidden actor qualification",
+        "Final cross-family and actual-model qualification"
       ]
     },
     {

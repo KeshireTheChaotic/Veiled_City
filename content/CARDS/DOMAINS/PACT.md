@@ -13,7 +13,7 @@ Name a known spirit, ancestor, patron, or supernatural contact and request a sma
 
 ### Oathmark
 **Ability • Recall Cost 1**
-When you willingly promise a concrete service to another creature and they clearly accept, you may take a Hope. Until you fulfill the promise, mark a Stress whenever you knowingly make fulfillment substantially harder. You can maintain only one Oathmark at a time.
+Once per rest, when you willingly promise a concrete, meaningful service to another creature and they clearly accept, you may gain a Hope. Until you fulfill the promise, mark a Stress whenever you knowingly make fulfillment substantially harder. You can maintain only one Oathmark at a time and cannot gain Hope again from renewing the same promise.
 
 ### Call the Witness
 **Spell • Recall Cost 1**
@@ -37,7 +37,7 @@ During a long rest, form a covenant with a willing minor spirit. Give it a name,
 
 ### Take My Hand
 **Ability • Recall Cost 1**
-When an ally within Very Close range would mark Stress, you can mark that Stress instead. If this fills your last Stress slot, gain a Hope.
+When an ally within Very Close range would mark Stress, you can choose to mark that same number of Stress instead, provided you have enough unmarked Stress slots. If this fills your last Stress slot, gain a Hope. Resolve the normal effects of filling your Stress track.
 
 ## Level 4
 
@@ -73,7 +73,7 @@ When you or an ally within Close range would mark 2 or more HP, spend 2 Hope and
 
 ### Pact-Touched
 **Ability • Recall Cost 2**
-When at least four cards in your loadout are from Pact, gain +1 Presence. Once per rest when you pay a cost explicitly demanded by a supernatural bargain, gain a Hope or clear a Stress.
+When at least four cards in your loadout are from Pact, gain +1 Presence. Once per rest when you pay a meaningful cost explicitly demanded by an established supernatural bargain, gain a Hope or clear a Stress. Renewing or inventing a nominal obligation solely to gain a resource does not trigger this feature.
 
 ### Renegotiate
 **Spell • Recall Cost 2**
@@ -87,7 +87,7 @@ Once per rest, spend a Hope to summon or manifest an emissary of a known powerfu
 
 ### Shared Fate
 **Spell • Recall Cost 2**
-Choose a willing ally within Close range and make a Spellcast Roll (17). On a success, until the scene ends, either of you may mark 1 Stress to take HP that the other would mark from an attack. Each transfer must be chosen before Armor is used.
+Choose a willing ally within Close range and make a Spellcast Roll (17). On a success, until the scene ends, either of you may mark 1 Stress when the other is hit by an attack to take its damage instead. Choose before applying damage resistance, thresholds or Armor; no new attack roll is made. Resolve incoming damage using the new recipient’s defenses and normal Armor choice. The same attack cannot be transferred again by this spell.
 
 ## Level 9
 
@@ -107,4 +107,4 @@ Once per long rest, spend all remaining Hope (minimum 2) and name up to your Pro
 
 ### Become the Clause
 **Spell • Recall Cost 3**
-Once per long rest, make a Spellcast Roll (20) while invoking a pact you are party to. On a success, embody one clearly stated principle of that pact for the scene—protection, pursuit, silence, passage, vengeance, or another agreed principle. Gain advantage on actions that directly enact it and resistance to effects that directly contradict it. When the scene ends, mark 2 Stress.
+Once per long rest, make a Spellcast Roll (20) while invoking a pact you are party to. On a success, embody one clearly stated principle of that pact for the scene, such as protection, pursuit, silence, passage, or vengeance. Gain advantage on action rolls directly enacting it and resistance to physical and magic damage from sources directly contradicting it. Resistance does not alter non-damage consequences. When the scene ends, mark 2 Stress.

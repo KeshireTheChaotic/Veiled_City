@@ -1,0 +1,14 @@
+# House-rule SRD reconciliation — 2026-12-03
+
+Scope: P0-02-M (content reconciliation only; native parity remains open). Authority: owner instructions in this conversation and local Daggerheart SRD 2.0 (2026-08-25).
+
+- Reconciled equipment features with SRD pp. 55–74, 197: Aimed, Paired, Quiet, Fortified, Hooked, Otherworldly, Powerful, Six Shot, Scattershot, Nonlethal; retained distinct item stats except Scattershot range and Otherworldly damage types. Hunting Rifle uses Aimed, not the alternative Western Sightline mechanic. Spiritguard, Ritual Precision, Last-Light retain unique features. Consecrated no longer duplicates ordinary critical recovery.
+- Reworded 12 custom domain cards, 3 ancestry/community features and Occult Scar limit. Explicit new balance choices: Salt Circle Difficulty 13, Sanctuary Line 14; one active Occult Scar; Oathmark once per rest; Doom Mark resets on target spotlight; Crooked Fortune uses lower of two damage totals.
+- Reworded 6 adversary features and Three Vectors environment. Added Pale Court Thrall Minion (5), Ritual Enforcement Team Horde (1d8+3 physical), Wraith Pack Horde (1d8+4 magic), Blacksite Null Team Horde (2d8+5 magic); these damage values are owner-reviewable balance choices, not SRD-mandated values. Synchronized the pre-existing Coordinated Volley JSON definition into Markdown.
+- Deduplicated advancement, Battle Points and metacurrency RAW summaries via local SRD references; retained campaign-specific automation and roster policy. Synchronized player compendium, 3 rule JSON catalogs and changed manifest entries.
+
+Validation: 84/84 domain texts, 109/109 adversary features, 48/48 environment features matched Markdown/JSON; 15 modified content manifest entries verified (one subsequently refreshed after Coordinated Volley mirror); git diff --check passed. Targeted native tests (domain catalog snapshot, intrinsic defense, group feature policy): 15 passed / 1 failed, Stack Formation source hash mismatch, explicitly expected to require reconciliation after the rule change. Log .reports/house-rule-native-impact.txt.
+
+Open: Existing source-pinned native definitions, template hashes, feature roll source hashes and historical errata are not automatically reauthorized. The Backup Pistol native secondary profile still applies Close, not the revised Melee restriction; source reconciliation and regression coverage are required before live play. Review and qualify changed/new generic mechanic parameters, not individual named handlers. Do not mutate historical receipts or treat a new hash as a mechanical approval. No native code or saves modified in this content pass. Worktree contains pre-existing unrelated edits; no mixed commit made.
+
+Follow-up: see HOUSE_RULE_NATIVE_RECONCILIATION_2026-12-03.md for the subsequent native mechanical checkpoint; the preceding Open section records the original content-only handoff.

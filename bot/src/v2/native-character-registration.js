@@ -1,3 +1,9 @@
+// Rule reference (native audit):
+// SRD 2.0 pp. 4-7: character creation
+// pp. 49-50: Hope, HP, Stress
+// p. 53: death/scars
+// p. 72: Armor. Veiled City content/PLAYER/CHARACTER_CREATION.md
+// ENGINE/MULTIPLAYER_GM_RULES.md section 4. Bootstrap review is an implementation/migration safeguard.
 /** Native character registration and in-place control rebinding for a verified human GM operation.
  * Discord adapters only translate commands; every check and the commit live here. */
 export function createNativeCharacterRegistration({sceneStore,gmAuthority}){

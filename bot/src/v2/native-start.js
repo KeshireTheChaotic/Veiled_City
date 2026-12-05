@@ -1,3 +1,7 @@
+// Rule reference (native audit):
+// Veiled City content/ENGINE/MULTIPLAYER_GM_RULES.md sections 1, 2, 6, 7: control, attendance, knowledge and resource authority
+// ENGINE/PERSISTENCE_SCHEMA.md: Save rule and Never cross the firewall. Infrastructure delegates specific mechanics
+// no independent SRD rule asserted.
 import {pathToFileURL} from 'node:url';
 import {readFileSync,existsSync} from 'node:fs';
 import {join} from 'node:path';

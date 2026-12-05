@@ -15,9 +15,11 @@ This package is intentionally split by visibility.
   - `GM_PRIVATE/PLAYERS/` — standard portable path for GM-only per-character freeform Markdown.
 
 ## Current rules baseline
-Built for **Daggerheart SRD 2.0 (August 25, 2026)**. Core rules remain authoritative. This package contains original homebrew rather than reproducing the core rulebook.
+Built for **Daggerheart SRD 2.0 (August 25, 2026)**. Core rules remain authoritative. The Veiled City setting content is original homebrew.
 
-Official references:
+Rules reference: **`SRD/`** holds a local Markdown copy of the official SRD 2.0, split by chapter (index: `SRD/README.md`). Use it for rules lookups instead of the online SRD.
+
+Official references (for updates only):
 - https://www.daggerheart.com/srd/
 - https://www.daggerheart.com/homebrewkit/
 

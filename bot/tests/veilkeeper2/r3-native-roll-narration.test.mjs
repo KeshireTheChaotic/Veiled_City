@@ -8,7 +8,7 @@ import {join} from 'node:path';
 import {createNativeAttackContext} from '../../src/v2/rules/native-attack-context.js';
 import {createFeaturePreparation} from '../../src/v2/rules/feature-preparation.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
-async function fixture(t,{dice=[1,3],bad=false,fail=false,interrupt=null,gmMove="defer",stressMarked=0,hpMarked=0,multiplayer=false}={}){
+async function fixture(t,{dice=[1,3],bad=false,fail=false,interrupt=null,gmMove="defer",stressMarked=0,hpMarked=0,multiplayer=false,movement=false}={}){
  let proposal,generated=0,draws=0,calls=0,gmCalls=0,packet,peerBefore;
  const extraPc=multiplayer?{id:'pc2',guild_id:'c',owner_user_id:'u2',status:'active',name:'Other Owner',data:{level:2,resources:{hp:{current:0,max:6},armor:{current:3,max:3},stress:{current:0,max:6},hope:3,hope_max:6},gm_private:'PEER_PRIVATE_CANARY'}}:null;
  const f=await nativeFeatureUseFixture(t,{stressMarked,hpMarked,extraPc,pairwiseRanges:multiplayer?[{first:"pc2",second:"npc",band:"Close"}]:[],generate:async p=>{
@@ -34,10 +34,10 @@ async function fixture(t,{dice=[1,3],bad=false,fail=false,interrupt=null,gmMove=
   const peer=await f.observeExtraPc(),prepared=createFeaturePreparation({actionStore:f.rules,modifiers:f.modifiers,...f.options}).prepare(peer.source,'pc2',{...f.locator,target_ref:peer.contact.targetRef});
   peerRequest=f.rules.rolls.readRequest('c',prepared.requestRef);await f.publish(peerRequest,peer.source);
  }
- const source=await f.authoredSource('pc','I cast Jinx on the figure.'),event=f.options.sourceAuthority.eventForReference(source.id),message={id:event.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:source.text,webhookId:null,system:false};
+ const source=await f.authoredSource('pc',movement?'I cast Jinx on the figure then step back.':'I cast Jinx on the figure.'),event=f.options.sourceAuthority.eventForReference(source.id),message={id:event.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:source.text,webhookId:null,system:false};
  root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=()=>dice[draws++];f.restart();
  const target=f.rules.describeTargets(source,f.options).targets[0];
- proposal={source_ref:source.id,actor_ref:'pc',expected_revision:source.revision,action:{kind:'feature.prepare',parameters:{...f.locator,target_ref:target.target_ref}}};
+ proposal={source_ref:source.id,actor_ref:'pc',expected_revision:source.revision,action:{kind:'feature.prepare',parameters:{...f.locator,target_ref:target.target_ref,...(movement?{movement:{declaration:'then step back',distance:'Close',timing:'after',updates:[{target_ref:target.target_ref,band:'Far'}]}}:{})}}};
  root.client.emit('messageCreate',message);await root.root.drain();assert.deepEqual(root.errors,[]);
  const dep=f.turns.inspectNative('c',source.id).data.draft.receiptDependencies.find(d=>d.receiptRef.startsWith('feature-preparation:')),q=dep.receiptRef.slice('feature-preparation:'.length),notice=root.sent.at(-1);notice.createdTimestamp=10000;
  const choice={id:'roll-consequence',client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},message:notice,customId:'vk2roll:'+q,isButton:()=>true,createdTimestamp:20000,deferReply:async body=>root.replies.push({defer:body}),editReply:async body=>root.replies.push(body)};
@@ -400,4 +400,32 @@ test('changed stakes renewal cannot use altered delivered notice or a widened pr
  root.members.set('v',{...root.members.get('u'),id:'v'});root.guild.memberCount=3;
  root.client.emit('interactionCreate',{...choice,id:'widened-renewal'});await root.root.drain();assert.ok(root.errors.length);
  assert.equal(f.rules.read('c',q).status,'awaiting_player_roll');assert.equal(f.rules.readFeatureRollReplacement('c',q),null);assert.equal(x.draws,0);assert.equal(root.sent.length,count);
+});
+
+
+// SRD pp. 48, 51: odds changes never silently remove or duplicate declared
+// Close movement; only the latest owner-confirmed roll can move.
+test('bundled Spellcast renewal preserves movement across two replacements and restart',async t=>{
+ const x=await fixture(t,{interrupt:'skip_choice',dice:[8,8],movement:true}),{f,root,q,choice}=x;
+ const original=f.rules.readFeatureUseBinding('c',q).input.movement;
+ assert.ok(original);let ref=q,notice=choice.message;
+ for(const trait of [3,4]){
+  changeTrait(root,trait);root.client.emit('interactionCreate',{...choice,id:'move-renew-'+trait,message:notice,customId:'vk2roll:'+ref});await root.root.drain();
+  assert.deepEqual(root.errors,[]);
+  const successor=f.rules.readFeatureRollReplacement('c',ref);
+  assert.equal(f.rules.read('c',ref).status,'cancelled');
+  assert.equal(f.rules.rolls.readDiceAttempt('c',ref),null);
+  ref=successor.newRequestRef;
+  assert.deepEqual(f.rules.readFeatureUseBinding('c',ref).input.movement,original);
+  assert.equal(x.draws,0);
+  assert.equal(f.rules.inspectEncounterRange('c','s','pc','npc',f.options).band,'Close');
+  notice=root.sent.at(-1);notice.createdTimestamp=10000;
+  f.restart();
+ }
+ root.client.emit('interactionCreate',{...choice,id:'move-renew-final',message:notice,customId:'vk2roll:'+ref});await root.root.drain();
+ assert.deepEqual(root.errors,[]);assert.equal(x.draws,2);
+ const result=f.rules.readFeatureConditionConsequence('c',ref);assert.ok(result.movementRef);
+ assert.equal(f.rules.inspectEncounterRange('c','s','pc','npc',f.options).band,'Far');
+ f.restart();assert.deepEqual(f.rules.readFeatureConditionConsequence('c',ref),result);
+ assert.equal(f.rules.inspectEncounterRange('c','s','pc','npc',f.options).band,'Far');
 });

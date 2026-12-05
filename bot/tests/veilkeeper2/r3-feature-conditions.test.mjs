@@ -1,3 +1,5 @@
+import {createFeaturePreparation} from '../../src/v2/rules/feature-preparation.js';
+import {createNativeNoRollAuthority} from '../../src/v2/native-no-roll-authority.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {join} from 'node:path';
@@ -75,4 +77,40 @@ test('critical action resolution applies the source-defined condition exactly on
  assert.equal(receipt.completionPlan.duality,'Critical');assert.equal(receipt.actionAfter.status,'resolved');
  assert.deepEqual(receipt.completionPlan.effects,['condition']);assert.equal(f.rules.readNativeNpcConditionWindow('c','npc').conditions.length,1);
  assert.equal(f.rules.readHope('c','pc').hope,4);assert.deepEqual(f.rules.resolveFeatureAction(f.source,input,f.options),receipt);
+});
+
+
+// SRD pp. 48, 51; Veiled City Hex/Jinx: ordinary Close movement is
+// independent of Spellcast success, but card use and condition stay native.
+test('feature-bound Close or Quick-Striding Far movement before or after Spellcast uses one roll and survives restart',async t=>{
+ for(const distance of ['Close','Far'])for(const timing of ['before','after'])for(const faces of [[12,1],[1,2]]){
+  const f=await nativeFeatureUseFixture(t,{initialRange:timing==='before'?'Far':'Close',...(distance==='Far'?{level:2,armorMax:5,armorMarked:0}:{})});
+  if(distance==='Far'){const old=f.f.repository.getCharacter;f.f.repository.getCharacter=id=>{const pc=old(id);if(id==='pc')pc.data={...pc.data,inventory:[{id:'wyrdwood',name:'Wyrdwood Splint Armor',category:'armor',tier:2,equipped:true}],thresholds:{major:12,severe:23},evasion:10};return pc;};}
+  const source=await f.authoredSource('pc',timing==='before'?'I step closer and cast Jinx at the figure.':'I cast Jinx at the figure then step back.');
+  const authority=createNativeNoRollAuthority({actionStore:f.rules,authorities:f.options}),compiler=createFeaturePreparation({actionStore:f.rules,modifiers:f.modifiers,movementAuthority:authority,...f.options});
+  const targets=authority.featureMovementTargets(source);assert.equal(targets.length,1);
+  const parameters={...f.locator,target_ref:f.contact.targetRef,movement:{declaration:source.text,distance,timing,updates:[{target_ref:targets[0].target_ref,band:timing==='before'?'Close':'Far'}]}};
+  const before=f.rules.inspectEncounterRange('c','s','pc','npc',f.options);
+  assert.throws(()=>compiler.preview(source,'pc',{...parameters,movement:{...parameters.movement,distance:distance==='Far'?'Very Far':'Far'}}),/Close feature movement/);
+  const preview=compiler.preview(source,'pc',parameters);assert.match(preview.adjudication.stakes,/This movement occurs on either roll result/);
+  assert.deepEqual(f.rules.inspectEncounterRange('c','s','pc','npc',f.options),before);
+  const prepared=compiler.prepare(source,'pc',parameters),q=prepared.requestRef,r=f.rules.rolls.readRequest('c',q);
+  assert.equal(f.rules.readFeatureUseClaim('c',q),null);
+  await f.publish(r,source);let draws=0;
+  const roll=f.rules.rolls.generateOwnerRoll('c',q,{interactionId:'feature-movement',ownerUserId:'u',bindingHash:'a'.repeat(64)},{check(){},rng(){return faces[draws++];}});
+  f.lifecycle.ownerRolled(source,q,roll.id);
+  f.rules.commitActionRoll({campaignId:'c',requestRef:q,rollRef:roll.id,expectedActionRevision:4,expectedHopeRevision:1,expectedLifeRevision:1},{sourceAuthority:f.options.sourceAuthority,ownerInspector:f.ownerInspector,rollStore:f.rules.rolls,readEncounter:(c,s)=>f.rules.readEncounter(c,s,f.options),check(){}});
+  const input={campaignId:'c',requestRef:q,rollRef:roll.id,expectedActionRevision:5};
+  const success=faces[0]===12;
+  assert.deepEqual(f.rules.inspectEncounterRange('c','s','pc','npc',f.options),before);
+  const receipt=success?f.rules.resolveFeatureAction(source,input,f.options):f.rules.commitFeatureCondition(source,input,f.options);
+  assert.equal(draws,2);assert.equal(!!receipt.condition,success);assert.equal(receipt.movementTiming,timing);
+  const movement=f.rules.readNativePcNoRoll('c',source.id,true);assert.equal(movement.id,receipt.movementRef);assert.equal(movement.rollProof.rollRef,roll.id);
+  assert.equal(f.rules.inspectEncounterRange('c','s','pc','npc',f.options).band,timing==='before'?'Close':'Far');
+  assert.equal(f.rules.readActionRollSettlement('c',q).spotlight.count,1);
+  f.restart();const savedSource=f.options.sourceAuthority.inspectReference(source.id,source.revision);
+  assert.deepEqual(f.rules.readNativePcNoRoll('c',source.id,true),movement);
+  assert.deepEqual(success?f.rules.resolveFeatureAction(savedSource,input,f.options):f.rules.commitFeatureCondition(savedSource,input,f.options),receipt);
+  assert.equal(f.rules.inspectEncounterRange('c','s','pc','npc',f.options).band,timing==='before'?'Close':'Far');
+ }
 });

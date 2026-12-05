@@ -1,3 +1,6 @@
+// Rule reference (native audit):
+// SRD 2.0 pp. 48, 52-53: Spellcast, conditions, stacking/duration. Veiled City content/CARDS/DOMAINS/HEX.md: Jinx
+// GM_PRIVATE/ADVERSARIES/ADVERSARY_COMPENDIUM.md: Null Foam and All Lanes Stop where applicable. Historical records preserve source-specific durations.
 /** Original committed condition/effect ancestry only. Current actions and disclosure need separate authority. */
 import {createHash} from 'node:crypto';
 import {inspectGroupFeature} from './group-feature-history.js';
@@ -198,4 +201,22 @@ function validateNativeCondition(db,guild,key){
       return {family:'pc_native_condition',complete:true,refs:listing.refs,conditions};
     });}
   });
+}
+
+/** SRD 2.0 pp. 50,52,93: Vulnerable supplies advantage; an adversary
+ * with all positive-capacity Stress slots marked is also Vulnerable.
+ * Readers must already have checked each window's receipt ancestry. */
+export function npcVulnerabilitySources(actor,native,historical,stress=null){
+ if(native?.complete!==true||native.family!=='native_npc_condition'||!Array.isArray(native.conditions)||native.conditions.some(r=>r.targetActorId!==actor)||
+    historical?.complete!==true||historical.family!=='native_mixed_condition'||!Array.isArray(historical.conditions)||historical.conditions.length!==historical.refs?.length||
+    historical.conditions.some(r=>r.actor_key!==actor||r.data?.target?.kind!=='npc'||r.data.target.key!==actor))
+  throw Error('Complete ancestry-qualified NPC condition windows required');
+ const sources=[...native.conditions.filter(r=>r.status==='active'&&r.condition==='Vulnerable').map(r=>({ref:r.id,fingerprint:hash(r)})),
+  ...historical.conditions.filter(r=>r.status==='active'&&r.data.cause.condition==='Vulnerable').map(r=>({ref:r.record_key,fingerprint:hash(r)}))];
+ if(stress!==null){
+  if(!Number.isSafeInteger(stress?.max)||!Number.isSafeInteger(stress?.current)||stress.max<0||stress.current<0||stress.current>stress.max)
+   throw Error('Verified NPC Stress capacity required');
+  if(stress.max>0&&stress.current===stress.max)sources.push({ref:'full-stress:'+actor,fingerprint:hash(stress)});
+ }
+ return sources.sort((x,y)=>x.ref.localeCompare(y.ref));
 }

@@ -15,6 +15,9 @@ Read the current stored encounter plan, relevant adversary stat blocks, relevant
 ## Downtime/social scene
 Read NPC dossiers, faction dossier for involved factions, contacts/state, and occult services.
 
+## Rules question
+Read `SRD/README.md` to find the relevant chapter, then only that chapter file in `SRD/` (official SRD 2.0, local copy), plus any Veiled City house rule that modifies it. Do not consult the online SRD.
+
 ## Session end
 Read persistence schema and both state files. Serialize only changed data plus a concise player-safe journal entry.
 

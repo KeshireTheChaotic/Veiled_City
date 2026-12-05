@@ -33,7 +33,7 @@ After a supernatural event within Close range, mark a Stress to cause casual rec
 
 ### Sanctuary Line
 **Spell • Recall Cost 1**
-Trace a threshold and name who is welcome. Until you leave Far range, creatures not included must succeed on a Reaction Roll against your Spellcast result to cross it without becoming **Vulnerable** and immediately revealing their presence to you.
+Trace a threshold, name who is welcome, and make a Spellcast Roll (14). On a success, until you leave Far range, creatures not included must succeed on a Reaction Roll against the total of your Spellcast Roll to cross without becoming **Vulnerable** and immediately revealing their presence to you. A PC uses Instinct; an adversary uses the normal GM reaction procedure.
 
 ### Blind Spot
 **Spell • Recall Cost 1**

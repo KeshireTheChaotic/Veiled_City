@@ -1,3 +1,8 @@
+// Rule reference (native audit):
+// SRD 2.0 pp. 47-49, 86-90: action outcomes and GM consequences
+// p. 50: imposed Stress
+// pp. 93-94: adversary features. Veiled City content/ENGINE/DAGGERHEART_MULTIPLAYER_CORE.md: Investigation and Hope and Fear
+// ENGINE/MULTIPLAYER_GM_RULES.md sections 1, 7.
 import {createHash} from 'node:crypto';
 import {imposedStressOutcome,ordinaryPcLifeReady} from './pc-resources.js';
 import {readDeliveredNarrative} from '../publication-memory.js';
@@ -8,7 +13,7 @@ const key=q=>'gm-roll-consequence:'+hash(q);
 /** Native GM move, not an activation cost or arbitrary resource edit.
  * Stress overflow is a direct HP mark, not an attack. Excludes
  * additional affected owners until their reaction routes are qualified. */
-export function createGmRollConsequences({db,tx,rollStore,readAction,readPcLife,actionRolls,featureConditions,recordFinalHpEligibility,readGroupReactionTrigger,readOwnerActionIntrinsic=()=>null}){
+export function createGmRollConsequences({db,tx,rollStore,readAction,readPcLife,actionRolls,featureConditions,recordFinalHpEligibility,readGroupReactionTrigger,readOwnerActionIntrinsic=()=>null,readPeerHitCompletion=()=>null,readDeathOutcome=()=>null}){
  const read=(c,q)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,key(q)));
  function execute(gm,input,options,preview=false,move='mark_stress'){
   if(!input||Object.keys(input).sort().join(',')!=='campaignId,expectedActionRevision,expectedLifeRevision,requestRef,rollRef'||![input.campaignId,input.requestRef,input.rollRef].every(id)||![input.expectedActionRevision,input.expectedLifeRevision].every(v=>Number.isSafeInteger(v)&&v>=1)||typeof options?.check!=='function')throw new Error('Closed GM Stress consequence request required');
@@ -21,15 +26,42 @@ export function createGmRollConsequences({db,tx,rollStore,readAction,readPcLife,
    if(hash(input)!==signature||!gmSourceAuthority.revalidate(gm)||gm.campaign!==c||gmSourceAuthority.inspectControl(gm).kind!=='world')throw new Error('Current independent GM world authority required');
    const request=rollStore.readRequest(c,q),dice=rollStore.readResultForRequest(c,q),settlement=actionRolls.readActionRollSettlement(c,q),intrinsic=featureConditions.readFeatureConditionConsequence(c,q)??readOwnerActionIntrinsic(c,q);
    const source=request&&sourceAuthority.inspectReference(request.sourceRef,request.sourceRevision),result=settlement?.evidence?.result;
+   // SRD 2.0 pp. 50, 72, 92: finish the affected owner's damage window before the GM consequence.
+   const effect=intrinsic?.effectRef&&decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,intrinsic.effectRef));
+   if(effect?.peerTarget){
+    // SRD pp. 50,53,72,92: a damage receipt alone is not terminal when
+    // final HP requires the affected owner's death move. Use the same
+    // verified completion reader as the private defense transport.
+    const peer=readPeerHitCompletion(c,q);
+    if(!peer||peer.hitRef!==effect.id||peer.deathPending)throw Error('Pending peer damage or death move must be resolved before GM continuation');
+   }
    if(!source||source.campaign!==c||source.scene!==gm.scene||source.principal!==request.ownerUserId||source.recipients.length!==1||source.recipients[0]!==source.principal||!source.actors.includes(request.actorId)||sourceAuthority.inspectControl(source).role!=='owner'||!dice||dice.id!==r.rollRef||settlement?.request.rollRef!==dice.id||settlement.effectsCommitted!==true||intrinsic?.request.rollRef!==dice.id||(intrinsic.kind==="native_owner_action_intrinsic"?intrinsic.effectsCommitted!==true:intrinsic.featureEffectsCommitted!==true)||intrinsic.allActionConsequencesCommitted!==false||intrinsic.sourceRef!==source.id||intrinsic.sourceRevision!==source.revision||intrinsic.actionAfter.status!=='awaiting_consequence'||intrinsic.actionAfter.revision!==r.expectedActionRevision||result?.id!==dice.id||typeof result.success!=='boolean'||!['Hope','Fear'].includes(result.duality)||result.success&&result.duality!=='Fear'||rollStore.readFearHold(c,q)?.status==='held')throw new Error('Committed unresolved action roll requiring a GM move required');
    return {request,dice,settlement,intrinsic,source,result};
   }
+  // SRD pp. 50,53,86-87: a resolved Risk It All recovery may restore the
+  // actor before the independent Fear consequence is chosen. The exact
+  // death cause, owner, original resource frame and terminal receipt must
+  // agree; do not accept an arbitrary later resource revision as recovery.
+  function recoveredDeath(base){
+   const peer=readPeerHitCompletion(c,q),ref=peer?.attackerDeathRef?'incoming-death:'+peer.attackerDeathRef:base.intrinsic.deathRequestRef;
+   if(!ref)return null;
+   if(!ref.startsWith('incoming-death:'))throw Error('Exact native death request required');
+   const causeRef=ref.slice('incoming-death:'.length),death=readDeathOutcome(c,causeRef);
+   if(!death||death.status!=='resolved'||death.after?.life.deathState?.status!=='recovered')return null;
+   const original=peer?.attackerRetaliation?.after??base.intrinsic.resourceAfter??base.settlement.after;
+   if(death.id!=='incoming-death-outcome:'+causeRef||death.requestRef!==ref||death.causeRef!=='incoming-damage:'+causeRef||death.effectsCommitted!==true||death.actorBefore?.actorId!==base.request.actorId||death.actorBefore?.ownerUserId!==base.request.ownerUserId||death.actorBefore?.controlRevision!==base.request.controlRevision||hash(death.before)!==hash(original)||!ordinaryPcLifeReady(death.after.life)||death.after.life.deathState.request!==ref||death.after.defenses.hp.current>=death.after.defenses.hp.max)throw Error('Exact recovered native death ancestry required');
+   return death;
+  }
   function inspect(){
    const base=ancestry(),a=readAction(c,q),state=readPcLife(c,a?.actorId),actor=readActor(c,a?.actorId),scene=readScene(c,gm.scene),life=state?.life;
-   if(hash(a)!==hash(base.intrinsic.actionAfter)||!actor||actor.kind!=='pc'||actor.status!=='active'||actor.ownerUserId!==a.ownerUserId||actor.controllerUserId!==a.ownerUserId||actor.controlRole!=='owner'||actor.controlRevision!==base.request.controlRevision||actor.sceneId!==gm.scene||!ordinaryPcLifeReady(life)||life.controlRevision!==actor.controlRevision||life.ownerUserId!==actor.ownerUserId||life.revision!==r.expectedLifeRevision||hash(state)!==hash(base.settlement.after)||state.defenses.hp.current>=state.defenses.hp.max||scene?.status!=='active'||!scene.participants.some(p=>p.actorId===a.actorId&&p.userId===a.ownerUserId&&['present','late','guest'].includes(p.presence)))throw new Error('Current affected owner base GM consequence required');
+   // SRD pp. 50, 86-87: a successful Fear attack can mark its owner's final HP
+   // through a compulsory feature. A fictional GM move may still be resolved
+   // without moving the fallen PC or deciding their death move.
+   const recovery=recoveredDeath(base),peer=readPeerHitCompletion(c,q),pendingFinalHp=!!base.intrinsic.deathRequestRef&&state?.defenses.hp.current===state?.defenses.hp.max;
+   if(hash(a)!==hash(base.intrinsic.actionAfter)||!actor||actor.kind!=='pc'||actor.status!=='active'||actor.ownerUserId!==a.ownerUserId||actor.controllerUserId!==a.ownerUserId||actor.controlRole!=='owner'||actor.controlRevision!==base.request.controlRevision||actor.sceneId!==gm.scene||!ordinaryPcLifeReady(life)||life.controlRevision!==actor.controlRevision||life.ownerUserId!==actor.ownerUserId||life.revision!==r.expectedLifeRevision||hash(state)!==hash(peer?.attackerAfter??recovery?.after??base.intrinsic.resourceAfter??base.settlement.after)||state.defenses.hp.current>=state.defenses.hp.max&&!(move==='fiction_only'&&pendingFinalHp)||scene?.status!=='active'||!scene.participants.some(p=>p.actorId===a.actorId&&p.userId===a.ownerUserId&&['present','late','guest'].includes(p.presence)))throw new Error('Current affected owner base GM consequence required');
    const plan=move==='mark_stress'?imposedStressOutcome({stress:life.stress,hp:state.defenses.hp}):null;
 
-   return {...base,a,state,actor,scene,plan};
+   return {...base,a,state,actor,scene,plan,...(recovery?{recovery}: {})};
   }
   const candidate=e=>({kind:move,amount:move==='mark_stress'?1:0,request:r,actorId:e.a.actorId,originHash:hash([e.request,e.dice,e.settlement,e.intrinsic]),evidenceHash:hash(e),effectsCommitted:false});
   function delivered(e){
@@ -44,7 +76,7 @@ export function createGmRollConsequences({db,tx,rollStore,readAction,readPcLife,
   const current=()=>{
    const base=ancestry();
    if(committed){
-    if(hash(base)!==hash({request:evidence.request,dice:evidence.dice,settlement:evidence.settlement,intrinsic:evidence.intrinsic,source:evidence.source,result:evidence.result})||hash(read(c,q))!==hash(committed)||hash(readAction(c,q))!==hash(committed.actionAfter)||hash(readPcLife(c,committed.actorId))!==hash(committed.after))throw new Error('GM Stress consequence changed during commit');
+    if(hash(base)!==hash({request:evidence.request,dice:evidence.dice,settlement:evidence.settlement,intrinsic:evidence.intrinsic,source:evidence.source,result:evidence.result})||committed.deathRecoveryHash&&hash(recoveredDeath(base))!==committed.deathRecoveryHash||hash(read(c,q))!==hash(committed)||hash(readAction(c,q))!==hash(committed.actionAfter)||hash(readPcLife(c,committed.actorId))!==hash(committed.after))throw new Error('GM Stress consequence changed during commit');
    }else if(evidence&&hash(inspect())!==hash(evidence))throw new Error('GM Stress consequence evidence changed');
    if(delivery&&hash(delivered(evidence))!==hash(delivery))throw new Error('Fiction consequence delivery changed');
   };
@@ -52,7 +84,7 @@ export function createGmRollConsequences({db,tx,rollStore,readAction,readPcLife,
    const previous=read(c,q);
    if(previous){
     const base=ancestry();
-    if(hash(previous.request)!==signature||previous.gmSourceRef!==gm.id||previous.gmSourceRevision!==gm.revision||previous.originHash!==hash(base)||previous.kind!==(move==='mark_stress'?'native_gm_roll_stress':'native_gm_roll_fiction')||previous.effectsCommitted!==true||hash(readAction(c,q))!==hash(previous.actionAfter))throw new Error('Immutable GM consequence replay conflict');
+    if(hash(previous.request)!==signature||previous.gmSourceRef!==gm.id||previous.gmSourceRevision!==gm.revision||previous.originHash!==hash(base)||previous.deathRecoveryHash&&hash(recoveredDeath(base))!==previous.deathRecoveryHash||previous.kind!==(move==='mark_stress'?'native_gm_roll_stress':'native_gm_roll_fiction')||previous.effectsCommitted!==true||hash(readAction(c,q))!==hash(previous.actionAfter))throw new Error('Immutable GM consequence replay conflict');
     return previous;
    }
    evidence=inspect();const {a,state,plan,actor,...base}=evidence;
@@ -60,7 +92,7 @@ export function createGmRollConsequences({db,tx,rollStore,readAction,readPcLife,
    if(move==='fiction_only')delivery=delivered(evidence);
    const after=plan?{...state,life:plan.stressMarked?{...state.life,stress:plan.stress,revision:state.life.revision+1}:state.life,defenses:plan.hpMarked?{...state.defenses,hp:plan.hp,revision:state.defenses.revision+1}:state.defenses}:state,actionAfter={...a,status:'resolved',revision:a.revision+1,gmConsequenceRef:key(q)};
    const origin={request:evidence.request,dice:evidence.dice,settlement:evidence.settlement,intrinsic:evidence.intrinsic,source:evidence.source,result:evidence.result};
-   committed={id:key(q),kind:plan?'native_gm_roll_stress':'native_gm_roll_fiction',campaignId:c,requestRef:q,actorId:a.actorId,ownerUserId:a.ownerUserId,sceneId:a.sceneId,gmSourceRef:gm.id,gmSourceRevision:gm.revision,request:r,originHash:hash(origin),before:state,after,actionBefore:a,actionAfter,stressMarked:plan?.stressMarked??0,...(plan?.stressVulnerable?{stressVulnerable:true}:{}),...(plan?.hpMarked?{hpMarked:1,deathChoiceRequired:plan.deathChoiceRequired}:{}),...(plan?.deathChoiceRequired?{deathRequestRef:"incoming-death:"+key(q)}:{}),...(delivery?{delivery}:{}),effectsCommitted:true,allActionConsequencesCommitted:true,publicationAuthority:false};
+   committed={id:key(q),kind:plan?'native_gm_roll_stress':'native_gm_roll_fiction',campaignId:c,requestRef:q,actorId:a.actorId,ownerUserId:a.ownerUserId,sceneId:a.sceneId,gmSourceRef:gm.id,gmSourceRevision:gm.revision,request:r,originHash:hash(origin),...(evidence.recovery?{deathRecoveryHash:hash(evidence.recovery),deathRecoveryRef:evidence.recovery.id}:{}),before:state,after,actionBefore:a,actionAfter,stressMarked:plan?.stressMarked??0,...(plan?.stressVulnerable?{stressVulnerable:true}:{}),...(plan?.hpMarked?{hpMarked:1,deathChoiceRequired:plan.deathChoiceRequired}:{}),...(plan?.deathChoiceRequired?{deathRequestRef:"incoming-death:"+key(q)}:{}),...(delivery?{delivery}:{}),effectsCommitted:true,allActionConsequencesCommitted:true,publicationAuthority:false};
    if(plan?.stressMarked)db.prepare('UPDATE vk3_pc_life SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(after.life),c,a.actorId);
    if(plan?.hpMarked){
     db.prepare('UPDATE vk3_pc_defenses SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(after.defenses),c,a.actorId);

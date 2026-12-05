@@ -1,3 +1,8 @@
+// Rule reference (native audit):
+// SRD 2.0 p. 8: domain loadout, vault, usage
+// p. 48: Spellcast Rolls
+// pp. 52-53: condition, duration and spending. Veiled City content/CARDS/DOMAINS/HEX.md: Jinx
+// CARDS/DOMAIN_ACCESS.md. Only source-pinned implemented effects are supported.
 import {createHash} from 'node:crypto';
 import {ownerRollPlanProjection} from './native-no-roll-authority.js';
 const kind='feature.prepare',prefix='feature-preparation:';

@@ -1,0 +1,10 @@
+# M.04 consumables: rest-limited feature refresh and full-night recovery (2026-12-04)
+
+Closed .399 Cockerel Claw Tea; .350 Sleeping Sap in progress. Existing rest history, owner-confirmed equipment-use ledger, limited equipment activations, supplemental rest consumables and party-rest settlement reused; no duplicate action handlers or invented recovery costs.
+
+- SRD pp. 52,83: Cockerel Claw Tea extends the existing feature-use epoch only. Short/long rest-limited features refresh on the exact owner-confirmed dose, but this is not a party rest, does not grant recovery, Fear or downtime, and does not expire durations. Scene-limited features are not reset by this feature-only refresh. Short rests thereafter reset short-rest features, not long-rest-only features. Owner, source profile and committed inventory receipt are verified. Current native rest-limited feature families include Airblade, Corrector Sprite and Blessed.
+- SRD pp. 52,81: Sleeping Sap is a supplemental long-rest selection, not a downtime move. The GM must qualify the owner's full-night sleep; all Stress is cleared on waking after other downtime effects. The existing rest workflow settles consumption at completion, so an interrupted long rest does not consume the selected but uncommitted dose or grant overnight recovery. It does not manufacture a long rest. Independent sleep/waking outside a party rest and actual-model selection remain unqualified; acceptance stays partial.
+
+Evidence: limited equipment, storage ancestry and canonical projection 39/39; subsequent changed rest code regression with party-rest, narrative and scene consumables and canonical projection 75/75. The new Cockerel and Sleeping Sap tests exercise owner confirmation, real settlement, exact resource/receipt boundaries and restart. No live Discord or actual model test. No mixed commit due to concurrent changes.
+
+Other completed work by concurrent agents: Yakamel Milk and Demiurge's Draught already present and closed at entry. Neither was duplicated.

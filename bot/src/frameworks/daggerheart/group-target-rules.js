@@ -1,3 +1,5 @@
+// Rule reference (native audit):
+// SRD 2.0 p. 48: independent reaction rolls; p. 51: range and area of effect; p. 94: adversary features. Veiled City content/ENGINE/MULTIPLAYER_GM_RULES.md sections 1-2: owner and active-roster authority.
 /** Source-qualified area/cohort planning for the existing group-reaction workflow.
  * Read-only plans do not spend, roll, move, disclose or establish a suppressed area.
  */

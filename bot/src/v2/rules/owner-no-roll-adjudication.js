@@ -1,3 +1,7 @@
+// Rule reference (native audit):
+// SRD 2.0 pp. 47-48, 86-89: when to roll, trait, Difficulty, stakes
+// pp. 51-52: movement and conditions. Veiled City content/ENGINE/DAGGERHEART_MULTIPLAYER_CORE.md: Action-roll adjudication
+// ENGINE/MULTIPLAYER_GM_RULES.md section 1.
 import {ordinaryPcLifeReady} from './pc-resources.js';
 const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 /** Native GM adjudication of an actual owner declaration, not a player

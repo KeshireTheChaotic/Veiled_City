@@ -96,3 +96,17 @@ test('ordinary private world records reject model-supplied evidence references w
  assert.equal(f.tools.knowledge_propose(input).status,'established');
  assert.equal(f.store.worldRecordRefs('c').length,1);
 });
+test('independent finite exchange lots are immutable, private and retractable',t=>{
+ const f=fixture(t),lot={kind:'award',item:null,quantity:0,handfuls:2,subject:'Recovered journal',claims:1,actor_ref:'pc'};
+ const input=f.input('observation','journal-reward','a',{exchange_lot:lot},'Ilex has offered two handfuls for the journal.');
+ const r=f.world.propose(f.source,input),row=f.store.metadata('c',r.knowledge_ref);
+ assert.equal(r.status,'established');assert.deepEqual(f.world.propose(f.source,input),r);
+ assert.equal(row.mechanicalAuthority,false);assert.deepEqual(row.knownBy,[]);assert.equal(row.visibility,'gm');
+ assert.throws(()=>f.world.propose(f.source,{...input,record:{...input.record,expected_revision:'1',attributes:{exchange_lot:{...lot,claims:2}}}}),/immutable/);
+ assert.throws(()=>f.world.propose(f.source,{...input,record:{...input.record,expected_revision:'1',attributes:{}}}),/Ordinary observation/);
+ assert.throws(()=>f.world.propose(f.source,f.input('observation','forged','proxy',{exchange_lot:lot})),/immutable|Ordinary observation/);
+ assert.throws(()=>f.world.propose(f.source,f.input('observation','bad-recipient','a',{exchange_lot:{...lot,actor_ref:'proxy'}})),/immutable/);
+ const revoked=f.world.propose(f.source,{...input,record:{...input.record,expected_revision:'1',status:'retracted'}});
+ assert.equal(revoked.status,'retracted');
+ assert.throws(()=>f.world.propose(f.source,{...input,record:{...input.record,expected_revision:'2'}}),/immutable|Retraction/);
+});

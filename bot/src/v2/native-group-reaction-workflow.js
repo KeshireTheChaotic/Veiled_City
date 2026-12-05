@@ -1,3 +1,8 @@
+// Rule reference (native audit):
+// SRD 2.0 p. 48: reaction rolls
+// pp. 50-52: Stress, range, conditions
+// p. 94: adversary features. Veiled City content/GM_PRIVATE/ADVERSARIES/ADVERSARY_COMPENDIUM.md: All Lanes Stop, Flashbang, Command the Blood, Null Foam
+// errata (native-house-errata.json) HR06 v1, HR07 v1, HR17 v2 (interpretation, not blanket support).
 import {rollInteractionRoute} from './discord-roll-control.js';
 import {createDiscordAudienceReader} from './discord-audience-reader.js';
 import {createHash} from 'node:crypto';

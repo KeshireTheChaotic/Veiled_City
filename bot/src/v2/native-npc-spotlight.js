@@ -6,11 +6,20 @@ import {createHash} from 'node:crypto';
 import {readDeliveredNarrative} from './publication-memory.js';
 import {createDiscordAudienceReader} from './discord-audience-reader.js';
 import {RANGE_BANDS} from './rules/encounter-state.js';
+import {movementReactionRules} from './rules/movement-reaction-rules.js';
 import {standardAttackRange} from './rules/standard-attack-candidate.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const independent=a=>a?.kind==='npc'&&a.status==='active'&&a.controllerUserId===null&&a.ownerUserId==null&&a.controlRole==null&&a.delegationRef==null&&a.proxyAuthorized!==true;
-const INSTRUCTIONS='You are the independent Daggerheart GM deciding whether to spend Fear to make a GM move outside any player roll, after the delivered narration. Spending Fear lets an adversary take the spotlight. Fear is scarce: choose pass unless the established fiction gives a listed NPC a clear reason to act now. Each listed move is a qualified independent NPC action against this PC; native code owns its cost (1 Fear), legality and effects. move:<npcId>:<band> moves that NPC one range band, closer to or farther from this PC. reposition:<npcId>:<band> moves the NPC to the listed resulting range and always requires explicit travel terms. Either movement does nothing else. attack:<npcId> makes the standard attack of that NPC (listed with each NPC) against this PC; the player then reviews defenses, and native dice, Armor and damage follow. Never choose a move to settle the player\'s own action, move the PC, or invent damage, conditions or other effects. Return only JSON with one key move and a listed value. For reposition or a move by an NPC with otherRanges, also return distance, the actual band travelled, and bands, an array of {actorId,band} containing exactly one resulting band for each listed actor, including unchanged bands. If there are no other ranges return bands:[]. Use the established positions and direction of travel. If you cannot adjudicate all ranges, choose pass.';
+const INSTRUCTIONS='You are the independent Daggerheart GM deciding whether to spend Fear to make a GM move outside any player roll, after the delivered narration. Spending Fear lets an adversary take the spotlight. Fear is scarce: choose pass unless the established fiction gives a listed NPC a clear reason to act now. Ordinary listed moves are independent NPC spotlight actions costing 1 Fear; separately listed source-triggered reactions pay their printed cost instead. Native code owns costs, legality and effects. move:<npcId>:<band> moves that NPC one range band, closer to or farther from this PC. reposition:<npcId>:<band> moves the NPC to the listed resulting range and always requires explicit travel terms. Either movement does nothing else. attack:<npcId> makes the standard attack of that NPC (listed with each NPC) against this PC; the player then reviews defenses, and native dice, Armor and damage follow. Never choose a move to settle the player\'s own action, move the PC, or invent damage, conditions or other effects. Return only JSON with one key move and a listed value. For reposition or a move by an NPC with otherRanges, also return distance, the actual band travelled, and bands, an array of {actorId,band} containing exactly one resulting band for each listed actor, including unchanged bands. If there are no other ranges return bands:[]. Use the established positions and direction of travel. If you cannot adjudicate all ranges, choose pass.';
 
+// SRD p. 52: clearing a temporary condition uses one NPC spotlight, no dice.
+const CLEAR_MOVE_INSTRUCTIONS=' An after_clear:<npcId>:<conditionRef>:<band> clears the listed temporary condition, then moves within Close travel in the same spotlight. Supply the exact distance and complete resulting bands; no movement before the condition is cleared.';
+// SRD pp. 51-52, 94; Veiled City No Appeal. A source-triggered
+// reaction pays its printed Stress and does not buy a spotlight.
+const REACTION_INSTRUCTIONS=' A condition_reaction:<npcId>:<feature> option is an immediate source-qualified response to the actual condition clearance. It pays the listed printed cost and moves the NPC to the listed destination relative to the recovering target, without buying a new spotlight. Choose only when its motive and route are established. Supply distance and complete bands as for reposition. Pass when the reaction is not appropriate.';
+const CLEAR_INSTRUCTIONS=' A clear_condition:<npcId>:<conditionRef> lets that NPC spend its spotlight overcoming that exact temporary condition. Choose only if the fiction supports it. Return only move, without movement terms.';
+// SRD 2.0 p. 51: Close travel can also follow the attack in the same spotlight.
+const AFTER_INSTRUCTIONS=' An after_attack:<npcId>:<band> makes the listed attack from its current range, then moves that NPC within Close travel once the attack and owner defenses are settled. Provide the same exact distance and complete bands as for approach. Choose only when both steps are supported by established fiction.';
 const APPROACH_INSTRUCTIONS=' An approach:<npcId>:<band> lets that NPC reposition closer or farther within Close travel and make its listed standard attack in the same spotlight. Choose it only when the established fiction supports both the move and a clear attack at the resulting range. Return explicit distance and bands as for reposition. That distance cannot exceed Close.';
 
 // SRD 2.0 pp. 48-49, 51: withdrawal is an existing separate movement
@@ -34,27 +43,50 @@ function movementTerms(candidate,selection){
  * selects only among native-qualified moves; native code commits the cost and
  * effect atomically and publishes a fixed owner-private notice. A claimed
  * inference or an uncertain send is never repeated. */
-export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAuthority,gmSourceAuthority,turnStore,knowledgeStore,readActor,readHistoricalNpcConditionWindow,catalog,provider,readGmRoleId,inferenceDeadlineMs=120000,previewAttack,movingAttack,beginAttack}){
+export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAuthority,gmSourceAuthority,turnStore,knowledgeStore,readActor,readHistoricalNpcConditionWindow,readIncomingInteraction,catalog,provider,readGmRoleId,inferenceDeadlineMs=120000,previewAttack,movingAttack,beginAttack}){
  const readers={...sceneStore.readers,readActor};
- const options={...readers,sourceAuthority,gmSourceAuthority,narrativeSourceAuthority:sourceAuthority,narrativeStore:turnStore,catalog,readHistoricalNpcConditionWindow};
+ const options={...readers,sourceAuthority,gmSourceAuthority,narrativeSourceAuthority:sourceAuthority,narrativeStore:turnStore,knowledgeStore,catalog,readHistoricalNpcConditionWindow,readIncomingInteraction,readNativeOwnerActionIntrinsic:actionStore.readNativeOwnerActionIntrinsic};
  const audiences=createDiscordAudienceReader({client});
- function scope(c,ref,proof,source,observer){
+ function scope(c,ref,proof,source,observer,clear=null){
   if(!sourceAuthority.revalidate(source)||hash(readDeliveredNarrative(turnStore,c,ref))!==hash(proof)||!turnStore.isLatestTurn(c,ref,source.scene))throw new Error('Delivered spotlight source changed');
   const encounter=actionStore.readEncounter(c,source.scene,options);
   // A campaign whose native Fear pool is not yet initialized has no Fear to spend.
   let fear=null;try{fear=actionStore.fear.readPool(c);}catch{}
-  if(!encounter?.actorIds.includes(observer)||!(fear?.available>=1))return null;
+  if(!encounter?.actorIds.includes(observer)||!clear&&!(fear?.available>=1))return null;
   // Only NPCs this PC currently perceives may act visibly; the notice names
   // them by the delivered description, never by private identity.
   const visible=actionStore.describeTargets(source,options).targets.map(t=>actionStore.inspectTarget(source,t.target_ref,options)).filter(t=>encounter.actorIds.includes(t.targetActorId)&&independent(readActor(c,t.targetActorId)));
   return visible.length?visible:null;
  }
- function candidates(c,ref,proof,source,observer,gm){
-  const visible=scope(c,ref,proof,source,observer)??[],rows=[];
+ function candidates(c,ref,proof,source,observer,gm,clear=null,reactionOnly=false,rollInteractionId=null){
+  const visible=scope(c,ref,proof,source,observer,clear)??[],rows=[];
+  const ordinary=!reactionOnly&&actionStore.fear.readPool(c).available>=1;
   for(const t of visible){
    const range=actionStore.inspectEncounterRange(c,source.scene,t.targetActorId,observer,options),i=RANGE_BANDS.indexOf(range.band);
    const others=actionStore.inspectNpcMovementRanges(c,source.scene,t.targetActorId,options).filter(v=>v.actorId!==observer);
    const rangeUpdates=others.map(({actorId,range})=>({actorId,band:range.band,expectedRangeHash:hash(range)}));
+   const anchor=clear?.kind==='native_pc_condition_clear'&&clear.actorId===observer?observer:clear?.kind==='native_npc_temporary_condition_clear'&&visible.some(v=>v.targetActorId===clear.npcId)?clear.npcId:null;
+   if(anchor&&anchor!==t.targetActorId){
+    const npc=actionStore.inspectEncounterNpc(c,source.scene,t.targetActorId,options);
+    for(const rule of movementReactionRules(npc.profileRef,npc.profileHash)){
+     const all=actionStore.inspectNpcMovementRanges(c,source.scene,t.targetActorId,options),anchorRange=all.find(v=>v.actorId===anchor)?.range;
+     if(!anchorRange)continue;
+     const updates=all.filter(v=>v.actorId!==anchor).map(({actorId,range})=>({actorId,band:range.band,expectedRangeHash:hash(range)}));
+     const input={campaignId:c,id:'npc-condition-reaction:'+hash([clear.id,t.targetActorId,rule.feature]),sceneId:source.scene,npcId:t.targetActorId,actorId:anchor,band:rule.destination,expectedRangeHash:hash(anchorRange),gmSourceRef:gm.id,gmSourceRevision:gm.revision,distance:'Very Close',rangeUpdates:updates,reaction:{feature:rule.feature,clearRef:clear.id,clearHash:hash(clear),triggerSourceRef:ref,triggerSourceRevision:proof.revision,...(rollInteractionId?{rollInteractionId}:{})}};
+     if(actionStore.readNpcSpotlightMovement(c,input.id))continue;
+     try{actionStore.previewNpcSpotlightMovement(input,{...options,check:()=>{}});rows.push({move:'condition_reaction:'+t.targetActorId+':'+rule.feature,input,reactionRule:rule,label:t.label,from:anchorRange.band,closer:RANGE_BANDS.indexOf(rule.destination)<i});}catch{}
+    }
+   }
+   if(!ordinary)continue;
+   for(const condition of actionStore.readNativeNpcConditionWindow(c,t.targetActorId).conditions.filter(v=>v.status==='active'&&v.duration?.until==='temporary')){
+    const input={campaignId:c,id:'npc-clear:'+hash([c,ref,proof.revision,condition.id]),sceneId:source.scene,npcId:t.targetActorId,conditionRef:condition.id,expectedConditionHash:hash(condition),gmSourceRef:gm.id,gmSourceRevision:gm.revision};
+    try{actionStore.previewNpcTemporaryConditionClear(input,{...options,check:()=>{}});rows.push({move:'clear_condition:'+t.targetActorId+':'+condition.id,input,label:t.label,condition:condition.condition,from:range.band});}catch{continue;}
+    if(actionStore.stageNpcClearMovement)for(const j of [i-1,i+1].filter(j=>j>=0&&j<RANGE_BANDS.length))try{
+     const band=RANGE_BANDS[j],movement={campaignId:c,id:input.id,sceneId:source.scene,npcId:t.targetActorId,actorId:observer,band,expectedRangeHash:hash(range),gmSourceRef:gm.id,gmSourceRevision:gm.revision,distance:'Close',rangeUpdates};
+     actionStore.stageNpcClearMovement(input,movement,{...options,check:()=>{}},true);
+     rows.push({move:'after_clear:'+t.targetActorId+':'+condition.id+':'+band,input:{...movement,clearance:input},label:t.label,condition:condition.condition,from:range.band});
+    }catch{}
+   }
    for(const band of RANGE_BANDS.filter(band=>band!==range.band)){
     const resultIndex=RANGE_BANDS.indexOf(band),wide=Math.abs(resultIndex-i)>1;
     const input={campaignId:c,id:'npc-spotlight:'+hash([c,ref,proof.revision,t.targetActorId,band]),sceneId:source.scene,npcId:t.targetActorId,actorId:observer,band,expectedRangeHash:hash(range),gmSourceRef:gm.id,gmSourceRevision:gm.revision,...(wide||rangeUpdates.length?{distance:'Very Close',rangeUpdates}:{})};
@@ -70,7 +102,7 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
    }
   }
   // Use the same compiler as execution before offering the move.
-  if(!actionStore.readOwnerSpotlightBusy(c,observer))for(const t of visible)try{
+  if(ordinary&&!actionStore.readOwnerSpotlightBusy(c,observer))for(const t of visible)try{
    const npcId=t.targetActorId,requestRef='npc-spotlight-attack:'+hash([c,ref,proof.revision,npcId]);
    const attack={campaignId:c,requestRef,npcId,actorId:observer,sourceRef:source.id,sourceRevision:source.revision};
    const npc=actionStore.inspectEncounterNpc(c,source.scene,npcId,options),standard=catalog.findAdversary(npc.profileRef).template.standard;
@@ -90,11 +122,16 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
      const terms=movingAttack(gm,attack,input,{check:()=>authoritiesCurrent(source)});
      rows.push({move:'approach:'+npcId+':'+band,attack:standard,approach:attack,input:{...input,candidateHash:hash(terms)},label:t.label,from:range.band});
     }catch{}
+    if(start<=limit)for(const i of [start-1,start+1].filter(i=>i>=0&&i<RANGE_BANDS.length))try{
+     const band=RANGE_BANDS[i],input={campaignId:c,id:requestRef,sceneId:source.scene,npcId,actorId:observer,band,expectedRangeHash:hash(range),gmSourceRef:gm.id,gmSourceRevision:gm.revision,distance:'Close',rangeUpdates};
+     const terms=movingAttack(gm,attack,input,{check:()=>authoritiesCurrent(source),timing:'after'});
+     rows.push({move:'after_attack:'+npcId+':'+band,attack:standard,approach:attack,timing:'after',input:{...input,candidateHash:hash(terms)},label:t.label,from:range.band});
+    }catch{}
    }
   }catch{}
   return rows;
  }
- async function consider(c,ref,{signal,refreshSource}={}){
+ async function consider(c,ref,{signal,refreshSource,reactionSourceRef=ref,reactionOnly=false,npcClear=null,rollInteractionId=null}={}){
   signal?.throwIfAborted();
   let proof,source;
   try{proof=readDeliveredNarrative(turnStore,c,ref);source=sourceAuthority.inspectReference(ref,proof.revision);}catch{return {status:'source_not_current'};}
@@ -103,49 +140,56 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
   try{if(!sourceAuthority.revalidate(source)||!turnStore.isLatestTurn(c,ref,source.scene))return {status:'source_not_current'};}catch{return {status:'source_not_current'};}
   const control=sourceAuthority.inspectControl(source);
   if(control.role!=='owner'||control.kind!=='pc')return {status:'not_owner'};
-  const observer=control.actorId,attempt='npc-spotlight:'+hash([c,ref,proof.revision]);
+  const observer=control.actorId,attempt='npc-spotlight:'+hash([c,ref,proof.revision,...(npcClear?[npcClear.id]:rollInteractionId?[rollInteractionId]:[])]);
+  const clear=npcClear??actionStore.readNativePcNoRoll(c,reactionSourceRef);
+  const eligibleClear=['native_pc_condition_clear','native_npc_temporary_condition_clear'].includes(clear?.kind)?clear:null;
+  if(reactionOnly&&!eligibleClear)return {status:'no_reaction'};
   const prior=knowledgeStore.proposal(c,attempt);
-  if(prior)return resume(c,attempt,{signal});
-  const visible=scope(c,ref,proof,source,observer);
+  if(prior)return resume(c,attempt,{signal,refreshSource});
+  const visible=scope(c,ref,proof,source,observer,eligibleClear);
   if(!visible)return {status:'no_spotlight_move'};
   const gm=gmSourceAuthority.authenticate(gmSourceAuthority.issueFrame({campaignId:c,sceneId:source.scene,actorIds:visible.map(t=>t.targetActorId).sort()}));
-  const initial=candidates(c,ref,proof,source,observer,gm);
+  const initial=candidates(c,ref,proof,source,observer,gm,eligibleClear,reactionOnly,rollInteractionId);
   if(!initial.length)return {status:'no_spotlight_move'};
-  const fear=actionStore.fear.readPool(c),evidence=hash(initial.map(v=>v.input)),current=()=>{signal?.throwIfAborted();if(hash(candidates(c,ref,proof,source,observer,gm).map(v=>v.input))!==evidence)throw new Error('Spotlight evidence changed');};
+  const fear=actionStore.fear.readPool(c),evidence=hash(initial.map(v=>v.input)),current=()=>{signal?.throwIfAborted();if(hash(candidates(c,ref,proof,source,observer,gm,eligibleClear,reactionOnly,rollInteractionId).map(v=>v.input))!==evidence)throw new Error('Spotlight evidence changed');};
   if(!knowledgeStore.propose({id:attempt,campaignId:c,kind:'native_npc_spotlight_opportunity',sourceRef:ref,sourceRevision:proof.revision,gmSourceRef:gm.id,gmSourceRevision:gm.revision,evidenceHash:evidence,executionAuthority:false},{check:current,claim:true}).created)return {status:'already_considered'};
   const moves=['pass',...initial.map(v=>v.move)],deadline=AbortSignal.timeout(inferenceDeadlineMs),combined=signal?AbortSignal.any([signal,deadline]):deadline;
   let selection={move:'pass'};
   try{
    const npcs=[...new Set(initial.map(v=>v.input.npcId))].map(npcId=>{
-    const candidate=initial.find(v=>v.input.npcId===npcId),attack=initial.find(v=>v.input.npcId===npcId&&v.attack);
-    return {npcId,description:candidate.label,range:candidate.from,name:readActor(c,npcId)?.name??null,standardAttack:attack?.attack??null,...(candidate.input.rangeUpdates?.length?{otherRanges:candidate.input.rangeUpdates.map(({actorId,band})=>({actorId,band}))}:{}),...(initial.find(v=>v.input.npcId===npcId&&v.exitExcerpt)?{exitExcerpt:initial.find(v=>v.input.npcId===npcId&&v.exitExcerpt).exitExcerpt}: {})};
+    const candidate=initial.find(v=>v.input.npcId===npcId&&v.input.rangeUpdates)??initial.find(v=>v.input.npcId===npcId),attack=initial.find(v=>v.input.npcId===npcId&&v.attack);
+    return {npcId,description:candidate.label,range:candidate.from,name:readActor(c,npcId)?.name??null,standardAttack:attack?.attack??null,temporaryConditions:initial.filter(v=>v.input.npcId===npcId&&v.condition).map(v=>({name:v.condition,move:v.move})),...(initial.some(v=>v.input.npcId===npcId&&v.reactionRule)?{movementReactions:initial.filter(v=>v.input.npcId===npcId&&v.reactionRule).map(v=>({move:v.move,feature:v.reactionRule.feature,costs:v.reactionRule.costs,destination:v.reactionRule.destination,trigger:v.reactionRule.trigger,targetActorId:v.input.actorId}))}:{}),...(candidate.input.rangeUpdates?.length?{otherRanges:candidate.input.rangeUpdates.map(({actorId,band})=>({actorId,band}))}:{}),...(initial.find(v=>v.input.npcId===npcId&&v.exitExcerpt)?{exitExcerpt:initial.find(v=>v.input.npcId===npcId&&v.exitExcerpt).exitExcerpt}: {})};
    });
-   const result=await provider.generate({instructions:INSTRUCTIONS+(initial.some(v=>v.approach)?APPROACH_INSTRUCTIONS:'')+(initial.some(v=>v.exitExcerpt)?WITHDRAW_INSTRUCTIONS:''),context:{visibility:'gm_private',purpose:'npc_spotlight',deliveredNarration:proof.text,playerDeclaration:source.text,fear:{available:fear.available},npcs,options:moves},signal:combined});
+   const result=await provider.generate({instructions:INSTRUCTIONS+(initial.some(v=>v.input.reaction)?REACTION_INSTRUCTIONS:'')+(initial.some(v=>v.approach)?APPROACH_INSTRUCTIONS:'')+(initial.some(v=>v.timing==='after')?AFTER_INSTRUCTIONS:'')+(initial.some(v=>v.condition)?CLEAR_INSTRUCTIONS:'')+(initial.some(v=>v.input.clearance)?CLEAR_MOVE_INSTRUCTIONS:'')+(initial.some(v=>v.exitExcerpt)?WITHDRAW_INSTRUCTIONS:''),context:{visibility:'gm_private',purpose:'npc_spotlight',deliveredNarration:proof.text,playerDeclaration:source.text,fear:{available:fear.available},npcs,options:moves},signal:combined});
    combined.throwIfAborted();const value=JSON.parse(result.text);
    if(!result.toolCalls?.length&&moves.includes(value?.move))selection=value;
   }catch{signal?.throwIfAborted();}
   if(typeof refreshSource!=='function')throw new Error('Native spotlight transport refresh required');
   await refreshSource({signal});
-  const chosen=candidates(c,ref,proof,source,observer,gm).find(v=>v.move===selection.move&&hash(v.input)===hash(initial.find(x=>x.move===selection.move)?.input));
+  const chosen=candidates(c,ref,proof,source,observer,gm,eligibleClear,reactionOnly,rollInteractionId).find(v=>v.move===selection.move&&hash(v.input)===hash(initial.find(x=>x.move===selection.move)?.input));
   let input=chosen?movementTerms(chosen,selection):null;
   if(input&&chosen.approach)try{
    const {candidateHash:_,...movement}=input;
-   const terms=movingAttack(gm,chosen.approach,movement,{check:()=>authoritiesCurrent(source)});
+   const terms=movingAttack(gm,chosen.approach,movement,{check:()=>authoritiesCurrent(source),timing:chosen.timing??'before'});
    input={...movement,candidateHash:hash(terms)};
   }catch{input=null;}
-  if(input&&!chosen.attack)try{actionStore.previewNpcSpotlightMovement(input,{...options,check:()=>authoritiesCurrent(source)});}catch{input=null;}
+  if(input&&!chosen.attack)try{
+   const o={...options,check:()=>authoritiesCurrent(source)};
+   if(input.clearance){const {clearance,...movement}=input;actionStore.stageNpcClearMovement(clearance,movement,o,true);}
+   else (chosen.condition?actionStore.previewNpcTemporaryConditionClear:actionStore.previewNpcSpotlightMovement)(input,o);
+  }catch{input=null;}
   knowledgeStore.propose({id:attempt+':decision',campaignId:c,kind:'native_npc_spotlight_selection',sourceRef:ref,move:input?chosen.move:'pass',...(input?{input,label:chosen.label,closer:chosen.closer}:{}),executionAuthority:false},{check:()=>{signal?.throwIfAborted();authoritiesCurrent(source);}});
-  return resume(c,attempt,{signal});
+  return resume(c,attempt,{signal,refreshSource});
  }
  function authoritiesCurrent(source){if(!sourceAuthority.revalidate(source))throw new Error('Spotlight source revoked');}
  // Commit and deliver an already saved selection. The commit is idempotent;
  // a claimed notice without a recorded send response stays uncertain.
- async function resume(c,attempt,{signal}={}){
+ async function resume(c,attempt,{signal,refreshSource}={}){
   const op=knowledgeStore.proposal(c,attempt),saved=knowledgeStore.proposal(c,attempt+':decision');
   if(!saved)return {status:'already_considered'};
   if(saved.move==='pass')return {status:'passed'};
   const source=sourceAuthority.inspectReference(op.sourceRef,op.sourceRevision),check=()=>{signal?.throwIfAborted();authoritiesCurrent(source);};
-  const approach=saved.move.startsWith('approach:');
+  const after=saved.move.startsWith('after_attack:'),approach=saved.move.startsWith('approach:')||after;
   if(approach||saved.move.startsWith('attack:')){
    // The existing incoming-attack flow owns Fear, announcement, owner
    // defense and Armor controls, dice, damage and death from here.
@@ -155,7 +199,7 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
     const input={campaignId:c,requestRef:q,npcId:saved.input.npcId,actorId:sourceAuthority.inspectControl(source).actorId,sourceRef:source.id,sourceRevision:source.revision};
     if(approach){
      const {candidateHash,...movement}=saved.input;
-     movingAttack(gm,input,movement,{check,expectedCandidateHash:candidateHash});
+     movingAttack(gm,input,movement,{check,expectedCandidateHash:candidateHash,timing:after?'after':'before'});
     }else{
      if(saved.input.candidateHash&&hash(previewAttack(gm,input))!==saved.input.candidateHash)throw new Error('Selected spotlight attack changed before recording');
      actionStore.recordNpcSpotlightAttack(gm,input,{...options,check});
@@ -164,22 +208,27 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
    const started=await beginAttack(c,q,{signal,expectedCandidateHash:actionStore.fear.read(c,q)?null:saved.input.candidateHash??null});
    return {status:'attack_started',move:saved.move,requestRef:q,presented:started?.status??null};
   }
-  const row=actionStore.readNpcSpotlightMovement(c,saved.input.id)??actionStore.commitNpcSpotlightMovement(saved.input,{...options,check});
+  const clearMoving=saved.move.startsWith('after_clear:'),clearing=saved.move.startsWith('clear_condition:')||clearMoving;
+  let combined=null;
+  if(clearMoving){const {clearance,...movement}=saved.input;combined=actionStore.stageNpcClearMovement(clearance,movement,{...options,check});}
+  const row=combined?.clearance??(clearing?(actionStore.readNpcTemporaryConditionClear(c,saved.input.id)??actionStore.commitNpcTemporaryConditionClear(saved.input,{...options,check})):(actionStore.readNpcSpotlightMovement(c,saved.input.id)??actionStore.commitNpcSpotlightMovement(saved.input,{...options,check})));
   const owner=source.principal,channel=sceneStore.ownerPrivateChannel(c,source.scene,owner);
   if(channel?.permissionsVerified!==true||channel.recipientIds.length!==1||channel.recipientIds[0]!==owner)throw new Error('Owner-private spotlight route required');
-  const content=row.withdrawal?'The GM spends 1 Fear. "'+saved.label+'" withdraws beyond the bounds of the conflict.':'The GM spends 1 Fear. "'+saved.label+'" moves '+(saved.closer?'closer to':'away from')+' you, now at '+saved.input.band+' range.';
+  const reactionTargetNpc=row.reactionProof?.targetKind==='npc';
+  const content=row.reactionProof?'"'+saved.label+'" reacts to '+(reactionTargetNpc?'the other figure?s recovery':'your recovery')+', marking '+row.cost.npcStress+' Stress and moving '+(reactionTargetNpc?'toward that figure.':'to '+saved.input.band+' range.'): row.withdrawal?'The GM spends 1 Fear. "'+saved.label+'" withdraws beyond the bounds of the conflict.':clearing?'The GM spends 1 Fear. "'+saved.label+'" overcomes the temporary '+row.condition+' condition.'+(combined?' It moves to '+saved.input.band+' range.':''):'The GM spends 1 Fear. "'+saved.label+'" moves '+(saved.closer?'closer to':'away from')+' you, now at '+saved.input.band+' range.';
   const key=attempt+':notice',route={guildId:c,sceneId:source.scene,channelId:channel.id,ownerUserId:owner,gmRoleId:readGmRoleId(c),mode:'private'};
   const claim=knowledgeStore.proposal(c,key),response=knowledgeStore.proposal(c,key+':response');
-  if(response)return {status:'delivered',move:saved.move,receiptRef:row.id,messageId:response.messageId};
+  const followClear=async()=>{if(clearing&&!combined&&refreshSource)await consider(c,source.id,{signal,refreshSource,reactionOnly:true,npcClear:row});};
+  if(response){await followClear();return {status:'delivered',move:saved.move,receiptRef:row.id,messageId:response.messageId};}
   if(claim)return {status:'notice_uncertain',move:saved.move,receiptRef:row.id};
   const audience=await audiences.read(route,{signal});check();
-  if(!knowledgeStore.propose({id:key,campaignId:c,kind:'native_npc_spotlight_notice',receiptRef:row.id,receiptHash:hash(row),channelId:channel.id,content,audienceFingerprint:audience.fingerprint,publicationAuthority:false},{check,claim:true}).created)return {status:'notice_uncertain',move:saved.move,receiptRef:row.id};
+  if(!knowledgeStore.propose({id:key,campaignId:c,kind:'native_npc_spotlight_notice',receiptRef:row.id,receiptHash:hash(row),...(combined?{movementRef:combined.movement.id,movementHash:hash(combined.movement)}:{}),channelId:channel.id,content,audienceFingerprint:audience.fingerprint,publicationAuthority:false},{check,claim:true}).created)return {status:'notice_uncertain',move:saved.move,receiptRef:row.id};
   const guild=await client.guilds.fetch({guild:c,force:true}),target=await guild.channels.fetch(channel.id,{force:true});
   if(target?.id!==channel.id||typeof target.send!=='function')throw new Error('Owner-private spotlight channel unavailable');
   const sent=await target.send({content,allowedMentions:{parse:[]},nonce:hash(key).slice(0,24),enforceNonce:true});
   if(typeof sent?.id!=='string'||!sent.id)throw new Error('Spotlight notice send acknowledgement missing');
   knowledgeStore.propose({id:key+':response',campaignId:c,kind:'native_npc_spotlight_notice_response',messageId:sent.id,audienceFingerprint:audience.fingerprint},{check:()=>{}});
-  return {status:'delivered',move:saved.move,receiptRef:row.id,messageId:sent.id};
+  await followClear();return {status:'delivered',move:saved.move,receiptRef:row.id,messageId:sent.id};
  }
  return Object.freeze({consider});
 }

@@ -1,6 +1,8 @@
 import {helpControlPrefix} from './native-help-offers.js';
 import {weaponSwapControlPrefix} from './native-weapon-swap-offers.js';
 import {goldTransferControlPrefix} from './native-gold-transfer-offers.js';
+import {partyRestControlPrefix} from './native-party-rest-offers.js';
+import {advancementControlPrefix} from './native-party-advancement-offers.js';
 import {createDiscordAllyRoster} from './discord-ally-roster.js';
 import {createDiscordRollCommands} from './discord-roll-commands.js';
 import {rollControlPrefix,experienceControlPrefix,followupExperienceControlPrefix,rollReviewControlPrefix} from './discord-roll-control.js';
@@ -28,11 +30,11 @@ export function createDiscordInteractionRouter({client,nativeDeath,nativeRoll=nu
   let workflow,costs,costCommands,rollCommands,rollService,commands,attendance,playerChannel,gmAuthority,gmSession,characterExports,gmCharacterExports,gmHookImports,canonRequests,allyRoster,closed=false;const pending=new Map(),denials=new Set(),observed=new WeakSet(),controller=new AbortController();
   const report=(error,event,stage)=>{try{onError(error,{interactionId:event?.id??null,stage});}catch{}};
   try{
-    workflow=createNativeDeathWorkflow({...nativeDeath,client,onError,sceneQueue:nativeDeath.sceneQueue??nativeRoll?.sceneQueue??null,onResolved:(c,ref,o)=>rollService?.reactions?.resumeDeath(c,ref,o)});
+    workflow=createNativeDeathWorkflow({...nativeDeath,client,onError,sceneQueue:nativeDeath.sceneQueue??nativeRoll?.sceneQueue??null,onResolved:async(c,ref,o)=>{await rollService?.reactions?.resumeDeath(c,ref,o);await rollService?.resumePeerDeath?.(c,ref,o);}});
     commands=createDiscordDeathCommands({...nativeDeath,client,workflow,readRoute:nativeDeath.readOwnerRoute,onError,sceneQueue:nativeDeath.sceneQueue??nativeRoll?.sceneQueue??null});
     if(nativeRoll){
       rollService=nativeRoll.build({wasObserved:e=>observed.has(e),interactionReceipts:nativeDeath.interactionReceipts,sceneQueue:nativeRoll.sceneQueue,onError,presentDeath:workflow.present});
-      rollCommands=createDiscordRollCommands({...nativeRoll,client,controller:rollService.controller,defense:rollService.defense,narration:rollService.narration,gmConsequences:rollService.gmConsequences,sceneStore:nativeDeath.sceneStore,interactionReceipts:nativeDeath.interactionReceipts,wasObserved:e=>observed.has(e),onError});
+      rollCommands=createDiscordRollCommands({...nativeRoll,client,controller:rollService.controller,defense:rollService.defense,narration:rollService.narration,gmConsequences:rollService.gmConsequences,presentDeath:workflow.present,sceneStore:nativeDeath.sceneStore,interactionReceipts:nativeDeath.interactionReceipts,wasObserved:e=>observed.has(e),onError});
     }
     if(nativeAllyRoster)allyRoster=createDiscordAllyRoster({...nativeAllyRoster,client,interactionReceipts:nativeDeath.interactionReceipts,wasObserved:e=>observed.has(e),onError});
     if(nativeCharacterExports)characterExports=createDiscordCharacterExports({...nativeCharacterExports,client,interactionReceipts:nativeDeath.interactionReceipts,wasObserved:e=>observed.has(e),onError});
@@ -70,6 +72,8 @@ export function createDiscordInteractionRouter({client,nativeDeath,nativeRoll=nu
         if(gmSession&&gmSession.claimsRoute(event)){await gmSession.handle(event);return;}
         if(!closed)await handleOtherCommand(event,{signal:controller.signal});
       }else if(typeof event.customId==='string'){
+        if(event.customId.startsWith(advancementControlPrefix)){if(rollService?.advancement)await rollService.advancement.handle(event,{signal:controller.signal});else await deny(event);return;}
+        if(event.customId.startsWith(partyRestControlPrefix)){if(rollService?.partyRests)await rollService.partyRests.handle(event,{signal:controller.signal});else await deny(event);return;}
         if(event.customId.startsWith(goldTransferControlPrefix)){if(rollService?.goldTransfers)await rollService.goldTransfers.handle(event,{signal:controller.signal});else await deny(event);return;}
         if(event.customId.startsWith(weaponSwapControlPrefix)){if(rollService?.weaponSwaps)await rollService.weaponSwaps.handle(event,{signal:controller.signal});else await deny(event);return;}
         if(event.customId.startsWith(helpControlPrefix)){if(rollService?.help)await rollService.help.handle(event,{signal:controller.signal});else await deny(event);return;}

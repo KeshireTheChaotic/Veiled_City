@@ -1,3 +1,7 @@
+// Rule reference (native audit):
+// SRD 2.0 pp. 48-49, 53: printed feature costs and spending
+// p. 94: adversary features. Veiled City content/GM_PRIVATE/ADVERSARIES/ADVERSARY_COMPENDIUM.md and CARDS/DOMAINS/: specific source definition governs
+// ENGINE/MULTIPLAYER_GM_RULES.md section 7.
 import {createCostInteractionReconciliation} from './cost-interaction-reconciliation.js';
 import {createHash} from 'node:crypto';
 import {MessageFlags} from 'discord.js';

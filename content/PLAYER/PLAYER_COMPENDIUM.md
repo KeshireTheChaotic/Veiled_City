@@ -336,27 +336,27 @@ An informal cluster of flowers, transit cards, and handwritten names at a statio
 # Modern & Occult Equipment
 **Visibility: PLAYER SAFE • PLAYTEST HOMEBREW**
 
-These options use Daggerheart weapon/armor abstraction. Ammunition, magazines, fuel, and batteries are narrative unless scarcity becomes materially important.
+These options use Daggerheart weapon/armor abstraction. Ammunition, magazines, fuel, and batteries are narrative. Veiled City does not mechanically track ammunition or require ammunition-based reloading, including for imported SRD weapon features such as Six Shot and Reloading.
 
 ## Tier 1 primary weapons
 | Name | Trait | Range | Damage | Burden | Feature |
 |---|---|---:|---:|---|---|
-| Service Pistol | Finesse | Far | d6+2 phy | One-Handed | **Ready:** +1 to the first attack roll you make with it after drawing it in a scene. |
+| Service Pistol | Finesse | Far | d6+2 phy | One-Handed | None |
 | Compact Pistol | Finesse | Close | d8 phy | One-Handed | **Concealable:** advantage when hiding it during a routine search. |
-| Pump Shotgun | Strength | Close | d10+3 phy | Two-Handed | **Loud:** on a Fear result from an attack, the GM may advance nearby attention. |
-| Hunting Rifle | Agility | Very Far | d8+3 phy | Two-Handed | **Aimed:** if you have not moved since taking the spotlight, +1 to the attack roll. |
-| Tactical Baton | Agility | Melee | d8 phy | One-Handed | **Control:** when you deal Major or greater damage, you may push the target to Very Close range instead of adding any bonus damage. |
+| Pump Shotgun | Strength | Very Close | d10+3 phy | Two-Handed | **Scattershot:** When you make an attack, target all creatures in front of you within range. |
+| Hunting Rifle | Agility | Very Far | d8+3 phy | Two-Handed | **Aimed:** Your attack has disadvantage if the target is within Very Close range of you or within Melee range of one of your allies. You can mark a Stress to ignore this penalty. |
+| Tactical Baton | Agility | Melee | d8 phy | One-Handed | **Nonlethal:** When a target would mark any number of Hit Points from an attack with this weapon, they mark an equal number of Stress instead. |
 | Fire Axe | Strength | Melee | d10+3 phy | Two-Handed | **Breaching:** advantage when using it against mundane doors and barriers. |
-| Ritual Focus | Knowledge | Far | d8+2 mag | One-Handed | **Prepared:** +1 to Spellcast Rolls made as part of a ritual that took at least several minutes to set up; not to attack rolls. |
-| Spirit Chain | Presence | Very Close | d8+1 mag | Two-Handed | **Binding:** on a successful attack, mark a Stress to pull a supernatural target into Melee range. |
+| Ritual Focus | Knowledge | Far | d8+2 mag | One-Handed | **Ritual Precision:** +1 to Spellcast Rolls made as part of a ritual that took at least several minutes to set up; not to attack rolls. |
+| Spirit Chain | Presence | Very Close | d8+1 mag | Two-Handed | **Hooked:** On a successful attack, you can pull the target into Melee range. |
 
 ## Tier 1 secondary weapons
 | Name | Trait | Range | Damage | Burden | Feature |
 |---|---|---:|---:|---|---|
-| Backup Pistol | Finesse | Close | d6+1 phy | One-Handed | **Paired:** +2 damage to primary attacks against targets within Close range. |
-| Folding Knife | Finesse | Melee | d8 phy | One-Handed | **Paired:** +2 damage to primary attacks against targets within Melee range. |
-| Riot Shield | Strength | Melee | d4 phy | One-Handed | **Protective:** +1 Armor Score. |
-| Warding Talisman | Knowledge | Very Close | d4 mag | One-Handed | **Warded:** +1 to reaction rolls against supernatural influence. |
+| Backup Pistol | Finesse | Close | d6+1 phy | One-Handed | **Paired:** +2 to primary weapon damage to targets within Melee range. |
+| Folding Knife | Finesse | Melee | d8 phy | One-Handed | **Paired:** +2 to primary weapon damage to targets within Melee range. |
+| Riot Shield | Strength | Melee | d4 phy | One-Handed | **Protective:** +1 to Armor Score. |
+| Warding Talisman | Knowledge | Very Close | d4 mag | One-Handed | **Spiritguard:** +1 to reaction rolls against supernatural influence. |
 
 ## Higher-tier modern armaments
 Higher tiers represent specialized, enchanted, prototype, or professionally customized equipment rather than mundane firearms mysteriously becoming stronger.
@@ -364,33 +364,33 @@ Higher tiers represent specialized, enchanted, prototype, or professionally cust
 | Tier | Name | Trait | Range | Damage | Burden | Feature |
 |---|---|---|---|---|---|---|
 | 2 | Silver-Jacket Service Pistol | Finesse | Far | d8+4 phy | One | **Silvered:** add a d6 damage against an adversary whose established vulnerability is silver. |
-| 2 | Breach Shotgun | Strength | Close | d12+5 phy | Two | **Doorbuster:** on a successful attack against a barrier or construct, roll an extra damage die and discard the lowest. |
-| 2 | Warded Carbine | Agility | Far | d10+4 mag | Two | **Inscribed:** choose physical or magic damage before each attack. |
+| 2 | Breach Shotgun | Strength | Close | d12+5 phy | Two | **Powerful:** On a successful attack, roll an additional damage die and discard the lowest result. |
+| 2 | Warded Carbine | Agility | Far | d10+4 phy/mag | Two | **Otherworldly:** On a successful attack, you can deal physical or magic damage. |
 | 2 | Cold-Iron Crowbar | Strength | Melee | d10+4 phy | One | **Cold Iron:** advantage on attack rolls against a creature whose established weakness is cold iron. |
 | 3 | Lantern Office Sidearm | Finesse | Far | d10+7 mag | One | **Authorized Load:** after a long rest choose radiant, cold-iron, silver, or mundane ammunition; attacks count as that narrative material. |
 | 3 | Choirbreaker Rifle | Knowledge | Very Far | d12+6 mag | Two | **Disruptive:** on Severe damage to a Signal or spirit adversary, it marks a Stress. |
 | 3 | Court Duelling Blade | Presence | Melee | d10+7 phy | One | **Formal:** when a named target knowingly accepts a duel, +1 Evasion against that target. |
 | 3 | Greenheart Maul | Strength | Melee | d12+8 mag | Two | **Rooted:** while standing on natural ground, ignore forced movement unless you choose to move. |
 | 4 | Null Pistol | Finesse | Far | d12+10 mag | One | **Null:** once per rest on Severe damage, suppress one revealed defensive magical feature of the target until its next spotlight. |
-| 4 | Saint's Emergency Hammer | Strength | Melee | d12+12 mag | Two | **Consecrated:** once per rest when you critically succeed, clear a Stress and one ally within Close range clears a Stress. |
+| 4 | Saint's Emergency Hammer | Strength | Melee | d12+12 mag | Two | **Consecrated:** Once per rest when you critically succeed on an attack with this weapon, one ally within Close range clears a Stress. Your normal Critical Success recovery is unchanged. |
 | 4 | Oracular Rail | Knowledge | Very Far | d12+10 mag | Two | **Predictive:** spend a Hope before attacking to ask whether the target is about to move or take cover; if yes, gain advantage. |
 
 ## Armor
 | Tier | Name | Base Thresholds | Base Score | Feature |
 |---|---|---:|---:|---|
-| 1 | Reinforced Streetwear | 5 / 11 | 3 | **Flexible:** +1 Evasion. |
+| 1 | Reinforced Streetwear | 5 / 11 | 3 | **Flexible:** +1 to Evasion. |
 | 1 | Concealable Vest | 6 / 13 | 3 | — |
-| 1 | Tactical Vest | 7 / 15 | 4 | **Heavy:** −1 Evasion. |
+| 1 | Tactical Vest | 7 / 15 | 4 | **Heavy:** -1 to Evasion. |
 | 1 | Warded Coat | 5 / 12 | 3 | **Insulated:** +1 on reaction rolls against magical environmental effects. |
 | 2 | Professional Body Armor | 9 / 20 | 4 | — |
-| 2 | Riot Armor | 11 / 24 | 5 | **Heavy:** −1 Evasion. |
-| 2 | Veilweave Coat | 8 / 18 | 4 | **Quiet:** advantage on rolls to blend into ordinary crowds. |
+| 2 | Riot Armor | 11 / 24 | 5 | **Heavy:** -1 to Evasion. |
+| 2 | Veilweave Coat | 8 / 18 | 4 | **Quiet:** You gain a +2 bonus to rolls you make to move silently. |
 | 2 | Sigil-Lined Vest | 9 / 21 | 4 | **Channeling:** +1 to Spellcast Rolls. |
-| 3 | Lantern Response Armor | 13 / 32 | 5 | **Resilient:** before marking your last Armor Slot, roll a d6; on 6, reduce severity without marking it. |
-| 3 | Court Aegis Suit | 15 / 36 | 6 | **Heavy:** −1 Evasion. |
+| 3 | Lantern Response Armor | 13 / 32 | 5 | **Last-Light:** Before you mark your last Armor Slot, roll a d6. On a result of 6, reduce the severity by one threshold without marking that Armor Slot. |
+| 3 | Court Aegis Suit | 15 / 36 | 6 | **Heavy:** -1 to Evasion. |
 | 3 | Ghostglass Coat | 11 / 29 | 5 | **Phase-Lined:** once per rest, mark an Armor Slot to gain advantage on an Agility reaction roll. |
-| 4 | Consensus Harness | 16 / 43 | 7 | **Very Heavy:** −2 Evasion and −1 Agility. |
-| 4 | Covenant Mantle | 14 / 39 | 6 | **Fortified:** once per rest when you mark an Armor Slot, reduce incoming damage by two severity thresholds instead of one. |
+| 4 | Consensus Harness | 16 / 43 | 7 | **Very Heavy:** -2 to Evasion; -1 to Agility. |
+| 4 | Covenant Mantle | 14 / 39 | 6 | **Fortified:** When you mark an Armor Slot, you reduce the severity of an attack by two thresholds instead of one. |
 
 ## Consumables and field gear
 - **Black Salt Ampoule:** break it to reveal invisible footprints or crossings through a Very Close area for a few minutes.
@@ -549,7 +549,7 @@ Human enough to pass beneath the Veil; otherworldly enough that it never quite s
 ### Revenant
 You died. Something about that statement failed to remain final.
 - **Dead Memory:** You do not need to breathe and have advantage against ordinary poison, disease, and environmental suffocation.
-- **Refuse the Ending:** Once per long rest when you mark your last HP, mark a Stress to remain conscious long enough to take one immediate move before resolving your normal death move.
+- **Refuse the Ending:** Once per long rest when you mark your last Hit Point, you can mark a Stress if you have an unmarked Stress slot to remain conscious for one immediate ordinary move. Resolve any required roll normally; this is not a Blaze of Glory and does not automatically critically succeed. Then make your normal death move.
 
 ### Bloodbound
 Your lineage carries an inherited predatory supernatural trait.
@@ -564,7 +564,7 @@ A spirit, place, ancestor, or impossible event changed what you are.
 ### Constructed
 Your body or soul was rebuilt through occult engineering, alchemy, impossible surgery, enchanted machinery, or a deliberate act of creation.
 - **Integrated Tool:** Choose one mundane tool or device physically integrated into you. You always count as having access to it when your body is functional.
-- **Hard to Kill:** When you take Severe damage, you may mark an Armor Slot without reducing that damage to clear a Stress.
+- **Hard to Kill:** When the final severity of an attack against you is Severe, after choosing whether to reduce it with Armor but before marking Hit Points, you may mark one additional available Armor Slot without reducing the damage to clear a Stress. This is an explicit exception to the normal one-slot Armor reduction rule.
 
 ## Communities
 
@@ -598,7 +598,7 @@ You learned how organizations hide responsibility behind process, ownership, and
 
 ### Faithborne
 A religious, contemplative, or spiritual community taught you practices for meaning, discipline, service, and confronting the inexplicable.
-- **Ritual Grounding:** Once per rest when you take a quiet moment to perform a personally meaningful practice, clear a Stress or give an ally within Very Close range advantage on their next reaction roll against supernatural fear or influence.
+- **Ritual Grounding:** Once per rest when you take a quiet moment to perform a personally meaningful practice, clear a Stress or give a willing ally within Very Close range advantage on their next reaction roll against supernatural fear or influence. This is a specific feature benefit, not Help an Ally.
 
 
 ---
@@ -629,7 +629,7 @@ All four custom domains are playtest material. If a combination produces a loop 
 # Occult Scars
 **Visibility: PLAYER SAFE once acquired • GM may keep unoffered cards private**
 
-Occult Scars are optional Veiled City campaign cards representing lasting supernatural changes. They are **not** ancestries and do not replace official Daggerheart transformations. A character normally gains one only through play and explicit player consent.
+Occult Scars are optional Veiled City campaign cards representing lasting supernatural changes. They are **not** ancestries and do not replace official Daggerheart transformations. A character normally gains an Occult Scar only through play and explicit player consent. A character can have only one active Occult Scar at a time, separately from the SRD limit on transformations. Occult Scars do not replace or restore Hope slots lost to the Avoid Death death move.
 
 ## Ghostbound
 You survived contact with the dead badly enough that part of the boundary stayed open.
@@ -685,7 +685,7 @@ Make a Spellcast Roll against an adversary within Close range. On a success, the
 
 ### Salt Circle
 **Spell • Recall Cost 1**
-During a moment of preparation, mark a Stress to establish a protective circle within Very Close range. Minor supernatural creatures cannot willingly cross it unless the circle is physically broken or they succeed on a Reaction Roll against your Spellcast result.
+During a moment of preparation, mark a Stress and make a Spellcast Roll (13). On a success, establish a protective circle within Very Close range. Minor supernatural creatures cannot willingly cross it unless the circle is physically broken or they succeed on a Reaction Roll against the total of your Spellcast Roll. A PC uses Instinct; an adversary uses the normal GM reaction procedure.
 
 ## Level 2
 
@@ -695,7 +695,7 @@ When you closely examine a person, object, or place, you can tell whether it is 
 
 ### Crooked Fortune
 **Spell • Recall Cost 1**
-When an adversary within Close range succeeds on an attack against you, you can mark a Stress to give the damage roll disadvantage. Describe the small coincidence that turns the blow.
+When an adversary within Close range succeeds on an attack against you, you can mark a Stress before damage is rolled. The GM rolls damage twice and uses the lower total, including any critical damage bonus in both totals. Describe the small coincidence that turns the blow.
 
 ## Level 3
 
@@ -745,7 +745,7 @@ When at least four cards in your loadout are from Hex, gain +1 Knowledge. Once p
 
 ### Stolen Fortune
 **Spell • Recall Cost 2**
-Once per rest, when a target within Close range critically succeeds or succeeds with Hope, spend 2 Hope to steal the bright edge of the moment. Their result remains a success, but treat it as a success with Fear for narrative consequence, and you clear a Stress.
+Once per rest, when a target within Close range critically succeeds or succeeds with Hope on an action roll, spend 2 Hope before its consequences unfold. Their result remains a success and retains all original mechanical benefits, including Hope, critical Stress recovery and critical damage where applicable. The GM may introduce a complication appropriate to a success with Fear; this feature does not itself generate Fear or change the spotlight. You clear a Stress.
 
 ## Level 8
 
@@ -765,7 +765,7 @@ Once per long rest, make a Spellcast Roll against an adversary whose true supern
 
 ### Doom Mark
 **Spell • Recall Cost 2**
-Spend a Hope and make a Spellcast Roll against a target within Far range. On a success, mark them until the end of the scene. The first time each round they take Severe damage, they mark 1 additional HP; then you mark a Stress.
+Spend a Hope and make a Spellcast Roll against a target within Far range. On a success, mark them until the end of the scene. The first time they take Severe damage while marked, they mark 1 additional HP and you mark a Stress. This effect can trigger again only after the marked target next takes the spotlight. It cannot trigger more than once between that target’s spotlights.
 
 ## Level 10
 
@@ -857,7 +857,7 @@ Make a Spellcast Roll against a technological or Signal-based adversary within F
 
 ### Signal-Touched
 **Ability • Recall Cost 2**
-When at least four cards in your loadout are from Signal, gain +1 Knowledge. Once per rest, when you roll with Fear while using technology or Signal magic, you may mark a Stress to treat the result as though the Fear die did not generate an additional GM consequence.
+When at least four cards in your loadout are from Signal, gain +1 Knowledge. Once per rest, when you roll with Fear while using technology or Signal magic, you may mark a Stress before the GM resolves the consequences to prevent one additional complication arising solely from the Fear result. The GM still gains Fear, the normal spotlight transition applies, and the success or failure and any inherent consequences remain unchanged.
 
 ### Ghost Network
 **Spell • Recall Cost 2**
@@ -867,7 +867,7 @@ During a rest, bind up to your Proficiency willing creatures into a private supe
 
 ### Blackout
 **Spell • Recall Cost 3**
-Once per rest, make a Spellcast Roll (17). On a success, choose a building or Very Far area. For the scene, ordinary powered systems fail or enter safe mode unless you exempt them. Supernatural and hardened systems make a Reaction Roll (17) to remain active.
+Once per rest, make a Spellcast Roll (17). On a success, choose a building or Very Far area. For the scene, ordinary powered systems fail or enter safe mode unless you exempt them. Supernatural or hardened systems represented by adversaries can make a GM Reaction Roll (17) to remain active; affected PCs make an appropriate trait Reaction Roll (17). A hardened system without a creature stat block remains active until you succeed on a separate Spellcast Roll against a Difficulty established by the GM for its defenses.
 
 ### Machine Possession
 **Spell • Recall Cost 2**
@@ -933,7 +933,7 @@ After a supernatural event within Close range, mark a Stress to cause casual rec
 
 ### Sanctuary Line
 **Spell • Recall Cost 1**
-Trace a threshold and name who is welcome. Until you leave Far range, creatures not included must succeed on a Reaction Roll against your Spellcast result to cross it without becoming **Vulnerable** and immediately revealing their presence to you.
+Trace a threshold, name who is welcome, and make a Spellcast Roll (14). On a success, until you leave Far range, creatures not included must succeed on a Reaction Roll against the total of your Spellcast Roll to cross without becoming **Vulnerable** and immediately revealing their presence to you. A PC uses Instinct; an adversary uses the normal GM reaction procedure.
 
 ### Blind Spot
 **Spell • Recall Cost 1**
@@ -1029,7 +1029,7 @@ Name a known spirit, ancestor, patron, or supernatural contact and request a sma
 
 ### Oathmark
 **Ability • Recall Cost 1**
-When you willingly promise a concrete service to another creature and they clearly accept, you may take a Hope. Until you fulfill the promise, mark a Stress whenever you knowingly make fulfillment substantially harder. You can maintain only one Oathmark at a time.
+Once per rest, when you willingly promise a concrete, meaningful service to another creature and they clearly accept, you may gain a Hope. Until you fulfill the promise, mark a Stress whenever you knowingly make fulfillment substantially harder. You can maintain only one Oathmark at a time and cannot gain Hope again from renewing the same promise.
 
 ### Call the Witness
 **Spell • Recall Cost 1**
@@ -1053,7 +1053,7 @@ During a long rest, form a covenant with a willing minor spirit. Give it a name,
 
 ### Take My Hand
 **Ability • Recall Cost 1**
-When an ally within Very Close range would mark Stress, you can mark that Stress instead. If this fills your last Stress slot, gain a Hope.
+When an ally within Very Close range would mark Stress, you can choose to mark that same number of Stress instead, provided you have enough unmarked Stress slots. If this fills your last Stress slot, gain a Hope. Resolve the normal effects of filling your Stress track.
 
 ## Level 4
 
@@ -1089,7 +1089,7 @@ When you or an ally within Close range would mark 2 or more HP, spend 2 Hope and
 
 ### Pact-Touched
 **Ability • Recall Cost 2**
-When at least four cards in your loadout are from Pact, gain +1 Presence. Once per rest when you pay a cost explicitly demanded by a supernatural bargain, gain a Hope or clear a Stress.
+When at least four cards in your loadout are from Pact, gain +1 Presence. Once per rest when you pay a meaningful cost explicitly demanded by an established supernatural bargain, gain a Hope or clear a Stress. Renewing or inventing a nominal obligation solely to gain a resource does not trigger this feature.
 
 ### Renegotiate
 **Spell • Recall Cost 2**
@@ -1103,7 +1103,7 @@ Once per rest, spend a Hope to summon or manifest an emissary of a known powerfu
 
 ### Shared Fate
 **Spell • Recall Cost 2**
-Choose a willing ally within Close range and make a Spellcast Roll (17). On a success, until the scene ends, either of you may mark 1 Stress to take HP that the other would mark from an attack. Each transfer must be chosen before Armor is used.
+Choose a willing ally within Close range and make a Spellcast Roll (17). On a success, until the scene ends, either of you may mark 1 Stress when the other is hit by an attack to take its damage instead. Choose before applying damage resistance, thresholds or Armor; no new attack roll is made. Resolve incoming damage using the new recipient’s defenses and normal Armor choice. The same attack cannot be transferred again by this spell.
 
 ## Level 9
 
@@ -1123,4 +1123,4 @@ Once per long rest, spend all remaining Hope (minimum 2) and name up to your Pro
 
 ### Become the Clause
 **Spell • Recall Cost 3**
-Once per long rest, make a Spellcast Roll (20) while invoking a pact you are party to. On a success, embody one clearly stated principle of that pact for the scene—protection, pursuit, silence, passage, vengeance, or another agreed principle. Gain advantage on actions that directly enact it and resistance to effects that directly contradict it. When the scene ends, mark 2 Stress.
+Once per long rest, make a Spellcast Roll (20) while invoking a pact you are party to. On a success, embody one clearly stated principle of that pact for the scene, such as protection, pursuit, silence, passage, or vengeance. Gain advantage on action rolls directly enacting it and resistance to physical and magic damage from sources directly contradicting it. Resistance does not alter non-damage consequences. When the scene ends, mark 2 Stress.

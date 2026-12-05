@@ -5,7 +5,7 @@
     {
       "feature": "adversary:pale-court-thrall:pack-pressure",
       "source_hash": "86d4ebc68823a9e524f983b028c1f0d8ba8451aace676f52aa0b0b0e12c3f1bb",
-      "template_hash": "b84f4192e2c4632ac103115bac62461c08251eb6f61610ece4329e9421c29906",
+      "template_hash": "71920cc3614a90a757a63f681d8a0679760c1acf530364e632d2680c78bfe54c",
       "native_handler": "pack_pressure",
       "operation": {
         "kind": "modifier",
@@ -32,8 +32,8 @@
     },
     {
       "feature": "adversary:ritual-enforcement-team:stack-formation",
-      "source_hash": "6d3ca52834faf8b8a5fafff45761371c317464d64a21379fa53cc91c3fbbc3eb",
-      "template_hash": "4ff707aa710c7a898736ed4a302cd5113d8f48a9f248480e47c6cd3733f68157",
+      "source_hash": "247e6738e9600bbc0922bc9205ca25fafec51c1d0408bee208cf8cff15ecccc4",
+      "template_hash": "5e42810c26eed17445d9c426e757f72920994b02d9be28c42179a460744a55f0",
       "native_handler": "stack_formation_remaining_hp",
       "operation": {
         "kind": "modifier",
@@ -202,7 +202,7 @@
     {
       "feature": "environment:occult-crime-scene:sirens-outside",
       "source_hash": "ae2c09f77180cc6162cdebf2daf70c87e116ee298e210a51b7f8b752aa2403c5",
-      "template_hash": "1071538ee24df905ae15f67823f9478a619871b4dd30ab23d3b7d317535b602f",
+      "template_hash": "026bfc930c30b97d90b5d184ea48ef154214a19373abcc5e7249ebd821c19d70",
       "native_handler": "sirens_outside",
       "operation": {
         "kind": "ordinary_arrival",
@@ -276,6 +276,36 @@
           "leverage",
           "deception"
         ]
+      }
+    },
+    {
+      "feature": "adversary:ritual-enforcement-team:horde-1d8-3",
+      "source_hash": "c63bb1ff9988c0c6b5103d74401ae80f634d9776e243df004132c96b15863145",
+      "template_hash": "5e42810c26eed17445d9c426e757f72920994b02d9be28c42179a460744a55f0",
+      "native_handler": "horde_marked_half_damage",
+      "operation": {
+        "kind": "damage_expression",
+        "marked_half_expression": "1d8+3"
+      }
+    },
+    {
+      "feature": "adversary:blacksite-null-team:horde-2d8-5",
+      "source_hash": "5a04025f277af598f68a5d16359a8aebd4a064431a1b97d2a8f298b7a7e7876f",
+      "template_hash": "1e7daab3b4a715ab22b876f37916014d28d4685db0791b9fa4aefc12341ad110",
+      "native_handler": "horde_marked_half_damage",
+      "operation": {
+        "kind": "damage_expression",
+        "marked_half_expression": "2d8+5"
+      }
+    },
+    {
+      "feature": "adversary:wraith-pack:horde-1d8-4",
+      "source_hash": "e95a92e31d0a25a91c2f9814e64a4a62751f84a30278e377ced391cb9855d29e",
+      "template_hash": "29443b5656d82edc36bc6ab63a9fdc734fa77d985ba59249da5a5027be50ec3c",
+      "native_handler": "horde_marked_half_damage",
+      "operation": {
+        "kind": "damage_expression",
+        "marked_half_expression": "1d8+4"
       }
     }
   ]

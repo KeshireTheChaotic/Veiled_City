@@ -1,3 +1,7 @@
+// Rule reference (native audit):
+// SRD 2.0 p. 47: pre-roll modifiers
+// p. 49: advantage/disadvantage, Help an Ally, Utilize an Experience
+// p. 53: spending resources and post-roll features. Veiled City content/ENGINE/MULTIPLAYER_GM_RULES.md sections 1, 7.
 import {createHash} from 'node:crypto';
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 /** Native immutable cost math/identity only. Callers must separately enforce viewer and source authority. */

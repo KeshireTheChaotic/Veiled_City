@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {adjudicateNativeIntent} from '../../src/v2/native-intent-adjudication.js';
+import {nativeResponseSchema} from '../../src/v2/native-response-schema.js';
 const source={id:'source',revision:'r',text:'I take two steps back.'},packet={visibility:'recipients',records:[]};
 const option={source_ref:'source',actor_ref:'pc',expected_revision:'r',reason:'Qualified movement',action:{kind:'movement.resolve_no_roll',parameters:{distance:null,updates:[{target_ref:'target:one',band:'Close'}]}}};
 const none={decision:'none',option:null,declaration:null,distance:null,bands:[]};
@@ -84,4 +85,113 @@ test('a grouped paired attack accepts only the secondary bound to its primary ta
  f.args.commit=p=>{f.commits.push(p);return {operation:'owner_action_roll_preparation',effects_committed:false};};
  assert.equal((await adjudicateNativeIntent(f.args)).status,'awaiting_roll');
  assert.deepEqual(f.commits[0].action.parameters,{weapon:'Enchanted Chakram',thrown:true,target_ref:'target:one',additional_target:'target:two'});
+});
+
+test('SRD p. 51: recovery supports explicitly declared Close movement on a roll only',async()=>{
+ const recovery={...option,action:{kind:'condition.clear_no_roll',parameters:{condition_ref:'condition'}}};
+ const quote='I try to steady myself and then step behind the bench.';
+ const result={decision:'roll',option:1,declaration:quote,distance:'Very Close',bands:['Close'],
+  trait:'Instinct',difficulty:12,stakes:'Clear your head before the next strike.',movement_timing:'after'};
+ const f=fixture(result,[option,recovery]);
+ f.args.source={...source,text:quote};
+ const generate=f.args.generate;
+ f.args.generate=input=>{
+  const variants=nativeResponseSchema(input.context,false).anyOf;
+  assert.ok(variants.some(v=>v.properties.movement_timing?.enum.includes('after')&&v.properties.option.enum.includes(1)));
+  return generate(input);
+ };
+ assert.equal((await adjudicateNativeIntent(f.args)).status,'committed');
+ assert.deepEqual(f.commits[0].action.parameters,{condition_ref:'condition',
+  movement:{distance:'Very Close',updates:[{target_ref:'target:one',band:'Close'}],after:true}});
+ for(const [distance,bands] of [['Far',['Close']],['Close',[]],[null,['Close']]]){
+  const g=fixture({...result,distance,bands},[option,recovery]);
+  g.args.source=f.args.source;
+  assert.equal((await adjudicateNativeIntent(g.args)).status,'unresolved');
+  assert.equal(g.commits.length,0);
+ }
+ const g=fixture({decision:'resolve',option:1,declaration:quote,distance:'Very Close',bands:['Close']},[option,recovery]);
+ g.args.source=f.args.source;
+ assert.equal((await adjudicateNativeIntent(g.args)).status,'unresolved');
+ assert.equal(g.commits.length,0);
+});
+
+test('SRD p. 73: silent movement classification is confined to the standalone movement roll',async()=>{
+ const quote='I try to slip past the sentry without making a sound.';
+ const decision={decision:'roll',option:0,declaration:quote,distance:'Very Close',bands:['Close'],
+  trait:'Finesse',difficulty:12,stakes:'The sentry might hear.',move_silently:true};
+ const f=fixture(decision);
+ f.args.source={...source,text:quote};
+ f.args.commit=(proposal,terms)=>{
+  assert.equal(terms.move_silently,true);
+  f.commits.push(proposal);
+  return {operation:'owner_action_roll_preparation',effects_committed:false};
+ };
+ assert.equal((await adjudicateNativeIntent(f.args)).status,'awaiting_roll');
+ assert.equal(f.commits.length,1);
+ const attack={...option,action:{kind:'attack.npc',parameters:{target_ref:'target:one',weapon:'Dagger'}}};
+ const g=fixture(decision,[attack]);
+ g.args.source=f.args.source;
+ assert.equal((await adjudicateNativeIntent(g.args)).status,'unresolved');
+ assert.equal(g.commits.length,0);
+});
+
+test('SRD pp. 51-52: only condition recovery accepts success-dependent bundled movement',async()=>{
+ const recovery={...option,action:{kind:'condition.clear_no_roll',parameters:{condition_ref:'condition'}}};
+ const attack={...option,action:{kind:'attack.npc',parameters:{target_ref:'target:one',weapon:'Dagger'}}};
+ const quote='I try to recover and move behind the bench if I succeed.';
+ const result={decision:'roll',option:1,declaration:quote,distance:'Very Close',bands:['Close'],
+  trait:'Instinct',difficulty:12,stakes:'Recover, then move only if successful.',movement_timing:'after_success'};
+ const f=fixture(result,[option,recovery,attack]);f.args.source={...source,text:quote};
+ const generate=f.args.generate;
+ f.args.generate=input=>{
+  const variants=nativeResponseSchema(input.context,false).anyOf.filter(v=>v.properties.movement_timing?.enum.includes('after_success'));
+  assert.ok(variants.some(v=>v.properties.option.enum.includes(1)));
+  assert.ok(variants.every(v=>!v.properties.option.enum.includes(2)));
+  return generate(input);
+ };
+ assert.equal((await adjudicateNativeIntent(f.args)).status,'committed');
+ assert.deepEqual(f.commits[0].action.parameters,{condition_ref:'condition',
+  movement:{distance:'Very Close',updates:[{target_ref:'target:one',band:'Close'}],after:true,on_success:true}});
+ for(const invalid of [{option:2},{distance:'Far'},{distance:null,bands:[]},{bands:[]}]){
+  const g=fixture({...result,...invalid},[option,recovery,attack]);g.args.source=f.args.source;
+  assert.equal((await adjudicateNativeIntent(g.args)).status,'unresolved');assert.equal(g.commits.length,0);
+ }
+});
+
+test('SRD pp. 66-69: forced relocation uses complete target bands and no voluntary movement',async()=>{
+ const attack={...option,action:{kind:'attack.npc',parameters:{target_ref:'target:one',weapon:'Grappler',forced_updates:[{target_ref:'self',band:'Melee'},{target_ref:'other',band:'Far'}]}}};
+ const result={decision:'roll',option:1,declaration:source.text,distance:null,bands:['Melee','Close'],trait:'Finesse',difficulty:12,stakes:'Pull target on a hit.'};
+ const f=fixture(result,[option,attack]);
+ assert.equal((await adjudicateNativeIntent(f.args)).status,'committed');
+ assert.deepEqual(f.commits[0].action.parameters.forced_updates,[{target_ref:'self',band:'Melee'},{target_ref:'other',band:'Close'}]);
+ for(const invalid of [{bands:['Melee']},{bands:['Close','Close']},{distance:'Close'},{movement_timing:'after'}]){
+  const g=fixture({...result,...invalid},[option,attack]);
+  assert.equal((await adjudicateNativeIntent(g.args)).status,'unresolved');assert.equal(g.commits.length,0);
+ }
+});
+
+test('SRD p. 51: explicit approach and forced rider have independent geometry',async()=>{
+ const attack={...option,action:{kind:'attack.npc',parameters:{target_ref:'target:one',weapon:'Grappler',forced_updates:[{target_ref:'self',band:'Melee'}]}}};
+ const result={decision:'roll',option:1,declaration:source.text,distance:'Very Close',bands:['Very Close'],forced_bands:['Melee'],forced_context:{ground:'natural',routeTravel:'unknown'},trait:'Finesse',difficulty:12,stakes:'Move then pull on hit.'};
+ const f=fixture(result,[option,attack]);
+ assert.equal((await adjudicateNativeIntent(f.args)).status,'committed');
+ assert.deepEqual(f.commits[0].action.parameters,{...attack.action.parameters,forced_context:result.forced_context,movement:{distance:'Very Close',updates:[{target_ref:'target:one',band:'Very Close'}]}});
+ for(const invalid of [{forced_bands:[]},{forced_context:{ground:'fabricated',routeTravel:'unknown'}},{movement_timing:'after'}]){
+  const g=fixture({...result,...invalid},[option,attack]);assert.equal((await adjudicateNativeIntent(g.args)).status,'unresolved');
+ }
+});
+test('SRD p. 51: incidental movement is confined to legal ordinary Close travel',async()=>{
+ const result={decision:'roll',option:0,declaration:source.text,distance:'Very Close',bands:['Close'],trait:'Instinct',difficulty:12,stakes:'Study the object.',incidental_movement:true};
+ const f=fixture(result);assert.equal((await adjudicateNativeIntent(f.args)).status,'committed');
+ for(const invalid of [{distance:'Far'},{move_silently:true},{incidental_movement:false}]){
+  const g=fixture({...result,...invalid});assert.equal((await adjudicateNativeIntent(g.args)).status,'unresolved');
+ }
+});
+
+test('SRD p. 51: post-forced movement requires separately adjudicated hit and unchanged destinations',async()=>{
+ const attack={...option,action:{kind:'attack.npc',parameters:{target_ref:'target:one',weapon:'Grappler',forced_updates:[{target_ref:'self',band:'Melee'}]}}};
+ const result={decision:'roll',option:1,declaration:source.text,distance:'Very Close',bands:['Far'],forced_bands:['Melee'],movement_timing:'after',movement_hit_bands:['Very Close'],trait:'Finesse',difficulty:12,stakes:'Pull on hit then retreat.'};
+ const f=fixture(result,[option,attack]);assert.equal((await adjudicateNativeIntent(f.args)).status,'committed');
+ assert.deepEqual(f.commits[0].action.parameters.movement,{distance:'Very Close',updates:[{target_ref:'target:one',band:'Far'}],after:true,hit_updates:[{target_ref:'target:one',band:'Very Close'}]});
+ for(const invalid of [{movement_hit_bands:[]},{movement_hit_bands:['Unknown']},{movement_timing:'after_success'}]){const g=fixture({...result,...invalid},[option,attack]);assert.equal((await adjudicateNativeIntent(g.args)).status,'unresolved');}
 });

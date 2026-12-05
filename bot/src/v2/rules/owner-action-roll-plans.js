@@ -1,21 +1,47 @@
+// Rule reference (native audit):
+// SRD 2.0 pp. 47-49: action/reaction roll procedure, Duality, modifiers, Hope/Fear
+// pp. 86-90: GM rolls and Difficulty. Veiled City content/ENGINE/MULTIPLAYER_GM_RULES.md sections 1, 7: owner control and dice integrity.
+import {inspectOwnerNoRoll} from './owner-no-roll-adjudication.js';
+import {equipmentContextualRollOptions} from './narrative-equipment-use.js';
 import {helpCostKey,helpDrawKey,helperDiceFromTerms,captureHelpAuthorization,verifyPaidHelp} from './owner-help-terms.js';
 import {secondaryWeaponBonus} from './srd-secondary-weapon-profiles.js';
 import {helpRulingStackKey} from './help-disadvantage-policy.js';
 import {pcEffectResource} from './pc-resources.js';
+import {postHitPaymentAvailable} from './native-resource-plan.js';
+import {verifyHpClearRider} from './equipment-recovery-trigger.js';
 import {ownerContextualTermReader} from './owner-contextual-odds.js';
-import {verifyOwnerRolledEffect,verifyInterruptedActionReAdjudication,verifyPaidModifierTransition,inheritedHelpRefs,paidOwnerModifierRefs as paidRefs} from './owner-rolled-effect.js';
+import {movementAfterForcedEffect,derivePostHitCostOption,postHitCostOption,postHitCostDecisions,postHitCostSelected,selectedHitResourceCost,postHitCostSelectionAvailable,postHitAttackRequest,verifyOwnerRolledEffect,verifyInterruptedActionReAdjudication,verifyPaidModifierTransition,inheritedHelpRefs,paidOwnerModifierRefs as paidRefs} from './owner-rolled-effect.js';
 import {createOwnerRollEvidence} from './owner-roll-evidence.js';
+import {projectAttackResult} from './equipment-attack-trigger.js';
+import {pendingExperienceWaivers,verifyExperiencePayment,experienceIdentity} from './equipment-trigger-history.js';
 import {createHash} from 'node:crypto';
 import {createRollTermsReader} from './roll-terms.js';
 import {createOrdinaryRollPreparation} from './ordinary-roll-preparation.js';
-import {attackStressFeature} from './pc-attack.js';
+import {attackPreRollPayment,sourceWeaponDamageRule,paidWeaponTraitOptions} from './pc-attack.js';
+import {armorSilentMovementBonus,armorActionTravelBands,armorConditionImmunity} from './srd-armor-profiles.js';
+import {weaponArmorSlotChange} from './weapon-static-attributes.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const exact=(v,k)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===k;
 const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
+// SRD p. 60: bind a paid trait option to an ordinary non-attack Action
+// Roll without changing the movement, recovery or project request shape.
+const paymentRequest=input=>input.paidTraitBonus?{...input.effect.request,paidTraitBonus:input.paidTraitBonus}:input.effect.request;
+function validEffect(effect){
+ if(!['movement','condition_recovery','attack','project','equipment_context'].includes(effect?.kind))return false;
+ if(exact(effect,'kind,request'))return true;
+ if(effect.kind==='project'||effect.kind==='equipment_context')return false;
+ // SRD p. 51: ordinary Close travel may accompany another Action Roll.
+ if(effect.kind==='movement')return exact(effect,'kind,moveSilently,request')&&effect.moveSilently===true||exact(effect,'incidental,kind,request')&&effect.incidental===true&&['Melee','Very Close','Close','Far'].includes(effect.request.distance);
+ // SRD p. 51: for travel after a possible pull/push, the GM adjudicates
+ // the destination from both possible starting positions in advance.
+ return Boolean(effect.movement)&&(effect.kind==='attack'&&exact(effect,'kind,movement,movementAfter,movementHitBands,request')&&effect.movementAfter===true&&!!effect.request.forcedMovement&&Array.isArray(effect.movementHitBands)&&effect.movementHitBands.length===effect.movement.updates.length&&effect.movementHitBands.every(v=>['Melee','Very Close','Close','Far','Very Far'].includes(v))||exact(effect,'kind,movement,request')||
+  exact(effect,'kind,movement,movementAfter,request')&&effect.movementAfter===true||
+  effect.kind==='condition_recovery'&&exact(effect,'kind,movement,movementAfter,movementOnSuccess,request')&&effect.movementAfter===true&&effect.movementOnSuccess===true);
+}
 /** Non-executable, immutable GM intent and prospective success effect.
  * Reuse native no-effect previews and the ordinary sheet/terms compiler.
  * Activation is a separate native operation; no model-callable permission. */
-export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativeWindow,inspectDeliveredCondition,previewMovement,previewClear,commitMovement,commitClear,pcAttack=null,settleThrow,readThrow,prepareRequest,withdrawOwnerRoll,readAction,transition,commitActionRoll,readEncounter,inspectPass,readTraitConsumableModifier}){
+export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativeWindow,inspectDeliveredCondition,previewMovement,previewClear,commitMovement,commitClear,pcAttack=null,projectRolls,successStress,settleThrow,readThrow,prepareRequest,withdrawOwnerRoll,readAction,transition,commitActionRoll,readEncounter,inspectPass,readTraitConsumableModifier}){
  const read=(c,key)=>{const row=db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,key);return row?JSON.parse(row.data):null;};
  const key=(c,s)=>'owner-action-plan:'+hash([c,s]);
  const costKey=ref=>'owner-action-experience:'+hash(ref);
@@ -26,14 +52,27 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
  }
  function inheritedCost(c,v,prefix){if(!exact(v,'hash,id')||!id(v.id)||!v.id.startsWith(prefix))throw Error('Exact inherited paid modifier reference required');const row=read(c,v.id);if(!row||hash(row)!==v.hash)throw Error('Exact inherited paid modifier receipt required');return row;}
  // SRD Reliable: +1 to attack rolls with that weapon, as a native flat modifier.
- function modifiers(input,o,ref,extension=null){
-  const base=baseModifiers(input,o,ref),weapon=input.effect.kind==='attack'?input.effect.request.weapon:null;
-  if(!weapon||input.effect.request.thrown)return base;
+ function modifiers(input,o,ref,compulsory=[]){
+  const base=baseModifiers(input,o,ref),{request}=input.effect,weapon=input.effect.kind==='attack'?request.weapon:null;
+  const thrown=request.thrown===true;
   // SRD Trusty: an equipped secondary weapon adds +1 to primary weapon attack rolls.
-  const slot=secondaryWeaponBonus(o.readActorSnapshot(input.effect.request.campaignId,input.effect.request.actorId)?.data,weapon),trusty=slot?.attack?slot:null;
-  const rows=[...(weapon.features?.includes('Reliable')?[{id:'weapon-feature:reliable:'+hash(ref),revision:'1',stackKey:'weapon:reliable',kind:'flat',amount:1,evidenceHash:hash(weapon)}]:[]),
+  const slot=weapon&&!thrown?secondaryWeaponBonus(o.readActorSnapshot(request.campaignId,request.actorId)?.data,weapon):null,trusty=slot?.attack?slot:null;
+  // SRD 2.0 p. 73 and Modern Equipment, Armor: the qualified roll to move
+  // silently gets Quiet both at preparation and when reading the live roll terms.
+  const quietArmor=input.effect.moveSilently?armorSilentMovementBonus(o.readActorSnapshot(request.campaignId,request.actorId)?.data):null;
+  const quiet=quietArmor?{id:'armor-movement:'+hash(ref),revision:'1',stackKey:'armor:quiet',
+   kind:'flat',amount:quietArmor.amount,evidenceHash:hash([quietArmor,request.sourceRef,request.sourceRevision])}:null;
+  // Veiled City Modern Equipment: printed contextual gear uses the standard
+  // SRD p. 49 advantage term; the exact item and declaration are revalidated.
+  let gear=null;
+  if(input.effect.kind==='equipment_context'){
+   const matches=equipmentContextualRollOptions(o.readActorSnapshot(request.campaignId,request.actorId)?.data?.inventory,input.declaration).filter(v=>v.itemId===request.itemId);
+   if(matches.length!==1)throw Error('Exact carried contextual roll equipment required');
+   gear={id:'equipment-context-odds:'+hash(ref),revision:'1',stackKey:'equipment:context-odds',kind:'advantage',amount:1,evidenceHash:hash([matches[0],request.sourceRef,request.sourceRevision,input.declaration])};
+  }
+  const rows=[...(gear?[gear]:[]),...(!thrown&&weapon?.features?.includes('Reliable')?[{id:'weapon-feature:reliable:'+hash(ref),revision:'1',stackKey:'weapon:reliable',kind:'flat',amount:1,evidenceHash:hash(weapon)}]:[]),
    ...(trusty?[{id:'weapon-feature:trusty:'+hash(ref),revision:'1',stackKey:'weapon:trusty',kind:'flat',amount:trusty.attack,evidenceHash:hash([weapon,trusty.itemHash])}]:[]),
-   ...(extension?[extension]:[])];
+   ...(quiet?[quiet]:[]),...compulsory];
   if(!rows.length)return base;
   const ids=rows.map(r=>r.id);
   return {refs:[...base.refs,...ids],readMandatoryRefs:(s,a,actor)=>[...base.readMandatoryRefs(s,a,actor),...ids],inspectModifier:(s,a,r,actor)=>{const row=rows.find(v=>v.id===r);return row?{...row}:base.inspectModifier(s,a,r,actor);}};
@@ -55,24 +94,58 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
   };
   const inspect=(row,s,a,actor)=>{
    const exp=sheetExperience(actor,row.experience.name),before=row.beforeHope,after=row.afterHope;
-   if(row.kind!=='native_owner_action_experience'||row.id!==costKey(row.planRef)||row===paid&&row.planRef!==ref||row.campaignId!==c||row.sourceRef!==s.id||row.sourceRevision!==s.revision||row.actorId!==actor.actorId||row.ownerUserId!==s.principal||row.controlRevision!==actor.controlRevision||hash(exp)!==hash(row.experience)||row.effectsCommitted!==true||row.hopeSpent!==1||after.hope!==before.hope-1||after.revision!==before.revision+1||hash(read(c,row.id))!==hash(row))throw Error('Exact paid owner Experience required');
-   return {id:row.id,revision:hash(row),stackKey:'owner-experience:'+exp.name,kind:'experience',amount:exp.amount,evidenceHash:hash(row)};
+   if(row.kind!=='native_owner_action_experience'||row.id!==costKey(row.planRef)||row===paid&&row.planRef!==ref||row.campaignId!==c||row.sourceRef!==s.id||row.sourceRevision!==s.revision||row.actorId!==actor.actorId||row.ownerUserId!==s.principal||row.controlRevision!==actor.controlRevision||hash(exp)!==hash(row.experience)||!verifyExperiencePayment(db,c,row)||hash(read(c,row.id))!==hash(row))throw Error('Exact paid owner Experience required');
+   return {id:row.id,revision:(row.waiver?'waived:':'')+hash(row),stackKey:'owner-experience:'+exp.name,kind:'experience',amount:exp.amount,evidenceHash:hash(row)};
   };
   return {refs:[...contextual.refs,...costs.map(row=>row.id),...helps.map(row=>row.id)],readMandatoryRefs:(s,a,actor)=>[...contextual.readMandatoryRefs(s,a,actor),...costs.map(row=>inspect(row,s,a,actor).id),...helps.map(row=>inspectHelp(row,s,a,actor).id)],inspectModifier:(s,a,r,actor)=>{const row=costs.find(v=>v.id===r);const help=helps.find(v=>v.id===r);return row?inspect(row,s,a,actor):help?inspectHelp(help,s,a,actor):contextual.inspectModifier(s,a,r,actor);}};
  }
- // This plan family is only untargeted movement/recovery; adversary-targeted rolls use their own stat-block authority.
+ // SRD 2.0 p. 51: ordinary Close movement may accompany another action roll.
  function capture(input,o,qRef=null,planId=null){
   o.check();
-  if(!(exact(input,'declaration,difficulty,effect,stakes,trait')||exact(input,'contextual,declaration,difficulty,effect,stakes,trait')&&input.contextual||exact(input,'declaration,difficulty,effect,experienceOffer,stakes,trait')&&input.experienceOffer||exact(input,'contextual,declaration,difficulty,effect,experienceOffer,stakes,trait')&&input.contextual&&input.experienceOffer)||typeof input.declaration!=='string'||!input.declaration.trim()||!Number.isSafeInteger(input.difficulty)||input.difficulty<5||input.difficulty>30||typeof input.stakes!=='string'||!input.stakes.trim()||input.stakes.length>2000||!['Agility','Strength','Finesse','Instinct','Presence','Knowledge'].includes(input.trait)||!(exact(input.effect,'kind,request')||(exact(input.effect,'kind,movement,request')||exact(input.effect,'kind,movement,movementAfter,request')&&input.effect.movementAfter===true)&&input.effect.kind==='attack'&&input.effect.movement)||!['movement','condition_recovery','attack'].includes(input.effect.kind))throw Error('Closed owner Action Roll plan required');
-  const {request:r,movement,movementAfter}=input.effect;
+  const {paidTraitBonus:ordinaryBoost,...baseInput}=input??{};
+  if(Object.hasOwn(input??{},'paidTraitBonus')&&(!ordinaryBoost||input.effect?.kind==='attack')||!(exact(baseInput,'declaration,difficulty,effect,stakes,trait')||exact(baseInput,'contextual,declaration,difficulty,effect,stakes,trait')&&input.contextual||exact(baseInput,'declaration,difficulty,effect,experienceOffer,stakes,trait')&&input.experienceOffer||exact(baseInput,'contextual,declaration,difficulty,effect,experienceOffer,stakes,trait')&&input.contextual&&input.experienceOffer)||typeof input.declaration!=='string'||!input.declaration.trim()||!Number.isSafeInteger(input.difficulty)||input.difficulty<5||input.difficulty>30||typeof input.stakes!=='string'||!input.stakes.trim()||input.stakes.length>2000||!['Agility','Strength','Finesse','Instinct','Presence','Knowledge'].includes(input.trait)||!validEffect(input.effect))throw Error('Closed owner Action Roll plan required');
+  const {request:r,movement,movementAfter,movementOnSuccess}=input.effect;
+  // SRD pp. 51, 92; Veiled City AGENTS.md PvP: own Close movement
+  // after the attack does not invalidate sight used for that prior attack.
+  // Before an attack, the changed range still requires fresh GM sight.
+  // An exact committed pre-attack movement receipt bridges the initial sight
+  // adjudication only for this attack; ordinary subsequent contacts stay stale.
+  // SRD pp. 51, 66-69: before-attack movement precedes any hit-triggered rider.
+  // A post-hit move needs distinct destination geometry for hit and miss.
+  // SRD pp. 51,66-69: non-relocation paid hit riders use the actual
+  // attack range (projected approach or starting range before retreat).
+  // Compound forced movement still needs distinct adjudicated geometry.
+  if(movement&&r?.forcedMovement&&(movementAfter&&!input.effect.movementHitBands||r.successCondition||r.successProficiency||r.successDrain))throw Error('Combined action requires separate current range adjudication');
   if(r?.resolution!=='requires_roll'||![r.campaignId,r.actorId,r.sourceRef,r.sourceRevision].every(id))throw Error('Exact prospective rolled owner effect required');
   const c=r.campaignId,a=r.actorId,source=o.sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision),q=input.declaration;
   if(source.text.indexOf(q)<0||source.text.indexOf(q)!==source.text.lastIndexOf(q))throw Error('Exact current declaration evidence required');
-  if(movement&&(!['Melee','Very Close','Close'].includes(movement.distance)||
+  // SRD pp. 51,73: current exact equipment determines bundled travel.
+  const sheet=o.readActorSnapshot(c,a)?.data,travelBands=armorActionTravelBands(sheet);
+  if(input.effect.incidental&&!travelBands.includes(r.distance))throw Error('Incidental travel exceeds the current Action Roll movement range');
+  if(movement&&(!travelBands.includes(movement.distance)||
     ['actorId','campaignId','sceneId','sourceRef','sourceRevision','gmSourceRef','gmSourceRevision','resolution'].some(k=>movement[k]!==r[k])))
    throw Error('Exact bundled movement from the same declaration required');
-  const movementPreview=movement&&previewMovement(movement,o,qRef);
-  const preview=input.effect.kind==='attack'?pcAttack.previewPcAttack(r,{...o,readPcLife},qRef,movementAfter?undefined:movementPreview?.after):(input.effect.kind==='movement'?previewMovement:previewClear)(r,o,qRef);
+  // SRD 2.0 pp. 51-52: a move contingent on recovery cannot precede its clearance.
+  // Project only the exact condition whose owner-authorized recovery was previewed.
+  const recoveryPreview=movementOnSuccess?previewClear(r,o,qRef):null;
+  const movementPreview=movement&&previewMovement(movement,o,qRef,recoveryPreview);
+  // SRD pp. 47-49: a fiction-only skill roll has no intrinsic state patch.
+  // Veiled City Modern Equipment: exact owner, independent GM and item source.
+  let equipmentPreview=null;
+  if(input.effect.kind==='equipment_context'){
+   if(!exact(r,'actorId,campaignId,gmSourceRef,gmSourceRevision,itemId,resolution,sceneId,sourceRef,sourceRevision'))throw Error('Closed contextual equipment terms required');
+   inspectOwnerNoRoll(r,o,readPcLife,{preview:true});
+   const gear=equipmentContextualRollOptions(sheet?.inventory,q).filter(v=>v.itemId===r.itemId);
+   if(gear.length!==1)throw Error('Exact current contextual gear required');
+   equipmentPreview={status:'preview',effectsCommitted:false,gear:gear[0]};
+  }
+  const preview=equipmentPreview??(input.effect.kind==='project'?projectRolls.preview(r,o):input.effect.kind==='attack'?pcAttack.previewPcAttack(r,{...o,readPcLife,allowProspectiveSuccessCost:true},qRef,movementAfter?undefined:movementPreview?.after):(input.effect.kind==='movement'?previewMovement(r,o,qRef):recoveryPreview??previewClear(r,o,qRef)));
+  let forcedFollowup=null;
+  if(input.effect.movementHitBands){
+   const forced=pcAttack.previewForcedMovement(r,{...o,readPcLife,allowProspectiveSuccessCost:true});
+   if(!forced)throw Error('Exact prospective forced movement required');
+   if(!forced.prevented)forcedFollowup=previewMovement(movementAfterForcedEffect(input.effect,forced),o,qRef,null,forced.after);
+  }
   if(preview?.status!=='preview'||preview.effectsCommitted!==false)throw Error('Uncommitted prospective effect required');
   // An attack rolls the weapon trait against the target Difficulty (SRD); neither is model-chosen.
   if(input.effect.kind==='attack'&&(input.trait!==preview.trait||input.difficulty!==preview.difficulty))throw Error('Attack trait and Difficulty must match the weapon and target');
@@ -81,21 +154,46 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
   // Current scoped untargeted trait actions have no compulsory odds
   // from Vulnerable or a movement cap. Unknown active legacy/native
   // conditions remain unqualified, not ignored. Paid Experience is compiled from its native receipt.
-  if(legacy.conditions.some(v=>v.status==='active')||native.conditions.some(v=>v.status==='active'&&!['Vulnerable','Movement Limited'].includes(v.condition)&&!v.maxMovement))throw Error('Unsupported active condition for base-trait action plan');
-  if(input.effect.kind==='condition_recovery'){const condition=native.conditions.find(v=>v.id===r.conditionRef);if(!condition||inspectDeliveredCondition(c,condition.requestRef,"outcome",o)?.row?.status!=='delivered')throw Error('Delivered owner condition required before a recovery roll plan');}
-  if(input.experienceOffer&&hash(sheetExperience(o.readActorSnapshot(c,a),input.experienceOffer.name))!==hash(input.experienceOffer))throw Error("Exact GM-approved sheet Experience offer required");
-  const current=readPcLife(c,a),cost=attackStressFeature(r)&&pcAttack.readPcAttackCost(c,qRef);
-  if(cost&&(cost.attemptId!==rollStore.readDiceAttempt(c,qRef)?.id||cost.requestHash!==hash(r)||cost.afterHash!==hash(current)))
+  if(legacy.conditions.some(v=>v.status==='active'&&!armorConditionImmunity(sheet,v.data?.condition??v.data?.cause?.condition))||native.conditions.some(v=>v.status==='active'&&!['Vulnerable','Movement Limited','Restrained'].includes(v.condition)&&!v.maxMovement))throw Error('Unsupported active condition for base-trait action plan');
+  if(input.effect.kind==='condition_recovery'){const condition=native.conditions.find(v=>v.id===r.conditionRef);if(!condition||inspectDeliveredCondition(c,condition,o)!==true)throw Error('Delivered owner condition required before a recovery roll plan');}
+  if(input.experienceOffer&&hash(sheetExperience(o.readActorSnapshot(c,a),input.experienceOffer.name))!==hash(experienceIdentity(input.experienceOffer)))throw Error("Exact GM-approved sheet Experience offer required");
+  if(input.experienceOffer?.waiver&&!qRef&&!pendingExperienceWaivers(db,c,a,source.principal).some(v=>hash(v)===hash(input.experienceOffer.waiver)))throw Error('Exact pending Experience waiver required');
+  const paidRequest=paymentRequest(input),current=readPcLife(c,a),cost=attackPreRollPayment(paidRequest)&&pcAttack.readPcAttackCost(c,qRef);
+  if(ordinaryBoost){
+   if(!paidWeaponTraitOptions(o.readActorSnapshot(c,a)?.data,input.trait).some(v=>hash(v)===hash(ordinaryBoost)))throw Error('Exact equipped paid trait bonus required');
+   if(!cost&&current.life.stress.current+ordinaryBoost.cost>current.life.stress.max)throw Error('Insufficient Stress slots for paid trait bonus');
+  }
+  if(cost&&(cost.attemptId!==rollStore.readDiceAttempt(c,qRef)?.id||cost.requestHash!==hash(paidRequest)||cost.afterHash!==hash(current)))
    throw Error('Exact pre-roll weapon cost state required');
   const life=cost?cost.before:current,planRef=planId??key(c,source.id);
   const extension=preview.extending?{id:'weapon-feature:extending:'+hash(planRef),revision:'1',stackKey:'weapon:extending',kind:'flat',
-   amount:preview.extending,evidenceHash:hash([r.weapon,preview.rangeHash,preview.extending])}:null;
-  const odds=modifiers(input,o,planRef,extension);
+   amount:preview.extending,evidenceHash:hash([r.weapon,preview.rangeHash,preview.extending])}:preview.rangeOdds?{
+   id:'weapon-feature:range-odds:'+hash(planRef),revision:'1',stackKey:'weapon:range-odds',kind:preview.rangeOdds,amount:1,evidenceHash:hash([r.weapon,preview.rangeHash,preview.rangeOdds])}:null;
+  // SRD pp. 50,52,93: Vulnerable grants advantage on the same attack roll.
+  const vulnerable=preview.vulnerableTargetHash?{id:'weapon-feature:target-vulnerable:'+hash(planRef),revision:'1',stackKey:'weapon:target-vulnerable',kind:'advantage',amount:1,evidenceHash:preview.vulnerableTargetHash}:null;
+  // SRD p. 61: positional advantage uses the existing roll-term compiler.
+  const position=preview.isolation?.advantage?{id:'weapon-feature:position-odds:'+hash(planRef),revision:'1',stackKey:'weapon:position-odds',kind:'advantage',amount:1,evidenceHash:preview.isolation.evidenceHash}:null;
+  // SRD p. 76: a qualified Corrector Sprite activation uses the ordinary
+  // advantage term, not an added attack die family or forced success.
+  const selectedOdds=(preview.equipmentActivations??[preview.equipmentActivation]).find(v=>v?.advantage);
+  const activationOdds=selectedOdds?{id:'equipment-activation-odds:'+hash(planRef),revision:'1',stackKey:'equipment:activation-odds',kind:'advantage',amount:1,evidenceHash:hash(selectedOdds)}:null;
+  // SRD p. 60: paid equipment trait bonus shares ordinary flat modifiers.
+  const boost=preview.paidTraitBonus??ordinaryBoost;
+  const paidTrait=boost?{id:'weapon-trait-boost:'+hash(planRef),revision:'1',stackKey:'weapon:paid-trait',kind:'flat',amount:boost.amount,evidenceHash:hash(boost)}:null;
+  const odds=modifiers(input,o,planRef,[extension,vulnerable,position,activationOdds,paidTrait].filter(Boolean));
   const adjudication={id:planRef,revision:'1',campaignId:c,sceneId:r.sceneId,actorId:a,sourceRef:source.id,sourceRevision:source.revision,status:'accepted',difficulty:input.difficulty,stakes:input.stakes,trait:input.trait,modifierRefs:odds.refs};
   const termReader=createRollTermsReader({readActorSnapshot:o.readActorSnapshot,readTraitConsumableModifier,...odds});
   const preparation=createOrdinaryRollPreparation({sourceAuthority:o.sourceAuthority,readAdjudication:(campaign,ref)=>campaign===c&&ref===planRef?adjudication:null,readActor:o.readActor,rollStore,termReader});
   const terms=preparation.previewRequest(source,a,{adjudication_ref:planRef});
-  return {id:planRef,kind:'native_owner_action_roll_plan',campaignId:c,sceneId:r.sceneId,actorId:a,ownerUserId:source.principal,input:structuredClone(input),inputHash:hash(input),adjudication,prospectiveRequest:terms,effectPreviewHash:hash(movementPreview?[movementPreview,preview]:preview),conditionHash:hash([legacy,native]),lifeHash:hash(life),status:'planned',executionAuthority:false,effectsCommitted:false,publicationAuthority:false};
+  const plan={id:planRef,kind:'native_owner_action_roll_plan',campaignId:c,sceneId:r.sceneId,actorId:a,ownerUserId:source.principal,input:structuredClone(input),inputHash:hash(input),adjudication,prospectiveRequest:terms,effectPreviewHash:hash(movementPreview?[movementPreview,preview,...(forcedFollowup?[forcedFollowup]:[])]:preview),...(preview.equipmentActivations?{equipmentActivations:preview.equipmentActivations}:preview.equipmentActivation?{equipmentActivation:preview.equipmentActivation}:{}),...(preview.fearHope?{fearHope:preview.fearHope}:{}),...(preview.criticalHpRecovery?{criticalHpRecovery:preview.criticalHpRecovery}:{}),...(preview.successHopeCost?{successHopeCost:preview.successHopeCost}:{}),...(preview.successStressCost?{successStressCost:preview.successStressCost}:{}),...(preview.successGoldCost?{successGoldCost:preview.successGoldCost}:{}),conditionHash:hash([legacy,native]),lifeHash:hash(life),status:'planned',executionAuthority:false,effectsCommitted:false,publicationAuthority:false};
+  const election=derivePostHitCostOption(plan);
+  if(r.forcedMovement&&r.successCondition&&!election?.alternatives&&!election?.payments)throw Error('Exact mutually exclusive hit election required');
+  if(plan.successHopeCost&&plan.successStressCost&&!election?.payments)throw Error('Exact independent hit payments required');
+  // SRD pp. 49-50,53,62-69: a prospective hit cost may become affordable
+  // from the actual Hope/Critical outcome. Never relax pre-roll payment,
+  // PvP, or a legacy/unsupported path lacking a private hit election.
+  if(!election&&(plan.successHopeCost&&current.hope.hope<plan.successHopeCost.amount||plan.successStressCost&&current.life.stress.max-current.life.stress.current<plan.successStressCost.amount))throw Error('Affordable payment or independent post-hit election required');
+  return election?{...plan,successCostReview:election}:plan;
  }
  function inspect(input,o,qRef=null,planId=null){
   const first=capture(input,o,qRef,planId);
@@ -188,11 +286,15 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
    let paid=null,helpPaid=null;
    if(experience){
     const source=o.sourceAuthority.inspectReference(old.sourceRef,old.sourceRevision),actor=o.readActorSnapshot(c,old.actorId),exp=sheetExperience(actor,experience.name),approval=o.readExperienceApproval?.(owner.interactionId);
-    if(!approval||approval.kind!=='native_owner_experience_approval'||approval.status!=='approved'||approval.interactionId!==owner.interactionId||approval.requestRef!==q||approval.requestHash!==hash(r)||approval.bindingHash!==hash(old)||approval.sourceRef!==source.id||approval.sourceRevision!==source.revision||approval.actorId!==old.actorId||approval.ownerUserId!==old.ownerUserId||approval.hopeCost!==1||hash(approval.experience)!==hash(exp)||hash(approval)!==experience.approvalHash)throw Error('Exact GM relevance and explicit owner Experience approval required');
+    if(!approval||approval.kind!=='native_owner_experience_approval'||approval.status!=='approved'||approval.interactionId!==owner.interactionId||approval.requestRef!==q||approval.requestHash!==hash(r)||approval.bindingHash!==hash(old)||approval.sourceRef!==source.id||approval.sourceRevision!==source.revision||approval.actorId!==old.actorId||approval.ownerUserId!==old.ownerUserId||![0,1].includes(approval.hopeCost)||hash(approval.experience)!==hash(exp)||hash(approval)!==experience.approvalHash)throw Error('Exact GM relevance and explicit owner Experience approval required');
     const inherited=paidRefs(r,'experience'),inheritedHelps=paidRefs(r,'helper');
     if(r.termProof.modifiers.some(m=>m.stackKey==='owner-experience:'+exp.name)||inherited.length>=16)throw Error('Distinct paid owner Experience required');
-    const before=readPcLife(c,old.actorId).hope,change=pcEffectResource({resources:{hope:before.hope,hope_max:before.cap}},'hope',-1),after={...before,hope:change.after,revision:before.revision+1};
-    paid={id:costKey(ref),kind:'native_owner_action_experience',campaignId:c,planRef:ref,sourceRef:source.id,sourceRevision:source.revision,actorId:old.actorId,ownerUserId:old.ownerUserId,controlRevision:r.controlRevision,experience:exp,approval,hopeSpent:1,beforeHope:before,afterHope:after,effectsCommitted:true,...(inherited.length?{inherited}:{}),...(inheritedHelps.length===1?{inheritedHelp:inheritedHelps[0]}:inheritedHelps.length?{inheritedHelps}:{})};
+    // SRD pp. 49,83: the owner confirms the offered waiver or ordinary
+    // Hope payment. No automatic expenditure or substitution at settlement.
+    const waiver=approval.waiver,hopeSpent=approval.hopeCost;
+    if(hopeSpent===0?!waiver||!pendingExperienceWaivers(db,c,old.actorId,old.ownerUserId).some(v=>hash(v)===hash(waiver)):waiver!==undefined)throw Error('Exact available Experience payment required');
+    const before=readPcLife(c,old.actorId).hope,change=hopeSpent?pcEffectResource({resources:{hope:before.hope,hope_max:before.cap}},'hope',-hopeSpent):null,after=change?{...before,hope:change.after,revision:before.revision+1}:before;
+    paid={id:costKey(ref),kind:'native_owner_action_experience',campaignId:c,planRef:ref,sourceRef:source.id,sourceRevision:source.revision,actorId:old.actorId,ownerUserId:old.ownerUserId,controlRevision:r.controlRevision,experience:exp,approval,hopeSpent,...(waiver?{waiver}:{}),beforeHope:before,afterHope:after,effectsCommitted:true,...(inherited.length?{inherited}:{}),...(inheritedHelps.length===1?{inheritedHelp:inheritedHelps[0]}:inheritedHelps.length?{inheritedHelps}:{})};
     db.prepare('UPDATE vk3_action_hope SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(after),c,old.actorId);
     db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,paid.id,JSON.stringify(paid));
     fresh=inspect(p.input,o,q,ref);next=fresh.prospectiveRequest;
@@ -292,14 +394,19 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
   const d=drawing.get(hash([c,q]));if(!d||hash(d.binding)!==hash(choiceBinding))throw Error('Exact observed owner Action Roll choice required before entropy');
   d.check();
   const p=planForRequest(c,q);
-  if(attackStressFeature(p.input.effect.request))pcAttack.payPcAttackCost(p.input.effect.request,q,attemptRef,p.lifeHash);
+  // SRD p. 76: a limited equipment use is spent in the same observed
+  // owner entropy transaction as printed attack costs, even on a miss.
+  if(p.equipmentActivation||p.equipmentActivations)pcAttack.claimEquipmentActivation(c,p.actorId,p.ownerUserId,q,attemptRef,p.equipmentActivations??p.equipmentActivation,p.input.effect.request);
+   const paid=paymentRequest(p.input);
+   if(attackPreRollPayment(paid))pcAttack.payPcAttackCost(paid,q,attemptRef,p.lifeHash);
  }
  function ports(c,q,o){
   const {p}=arm(c,q,o),a=p.adjudication;
-  const extension=p.prospectiveRequest.termProof.modifiers.find(v=>v.stackKey==='weapon:extending');
-  const termReader=createRollTermsReader({readActorSnapshot:o.readActorSnapshot,readTraitConsumableModifier,...modifiers(p.input,o,p.id,extension)});
+  // SRD pp. 59,64: range-specific modifiers are already revalidated by arm().
+  const compulsory=p.prospectiveRequest.termProof.modifiers.filter(v=>['weapon:extending','weapon:range-odds','weapon:target-vulnerable','weapon:position-odds','equipment:activation-odds','weapon:paid-trait'].includes(v.stackKey));
+  const termReader=createRollTermsReader({readActorSnapshot:o.readActorSnapshot,readTraitConsumableModifier,...modifiers(p.input,o,p.id,compulsory)});
   const readAdjudication=(campaign,ref)=>campaign===c&&ref===a.id?a:null;
-  return {termReader,preparation:createOrdinaryRollPreparation({sourceAuthority:o.sourceAuthority,readAdjudication,readActor:o.readActor,rollStore,termReader}),ownerInspector:createOwnerRollEvidence({sourceAuthority:o.sourceAuthority,readAdjudication,readActor:o.readActor,readRequest:rollStore.readRequest,readRoll:rollStore.readRoll,readDelivery:rollStore.readDelivery,termReader})};
+  return {termReader,preparation:createOrdinaryRollPreparation({sourceAuthority:o.sourceAuthority,readAdjudication,readActor:o.readActor,rollStore,termReader}),ownerInspector:createOwnerRollEvidence({sourceAuthority:o.sourceAuthority,readAdjudication,readActor:o.readActor,readRequest:rollStore.readRequest,readRoll:rollStore.readRoll,readDelivery:rollStore.readDelivery,termReader,projectResult:(request,result)=>projectAttackResult(db,request,result)})};
  }
  function observed(c,q,choice,o){
   o.check();const b=readBinding(c,q),r=rollStore.readRequest(c,q),notice=r&&rollStore.readDelivery(c,r.noticeRef),source=b&&o.sourceAuthority.inspectReference(b.sourceRef,b.sourceRevision);
@@ -314,24 +421,61 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
   check();if(drawing.has(k))throw Error('Owner Action Roll draw already active');
   try{drawing.set(k,{binding,check});return rollStore.generateOwnerRoll(c,q,binding,{check,rng:o.rng,readContinuation:o.readContinuation});}finally{drawing.delete(k);}
  }
- function inspectReview(c,q,o){
+ // SRD pp. 50,60,66-68: qualify the actual fixed recovery die before
+ // electing a hit payment. No resource mutation until native settlement.
+ function hitPaymentAvailable(c,q,plan,roll,payment){
+  const request=plan.input.effect.request,rule=sourceWeaponDamageRule(request.weapon)?.successRecovery;
+  const trigger=rule&&!request.peerTargetRef&&plan.successCostReview?pcAttack.readRecoveryTrigger(c,q,request):null;
+  const successStressClear=trigger?.face===rule?.face&&rule?.resource==='stress'?rule.amount:0;
+  return postHitPaymentAvailable(readPcLife(c,plan.actorId),payment.resource,payment.amount,roll.duality,{suppress:!!request.peerTargetRef,fearHope:plan.fearHope?.amount??0,successStressClear});
+ }
+ function inspectReview(c,q,o,selectedKind=undefined){
   const initial=rollStore.readOriginalRoll(c,q),plan=planForRequest(c,q);
   if(!initial||plan?.input.effect.kind!=='attack'||read(c,resultKey(q)))return null;
-  if(plan.input.effect.request.rerollOnMiss!==true)return null;
+  const request=plan.input.effect.request,rule=sourceWeaponDamageRule(request.weapon),damageTypeChoices=rule?.damageTypeChoices;
+  // Veiled City AGENTS.md PvP: no recovery trigger or choice can grant player resources.
+  const cost=postHitCostOption(plan); if(!cost&&request.rerollOnMiss!==true&&!damageTypeChoices&&(!rule?.successRecoveryChoice||request.peerTargetRef))return null;
   const {b}=arm(c,q,o),source=o.sourceAuthority.inspectReference(b.sourceRef,b.sourceRevision);
   const original=o.readOwnerRollChoice(initial.interactionId),binding=observed(c,q,original,o);
   if(initial.interactionBindingHash!==binding.bindingHash)throw Error('Exact original owner roll review evidence required');
   const roll=ports(c,q,o).ownerInspector.inspect(source,{requestRef:q,rollRef:initial.id});
-  return roll.success?null:{source,original,roll};
+  // SRD pp. 56,59,62,64; Veiled City Otherworldly: the choice follows a successful attack.
+  const pending=review=>selectedKind===undefined?rollStore.readReviewChoice(c,q,review.kind??null)?.status!=='recorded':(review.kind??null)===selectedKind;
+  if(!roll.success){const review={source,original,roll};return request.rerollOnMiss===true&&pending(review)?review:null;}
+  if(damageTypeChoices){const review={source,original,roll,kind:'damage_type',decisions:damageTypeChoices};if(pending(review))return review;}
+  if(rule?.successRecoveryChoice&&!request.peerTargetRef){
+   if(selectedKind!==undefined&&selectedKind!=='recovery_resource')return null;
+   const trigger=pcAttack.readRecoveryTrigger(c,q,request);
+   if(!trigger)return {source,original,roll,kind:'recovery_resource',pendingTrigger:true};
+   const review={source,original,roll,kind:'recovery_resource',decisions:trigger.rule.resources,trigger};return trigger.face===trigger.rule.face&&pending(review)?review:null;
+  }
+  if(cost){
+   const fixed=rule?.successRecovery&&!request.peerTargetRef?pcAttack.readRecoveryTrigger(c,q,request):null;
+   if(rule?.successRecovery&&!request.peerTargetRef&&!fixed)return {source,original,roll,kind:'success_cost',pendingTrigger:true};
+   const available=payment=>hitPaymentAvailable(c,q,plan,roll,payment);
+   const decisions=postHitCostDecisions(cost).filter(decision=>postHitCostSelectionAvailable(cost,decision,available));
+   const review={source,original,roll,kind:'success_cost',decisions,cost:{...(cost.payments?{...cost,availableDecisions:decisions}:available(cost)?cost:{...cost,unavailable:true}),...(fixed?{fixedRecovery:{face:fixed.face,rule:fixed.rule}}:{})}};
+   if(pending(review))return review;
+  }
+  return null;
+ }
+ // SRD p. 65: generated only from the live recorded successful owner action.
+ // Inspection and reconciliation never generate a trigger die.
+ function prepareReviewTrigger(c,q,choice,o){
+  const check=()=>{o.check();const b=observed(c,q,choice,o),initial=rollStore.readOriginalRoll(c,q),{p}=arm(c,q,o);
+   if(initial?.interactionBindingHash!==b.bindingHash||!ports(c,q,o).ownerInspector.inspect(o.sourceAuthority.inspectReference(p.adjudication.sourceRef,p.adjudication.sourceRevision),{requestRef:q,rollRef:initial.id}).success||p.input.effect.request.peerTargetRef||!(sourceWeaponDamageRule(p.input.effect.request.weapon)?.successRecoveryChoice||p.successCostReview&&sourceWeaponDamageRule(p.input.effect.request.weapon)?.successRecovery)||read(c,resultKey(q)))throw Error('Exact successful original attack required for recovery trigger');
+  };
+  check();return pcAttack.prepareRecoveryTrigger(c,q,planForRequest(c,q).input.effect.request,{check,rng:o.rng});
  }
  const reviewing=new Map();
  function chooseReview(c,q,choice,o){
-  const k=hash([c,q]),choiceHash=hash(choice);
+  const k=hash([c,q]),choiceHash=hash(choice),selected=inspectReview(c,q,o);
+  if(!selected||!(selected.decisions??['keep','reroll']).includes(choice.decision))throw Error('Current unresolved native roll review required');
   const current=()=>{
    o.check();
-   const review=inspectReview(c,q,o),receipt=o.readRollReviewInteraction?.(choice.interactionId),notice=rollStore.readReviewNotice(c,q);
+   const review=inspectReview(c,q,o,selected.kind??null),receipt=o.readRollReviewInteraction?.(choice.interactionId),notice=rollStore.readReviewNotice(c,q,selected.kind??null);
    const binding=receipt?.binding;
-   if(!review||receipt?.ack!=='deferred'||receipt.processing!=='pending'||binding?.kind!=='discord_command'||
+   if(!review||review.pendingTrigger||!(review.decisions??['keep','reroll']).includes(choice.decision)||notice?.reviewKind!==review.kind||receipt?.ack!=='deferred'||receipt.processing!=='pending'||binding?.kind!=='discord_command'||
      binding.id!==choice.interactionId||binding.campaignId!==c||binding.requestRef!==q||binding.principal!==review.source.principal||
      binding.actorId!==review.original.actorId||binding.sceneId!==review.source.scene||binding.channelId!==review.original.channelId||
      receipt.bindingHash!==choice.bindingHash||hash(binding)!==choice.bindingHash||notice?.messageId!==choice.messageId||
@@ -346,29 +490,73 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
  function readIntrinsic(c,q){
   const row=read(c,resultKey(q));if(!row)return null;
   const b=readBinding(c,q),settlement=read(c,'action-roll:'+q),dice=rollStore.readResultForRequest(c,q),effect=row.effectRef?read(c,row.effectRef):null;
-  if(!b||!settlement||!dice||row.kind!=='native_owner_action_intrinsic'||row.id!==resultKey(q)||row.campaignId!==c||row.requestRef!==q||row.sourceRef!==b.sourceRef||row.sourceRevision!==b.sourceRevision||row.actorId!==b.actorId||row.bindingHash!==hash(b)||row.settlementHash!==hash(settlement)||row.request.rollRef!==dice.id||row.result.success!==settlement.evidence.result.success||row.result.duality!==settlement.evidence.result.duality||row.effectsCommitted!==true||row.allActionConsequencesCommitted!==(row.result.success&&['Hope','Critical'].includes(row.result.duality))||row.result.success!==!!effect||effect&&(hash(effect)!==row.effectHash||!verifyOwnerRolledEffect(db,effect)))throw Error('Native owner Action Roll intrinsic ancestry requires reconciliation');
+  const fictionOnly=planForRequest(c,q)?.input.effect.kind==='equipment_context';
+  if(!b||!settlement||!dice||row.kind!=='native_owner_action_intrinsic'||row.id!==resultKey(q)||row.campaignId!==c||row.requestRef!==q||row.sourceRef!==b.sourceRef||row.sourceRevision!==b.sourceRevision||row.actorId!==b.actorId||row.bindingHash!==hash(b)||row.settlementHash!==hash(settlement)||row.request.rollRef!==dice.id||row.result.success!==settlement.evidence.result.success||row.result.duality!==settlement.evidence.result.duality||row.effectsCommitted!==true||row.allActionConsequencesCommitted!==(row.result.success&&['Hope','Critical'].includes(row.result.duality)&&!effect?.peerTarget)||Boolean(!fictionOnly&&(row.result.success||effect?.kind==='native_project_roll'||effect?.kind==='native_pc_movement'&&planForRequest(c,q)?.input.effect.incidental)) !==!!effect||effect&&(hash(effect)!==row.effectHash||!verifyOwnerRolledEffect(db,effect)))throw Error('Native owner Action Roll intrinsic ancestry requires reconciliation');
   checkReplacementChain(c,q,b);
-  const plannedEffect=planForRequest(c,q)?.input.effect,planned=plannedEffect?.request;
-  if(plannedEffect?.movement){
+  const boundPlan=planForRequest(c,q),plannedEffect=boundPlan?.input.effect,planned=row.result.success&&postHitCostOption(boundPlan)?postHitAttackRequest(boundPlan,rollStore.readReviewNotice(c,q,'success_cost'),rollStore.readReviewChoice(c,q,'success_cost'),rollStore.readOriginalRoll(c,q)):plannedEffect?.request;
+  const declined=!postHitCostSelected(boundPlan,planned);
+  // SRD p. 69: verify the exact Fear-triggered Hope source, including misses.
+  // SRD p. 73: verify saved automatic critical HP recovery against the
+  // pre-roll qualified Armor, actual target range, and immutable damage claim.
+  const recoveryRule=plannedEffect?.kind==='attack'&&!planned.peerTargetRef&&row.result.duality==='Critical'&&row.result.success?boundPlan.criticalHpRecovery:null;
+  const criticalBase=recoveryRule?Math.min(recoveryRule.amount,settlement.before.defenses.hp.current):0;
+  const ordinaryHpClear=settlement.successRecovery?.rule.resource==='hp'?settlement.successRecovery.cleared:0;
+  const extraHpClear=verifyHpClearRider(db,c,settlement.before.defenses,settlement,criticalBase||ordinaryHpClear);
+  if(recoveryRule){const claim=pcAttack.readPcAttackDamageClaim(c,q),cleared=Math.min(recoveryRule.amount,settlement.before.defenses.hp.current);if(hash(claim?.criticalHpRecovery)!==hash(recoveryRule)||claim?.requestHash!==hash(planned)||hash(settlement.criticalHpRecovery)!==hash({rule:recoveryRule,claimRef:claim.id,cleared})||settlement.after.defenses.hp.current!==settlement.before.defenses.hp.current-cleared-ordinaryHpClear-extraHpClear||settlement.effects.hpCleared!==cleared+ordinaryHpClear+extraHpClear)throw Error('Exact critical attack recovery ancestry required');}else if(settlement.criticalHpRecovery||settlement.effects.hpCleared&&settlement.successRecovery?.rule.resource!=='hp')throw Error('Unexpected critical HP recovery');
+  const fearHopeRule=plannedEffect?.kind==='attack'&&!planned.peerTargetRef&&row.result.duality==='Fear'?boundPlan.fearHope:null;
+  const expectedFearHope=fearHopeRule?{amount:fearHopeRule.amount,planHash:hash(boundPlan),weaponHash:fearHopeRule.weaponHash}:undefined;
+  if(hash(settlement.fearHope??null)!==hash(expectedFearHope??null)||fearHopeRule&&settlement.effects.hopeGain!==Math.min(fearHopeRule.amount,settlement.before.hope.cap-settlement.before.hope.hope))throw Error('Exact Fear-triggered Hope ancestry required');
+  const costRule=row.result.success?selectedHitResourceCost(boundPlan,planned,'hope'):null;
+  if(costRule){const claim=pcAttack.readPcAttackDamageClaim(c,q);if(hash(settlement.successHopeCost)!==hash({rule:costRule,claimRef:claim?.id})||settlement.effects.hopeSpent!==costRule.amount||settlement.after.hope.hope!==settlement.before.hope.hope+settlement.effects.hopeGain-costRule.amount||hash(claim.successHopeCost)!==hash(costRule)||claim.requestHash!==hash(planned))throw Error('Exact success Hope cost ancestry required');}else if(settlement.successHopeCost||settlement.effects.hopeSpent)throw Error('Unexpected successful action Hope cost');
+  const voluntaryStress=row.result.success&&postHitCostSelected(boundPlan,planned,'stress')?boundPlan.successStressCost:null;
+  if(voluntaryStress){const claim=pcAttack.readPcAttackDamageClaim(c,q);if(hash(settlement.successStressCost)!==hash({rule:voluntaryStress,claimRef:claim?.id})||settlement.effects.stressSpent!==voluntaryStress.amount||settlement.after.life.stress.current!==settlement.before.life.stress.current-settlement.effects.stressCleared+voluntaryStress.amount||hash(claim.successStressCost)!==hash(voluntaryStress)||claim.requestHash!==hash(planned))throw Error('Exact success Stress cost ancestry required');}else if(settlement.successStressCost||settlement.effects.stressSpent)throw Error('Unexpected voluntary success Stress cost');
+  if(row.result.success&&!declined&&boundPlan.successGoldCost){const claim=pcAttack.readPcAttackDamageClaim(c,q);if(hash(boundPlan.successGoldCost)!==hash(effect?.goldCost)||hash(claim?.successGoldCost)!==hash(effect.goldCost)||claim.requestHash!==hash(planned))throw Error('Exact successful gold payment ancestry required');}else if(effect?.goldCost)throw Error('Unexpected successful gold payment');
+  if(row.result.success&&plannedEffect?.kind==='attack'&&!planned.peerTargetRef&&boundPlan.successCostReview&&sourceWeaponDamageRule(planned.weapon)?.successRecovery){
+   const recovery=pcAttack.successRecoveryTerms(c,q,planned),claim=pcAttack.readPcAttackDamageClaim(c,q),receipt=settlement.successRecovery;
+   const critical=row.result.duality==='Critical'?Math.min(1,settlement.before.life.stress.current):0,cleared=recovery.trigger.face===recovery.rule.face?Math.min(recovery.rule.amount,settlement.before.life.stress.current-critical):0;
+   if(!receipt||hash(receipt.rule)!==hash(recovery.rule)||receipt.face!==recovery.trigger.face||hash(receipt.trigger)!==hash(recovery.trigger)||receipt.claimRef!==claim?.id||hash(claim.recoveryTrigger)!==hash(recovery.trigger)||claim.requestHash!==hash(planned)||receipt.cleared!==cleared||settlement.effects.stressCleared!==critical+cleared||settlement.after.life.stress.current!==settlement.before.life.stress.current-critical-cleared+(settlement.effects.stressSpent??0))throw Error('Exact fixed recovery ancestry required');
+  }
+  if(row.result.success&&plannedEffect?.kind==='attack'&&!planned.peerTargetRef&&sourceWeaponDamageRule(planned.weapon)?.successRecoveryChoice){
+   const recovery=pcAttack.successRecoveryTerms(c,q,planned),claim=pcAttack.readPcAttackDamageClaim(c,q),receipt=settlement.successRecovery;
+   const before=receipt?.rule.resource==='hp'?settlement.before.defenses.hp.current-criticalBase-(criticalBase?extraHpClear:0):settlement.before.life.stress.current-(row.result.duality==='Critical'?Math.min(1,settlement.before.life.stress.current):0);
+   const cleared=receipt?.rule.resource?Math.min(1,before):0;
+   if(!receipt||hash(receipt.rule)!==hash(recovery.rule)||receipt.face!==recovery.trigger.face||hash(receipt.trigger)!==hash(recovery.trigger)||hash(receipt.review??null)!==hash(recovery.review??null)||receipt.claimRef!==claim?.id||hash(claim.recoveryTrigger)!==hash(recovery.trigger)||hash(claim.recoveryReview??null)!==hash(recovery.review??null)||receipt.cleared!==cleared||settlement.after.defenses.hp.current!==settlement.before.defenses.hp.current-criticalBase-(receipt.rule.resource==='hp'?cleared:0)-extraHpClear||settlement.after.life.stress.current!==settlement.before.life.stress.current-(row.result.duality==='Critical'?Math.min(1,settlement.before.life.stress.current):0)-(receipt.rule.resource==='stress'?cleared:0)+(settlement.effects.stressSpent??0))throw Error('Exact chosen recovery ancestry required');
+  }
+  if(plannedEffect?.kind==='project'&&(effect?.kind!=='native_project_roll'||hash(effect)!==hash(projectRolls.read(c,q))))throw Error('Exact project result required');
+  if(plannedEffect?.movement&&(!plannedEffect.movementOnSuccess||row.result.success)){
    const move=read(c,row.movementRef);
-   if(!move||hash(move)!==row.movementHash||hash(move.request)!==hash(plannedEffect.movement)||!verifyOwnerRolledEffect(db,move))
+   if(!move||hash(move)!==row.movementHash||hash(move.request)!==hash(movementAfterForcedEffect(plannedEffect,effect?.forcedMovement))||!verifyOwnerRolledEffect(db,move))
     throw Error('Exact bundled movement ancestry required');
   }else if(row.movementRef||row.movementHash)throw Error('Unexpected bundled movement ancestry');
-  if(attackStressFeature(planned)){
-   const cost=pcAttack.readPcAttackCost(c,q);
-   if(!cost||cost.feature!==attackStressFeature(planned)||(cost.attemptId
+  if(boundPlan.equipmentActivation||boundPlan.equipmentActivations){const use=pcAttack.readEquipmentActivation(c,q);if(!use||use.attemptId!==rollStore.readDiceAttempt(c,q)?.id||use.requestHash!==hash(plannedEffect.request)||hash(use.sources??use.source)!==hash(boundPlan.equipmentActivations??boundPlan.equipmentActivation)||use.actorId!==boundPlan.actorId||use.ownerUserId!==boundPlan.ownerUserId)throw Error('Exact equipment activation entropy ancestry required');}
+  const paid=paymentRequest(boundPlan.input);
+  if(attackPreRollPayment(paid)){
+   const payment=attackPreRollPayment(paid),cost=pcAttack.readPcAttackCost(c,q);
+   if(payment.resource==='hope'&&(!cost||cost.resource!==payment.resource||cost.amount!==payment.amount||cost.hopeBefore!==cost.before.hope.hope||cost.hopeAfter!==cost.hopeBefore-payment.amount||cost.hopeAfter<0||hash({...cost.before,hope:{...cost.before.hope,hope:cost.hopeAfter,revision:cost.before.hope.revision+1}})!==cost.afterHash))throw Error('Exact pre-roll weapon Hope payment required');
+   // SRD pp. 50,53,60: validate the actual pre-roll marked Stress, not
+   // just the post-payment life hash. Voluntary costs never overflow to HP.
+   if(payment.resource==='stress'&&cost?.attemptId&&(!cost.before?.life||hash(cost.stressBefore)!==hash(cost.before.life.stress)||cost.stressAfter?.current!==cost.stressBefore.current+payment.amount||cost.stressAfter.current>cost.stressAfter.max||cost.stressAfter.max!==cost.stressBefore.max||hash({...cost.before,life:{...cost.before.life,stress:cost.stressAfter,revision:cost.before.life.revision+1}})!==cost.afterHash))throw Error('Exact pre-roll weapon Stress payment required');
+   if(!cost||cost.feature!==payment.feature||(cost.attemptId
     ?row.weaponCostRef!==cost.id||row.weaponCostHash!==hash(cost)||cost.attemptId!==rollStore.readDiceAttempt(c,q)?.id||
-     cost.requestHash!==hash(planned)||cost.afterHash!==hash(settlement.before)
+     cost.requestHash!==hash(paid)||cost.afterHash!==hash(settlement.before)
     :row.weaponCostRef||row.weaponCostHash||cost.effectsCommitted!==true||cost.feature!=='Devastating'))
     throw Error('Native paid weapon cost ancestry requires reconciliation');
   }else if(row.weaponCostRef||row.weaponCostHash)throw Error('Unexpected paid weapon cost');
+  let throwResourceAfter=null;
   if(planned?.thrown){
    const thrown=readThrow(c,q);
    if(!thrown||thrown.id!==row.weaponDispositionRef||hash(thrown)!==row.weaponDispositionHash||
     thrown.kind!=='native_weapon_throw'||hash(thrown.input)!==hash(planned)||
     hash(thrown.proof)!==hash({requestRef:q,rollRef:dice.id,planHash:b.planHash,settlementHash:hash(settlement),choiceHash:dice.interactionBindingHash}))
     throw Error('Native thrown weapon disposition requires reconciliation');
+   // SRD pp. 55,72: losing a stat-bearing thrown weapon removes its Armor Slots.
+   // Verify the exact saved change against the initial action settlement.
+   if(thrown.weaponArmorChange){const change=thrown.weaponArmorChange,before=settlement.after,slots=weaponArmorSlotChange(before.defenses.armorSlots,change.oldBonus,change.newBonus,change.baseScore);
+    throwResourceAfter={...before,defenses:{...before.defenses,armorSlots:slots,revision:before.defenses.revision+1}};
+    if(slots===before.defenses.armorSlots||hash(change.before)!==hash(before.defenses.armorSlots)||hash(change.resourceAfter)!==hash(throwResourceAfter)||hash(row.resourceAfter)!==hash(throwResourceAfter)||row.successStressRef)throw Error('Exact thrown weapon Armor Score settlement required');}
   }else if(row.weaponDispositionRef||row.weaponDispositionHash)throw Error('Unexpected weapon disposition');
+  successStress.verify(c,q,plannedEffect?.kind==='attack'?sourceWeaponDamageRule(planned.weapon):null,settlement,effect,throwResourceAfter?{...row,resourceAfter:undefined}:row);
+  if(plannedEffect?.kind==='attack'&&sourceWeaponDamageRule(planned.weapon)?.damageTypeChoices&&row.result.success&&hash(pcAttack.readPcAttack(c,q))!==hash(effect))throw Error('Exact selected damage type effect required');
   const expected={...settlement.actionAfter,revision:settlement.actionAfter.revision+1,ownerActionConsequenceRef:row.id,...(row.allActionConsequencesCommitted?{status:'resolved'}:{})};
   if(hash(row.actionAfter)!==hash(expected)||row.publicationAuthority!==false)throw Error('Native owner Action Roll intrinsic lifecycle changed');
   return row;
@@ -378,32 +566,43 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,readNativ
   const dice=rollStore.readResultForRequest(c,q),attempt=rollStore.readDiceAttempt(c,q);
   if(!dice||attempt?.status!=='recorded'||dice.interactionId!==binding.interactionId||dice.interactionBindingHash!==binding.bindingHash)throw Error('Exact recorded owner Action Roll dice required; recovery cannot draw');
   if(old)return old;
-  if(inspectReview(c,q,o)&&rollStore.readReviewChoice(c,q)?.status!=='recorded')throw Error('Owner must resolve the failed roll review before settlement');
+  if(inspectReview(c,q,o))throw Error('Owner must resolve the roll review before settlement');
   const {p,r,b}=arm(c,q,o),source=o.sourceAuthority.inspectReference(b.sourceRef,b.sourceRevision),{ownerInspector}=ports(c,q,o);
   const result=ownerInspector.inspect(source,{requestRef:q,rollRef:dice.id});let saved;
-  const attack=p.input.effect.kind==='attack';
-  const cost=attack&&pcAttack.readPcAttackCost(c,q);
-  if(attackStressFeature(p.input.effect.request)&&(!cost||cost.attemptId!==attempt.id||hash(cost.before)!==p.lifeHash))
+  const attack=p.input.effect.kind==='attack',project=p.input.effect.kind==='project',incidental=p.input.effect.incidental===true;
+  const projectPreview=project?projectRolls.preview(p.input.effect.request,o):null;
+  const paid=paymentRequest(p.input),cost=attackPreRollPayment(paid)?pcAttack.readPcAttackCost(c,q):null;
+  if(attackPreRollPayment(paid)&&(!cost||cost.attemptId!==attempt.id||hash(cost.before)!==p.lifeHash))
    throw Error('Exact pre-roll weapon attack payment required');
-  const {movement,movementAfter}=p.input.effect;
-  const projectedRanges=movement&&!movementAfter?previewMovement(movement,o,q).after:undefined;
-  if(attack&&result.success)pcAttack.claimPcAttackDamage(c,q,{check:()=>{o.check();currentBinding(c,q,o);},request:p.input.effect.request,options:o,projectedRanges});
+  const {movement,movementAfter,movementOnSuccess}=p.input.effect;
+  const projectedRanges=attack&&movement&&!movementAfter?previewMovement(movement,o,q).after:undefined;
+  const attackRequest=attack&&result.success&&postHitCostOption(p)?postHitAttackRequest(p,rollStore.readReviewNotice(c,q,'success_cost'),rollStore.readReviewChoice(c,q,'success_cost'),rollStore.readOriginalRoll(c,q)):p.input.effect.request;
+  if(attack&&result.success){
+   const election=postHitCostOption(p),available=election&&postHitCostSelectionAvailable(election,rollStore.readReviewChoice(c,q,'success_cost')?.choice.decision,v=>hitPaymentAvailable(c,q,p,result,v));
+   if(election&&!available)throw Error('Exact affordable selected post-hit payments required');
+   pcAttack.claimPcAttackDamage(c,q,{check:()=>{o.check();currentBinding(c,q,o);},request:attackRequest,options:{...o,allowProspectiveSuccessCost:!!available},projectedRanges});
+  }
   const check=()=>{o.check();if(!o.sourceAuthority.revalidate(source)||hash(observed(c,q,choice,o))!==hash(binding)||hash(rollStore.readResultForRequest(c,q))!==hash(dice))throw Error('Owner Action Roll settlement authority changed');if(saved){if(hash(readIntrinsic(c,q))!==hash(saved)||hash(readAction(c,q))!==hash(saved.actionAfter))throw Error('Owner Action Roll settlement changed');}else currentBinding(c,q,o);};
   return tx(check,()=>{
    const action=readAction(c,q);
    if(action.status==='awaiting_player_roll')transition({campaignId:c,actionId:q,expectedRevision:action.revision,sourceRef:q+':roll:'+dice.id,to:'ready_to_resolve'},{check:()=>{o.check();ownerInspector.inspect(source,{requestRef:q,rollRef:dice.id});}});
-   const prior=readAction(c,q),life=readPcLife(c,b.actorId),settlement=commitActionRoll({campaignId:c,requestRef:q,rollRef:dice.id,expectedActionRevision:prior.revision,expectedHopeRevision:life.hope.revision,expectedLifeRevision:life.life.revision},{sourceAuthority:o.sourceAuthority,ownerInspector,rollStore,readEncounter:(c,s)=>readEncounter(c,s,o),check:o.check});
+   const prior=readAction(c,q),life=readPcLife(c,b.actorId),settlement=commitActionRoll({campaignId:c,requestRef:q,rollRef:dice.id,expectedActionRevision:prior.revision,expectedHopeRevision:life.hope.revision,expectedLifeRevision:life.life.revision},{sourceAuthority:o.sourceAuthority,ownerInspector,rollStore,readEncounter:(c,s)=>readEncounter(c,s,o),check:o.check,rng:o.rng});
    if(hash(settlement.before)!==(cost?.afterHash??p.lifeHash)||hash(settlement.evidence.result)!==hash(result))throw Error('Exact planned owner Action Roll settlement required');
    const proof={requestRef:q,rollRef:dice.id,planHash:hash(p),settlementHash:hash(settlement),choiceHash:binding.bindingHash};
-   let move=movement&&!movementAfter?commitMovement(movement,o,{requestRef:q,proof}):null;
-   const effect=!result.success?null:attack?pcAttack.commitPcAttack(p.input.effect.request,{...o,readPcLife},{requestRef:q,proof,critical:result.duality==='Critical',total:result.total}):(p.input.effect.kind==='movement'?commitMovement:commitClear)(p.input.effect.request,o,{requestRef:q,proof});
-   if(movementAfter)move=commitMovement(movement,o,{requestRef:q,proof});
+   const movementContext={requestRef:q,proof,sideEffect:!attack};
+   let move=movement&&!movementAfter?commitMovement(movement,o,movementContext):null;
+   const effect=p.input.effect.kind==='equipment_context'?null:project?projectRolls.commit(p.input.effect.request,o,proof,projectPreview):!result.success&&!incidental?null:attack?pcAttack.commitPcAttack(attackRequest,{...o,readPcLife},{requestRef:q,proof,critical:result.duality==='Critical',total:result.total,duality:result.duality,movementReceipt:move}):(p.input.effect.kind==='movement'?commitMovement:commitClear)(p.input.effect.request,o,{requestRef:q,proof});
+   if(movementAfter&&(!movementOnSuccess||result.success))move=commitMovement(movementAfterForcedEffect(p.input.effect,effect?.forcedMovement),o,movementContext);
    const thrown=attack&&p.input.effect.request.thrown?settleThrow(p.input.effect.request,proof,o):null;
-   const complete=result.success&&['Hope','Critical'].includes(result.duality),a=readAction(c,q),after={...a,revision:a.revision+1,ownerActionConsequenceRef:resultKey(q),...(complete?{status:'resolved'}:{})};
-   saved={id:resultKey(q),kind:'native_owner_action_intrinsic',campaignId:c,requestRef:q,sourceRef:b.sourceRef,sourceRevision:b.sourceRevision,actorId:b.actorId,request:{campaignId:c,requestRef:q,rollRef:dice.id},bindingHash:hash(b),settlementHash:hash(settlement),effectRef:effect?.id??null,effectHash:effect?hash(effect):null,...(move?{movementRef:move.id,movementHash:hash(move)}:{}),...(thrown?{weaponDispositionRef:thrown.id,weaponDispositionHash:hash(thrown)}:{}),...(cost?{weaponCostRef:cost.id,weaponCostHash:hash(cost)}:{}),result:{success:result.success,duality:result.duality},actionAfter:after,effectsCommitted:true,allActionConsequencesCommitted:complete,publicationAuthority:false};
+   // SRD pp. 50, 65: mandatory post-success Stress follows the completed attack and legal movement.
+   const rule=attack&&result.success?sourceWeaponDamageRule(p.input.effect.request.weapon):null;
+   const rider=rule?.successStress||effect?.resourceTransfer||effect?.selfDirectHp?successStress.commit(c,q,rule,settlement,effect):null;
+   if(rider&&thrown?.weaponArmorChange)throw Error('Concurrent post-hit resource changes require shared ordering');
+   const complete=result.success&&['Hope','Critical'].includes(result.duality)&&!effect?.peerTarget,a=readAction(c,q),after={...a,revision:a.revision+1,ownerActionConsequenceRef:resultKey(q),...(complete?{status:'resolved'}:{})};
+   saved={id:resultKey(q),kind:'native_owner_action_intrinsic',campaignId:c,requestRef:q,sourceRef:b.sourceRef,sourceRevision:b.sourceRevision,actorId:b.actorId,request:{campaignId:c,requestRef:q,rollRef:dice.id},bindingHash:hash(b),settlementHash:hash(settlement),effectRef:effect?.id??null,effectHash:effect?hash(effect):null,...(move?{movementRef:move.id,movementHash:hash(move)}:{}),...(thrown?{weaponDispositionRef:thrown.id,weaponDispositionHash:hash(thrown),...(thrown.weaponArmorChange?{resourceAfter:thrown.weaponArmorChange.resourceAfter}:{})}:{}),...(cost?{weaponCostRef:cost.id,weaponCostHash:hash(cost)}:{}),...(rider?{successStressRef:rider.id,successStressHash:hash(rider),resourceAfter:rider.after,...(rider.deathRequestRef?{deathRequestRef:rider.deathRequestRef}:{})}:{}),result:{success:result.success,duality:result.duality},actionAfter:after,effectsCommitted:true,allActionConsequencesCommitted:complete,publicationAuthority:false};
    db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,saved.id,JSON.stringify(saved));db.prepare('UPDATE vk3_actions SET data=? WHERE campaign=? AND id=?').run(JSON.stringify(after),c,q);return saved;
   });
  }
  function readHelps(c,q){const p=planForRequest(c,q);if(!p)return [];const refs=paidRefs(p.prospectiveRequest,'helper'),faces=helperDiceFromTerms(p.prospectiveRequest);if(refs.length!==faces.length)throw Error('Exact historical paid Help required');if(!refs.length)return [];checkReplacementChain(c,q,readBinding(c,q));return refs.map((ref,i)=>{const cost=inheritedCost(c,ref,'owner-action-help:');if(!verifyPaidHelp(read,c,cost.planRef,cost)||faces[i]!==cost.face)throw Error('Exact historical paid Help required');return cost;});}
- return Object.freeze({allowRequest,validateCurrent,beforeDraw,authorizeReview,readBinding,activateNativeOwnerActionRoll:activate,inspectNativeOwnerActionRollBinding:arm,nativeOwnerActionRollPorts:ports,drawNativeOwnerActionRoll:draw,settleNativeOwnerActionRoll:settle,inspectNativeOwnerRollReview:inspectReview,chooseNativeOwnerRollReview:chooseReview,readNativeOwnerActionIntrinsic:readIntrinsic,previewNativeOwnerActionRollPlan:(r,o)=>execute(r,o,true),prepareNativeOwnerActionRollPlan:(r,o)=>execute(r,o),readNativeOwnerActionRollPlan:readPlan,readNativeOwnerActionPlanForRequest:planForRequest,inspectNativeOwnerActionInterruptedRenewal:(c,q,o)=>interruptedSnapshot(c,q,o),readNativeOwnerActionReplacement:readReplacement,readNativeOwnerActionPredecessor:readPredecessor,replaceNativeOwnerActionRoll:(c,q,owner,o,experience)=>replace(c,q,owner,o,experience),replaceNativeOwnerActionAfterInterruption:(c,q,owner,o,renewal)=>replace(c,q,owner,o,null,null,renewal),replaceNativeOwnerActionWithHelp:replaceWithHelp,readNativeOwnerActionHelps:readHelps,readNativeOwnerActionHelp(c,q,ref=null){const rows=readHelps(c,q);return ref?rows.find(v=>v.id===ref)??null:rows.at(-1)??null;},readNativeOwnerHelpDraw:(c,q)=>read(c,helpDrawKey(q)),readNativeOwnerActionExperience(c,q){const p=planForRequest(c,q);return p?read(c,costKey(p.id)):null;},inspectNativeOwnerActionRollPlan(c,source,o){const row=readPlan(c,source);if(!row||hash(inspect(row.input,o))!==hash(row))throw Error('Current native owner Action Roll plan required');return row;}});
+ return Object.freeze({allowRequest,validateCurrent,beforeDraw,authorizeReview,readBinding,activateNativeOwnerActionRoll:activate,inspectNativeOwnerActionRollBinding:arm,nativeOwnerActionRollPorts:ports,drawNativeOwnerActionRoll:draw,settleNativeOwnerActionRoll:settle,inspectNativeOwnerRollReview:inspectReview,prepareNativeOwnerRollReviewTrigger:prepareReviewTrigger,chooseNativeOwnerRollReview:chooseReview,readNativeOwnerActionIntrinsic:readIntrinsic,previewNativeOwnerActionRollPlan:(r,o)=>execute(r,o,true),prepareNativeOwnerActionRollPlan:(r,o)=>execute(r,o),readNativeOwnerActionRollPlan:readPlan,readNativeOwnerActionPlanForRequest:planForRequest,inspectNativeOwnerActionInterruptedRenewal:(c,q,o)=>interruptedSnapshot(c,q,o),readNativeOwnerActionReplacement:readReplacement,readNativeOwnerActionPredecessor:readPredecessor,replaceNativeOwnerActionRoll:(c,q,owner,o,experience)=>replace(c,q,owner,o,experience),replaceNativeOwnerActionAfterInterruption:(c,q,owner,o,renewal)=>replace(c,q,owner,o,null,null,renewal),replaceNativeOwnerActionWithHelp:replaceWithHelp,readNativeOwnerActionHelps:readHelps,readNativeOwnerActionHelp(c,q,ref=null){const rows=readHelps(c,q);return ref?rows.find(v=>v.id===ref)??null:rows.at(-1)??null;},readNativeOwnerHelpDraw:(c,q)=>read(c,helpDrawKey(q)),readNativeOwnerActionExperience(c,q){const p=planForRequest(c,q);return p?read(c,costKey(p.id)):null;},inspectNativeOwnerActionRollPlan(c,source,o){const row=readPlan(c,source);if(!row||hash(inspect(row.input,o))!==hash(row))throw Error('Current native owner Action Roll plan required');return row;}});
 }

@@ -1,3 +1,8 @@
+// Rule reference (native audit):
+// SRD 2.0 pp. 47-49, 86-90: action outcomes and GM consequences
+// p. 50: imposed Stress
+// pp. 93-94: adversary features. Veiled City content/ENGINE/DAGGERHEART_MULTIPLAYER_CORE.md: Investigation and Hope and Fear
+// ENGINE/MULTIPLAYER_GM_RULES.md sections 1, 7.
 import {createHash} from 'node:crypto';
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const fail=code=>new Error(code);

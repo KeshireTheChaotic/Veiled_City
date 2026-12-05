@@ -1,3 +1,7 @@
+// Rule reference (native audit):
+// SRD 2.0 p. 90: adversary reaction rolls
+// p. 48: PC reaction rolls. Veiled City content/GM_PRIVATE/ADVERSARIES/ADVERSARY_COMPENDIUM.md: Null Foam
+// errata (native-house-errata.json) HR17 v2: mixed cohort interpretation.
 /** Shared PC/NPC reaction routing and native NPC d20 proof helpers. */
 import {createHash} from 'node:crypto';
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -38,6 +42,17 @@ export function rollNativeNpcReaction({target,combatant=null,template=null,profi
     template_hash:target.template_hash},combatant_hash:ordinary?null:hash(combatant),
     ...(ordinary?{profile:{key:profile.npc_key,hash:target.profile_hash}}:{}),experience,result};
   return Object.freeze({...data,receipt_hash:hash(data)});
+}
+
+// SRD 2.0 p. 90: an encounter-bound adversary uses the same d20 reaction
+// procedure. No Experience expenditure is assumed; that requires a separate GM
+// Fear authorization. This adapter supplies a view of the verified live NPC.
+export function rollEncounterNpcReaction({npc,actor,range,profile,difficulty,rng}){
+ if(actor?.kind!=='npc'||actor.status!=='active'||actor.id!==npc?.actorId||actor.controlRevision!==npc.controlRevision||
+   !range||![range.first,range.second].includes(actor.id)||profile?.profileRef!==npc.profileRef||profile.sourceHash!==npc.profileHash||
+   hash(profile.template)!==npc.profileHash||npc.hp?.current<=0)throw fail('encounter_reaction_npc_source');
+ const combatant={...npc,status:actor.status,hp_current:npc.hp.current};
+ return rollNativeNpcReaction({target:{kind:'npc',key:npc.actorId,presence_hash:hash(range),control_hash:hash(actor),template_hash:profile.sourceHash},combatant,template:profile.template,difficulty,rng});
 }
 
 /** Recompute roll arithmetic and immutable receipt digest before accepting an NPC reaction. */

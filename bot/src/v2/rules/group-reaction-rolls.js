@@ -1,8 +1,14 @@
+// Rule reference (native audit):
+// SRD 2.0 p. 48: reaction rolls
+// pp. 50-52: Stress, range, conditions
+// p. 94: adversary features. Veiled City content/GM_PRIVATE/ADVERSARIES/ADVERSARY_COMPENDIUM.md: All Lanes Stop, Flashbang, Command the Blood, Null Foam
+// errata (native-house-errata.json) HR06 v1, HR07 v1, HR17 v2 (interpretation, not blanket support).
 import {createHash} from 'node:crypto';
 import {createRollStore} from './roll-store.js';
 import {dualityRoll,d} from './dice.js';
 import {ordinaryPcLifeReady} from './pc-resources.js';
-import {groupReactionRules,groupFeatureStakes} from './group-feature-rules.js';
+import {secondaryReactionBonus} from './srd-secondary-weapon-profiles.js';
+import {groupFeaturePolicies,groupReactionRules,groupFeatureStakes} from './group-feature-rules.js';
 import {inspectNativeFeatureOccurrence} from '../../frameworks/daggerheart/native-feature-catalog.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
@@ -10,6 +16,15 @@ const exact=(v,k)=>v&&Object.keys(v).sort().join(',')===k;
 const key=(q,a)=>'group-reaction-roll:'+hash([q,a]);
 const normal=r=>({...r,status:'awaiting_notice'});
 const odds=r=>({modifier:r.modifier,experience:r.experience,advantage:r.advantage,disadvantage:r.disadvantage});
+// SRD 2.0 p. 48; Veiled City MODERN_EQUIPMENT.md, Spiritguard.
+// Compulsory contextual flat modifiers use the same saved term-proof list as
+// one-roll potion bonuses. The caller already verified the exact NPC feature.
+export function groupReactionModifiers(sheet,feature,ref,potion=null){
+ const context=groupFeaturePolicies[feature]?.reactionContext,passive=secondaryReactionBonus(sheet,context);
+ const rows=potion?[potion]:[];
+ if(passive)rows.push({id:'secondary-reaction:'+hash([ref,passive.feature]),revision:'1',stackKey:'secondary:'+passive.feature,kind:'flat',amount:passive.amount,evidenceHash:hash([passive,feature])});
+ return rows;
+}
 export function groupReactionRollContent(r){
  return r.termProof.trait.name+' Reaction Roll, Difficulty '+r.difficulty+'. Modifier '+(r.modifier>=0?'+':'')+r.modifier+'.\nStakes: '+r.stakes+'\nSelect Roll when ready. No Hope, Fear or Critical Stress recovery is awarded for a Reaction Roll.';
 }
@@ -33,7 +48,7 @@ export function createGroupReactionRolls({db,tx,encounter,readPcLife,readAction,
  function terms(c,q,a,o){
   o.check();
   const trigger=readActiveTrigger(c,q),plan=trigger&&readPlan(c,trigger.request.planRef),paid=readActivation(c,q);
-  if(!trigger||!plan||paid?.status!=='committed'||paid.effectsCommitted!==true||paid.triggerHash!==hash(trigger)||paid.planHash!==hash(plan)||trigger.planHash!==hash(plan)||hash(paid.cost)!==hash(plan.frame.cost)||paid.costReceipt?.fearBefore-paid.costReceipt?.fearAfter!==paid.cost.fear||paid.costReceipt?.stressAfter?.current-paid.costReceipt?.stressBefore?.current!==paid.cost.npc_stress||hash(readAction(c,q))!==hash(trigger.actionBefore))throw new Error('Current paid native reaction activation required');
+  if(!trigger||!plan||paid?.status!=='committed'||paid.effectsCommitted!==true||paid.triggerHash!==hash(trigger)||paid.planHash!==hash(plan)||trigger.planHash!==hash(plan)||hash(paid.cost)!==hash(plan.frame.cost)||paid.costReceipt?.fearBefore-paid.costReceipt?.fearAfter!==paid.cost.fear||paid.costReceipt?.stressAfter?.current-paid.costReceipt?.stressBefore?.current!==paid.cost.npc_stress||hash(readAction(c,q))!==hash(trigger.postHit?trigger.parentBefore:trigger.actionBefore))throw new Error('Current paid native reaction activation required');
   const t=plan.frame.targets.find(v=>v.actorId===a),notice=paid.notices.find(v=>v.actorId===a),s=plan.sceneId;
   if(!t||notice?.status!=='delivered'||notice.ownerUserId!==t.ownerUserId||!notice.response?.messageId)throw new Error('Exact affected owner reaction required');
   const actor=o.readActor(c,a),scene=o.readScene(c,s),life=readPcLife(c,a),sheet=o.readActorSnapshot(c,a),scope=encounter.readEncounter(c,s,o),npc=encounter.inspectEncounterNpc(c,s,trigger.npcId,o);
@@ -42,10 +57,15 @@ export function createGroupReactionRolls({db,tx,encounter,readPcLife,readAction,
   if(source.campaignId!==c||source.sceneId!==s||!source.actorIds.includes(npc.actorId)||feature.status!=='verified_source'||feature.feature.source_hash!==plan.frame.sourceHash||npc.profileHash!==plan.frame.profileHash||npc.hp.current<=0||scope?.id!==trigger.encounterId||!scope.actorIds.includes(a)||scene?.status!=='active'||(scene.authorityRevision??scene.revision)!==plan.frame.openingRevision||attendance?.length!==1||!['present','late','guest'].includes(attendance[0].presence)||(scene.participantRevisions?.[a]??scene.revision)!==t.attendanceRevision||actor?.kind!=='pc'||actor.status!=='active'||actor.ownerUserId!==t.ownerUserId||actor.controllerUserId!==t.ownerUserId||actor.controlRole!=='owner'||actor.controlRevision!==t.controlRevision||!ordinaryPcLifeReady(life?.life)||hash(life)!==t.lifeHash||hash(sheet)!==t.sheetHash||hash(encounter.inspectEncounterRange(c,s,npc.actorId,a,o))!==hash(t.range)||hash(encounter.inspectEncounterAttackAccess(c,s,npc.actorId,a,o))!==hash(t.access))throw new Error('Current individual reaction evidence changed');
   const channel=o.readChannel(c,notice.channelId);
   if(channel?.id!==notice.channelId||channel.kind!=='private'||channel.sceneId!==s||channel.ownerUserId!==t.ownerUserId||channel.permissionsVerified!==true||hash(channel.recipientIds)!==hash([t.ownerUserId])||hash(channel)!==notice.channelHash)throw new Error('Current exact owner reaction channel required');
+  if(trigger.postHit){
+   const p=plan.frame.postHit,m=encounter.previewEffectMovement({campaignId:c,sceneId:s,moverId:a,anchorId:trigger.npcId,forcedMovement:plan.request.postHit.forcedMovement},p.rule.movement,o,q,[],'group-reaction-effect:'+hash(key(q,a)));
+   if(hash(m)!==hash(p.movement))throw Error('Current post-hit reaction movement geometry required');
+  }
   const ref=key(q,a);
   const bonus=traitConsumables?.modifier(c,a,t.ownerUserId,t.controlRevision,rules.trait,ref,ref);
-  const material={version:1,actorId:a,ownerUserId:t.ownerUserId,controlRevision:t.controlRevision,trait:{name:rules.trait,value:t.baseTrait},mandatoryRefs:bonus?[bonus.id]:[],modifiers:bonus?[bonus]:[],activationHash:hash(paid),targetHash:hash(t),sourceHash:plan.frame.sourceHash};
-  return {id:ref,kind:'group_reaction_roll',campaignId:c,sceneId:s,actorId:a,ownerUserId:t.ownerUserId,controlRevision:t.controlRevision,sourceRef:plan.request.sourceRef,sourceRevision:plan.request.sourceRevision,parentRef:q,channelId:channel.id,noticeRef:'reaction-notice:'+hash(ref),difficulty:rules.difficulty,stakes:groupFeatureStakes(plan.request.feature),modifier:t.baseTrait+(bonus?.amount??0),experience:0,advantage:0,disadvantage:0,termProof:{...material,hash:hash(material)},status:'awaiting_notice'};
+  const modifiers=groupReactionModifiers(sheet.data,plan.request.feature,ref,bonus);
+  const material={version:1,actorId:a,ownerUserId:t.ownerUserId,controlRevision:t.controlRevision,trait:{name:rules.trait,value:t.baseTrait},mandatoryRefs:modifiers.map(v=>v.id),modifiers,activationHash:hash(paid),targetHash:hash(t),sourceHash:plan.frame.sourceHash};
+  return {id:ref,kind:'group_reaction_roll',campaignId:c,sceneId:s,actorId:a,ownerUserId:t.ownerUserId,controlRevision:t.controlRevision,sourceRef:plan.request.sourceRef,sourceRevision:plan.request.sourceRevision,parentRef:q,channelId:channel.id,noticeRef:'reaction-notice:'+hash(ref),difficulty:rules.difficulty,stakes:groupFeatureStakes(plan.request.feature),modifier:t.baseTrait+modifiers.reduce((sum,v)=>sum+v.amount,0),experience:0,advantage:0,disadvantage:0,termProof:{...material,hash:hash(material)},status:'awaiting_notice'};
  }
  function inspect(c,ref,o){
   const r=rolls.readRequest(c,ref);

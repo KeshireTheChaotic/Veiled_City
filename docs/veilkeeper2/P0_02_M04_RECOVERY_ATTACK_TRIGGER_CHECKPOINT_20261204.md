@@ -1,0 +1,13 @@
+# M.04 consumables: recovery and successful attack triggers (2026-12-04)
+
+Closed .373 Yakamel Milk and .398 Demiurge's Draught. Consumables: 49/120 closed, 24 in progress, 47 open. Parent M.04 remains open.
+
+Existing authority reviewed: native equipment use receipts, rest settlement, damage claims, action-roll recovery, Risk It All, and domain damage. No new item-specific execution command, independent resource ledger, fabricated outcome, or dice generator.
+
+- SRD pp. 50,52-53,82: Yakamel Milk adds one additional actual HP clear on the next positive recovery. The generic source-verified HP-clear rider runs inside the original settlement transaction. Stacked doses share the same boundary, respect marked HP capacity, and expire even when the base recovery clears all marked HP. Zero recovery does not expire the dose. Native consumable, downtime (including assisted recovery), attack-triggered recovery, and Risk It All settlement reuse it. Risk It All bonus does not consume the owner's allocated Hope budget. Existing PvP player-gain restrictions remain.
+- SRD pp. 48,50,53,83: Demiurge's Draught uses the generic successful-attack rider on weapon attacks and damaging Spellcasts, as damaging Spellcast Rolls qualify as attack rolls. Misses leave it pending; a successful attack adds Proficiency before damage and critical maximum calculations. Exact source ancestry is included in native damage claims, pre-roll stakes and committed damage receipts. Interrupted damage settlement holds the sources for reconciliation; no automatic redraw or transfer to another request.
+- Source-bound effect descriptors and a shared trigger history verify the original owner, item use receipt hash, exact SRD profile, and committed event ordering. No guessed durations. SRD references included in code comments.
+
+Evidence: 127/127 recovery/party-rest/death/consumable regression before shared source-reader extraction; final targeted recovery recheck 4/4 after extraction (includes prior expiry regression); Demiurge 4/4 weapon miss, Hope and Critical plus damaging Spellcast; interrupted damage 1/1, cold restart retains claim and blocks another request. Targeted Git diff whitespace check passed (LF/CRLF warnings only). No actual-model or live Discord qualification. Concurrent changes preserved; no mixed commit.
+
+Remaining: .332 Homet requires source-qualified effective critical conversion without changing natural dice, then shared attack/Spellcast settlement and resource/GM consequence qualification. Weapon damage conversion and mixed damage coatings, area and reaction effects, typed hazards, rest/scene/fictional timers, vault/feature refresh and death substitution remain. Do not mark these closed without native end-to-end evidence.

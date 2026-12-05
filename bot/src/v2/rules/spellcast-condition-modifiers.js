@@ -1,7 +1,10 @@
+// Rule reference (native audit):
+// SRD 2.0 pp. 48, 52-53: Spellcast, conditions, stacking/duration. Veiled City content/CARDS/DOMAINS/HEX.md: Jinx
+// GM_PRIVATE/ADVERSARIES/ADVERSARY_COMPENDIUM.md: Null Foam and All Lanes Stop where applicable. Historical records preserve source-specific durations.
 import {createHash} from 'node:crypto';
 import {featureRollSource} from './feature-roll-source.js';
-import {armorSpellcastBonus} from './srd-armor-profiles.js';
-import {createHistoricalConditionReader} from './condition-history.js';
+import {armorSpellcastBonus,armorPaidSpellcastOdds} from './srd-armor-profiles.js';
+import {createHistoricalConditionReader,npcVulnerabilitySources} from './condition-history.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 /** Compulsory Spellcast modifiers. Condition inspection must validate committed ancestry;
  * this adapter never treats sheet strings or model classifications as native evidence.
@@ -33,6 +36,14 @@ export function createSpellcastConditionModifiers({catalog,readRollIdentity,read
    const evidenceHash=hash([adjudicationHash,identity.identity_hash,armor]);
    const id='spellcast-armor:'+hash([source.campaign,a.id,a.revision,actor.actorId]);
    modifiers.push({id,revision:evidenceHash,stackKey:'spellcast-armor:'+a.id,kind:'flat',amount:armor.amount,evidenceHash});
+  }
+  // SRD p. 73: opt-in paid odds, only after verified Spellcast identity.
+  const paidRefs=a.modifierRefs.filter(ref=>ref.startsWith('spellcast-paid-odds:'));
+  if(paidRefs.length){
+   const paid=armorPaidSpellcastOdds(actor.data);
+   if(paidRefs.length!==1||paid?.ref!==paidRefs[0])throw Error('Exact equipped paid Spellcast modifier required');
+   const evidenceHash=hash([adjudicationHash,identity.identity_hash,paid]);
+   modifiers.push({id:paid.ref,revision:evidenceHash,stackKey:'spellcast-paid-odds:'+a.id,kind:paid.kind,amount:paid.amount,evidenceHash});
   }
   return modifiers;
  }
@@ -76,7 +87,7 @@ export function createNativeFeatureConditionModifiers({repository,catalog,adjudi
   if(!target||target.campaignId!==source.campaign||target.sceneId!==source.scene||target.observerActorId!==a.actorId||typeof target.targetActorId!=='string')throw new Error('Source-owned target before condition inspection required');
   const native=actionStore.readNativeNpcConditionWindow(source.campaign,target.targetActorId),historical=history.inspectNpcConditionWindow(source.campaign,target.targetActorId);
   if(native?.complete!==true||native.family!=='native_npc_condition'||!Array.isArray(native.conditions)||native.conditions.some(r=>r.targetActorId!==target.targetActorId))throw new Error('Complete native target condition window required');
-  const sources=[...native.conditions.filter(r=>r.status==='active'&&r.condition==='Vulnerable').map(r=>({ref:r.id,fingerprint:hash(r)})),...historical.conditions.filter(r=>r.status==='active'&&r.data.cause.condition==='Vulnerable').map(r=>({ref:r.record_key,fingerprint:hash(r)}))].sort((x,y)=>x.ref.localeCompare(y.ref));
+  const sources=npcVulnerabilitySources(target.targetActorId,native,historical);
   const fingerprint=hash({target:target.targetRef,targetRevision:target.revision,sources}),ref='target-condition-odds:'+hash([source.campaign,a.id,a.revision,target.targetActorId]);
   if(sourceAuthority.revalidate(source)!==true||hash(readActorSnapshot(source.campaign,a.actorId))!==hash(current))throw new Error('Target condition source/owner changed');
   return {refs:sources.length?[ref]:[],modifier:{id:ref,revision:fingerprint,stackKey:'target-vulnerable:'+a.id,kind:'advantage',amount:1,evidenceHash:fingerprint}};

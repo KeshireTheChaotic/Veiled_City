@@ -1,3 +1,5 @@
+// Rule reference (native audit):
+// SRD 2.0 pp. 93-94: adversary stat blocks and features. Veiled City content/GM_PRIVATE/ADVERSARIES/adversaries.json and ADVERSARY_COMPENDIUM.md: actual pinned profile governs.
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');

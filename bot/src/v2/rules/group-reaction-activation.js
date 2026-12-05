@@ -1,3 +1,8 @@
+// Rule reference (native audit):
+// SRD 2.0 p. 48: reaction rolls
+// pp. 50-52: Stress, range, conditions
+// p. 94: adversary features. Veiled City content/GM_PRIVATE/ADVERSARIES/ADVERSARY_COMPENDIUM.md: All Lanes Stop, Flashbang, Command the Blood, Null Foam
+// errata (native-house-errata.json) HR06 v1, HR07 v1, HR17 v2 (interpretation, not blanket support).
 // Source-bound feature reservation and announcement lifecycle. The existing
 // Fear pool accounts for these holds alongside ordinary attack reservations.
 import {createHash,randomUUID} from 'node:crypto';
@@ -16,13 +21,20 @@ export function groupReactionReservedFear(db,c){
   return n+(r.status==='reserved'?r.cost.fear:0);
  },0);
 }
-export function createGroupReactionActivation({db,tx,readPlan,readActiveTrigger,inspectPlan,readAction,readFearPool,encounter,rollStore,actionRolls,featureConditions,readOwnerActionIntrinsic=()=>null}){
+export function createGroupReactionActivation({db,tx,readPlan,readActiveTrigger,inspectPlan,readAction,inspectPostHitParent,readFearPool,encounter,rollStore,actionRolls,featureConditions,readOwnerActionIntrinsic=()=>null}){
  const read=(c,q)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,key(q)));
  const put=(c,row)=>db.prepare('INSERT OR REPLACE INTO vk3_action_events VALUES(?,?,?)').run(c,row.id,JSON.stringify(row));
  function current(c,q,o,credit=0,paidNpc=null){
   o.check();
   const trigger=readActiveTrigger(c,q),plan=trigger&&readPlan(c,trigger.request.planRef);
-  if(!trigger||!plan||trigger.planHash!==hash(plan)||hash(readAction(c,q))!==hash(trigger.actionBefore))throw new Error('Current exclusive native reaction trigger required');
+  if(!trigger||!plan||trigger.planHash!==hash(plan)||hash(readAction(c,q))!==hash(trigger.postHit?trigger.parentBefore:trigger.actionBefore))throw new Error('Current exclusive native reaction trigger required');
+  // SRD pp. 48-49, 94: a printed post-hit cost is additional to
+  // the already committed attack, not another spotlight or PC roll.
+  if(trigger.postHit){
+   const origin=inspectPostHitParent(c,q,plan,o);
+   if(origin.originHash!==trigger.originHash||hash(origin.parent)!==hash(trigger.parentBefore)||hash(inspectPlan(plan.request,o,{credit,paidNpc}))!==hash(plan.frame))throw Error('Current post-hit reaction parent or cohort changed');
+   return {trigger,plan};
+  }
   const request=rollStore.readRequest(c,q),dice=rollStore.readResultForRequest(c,q),settlement=actionRolls.readActionRollSettlement(c,q),intrinsic=featureConditions.readFeatureConditionConsequence(c,q)??readOwnerActionIntrinsic(c,q),hold=rollStore.readFearHold(c,q);
   const source=request&&o.sourceAuthority.inspectReference(request.sourceRef,request.sourceRevision);
   if(!source||!o.sourceAuthority.revalidate(source)||hash([plan,request,dice,settlement,intrinsic,source,hold])!==trigger.originHash||hash(inspectPlan(plan.request,o,{credit,paidNpc}))!==hash(plan.frame))throw new Error('Current reaction trigger or cohort changed');
@@ -105,13 +117,13 @@ export function createGroupReactionActivation({db,tx,readPlan,readActiveTrigger,
   const r=structuredClone(input),c=r.campaignId,q=r.requestRef;let before,after,npcBefore,npcAfter,poolAfter;
   const check=()=>{
    o.check();
-   if(after){if(hash(read(c,q))!==hash(after)||hash(readFearPool(c))!==hash(poolAfter)||hash(encounter.inspectEncounterNpc(c,after.sceneId,after.npcId,o))!==hash(npcAfter))throw new Error('Reaction cost commitment changed');current(c,q,o,after.cost.fear,npcBefore);if(hash(actionRolls.readSpotlightCount(c,after.spotlight.encounterId,after.npcId))!==hash(after.spotlight)||after.notices.some(n=>route(after,n,n.channelId,o)!==n.channelHash))throw new Error('Reaction activation authority changed');}
+   if(after){if(hash(read(c,q))!==hash(after)||hash(readFearPool(c))!==hash(poolAfter)||hash(encounter.inspectEncounterNpc(c,after.sceneId,after.npcId,o))!==hash(npcAfter))throw new Error('Reaction cost commitment changed');current(c,q,o,after.cost.fear,npcBefore);if((after.spotlight&&hash(actionRolls.readSpotlightCount(c,after.spotlight.encounterId,after.npcId))!==hash(after.spotlight))||after.notices.some(n=>route(after,n,n.channelId,o)!==n.channelHash))throw new Error('Reaction activation authority changed');}
    else if(before){if(hash(read(c,q))!==hash(before))throw new Error('Reaction reservation changed');if(before.status!=='committed')current(c,q,o,before.cost.fear);}
   };
   return tx(check,()=>{
    before=read(c,q);
    if(!before||before.id!==r.activationRef)throw new Error('Exact native reaction activation required');
-   if(before.status==='committed'){const trigger=readActiveTrigger(c,q),plan=trigger&&readPlan(c,trigger.request.planRef),receipt=before.costReceipt;if(!trigger||!plan||before.triggerHash!==hash(trigger)||before.planHash!==hash(plan)||hash(before.cost)!==hash(plan.frame.cost)||before.effectsCommitted!==true||receipt?.fearBefore-receipt?.fearAfter!==before.cost.fear||receipt?.stressAfter?.current-receipt?.stressBefore?.current!==before.cost.npc_stress||before.spotlight?.actorId!==before.npcId||before.spotlight?.encounterId!==trigger.encounterId)throw new Error('Native reaction cost history requires reconciliation');return before;}
+   if(before.status==='committed'){const trigger=readActiveTrigger(c,q),plan=trigger&&readPlan(c,trigger.request.planRef),receipt=before.costReceipt;if(!trigger||!plan||before.triggerHash!==hash(trigger)||before.planHash!==hash(plan)||hash(before.cost)!==hash(plan.frame.cost)||before.effectsCommitted!==true||receipt?.fearBefore-receipt?.fearAfter!==before.cost.fear||receipt?.stressAfter?.current-receipt?.stressBefore?.current!==before.cost.npc_stress||(trigger.postHit?before.spotlight!==null:before.spotlight?.actorId!==before.npcId||before.spotlight?.encounterId!==trigger.encounterId))throw new Error('Native reaction cost history requires reconciliation');return before;}
    const {trigger,plan}=current(c,q,o,before.cost.fear);
    if(before.status!=='reserved'||before.triggerHash!==hash(trigger)||before.planHash!==hash(plan)||hash(before.cost)!==hash(plan.frame.cost)||before.notices.length!==plan.frame.targets.length||before.notices.some((n,i)=>n.actorId!==plan.frame.targets[i].actorId||n.ownerUserId!==plan.frame.targets[i].ownerUserId||n.status!=='delivered'||!n.response||!hex(n.noticeHash)||route(before,n,n.channelId,o)!==n.channelHash))throw new Error('All exact owner reaction announcements must be delivered before cost commitment');
    const pool=readFearPool(c),cost=before.cost;
@@ -123,7 +135,7 @@ export function createGroupReactionActivation({db,tx,readPlan,readActiveTrigger,
    if(cost.npc_stress)db.prepare('UPDATE vk3_action_events SET data=? WHERE campaign=? AND source=?').run(JSON.stringify({...native,stress,revision}),c,npcKey(before.npcId));
    npcAfter={...npcBefore,stress,resourceRevision:revision};
    if(cost.fear)db.prepare('UPDATE vk3_fear_pool SET amount=? WHERE campaign=?').run(pool.amount-cost.fear,c);
-   const spotlight=advanceNativeSpotlight(db,c,before.sceneId,trigger.encounterId,before.npcId);
+   const spotlight=trigger.postHit?null:advanceNativeSpotlight(db,c,before.sceneId,trigger.encounterId,before.npcId);
    after={...before,status:'committed',effectsCommitted:true,spotlight,costReceipt:{fearBefore:pool.amount,fearAfter:pool.amount-cost.fear,stressBefore:native.stress,stressAfter:stress,npcRevisionBefore:native.revision,npcRevisionAfter:revision},publicationAuthority:false,reactionsCommitted:false};
    put(c,after);poolAfter={amount:pool.amount-cost.fear,reserved:pool.reserved-cost.fear,available:pool.available};return after;
   });

@@ -1,3 +1,6 @@
+// Rule reference (native audit):
+// SRD 2.0 pp. 47-49: action/reaction roll procedure, Duality, modifiers, Hope/Fear
+// pp. 86-90: GM rolls and Difficulty. Veiled City content/ENGINE/MULTIPLAYER_GM_RULES.md sections 1, 7: owner control and dice integrity.
 /** Native coordination of preparation/evidence windows. Integrated preparation
  * is atomic; older separate stores remain replayable. No action is resolved here.
  */

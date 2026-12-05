@@ -1,4 +1,5 @@
 import {createHash,randomUUID} from 'node:crypto';
+import {validateExchangeLot} from './rules/exchange-provenance.js';
 import {readDeliveredNarrative} from './publication-memory.js';
 import {containsIdentityName,identityLabelKey,identityLabels,identityLabelsCollide} from './world-identity-scope.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
@@ -152,8 +153,14 @@ export function createWorldKnowledgeAuthority({store,sourceAuthority,readScope,r
       // is interest, not new mechanics, truth, access, or PC action authority.
       if(a.interest_kind==='interaction'&&(typeof a.declaration!=='string'||!a.declaration.trim()||a.declaration.length>1000||!opportunity.ownerText?.includes(a.declaration)||subject[0].type==='npc'&&!id(a.speech_ref)||subject[0].type==='location'&&a.speech_ref!==undefined))throw Error('Exact declared ordinary interaction required');
       attributes={interest_kind:a.interest_kind,...(a.interest_kind==='interaction'?{declaration:a.declaration,...(a.speech_ref?{speech_ref:a.speech_ref}:{})}:{})};
+     }else if(exact(a,['exchange_lot'])){
+      // SRD pp. 75, 80, 91: the GM may establish finite actual availability
+      // and terms. This is world provenance only; an owner must still settle.
+      const lot=validateExchangeLot(a.exchange_lot);
+      if(subject[0].type!=='location'&&!allowedNpc(subject[0])||lot.actor_ref!==null&&!all.some(e=>e.id===lot.actor_ref&&e.type==='pc'&&e.status==='active')||prior&&(!prior.attributes?.exchange_lot||hash(prior.attributes.exchange_lot)!==hash(lot)||status!=='retracted'&&(r.expected_revision!==undefined||prior.contentHash!==createHash('sha256').update(input.claim).digest('hex'))))throw Error('Exact independently authored immutable exchange lot required');
+      attributes={exchange_lot:lot};
      }else{
-      if(!exact(a,[])||subject[0].type!=='location'&&!allowedNpc(subject[0])||prior?.attributes?.scene_arrival||prior?.attributes?.actor_observed||prior?.attributes?.scene_departure||prior?.attributes?.interest_kind)throw new Error('Ordinary observation or independent NPC goal required');attributes={};
+      if(!exact(a,[])||subject[0].type!=='location'&&!allowedNpc(subject[0])||prior?.attributes?.scene_arrival||prior?.attributes?.actor_observed||prior?.attributes?.scene_departure||prior?.attributes?.interest_kind||prior?.attributes?.exchange_lot)throw new Error('Ordinary observation or independent NPC goal required');attributes={};
      }
     }
    }
@@ -200,7 +207,7 @@ export function createWorldKnowledgeAuthority({store,sourceAuthority,readScope,r
  function snapshot(source){
   const frame=scope(source,null),signature=hash(frame),humans=new Set(sourceAuthority.humanControlledActors(source));
   const result={campaignId:source.campaign,sceneId:source.scene,sourceRef:source.id,sourceRevision:source.revision,scopeRevision:frame.native.revision,complete:true,
-   entities:entities(frame).map(e=>({id:e.id,type:e.type,status:e.status,humanControlled:e.type==='pc'||e.type==='proxy'||humans.has(e.id)||e.type==='npc'&&!npcOwnedByGm(e)})),
+   entities:entities(frame).map(e=>({id:e.id,type:e.type,status:e.status,...(e.type==='location'?{name:e.name,aliases:e.aliases??[]}:{}),humanControlled:e.type==='pc'||e.type==='proxy'||humans.has(e.id)||e.type==='npc'&&!npcOwnedByGm(e)})),
    records:frame.world.map(r=>({id:r.id,revision:r.revision,kind:r.kind,status:r.status,subjectRef:r.subjectRef,attributes:structuredClone(r.attributes),contentHash:r.contentHash,evidenceRef:r.evidenceRef}))};
   if(hash(scope(source,null))!==signature||hash([...sourceAuthority.humanControlledActors(source)])!==hash([...humans]))throw new Error('Native world snapshot changed');current(source);
   return Object.freeze(result);

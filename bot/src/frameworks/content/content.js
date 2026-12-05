@@ -21,6 +21,21 @@ function chunkMarkdown(file,text){
     .filter(x=>x.body.length>40);
 }
 
+/** Split an oversized packaged section (long SRD tables/card lists) at line breaks so
+ * lexical scoring does not favour it just for its size; continuations keep the heading. */
+const MAX_CHUNK=2500;
+function capChunk(chunk){
+  if(chunk.body.length<=MAX_CHUNK) return [chunk];
+  const lines=chunk.body.split("\n"),heading=/^#/.test(lines[0])?lines[0]+"\n\n":"",pieces=[];
+  let cur="";
+  for(const line of lines){
+    if(cur&&cur.length+line.length>MAX_CHUNK){pieces.push(cur);cur=heading;}
+    cur+=line+"\n";
+  }
+  if(cur.trim()) pieces.push(cur);
+  return pieces.map((body,i)=>({...chunk,id:`${chunk.id}:${i}`,body:body.trim()}));
+}
+
 export class ContentIndex {
   constructor(root){
     this.root=path.resolve(root);
@@ -33,14 +48,15 @@ export class ContentIndex {
       const text=fs.readFileSync(f,"utf8");
       const privateSource=/^(?:GM|GM_PRIVATE)\//i.test(rel)||/^PLAYER\/PLAYERS\//i.test(rel)
         || /^(?:visibility|scope)\s*:\s*(?:gm|gm_private|private|player|character)\s*$/im.test(text);
-      this.chunks.push(...chunkMarkdown(rel,text).map(chunk=>({...chunk,visibility:privateSource?"gm":"party"})));
+      this.chunks.push(...chunkMarkdown(rel,text).flatMap(capChunk).map(chunk=>({...chunk,visibility:privateSource?"gm":"party"})));
     }
   }
   read(rel){
     const p=path.join(this.root,rel);
     return fs.existsSync(p)?fs.readFileSync(p,"utf8"):"";
   }
-  search(query,limit=8,{gm=true,documents=[]}={}){
+  /** `srd`: include the official SRD reference (content/SRD/); off for scene/lore retrieval. */
+  search(query,limit=8,{gm=true,srd=false,documents=[]}={}){
     const q=tokens(query);
     const seededPaths=new Set(documents.map(doc=>doc.source_path));
     const seeded=documents.filter(doc=>doc.encoding==="utf8"&&(gm||doc.visibility==="party"))
@@ -52,7 +68,7 @@ export class ContentIndex {
         return pieces;
       }));
     const packaged=new Set(this.chunks);
-    return [...this.chunks.filter(chunk=>!seededPaths.has(chunk.file)),...seeded]
+    return [...this.chunks.filter(chunk=>!seededPaths.has(chunk.file)&&(srd||!chunk.file.startsWith("SRD/"))),...seeded]
       .filter(c=>gm || (c.visibility!=="gm"&&!/^(?:GM|GM_PRIVATE)\//i.test(c.file)&&!/^PLAYER\/PLAYERS\//i.test(c.file)
         && !/^(?:visibility|scope)\s*:\s*(?:gm|gm_private|private|player|character)\s*$/im.test(c.body)))
       .map(c=>{

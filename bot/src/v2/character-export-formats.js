@@ -56,7 +56,12 @@ export function playerMarkdown(payload){
     ``,
     section("Experiences",normalizeExperiences(payload.experiences||[])),
     section("Domain Cards",normalizeCards(payload.domain_cards||[])),
+    ...(payload.permanent_face?.name?[section('Permanent Face',[payload.permanent_face.name])]:[]),
     section("Inventory",(payload.inventory||[]).map(x=>typeof x==="string"?x:JSON.stringify(x))),
+    ...(payload.equipment_effects?.effects?.length?[section("Active Equipment Evidence (not portable use authority)",payload.equipment_effects.effects.map(v=>`${v.name}: ${v.kind} (${JSON.stringify(v.terms)})`))]:[]),
+    // SRD pp. 55, 76, 84: stored property is separate from carried equipment.
+    ...(payload.stored_inventory?.length?[section("Stored Equipment",payload.stored_inventory.map(v=>`${v.location}: ${JSON.stringify(v.item)}`))]:[]),
+    ...(payload.stored_gold?.length?[section("Stored Gold",payload.stored_gold.map(v=>`${v.location}: ${v.handfuls} handful${v.handfuls===1?'':'s'} of gold`))]:[]),
     `## Background & Hooks`,
     ...objectBullets({background:payload.background,home:payload.home,person:payload.person,obligation:payload.obligation,opening_status:payload.opening_status,unresolved_incident:payload.unresolved_incident}),
     ``,

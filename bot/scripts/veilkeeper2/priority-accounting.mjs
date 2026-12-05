@@ -5,7 +5,7 @@ const dir=fileURLToPath(new URL('../../../docs/veilkeeper2/',import.meta.url));
 const read=name=>readFileSync(join(dir,name),'utf8').replace(/\r\n/g,'\n');
 const files={packages:read('PRIORITY_WORK_PACKAGES.md'),parents:read('PRIORITY_ITEMS.md'),handoff:read('RESUME_HANDOFF.md')};
 const require=(ok,message)=>{if(!ok)throw Error(message);};
-const packageRows=[...files.packages.matchAll(/^\| (P\d-\d+-[A-Z]) \| (Closed|In progress|Open) \|/gm)].map(m=>({id:m[1],parent:m[1].slice(0,5),status:m[2]}));
+const packageRows=[...files.packages.matchAll(/^\| (P\d-\d+-[A-Z]) \| (Closed|In progress|Open|Superseded) \|/gm)].map(m=>({id:m[1],parent:m[1].slice(0,5),status:m[2]}));
 const parentRows=[...files.parents.matchAll(/^\| (P\d-\d+) \| [^|]+ \| (Complete(?: \([^)]*\))?|Partial|Outstanding) \|/gm)].map(m=>({id:m[1],status:m[2]}));
 const unique=(rows,label)=>require(rows.length&&new Set(rows.map(r=>r.id)).size===rows.length,'Missing or duplicate '+label+' IDs');
 unique(packageRows,'package');unique(parentRows,'parent');
@@ -13,28 +13,110 @@ const rawPackages=[...files.packages.matchAll(/^\| (P\d-\d+-[A-Z]) \|/gm)];requi
 const rawParents=[...files.parents.matchAll(/^\| (P\d-\d+) \|/gm)];require(rawParents.length===parentRows.length,'Unknown parent status');
 const groups=new Map(parentRows.map(p=>[p.id,[]]));
 for(const row of packageRows){require(groups.has(row.parent),'Unknown parent '+row.parent);groups.get(row.parent).push(row);}
-const count=rows=>[...['Closed','In progress','Open'].map(s=>rows.filter(r=>r.status===s).length),rows.length];
+const isRunnable=row=>row.status==='Open'||row.status==='In progress';
+const count=rows=>[...['Closed','In progress','Open','Superseded'].map(s=>rows.filter(r=>r.status===s).length),rows.length];
+const detail=rows=>{
+ const [closed,inProgress,open,superseded]=count(rows);
+ const total=closed+inProgress+open+superseded;
+ return {closed,inProgress,open,superseded,total,unqualified:inProgress+open+superseded};
+};
+const coverage=rows=>{
+ const result=detail(rows);
+ const excluded=rows.filter(r=>r.status==='Excluded').length;
+ return {...result,...(excluded?{excluded}:{}),percentClosed:result.total?Number((100*result.closed/result.total).toFixed(1)):0};
+};
 const parentCounts=[parentRows.filter(r=>r.status.startsWith('Complete')).length,parentRows.filter(r=>r.status==='Partial').length,parentRows.filter(r=>r.status==='Outstanding').length];
 for(const p of parentRows){const rows=groups.get(p.id);if(p.status==='Partial')require(rows.length,'Partial parent lacks work packages: '+p.id);if(p.status.startsWith('Complete'))require(rows.every(r=>r.status==='Closed'),'Closed parent has unfinished packages: '+p.id);}
 const totals=count(packageRows);
-const subitems=[...files.packages.matchAll(/^\| (P\d-\d+-[A-Z]\.\d{2}) \| (Closed|In progress|Open) \|/gm)].map(m=>({id:m[1],packageId:m[1].split('.')[0],status:m[2]}));
+const subitems=[...files.packages.matchAll(/^\| (P\d-\d+-[A-Z]\.\d{2}) \| (Closed|In progress|Open|Superseded) \|/gm)].map(m=>({id:m[1],packageId:m[1].split('.')[0],status:m[2]}));
 if(subitems.length)unique(subitems,'subitem');
 require([...files.packages.matchAll(/^\| (P\d-\d+-[A-Z]\.\d{2}) \|/gm)].length===subitems.length,'Unknown subitem status');
 for(const s of subitems){const p=packageRows.find(r=>r.id===s.packageId);require(p,'Unknown subitem package '+s.packageId);require(p.status!=='Closed'||s.status==='Closed','Closed package has unfinished subitem '+s.id);}
-const subitemCounts=Object.fromEntries([...new Set(subitems.map(r=>r.packageId))].map(id=>{const [closed,inProgress,open,total]=count(subitems.filter(r=>r.packageId===id));return [id,{closed,inProgress,open,total}];}));
+const subitemCounts=Object.fromEntries([...new Set(subitems.map(r=>r.packageId))].map(id=>[id,detail(subitems.filter(r=>r.packageId===id))]));
+// Track nested acceptance separately from package and immediate subitem counts.
+const nested=[...files.packages.matchAll(/^\| (P\d-\d+-[A-Z]\.\d{2}\.\d{2,3}) \| (Closed|In progress|Open|Superseded|Excluded) \|/gm)].map(m=>({id:m[1],parent:m[1].slice(0,m[1].lastIndexOf('.')),status:m[2]}));
+if(nested.length)unique(nested,'nested acceptance item');
+require([...files.packages.matchAll(/^\| (P\d-\d+-[A-Z]\.\d{2}\.\d{2,3}) \|/gm)].length===nested.length,'Unknown nested acceptance status');
+for(const n of nested){const p=subitems.find(r=>r.id===n.parent);require(p,'Unknown nested parent '+n.parent);require(p.status!=='Closed'||['Closed','Excluded'].includes(n.status),'Closed subitem has unfinished acceptance '+n.id);require(n.status!=='Excluded'||['P0-02-M.02','P0-02-M.04'].includes(n.parent),'Unexpected nested exclusion '+n.id);}
+const acceptanceCounts=Object.fromEntries([...new Set(nested.map(r=>r.parent))].map(id=>[id,coverage(nested.filter(r=>r.parent===id))]));
+const allQueueRows=[...packageRows,...subitems,...nested];
+const supersededRows=allQueueRows.filter(row=>row.status==='Superseded');
+for(const row of allQueueRows){
+ const parentId=row.packageId??(row.id.includes('.')?row.parent:null);
+ const parent=allQueueRows.find(candidate=>candidate.id===parentId);
+ require(parent?.status!=='Superseded'||!isRunnable(row),'Superseded parent has runnable work: '+row.id);
+ require(row.status!=='Superseded'||!parent||parent.status==='Superseded','Superseded row has active parent: '+row.id);
+}
+if(supersededRows.length){
+ const ledger=JSON.parse(read('NC_TRANSFER_LEDGER.json'));
+ const ids=new Set(ledger.transfers.map(entry=>entry.originalId));
+ require(ids.size===ledger.transfers.length&&ids.size===supersededRows.length
+  &&supersededRows.every(row=>ids.has(row.id)),'Superseded queue and NC transfer ledger differ');
+ for(const entry of ledger.transfers){
+  require(['Open','In progress'].includes(entry.previousStatus)&&entry.sourceRefs?.length
+    &&entry.currentEvidence&&entry.gap&&entry.disposition&&entry.owner&&entry.acceptance,
+    'Incomplete NC transfer: '+entry.originalId);
+ }
+}
+const runnable=allQueueRows.filter(isRunnable).map(row=>row.id);
+const weaponRows=[...files.packages.matchAll(/^\| (P0-02-M\.02\.\d{2,3}) \| (Closed|In progress|Open|Superseded|Excluded) \| ([^|]+) \| ([^|]+) \| ([^|]+) \| ([^|]+) \|$/gm)].map(m=>({id:m[1],status:m[2],feature:m[3].trim(),source:m[4].trim(),profiles:m[5].trim()}));
+require(weaponRows.length===nested.filter(r=>r.parent==='P0-02-M.02').length,'M.02 feature register shape drift');
+let weaponAcceptance=null;
+if(weaponRows.length){
+ const features=weaponRows.filter(r=>r.source!=='Shared acceptance'),gates=weaponRows.filter(r=>r.source==='Shared acceptance');
+ const catalog=JSON.parse(readFileSync(new URL('../../src/v2/rules/srd-inventory-catalog.json',import.meta.url),'utf8')).filter(w=>w.category==='weapon');
+ const catalogFeatures=[...new Set(catalog.flatMap(w=>w.features??[]))];
+ require(new Set(features.map(r=>r.feature)).size===features.length,'Duplicate M.02 feature');
+ require(features.length===catalogFeatures.length+1&&catalogFeatures.every(f=>features.some(r=>r.feature===f))&&features.some(r=>r.feature==='Six Shot'&&r.status==='Excluded'),'M.02 catalog feature coverage drift');
+ for(const r of features){require(Number(r.profiles)===catalog.filter(w=>w.features?.includes(r.feature)).length,'M.02 profile count drift: '+r.feature);require((r.status==='Excluded')===['Reloading','Six Shot'].includes(r.feature),'Unexpected M.02 exclusion: '+r.feature);}
+ require(gates.every(r=>r.status!=='Excluded'&&r.profiles==='-'),'M.02 shared gate excluded or misclassified');
+ weaponAcceptance={catalogProfiles:catalog.length,distinctCatalogFeatures:catalogFeatures.length,features:coverage(features),sharedGates:coverage(gates),overall:coverage(weaponRows)};
+}
+// M.04 coverage counts actual printed profiles/items separately from shared gates.
+// SRD pp. 72-84; Modern Equipment House Rules: catalog and field-gear source.
+const equipmentRows=[...files.packages.matchAll(/^\| (P0-02-M\.04\.\d{3}) \| (Closed|In progress|Open|Superseded|Excluded) \| ([^|]+) \| ([^|]+) \| ([^|]+) \| ([^|]+) \|$/gm)].map(m=>({id:m[1],status:m[2],category:m[3].trim(),name:m[4].trim(),source:m[5].trim(),evidence:m[6].trim()}));
+require(equipmentRows.length===nested.filter(r=>r.parent==='P0-02-M.04').length,'M.04 source register shape drift');
+let equipmentAcceptance=null;
+if(equipmentRows.length){
+ const catalog=JSON.parse(readFileSync(new URL('../../src/v2/rules/srd-inventory-catalog.json',import.meta.url),'utf8'));
+ const categories={armor:'Armor',item:'Loot',consumable:'Consumable'};
+ const expected=catalog.filter(v=>categories[v.category]).map(v=>({category:categories[v.category],name:v.name,source:v.page?'SRD p. '+v.page:'Modern Equipment House Rules'}));
+ const modern=readFileSync(new URL('../../../content/PLAYER/MODERN_EQUIPMENT.md',import.meta.url),'utf8').split('## Consumables and field gear')[1].split('## Mundane kit')[0];
+ expected.push(...[...modern.matchAll(/^- \*\*(.+?):\*\*/gm)].map(m=>({category:'Field gear',name:m[1],source:'Modern Equipment House Rules'})));
+ const sourceRows=equipmentRows.filter(r=>r.category!=='Shared gate'),gates=equipmentRows.filter(r=>r.category==='Shared gate');
+ const key=r=>JSON.stringify([r.category,r.name,r.source]);
+ require(new Set(sourceRows.map(key)).size===sourceRows.length,'Duplicate M.04 source entry');
+ require(sourceRows.length===expected.length&&expected.every(v=>sourceRows.some(r=>key(r)===key(v))),'M.04 printed catalog or field gear coverage drift');
+ require(equipmentRows.every(r=>r.evidence.length>0&&(r.status==='Excluded')===(r.category==='Loot'&&r.name==='Gloves of Alacrity')),'Unexpected M.04 exclusion or missing evidence');
+ require(gates.length>0&&gates.every(r=>r.source==='Shared acceptance'),'M.04 shared gate missing or misclassified');
+ equipmentAcceptance={byCategory:Object.fromEntries(['Armor','Loot','Consumable','Field gear'].map(category=>[category,coverage(sourceRows.filter(r=>r.category===category))])),sourceCoverage:coverage(sourceRows),sharedGates:coverage(gates),overall:coverage(equipmentRows)};
+}
 const excluded=parentRows.filter(p=>p.status.startsWith('Complete')&&!groups.get(p.id).length).map(p=>p.id);
 const gateSummary='Closed parent priorities without tracked child packages: '+(excluded.join(', ')||'none')+'. They are excluded from this package denominator. Parent gate count: '+parentCounts[0]+' closed / '+parentCounts[1]+' partial / '+parentCounts[2]+' outstanding. Do not add parent and child totals or present either count as percent complete for the entire rebuild.';
-const table=['| Parent | Closed scoped packages | In progress | Open | Total |','|---|---:|---:|---:|---:|',...parentRows.filter(p=>groups.get(p.id).length).map(p=>'| '+p.id+' | '+count(groups.get(p.id)).join(' | ')+' |'),'| **Total** | '+totals.map(v=>'**'+v+'**').join(' | ')+' |'].join('\n');
+const table=['| Parent | Closed scoped packages | In progress | Open | Superseded | Total |','|---|---:|---:|---:|---:|---:|',...parentRows.filter(p=>groups.get(p.id).length).map(p=>'| '+p.id+' | '+count(groups.get(p.id)).join(' | ')+' |'),'| **Total** | '+totals.map(v=>'**'+v+'**').join(' | ')+' |'].join('\n');
 const replaceOne=(text,regex,replacement,label)=>{const matches=[...text.matchAll(new RegExp(regex.source,regex.flags.includes('g')?regex.flags:regex.flags+'g'))];require(matches.length===1,'Missing or duplicate '+label);return text.replace(regex,replacement);};
-const summary='**Parent gates: '+parentCounts[0]+' closed scoped, '+parentCounts[1]+' partial, '+parentCounts[2]+' outstanding.** This is not an overall completion percentage. The detailed register has ['+totals[3]+' individually tracked work packages](PRIORITY_WORK_PACKAGES.md): '+totals[0]+' closed, '+totals[1]+' in progress, '+totals[2]+' open. Report package closures and next IDs each checkpoint; preserve original parent acceptance. Already-closed parents without child packages are excluded from the package denominator. Overall rebuild incomplete.';
-const handoff='- Priority accounting: '+parentCounts[0]+' parent gates closed, '+parentCounts[1]+' partial, '+parentCounts[2]+' outstanding; '+totals[3]+' tracked child packages ('+totals[0]+' closed, '+totals[1]+' in progress, '+totals[2]+' open);';
+const summary='**Parent gates: '+parentCounts[0]+' closed scoped, '+parentCounts[1]+' partial, '+parentCounts[2]+' outstanding.** This is not an overall completion percentage. The detailed register has ['+totals[4]+' individually tracked work packages](PRIORITY_WORK_PACKAGES.md): '+totals[0]+' closed, '+totals[1]+' in progress, '+totals[2]+' open, '+totals[3]+' superseded. Report package closures and next IDs each checkpoint; preserve original parent acceptance. Already-closed parents without child packages are excluded from the package denominator. Overall rebuild incomplete.';
+const handoff='- Priority accounting: '+parentCounts[0]+' parent gates closed, '+parentCounts[1]+' partial, '+parentCounts[2]+' outstanding; '+totals[4]+' tracked child packages ('+totals[0]+' closed, '+totals[1]+' in progress, '+totals[2]+' open, '+totals[3]+' superseded);';
 const expected={
- packages:replaceOne(replaceOne(files.packages,/^(?:Seven other parent priorities|Closed parent priorities without tracked child packages):?.*$/m,gateSummary,'parent gate summary'),/^\| Parent \| Closed scoped packages \| In progress \| Open \| Total \|\n(?:\|[^\n]*\|\n)*?\| \*\*Total\*\* \|[^\n]*\|/m,table,'package summary table'),
+ packages:replaceOne(replaceOne(files.packages,/^(?:Seven other parent priorities|Closed parent priorities without tracked child packages):?.*$/m,gateSummary,'parent gate summary'),/^\| Parent \| Closed scoped packages \| In progress \| Open \| (?:Superseded \| )?Total \|\n(?:\|[^\n]*\|\n)*?\| \*\*Total\*\* \|[^\n]*\|/m,table,'package summary table'),
  parents:replaceOne(files.parents,/^\*\*Parent gates:.*$/m,summary,'parent summary'),
- handoff:replaceOne(files.handoff,/^- Priority accounting(?: baseline)?:[^\n]*?\(\d+ closed, \d+ in progress, \d+ open\);/m,handoff,'handoff summary')
+ handoff:replaceOne(files.handoff,/^- Priority accounting(?: baseline)?:[^\n]*?\(\d+ closed, \d+ in progress, \d+ open(?:, \d+ superseded)?\);/m,handoff,'handoff summary')
 };
+const coverageSummary=(label,v)=>'**'+label+': '+v.closed+'/'+v.total+' closed ('+v.percentClosed.toFixed(1)+'%); '+v.inProgress+' in progress; '+v.open+' open; '+v.superseded+' superseded'+(v.excluded?'; '+v.excluded+' excluded':'')+'.**';
+if(acceptanceCounts['P0-02-M.03']){
+ expected.packages=replaceOne(expected.packages,/^\*\*Movement acceptance:.*\*\*$/m,coverageSummary('Movement acceptance',acceptanceCounts['P0-02-M.03']),'movement acceptance summary');
+}
+if(weaponAcceptance){
+ const summaries=[['Weapon feature acceptance',weaponAcceptance.features],['Weapon shared gates',weaponAcceptance.sharedGates],['M.02 detailed acceptance',weaponAcceptance.overall]];
+ for(const [label,v] of summaries)expected.packages=replaceOne(expected.packages,new RegExp('^\\*\\*'+label.replaceAll('.','\\.')+':.*$','m'),coverageSummary(label,v),label);
+}
+if(equipmentAcceptance){
+ const summaries=[['Equipment source coverage',equipmentAcceptance.sourceCoverage],['Equipment shared gates',equipmentAcceptance.sharedGates],['M.04 detailed acceptance',equipmentAcceptance.overall]];
+ for(const [label,v] of summaries)expected.packages=replaceOne(expected.packages,new RegExp('^\\*\\*'+label.replaceAll('.','\\.')+':.*$','m'),coverageSummary(label,v),label);
+}
 const names={packages:'PRIORITY_WORK_PACKAGES.md',parents:'PRIORITY_ITEMS.md',handoff:'RESUME_HANDOFF.md'};
 const drift=Object.keys(files).filter(k=>files[k]!==expected[k]);
 if(process.argv.includes('--write')){for(const k of drift)writeFileSync(join(dir,names[k]),expected[k]);}
 else if(drift.length){console.error('Accounting drift: '+drift.map(k=>names[k]).join(', '));process.exitCode=1;}
-console.log(JSON.stringify({packages:{closed:totals[0],inProgress:totals[1],open:totals[2],total:totals[3]},parents:{closed:parentCounts[0],partial:parentCounts[1],outstanding:parentCounts[2]},subitems:subitemCounts,drift:drift.map(k=>names[k])},null,2));
+const result={packages:detail(packageRows),runnable,parents:{closed:parentCounts[0],partial:parentCounts[1],outstanding:parentCounts[2]},subitems:subitemCounts,acceptance:acceptanceCounts,...(weaponAcceptance?{weaponAcceptance}:{}),...(equipmentAcceptance?{equipmentAcceptance}:{}),drift:drift.map(k=>names[k])};
+console.log(JSON.stringify(process.argv.includes('--runnable')?runnable:result,null,2));

@@ -715,3 +715,25 @@ test('default root resolves delivered owner condition recovery via generic actio
  const sent=f.f.sent.length;f.restart();f.f.client.emit('messageCreate',message);await f.f.root.drain();assert.equal(calls.length,2);assert.equal(f.f.sent.length,sent);
  assert.deepEqual(native().propose(source,option),receipt);
 });
+
+test('P0-02-N default reaction runtime publishes a witnessed paragraph without private outcome leakage',async t=>{
+ const {ChannelType,PermissionFlagsBits:P,PermissionsBitField}=await import('discord.js');
+ const quote='Mira stands directly in your line of sight.',visible='Mira is caught in the wall of pressure.',privateText='The pressure surrounds you.',packets=[];let peerLook=false;
+ const {f,input}=await fixture(t,[1,2],LANES,{generate:async p=>{
+  if(p.context.purpose==='post_reaction_consequence')return {text:privateText+'\n\n'+visible,materialClaims:[]};
+  if(p.context.purpose==='native_witnessed_narration'){packets.push(p);return {text:JSON.stringify({paragraph:1,witnesses:[{observerActorId:'pc2',sourceRef:p.context.observers[0].sourceRef,quote}]})};}
+  return {text:'A tall figure waits beside the door.'+(peerLook?'\n\n'+quote:'')};
+ }});
+ peerLook=true;await f.observeExtraPc();peerLook=false;
+ const party={id:'party',guildId:'c',type:ChannelType.GuildText,permissionsFor:()=>new PermissionsBitField([P.ViewChannel,P.SendMessages]),messages:{fetch:async({message})=>f.f.sent.find(m=>m.id===message&&m.channelId==='party')},send:async body=>{const m={...structuredClone(body),id:'notice-'+(f.f.sent.length+1),guildId:'c',channelId:'party',author:{id:'bot',bot:true},webhookId:null,system:false};f.f.sent.push(m);return m;}};
+ const fetch=f.f.guild.channels.fetch;f.f.guild.channels.fetch=async(id,...args)=>id==='party'?party:fetch(id,...args);
+ f.f.root.sceneStore.commitSnapshot({campaignId:'c',principal:'gm',sourceRef:'party-setup-N',records:[{kind:'channel',expectedRevision:null,data:{id:'party',campaignId:'c',sceneId:'s',kind:'party',permissionsVerified:true,recipientIds:['u','u2'],writerIds:['u','u2']}}]},{check(){}});
+ const {q}=await activateReactions(f,input),r=f.rules.prepareGroupReactionRollRequest({campaignId:'c',requestRef:q,actorId:'pc'},f.options),temp=createDiscordGroupReactionRolls({client:f.f.client,sceneStore:f.f.root.sceneStore,actionStore:f.rules,readGmRoleId:()=> 'gm',wasObserved:()=>false}),n=await temp.publish('c',r.id,f.options);temp.close();
+ for(const [key,value] of Object.entries(f.conditions))if(!Object.hasOwn(f.f.repository,key)&&key!=='close')f.f.repository[key]=value;
+ let draws=0;f.f.rootOptions.nativeFeatureRollsEnabled=true;f.f.rootOptions.rng=()=>[1,2][draws++];f.restart();
+ const e=reactionEvent(f,r,n,'root-witness-N');e.user={id:'u',bot:false};e.isChatInputCommand=()=>false;e.deferReply=async()=>{e.deferred=true;e.ephemeral=true;};e.editReply=async body=>{e.replied=true;f.f.replies.push(body);};e.reply=async body=>f.f.replies.push(body);
+ f.f.client.emit('interactionCreate',e);await f.f.root.drain();
+ assert.deepEqual(f.f.errors,[]);assert.equal(draws,2);assert.equal(packets.length,1);
+ assert.deepEqual(f.f.sent.filter(m=>m.channelId==='party').map(m=>m.content),[visible]);assert.ok(f.f.sent.some(m=>m.channelId==='private'&&m.content.includes(privateText)));assert.equal(f.rules.read('c',q).status,'awaiting_consequence');
+ const count=f.f.sent.length;f.f.client.emit('interactionCreate',e);await f.f.root.drain();assert.equal(f.f.sent.length,count);assert.equal(draws,2);
+});

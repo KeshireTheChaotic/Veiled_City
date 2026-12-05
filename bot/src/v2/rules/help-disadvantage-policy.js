@@ -1,3 +1,6 @@
+// Rule reference (native audit):
+// SRD 2.0 p. 49: Help an Ally and advantage/disadvantage. Residual disadvantage with external helper dice is a provisional GM ruling, not explicit SRD 2.0 RAW
+// see saved ruling basis below.
 import {createHash} from 'node:crypto';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 // Narrow provisional interpretation of the external-die exception. This is

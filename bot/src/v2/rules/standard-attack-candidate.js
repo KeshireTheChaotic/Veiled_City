@@ -1,11 +1,43 @@
+// Rule reference (native audit):
+// SRD 2.0 pp. 47-51: attacks, damage, criticals and range
+// p. 53: rerolls, stacking, costs
+// pp. 55-69: weapon features
+// pp. 93-94: adversaries/Minions. Veiled City content/PLAYER/MODERN_EQUIPMENT.md: printed weapon profiles.
 import {createHash} from 'node:crypto';
+import {incomingDefenseTermsValid} from './incoming-damage.js';
 import {diceSpec} from './dice.js';
+import {damageDiceDefenseSources} from './weapon-damage-dice-defense.js';
+import {armorAttackDefense,armorAttackStress,armorHpMarkStress} from './srd-armor-profiles.js';
+import {readFileSync} from 'node:fs';
+import {hordeDamageExpression} from '../../frameworks/daggerheart/standard-damage-passives.js';
 import {RANGE_BANDS} from './encounter-state.js';
 
 const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const digest = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 const standard = /^.+?\s*[—–]\s*(Melee|Very Close|Close|Far|Very Far)\s*[—–]\s*(\d+d\d+(?:[+-]\d+)?)\s+(physical|magic)$/u;
 export const standardAttackRange=description=>standard.exec(description??'')?.[1]??null;
+
+/** SRD 2.0 pp. 93-94; Veiled City ADVERSARY_COMPENDIUM.md: Horde (X).
+ * Reuse the retained marked-HP damage calculator and the packaged operation
+ * descriptors. Never infer a reduced expression from the creature's role. */
+export function nativeHordeDamage(profile,attacker,normal){
+ if(profile?.template?.type!=='Horde')return normal;
+ const {template,sourceHash,profileRef}=profile;
+ if(hash(template)!==sourceHash||attacker.profileHash!==sourceHash||attacker.hp?.max!==template.hp)
+  throw Error('Current Horde profile and HP required');
+ const data=JSON.parse(readFileSync(new URL('../../frameworks/daggerheart/native-feature-operations.json',import.meta.url),'utf8'));
+ if(data.version!==1||data.authority!=='native_source_pinned_operations')throw Error('Current Horde operation inventory required');
+ const rows=data.entries.filter(e=>e.native_handler==='horde_marked_half_damage'&&e.feature.startsWith(profileRef+':'));
+ if(!rows.length){
+  if(template.features.some(f=>/^\*?\*?Horde \(/.test(f)))throw Error('Printed Horde damage requires source qualification');
+  return normal;
+ }
+ const [row]=rows;
+ if(rows.length!==1||row.template_hash!==sourceHash||template.features.filter(f=>hash(f)===row.source_hash).length!==1||
+  row.operation?.kind!=='damage_expression'||Object.keys(row.operation).sort().join(',')!=='kind,marked_half_expression')
+  throw Error('Exact printed Horde operation required');
+ return hordeDamageExpression({hp_current:attacker.hp.current,hp_max:attacker.hp.max},normal,row.operation.marked_half_expression);
+}
 
 /** Compiles the existing Fear coordinator's candidate from native readers.
  * Target access and all contextual modifiers require a complete native rules
@@ -56,22 +88,23 @@ export function createStandardAttackCandidateReader({opportunityReader, encounte
       throw new Error('Current attackable PC with native Evasion and thresholds required');
     }
 
-    const context = readAttackContext(structuredClone({campaignId, sceneId, requestRef, attacker, target, range, decision, damageType: attack[3]}));
+    // Veiled City ADVERSARY_COMPENDIUM.md, Wraith Pack / Many Deaths (HR01):
+    // distinguish these verified unrolled opportunities from a completed PC Fear roll.
+    const context = readAttackContext(structuredClone({campaignId, sceneId, requestRef, attacker, target, range, decision, damageType: attack[3],opportunityStatus:request.status}));
     const defenses = context?.defenses;
     const attackBonus = Number(printedBonus) + context?.bonus;
     if (context?.complete !== true || context.targetAccessible !== true || !digest(context.evidenceHash) ||
         !Number.isSafeInteger(context.bonus) || !Number.isSafeInteger(attackBonus) ||
         typeof context.advantage !== 'boolean' || typeof context.disadvantage !== 'boolean' ||
-        context.advantage && context.disadvantage || !defenses ||
-        Object.keys(defenses).sort().join(',') !== 'armorAllowed,armorReduction,resistance,sourceRef' ||
-        !['none', 'half', 'immune'].includes(defenses.resistance) || ![1, 2].includes(defenses.armorReduction) ||
-        typeof defenses.armorAllowed !== 'boolean' || typeof defenses.sourceRef !== 'string' || !defenses.sourceRef) {
+        context.advantage && context.disadvantage || !incomingDefenseTermsValid(defenses)) {
       throw new Error('Complete native attack access, modifiers and defense context required');
     }
-    const {count,sides,mod}=diceSpec(attack[2]);
+    const damageDiceDefense=damageDiceDefenseSources(target.data),preAttackDefense=armorAttackDefense(target.data),attackStress=armorAttackStress(target.data,range.band),hpMarkStress=armorHpMarkStress(target.data);
+    const printedDamage=nativeHordeDamage(profile,attacker,attack[2]);
+    const {count,sides,mod}=diceSpec(printedDamage);
     const damageBonus=context.damageBonus??0,damageModifier=mod+damageBonus;
     if(!Number.isSafeInteger(damageBonus)||!Number.isSafeInteger(damageModifier))throw new Error('Verified native damage modifier required');
-    const damageExpression=damageBonus===0?attack[2]:`${count}d${sides}${damageModifier>=0?'+':''}${damageModifier}`;
+    const damageExpression=damageBonus===0?printedDamage:`${count}d${sides}${damageModifier>=0?'+':''}${damageModifier}`;
     return {
       id: 'standard-attack:' + hash([campaignId, requestRef, decision.id]), campaignId, sceneId, requestRef,
       decisionRef: decision.id, actorId: owner.id, ownerUserId: owner.ownerUserId, controlRevision: owner.controlRevision,
@@ -79,7 +112,8 @@ export function createStandardAttackCandidateReader({opportunityReader, encounte
       encounterRevision: attacker.encounterId, statblockRevision: profile.sourceHash,
       ruleFingerprint: hash([attacker, target, range, decision, context]),
       damageExpression, damageType: attack[3], attackBonus, evasion, major, severe,
-      advantage: context.advantage, disadvantage: context.disadvantage, defenses: structuredClone(defenses)
+      advantage: context.advantage, disadvantage: context.disadvantage, defenses: structuredClone(defenses),
+      ...(damageDiceDefense.length?{damageDiceDefense}:{}),...(preAttackDefense?{preAttackDefense}:{}),...(attackStress?{attackStress:{...attackStress,resourceRevision:attacker.resourceRevision}}:{}),...(hpMarkStress?{hpMarkStress:{itemId:hpMarkStress.itemId,itemHash:hpMarkStress.itemHash,resourceRevision:attacker.resourceRevision}}:{})
     };
   }
 

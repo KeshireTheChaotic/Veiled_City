@@ -134,6 +134,11 @@ export function openLegacyReadOnlyRepository(filename){
       if(rows.length>256||rows.some(row=>row.session_id!==owner.session_id))throw new Error('Complete legacy combatant window requires reconciliation');
       return rows.map(row=>{const conditions=JSON.parse(row.conditions_json);if(!Array.isArray(conditions))throw new Error('Explicit legacy combatant conditions required');return {...row,conditions};});
     },
+    // SRD pp. 53-54: the native milestone must include the entire active party.
+    listCampaignPartyCharacters(guildId){
+      required(guildId);const rows=db.prepare("SELECT * FROM characters WHERE guild_id=? AND status IN ('active','guest') ORDER BY id LIMIT 257").all(guildId);
+      if(rows.length>256)throw Error('Complete campaign party requires curation');return rows.map(parse);
+    },
     listCharacters(guildId,ownerUserId,{includeClosed=true}={}){
       const sql=`SELECT * FROM characters WHERE guild_id=? AND owner_user_id=?${includeClosed?'':" AND status IN ('active','reserve','guest')"} ORDER BY CASE status WHEN 'active' THEN 0 WHEN 'reserve' THEN 1 WHEN 'guest' THEN 2 ELSE 3 END,name`;
       return db.prepare(sql).all(guildId,ownerUserId).map(parse);

@@ -1,7 +1,13 @@
+// Rule reference (native audit):
+// SRD 2.0 pp. 47-51: attacks, damage, criticals and range
+// p. 53: rerolls, stacking, costs
+// pp. 55-69: weapon features
+// pp. 93-94: adversaries/Minions. Veiled City content/PLAYER/MODERN_EQUIPMENT.md: printed weapon profiles.
 import {createHash} from 'node:crypto';
 import {createHistoricalConditionReader} from './condition-history.js';
 import {nativeFeatureModifierPlan} from './native-modifier-plan.js';
 import {RANGE_BANDS} from './encounter-state.js';
+import {nativeStaticArmorDefense} from './srd-armor-profiles.js';
 import {stressVulnerable} from './pc-resources.js';
 import {createPvpDamageDefense} from '../../frameworks/daggerheart/pvp-damage-defense.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
@@ -10,13 +16,24 @@ const base={sourceRef:'base',resistance:'none',armorReduction:1,armorAllowed:tru
 // Only qualified standard-attack families. Other content requires a real
 // source implementation, not default zero modifiers.
 const standardPolicies=new Map([
- ['adversary:pale-court-thrall',{sourceHash:'b84f4192e2c4632ac103115bac62461c08251eb6f61610ece4329e9421c29906',nearbySameProfile:'adversary:pale-court-thrall:pack-pressure'}],
+ ['adversary:pale-court-thrall',{sourceHash:'71920cc3614a90a757a63f681d8a0679760c1acf530364e632d2680c78bfe54c',nearbySameProfile:'adversary:pale-court-thrall:pack-pressure'}],
  // These source versions have no compulsory outgoing standard-attack
  // modifier. Their distinct actions and defensive passives keep their own timing.
+ // Veiled City ADVERSARY_COMPENDIUM.md, River Hound: Flow Around It
+ // permits traversal; Drag Down is a separate optional post-hit cost and
+ // reaction. Neither changes the printed standard attack (SRD pp. 90, 94).
+ ['adversary:river-hound',{sourceHash:'3f7e7cc1ce17c16b7e50d3e1b86822d11f57c60ac97ff49f066df2cae91da9cd'}],
  ['adversary:pale-court-fixer',{sourceHash:'af98ed2fad3b9caa86fc9353a5409779ce9df91b38597b4f8ce6795837ebc325'}],
  ['adversary:thorn-hound-of-the-green',{sourceHash:'635605d21fb6678134b9c6c825a216849d8ca4b8ec854ad719ccb1207103e861'}],
- ['adversary:ritual-enforcement-team',{sourceHash:'4ff707aa710c7a898736ed4a302cd5113d8f48a9f248480e47c6cd3733f68157'}],
- ['adversary:blacksite-null-team',{sourceHash:'103206298c3232ba9f286fd2a0b94454b8504bc8d4dee70c46d84f0b3fea16a7'}],
+ ['adversary:ritual-enforcement-team',{sourceHash:'5e42810c26eed17445d9c426e757f72920994b02d9be28c42179a460744a55f0'}],
+ ['adversary:blacksite-null-team',{sourceHash:'1e7daab3b4a715ab22b876f37916014d28d4685db0791b9fa4aefc12341ad110'}],
+ // Veiled City ADVERSARY_COMPENDIUM.md: Green Root Host / Horde (3d8+8).
+ // Standard attack damage is compiled by the shared Horde damage operation.
+ ['adversary:green-root-host',{sourceHash:'f0253cf92dc720c4be3b8b977a137ceec03ffaf1036076dbc446843cef10185d'}],
+ // Veiled City ADVERSARY_COMPENDIUM.md, Wraith Pack / Many Deaths (HR01):
+ // a related, completed PC action roll with Fear is required for the hit rider.
+ // The existing Horde damage operation still applies outside that opportunity.
+ ['adversary:wraith-pack',{sourceHash:'29443b5656d82edc36bc6ab63a9fdc734fa77d985ba59249da5a5027be50ec3c',outsideResolvedRollOnly:true}],
  ['adversary:veil-anchor-sentinel',{sourceHash:'8a9352c6cabf6c9cdf2dbdb5e3c2c84f66a66cf22c8ce95a8bde600f806a729a'}],
  ['adversary:pale-court-executioner',{sourceHash:'ec35d5f7a7f19a5c41df6a53b3e54511dc2b2e84a856051d6bce00e1e1a6c7c7',vulnerableDamage:'adversary:pale-court-executioner:sentence-carried-out'}]
 ]);
@@ -25,11 +42,13 @@ const baseDefense=createPvpDamageDefense({fail}).validatePvpDamageDefense;
  * passive arithmetic. Native-only; no decision, resource or dice authority. */
 export function createNativeAttackContext({actionStore,authorities,repository}){
  const history=createHistoricalConditionReader(repository),catalog=authorities.catalog;
- function capture({campaignId:c,sceneId:s,requestRef,attacker,target,range,damageType}){
+ function capture({campaignId:c,sceneId:s,requestRef,attacker,target,range,damageType,opportunityStatus}){
   const npc=actionStore.inspectEncounterNpc(c,s,attacker.actorId,authorities),pc=authorities.readActorSnapshot(c,target.actorId),currentRange=actionStore.inspectEncounterRange(c,s,npc.actorId,pc.actorId,authorities);
   if(hash(npc)!==hash(attacker)||hash(pc)!==hash(target)||hash(currentRange)!==hash(range)||!['physical','magic'].includes(damageType))fail('Current native attack context inputs required');
   const profile=catalog.findAdversary(npc.profileRef),policy=standardPolicies.get(npc.profileRef);
   if(!policy||profile?.sourceHash!==policy.sourceHash||hash(profile.template)!==policy.sourceHash)fail('Standard attack feature context requires source qualification');
+  if(policy.outsideResolvedRollOnly&&!['awaiting_player_roll','npc_spotlight'].includes(opportunityStatus))
+   fail('Standard attack requires native causal hit feature review');
   const access=actionStore.inspectEncounterAttackAccess(c,s,npc.actorId,pc.actorId,authorities);
   if(access.availability!=='available')fail('Current directional native attack access unavailable');
   const conditions=history.inspectPcConditionWindow(c,pc.actorId),historicalNpc=history.inspectNpcConditionWindow(c,npc.actorId),nativeNpc=actionStore.readNativeNpcConditionWindow(c,npc.actorId);
@@ -46,8 +65,9 @@ export function createNativeAttackContext({actionStore,authorities,repository}){
   if(active.some(r=>!['Vulnerable','Restrained'].includes(r.data.cause.condition)))fail('Unmapped active PC attack conditions require review');
   // Existing pure baseline defense guard refuses owned resistance, immunity,
   // two-threshold Armor and unreviewed sheet conditions.
-  baseDefense({data:pc.data},{source:'base',resistance:'none',armor_reduction:1,armor_allowed:true},null,[damageType],{native:true});
-  const encounter=actionStore.readEncounter(c,s,authorities),scene=authorities.readScene(c,s),opening=actionStore.readEncounterOpening(c,s,scene.authorityRevision??scene.revision);
+  const staticArmor=nativeStaticArmorDefense(pc.data,damageType);
+  baseDefense({data:staticArmor?.ordinary??pc.data},{source:'base',resistance:'none',armor_reduction:1,armor_allowed:true},null,[damageType],{native:true});
+  const encounter=actionStore.readEncounter(c,s,authorities),scene=authorities.readScene(c,s),opening=(actionStore.readEncounterRoster??actionStore.readEncounterOpening)(c,s,scene.authorityRevision??scene.revision);
   if(!encounter||encounter.id!==npc.encounterId||!opening)fail('Complete native encounter roster required');
   const allies=[];
   for(const binding of policy.nearbySameProfile?opening.npcs.filter(n=>n.actorId!==npc.actorId&&n.profileRef===npc.profileRef&&encounter.actorIds.includes(n.actorId)):[]){
@@ -61,7 +81,7 @@ export function createNativeAttackContext({actionStore,authorities,repository}){
   const modifier=policy.nearbySameProfile?nativeFeatureModifierPlan(profile,policy.nearbySameProfile,{count:allies.filter(a=>a.eligible).length}):null;
   const vulnerable=stressVulnerable(pc.data.resources.stress)||active.some(r=>r.data.cause.condition==='Vulnerable')||reactionConditions.conditions.some(r=>r.status==='active'&&r.condition==='Vulnerable');
   const damageModifier=policy.vulnerableDamage?nativeFeatureModifierPlan(profile,policy.vulnerableDamage,{eligible:vulnerable}):null;
-  return {complete:true,targetAccessible:true,bonus:modifier?.value??0,advantage:vulnerable,disadvantage:false,defenses:{...base},...(damageModifier?{damageBonus:damageModifier.value}:{}),evidenceHash:hash({c,s,requestRef,npc,pc,range,access,conditions,historicalNpc,nativeNpc,...(reactionConditions.conditions.length?{reactionConditions}:{}),...(expiry?.conditions.some(edge=>edge.allyProof)?{expiry}:{}),allies,modifier,...(damageModifier?{damageModifier}:{})})};
+  return {complete:true,targetAccessible:true,bonus:modifier?.value??0,advantage:vulnerable,disadvantage:false,defenses:staticArmor?.defenses??{...base},...(damageModifier?{damageBonus:damageModifier.value}:{}),evidenceHash:hash({c,s,requestRef,npc,pc,range,access,conditions,historicalNpc,nativeNpc,...(reactionConditions.conditions.length?{reactionConditions}:{}),...(expiry?.conditions.some(edge=>edge.allyProof)?{expiry}:{}),allies,modifier,...(damageModifier?{damageModifier}:{})})};
  }
  return input=>{
   const result=capture(input);

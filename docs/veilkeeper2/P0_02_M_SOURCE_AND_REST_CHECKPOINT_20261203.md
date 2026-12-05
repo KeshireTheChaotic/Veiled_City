@@ -1,0 +1,31 @@
+# P0-02-M source reconciliation and native rest workflow checkpoint (2026-12-03)
+
+## Scope and acceptance
+
+User clarification: alpha; migration/rollback compatibility is not a phase blocker. Defer Discord execution testing until all phases are complete. Local deterministic authority, mechanics, source and parity checks remain required. This is a partial implementation checkpoint, not closure of P0-02-M.
+
+## M.02 / M.07: source-qualified existing mechanics
+
+- Reviewed the current House Rule reconciliation and paired printed Modern Equipment and adversary Markdown/JSON definitions before changing code. Reused the existing secondary weapon modifier for the Backup Pistol's revised Melee-only Paired bonus; the Pale Court Thrall's source now prints Minion (5), rather than the former missing overflow value. No new named Minion handler.
+- Requalified Pack Pressure and Stack Formation against their changed source hashes and current template hashes. The latter retains its printed 4-HP remaining threshold and +1 difficulty. The standard attack compiler uses the exact current source hashes for the revised profiles.
+- Reused retained `adversaryHpState` through shared `hordeDamageExpression`, rather than writing separate Horde handlers. `nativeHordeDamage` reads the source-pinned operation descriptors and selects the printed reduced damage expression once half or more HP is marked (SRD 2.0 pp. 93-94). Added descriptors for Ritual Enforcement Team, Blacksite Null Team and Wraith Pack. Green Root Host uses its already existing descriptor. Tested all remaining-HP values, including odd maxima, for these four profiles against the retained arithmetic; tampered source or maximum HP is rejected. Standard Green Root Host attacks use this path. Wraith Pack's distinct Many Deaths automatic trigger remains held and does not become executable merely from the Horde descriptor.
+- Source locations: `content/PLAYER/MODERN_EQUIPMENT.md`, `content/GM_PRIVATE/ADVERSARIES/ADVERSARY_COMPENDIUM.md`, `content/GM_PRIVATE/ADVERSARIES/adversaries.json`, local SRD. Source comments are in the generic mechanic modules; identities and expressions are descriptors, not new individual runtime handlers. Legacy catalog requalification beyond these exact reviewed operations remains open.
+
+## M.05: rest offers and recovery
+
+- Existing `party-rest.js` supplies native rest settlement, resource math and private choice validation. Extracted shared choice inspection and added a transport-independent offer ledger in the existing action event store (`party-rest-offers.js`). Opening a rest does not spend resources, draw dice or advance time. The exact owner declaration, independent GM frame and current roster are bound; each owner privately confirms or declines their own moves. The current selection may be corrected before settlement; a stale control cannot supersede a newer decision. One complete party settlement reuses the existing dice and resource transaction.
+- Reused the gold offer's private delivery, exact-message readback, audience verification and durable send claims by extracting `native-private-offer-delivery.js`. `native-party-rest-offers.js` supplies conversational proposal and owner confirmation through the existing component source bridge and downtime family, not a new model-callable tool. The owner-specific result reports only their own resource changes. Registration is enabled by default; custom downtime family overrides remain possible.
+- SRD 2.0 p. 52: printed short/long recovery, assisted recovery, Prepare and interruption. SRD p. 53: Avoid Death unconscious participants cannot choose downtime moves. Verified native death outcome ancestry is required. Actual ally HP clearance or a completed long rest wakes them; no invented HP clearance or Hope restoration. An interrupted long rest without ally recovery does not wake them. Recovery writes share the same party transaction.
+- Recovery design preserves fully marked HP on waking without healing, as the SRD does not grant an automatic HP clear. A recovered full-HP-marked PC may subsequently receive or choose downtime healing; broader ordinary-action eligibility for standing PCs with all HP marked is still an implementation gap.
+- The opening rest proposal binds the GM's interruption decision. Subsequent fictional interruption re-adjudication, feature/effect refresh, domain loadout, party history across changing rosters, projects and advancement are still outstanding. Private delivery is composed but execution qualification is deferred by the user's instruction.
+
+## Validation
+
+- `.reports/p0-02-m-source-reconcile.txt`: 32/32 passed at source reconciliation checkpoint (source damage, Horde, modifiers, intrinsic defense, native attack candidate/context).
+- `.reports/p0-02-m-source-rest-parity.txt`: 44/44 passed after the rest changes (source damage, all four Horde profiles, existing fixed-RNG parity, 13 rest tests, three component source tests). These overlap the first run and are not added as distinct acceptance counts.
+- Rest coverage includes immutable offers, consent and refusal, source revocation, roster change, superseded selections, three consecutive short rests, exact ally healing and Avoid Death ancestry, completed versus interrupted long rest. Syntax checks for composition and delivery modules passed. No live Discord execution, deployment, migration or rollback qualification performed in this pass.
+- P0-02-M.01 remains Closed; M.02-M.08 remain Open on their actual implementation/parity gaps, not deferred alpha/Discord testing. M.03 other action and NPC timing families, M.04 dynamic equipment/economy and item effects, M.06 native consent PvP, M.07 wider reactions/defenses/environments and M.08 complete saved-outcome parity still require work.
+
+## Workspace
+
+Local changes in `D:\\Library\\Development\\Veiled_City_2\\rebuild`, branch `rebuild/veilkeeper2-audience-first`. Preserve existing unrelated source audit, house content, model harness and concurrent mechanics changes; source-dependent changes remain in the worktree rather than creating a mixed commit. New local test files under bot/tests are ignored by default and must be explicitly included when committing their phase. No push or production changes.

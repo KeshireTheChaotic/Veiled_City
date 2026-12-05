@@ -1,3 +1,6 @@
+// Rule reference (native audit):
+// SRD 2.0 p. 53: Blaze of Glory, Avoid Death, Risk It All
+// p. 50: final HP. Veiled City content/ENGINE/MULTIPLAYER_GM_RULES.md section 9: owner-private choice and lifecycle.
 import {createHash} from 'node:crypto';
 import {createBlazeCosts} from './blaze-costs.js';
 import {inspectOwnerReceiptSource} from './owner-receipt-source.js';

@@ -1,0 +1,10 @@
+# M.04 consumables: owner-dismissable forms (2026-12-04)
+
+Closed .354 Growing Potion; .353 Shrinking Potion in progress. Reuses canonical attribute overlays, source-qualified equipment-use receipt, existing private owner equipment confirmation, native resource and rest history. SRD pp. 50,53,81 references in code.
+
+- Extend the existing generic attribute profile to fixed signed trait changes as well as scaled traits. Both form effects persist across scene changes and expire on an effective rest. Each owner can dismiss an exact active dismissible source receipt even after consuming the item. The same equipment transaction commits the end receipt without inventory expenditure, additional dice, or arbitrary state patch. Reject already-ended or expired effects and unrelated sources; preserve exact duplicate replay. Temporary changes do not become permanent character values on export.
+- Growing Potion: double-size fictional permission, +2 Strength, +1 Proficiency. Direct owner settlement, private Discord mock, restart, replay, rest and export passed.
+- Shrinking Potion: half-size fictional permission, +2 Agility, -1 Proficiency. Signed overlays remain exact. SRD p.50 multiplies the number of dice by Proficiency, not the flat damage modifier. Zero Proficiency therefore rolls zero base dice for weapon and damaging Spellcast and has zero base critical maximum. Parry contributes no dice at zero. Negative dice counts are not specified by SRD, so native damage requires reconciliation instead of inventing a floor. This edge remains partial.
+- Other code: older isolated damage mitigation test fixture now supplies the owner lifecycle reader required by the previously added successful-attack trigger ledger.
+
+Validation: initial targeted form and zero-die domain tests 3/3; regression 53/54 (isolated damage mitigation fixture missing readPcLife); corrected isolated mitigation test and new mocked Discord form activation/dismissal/replay test 2/2. Earlier standalone Growing test 1/1 overlaps the targeted run. No live Discord or actual-model qualification. No mixed commit due to concurrent worktree modifications.

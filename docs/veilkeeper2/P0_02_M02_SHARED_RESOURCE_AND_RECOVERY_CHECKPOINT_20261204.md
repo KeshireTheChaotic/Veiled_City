@@ -1,0 +1,14 @@
+﻿# P0-02-M.02.98 — Shared-resource payment composition and conditional recovery (2026-12-04)
+
+Existing native candidates: resource settlement, owner success-cost subset review, forced movement, temporary conditions and durable recovery-trigger entropy claims. Missing: aggregate same-resource affordability, per-component condition receipt verification, and fixed recovery outcome before an optional hit payment.
+
+- SRD pp. 49-50,53,63,67: Impact Gauntlet (Concussive) and Razor Wire (Entangling) independently select relocation, condition, both or neither. Sum selected Hope costs with individual source ancestry. Both require two Hope; either requires one. Preserve single-payment receipts and printed weapon burden. Grappling p. 64 remains exclusive.
+- Reuse native success-cost review and exact damage claim. NPC and peer condition verification checks the individual cost component and total debit against the same source-qualified claim.
+- SRD pp. 50,60,66-67: Scepter of Elias (Invigorating) with Hatchet (Follow-Up) or Razor Wire (Entangling). Existing durable recovery-trigger claim records the fixed d4 once on a hit, before the optional choice. Actual capped recovery participates in affordability and remains on decline. Recovery-only attacks retain the prior entropy path. Veiled City AGENTS.md 2026-12-03: PvP suppresses recovery and player resource gains, preserves costs and private defense.
+- Single-pair discovery uses the exact printed movement anchor; multiple pairs still require complete GM-qualified geometry. Combined prompt uses the actual destination, not a hardcoded Melee anchor. No new named weapon execution handler.
+
+Evidence: 22 distinct passing focused tests: seven NPC and four peer aggregate-Hope cases, two existing composition regressions, six NPC fixed-recovery/election cases and three peer recovery suppression cases. Initial combined NPC test exposed single-cost condition ancestry; corrected both native condition verifiers and reran successfully. Includes forged unavailable choices, restart replay, original dice, balances and private defense. Additional miss and legacy recovery checks recorded separately.
+
+Remaining .98: compound activation/travel/free relocation, other compatible secondary combinations and broader geometry qualification. .97 mixed NPC/PC and multi-PC group settlement, .99 lethal Fear terminal/collateral/deferred dispatch, .100 comparative actual-model qualification remain partial. No mixed commit or live deployment. Pending unsettled immutable plans whose discovery terms changed may require re-adjudication.
+
+Final regression: 4/4 additional focused tests passed (compound recovery miss, Lifestealing Stress selection, Lifestealing non-six, original Invigorating recovery-only workflow covering hit/failed trigger/miss). Total 26 distinct passing focused tests; one initial failing combined-payment test corrected and rerun. Syntax and scoped diff checks passed; priority accounting drift [].

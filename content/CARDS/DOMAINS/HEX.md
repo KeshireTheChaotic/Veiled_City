@@ -17,7 +17,7 @@ Make a Spellcast Roll against an adversary within Close range. On a success, the
 
 ### Salt Circle
 **Spell • Recall Cost 1**
-During a moment of preparation, mark a Stress to establish a protective circle within Very Close range. Minor supernatural creatures cannot willingly cross it unless the circle is physically broken or they succeed on a Reaction Roll against your Spellcast result.
+During a moment of preparation, mark a Stress and make a Spellcast Roll (13). On a success, establish a protective circle within Very Close range. Minor supernatural creatures cannot willingly cross it unless the circle is physically broken or they succeed on a Reaction Roll against the total of your Spellcast Roll. A PC uses Instinct; an adversary uses the normal GM reaction procedure.
 
 ## Level 2
 
@@ -27,7 +27,7 @@ When you closely examine a person, object, or place, you can tell whether it is 
 
 ### Crooked Fortune
 **Spell • Recall Cost 1**
-When an adversary within Close range succeeds on an attack against you, you can mark a Stress to give the damage roll disadvantage. Describe the small coincidence that turns the blow.
+When an adversary within Close range succeeds on an attack against you, you can mark a Stress before damage is rolled. The GM rolls damage twice and uses the lower total, including any critical damage bonus in both totals. Describe the small coincidence that turns the blow.
 
 ## Level 3
 
@@ -77,7 +77,7 @@ When at least four cards in your loadout are from Hex, gain +1 Knowledge. Once p
 
 ### Stolen Fortune
 **Spell • Recall Cost 2**
-Once per rest, when a target within Close range critically succeeds or succeeds with Hope, spend 2 Hope to steal the bright edge of the moment. Their result remains a success, but treat it as a success with Fear for narrative consequence, and you clear a Stress.
+Once per rest, when a target within Close range critically succeeds or succeeds with Hope on an action roll, spend 2 Hope before its consequences unfold. Their result remains a success and retains all original mechanical benefits, including Hope, critical Stress recovery and critical damage where applicable. The GM may introduce a complication appropriate to a success with Fear; this feature does not itself generate Fear or change the spotlight. You clear a Stress.
 
 ## Level 8
 
@@ -97,7 +97,7 @@ Once per long rest, make a Spellcast Roll against an adversary whose true supern
 
 ### Doom Mark
 **Spell • Recall Cost 2**
-Spend a Hope and make a Spellcast Roll against a target within Far range. On a success, mark them until the end of the scene. The first time each round they take Severe damage, they mark 1 additional HP; then you mark a Stress.
+Spend a Hope and make a Spellcast Roll against a target within Far range. On a success, mark them until the end of the scene. The first time they take Severe damage while marked, they mark 1 additional HP and you mark a Stress. This effect can trigger again only after the marked target next takes the spotlight. It cannot trigger more than once between that target’s spotlights.
 
 ## Level 10
 

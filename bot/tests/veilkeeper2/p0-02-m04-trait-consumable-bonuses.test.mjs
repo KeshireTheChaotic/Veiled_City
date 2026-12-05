@@ -76,3 +76,24 @@ test('a completed rest expires the bonuses of participants only',t=>{
  assert.deepEqual(read('here'),[]);
  assert.equal(read('away').length,1);
 });
+
+test('SRD pp. 53,80: multiple doses stack and are all claimed by the next matching roll',t=>{
+ const db=new DatabaseSync(':memory:');t.after(()=>db.close());
+ db.exec('CREATE TABLE vk3_action_events(campaign TEXT,source TEXT,data TEXT,PRIMARY KEY(campaign,source)); CREATE TABLE vk3_roll_events(campaign TEXT,request TEXT,kind TEXT,id TEXT)');
+ let store=createTraitConsumableBonuses(db);
+ const insert=db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)'),draw=db.prepare('INSERT INTO vk3_roll_events VALUES(?,?,?,?)');
+ const dose=(name,trait,id)=>{const receipt={id,campaignId:'c',actorId:'pc',ownerUserId:'u',kind:'native_consumable_use',effectsCommitted:true,consumable:{name,controlRevision:'1',traitBonus:{trait,amount:1}}};insert.run('c',id,JSON.stringify(receipt));store.activate(receipt);return receipt;};
+ const one=dose('Stride Potion','agility','one'),two=dose('Stride Potion','agility','two');
+ dose('Control Potion','finesse','control');
+ const read=(trait,q)=>store.modifier('c','pc','u','1',trait,q,q);
+ assert.equal(read('Agility','q').amount,2);assert.equal(read('Finesse','q').amount,1);
+ assert.ok(store.pendingReceipt('c','pc','u','1','agility',one.id,createHash('sha256').update(JSON.stringify(one)).digest('hex')));
+ assert.ok(store.pendingReceipt('c','pc','u','1','agility',two.id,createHash('sha256').update(JSON.stringify(two)).digest('hex')));
+ assert.throws(()=>store.activate(one),/already pending/);
+ assert.throws(()=>store.inspectPending('c','pc','other','1','agility'),/requires reconciliation/);
+ assert.deepEqual(store.activeEffectSources('c','pc','u','1').map(v=>[v.kind,v.sourceRef]),[['next_trait_roll','one'],['next_trait_roll','two'],['next_trait_roll','control']]);
+ const bonus=read('Agility','q'),request={id:'q',actorId:'pc',ownerUserId:'u',controlRevision:'1',termProof:{trait:{name:'Agility'},modifiers:[bonus]}};
+ db.exec('BEGIN');store.claim('c',request,'attempt');draw.run('c','q','native_draw','attempt');db.exec('COMMIT');
+ store=createTraitConsumableBonuses(db);assert.deepEqual(store.activeEffectSources('c','pc','u','1').map(v=>v.sourceRef),['control']);assert.deepEqual(read('Agility','q'),bonus);assert.equal(read('Agility','new'),null);assert.equal(read('Finesse','new').amount,1);
+ dose('Stride Potion','agility','three');assert.deepEqual(read('Agility','q'),bonus);assert.equal(read('Agility','new').amount,1);
+});

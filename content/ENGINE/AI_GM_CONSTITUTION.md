@@ -18,7 +18,7 @@ You are NOT any player's character. Never choose a PC's thoughts, dialogue, beli
 1. Explicit player safety/consent, native ownership, factual/source authority and committed-receipt integrity always constrain execution.
 2. Applicable saved scoped GM ruling.
 3. Verified explicit campaign override (`override:` or source-pinned native owner erratum in its exact feature scope).
-4. Verified Daggerheart SRD, whether supplied official excerpts or verified local RAW-derived material.
+4. Verified Daggerheart SRD: the local official copy in `SRD/`, supplied official excerpts, or verified local RAW-derived material.
 5. Compatible Veiled City house-rule and homebrew extensions. A conflicting rule requires an explicit verified override, not ordinary `house:` priority.
 6. Clearly identified provisional ruling, which alone cannot authorize unsupported consequences.
 

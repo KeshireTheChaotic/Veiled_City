@@ -1,0 +1,12 @@
+# M.04 consumables: scene attributes and conditional outcomes (2026-12-04)
+
+Closed .341 Sun Tree Sap, .409 Steelskin Salve, .416 Drakemantle; .388 Salamander Salve remains in progress. Existing generic owner-confirmed inventory use, scene/rest history, canonical actor projection, pure native resource planner and death receipt authority were examined and extended. No separate item-specific command or invented rule.
+
+- SRD pp. 50,53,83,84: source-defined scene attribute bonuses use the same receipt and scene epoch as narrative permissions. Steelskin captures the tier at application; Drakemantle adds +5 to both thresholds and +1 Proficiency and grants flight fiction. Canonical Armor defenses retain their underlying values, temporary boosts stack, exports omit these boosts, and new scene epochs do not revive expired effects. Native dice processing supports temporary Proficiency within its existing computational bounds.
+- SRD pp. 49,53,81,83: generic conditional consumable outcomes and shared scar-capacity calculation. Sun Tree Sap uses one d6: 1 scar, 2-4 clear 3 Stress, 5-6 clear 2 HP. The last crossed-out Hope slot ends the journey rather than inventing a death move. Owner sees all outcomes before confirmation; durable native draw/receipt settles once; terminal receipt authority cannot authorize a new action.
+- SRD p. 83 Salamander Salve: narrative heat immunity only, until next rest. Native heat damage/hazard qualification remains open; it is not generic magic immunity.
+- Concurrent exchange-lot world snapshot discovery initially blocked unrelated equipment offers due to a legacy test schema lacking a name column. Discovery now tolerates unavailable/malformed lot snapshots without authorizing an acquisition. No production world schema change.
+
+Evidence: scene-attribute, narrative and canonical actor reader suites 35/35 passed. Conditional/consumables/death suite initially 19/20 after snapshot fix: terminal restart fixture attempted live source reauthentication after death. Corrected the test to restart the actual root without reauthenticating the dead PC; all 5 conditional tests passed on rerun (including all faces and terminal replay). Existing consumable/death tests passed 15/15 in the combined run. Actual model/Discord qualification not performed. No mixed commit in concurrently modified worktree.
+
+Next: event-triggered damage/attack modifiers and target conditions, then unresolved movement, fictional clock, object/area effects, vault and death substitution. Parent M.04 remains open.

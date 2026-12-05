@@ -1,5 +1,7 @@
 # Veilkeeper 2 — Phase status
 
+The P0-02-M implementation queue is superseded. Follow [NC contracts and lane readiness](NC_CONTRACTS.md) and [the transfer ledger](NC_TRANSFER_LEDGER.json). P0-02 is still partial, with broader source coverage and fixed-RNG parity outstanding.
+
 Updated 2026-11-26. Parent backlog: [PRIORITY_ITEMS.md](PRIORITY_ITEMS.md). Finite closure tracking: [PRIORITY_WORK_PACKAGES.md](PRIORITY_WORK_PACKAGES.md). Resume: [RESUME_HANDOFF.md](RESUME_HANDOFF.md). Native default on; production unchanged.
 
 | Phase | Status | Closure / remaining gate |

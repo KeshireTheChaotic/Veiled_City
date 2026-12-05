@@ -1,3 +1,4 @@
+import {experienceOfferLabel} from './rules/equipment-trigger-history.js';
 import {helpDisadvantageNotice} from './rules/help-disadvantage-policy.js';
 import {helperDiceFromTerms} from './rules/owner-help-terms.js';
 import {createHash} from 'node:crypto';
@@ -16,12 +17,13 @@ export function ownerRollNoticeContent(request,{legacy=false,previous=false,with
   const trait=request?.termProof?.trait?.name;
   if(typeof trait!=='string'||!trait||!Number.isSafeInteger(request.difficulty)||request.difficulty<0||typeof request.stakes!=='string'||!request.stakes.trim()||!Object.values(odds(request)).every(Number.isSafeInteger))throw new Error('Qualified native roll notice terms required');
   const contextual=request.advantage>request.disadvantage?' Advantage applies.':request.disadvantage>request.advantage?' Disadvantage applies.':'';
-  const paidCount=request.termProof?.modifiers?.filter(m=>m.kind==='experience'&&m.id.startsWith('owner-action-experience:')).length??0;
-  const paid=paidCount>1?' '+paidCount+' Hope spent for the approved Experiences.':paidCount===1?' 1 Hope spent for the approved Experience.':'';
+  const experiences=request.termProof?.modifiers?.filter(m=>m.kind==='experience'&&m.id.startsWith('owner-action-experience:'))??[];
+  const waived=experiences.filter(m=>m.revision.startsWith('waived:')).length,paidCount=experiences.length-waived;
+  const paid=(paidCount>1?' '+paidCount+' Hope spent for the approved Experiences.':paidCount===1?' 1 Hope spent for the approved Experience.':'')+(waived?' '+waived+' Experience'+(waived===1?'':'s')+' utilized without Hope using equipment.':'');
   const help=helperDiceFromTerms(request),helpText=help.length>1?' '+help.length+' allies each spent 1 Hope for Help and rolled '+help.join(', ')+'; use the highest applicable Advantage die.':help.length?' An ally spent 1 Hope and rolled a '+help[0]+' for Help; use the highest applicable Advantage die.':'';
   const content=`${trait} roll, Difficulty ${request.difficulty}. Modifier ${request.modifier>=0?'+':''}${request.modifier}${request.experience?`, Experience +${request.experience}`:''}.${contextual}${paid}${helpText}${help.length&&request.disadvantage>request.advantage?' '+helpDisadvantageNotice:''}\nStakes: ${request.stakes}\nAwaiting your choice to roll; nothing has been resolved.`;
   const options=commandOptions&&!withoutOptions&&!legacy&&!previous&&request.adjudicationRef?.startsWith('owner-action-plan:')?'\nRequest: '+request.id+(!request.experience?'\nOptional: /vc-roll experience (request, name, reason; costs 1 Hope if approved).':''):'';
-  const offered=!legacy&&!previous&&!withoutOptions&&!commandOptions&&offer?'\nOptional: '+offer.name+' (+'+offer.amount+', 1 Hope). Select its button if you want to use it.':'';
+  const offered=!legacy&&!previous&&!withoutOptions&&!commandOptions&&offer?'\nOptional: '+offer.name+' (+'+offer.amount+', '+experienceOfferLabel(offer)+'). Select its button if you want to use it.':'';
   const text=legacy?content:previous?content+'\nUse /vc-roll resolve with request: '+request.id:content+'\nSelect the Roll button when ready.'+options+offered;
   if(text.length>1900&&options)return ownerRollNoticeContent(request,{legacy,previous,withoutOptions:true});if(text.length>1900)throw new Error('Native roll stakes need a shorter reviewed notice');return text;
 }
@@ -82,30 +84,31 @@ export function createDiscordRollNotices({client,sceneStore,sourceAuthority,roll
     if(before.fingerprint!==p.audienceFingerprint||after.fingerprint!==p.audienceFingerprint)throw new Error('Native roll reconciliation audience changed');confirmMessage(message,state,p.response);
     return acknowledge(source,ref,state,p,current);
   }
-  async function review(source,ref,roll,{signal,event=null,check=()=>{}}={}){
+  async function review(source,ref,roll,{signal,event=null,check=()=>{},kind,trigger,cost}={}){
     const c=source.campaign,state=await refresh(source,ref,signal,true),fingerprint=hash(state);
     const original=rollStore.readOriginalRoll(c,ref),firstPublication=rollStore.readNoticePublication(c,ref);
     if(state.route.mode!=='private'||source.recipients.length!==1||source.recipients[0]!==source.principal||
-      original?.id!==roll.id||roll.success!==false||firstPublication?.status!=='delivered')throw Error('Current private missed roll required');
+      original?.id!==roll.id||roll.success!==['damage_type','recovery_resource','success_cost'].includes(kind)||firstPublication?.status!=='delivered'||kind!==undefined&&!['damage_type','recovery_resource','success_cost'].includes(kind)||kind==='success_cost'&&(!cost||!['hope','stress','gold','none','multiple'].includes(cost.resource)||typeof cost.feature!=='string'||(cost.resource==='multiple'?(!Array.isArray(cost.payments)||cost.payments.length!==2||!Array.isArray(cost.availableDecisions)):(!Number.isSafeInteger(cost.amount)||(cost.resource==='none'?cost.amount!==0:cost.amount<1)||typeof cost.benefit!=='string')))||kind==='recovery_resource'&&(trigger?.status!=='recorded'||trigger.face!==trigger.rule.face||trigger.originalRollId!==roll.id))throw Error('Current private roll review required');
     const current=()=>{
       signal?.throwIfAborted();check();
       if(hash(inspect(source,ref,true))!==fingerprint||hash(rollStore.readOriginalRoll(c,ref))!==hash(original))throw Error('Native roll review source changed');
     };
-    const payload={content:`The attack missed. Hope ${roll.hope}, Fear ${roll.fear}, total ${roll.total} vs Difficulty ${roll.difficulty}. Keep this result or reroll with disadvantage.`,
-      components:ownerRollReviewComponents(ref)};
+    // SRD pp. 56,59,62,64; Veiled City Otherworldly: post-hit owner damage type.
+    const payload={content:kind==='success_cost'?((cost.fixedRecovery?'Recovery d'+cost.fixedRecovery.rule.sides+': '+cost.fixedRecovery.face+'. '+(cost.fixedRecovery.face===cost.fixedRecovery.rule.face?'Clear up to '+cost.fixedRecovery.rule.amount+' Stress. ':'No conditional recovery. '):'')+(cost.payments?('The attack succeeded. Choose independent optional effects before damage: '+cost.payments.map(v=>v.feature+' ('+v.amount+' '+(v.resource==='hope'?'Hope':'Stress')+'): '+v.benefit+(cost.availableDecisions.includes(v.decision??v.resource+'_only')?'':' (unavailable)')).join('; ')+'.'):cost.unavailable?'The attack succeeded, but '+cost.feature+' is not affordable after the recorded roll. Continue without the feature.':'The attack succeeded. Use '+cost.feature+(cost.resource==='none'?' (no resource cost)':' for '+cost.amount+' '+(cost.resource==='gold'?'handful of gold':cost.resource==='hope'?'Hope':'Stress'))+' to '+cost.benefit+' before damage is rolled, or continue without it?')):kind==='recovery_resource'?`The attack succeeded. Recovery d${trigger.rule.sides}: ${trigger.face}. Choose to clear 1 HP or 1 Stress.`:kind==='damage_type'?`The attack succeeded. Hope ${roll.hope}, Fear ${roll.fear}, total ${roll.total} vs Difficulty ${roll.difficulty}. Choose physical or magic damage before damage is rolled.`:`The attack missed. Hope ${roll.hope}, Fear ${roll.fear}, total ${roll.total} vs Difficulty ${roll.difficulty}. Keep this result or reroll with disadvantage.`,
+      components:ownerRollReviewComponents(ref,kind,{unavailable:cost?.unavailable===true,alternatives:cost?.payments?[...cost.payments.filter(v=>cost.availableDecisions.includes(v.decision??v.resource+'_only')).map(v=>({decision:v.decision??v.resource+'_only',benefit:v.feature+' only'})),...(cost.availableDecisions.includes('both')?[{decision:'both',benefit:'Use both features'}]:[])]:cost?.alternatives??null})};
     const payloadHash=hash(deathPromptPayload(payload)),before=await live(source,state,signal),channel=await channelFor(state);
     current();
     if(before.fingerprint!==firstPublication.audienceFingerprint)throw Error('Native roll review audience changed');
-    let row=rollStore.readReviewNotice(c,ref);
+    let row=rollStore.readReviewNotice(c,ref,kind??null);
     if(!row&&!event){
-      row=rollStore.claimReviewNotice(c,ref,{audienceFingerprint:before.fingerprint,payloadHash},{check:current});
+      row=rollStore.claimReviewNotice(c,ref,{audienceFingerprint:before.fingerprint,payloadHash,reviewKind:kind},{check:current});
       const ready=await live(source,state,signal);current();
       if(ready.fingerprint!==before.fingerprint)throw Error('Native roll review audience changed before send');
       const sent=await channel.send({...payload,allowedMentions:{parse:[]},nonce:hash(row.id).slice(0,24),enforceNonce:true});
       row=rollStore.recordReviewResponse(c,ref,row.id,sent?.id,{check:()=>{}});
     }
     if(!row?.messageId||row.channelId!==state.route.channelId||row.payloadHash!==payloadHash||
-       row.audienceFingerprint!==before.fingerprint||row.originalRollId!==roll.id)throw Error('Exact native roll review response required');
+       row.audienceFingerprint!==before.fingerprint||row.originalRollId!==roll.id||row.reviewKind!==kind)throw Error('Exact native roll review response required');
     const verify=message=>{
       if(!matchesDeliveredBotMessage(message,state.route,row.messageId,client.user.id)||hash(deathPromptPayload(message))!==row.payloadHash)
         throw Error('Exact delivered owner roll review required');
@@ -119,7 +122,7 @@ export function createDiscordRollNotices({client,sceneStore,sourceAuthority,roll
         !Number.isSafeInteger(event.createdTimestamp)||event.createdTimestamp<revision)throw Error('Owner roll review choice must follow the delivered controls');
     }
     const after=await live(source,state,signal);await refresh(source,ref,signal,true);current();
-    if(after.fingerprint!==before.fingerprint||hash(rollStore.readReviewNotice(c,ref))!==hash(row))throw Error('Native roll review delivery changed');
+    if(after.fingerprint!==before.fingerprint||hash(rollStore.readReviewNotice(c,ref,kind??null))!==hash(row))throw Error('Native roll review delivery changed');
     return row;
   }
   return Object.freeze({publish,reconcile,review});

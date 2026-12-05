@@ -1,11 +1,24 @@
+// Rule reference (native audit):
+// Veiled City content/ENGINE/MULTIPLAYER_GM_RULES.md sections 1, 2, 6, 7: control, attendance, knowledge and resource authority
+// ENGINE/PERSISTENCE_SCHEMA.md: Save rule and Never cross the firewall. Infrastructure delegates specific mechanics
+// no independent SRD rule asserted.
 import {createOwnerActionRollPlans} from './owner-action-roll-plans.js';
+import {armorSlotMarkPlan,imposedStressPlan} from './native-resource-plan.js';
+import {validHpMarkStress,hpMarkStressPlan,settleHpMarkStress,readNpcAttackStressPool} from './npc-attack-stress.js';
 import {ACTION_BASE_SCHEMA,ACTION_RULES_SCHEMA,actionTableSql} from './action-schema.js';
 import {DatabaseSync} from 'node:sqlite';
-import {pcEffectResource} from './pc-resources.js';
-import {incomingDamageOutcome} from './incoming-damage.js';
+import {pcEffectResource,imposedStressOutcome,ordinaryPcLifeReady} from './pc-resources.js';
+import {verifyOwnerRolledEffect,postHitCostOption,postHitAttackRequest,postHitCostSelected,selectedHitResourceCost} from './owner-rolled-effect.js';
+import {inspectOwnerReceiptSource} from './owner-receipt-source.js';
+import {incomingDamageOutcome,lastSlotArmorRollRequired,lastSlotWaiverSource,minorStressSource,severeStressSource,armorMarkStressSource,armorMarkHopeSource} from './incoming-damage.js';
+import {parseDice,d} from './dice.js';
+import {applyDamageDiceDefense,peerDamageContributions,damageDiceDefenseSources,validDamageDiceDefenseSources} from './weapon-damage-dice-defense.js';
 import {createHash} from 'node:crypto';
+import {pendingExperienceWaivers} from './equipment-trigger-history.js';
+import {pendingSuccessfulAttackRider,pendingCriticalConversion,projectAttackResult} from './equipment-attack-trigger.js';
 import {createFeatureUsage} from './feature-usage.js';
 import {createFeatureConditions} from './feature-conditions.js';
+import {createDomainDamage} from './domain-damage.js';
 import {createTargetingState} from './targeting-state.js';
 import {createEncounterState} from './encounter-state.js';
 import {createRollStore} from './roll-store.js';
@@ -15,8 +28,11 @@ import {createGmRollConsequences} from './gm-roll-consequences.js';
 import {createPcLifeState} from './pc-life-state.js';
 import {createPcBootstrap} from './pc-bootstrap.js';
 import {createGmAttackDecisions} from './gm-attack-decision.js';
-import {createPcAttack} from './pc-attack.js';
+import {createPcAttack,sourceWeaponDamageRule,weaponTargetRiders,peerHitDefenses} from './pc-attack.js';
+import {createSuccessStressSettlement} from './action-success-stress.js';
+import {createDomainLoadout} from './domain-loadout.js';
 import {createPartyRest} from './party-rest.js';
+import {createPartyAdvancement} from './party-advancement.js';
 import {createWeaponInventory} from './weapon-inventory.js';
 import {createWeaponConsumableDamage} from './weapon-consumable-damage.js';
 import {createGoldWallet} from './gold-wallet.js';
@@ -70,10 +86,10 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
     catch(error){if(depth){db.exec(`ROLLBACK TO ${savepoint}`);db.exec(`RELEASE ${savepoint}`);}else db.exec('ROLLBACK');throw error;}
     finally{transactionDepth--;}
   }
-  function readNativePcNoRoll(c,source){
+  function readNativePcNoRoll(c,source,sideEffect=false){
     if(![c,source].every(id))throw new Error('Exact native no-roll source required');
-    const ref='pc-no-roll:'+hash([c,source]),row=decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,ref));
-    if(row&&(!['native_pc_movement','native_pc_condition_clear'].includes(row.kind)||row.id!==ref||row.campaignId!==c||row.request?.campaignId!==c||row.request?.sourceRef!==source||row.requestHash!==hash(row.request)||row.effectsCommitted!==true))throw new Error('Native no-roll receipt ancestry requires reconciliation');
+    const ref=(sideEffect?'pc-roll-movement:':'pc-no-roll:')+hash([c,source]),row=decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,ref));
+    if(row&&(!['native_pc_movement','native_pc_condition_clear','native_pc_area_movement'].includes(row.kind)||sideEffect&&(row.kind!=='native_pc_movement'||row.sideEffect!==true)||row.id!==ref||row.campaignId!==c||row.request?.campaignId!==c||row.request?.sourceRef!==source||row.requestHash!==hash(row.request)||row.effectsCommitted!==true))throw new Error('Native no-roll receipt ancestry requires reconciliation');
     return row;
   }
   function create(input,{check}){
@@ -164,34 +180,138 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
     const eligibility={id:'incoming-death:'+ref,status:'awaiting_owner',campaignId:c,sceneId:a.sceneId,actorId:a.actorId,ownerUserId:a.ownerUserId,controlRevision:a.controlRevision,causeRef:cause.id,sourceRef:a.sourceRef,sourceRevision:a.sourceRevision};
     db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,eligibility.id,JSON.stringify(eligibility));return eligibility;
   }
-  function executeIncomingDamage(input,{check,readAttack,readArmorChoice},preview=false){
+  // SRD p. 73: scene-scoped optional Armor recovery shares the damage receipt.
+  // A scene limit belongs to the actor, not the item ID (swapping does not refresh it).
+  const armorRecoveryKey=(a,s)=>'incoming-armor-recovery:'+hash([a,s]);
+  function readArmorRecovery(c,a,s){
+    const row=decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,armorRecoveryKey(a,s)));
+    if(!row)return null;
+    const receipt=damageEvent(c,row.attackRef);
+    if(!receipt||receipt.attack.actorId!==a||receipt.attack.sceneId!==s||receipt.ownerChoice.recoverArmor!==true||receipt.outcome.armorRecovery?.cleared!==1||hash(receipt)!==row.receiptHash)throw Error('Armor recovery history requires reconciliation');
+    return row;
+  }
+  // SRD pp. 50,74,92: retaliation imposes Stress on the attacker, with ordinary HP overflow.
+  // PvP suppresses gains, not compulsory costs (AGENTS.md, 2026-12-03).
+  // SRD pp. 50,53,65,74: a compound successful attack can already have
+  // marked final HP through a mandatory self effect. Keep that exact cause
+  // while settling remaining compulsory attack effects; never mark HP beyond
+  // capacity or open a second death move for the same final HP.
+  function peerOriginalDeathRef(c,hit,before){
+    const intrinsic=ownerActionPlans.readNativeOwnerActionIntrinsic(c,hit.requestRef),ref=intrinsic.deathRequestRef;
+    if(before.defenses.hp.current!==before.defenses.hp.max){if(ref)throw Error('Unexpected peer attacker final HP ancestry');return null;}
+    if(!ref?.startsWith('incoming-death:')||hash(intrinsic.resourceAfter)!==hash(before))throw Error('Exact existing peer attacker final HP required');
+    const causeRef=ref.slice('incoming-death:'.length),cause=damageEvent(c,causeRef),eligible=decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,ref));
+    if(cause?.requestRef!==hit.requestRef||cause.attack?.actorId!==hit.actorId||cause.attack.ownerUserId!==before.life.ownerUserId||cause.attack.controlRevision!==before.life.controlRevision||hash(cause.after)!==hash(before.defenses)||cause.outcome?.deathChoiceRequired!==true||cause.outcome.effectsCommitted!==true||eligible?.id!==ref||eligible.causeRef!==cause.id||eligible.actorId!==hit.actorId||eligible.ownerUserId!==before.life.ownerUserId)throw Error('Exact existing peer attacker death cause required');
+    return causeRef;
+  }
+  function peerRetaliationPlan(c,hit,before,hpMarks,face){
+    const source=hit.peerTarget.hpMarkStress;
+    if(!source||Object.keys(source).sort().join(',')!=='amount,itemHash,itemId'||source.amount!==true||!id(source.itemId)||!/^[a-f0-9]{64}$/.test(source.itemHash)||!Number.isSafeInteger(hpMarks)||hpMarks<1||hpMarks>12||!Number.isSafeInteger(face)||face<1||face>4||before?.life.actorId!==hit.actorId||before.defenses.actorId!==hit.actorId||!ordinaryPcLifeReady(before.life))throw Error('Exact living peer retaliation source required');
+    const existingDeathRef=peerOriginalDeathRef(c,hit,before);
+    const capped=existingDeathRef&&face===4?imposedStressPlan(before.life.stress,hpMarks):null;
+    const plan=face!==4?null:capped?{stress:{...before.life.stress,current:capped.after},hp:before.defenses.hp,stressMarked:capped.delta,hpMarked:0,deathChoiceRequired:false}:imposedStressOutcome({stress:before.life.stress,hp:before.defenses.hp},hpMarks);
+    const after={...before,life:plan?.stressMarked?{...before.life,stress:plan.stress,revision:before.life.revision+1}:before.life,defenses:plan?.hpMarked?{...before.defenses,hp:plan.hp,revision:before.defenses.revision+1}:before.defenses};
+    return {source,face,sides:4,hpMarks,before,after,stressMarked:plan?.stressMarked??0,hpMarked:plan?.hpMarked??0,...(existingDeathRef?{existingDeathRef}:plan?.deathChoiceRequired?{deathRef:hit.id+':retaliation'}:{})};
+  }
+  function peerRetaliationBefore(c,hit){
+    const intrinsic=ownerActionPlans.readNativeOwnerActionIntrinsic(c,hit.requestRef),settlement=actionRolls.readActionRollSettlement(c,hit.requestRef),before=intrinsic.resourceAfter??settlement.after;
+    if(hash(pcLife.readPcLife(c,hit.actorId))!==hash(before)||intrinsic.actorId!==hit.actorId||before.life.ownerUserId!==intrinsic.actionAfter.ownerUserId)throw Error('Current committed peer attacker resource frame required');
+    return before;
+  }
+  function settlePeerRetaliation(c,hit,before,hpMarks,face){
+    const roll=peerRetaliationPlan(c,hit,before,hpMarks,face);
+    if(roll.stressMarked)db.prepare('UPDATE vk3_pc_life SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(roll.after.life),c,hit.actorId);
+    if(roll.hpMarked)db.prepare('UPDATE vk3_pc_defenses SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(roll.after.defenses),c,hit.actorId);
+    if(roll.deathRef){const ref=roll.deathRef,cause={id:'incoming-damage:'+ref,kind:'imposed_stress_overflow',requestRef:hit.requestRef,retaliationAttackRef:hit.id,attack:{id:ref,campaignId:c,sceneId:hit.sceneId,actorId:hit.actorId,ownerUserId:before.life.ownerUserId,controlRevision:before.life.controlRevision,sourceRef:hit.request.sourceRef,sourceRevision:hit.request.sourceRevision},before:before.defenses,after:roll.after.defenses,outcome:{hpMarks:1,deathChoiceRequired:true,effectsCommitted:true}};db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,cause.id,JSON.stringify(cause));recordFinalHpEligibility(c,ref,cause);}
+    return roll;
+  }
+  function executeIncomingDamage(input,{check,readAttack,readArmorChoice,rng=d},preview=false,finalize=null){
     if(!input||Object.keys(input).sort().join(',')!=='attackRef,campaignId,expectedRevision'||![input.campaignId,input.attackRef].every(id)||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<1||typeof readAttack!=='function'||typeof readArmorChoice!=='function')throw new Error('Closed native incoming damage operation required');
-    return tx(check,()=>{
+    const c=input.campaignId,claimRef='incoming-armor-draw:'+hash(input.attackRef);
+    const readClaim=()=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,claimRef));
+    function phase(claim=null,face=undefined){return tx(check,()=>{
       const attack=structuredClone(readAttack(input.campaignId,input.attackRef)),choice=structuredClone(readArmorChoice(input.campaignId,input.attackRef));
-      if(attack?.id!==input.attackRef||Object.keys(attack).sort().join(',')!=='actorId,campaignId,controlRevision,damage,defenses,id,major,ownerUserId,resultHash,resultRef,sceneId,severe,sourceRef,sourceRevision,termsHash'||attack.campaignId!==input.campaignId||!['actorId','ownerUserId','controlRevision','sceneId','resultRef','resultHash','termsHash','sourceRef','sourceRevision'].every(k=>id(attack[k]))
-        ||choice?.kind!=='incoming_armor_choice'||Object.keys(choice).sort().join(',')!=='actorId,attackRef,campaignId,controlRevision,id,kind,ownerUserId,resultHash,resultRef,sceneId,sourceRef,sourceRevision,termsHash,useArmor'||choice.campaignId!==input.campaignId||choice.attackRef!==input.attackRef||choice.actorId!==attack.actorId||choice.ownerUserId!==attack.ownerUserId||choice.controlRevision!==attack.controlRevision||choice.sceneId!==attack.sceneId||choice.resultRef!==attack.resultRef||choice.resultHash!==attack.resultHash||choice.termsHash!==attack.termsHash||typeof choice.useArmor!=='boolean'||!['id','sourceRef','sourceRevision'].every(k=>id(choice[k])))throw new Error('Exact native hit and affected-owner Armor choice required');
-      const prior=damageEvent(input.campaignId,input.attackRef);if(prior){if(prior.kind!=='incoming_damage'||JSON.stringify(prior.request)!==JSON.stringify(input)||JSON.stringify(prior.attack)!==JSON.stringify(attack)||JSON.stringify(prior.ownerChoice)!==JSON.stringify(choice))throw new Error('Incoming damage replay conflict');return preview?{status:'already_committed',receiptRef:prior.id,effectsCommitted:false,publicationAuthority:false}:prior;}
+      if(attack?.id!==input.attackRef||!['actorId,campaignId,controlRevision,damage,defenses,id,major,ownerUserId,resultHash,resultRef,sceneId,severe,sourceRef,sourceRevision,termsHash','actorId,campaignId,controlRevision,damage,defenses,id,major,ownerUserId,resultHash,resultRef,riders,sceneId,severe,sourceRef,sourceRevision,termsHash'].includes(Object.keys(attack).filter(k=>k!=='retaliation').sort().join(','))||attack.campaignId!==input.campaignId||!['actorId','ownerUserId','controlRevision','sceneId','resultRef','resultHash','termsHash','sourceRef','sourceRevision'].every(k=>id(attack[k]))
+        ||choice?.kind!=='incoming_armor_choice'||!['actorId,attackRef,campaignId,controlRevision,id,kind,ownerUserId,resultHash,resultRef,sceneId,sourceRef,sourceRevision,termsHash,useArmor','actorId,attackRef,campaignId,controlRevision,id,kind,ownerUserId,resultHash,resultRef,sceneId,sourceRef,sourceRevision,termsHash,useArmor,useStress','actorId,attackRef,campaignId,controlRevision,id,kind,ownerUserId,recoverArmor,resultHash,resultRef,sceneId,sourceRef,sourceRevision,termsHash,useArmor'].includes(Object.keys(choice).sort().join(','))||Object.hasOwn(choice,'useStress')&&(choice.useStress!==true||choice.useArmor)||Object.hasOwn(choice,'recoverArmor')&&(choice.recoverArmor!==true||finalize)||choice.campaignId!==input.campaignId||choice.attackRef!==input.attackRef||choice.actorId!==attack.actorId||choice.ownerUserId!==attack.ownerUserId||choice.controlRevision!==attack.controlRevision||choice.sceneId!==attack.sceneId||choice.resultRef!==attack.resultRef||choice.resultHash!==attack.resultHash||choice.termsHash!==attack.termsHash||typeof choice.useArmor!=='boolean'||!['id','sourceRef','sourceRevision'].every(k=>id(choice[k])))throw new Error('Exact native hit and affected-owner Armor choice required');
+      // SRD pp. 50, 58-60, 67, 69: only a committed source attack may supply weapon riders.
+      if(attack.riders){const hit=rulesEnabled&&readPeerHitByAttackRef(c,input.attackRef);if(!hit||hit.peerTarget.actorId!==attack.actorId||hit.peerTarget.ownerUserId!==attack.ownerUserId||hash(hit)!==attack.resultHash||hash(hit.peerTarget)!==attack.termsHash||hash(hit.riders)!==hash(attack.riders)||!finalize)throw Error('Committed peer weapon rider authority required');}
+      // SRD p. 74: retaliation is bound to the existing saved NPC hit, not a supplied attacker or die.
+      const retaliation=attack.retaliation,peerRetaliation=retaliation&&finalize?readPeerHitByAttackRef(c,attack.id):null,retaliationTerms=retaliation&&!finalize?nativeFear?.read(c,retaliation.requestRef)?.incoming:null;
+      if(retaliation&&(Object.keys(retaliation).sort().join(',')!=='requestRef,source'||!id(retaliation.requestRef)||(finalize?(!peerRetaliation||peerRetaliation.requestRef!==retaliation.requestRef||hash(peerRetaliation)!==attack.resultHash||hash(peerRetaliation.peerTarget)!==attack.termsHash||peerRetaliation.peerTarget.actorId!==attack.actorId||peerRetaliation.peerTarget.ownerUserId!==attack.ownerUserId||peerRetaliation.peerTarget.controlRevision!==attack.controlRevision||!peerRetaliation.peerTarget.hpMarkStress||hash(peerRetaliation.peerTarget.hpMarkStress)!==hash(retaliation.source)):(!validHpMarkStress(retaliation.source)||retaliationTerms?.terms.id!==attack.id||retaliationTerms.termsHash!==attack.termsHash||hash(retaliationTerms.terms)!==attack.termsHash||hash(retaliationTerms.result)!==attack.resultHash||retaliationTerms.result?.roll?.success!==true||retaliationTerms.terms.actorId!==attack.actorId||retaliationTerms.terms.ownerUserId!==attack.ownerUserId||retaliationTerms.terms.controlRevision!==attack.controlRevision||hash(retaliationTerms.terms.hpMarkStress)!==hash(retaliation.source)))))throw Error('Exact saved attack retaliation authority required');
+      const prior=damageEvent(input.campaignId,input.attackRef);if(prior){if(prior.kind!=='incoming_damage'||JSON.stringify(prior.request)!==JSON.stringify(input)||JSON.stringify(prior.attack)!==JSON.stringify(attack)||JSON.stringify(prior.ownerChoice)!==JSON.stringify(choice))throw new Error('Incoming damage replay conflict');if(prior.outcome?.lastSlotRoll||prior.outcome?.retaliationRoll||readClaim()){ const saved=readClaim();if(saved?.status!=='recorded'||saved.face!==(prior.outcome.lastSlotRoll??prior.outcome.retaliationRoll)?.face||prior.outcome.retaliationRoll&&(saved.sides!==4||saved.attackerHash!==hash(prior.outcome.retaliationRoll.before))||saved.receiptHash!==hash(prior)||saved.fingerprint!==hash([prior.request,prior.attack,prior.ownerChoice,prior.before]))throw Error('Native Armor dice receipt requires reconciliation');}if(retaliation){const roll=prior.outcome.retaliationRoll;if(prior.outcome.hpMarks>0?(!roll||hash(roll)!==hash(peerRetaliation?peerRetaliationPlan(c,peerRetaliation,roll.before,prior.outcome.hpMarks,roll.face):hpMarkStressPlan(c,retaliationTerms.terms,roll.before,prior.outcome.hpMarks,roll.face))):!!roll)throw Error('Retaliation receipt requires reconciliation');}if(prior.ownerChoice.recoverArmor&&readArmorRecovery(c,attack.actorId,attack.sceneId)?.receiptHash!==hash(prior))throw Error('Armor recovery history requires reconciliation');return preview?{status:'already_committed',receiptRef:prior.id,effectsCommitted:false,publicationAuthority:false}:prior;}
+      if(choice.recoverArmor&&readArmorRecovery(c,attack.actorId,attack.sceneId))throw Error('Absorbing already used this scene');
       const before=readPcDefenses(input.campaignId,attack.actorId);
       if(!before||before.revision!==input.expectedRevision||before.ownerUserId!==attack.ownerUserId||before.controlRevision!==attack.controlRevision)throw new Error('Current native PC defense revision required');
-      const outcome=incomingDamageOutcome({damage:attack.damage,major:attack.major,severe:attack.severe,hp:before.hp,armorSlots:before.armorSlots,defenses:attack.defenses,useArmor:choice.useArmor}),after={...before,hp:outcome.hp,armorSlots:outcome.armorSlots,revision:before.revision+1};
-      const receipt={kind:'incoming_damage',id:`incoming-damage:${input.attackRef}`,request:input,attack,ownerChoice:choice,before,after,outcome:{...outcome,effectsCommitted:true}};
+      // SRD pp. 50, 72-74: Lined is a voluntary cost, never imposed Stress overflow.
+      const life=choice.useStress||attack.riders||attack.defenses.severeStress||attack.defenses.armorMarkStress?pcLife.readPcLife(c,attack.actorId)?.life:null;
+      if((choice.useStress||attack.riders||attack.defenses.severeStress||attack.defenses.armorMarkStress)&&(!life||life.status!=='active'||life.ownerUserId!==attack.ownerUserId||life.controlRevision!==attack.controlRevision||life.deathState!==null&&life.deathState?.status!=='recovered'))throw Error('Current affected owner Stress required');
+      const terms={damage:attack.damage,major:attack.major,severe:attack.severe,hp:before.hp,armorSlots:before.armorSlots,defenses:attack.defenses,useArmor:choice.useArmor,...(choice.recoverArmor?{recoverArmor:true}:{}),...(life?{useStress:choice.useStress===true,stress:life.stress}:{}),...(attack.riders?{riders:attack.riders}:{})};
+      const required=lastSlotArmorRollRequired(terms);
+      // SRD 2.0 p. 73 Resilient; Veiled City MODERN_EQUIPMENT.md Armor: Last-Light.
+      // Validate ordinary damage first. Preview never consumes entropy or chooses a face.
+      const baseline=incomingDamageOutcome({...terms,...(required?{lastSlotFace:1}:{})});
+      const retaliate=!!retaliation&&baseline.hpMarks>0;
+      if(retaliate&&required)throw Error('Combined incoming Armor dice require qualification');
+      const needsDraw=required||retaliate,sides=required?6:4;
+      const attackerBefore=retaliate?(peerRetaliation?peerRetaliationBefore(c,peerRetaliation):readNpcAttackStressPool(db,c,retaliationTerms.terms.npcId)):null;
+      if(retaliate){if(peerRetaliation)peerRetaliationPlan(c,peerRetaliation,attackerBefore,baseline.hpMarks,1);else hpMarkStressPlan(c,retaliationTerms.terms,attackerBefore,baseline.hpMarks,1);}
+      const fingerprint=hash([input,attack,choice,before]);
+      if(JSON.stringify(readAttack(c,input.attackRef))!==JSON.stringify(attack)||JSON.stringify(readArmorChoice(c,input.attackRef))!==JSON.stringify(choice))throw Error('Incoming damage authority changed');
+      if(required&&preview){
+        if(readClaim())throw Error('Native Armor dice require reconciliation; no redraw');
+        const waived=incomingDamageOutcome({...terms,lastSlotFace:6});
+        const branch=outcome=>({after:{...before,hp:outcome.hp,armorSlots:outcome.armorSlots,revision:before.revision+1},outcome});
+        return {status:'preview',attackRef:input.attackRef,actorId:attack.actorId,before,pendingArmorRoll:{sides:6,waiveOn:6},outcomes:{marked:branch(baseline),waived:branch(waived)},effectsCommitted:false,publicationAuthority:false};
+      }
+      if(retaliate&&preview){if(readClaim())throw Error('Native Armor dice require reconciliation; no redraw');return {status:'preview',attackRef:input.attackRef,actorId:attack.actorId,before,pendingArmorRoll:{sides:4,triggerOn:4},outcome:baseline,effectsCommitted:false,publicationAuthority:false};}
+      if(needsDraw&&!claim){
+        if(transactionDepth!==1||typeof rng!=='function')throw Error('Independent native Armor entropy transaction required');
+        if(readClaim())throw Error('Native Armor dice require reconciliation; no redraw');
+        const row={id:claimRef,kind:'native_incoming_armor_draw',campaignId:c,attackRef:input.attackRef,fingerprint,status:'claimed',sides,...(retaliate?{attackerHash:hash(attackerBefore)}:{})};
+        db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,claimRef,JSON.stringify(row));
+        return {armorDrawClaim:row};
+      }
+      if(needsDraw? !claim||claim.sides!==sides||retaliate&&claim.attackerHash!==hash(attackerBefore)||claim.fingerprint!==fingerprint||hash(readClaim())!==hash(claim):claim||readClaim())throw Error('Native Armor draw evidence changed; reconciliation required');
+      const outcome=required?incomingDamageOutcome({...terms,lastSlotFace:face}):baseline,after={...before,hp:outcome.hp,armorSlots:outcome.armorSlots,revision:before.revision+1};
+      const lifeAfter=life?{...life,stress:outcome.stress,revision:life.revision+1}:null;
+      // SRD pp. 49, 74: Divine uses the ordinary capped Hope pool in this
+      // damage transaction. Veiled City AGENTS.md 2026-12-03: suppress PvP gains.
+      const hopeBefore=attack.defenses.armorMarkHope&&!finalize?readHope(c,attack.actorId):null;
+      if(attack.defenses.armorMarkHope&&!finalize&&(!hopeBefore||hopeBefore.ownerUserId!==attack.ownerUserId||!Number.isSafeInteger(hopeBefore.hope)||!Number.isSafeInteger(hopeBefore.cap)||hopeBefore.hope<0||hopeBefore.hope>hopeBefore.cap||hopeBefore.cap<1||hopeBefore.cap>6))throw Error('Exact affected owner Hope required');
+      const hopeGain=hopeBefore?Math.min(armorSlotMarkPlan(before.armorSlots,outcome.armorSlots.current-before.armorSlots.current,{hopePerMark:1}).hopeAward,hopeBefore.cap-hopeBefore.hope):0;
+      const hopeAfter=hopeBefore?{...hopeBefore,hope:hopeBefore.hope+hopeGain,revision:hopeBefore.revision+Number(hopeGain>0)}:null;
+      const retaliationRoll=retaliate?(peerRetaliation?settlePeerRetaliation(c,peerRetaliation,attackerBefore,outcome.hpMarks,face):settleHpMarkStress(db,c,retaliationTerms.terms,outcome.hpMarks,face)):null;
+      const receipt={kind:'incoming_damage',id:`incoming-damage:${input.attackRef}`,request:input,attack,ownerChoice:choice,before,after,...(life?{stressBefore:life.stress,stressAfter:lifeAfter.stress,lifeRevisionBefore:life.revision,lifeRevisionAfter:lifeAfter.revision}:{}),...(hopeBefore?{hopeBefore,hopeAfter}:{}),outcome:{...outcome,...(retaliationRoll?{retaliationRoll}:{}),...(hopeBefore?{hopeGain}:{}),effectsCommitted:true}};
       if(JSON.stringify(readAttack(input.campaignId,input.attackRef))!==JSON.stringify(attack)||JSON.stringify(readArmorChoice(input.campaignId,input.attackRef))!==JSON.stringify(choice))throw new Error('Incoming damage authority changed');
-      if(preview)return {status:'preview',attackRef:input.attackRef,actorId:attack.actorId,before:structuredClone(before),after:structuredClone(after),outcome:{...outcome,effectsCommitted:false},effectsCommitted:false,publicationAuthority:false};
+      if(preview)return {status:'preview',attackRef:input.attackRef,actorId:attack.actorId,before:structuredClone(before),after:structuredClone(after),...(hopeBefore?{hopeBefore,hopeAfter}:{}),outcome:{...outcome,...(hopeBefore?{hopeGain}:{}),effectsCommitted:false},effectsCommitted:false,publicationAuthority:false};
+      if(hopeBefore){if(hash(readHope(c,attack.actorId))!==hash(hopeBefore))throw Error('Affected owner Hope changed');if(hopeGain)db.prepare('UPDATE vk3_action_hope SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(hopeAfter),c,attack.actorId);}
+      if(life){if(hash(pcLife.readPcLife(c,attack.actorId)?.life)!==hash(life))throw Error('Affected owner Stress changed');db.prepare('UPDATE vk3_pc_life SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(lifeAfter),c,attack.actorId);}
       db.prepare('UPDATE vk3_pc_defenses SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(after),input.campaignId,attack.actorId);
       db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(input.campaignId,receipt.id,JSON.stringify(receipt));
+      if(outcome.armorRecovery)db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,armorRecoveryKey(attack.actorId,attack.sceneId),JSON.stringify({attackRef:input.attackRef,receiptHash:hash(receipt)}));
       if(outcome.deathChoiceRequired)recordFinalHpEligibility(input.campaignId,input.attackRef,receipt);
+      if(needsDraw)db.prepare('UPDATE vk3_action_events SET data=? WHERE campaign=? AND source=?').run(JSON.stringify({...claim,status:'recorded',face,receiptHash:hash(receipt)}),c,claimRef);
+      finalize?.(receipt);
+      if(retaliationRoll&&hash(peerRetaliation?pcLife.readPcLife(c,peerRetaliation.actorId):readNpcAttackStressPool(db,c,retaliationTerms.terms.npcId))!==hash(retaliationRoll.after))throw Error('Committed retaliation resource frame changed');
       return receipt;
-    });
+    });}
+    const first=phase();
+    if(!first.armorDrawClaim)return first;
+    // As with existing GM/owner dice claims, a crash after claiming must not redraw.
+    const face=parseDice('1d'+first.armorDrawClaim.sides,rng).dice[0];
+    return phase(first.armorDrawClaim,face);
   }
   const deathEvent=(c,a,kind)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,`incoming-death-${kind}:${a}`));
   function recordDeathEvidence(c,a,kind,{check,readEvidence,sourceAuthority}){return tx(check,()=>{
     if(typeof readEvidence!=='function'||typeof sourceAuthority?.inspectReference!=='function')throw new Error('Native private death evidence readers required');
     const cause=damageEvent(c,a),eligibility=decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,`incoming-death:${a}`)),state=readPcDefenses(c,cause?.attack?.actorId);
     if(eligibility?.status!=='awaiting_owner'||cause?.outcome?.deathChoiceRequired!==true||cause.outcome.effectsCommitted!==true||eligibility.causeRef!==cause.id||!state||state.hp.current!==state.hp.max||JSON.stringify(state)!==JSON.stringify(cause.after))throw new Error('Current native final-HP death cause required');
+    if(!peerDeathReady(c,a))throw Error('Pending peer damage must settle before attacker death move');
     const e=structuredClone(readEvidence(c,a));
     if(e?.kind!==`incoming_death_${kind}`||e.campaignId!==c||e.sceneId!==eligibility.sceneId||e.actorId!==eligibility.actorId||e.ownerUserId!==eligibility.ownerUserId||e.controlRevision!==eligibility.controlRevision||e.requestRef!==eligibility.id||e.eligibilityHash!==hash(eligibility)||e.resourceRevision!==state.revision
       ||!['id','sourceRef','sourceRevision'].every(k=>id(e[k]))||typeof e.actorSnapshotHash!=='string'||!/^[a-f0-9]{64}$/.test(e.actorSnapshotHash)||!Number.isSafeInteger(e.sequence)||e.sequence<1)throw new Error('Exact current affected-owner death evidence required');
     const inspect=()=>{const p=sourceAuthority.inspectReference(e.sourceRef,e.sourceRevision);if(p.campaign!==c||p.scene!==e.sceneId||p.principal!==e.ownerUserId||!p.actors.includes(e.actorId)||!Array.isArray(p.recipients)||p.recipients.length!==1||p.recipients[0]!==e.ownerUserId)throw new Error('Private affected-owner death source required');};inspect();
+    if(Object.hasOwn(e,'hopeSpent')&&(kind!=='choice'||e.move!=='risk_it_all'||!Number.isSafeInteger(e.hopeSpent)||e.hopeSpent<1||e.hopeSpent>6))throw Error('Exact owner-selected death Hope expenditure required');
     if(kind==='choice'){
       const review=deathEvent(c,a,'review');
       if(!review||e.reviewRef!==review.evidence.id||e.sequence<=review.evidence.sequence||e.actorSnapshotHash!==review.evidence.actorSnapshotHash||!['risk_it_all','avoid_death','blaze_of_glory'].includes(e.move))throw new Error('Privately reviewed ordered owner death choice required');
@@ -202,14 +322,61 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
     if(JSON.stringify(readEvidence(c,a))!==JSON.stringify(e))throw new Error('Owner death evidence changed');inspect();
     db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,receipt.id,JSON.stringify(receipt));return receipt;
   });}
-  const pcLife=createPcLifeState({db,tx,readPcDefenses,readHope,damageEvent,deathEvent});
-  const encounters=rulesEnabled?createEncounterState({db,tx}):null;
+  const pcLife=createPcLifeState({db,tx,readPcDefenses,readHope,damageEvent,deathEvent,peerDeathReady});
+  const encounters=rulesEnabled?createEncounterState({db,tx,readReactionEffect:(c,ref)=>groupReactions.readGroupReactionEffect(c,ref)}):null;
   const targeting=rulesEnabled?createTargetingState({db,tx,encounter:encounters}):null;
-  const featureUsage=rulesEnabled?createFeatureUsage({db,tx,encounter:encounters,targeting,readPcLife:pcLife.readPcLife,readAction:read}):null;
+  const domainDamage=rulesEnabled?createDomainDamage({db,tx,encounter:encounters,targeting}):null;
+  const featureUsage=rulesEnabled?createFeatureUsage({db,tx,encounter:encounters,targeting,readPcLife:pcLife.readPcLife,readAction:read,previewDamage:domainDamage.capture,previewMovement:(r,o,q,projectedRanges)=>internalMovement(r,moveOptions(o),true,{requestRef:q,sideEffect:true,projectedRanges,replacedRequests:featureMovementPredecessors(r.campaignId,q)})}):null;
   const traitConsumables=rulesEnabled?createTraitConsumableBonuses(db):null;
-  const nativeRolls=rulesEnabled?createRollStore({db,transact:tx,...featureUsage.hooks,allowProspectiveRequest:r=>ownerActionPlans?.allowRequest(r)===true,authorizeReview:(c,q,choice)=>ownerActionPlans?.authorizeReview(c,q,choice)===true,checkNativeFeature:(c,q)=>{featureUsage.hooks.checkNativeFeature(c,q);ownerActionPlans?.validateCurrent(c,q);},beforeNativeDraw:(c,q,r,a,b)=>{featureUsage.hooks.beforeNativeDraw(c,q,r,a);ownerActionPlans?.beforeDraw(c,q,r,a,b);traitConsumables.claim(c,r,a);},beforeManualRoll:(c,q)=>{featureUsage.hooks.beforeManualRoll(c,q);if(ownerActionPlans?.readBinding(c,q))throw Error('Planned owner actions require native claimed entropy');traitConsumables.requireNative(nativeRolls.readRequest(c,q));},checkUncancelled:(c,q)=>{if(read(c,q)?.status==='cancelled')throw new Error('Native action is cancelled; no roll or notice permitted');}}):null;
-  const actionRolls=rulesEnabled?createActionRollSettlement({db,tx,readPcLife:pcLife.readPcLife,rollStore:nativeRolls}):null;
-  const featureConditions=rulesEnabled?createFeatureConditions({db,tx,featureUsage,rollStore:nativeRolls,actionRolls,readAction:read}):null;
+  const nativeRolls=rulesEnabled?createRollStore({db,transact:tx,...featureUsage.hooks,allowProspectiveRequest:r=>ownerActionPlans?.allowRequest(r)===true,authorizeReview:(c,q,choice)=>ownerActionPlans?.authorizeReview(c,q,choice)===true,checkNativeFeature:(c,q)=>{featureUsage.hooks.checkNativeFeature(c,q);ownerActionPlans?.validateCurrent(c,q);},beforeNativeDraw:(c,q,r,a,b)=>{featureUsage.hooks.beforeNativeDraw(c,q,r,a,b);ownerActionPlans?.beforeDraw(c,q,r,a,b);traitConsumables.claim(c,r,a);},beforeManualRoll:(c,q)=>{featureUsage.hooks.beforeManualRoll(c,q);if(ownerActionPlans?.readBinding(c,q))throw Error('Planned owner actions require native claimed entropy');traitConsumables.requireNative(nativeRolls.readRequest(c,q));},checkUncancelled:(c,q)=>{if(read(c,q)?.status==='cancelled')throw new Error('Native action is cancelled; no roll or notice permitted');}}):null;
+  // SRD 2.0 p. 60: success recovery is bound to the exact native attack plan
+  // and its durable damage entropy claim, not an arbitrary action proposal.
+  const plannedAuthority=Symbol('planned-action-settlement');
+  const readSuccessRecovery=(c,q)=>{
+   const p=ownerActionPlans?.readNativeOwnerActionPlanForRequest(c,q),request=p?.input?.effect?.kind==='attack'?p.input.effect.request:null;
+   const effective=request&&postHitCostOption(p)?postHitAttackRequest(p,nativeRolls.readReviewNotice(c,q,'success_cost'),nativeRolls.readReviewChoice(c,q,'success_cost'),nativeRolls.readOriginalRoll(c,q)):request;
+   const recovery=effective?pcAttack.successRecoveryTerms(c,q,effective):null;
+   if(!recovery)return null;
+   const claim=pcAttack.readPcAttackDamageClaim(c,q);
+   return {...recovery,claimed:claim?.status==='claimed'&&claim.requestHash===hash(effective)&&hash(claim.successRecovery)===hash(recovery.rule)&&hash(claim.recoveryTrigger??null)===hash(recovery.trigger??null)&&hash(claim.recoveryReview??null)===hash(recovery.review??null),claimRef:claim?.id??null};
+  };
+  // SRD 2.0 p. 69: reuse the exact equipped, bound attack plan even on a miss.
+    const readFearHope=(c,q)=>{
+      const p=ownerActionPlans?.readNativeOwnerActionPlanForRequest(c,q),request=p?.input?.effect?.kind==='attack'?p.input.effect.request:null;
+      const rule=p?.fearHope;
+      return request&&rule?{amount:rule.amount,planHash:hash(p),weaponHash:rule.weaponHash}:null;
+    };
+    // SRD pp. 62-64: conditional Hope costs use the exact owner plan and
+    // already-claimed damage event, never a model-selected resource patch.
+    const readSuccessHopeCost=(c,q)=>{
+      const p=ownerActionPlans?.readNativeOwnerActionPlanForRequest(c,q),request=p?.input?.effect?.kind==='attack'?p.input.effect.request:null;
+      if(!request||!p.successHopeCost)return null;
+      const effective=postHitCostOption(p)?postHitAttackRequest(p,nativeRolls.readReviewNotice(c,q,'success_cost'),nativeRolls.readReviewChoice(c,q,'success_cost'),nativeRolls.readOriginalRoll(c,q)):request;
+      if(!postHitCostSelected(p,effective,'hope'))return null;
+      const claim=pcAttack.readPcAttackDamageClaim(c,q);
+      const rule=selectedHitResourceCost(p,effective,'hope');return {rule,claimed:claim?.status==='claimed'&&claim.requestHash===hash(effective)&&hash(claim.successHopeCost)===hash(rule),claimRef:claim?.id??null};
+    };
+    // SRD pp. 66-69: voluntary damage modifiers use the same claimed cost authority.
+    const readSuccessStressCost=(c,q)=>{
+      const p=ownerActionPlans?.readNativeOwnerActionPlanForRequest(c,q),request=p?.input?.effect?.kind==='attack'?p.input.effect.request:null;
+      if(!request||!p.successStressCost)return null;
+      const effective=postHitCostOption(p)?postHitAttackRequest(p,nativeRolls.readReviewNotice(c,q,'success_cost'),nativeRolls.readReviewChoice(c,q,'success_cost'),nativeRolls.readOriginalRoll(c,q)):request;
+      if(!postHitCostSelected(p,effective,'stress'))return null;
+      const claim=pcAttack.readPcAttackDamageClaim(c,q);
+      return {rule:p.successStressCost,claimed:claim?.status==='claimed'&&claim.requestHash===hash(effective)&&hash(claim.successStressCost)===hash(p.successStressCost),claimRef:claim?.id??null};
+    };
+    // SRD p. 73: Bloodthirsty shares the ordinary critical settlement, with
+    // the exact equipped source and actual Melee target bound by the attack plan.
+    const readCriticalHpRecovery=(c,q)=>{
+      const p=ownerActionPlans?.readNativeOwnerActionPlanForRequest(c,q);
+      if(!p?.criticalHpRecovery)return null;
+      const request=postHitCostOption(p)?postHitAttackRequest(p,nativeRolls.readReviewNotice(c,q,'success_cost'),nativeRolls.readReviewChoice(c,q,'success_cost'),nativeRolls.readOriginalRoll(c,q)):p.input.effect.request;
+      if(!request||request.peerTargetRef)return null;
+      const claim=pcAttack.readPcAttackDamageClaim(c,q);
+      return {rule:p.criticalHpRecovery,claimed:claim?.status==='claimed'&&claim.requestHash===hash(request)&&hash(claim.criticalHpRecovery)===hash(p.criticalHpRecovery),claimRef:claim?.id??null};
+    };
+    const actionRolls=rulesEnabled?createActionRollSettlement({db,tx,readPcLife:pcLife.readPcLife,rollStore:nativeRolls,readSuccessRecovery,readCriticalHpRecovery,readFearHope,readSuccessHopeCost,readSuccessStressCost,readSuppressPlayerGains:(c,q)=>Boolean(ownerActionPlans?.readNativeOwnerActionPlanForRequest(c,q)?.input?.effect?.kind==='attack'&&ownerActionPlans.readNativeOwnerActionPlanForRequest(c,q).input.effect.request.peerTargetRef),plannedAuthority}):null;
+  const featureConditions=rulesEnabled?createFeatureConditions({db,tx,featureUsage,rollStore:nativeRolls,actionRolls,readAction:read,domainDamage,commitMovement:(r,o,ctx)=>internalMovement(r,moveOptions(o),false,{...ctx,replacedRequests:featureMovementPredecessors(r.campaignId,ctx.requestRef)})}):null;
   const nativeFear=rulesEnabled?createFearReservations({db,tx,...featureConditions.hooks,readFeatureReserved:c=>groupReactionReservedFear(db,c)}):null;
   // Import the actual saved campaign balance only once. Never replace an
   // existing native pool or infer zero from a missing legacy row.
@@ -229,19 +396,26 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
     });
   }
   const groupReactions=rulesEnabled?createGroupReactionPlans({db,tx,encounter:encounters,readPcLife:pcLife.readPcLife,readFearPool:nativeFear.readPool,readAction:read,rollStore:nativeRolls,actionRolls,featureConditions:featureConditions.api,readOwnerActionIntrinsic:(c,q)=>ownerActionPlans.readNativeOwnerActionIntrinsic(c,q),recordFinalHpEligibility,readDeathOutcome:pcLife.readIncomingDeathOutcome,traitConsumables}):null;
-  const {resolveMovement:internalMovement,resolveNpcAttackMovement,...encounterApi}=encounters??{};
-  const {resolvePlannedCondition:internalClear,...groupApi}=groupReactions??{};
+  const {resolveMovement:internalMovement,resolveAreaMovement:internalAreaMovement,resolveNpcAttackMovement,resolveNpcClearMovement,previewEffectMovement:internalEffectMovement,recordEffectMovement:internalRecordEffectMovement,...encounterApi}=encounters??{};
+  const {resolvePlannedCondition:internalClear,recordIncomingWeaponCondition:internalWeaponCondition,...groupApi}=groupReactions??{};
+  const domainLoadout=rulesEnabled?createDomainLoadout({db}):null;
   const weaponCoatings=rulesEnabled?createWeaponConsumableDamage(db):null;
   const goldWallet=rulesEnabled?createGoldWallet(db):null;
   const goldTransfer=rulesEnabled?createGoldTransfer({db,tx,wallet:goldWallet,readPcLife:pcLife.readPcLife,ownerBusy:encounters.readOwnerSpotlightBusy}):{};
-  const {settleThrow,...equipment}=rulesEnabled?createWeaponInventory({db,tx,readPcLife:pcLife.readPcLife,ownerBusy:encounters.readOwnerSpotlightBusy,traitConsumables,weaponCoatings,goldWallet}):{};
-  const pcAttack=rulesEnabled?createPcAttack({db,tx,encounter:encounters,weaponCoatings,readPcLife:pcLife.readPcLife,inspectAttackTarget:targeting.inspectTarget,describeAttackTargets:targeting.describeTargets}):null;
-  const partyRest=rulesEnabled?createPartyRest({db,tx,readPcLife:pcLife.readPcLife,readFearPool:nativeFear.readPool,ownerBusy:encounters.readOwnerSpotlightBusy,readEncounter:encounters.readEncounter}):{};
+  const {settleThrow,previewRestInventory,settleRestInventory,...equipment}=rulesEnabled?createWeaponInventory({db,tx,readPcLife:pcLife.readPcLife,ownerBusy:encounters.readOwnerSpotlightBusy,traitConsumables,weaponCoatings,goldWallet,domainLoadout}):{};
+  const pcAttack=rulesEnabled?createPcAttack({db,tx,encounter:encounters,weaponCoatings,goldWallet,readPcLife:pcLife.readPcLife,inspectAttackTarget:targeting.inspectTarget,inspectPcTarget:targeting.inspectPcTarget,inspectPcTargetAfterApproach:targeting.inspectPcTargetAfterApproach,readNativePcReactionConditionWindow:groupReactions.readNativePcReactionConditionWindow,describeAttackTargets:targeting.describeTargets,readNativeNpcConditionWindow:featureConditions.api.readNativeNpcConditionWindow,recordAttackConditions:featureConditions.hooks.recordAttackConditions,verifyAttackConditions:featureConditions.hooks.verifyAttackConditions,readReviewChoice:nativeRolls.readReviewChoice,readReviewNotice:nativeRolls.readReviewNotice,readOriginalRoll:nativeRolls.readOriginalRoll}):null;
+  const partyAdvancement=rulesEnabled?createPartyAdvancement({db,tx,readPcLife:pcLife.readPcLife,ownerBusy:encounters.readOwnerSpotlightBusy,readEncounter:encounters.readEncounter,domainLoadout,projectInventory:equipment.projectWeaponInventory,previewAdvancementInventory:equipment.previewAdvancementInventory,settleAdvancementInventory:equipment.settleAdvancementInventory}):{};
+  const {projectRolls,...partyRest}=rulesEnabled?createPartyRest({db,tx,readPcLife:pcLife.readPcLife,readFearPool:nativeFear.readPool,ownerBusy:encounters.readOwnerSpotlightBusy,readEncounter:encounters.readEncounter,readDeathOutcome:pcLife.readIncomingDeathOutcome,domainLoadout,previewRestInventory,settleRestInventory,readRestTimedBonuses:traitConsumables.restTimedBonuses}):{};
   const moveOptions=o=>({...o,readPcLife:pcLife.readPcLife,readNativePcReactionConditionWindow:groupReactions.readNativePcReactionConditionWindow});
-  const ownerActionPlans=rulesEnabled?createOwnerActionRollPlans({db,tx,rollStore:nativeRolls,readAction:read,transition,prepareRequest:prepareOwnerRollAction,withdrawOwnerRoll,commitActionRoll:actionRolls.commitActionRoll,readEncounter:encounters.readEncounter,inspectPass:(c,q,o)=>rules.inspectGmRollPass(c,q,o),readPcLife:pcLife.readPcLife,readNativeWindow:groupReactions.readNativePcReactionConditionWindow,inspectDeliveredCondition:groupReactions.inspectGroupReactionOwnerPublication,previewMovement:(r,o,q)=>internalMovement(r,moveOptions(o),true,q?{requestRef:q}:null),previewClear:(r,o,q)=>internalClear(r,o,true,q?{requestRef:q}:null),commitMovement:(r,o,ctx)=>internalMovement(r,moveOptions(o),false,ctx),commitClear:(r,o,ctx)=>internalClear(r,o,false,ctx),pcAttack,settleThrow,readThrow:equipment.readThrow,readTraitConsumableModifier:traitConsumables.modifier}):null;
+  const ownerActionPlans=rulesEnabled?createOwnerActionRollPlans({db,tx,rollStore:nativeRolls,readAction:read,transition,prepareRequest:prepareOwnerRollAction,withdrawOwnerRoll,commitActionRoll:(input,options)=>actionRolls.commitActionRoll(input,{...options,authority:plannedAuthority}),readEncounter:encounters.readEncounter,inspectPass:(c,q,o)=>rules.inspectGmRollPass(c,q,o),readPcLife:pcLife.readPcLife,readNativeWindow:groupReactions.readNativePcReactionConditionWindow,inspectDeliveredCondition:inspectPcConditionDelivery,previewMovement:(r,o,q,clear,projectedRanges)=>internalMovement(r,moveOptions(o),true,q||clear||projectedRanges?{requestRef:q,projectedClear:clear,projectedRanges}:null),previewClear:(r,o,q)=>internalClear(r,o,true,q?{requestRef:q}:null),commitMovement:(r,o,ctx)=>internalMovement(r,moveOptions(o),false,ctx),commitClear:(r,o,ctx)=>internalClear(r,o,false,ctx),pcAttack,projectRolls,successStress:createSuccessStressSettlement({db,readPcLife:pcLife.readPcLife,recordFinalHpEligibility}),settleThrow,readThrow:equipment.readThrow,readTraitConsumableModifier:traitConsumables.modifier}):null;
   const {allowRequest,validateCurrent,beforeDraw,authorizeReview,readBinding:readOwnerActionBinding,...ownerActionApi}=ownerActionPlans??{};
   const npcMoveOptions=o=>({...o,readFearPool:nativeFear.readPool,readNativeNpcConditionWindow:featureConditions.api.readNativeNpcConditionWindow});
-  function stageNpcAttackMovement(gm,attack,movement,options,{compile,reserve,expectedCandidateHash=null}){
+  // SRD 2.0 pp. 48, 51: an adversary can move within Close in its
+  // existing action; retain the plan across private defense and damage choices.
+  const postAttackKey=q=>'npc-post-attack-plan:'+hash(q);
+  const readPostAttackPlan=(c,q)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,postAttackKey(q)));
+  function stageNpcAttackMovement(gm,attack,movement,options,{compile,reserve,expectedCandidateHash=null,timing='before'}){
+    if(!['before','after'].includes(timing))throw Error('Exact combined NPC movement timing required');
     const {campaignId:c,requestRef:q,npcId,actorId}=attack;
     const s=gm.scene,check=options.check;
     if(movement.id!==q||movement.campaignId!==c||movement.sceneId!==s||movement.npcId!==npcId||movement.actorId!==actorId||movement.gmSourceRef!==gm.id||movement.gmSourceRevision!==gm.revision)throw Error('Exact movement and attack binding required');
@@ -253,14 +427,21 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
       return tx(check,()=>{
         const existing=rules.readNpcSpotlightAnchor(c,q);
         if(existing){
-          const receipt=encounters.readNpcSpotlightMovement(c,q);
+          const receipt=timing==='after'?readPostAttackPlan(c,q):encounters.readNpcSpotlightMovement(c,q);
           if(!reserve||receipt?.attackRef!==q||receipt.requestHash!==hash(movement)||!nativeFear.read(c,q))throw Error('Combined NPC attack requires reconciliation');
           return null;
         }
         const access=encounters.inspectEncounterAttackAccess(c,s,npcId,actorId,options);
         if(access.availability!=='available')throw Error('Current NPC attack access required before approach');
-        resolveNpcAttackMovement(movement,npcMoveOptions(options),q);
-        encounters.recordEncounterAttackAccess({id:q,campaignId:c,sceneId:s,npcId,actorId,availability:'available',expectedRevision:access.revision,sourceRef:gm.id,sourceRevision:gm.revision},options);
+        if(timing==='after'){
+          // Same movement validator in preview, before the attack reserves Fear.
+          resolveNpcAttackMovement(movement,npcMoveOptions(options),q,'before',true);
+          const plan={id:postAttackKey(q),kind:'native_npc_post_attack_plan',campaignId:c,attackRef:q,request:structuredClone(movement),requestHash:hash(movement),effectsCommitted:false};
+          db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,plan.id,JSON.stringify(plan));
+        }else{
+          resolveNpcAttackMovement(movement,npcMoveOptions(options),q);
+          encounters.recordEncounterAttackAccess({id:q,campaignId:c,sceneId:s,npcId,actorId,availability:'available',expectedRevision:access.revision,sourceRef:gm.id,sourceRevision:gm.revision},options);
+        }
         rules.recordNpcSpotlightAttack(gm,attack,options);
         candidate=compile(c,q);
         if(!reserve){check();throw preview;}
@@ -270,10 +451,195 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
       });
     }catch(error){if(error===preview)return candidate;throw error;}
   }
-  const rules=rulesEnabled?{...ownerActionApi,readPcAttack:pcAttack.readPcAttack,readPcAttackCost:pcAttack.readPcAttackCost,previewPcAttack:pcAttack.previewPcAttack,readNativeOwnerActionRollBinding:readOwnerActionBinding,...encounterApi,previewNpcSpotlightMovement:(r,o)=>encounters.previewNpcSpotlightMovement(r,npcMoveOptions(o)),commitNpcSpotlightMovement:(r,o)=>encounters.commitNpcSpotlightMovement(r,npcMoveOptions(o)),readNativePcNoRoll,previewNativePcMovement:(r,o)=>internalMovement(r,{...o,readPcLife:pcLife.readPcLife,readNativePcReactionConditionWindow:groupReactions.readNativePcReactionConditionWindow},true),commitNativePcMovement:(r,o)=>internalMovement(r,{...o,readPcLife:pcLife.readPcLife,readNativePcReactionConditionWindow:groupReactions.readNativePcReactionConditionWindow}),...targeting,...groupApi,...featureUsage.api,...featureConditions.api,rolls:nativeRolls,fear:nativeFear,ensureCampaignFear,...actionRolls,...createGmRollConsequences({db,tx,rollStore:nativeRolls,readAction:read,readPcLife:pcLife.readPcLife,actionRolls,featureConditions:featureConditions.api,recordFinalHpEligibility,readGroupReactionTrigger:groupReactions.readActiveGroupReactionTrigger,readOwnerActionIntrinsic:ownerActionApi.readNativeOwnerActionIntrinsic}),...createGmAttackDecisions({db,tx,rollStore:nativeRolls,readAction:read,readFeatureUseBinding:(c,q)=>featureUsage.api.readFeatureUseBinding(c,q)??readOwnerActionBinding(c,q)}),...createFearContinuationReviews({db,tx,rollStore:nativeRolls,fearStore:nativeFear})}:{};
+  // SRD 2.0 p. 51; Veiled City MULTIPLAYER_GM_RULES.md sections 2, 5:
+  // no relocation until the attack's actual terminal owner choices are saved.
+  function settleNpcPostAttackMovement(c,q,o){
+    const plan=readPostAttackPlan(c,q);
+    if(!plan)return null;
+    const check=o.check,terminalKey='npc-post-attack-terminal:'+hash(q);
+    return tx(check,()=>{
+      const prior=decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,terminalKey));
+      const reservation=nativeFear.read(c,q),completion=reservation?.completion;
+      if(plan.kind!=='native_npc_post_attack_plan'||plan.attackRef!==q||plan.campaignId!==c||plan.requestHash!==hash(plan.request)||reservation?.status!=='completed'||!completion)throw Error('Exact terminal NPC attack plan required');
+      if(prior){
+        const move=encounters.readNpcSpotlightMovement(c,q);
+        if(prior.planHash!==hash(plan)||prior.completionHash!==hash(completion)||
+          (prior.effectsCommitted?(move?.id!==prior.movementRef||hash(move)!==prior.movementHash):!!move))throw Error('Post-attack movement terminal receipt changed');
+        return prior;
+      }
+      let move=null,reason=null;
+      if(completion.deathOutcomeRef)reason='death_outcome_requires_fresh_adjudication';
+      else{
+        try{resolveNpcAttackMovement(plan.request,npcMoveOptions(o),q,'after',true);}
+        catch{reason='current_movement_authority_changed';}
+        if(!reason)move=resolveNpcAttackMovement(plan.request,npcMoveOptions(o),q,'after');
+      }
+      const receipt={id:terminalKey,kind:'native_npc_post_attack_terminal',campaignId:c,requestRef:q,planHash:hash(plan),completionHash:hash(completion),movementRef:move?.id??null,movementHash:move?hash(move):null,band:move?plan.request.band:null,reason,effectsCommitted:!!move};
+      db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,terminalKey,JSON.stringify(receipt));
+      return receipt;
+    });
+  }
+  // Complete the incoming action and its staged movement in one outer
+  // transaction. Existing damage receipts are never rolled back or repeated.
+  function completeNpcPostAttack(c,q,o,complete){
+    return tx(o.check,()=>{
+      if(!rules.readNpcSpotlightAnchor(c,q))throw Error('Exact NPC spotlight required');
+      const completion=complete(),follow=settleNpcPostAttackMovement(c,q,o);
+      return {completion,follow};
+    });
+  }
+  // SRD 2.0 pp. 51-52: temporary clearance uses a spotlight, and
+  // legal Close travel may accompany it. Use the actual clearance receipt.
+  // Preview rolls back BOTH writes; a failed destination never consumes Fear.
+  function stageNpcClearMovement(clear,movement,o,preview=false){
+    const c=clear.campaignId,check=o.check;
+    if(['campaignId','sceneId','npcId','id','gmSourceRef','gmSourceRevision'].some(k=>clear[k]!==movement[k]))throw Error('Exact NPC clearance and movement binding required');
+    const rollback={};let result;
+    try{return tx(check,()=>{
+      const previous=featureConditions.api.readNpcTemporaryConditionClear(c,clear.id);
+      if(previous&&!encounters.readNpcSpotlightMovement(c,movement.id))throw Error('A completed standalone clearance cannot acquire new movement');
+      const cleared=rules.commitNpcTemporaryConditionClear(clear,o),move=resolveNpcClearMovement(movement,npcMoveOptions(o),cleared.id);
+      result={clearance:cleared,movement:move};
+      if(preview)throw rollback;
+      return result;
+    });}catch(error){if(error===rollback)return result;throw error;}
+  }
+  // Veiled City MULTIPLAYER_GM_RULES.md sections 6-7: check the
+  // condition's actual source publication, not a synthetic delivery.
+  function inspectPcConditionDelivery(c,condition,o){
+    if(condition.origin==='incoming_weapon')return groupReactions.inspectIncomingWeaponConditionDelivery(c,condition.id,o)===true;
+    return groupReactions.inspectGroupReactionOwnerPublication(c,condition.requestRef,'outcome',o)?.row?.status==='delivered';
+  }
+  const rules=rulesEnabled?{...ownerActionApi,readDomainDamage:domainDamage.readDamage,inspectPcConditionDelivery,readPeerHit,readPeerHitCompletion,readPeerHitByAttackRef,readPeerHitForDeathCause,peerDeathReady,readPeerDamageDiceDefense,commitPeerDamageDiceDefense,previewPeerHitDamage:(c,q,ref,o)=>settlePeerHit(c,q,ref,o,true),commitPeerHitDamage:(c,q,ref,o)=>settlePeerHit(c,q,ref,o),readPcAttack:pcAttack.readPcAttack,readPcAttackCost:pcAttack.readPcAttackCost,previewPcAttack:pcAttack.previewPcAttack,inspectWeaponActivation:pcAttack.inspectWeaponActivation,readNativeOwnerActionRollBinding:readOwnerActionBinding,...encounterApi,previewNpcSpotlightMovement:(r,o)=>encounters.previewNpcSpotlightMovement(r,npcMoveOptions(o)),commitNpcSpotlightMovement:(r,o)=>encounters.commitNpcSpotlightMovement(r,npcMoveOptions(o)),readNativePcNoRoll,previewNativePcMovement:(r,o)=>internalMovement(r,{...o,readPcLife:pcLife.readPcLife,readNativePcReactionConditionWindow:groupReactions.readNativePcReactionConditionWindow},true),commitNativePcAreaMovement:(r,o)=>internalAreaMovement(r,{...o,readPcLife:pcLife.readPcLife,readTargetingHead:targeting.readTargetingHead}),previewNativePcAreaMovement:(r,o)=>internalAreaMovement(r,{...o,readPcLife:pcLife.readPcLife,readTargetingHead:targeting.readTargetingHead},true),commitNativePcMovement:(r,o)=>internalMovement(r,{...o,readPcLife:pcLife.readPcLife,readNativePcReactionConditionWindow:groupReactions.readNativePcReactionConditionWindow}),...targeting,...groupApi,...featureUsage.api,...featureConditions.api,previewNpcTemporaryConditionClear:(r,o)=>featureConditions.api.previewNpcTemporaryConditionClear(r,{...o,readEncounter:(c,s)=>encounters.readEncounter(c,s,o),inspectEncounterNpc:(c,s,a)=>encounters.inspectEncounterNpc(c,s,a,o),readFearPool:nativeFear.readPool}),commitNpcTemporaryConditionClear:(r,o)=>featureConditions.api.commitNpcTemporaryConditionClear(r,{...o,readEncounter:(c,s)=>encounters.readEncounter(c,s,o),inspectEncounterNpc:(c,s,a)=>encounters.inspectEncounterNpc(c,s,a,o),readFearPool:nativeFear.readPool}),rolls:nativeRolls,fear:nativeFear,ensureCampaignFear,...actionRolls,...createGmRollConsequences({db,tx,rollStore:nativeRolls,readAction:read,readPcLife:pcLife.readPcLife,actionRolls,featureConditions:featureConditions.api,recordFinalHpEligibility,readGroupReactionTrigger:groupReactions.readActiveGroupReactionTrigger,readOwnerActionIntrinsic:ownerActionApi.readNativeOwnerActionIntrinsic,readPeerHitCompletion,readDeathOutcome:pcLife.readIncomingDeathOutcome}),...createGmAttackDecisions({db,tx,rollStore:nativeRolls,readAction:read,readFeatureUseBinding:(c,q)=>featureUsage.api.readFeatureUseBinding(c,q)??readOwnerActionBinding(c,q)}),...createFearContinuationReviews({db,tx,rollStore:nativeRolls,fearStore:nativeFear})}:{};
   // A resolved death move changes the original action's fictional and native
   // lifecycle. Retire its old stakes, never roll on revoked authorization.
   // The original fear spend and damage remain committed.
+  // SRD 2.0 pp. 50-53, 72, 92; Veiled City AGENTS.md 2026-12-03 PvP:
+  // A committed PC weapon hit uses the same incoming damage/Armor/death
+  // transaction as an NPC hit, with no GM d20, Fear debit or target consent.
+  function readPeerHit(c,q){
+    const hit=pcAttack?.readPcAttack(c,q);
+    if(!hit?.peerTarget)return null;
+    const intrinsic=ownerActionPlans.readNativeOwnerActionIntrinsic(c,q),settlement=actionRolls.readActionRollSettlement(c,q),claim=pcAttack.readPcAttackDamageClaim(c,q);
+    if(!intrinsic||intrinsic.effectRef!==hit.id||intrinsic.effectHash!==hash(hit)||intrinsic.result.success!==true||!verifyOwnerRolledEffect(db,hit)||settlement?.playerGainsSuppressed!==true||settlement.effects.hopeGain!==0||settlement.effects.stressCleared!==0||claim?.effectRef!==hit.id||claim.status!=='recorded'||claim.peerTargetHash!==hash(hit.peerTarget)||claim.requestHash!==hash(hit.request)||hit.peerTarget.actorId!==hit.npcId||hit.actorId===hit.npcId||!Number.isSafeInteger(hit.damage.total))throw Error('Exact committed peer hit ancestry required');
+    return hit;
+  }
+  // SRD pp. 50, 72, 92 and Veiled City AGENTS.md PvP: later damage settlement
+  // must not rewrite the original attack interaction or expose defender pools.
+  function readPeerHitCompletion(c,q){
+    const hit=readPeerHit(c,q),receipt=hit&&damageEvent(c,hit.id);
+    if(!receipt)return null;
+    const t=hit.peerTarget,a=receipt.attack,intrinsic=ownerActionPlans.readNativeOwnerActionIntrinsic(c,q);
+    if(receipt.kind!=='incoming_damage'||receipt.id!=='incoming-damage:'+hit.id||receipt.outcome?.effectsCommitted!==true||
+      a?.id!==hit.id||a.campaignId!==c||a.sceneId!==hit.sceneId||a.actorId!==t.actorId||a.ownerUserId!==t.ownerUserId||a.controlRevision!==t.controlRevision||
+      a.resultRef!==hit.id||a.resultHash!==hash(hit)||a.termsHash!==hash(t)||receipt.before?.revision!==t.defenseRevision||
+      receipt.after?.revision!==t.defenseRevision+1||receipt.ownerChoice?.actorId!==t.actorId||receipt.ownerChoice?.ownerUserId!==t.ownerUserId)
+      throw Error('Exact committed peer damage completion required');
+    // SRD pp. 58,67: final damage must descend from the defender's saved dice.
+    if(t.damageDiceDefense&&a.damage!==readPeerDamageDiceDefense(c,q)?.damage.total)throw Error('Peer damage dice settlement ancestry changed');
+    const actionAfter=intrinsic.result.duality==='Fear'?intrinsic.actionAfter:{...intrinsic.actionAfter,status:'resolved',revision:intrinsic.actionAfter.revision+1};
+    const death=receipt.outcome.deathChoiceRequired?pcLife.readIncomingDeathOutcome(c,hit.id):null;
+    const retaliation=receipt.outcome.retaliationRoll,settlement=actionRolls.readActionRollSettlement(c,q),original=intrinsic.resourceAfter??settlement.after;
+    const originalDeathRef=peerOriginalDeathRef(c,hit,original),attackerDeathRef=retaliation?.deathRef??originalDeathRef,attackerDeath=attackerDeathRef?pcLife.readIncomingDeathOutcome(c,attackerDeathRef):null;
+    if(t.hpMarkStress){
+      if(receipt.outcome.hpMarks>0?(!retaliation||hash(retaliation)!==hash(peerRetaliationPlan(c,hit,retaliation.before,receipt.outcome.hpMarks,retaliation.face))):!!retaliation)throw Error('Exact peer retaliation completion required');
+      if(retaliation){const claim=decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,'incoming-armor-draw:'+hash(hit.id))),settlement=actionRolls.readActionRollSettlement(c,q);if(claim?.status!=='recorded'||claim.sides!==4||claim.face!==retaliation.face||claim.attackerHash!==hash(retaliation.before)||claim.receiptHash!==hash(receipt)||claim.fingerprint!==hash([receipt.request,receipt.attack,receipt.ownerChoice,receipt.before])||hash(retaliation.before)!==hash(intrinsic.resourceAfter??settlement.after))throw Error('Exact peer retaliation dice and attacker ancestry required');
+       if(retaliation.deathRef){const cause=damageEvent(c,retaliation.deathRef);if(cause?.retaliationAttackRef!==hit.id||cause.attack.actorId!==hit.actorId||cause.attack.ownerUserId!==retaliation.before.life.ownerUserId||hash(cause.before)!==hash(retaliation.before.defenses)||hash(cause.after)!==hash(retaliation.after.defenses)||cause.outcome.deathChoiceRequired!==true||attackerDeath&&(hash(attackerDeath.before)!==hash(retaliation.after)||attackerDeath.causeRef!==cause.id))throw Error('Exact peer retaliation death cause required');}
+      }
+    }
+    else if(retaliation)throw Error('Unexpected peer retaliation');
+    if(originalDeathRef&&attackerDeath&&(attackerDeath.causeRef!=='incoming-damage:'+originalDeathRef||hash(attackerDeath.before)!==hash(retaliation?.after??original)))throw Error('Exact compound peer attacker death ancestry required');
+    return {hitRef:hit.id,receiptRef:receipt.id,receiptHash:hash(receipt),actionAfter,deathPending:receipt.outcome.deathChoiceRequired&&death?.status!=='resolved'||!!attackerDeathRef&&attackerDeath?.status!=='resolved',...(retaliation?{attackerRetaliation:retaliation}:{}),...(attackerDeathRef?{attackerDeathRef}:{}),...(retaliation||attackerDeathRef?{attackerAfter:attackerDeath?.status==='resolved'?attackerDeath.after:retaliation?.after??original}:{})};
+  }
+  function readPeerHitForDeathCause(c,ref){
+    if(!rulesEnabled)return null;
+    const cause=damageEvent(c,ref),q=cause?.requestRef;
+    if(!q)return null;
+    const hit=readPeerHit(c,q);if(!hit)return null;
+    const intrinsic=ownerActionPlans.readNativeOwnerActionIntrinsic(c,q);
+    if(intrinsic.deathRequestRef==='incoming-death:'+ref&&cause.attack.actorId===hit.actorId)return hit;
+    return null;
+  }
+  function peerDeathReady(c,ref){const hit=readPeerHitForDeathCause(c,ref);return !hit||!!damageEvent(c,hit.id);}
+  function readPeerHitByAttackRef(c,ref){
+    const hit=decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,ref));
+    return hit?.kind==='native_pc_attack'&&hit.peerTarget&&hash(readPeerHit(c,hit.requestRef))===hash(hit)?hit:null;
+  }
+  // SRD pp. 50,58,67,92: Parry is a separate affected-owner damage dice
+  // roll, never a second attack or a resource expenditure. Reuse the same
+  // action event journal and claim-before-entropy pattern as Armor.
+  const peerDiceKey=ref=>'incoming-damage-dice:'+hash(ref);
+  function readPeerDamageDiceDefense(c,q){
+    const hit=readPeerHit(c,q);if(!hit)return null;
+    const row=decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,peerDiceKey(hit.id)));
+    if(!row)return null;
+    const t=hit.peerTarget;
+    if(row.kind!=='native_incoming_damage_dice'||row.id!==peerDiceKey(hit.id)||row.campaignId!==c||row.requestRef!==q||row.hitHash!==hash(hit)||row.termsHash!==hash(t)||!validDamageDiceDefenseSources(t.damageDiceDefense))throw Error('Exact committed damage dice defense required');
+    if(row.status==='claimed')throw Error('Incoming defense entropy requires reconciliation; no redraw');
+    if(row.status!=='recorded'||row.choice?.actorId!==t.actorId||row.choice.ownerUserId!==t.ownerUserId||row.choice.resultHash!==hash(hit)||row.choice.termsHash!==hash(t)||!Array.isArray(row.faces))throw Error('Exact recorded damage dice defense required');
+    let i=0;
+    const expected=applyDamageDiceDefense(hit.damage,t.damageDiceDefense,sides=>{const v=row.faces[i++];if(v?.sides!==sides)throw Error('Damage dice defense entropy mismatch');return v.value;},peerDamageContributions(hit.damage));
+    if(i!==row.faces.length||hash(expected)!==hash(row.damage))throw Error('Damage dice defense receipt mismatch');
+    return row;
+  }
+  function commitPeerDamageDiceDefense(c,q,ref,o){
+    if(![c,q,ref].every(id)||typeof o?.check!=='function'||typeof o.readDiceChoice!=='function'||typeof o.readActorSnapshot!=='function')throw Error('Exact affected owner damage dice choice required');
+    function capture(){
+      o.check();const hit=readPeerHit(c,q),t=hit?.peerTarget,choice=o.readDiceChoice(c,ref);
+      if(!t||!validDamageDiceDefenseSources(t.damageDiceDefense)||choice?.id!==ref||choice.kind!=='incoming_damage_dice_choice'||choice.attackRef!==hit.id||choice.campaignId!==c||choice.sceneId!==hit.sceneId||choice.actorId!==t.actorId||choice.ownerUserId!==t.ownerUserId||choice.controlRevision!==t.controlRevision||choice.resultRef!==hit.id||choice.resultHash!==hash(hit)||choice.termsHash!==hash(t))throw Error('Exact private damage dice defense choice required');
+      inspectOwnerReceiptSource(o.sourceAuthority,choice,{campaignId:c,sceneId:hit.sceneId,actorId:t.actorId,ownerUserId:t.ownerUserId},{privateAudience:true});
+      return {hit,t,choice};
+    }
+    const {hit,t,choice}=capture(),key=peerDiceKey(hit.id),readRaw=()=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,key));
+    const check=()=>{if(hash(capture())!==hash({hit,t,choice}))throw Error('Damage dice defense authority changed');};
+    const prior=readRaw();
+    if(prior){const recorded=readPeerDamageDiceDefense(c,q);if(hash(recorded.choice)!==hash(choice))throw Error('Damage dice defense already resolved');return recorded;}
+    function live(){
+      check();const target=o.readActorSnapshot(c,t.actorId),life=pcLife.readPcLife(c,t.actorId),source=o.sourceAuthority.inspectReference(choice.sourceRef,choice.sourceRevision),control=o.sourceAuthority.inspectControl(source),event=o.sourceAuthority.eventForReference(source.id);
+      if(damageEvent(c,hit.id)||hash(target)!==t.sheetHash||hash(life)!==t.lifeHash||hash(damageDiceDefenseSources(target.data))!==hash(t.damageDiceDefense)||!o.sourceAuthority.revalidate(source)||control.kind!=='pc'||control.role!=='owner'||control.actorId!==t.actorId||o.readMessage(c,event.messageId)?.origin!=='discord_component')throw Error('Current affected owner damage dice defense required');
+    }
+    const claim={id:key,kind:'native_incoming_damage_dice',campaignId:c,requestRef:q,hitHash:hash(hit),termsHash:hash(t),choice,status:'claimed'};
+    tx(live,()=>{if(transactionDepth!==1||readRaw())throw Error('Independent damage dice defense claim required');db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,key,JSON.stringify(claim));});
+    const faces=[],rng=o.rng??d,damage=applyDamageDiceDefense(hit.damage,t.damageDiceDefense,sides=>{const value=rng(sides);faces.push({sides,value});return value;},peerDamageContributions(hit.damage));
+    return tx(live,()=>{if(hash(readRaw())!==hash(claim))throw Error('Damage dice defense claim changed');const row={...claim,status:'recorded',faces,damage};db.prepare('UPDATE vk3_action_events SET data=? WHERE campaign=? AND source=?').run(JSON.stringify(row),c,key);return row;});
+  }
+  function settlePeerHit(c,q,choiceRef,o,preview=false){
+    if(![c,q,choiceRef].every(id)||typeof o?.check!=='function'||typeof o.readArmorChoice!=='function'||typeof o.readActorSnapshot!=='function')throw Error('Exact affected-owner peer damage choice required');
+    function evidence(){
+      o.check();const hit=readPeerHit(c,q);
+      if(!hit)throw Error('Committed peer hit required');
+      const t=hit.peerTarget,ref=hit.id,prior=damageEvent(c,ref),choice=o.readArmorChoice(c,choiceRef),scope={campaignId:c,sceneId:hit.sceneId,actorId:t.actorId,ownerUserId:t.ownerUserId};
+      if(choice?.id!==choiceRef||choice.kind!=='incoming_armor_choice'||choice.attackRef!==ref||choice.actorId!==t.actorId||choice.ownerUserId!==t.ownerUserId||choice.controlRevision!==t.controlRevision||choice.campaignId!==c||choice.sceneId!==hit.sceneId||choice.resultRef!==hit.id||choice.resultHash!==hash(hit)||choice.termsHash!==hash(t)||typeof choice.useArmor!=='boolean')throw Error('Exact private peer Armor choice required');
+      inspectOwnerReceiptSource(o.sourceAuthority,choice,scope,{privateAudience:true});
+      if(!prior){
+        const target=o.readActorSnapshot(c,t.actorId),life=pcLife.readPcLife(c,t.actorId),source=o.sourceAuthority.inspectReference(choice.sourceRef,choice.sourceRevision),control=o.sourceAuthority.inspectControl(source),event=o.sourceAuthority.eventForReference(source.id);
+        if(hash(target)!==t.sheetHash||hash(life)!==t.lifeHash||!o.sourceAuthority.revalidate(source)||control.kind!=='pc'||control.role!=='owner'||control.actorId!==t.actorId||o.readMessage(c,event.messageId)?.origin!=='discord_component')throw Error('Current affected-owner peer damage state and observed private choice required');
+      }
+      const diceDefense=t.damageDiceDefense?readPeerDamageDiceDefense(c,q):null;
+      if(t.damageDiceDefense&&!diceDefense)throw Error('Affected owner damage dice defense must resolve first');
+      const {sourceRef:armorSource,...defenses}=peerHitDefenses(hit);
+      if(lastSlotWaiverSource(armorSource))defenses.lastSlotWaiver=armorSource;
+      if(minorStressSource(armorSource))defenses.minorStressNegation=armorSource;
+      if(severeStressSource(armorSource))defenses.severeStress=armorSource;
+      if(armorMarkStressSource(armorSource))defenses.armorMarkStress=armorSource;
+      if(armorMarkHopeSource(armorSource))defenses.armorMarkHope=armorSource;
+      // SRD pp. 50, 58-60, 67, 69, 72: derive incoming riders from the
+      // committed source attack, never from the defender choice or a model.
+      const riders=weaponTargetRiders(hit.weapon,hit.damage,ownerActionPlans.readNativeOwnerActionIntrinsic(c,q).result.duality,{paidDrain:hit.request.successDrain===true});
+      if(hash(riders)!==hash(hit.riders??null))throw Error('Exact saved peer weapon riders required');
+      const attack={id:ref,campaignId:c,sceneId:hit.sceneId,actorId:t.actorId,ownerUserId:t.ownerUserId,controlRevision:t.controlRevision,resultRef:hit.id,resultHash:hash(hit),termsHash:hash(t),sourceRef:choice.sourceRef,sourceRevision:choice.sourceRevision,damage:Math.max(0,(diceDefense?.damage??hit.damage).total),major:t.major,severe:t.severe,...(t.hpMarkStress?{retaliation:{requestRef:q,source:t.hpMarkStress}}:{}),defenses,...(riders?{riders}:{})};
+      return {hit,attack,choice};
+    }
+    const first=evidence(),fingerprint=hash(first),check=()=>{if(hash(evidence())!==fingerprint)throw Error('Peer damage evidence changed');};
+    const prior=damageEvent(c,first.attack.id),intrinsic=ownerActionPlans.readNativeOwnerActionIntrinsic(c,q);
+    const current=()=>{check();if(!damageEvent(c,first.attack.id)&&hash(read(c,q))!==hash(intrinsic.actionAfter))throw Error('Peer attack lifecycle requires settlement before GM continuation');};
+    return executeIncomingDamage({campaignId:c,attackRef:first.attack.id,expectedRevision:first.hit.peerTarget.defenseRevision},{check:current,readAttack:()=>evidence().attack,readArmorChoice:()=>evidence().choice,rng:o.rng??d},preview,receipt=>{
+      const action=read(c,q);
+      if(prior||hash(action)!==hash(intrinsic.actionAfter))throw Error('Peer attack lifecycle changed');
+      if(sourceWeaponDamageRule(first.hit.weapon)?.targetCondition||first.hit.request.successCondition)internalWeaponCondition(c,receipt);
+      if(intrinsic.result.duality!=='Fear')db.prepare('UPDATE vk3_actions SET data=? WHERE campaign=? AND id=?').run(JSON.stringify({...action,status:'resolved',revision:action.revision+1}),c,q);
+    });
+  }
   function closeDeathInterruptedAction(c,attackRef,{check}){
     if(!rulesEnabled||![c,attackRef].every(id)||typeof check!=='function')throw new Error('Native death interruption authority required');
     return tx(check,()=>{
@@ -282,7 +648,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
       if(rows.length!==1)throw new Error('Ambiguous interrupted death cause');
       const q=rows[0].request;
       // A spotlight attack interrupted no owner action; only complete it.
-      if(rules.readNpcSpotlightAnchor(c,q)){const death=pcLife.readIncomingDeathOutcome(c,attackRef);if(death?.status==='resolved')nativeFear.completeIncoming(c,q,{check,readDamage:damageEvent,readDeathEligibility:(campaign,ref)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(campaign,'incoming-death:'+ref)),readDeathOutcome:pcLife.readIncomingDeathOutcome});return null;}
+      if(rules.readNpcSpotlightAnchor(c,q)){const death=pcLife.readIncomingDeathOutcome(c,attackRef);if(death?.status==='resolved')nativeFear.completeIncoming(c,q,{check,readDamage:damageEvent,readDeathEligibility:(campaign,ref)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(campaign,'incoming-death:'+ref)),readDeathOutcome:pcLife.readIncomingDeathOutcome});if(death?.status==='resolved')settleNpcPostAttackMovement(c,q,{check});return null;}
       const row=nativeFear.read(c,q),r=nativeRolls.readRequest(c,q),a=read(c,q),hold=nativeRolls.readFearHold(c,q),death=pcLife.readIncomingDeathOutcome(c,attackRef);
       if(!death||death.status!=='resolved')return null;
       const key='death-interrupted-action:'+hash([c,q]),prior=decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,key));
@@ -390,13 +756,34 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
     if(row?.oldRequestRef!==q)throw new Error('Exact native replacement pointer required');
     return row;
   }
+  // SRD pp. 48, 51: an unrolled replacement inherits the same legal travel.
+  // Only verified cancelled predecessors of this exact request are exempt
+  // from the movement busy guard, including the in-transaction predecessor
+  // before the replacement receipt can be written.
+  let pendingFeatureReplacement=null;
+  function featureMovementPredecessors(c,q){
+    let ref=q,ids=[];
+    if(pendingFeatureReplacement?.campaignId===c&&pendingFeatureReplacement.newRequestRef===q){
+      ref=pendingFeatureReplacement.oldRequestRef;
+      if(read(c,ref)?.status!=='cancelled')throw Error('Exact retired feature movement predecessor required');
+      ids.push(ref);
+    }
+    for(let i=0;i<16;i++){
+      const row=readFeatureRollPredecessor(c,ref);
+      if(!row)return ids;
+      if(ids.includes(row.oldRequestRef))throw Error('Cyclic feature movement predecessor');
+      ids.push(row.oldRequestRef);ref=row.oldRequestRef;
+    }
+    if(readFeatureRollPredecessor(c,ref))throw Error('Feature movement replacement history requires curation');
+    return ids;
+  }
   function replaceFeatureOwnerRollAction(renewal,request,useInput,options){
     if(!rulesEnabled||!renewal||Object.keys(renewal).sort().join(',')!=='interactionId,oldRequestRef'||!Object.values(renewal).every(id)||typeof options?.check!=='function')throw new Error('Exact native roll replacement required');
     const c=request.campaignId,q=renewal.oldRequestRef;
     let receipt=null,initial=null;
     function capture(){
       const old=nativeRolls.readRequest(c,q),a=read(c,q),b=featureUsage.api.readFeatureUseBinding(c,q),notice=old&&nativeRolls.readDelivery(c,old.noticeRef);
-      if(!old||!a||!b||q===request.id||a.kind!=='ordinary_roll'||a.effectsCommitted!==false||!['actorId','ownerUserId','sceneId','sourceRef','sourceRevision'].every(k=>old[k]===request[k]&&a[k]===old[k]&&b[k]===old[k])||old.controlRevision!==request.controlRevision||b.controlRevision!==old.controlRevision||b.requestHash!==hash({...old,status:'awaiting_notice'})||hash(b.input.locator)!==hash(useInput.locator)||b.input.targetRef!==useInput.targetRef||notice?.status!=='delivered'||notice.termHash!==old.termProof?.hash||nativeRolls.readDiceAttempt(c,q)||nativeRolls.readResultForRequest(c,q)||featureUsage.api.readFeatureUseClaim(c,q)||actionRolls.readActionRollSettlement(c,q)||nativeRolls.readFearHold(c,q)||nativeFear.read(c,q))throw new Error('Current exact unrolled feature without interruption required');
+      if(!old||!a||!b||q===request.id||a.kind!=='ordinary_roll'||a.effectsCommitted!==false||!['actorId','ownerUserId','sceneId','sourceRef','sourceRevision'].every(k=>old[k]===request[k]&&a[k]===old[k]&&b[k]===old[k])||old.controlRevision!==request.controlRevision||b.controlRevision!==old.controlRevision||b.requestHash!==hash({...old,status:'awaiting_notice'})||hash(b.input.locator)!==hash(useInput.locator)||b.input.targetRef!==useInput.targetRef||hash(b.input.movement??null)!==hash(useInput.movement??null)||hash(b.input.forced??null)!==hash(useInput.forced??null)||notice?.status!=='delivered'||notice.termHash!==old.termProof?.hash||nativeRolls.readDiceAttempt(c,q)||nativeRolls.readResultForRequest(c,q)||featureUsage.api.readFeatureUseClaim(c,q)||actionRolls.readActionRollSettlement(c,q)||nativeRolls.readFearHold(c,q)||nativeFear.read(c,q))throw new Error('Current exact unrolled feature without interruption required');
       if(!['difficulty','stakes','modifier','experience','advantage','disadvantage'].some(k=>old[k]!==request[k]))throw new Error('No changed printed roll terms to replace');
       return {old,a,b,notice};
     }
@@ -412,9 +799,12 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
       if(initial.a.status!=='awaiting_player_roll'||initial.old.status!=='awaiting_player_roll'||readFeatureRollReplacement(c,q)||read(c,request.id)||nativeRolls.readRequest(c,request.id))throw new Error('Only a current delivered unrolled request may be replaced');
       const pass=rules.inspectGmRollPass(c,q,options),previous=readFeatureRollPredecessor(c,q),depth=(previous?.depth??0)+1;
       if(depth>16)throw new Error('Native roll replacement history requires curation');
-      const saved=prepareFeatureOwnerRollAction(request,useInput,options);
-      if(saved.binding.targetActorId!==initial.b.targetActorId||saved.binding.feature!==initial.b.feature||saved.binding.ruleHash!==initial.b.ruleHash||saved.binding.identityHash!==initial.b.identityHash)throw new Error('Replacement cannot change feature or target');
       const oldActionAfter=transition({campaignId:c,actionId:q,expectedRevision:initial.a.revision,sourceRef:replacementKey(q)+':cancel',to:'cancelled'},{check:options.check}).after;
+      let saved;
+      if(pendingFeatureReplacement)throw Error('Nested feature replacement unavailable');
+      pendingFeatureReplacement={campaignId:c,newRequestRef:request.id,oldRequestRef:q};
+      try{saved=prepareFeatureOwnerRollAction(request,useInput,options);}finally{pendingFeatureReplacement=null;}
+      if(saved.binding.targetActorId!==initial.b.targetActorId||saved.binding.feature!==initial.b.feature||saved.binding.ruleHash!==initial.b.ruleHash||saved.binding.identityHash!==initial.b.identityHash||hash(saved.binding.paidRollModifier??null)!==hash(initial.b.paidRollModifier??null))throw new Error('Replacement cannot change feature or target');
       receipt={id:predecessorKey(request.id),kind:'native_feature_roll_replacement',campaignId:c,sceneId:request.sceneId,actorId:request.actorId,ownerUserId:request.ownerUserId,sourceRef:request.sourceRef,sourceRevision:request.sourceRevision,interactionId:renewal.interactionId,oldRequestRef:q,newRequestRef:request.id,rootRequestRef:previous?.rootRequestRef??q,depth,oldBindingHash:hash(initial.b),newBindingHash:hash(saved.binding),priorPass:pass,oldActionAfter,newAction:read(c,request.id),effectsCommitted:false};
       db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,receipt.id,JSON.stringify(receipt));
       db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,replacementKey(q),JSON.stringify({receiptRef:receipt.id,receiptHash:hash(receipt),newRequestRef:request.id}));
@@ -424,6 +814,8 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
   function prepareOwnerRollAction(input,{check}){
     if(!rulesEnabled)throw new Error('Integrated native rules store required');
     return tx(check,()=>{
+      // SRD 2.0 pp. 50, 72, 92: an affected owner must resolve pending damage first.
+      if(encounters.readPeerDefenseBusy(input.campaignId,input.actorId))throw Error('Pending incoming damage blocks a new owner roll');
       const request=rules.rolls.createRequest(input,{check});
       create({id:request.id,campaignId:request.campaignId,actorId:request.actorId,ownerUserId:request.ownerUserId,sceneId:request.sceneId,sourceRef:request.sourceRef,sourceRevision:request.sourceRevision,kind:'ordinary_roll'},{check});
       transition({campaignId:request.campaignId,actionId:request.id,expectedRevision:1,sourceRef:`${request.id}:prepared`,to:'awaiting_notice'},{check});
@@ -459,7 +851,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
       return {kind:'fear_attack',id:r.id,campaignId:c,sceneId:t.sceneId,receiptHash:hash([t,r,done]),consequence:{kind:'npc_attack',npcId:t.npcId,actorId:t.actorId,hit:r.roll.success,damageRef:done.damageRef,deathOutcomeRef:done.deathOutcomeRef}};
     })];
   }
-  return Object.freeze({...rules,...equipment,...goldTransfer,...partyRest,...(rulesEnabled?{readFearPressureCauses,stageNpcAttackMovement,readTraitConsumableModifier:traitConsumables.modifier,readRestTimedConsumableBonuses:traitConsumables.restTimedBonuses,prepareOwnerRollAction,prepareFeatureOwnerRollAction,replaceFeatureOwnerRollAction,readFeatureRollReplacement,readFeatureRollPredecessor,closeDeathInterruptedAction,withdrawOwnerRoll,cancelRevokedFearAttack}:{}),...pcLife,...createPcBootstrap({db,tx}),create,transition,read,readyActionMetadata,pendingRollMetadata,pendingCostMetadata,acceptedConsentRefs,initializeHope,readHope,commitHopeCost,registerHopeTerms,recordHopeConsent,readActionTerms,readConsent,readConsentsForAction:(c,ref)=>db.prepare("SELECT data FROM vk3_cost_consents WHERE campaign=? AND json_extract(data,'$.actionRef')=? LIMIT 2").all(c,ref).map(decode),initializePcDefenses,readPcDefenses,commitIncomingDamage:(input,options)=>executeIncomingDamage(input,options),previewIncomingDamage:(input,options)=>executeIncomingDamage(input,options,true),readIncomingDamage:damageEvent,
+  return Object.freeze({...rules,...equipment,...goldTransfer,...partyRest,...partyAdvancement,...(rulesEnabled?{readFearPressureCauses,stageNpcAttackMovement,completeNpcPostAttack,stageNpcClearMovement,readPendingSuccessfulAttackRider:(c,a,u,q)=>pendingSuccessfulAttackRider(db,c,a,u,q),readPendingCriticalConversion:(c,a,u,q)=>pendingCriticalConversion(db,c,a,u,q),readPendingExperienceWaivers:(c,a,u)=>pendingExperienceWaivers(db,c,a,u),projectAttackResult:(request,result)=>projectAttackResult(db,request,result),readTraitConsumableModifier:traitConsumables.modifier,readRestTimedConsumableBonuses:traitConsumables.restTimedBonuses,readActiveConsumableEffectSources:(c,actor,inventory)=>[...traitConsumables.activeEffectSources(c,actor.actorId,actor.ownerUserId,actor.controlRevision),...weaponCoatings.activeEffectSources(c,actor,inventory)],prepareOwnerRollAction,prepareFeatureOwnerRollAction,replaceFeatureOwnerRollAction,readFeatureRollReplacement,readFeatureRollPredecessor,closeDeathInterruptedAction,withdrawOwnerRoll,cancelRevokedFearAttack}:{}),...pcLife,...createPcBootstrap({db,tx}),create,transition,read,readyActionMetadata,pendingRollMetadata,pendingCostMetadata,acceptedConsentRefs,initializeHope,readHope,commitHopeCost,registerHopeTerms,recordHopeConsent,readActionTerms,readConsent,readConsentsForAction:(c,ref)=>db.prepare("SELECT data FROM vk3_cost_consents WHERE campaign=? AND json_extract(data,'$.actionRef')=? LIMIT 2").all(c,ref).map(decode),initializePcDefenses,readPcDefenses,commitIncomingDamage:(input,options)=>executeIncomingDamage(input,options),previewIncomingDamage:(input,options)=>executeIncomingDamage(input,options,true),readIncomingDamage:damageEvent,incomingArmorRecoveryAvailable:(c,a,s)=>!readArmorRecovery(c,a,s),
     recordIncomingDeathReview:(c,a,options)=>recordDeathEvidence(c,a,'review',options),recordIncomingDeathChoice:(c,a,options)=>recordDeathEvidence(c,a,'choice',options),
     readIncomingDeathReview:(c,a)=>deathEvent(c,a,'review'),readIncomingDeathChoice:(c,a)=>deathEvent(c,a,'choice'),
     readIncomingDeath:(c,a)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,`incoming-death:${a}`)),

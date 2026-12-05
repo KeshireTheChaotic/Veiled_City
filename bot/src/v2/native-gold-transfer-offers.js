@@ -1,10 +1,14 @@
+// Rule reference (native audit):
+// SRD 2.0 p. 84: Gold denominations and carried capacity
+// p. 91: giving out gold/equipment/loot. Owner-qualified transfers and atomic receipts are implementation policy, not separate printed rules.
 import {createHash} from 'node:crypto';
 import {escapeMarkdown,MessageFlags} from 'discord.js';
 import {createComponentChoiceSources} from './component-choice-sources.js';
 import {deathPromptPayload} from './death-prompts.js';
 import {createDiscordAudienceReader} from './discord-audience-reader.js';
 import {createDiscordIntake} from './discord-intake.js';
-import {createDiscordMessageReader,matchesDeliveredBotMessage} from './discord-message-reader.js';
+import {createDiscordMessageReader} from './discord-message-reader.js';
+import {createPrivateOfferDelivery} from './native-private-offer-delivery.js';
 import {readDeliveredNarrative} from './publication-memory.js';
 
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -24,7 +28,7 @@ export function createNativeGoldTransferOffers({client,sceneStore,actionStore,so
  const intake=createDiscordIntake({sceneStore,messageReader:createDiscordMessageReader({client})});
  const read=(c,ref)=>knowledgeStore.proposal(c,ref);
  const record=(row,check,claim=false)=>knowledgeStore.propose(row,{check,claim});
- const options=check=>({...authorities,check,readCharacter:id=>repository.getCharacter(id)});
+ const options=check=>({...authorities,check,readCharacter:authorities.readCharacter});
  function owner(source){
   if(source.recipients.length!==1||source.recipients[0]!==source.principal)return null;
   const control=sourceAuthority.inspectControl(source);
@@ -71,27 +75,13 @@ export function createNativeGoldTransferOffers({client,sceneStore,actionStore,so
   record(row,()=>{if(actionStore.previewGoldTransfer(terms,options(authorities.check)).termsHash!==row.termsHash)throw Error('Gold transfer offer changed');});
   return project(row);
  }
- function route(c,scene,userId){
-  const channel=sceneStore.ownerPrivateChannel(c,scene,userId);
-  if(!channel?.permissionsVerified)throw Error('Current private gold transfer channel required');
-  return {guildId:c,channelId:channel.id,sceneId:scene,ownerUserId:userId,gmRoleId:readGmRoleId(c),mode:'private'};
- }
- async function channelFor(d){
-  const guild=await client.guilds.fetch({guild:d.guildId,force:true}),channel=await guild.channels.fetch(d.channelId,{force:true});
-  if(guild.id!==d.guildId||channel?.id!==d.channelId||channel.guildId!==d.guildId)throw Error('Exact gold transfer channel required');
-  return channel;
- }
+ const {route,channelFor,verify,send}=createPrivateOfferDelivery({client,sceneStore,audiences,readGmRoleId,read,record,label:'gold transfer'});
  // Terms must still preview identically: balances, capacity, presence and owners unchanged.
  function currentTerms(row,check){
   const o=options(check);let plan;
   try{plan=actionStore.previewGoldTransfer(row.input,o);}catch(cause){throw Error('Gold transfer terms are stale',{cause});}
   if(plan.termsHash!==row.termsHash)throw Error('Gold transfer terms are stale');
   return o;
- }
- async function verify(d,delivery,channel,signal){
-  const message=await channel.messages.fetch({message:delivery.messageId,force:true}),visible=await audiences.read(d,{signal});
-  if(visible.fingerprint!==delivery.audienceFingerprint||!matchesDeliveredBotMessage(message,d,delivery.messageId,client.user?.id)||
-   hash(deathPromptPayload(message))!==delivery.payloadHash)throw Error('Exact delivered gold transfer control required');
  }
  const payloadFor=(row,side)=>({content:side==='from'
   ?`Give ${plural(row.input.handfuls)} to ${safeName(row.toName)}? Their player must also accept.`
@@ -105,14 +95,9 @@ export function createNativeGoldTransferOffers({client,sceneStore,actionStore,so
   const check=()=>{signal?.throwIfAborted();authorities.check();if(!turnStore.isLatestTurn(source.campaign,source.id,source.scene)||!sourceAuthority.revalidate(source))throw Error('Gold transfer scene has moved on');currentTerms(row,authorities.check);};
   const out=[];
   for(const side of ['from','to']){
-   const d=route(source.campaign,source.scene,row.owners[side]),channel=await channelFor(d),ref=row.id+':delivery:'+side,prior=read(source.campaign,ref+':response');
-   if(prior){await verify(d,prior,channel,signal);out.push(prior);continue;}
-   const payload=payloadFor(row,side),audience=await audiences.read(d,{signal});
-   const claim={id:ref,campaignId:source.campaign,offerHash:hash(row),side,audienceFingerprint:audience.fingerprint,channelId:d.channelId,payloadHash:hash(deathPromptPayload(payload))};
-   if(!record(claim,check,true).created)continue;
-   const sent=await channel.send({...payload,allowedMentions:{parse:[]},nonce:hash(ref).slice(0,24),enforceNonce:true});
-   if(typeof sent?.id!=='string'||!sent.id)throw Error('Gold transfer message acknowledgement unavailable');
-   const delivery={...claim,id:ref+':response',messageId:sent.id};record(delivery,authorities.check);await verify(d,delivery,channel,signal);out.push(delivery);
+   const d=route(source.campaign,source.scene,row.owners[side]),ref=row.id+':delivery:'+side;
+   const delivery=await send(d,ref,payloadFor(row,side),{offerHash:hash(row),side},{check,responseCheck:authorities.check,signal});
+   if(delivery)out.push(delivery);
   }
   return out;
  }

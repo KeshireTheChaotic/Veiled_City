@@ -62,3 +62,108 @@ test('generic recovery success with Fear keeps access current and completes one 
 test('generic recovery success with Hope gives the GM no move and no group reaction',t=>exercise(t,'Hope'));
 test('narration citing the exact committed recovery receipt publishes without repair',t=>exercise(t,'Hope','cited'));
 test('narration with a forged committed receipt is withheld and repaired without thinking',t=>exercise(t,'Hope','forged'));
+
+// SRD pp. 51-52, 94; Veiled City Executioner / No Appeal. A real
+// delivered condition clearance triggers paid reaction movement, not a
+// Fear-funded spotlight. The GM may pass; neither roll nor choice is forged.
+for(const mode of ['no-roll','Hope','Fear']){
+ const rolled=mode!=='no-roll';
+ test('condition-triggered movement uses actual '+mode+' clearance, Stress and no spotlight',async t=>{
+  const {f,conditionRef}=await deliveredReactionConditionFixture(t,{
+   additionalNpcs:[{actorId:'saint',profileRef:'adversary:aster-vale-contractor'},{actorId:'executioner',profileRef:'adversary:pale-court-executioner'}],
+   pairwiseRanges:[{first:'pc',second:'saint',band:'Close'},{first:'pc2',second:'saint',band:'Far'},{first:'pc2',second:'npc',band:'Close'},{first:'pc',second:'executioner',band:'Close'},{first:'pc2',second:'executioner',band:'Close'}]
+  }),root=f.f;
+  f.observeTarget('executioner');
+  for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
+  const source=await f.authoredSource('pc','I steady myself and regain my bearings.'),origin=f.options.sourceAuthority.eventForReference(source.id);
+  let draws=0,reactions=0,groupCalls=0;
+  root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=()=> (mode==='Fear'?[5,12,1,2]:[12,5])[draws++];
+  root.rootOptions.provider={async generate(p){
+   const c=p.context;
+   if(c.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
+   if(c.purpose==='native_intent_adjudication'){const v=c.options.find(v=>v.kind==='condition.clear_no_roll');assert.ok(v);return {text:JSON.stringify({decision:rolled?'roll':'resolve',option:v.index,declaration:source.text,distance:null,bands:[],...(rolled?{trait:'Instinct',difficulty:14,stakes:'Success clears the condition; failure leaves it in place.'}:{})})};}
+   if(c.purpose==='native_pending_action_review')return {text:'{"material_claims":[]}'};
+   if(c.purpose==='fear_arbitration')return {text:'{"npcId":null}'};
+   if(c.purpose==='post_roll_gm_move'){
+    groupCalls++;assert.equal(mode,'Fear');assert.equal(reactions,1,'source-triggered reaction precedes discretionary GM move');
+    const move=c.options.find(v=>v.startsWith('group_reaction:'));assert.ok(move);
+    return {text:JSON.stringify({move})};
+   }
+   if(c.purpose==='npc_spotlight'){
+    const move=c.options.find(v=>v.startsWith('condition_reaction:'));
+    if(!move)return {text:'{"move":"pass"}'};
+    reactions++;return {text:JSON.stringify({move,distance:'Very Close',bands:[{actorId:'pc2',band:'Close'}]})};
+   }
+   return {text:'The hall comes back into focus.',materialClaims:[]};
+  }};
+  const before=f.rules.inspectEncounterNpc('c','s','executioner',f.options),fear=f.rules.fear.readPool('c').amount,spotlight=f.rules.readSpotlightCount('c','encounter','executioner');
+  f.restart();
+  root.client.emit('messageCreate',{id:origin.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:source.text,webhookId:null,system:false});await root.root.drain();assert.deepEqual(root.errors,[]);
+  let choice;
+  if(rolled){
+   const q=f.rules.readNativeOwnerActionRollPlan('c',source.id).prospectiveRequest.id,notice=root.sent.find(m=>m.components?.some(r=>r.components.some(b=>b.custom_id==='vk2roll:'+q)));assert.ok(notice);
+   notice.createdTimestamp=10000;
+   choice={id:'clear-reaction-roll',client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},message:notice,customId:'vk2roll:'+q,isButton:()=>true,createdTimestamp:20000,deferReply:async()=>{},editReply:async b=>root.replies.push(b)};
+   root.client.emit('interactionCreate',choice);await root.root.drain();assert.deepEqual(root.errors,[]);
+  }
+  const clear=f.rules.readNativePcNoRoll('c',source.id);
+  assert.equal(clear?.kind,'native_pc_condition_clear');
+  const key='npc-condition-reaction:'+hash([clear.id,'executioner','adversary:pale-court-executioner:no-appeal']),receipt=f.rules.readNpcSpotlightMovement('c',key);
+  assert.equal(reactions,1);assert.ok(receipt);assert.equal(receipt.reactionProof.condition,'Vulnerable');assert.equal(receipt.cost.npcStress,1);assert.equal(receipt.cost.fear,0);
+  assert.equal(f.rules.inspectEncounterNpc('c','s','executioner',f.options).stress.current,before.stress.current+1);
+  assert.equal(f.rules.fear.readPool('c').amount,fear+Number(mode==='Fear'));assert.deepEqual(f.rules.readSpotlightCount('c','encounter','executioner'),spotlight);
+  assert.equal(f.rules.inspectEncounterRange('c','s','pc','executioner',f.options).band,'Very Close');assert.equal(f.rules.inspectEncounterRange('c','s','pc2','executioner',f.options).band,'Close');
+  assert.equal(f.rules.readNativePcReactionConditionWindow('c','pc').conditions.find(v=>v.id===conditionRef).status,'cleared');
+  assert.equal(draws,rolled?2:0);assert.ok(root.sent.some(v=>/reacts to your recovery, marking 1 Stress/.test(v.content??'')));
+  assert.equal(groupCalls,Number(mode==='Fear'));
+  if(mode==='Fear'){
+   const q=clear.rollProof.requestRef,trigger=f.rules.readActiveGroupReactionTrigger('c',q);
+   assert.ok(trigger);assert.equal(f.rules.readGroupReactionActivation('c',q).status,'committed');
+   const ref='group-reaction-roll:'+hash([q,'pc']),r=f.rules.readGroupReactionRollRequest('c',ref),delivery=f.rules.readGroupReactionRollDelivery('c',r.noticeRef),m=root.sent.find(v=>v.id===delivery.messageId);assert.ok(m);
+   m.createdTimestamp=24000;m.editedTimestamp=null;f.restart();
+   root.client.emit('interactionCreate',{id:'clear-reaction-group-roll',client:root.client,guildId:'c',channelId:r.channelId,user:{id:r.ownerUserId,bot:false},createdTimestamp:25000,customId:'vk2react:'+ref,message:m,isButton:()=>true,isChatInputCommand:()=>false,deferReply:async()=>{},editReply:async b=>root.replies.push(b),reply:async b=>root.replies.push(b)});
+   await root.root.drain();assert.deepEqual(root.errors,[]);assert.equal(draws,4);assert.equal(f.rules.read('c',q).status,'resolved');
+  }
+  f.restart();assert.deepEqual(f.rules.readNpcSpotlightMovement('c',key),receipt);
+  assert.equal(f.rules.inspectEncounterRange('c','s','pc','executioner',f.options).band,'Very Close');
+  assert.equal(f.rules.inspectEncounterNpc('c','s','executioner',f.options).stress.current,before.stress.current+1);
+ });
+}
+
+
+// SRD pp. 51-52, 94; No Appeal is optional, requires a genuine
+// clearance and the printed Close range. A failed roll is not a clearance.
+for(const mode of ['failed','out-of-range','pass']){
+ test('condition-triggered reaction does not execute on '+mode,async t=>{
+  const {f,conditionRef}=await deliveredReactionConditionFixture(t,{
+   additionalNpcs:[{actorId:'saint',profileRef:'adversary:aster-vale-contractor'},{actorId:'executioner',profileRef:'adversary:pale-court-executioner'}],
+   pairwiseRanges:[{first:'pc',second:'saint',band:'Close'},{first:'pc2',second:'saint',band:'Far'},{first:'pc2',second:'npc',band:'Close'},{first:'pc',second:'executioner',band:mode==='out-of-range'?'Far':'Close'},{first:'pc2',second:'executioner',band:'Close'}]
+  }),root=f.f;
+  f.observeTarget('executioner');
+  for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
+  const source=await f.authoredSource('pc','I steady myself and regain my bearings.'),origin=f.options.sourceAuthority.eventForReference(source.id);
+  let draws=0,offered=0;
+  root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=()=>[1,2][draws++];
+  root.rootOptions.provider={async generate(p){
+   const c=p.context;
+   if(c.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
+   if(c.purpose==='native_intent_adjudication'){const v=c.options.find(v=>v.kind==='condition.clear_no_roll');assert.ok(v);return {text:JSON.stringify({decision:mode==='failed'?'roll':'resolve',option:v.index,declaration:source.text,distance:null,bands:[],...(mode==='failed'?{trait:'Instinct',difficulty:14,stakes:'Success clears the condition; failure leaves it in place.'}:{})})};}
+   if(c.purpose==='native_pending_action_review')return {text:'{"material_claims":[]}'};
+   if(c.purpose==='fear_arbitration')return {text:'{"npcId":null}'};
+   if(c.purpose==='post_roll_gm_move')return {text:'{"move":"mark_stress"}'};
+   if(c.purpose==='npc_spotlight'){if(c.options.some(v=>v.startsWith('condition_reaction:')))offered++;return {text:'{"move":"pass"}'};}
+   return {text:'The hall remains hazy.',materialClaims:[]};
+  }};
+  const before=f.rules.inspectEncounterNpc('c','s','executioner',f.options),range=f.rules.inspectEncounterRange('c','s','pc','executioner',f.options),fear=f.rules.fear.readPool('c').amount;
+  f.restart();root.client.emit('messageCreate',{id:origin.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:source.text,webhookId:null,system:false});await root.root.drain();assert.deepEqual(root.errors,[]);
+  if(mode==='failed'){
+   const q=f.rules.readNativeOwnerActionRollPlan('c',source.id).prospectiveRequest.id,notice=root.sent.find(m=>m.components?.some(r=>r.components.some(b=>b.custom_id==='vk2roll:'+q)));assert.ok(notice);notice.createdTimestamp=10000;
+   root.client.emit('interactionCreate',{id:'failed-clear-roll',client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},message:notice,customId:'vk2roll:'+q,isButton:()=>true,createdTimestamp:20000,deferReply:async()=>{},editReply:async b=>root.replies.push(b)});await root.root.drain();assert.deepEqual(root.errors,[]);
+  }
+  assert.equal(offered,Number(mode==='pass'));assert.equal(draws,mode==='failed'?2:0);
+  assert.equal(f.rules.readNativePcReactionConditionWindow('c','pc').conditions.find(v=>v.id===conditionRef).status,mode==='failed'?'active':'cleared');
+  assert.deepEqual(f.rules.inspectEncounterNpc('c','s','executioner',f.options),before);assert.deepEqual(f.rules.inspectEncounterRange('c','s','pc','executioner',f.options),range);
+  assert.equal(f.rules.fear.readPool('c').amount,fear+Number(mode==='failed'));
+  assert.ok(!root.sent.some(v=>/reacts to your recovery, marking/.test(v.content??'')));
+ });
+}

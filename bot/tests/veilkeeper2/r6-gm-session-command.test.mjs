@@ -8,11 +8,11 @@ import {openSceneStore} from '../../src/v2/scene-store.js';
 import {openActionStore} from '../../src/v2/rules/action-store.js';
 import {createPcBootstrapSource} from '../../src/v2/pc-bootstrap-source.js';
 import {openInteractionReceipts} from '../../src/v2/interaction-receipts.js';
-function fixture(t,{id='i1',withBootstrap=false}={}){
+function fixture(t,{id='i1',withBootstrap=false,withStorage=false,withActivationImports=false}={}){
   let now=1000000;const sentMessages=[],client=new EventEmitter(),policy={campaignId:'c',revision:'1',gmRoleId:'gm-role',gmUserIds:[],allowAdministrators:false},roles=new Map([['gm-role',{}]]),guild={id:'c'},member={id:'gm',guild,user:{id:'gm',bot:false},roles:{cache:new Map([['gm-role',{}]])},permissions:new PermissionsBitField([])},channel={id:'admin',guildId:'c',type:ChannelType.GuildText,send:async payload=>{sentMessages.push(payload);return {id:'sent-'+sentMessages.length};},permissionsFor:()=>new PermissionsBitField([P.ViewChannel,P.SendMessages])};
   guild.members={fetch:async()=>member};guild.roles={fetch:async()=>roles};guild.channels={fetch:async()=>channel};client.guilds={fetch:async()=>guild};
   const gmAuthority=createDiscordGmAuthority({client,readPolicy:()=>policy,clock:()=>now}),sceneStore=openSceneStore(),interactionReceipts=openInteractionReceipts(),errors=[];
-  const owners={pc3:'u3'},actions=openActionStore(),character={id:'pc',guild_id:'c',owner_user_id:'u',status:'active',data:{level:2,resources:{hp:{current:2,max:6},armor:{current:1,max:3},stress:{current:2,max:6},hope:3,hope_max:6}}},readSource=createPcBootstrapSource({sceneStore,characterRepository:{getCharacter:()=>character}});sceneStore.commitSnapshot({campaignId:'c',principal:'admin',sourceRef:'owner-registration',records:[{kind:'actor',expectedRevision:null,data:{id:'pc',campaignId:'c',sceneId:'s',kind:'pc',status:'active',ownerUserId:'u',controllerUserId:'u',controlRole:'owner'}}]},{check:()=>{}});
+  const owners={pc3:'u3'},actions=openActionStore(),character={id:'pc',guild_id:'c',owner_user_id:'u',status:'active',data:{level:2,resources:{hp:{current:2,max:6},armor:{current:1,max:3},stress:{current:2,max:6},hope:3,hope_max:6}}},readSource=createPcBootstrapSource({sceneStore,characterRepository:{getCharacter:()=>character},readWorldSnapshot:()=>({campaignId:'c',sceneId:'s',complete:true,entities:[{id:'vault',kind:'location',status:'active',humanControlled:false,type:'location',name:'Vault'}]})});if(withStorage){character.data.inventory=[];character.data.stored_inventory=Array.from({length:30},(_,i)=>({location:'Vault',item:{id:'item:'+i,name:'Rope '+i,category:'mundane',quantity:1}}));character.data.stored_gold=[{location:'Vault',handfuls:3}];}if(withActivationImports)character.data.inventory=[{id:'sprite',name:'Corrector Sprite',category:'item',quantity:1}];sceneStore.commitSnapshot({campaignId:'c',principal:'admin',sourceRef:'owner-registration',records:[{kind:'actor',expectedRevision:null,data:{id:'pc',campaignId:'c',sceneId:'s',kind:'pc',status:'active',ownerUserId:'u',controllerUserId:'u',controlRole:'owner'}}]},{check:()=>{}});
   const service=createDiscordGmSession({client,sceneStore,gmAuthority,interactionReceipts,bootstrap:withBootstrap?{readSource,actionStore:actions}:null,characters:withBootstrap?{getCharacter:cid=>cid==='pc3'?{id:'pc3',guild_id:'c',owner_user_id:owners.pc3,status:'active'}:cid==='pc'?character:null}:null,onError:e=>errors.push(e.message)});
   t.after(()=>{service.close();actions.close();gmAuthority.close();interactionReceipts.close();sceneStore.close();});
   const replies=[],event={id,client,guildId:'c',channelId:'admin',user:{id:'gm',bot:false},createdTimestamp:now,commandName:'vc-session',deferred:false,replied:false,isChatInputCommand:()=>true,options:{getSubcommand:()=> 'start',getSubcommandGroup:()=> 'session',getString:n=>n==='title'?'Night watch':n==='assembly'?'auto':null},deferReply:async o=>{event.deferred=true;replies.push(['defer',o.flags]);},editReply:async o=>{replies.push(['reply',o.content]);}};
@@ -33,7 +33,7 @@ test('unrelated and attendance subcommands are not claimed',async t=>{
 });
 const GM_SUBCOMMANDS={'session-reopen':['session-reopen',{session:'session'}],'pc-register':['register-character',{actor:'character'}],'pc-rebind':['rebind-character',{actor:'character'}],'pc-bootstrap-preview':['bootstrap-preview',{actor:'character'}],'pc-bootstrap-review':['bootstrap-review',{actor:'character',snapshotHash:'snapshot'}]};
 // Drives the typed /vc-gm subcommands; `input` keeps the closed native operation shape the services verify.
-const roll=(f,id,input)=>{const [sub,fields]=GM_SUBCOMMANDS[input.op]??['unsupported',{}],values={};for(const [field,option] of Object.entries(fields))values[option]=input[field];const e={...f.event,id,commandName:'vc-gm',deferred:false,replied:false,options:{getSubcommand:()=>sub,getSubcommandGroup:()=>null,getString:name=>values[name]}};e.deferReply=async()=>{e.deferred=true;f.replies.push([id,'defer']);};e.editReply=async o=>{f.replies.push([id,o.content]);};f.client.emit('interactionCreate',e);return e;};
+const roll=(f,id,input)=>{const [sub,fields]=GM_SUBCOMMANDS[input.op]??['unsupported',{}],values={};for(const [field,option] of Object.entries(fields))values[option]=input[field];const e={...f.event,id,commandName:'vc-gm',deferred:false,replied:false,options:{getSubcommand:()=>sub,getSubcommandGroup:()=>null,getString:name=>values[name]}};e.deferReply=async()=>{e.deferred=true;f.replies.push([id,'defer']);};e.editReply=async o=>{f.replies.push([id,o.content,o.files]);};f.client.emit('interactionCreate',e);return e;};
 
 test('Human-GM narrative listing and approval commands are never claimed',async t=>{
  const f=fixture(t,{withBootstrap:true});for(const sub of ['drafts','publish-draft']){const e={...f.event,id:'retired:'+sub,commandName:'vc-gm',options:{getSubcommand:()=>sub,getString:()=> 'forged'}};f.client.emit('interactionCreate',e);assert.equal(f.service.claimsRoute(e),false);assert.equal(await f.service.handle(e),false);}assert.equal(f.sentMessages.length,0);
@@ -105,4 +105,24 @@ test('a PC registered in an ended session is carried into the next session once'
   assert.equal((await f.service.handle(roll(f,'n4',{op:'pc-register',actor:'pc3'}))).status,'committed',f.errors.join('|'));
   const after=f.sceneStore.readers.readActor('c','pc3');assert.equal(after.sceneId,`${sid}:opening`);assert.equal(after.ownerUserId,'u3');assert.notEqual(after.controlRevision,before.controlRevision);
   assert.equal((await f.service.handle(roll(f,'n5',{op:'pc-register',actor:'pc3'}))).status,'native_review_required','a live registration in the current scene is not replaced');assert.equal(f.sceneStore.readers.readActor('c','pc3').revision,after.revision);
+});
+
+test('GM storage migration preview keeps a large exact baseline in a private attachment',async t=>{
+ const f=fixture(t,{withBootstrap:true,withStorage:true}),p=roll(f,'storage-preview',{op:'pc-bootstrap-preview',actor:'pc'});
+ assert.equal((await f.service.handle(p)).status,'committed',f.errors.join('|'));
+ const [,content,files]=f.replies.find(r=>r[0]==='storage-preview'&&r[1]!=='defer');
+ assert.ok(content.length<2000);assert.match(content,/30 item rows and 1 gold locations/);
+ assert.equal(files.length,1);assert.equal(files[0].name,'stored-property-review.json');assert.deepEqual(JSON.parse(files[0].attachment.toString()),f.readSource('c','pc').storage);
+ assert.equal(f.sentMessages.length,0);assert.ok(!f.actions.readPcLife('c','pc')?.life);
+});
+
+test('reviewed activation manifest is private and separate from stored property',async t=>{
+ const f=fixture(t,{withBootstrap:true,withStorage:true,withActivationImports:true}),p=roll(f,'activation-preview',{op:'pc-bootstrap-preview',actor:'pc'});
+ assert.equal((await f.service.handle(p)).status,'committed',f.errors.join('|'));
+ const [,content,files]=f.replies.find(r=>r[0]==='activation-preview'&&r[1]!=='defer');
+ assert.match(content,/Limited-use import ancestry: 1 source rows/);assert.ok(content.length<2000);
+ assert.equal(files.length,2);assert.deepEqual(JSON.parse(files.find(v=>v.name==='equipment-activation-review.json').attachment.toString()),f.readSource('c','pc').activationImports);
+ assert.equal(f.sentMessages.length,0);assert.ok(!f.actions.readPcLife('c','pc')?.life);
+ const approved=roll(f,'activation-review',{op:'pc-bootstrap-review',actor:'pc',snapshotHash:content.match(/snapshotHash ([a-f0-9]{64})/)[1]});
+ assert.equal((await f.service.handle(approved)).status,'committed',f.errors.join('|'));assert.equal(f.actions.readPcLife('c','pc').life.ownerUserId,'u');
 });
