@@ -13,6 +13,7 @@ import {compileWeaponThrow,sheetWeapons,acquiredWeaponEquipQualified} from './pc
 import {weaponStaticAttributes,weaponArmorSlotChange} from './weapon-static-attributes.js';
 import {armorProfile,armorStats,projectArmorDefense,armorRecallWaiver,domainLoadoutCapacity,equippedBaseArmorScore,dynamicArmorProfile,dynamicArmorSlotChange} from './srd-armor-profiles.js';
 import {planConsumable} from './srd-consumable-effects.js';
+import {inventoryExchangeCatalog} from './inventory-catalog.js';
 import {narrativeEquipmentProfile,planNarrativeEquipmentUse,equipmentAttributeBonuses} from './narrative-equipment-use.js';
 import {consumableAttribute} from './trait-consumable-bonuses.js';
 import {createRestHistory} from './rest-history.js';
@@ -155,6 +156,11 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy,traitConsumabl
   if(stacks.some(stack=>stack?.category!=='consumable'||!id(stack.id)||!Number.isSafeInteger(stack.quantity)||stack.quantity<1)||
    stacks.reduce((sum,stack)=>sum+stack.quantity,0)>5)throw Error('Verified carried consumable quantity required');
   const effect=planConsumable(item.name,input.amount,pc);
+  if(effect.recoverySource){
+   const source=inventoryExchangeCatalog(item.name);
+   if(item.active===false||['page','house'].some(key=>Object.hasOwn(item,key)&&item[key]!==source[key]))
+    throw Error('Exact active recovery consumable source required');
+  }
   // SRD p. 82: bind pending recovery riders before the owner confirms any potential HP clear.
   const hpPossible=effect.plans.hp?.delta<0||effect.draw?.clear==='hp'||effect.draw?.outcomes?.some(v=>v.clear==='hp');
   if(hpPossible){const pending=pendingHpClearBonuses(db,input.campaignId,input.actorId,pc.life.ownerUserId);if(pending.length)effect.pendingHpClearBonuses=pending;}
@@ -351,6 +357,7 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy,traitConsumabl
     opportunity:structuredClone(opportunity),inventoryRevision:revision,inventoryHash:hash(inventory),baseHash:hash(base),
     resourceHash:hash(pc),incoming:{id:consumable.item.id,name:consumable.item.name},outgoing:null,
     stressCost:consumable.plans.stress?.delta??0,consumableEffects:consumable.plans,
+    ...(consumable.recoverySource?{recoverySource:consumable.recoverySource}:{}),
     ...(consumable.draw?{consumableDraw:consumable.draw}:{}),...(consumable.pendingHpClearBonuses?{pendingHpClearBonuses:consumable.pendingHpClearBonuses}:{}),
     ...(consumable.traitBonus?{traitBonus:consumable.traitBonus}:{}),
     ...(consumable.restBonus?{restBonus:consumable.restBonus,restBonusBaseline:consumable.restBonusBaseline}:{}),...(consumable.armorCapacity?{armorCapacity:consumable.armorCapacity}:{}),
@@ -560,6 +567,7 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy,traitConsumabl
     termsHash:choice.termsHash,baseHash:terms.baseHash,revision:terms.inventoryRevision+Number(!loadout),...(loadout?{loadouts:[loadout]}:{inventoryAfter,...(armorLoadout?{loadouts:[armorLoadout]}:{})}),
     ...(weaponDefense?{weaponDefenseHash:hash(weaponDefense)}:{}),...(defensesAfter&&terms.armorCapacity?{armorCapacity:terms.armorCapacity}:{}),...(terms.weaponAttributes?{weaponAttributes:terms.weaponAttributes}:{}),...(defensesAfter?{defensesAfterHash:hash([defensesAfter,...armorBaseline]),...(terms.armorTraitsHash?{armorTraitsHash:terms.armorTraitsHash}:{}),...(terms.armorSpellcastHash?{armorSpellcastHash:terms.armorSpellcastHash}:{})}:{}),
     ...(consumable?{consumable:{effects:consumable.plans,remaining:consumable.item.quantity-1,afterHash:hash(consumable.after),
+      ...(terms.recoverySource?{recoverySource:terms.recoverySource}:{}),
      ...(consumable.traitBonus?{traitBonus:consumable.traitBonus,name:consumable.item.name,controlRevision:terms.controlRevision}:{}),
      ...(consumable.restBonus?{restBonus:consumable.restBonus,name:consumable.item.name}:{}),...(consumable.armorCapacity?{armorCapacity:consumable.armorCapacity}:{}),
      ...(consumable.coating?{coating:consumable.coating,name:consumable.item.name,controlRevision:terms.controlRevision}:{}),

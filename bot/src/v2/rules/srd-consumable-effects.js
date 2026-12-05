@@ -5,7 +5,7 @@
 import {nativeResourcePlan,hopeCapacityPlan,markedSlotRecoveryPlan} from './native-resource-plan.js';
 import {parseDice} from './dice.js';
 import {tierForLevel} from '../../frameworks/daggerheart/encounter-budget.js';
-import {equipmentOperationDescriptor} from '../../frameworks/daggerheart/feature-operation-descriptors.js';
+import {equipmentOperationSource} from '../../frameworks/daggerheart/feature-operation-descriptors.js';
 import {inventoryExchangeCatalog} from './inventory-catalog.js';
 
 // Daggerheart SRD 2.0, Consumables. Only immediate owner-pool effects here.
@@ -78,14 +78,16 @@ function effectFor(name){
  if(typeof name!=='string')return undefined;
  const normalized=name.replaceAll('’',"'"),previous=effects.get(normalized);
  const row=inventoryExchangeCatalog(normalized);
- const descriptor=row?.name===normalized?equipmentOperationDescriptor(row,'consumable_recovery'):null;
+ const source=row?.name===normalized?equipmentOperationSource(row,'consumable_recovery'):null;
+ const descriptor=source?.descriptor;
  // SRD 2.0 pp. 80-81: preserve the projected dice and clear terms of
  // existing requests. Keep the six historical values as compatibility checks.
  if(!descriptor)return previous?.dice&&previous.clear?undefined:previous;
  if(Object.keys(descriptor).length!==3||!['hp','stress'].includes(descriptor.resource)||
   !['1d4','1d4+1','1d4+2'].includes(descriptor.dice)||
   previous&&(previous.clear!==descriptor.resource||previous.dice!==descriptor.dice))throw Error('Exact printed consumable recovery required');
- return {clear:descriptor.resource,dice:descriptor.dice};
+ const {id,itemHash,sourceRevision}=source;
+ return {clear:descriptor.resource,dice:descriptor.dice,recoverySource:{id,itemHash,sourceRevision}};
 }
 
 export const transmutationConsumable=name=>effectFor(name)?.transmute===true;
@@ -159,7 +161,7 @@ export function planConsumable(name,amount,pc,rng){
  }else if(effect.dice){
   const pool=pools[effect.gainHope?'hope':effect.clear];
   nativeResourcePlan(pool,0);
-  if(rng===undefined)return {plans,draw:{expression:effect.dice,...(effect.gainHope?{gain:'hope',clearAll:effect.clearAll}:{clear:effect.clear})}};
+  if(rng===undefined)return {plans,draw:{expression:effect.dice,...(effect.gainHope?{gain:'hope',clearAll:effect.clearAll}:{clear:effect.clear})},...(effect.recoverySource?{recoverySource:effect.recoverySource}:{})};
   roll=parseDice(effect.dice,rng);
   if(effect.gainHope)plans.hope=nativeResourcePlan(pool,roll.total,{overflow:'cap'});
   else plans[effect.clear]=markedSlotRecoveryPlan(pool,roll.total);

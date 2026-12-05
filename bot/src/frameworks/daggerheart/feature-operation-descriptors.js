@@ -40,7 +40,7 @@ function equipmentSourceMatches(def,row){
  const matches=block.split(/\r?\n/).map(line=>line.trim()).filter(line=>line.split('|').slice(1,3).some(cell=>sourceName(cell)===sourceName(row.name)));
  return matches.length===1&&equipmentHash(matches[0])===source.hash;
 }
-export function equipmentOperationDescriptor(row,kind,feature){
+export function equipmentOperationSource(row,kind,feature){
  if(data.equipment?.version!==1||!row)return null;
  // SRD 2.0 pp. 80-81: recovery dice belong to the consumable row itself.
  if(kind==='consumable_recovery'){
@@ -48,8 +48,11 @@ export function equipmentOperationDescriptor(row,kind,feature){
  }else if(typeof feature!=='string'||!Array.isArray(row.features)||!row.features.includes(feature))return null;
  const matching=equipmentDefinitions.filter(([,def])=>def.name===row.name&&def.category===row.category);
  if(matching.length!==1)return null;
- const [,def]=matching[0];
+ const [id,def]=matching[0];
  if(def.itemHash!==equipmentHash(row)||!equipmentSourceMatches(def,row)||!Array.isArray(def.descriptors))return null;
  const specs=def.descriptors.filter(spec=>spec.kind===kind&&spec.feature===feature);
- return specs.length===1?specs[0]:null;
+ return specs.length===1?{id,itemHash:def.itemHash,sourceRevision:equipmentHash([def.source,specs[0]]),descriptor:specs[0]}:null;
+}
+export function equipmentOperationDescriptor(row,kind,feature){
+ return equipmentOperationSource(row,kind,feature)?.descriptor??null;
 }

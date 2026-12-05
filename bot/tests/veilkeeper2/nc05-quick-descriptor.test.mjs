@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {inventoryExchangeCatalog} from '../../src/v2/rules/inventory-catalog.js';
-import {equipmentOperationDescriptor} from '../../src/frameworks/daggerheart/feature-operation-descriptors.js';
+import {equipmentOperationDescriptor,equipmentOperationSource} from '../../src/frameworks/daggerheart/feature-operation-descriptors.js';
 import {hasQuick} from '../../src/v2/rules/srd-quick-weapon-profiles.js';
 import {pairedWeaponRule,sheetWeapons,acquiredWeaponEquipQualified} from '../../src/v2/rules/pc-attack.js';
 
@@ -55,6 +55,9 @@ test('NC5 recovery accepts only the exact printed consumable and featureless rec
  const plan=equipmentOperationDescriptor(row,'consumable_recovery');
  assert.deepEqual(plan,{kind:'consumable_recovery',resource:'hp',dice:'1d4+1'});
  assert.ok(Object.isFrozen(plan));
+ const source=equipmentOperationSource(row,'consumable_recovery');
+ const definition=registry.equipment.definitions['equipment:consumable:health-potion'];
+ assert.deepEqual(source,{id:'equipment:consumable:health-potion',itemHash:hash(row),sourceRevision:hash([definition.source,plan]),descriptor:plan});
  assert.equal(equipmentOperationDescriptor({...row,page:81},'consumable_recovery'),null);
  assert.equal(equipmentOperationDescriptor({...row,category:'item'},'consumable_recovery'),null);
  assert.equal(equipmentOperationDescriptor(row,'consumable_recovery','Recovery'),null);
