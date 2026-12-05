@@ -65,17 +65,32 @@ test('NC6 Entangling discovery requires the actual secondary source rather than 
  assert.equal((await optionsFor(inventoryInstance(entangling,{renamed:true}))).length,0);
 });
 
-test('NC6 Health Potion fixed-input registered recovery has private owner control and durable replay',async t=>{
+// SRD 2.0 pp.80-81. Reuse one registered owner fixture for missing printed
+// recovery variants; Major Health and Stamina already have registered controls.
+for(const [name,resource,bonus,face,hpMarked,stressMarked,number,page] of [
+ ['Health Potion','hp',1,4,2,3,'19',80],
+ ['Minor Health Potion','hp',0,1,5,5,'07',80],
+ ['Minor Stamina Potion','stress',0,1,5,5,'08',80],
+ ['Major Stamina Potion','stress',2,1,5,5,'44',81]
+])test('NC6 '+name+' fixed-input registered recovery has private owner control and durable replay',async t=>{
+ const {readFileSync}=await import('node:fs');
+ const expression='1d4'+(bonus?'+'+bonus:''),label=resource==='hp'?'HP':'Stress';
+ const text=readFileSync(new URL('../../../content/SRD/24-consumables-and-gold.md',import.meta.url),'utf8');
+ const row=text.split(/\r?\n/).find(line=>line.startsWith('|'+number+'|'));
+ assert.ok(row);assert.ok(row.replaceAll('**','').replaceAll('<br>',' ').includes('|'+name+'|Clear '+expression+' '+label+'.|'));
+ assert.equal(Number([...text.slice(0,text.indexOf(row)).matchAll(/<!-- SRD page (\d+) -->/g)].at(-1)?.[1]),page);
  const [,recovery]=fixtureDefinitions();
- const f=await nativeFeatureUseFixture(t,{hpMarked:2,stressMarked:3,hope:3});
- const root=f.f,printed=inventoryInstance(recovery,{id:'printed',quantity:2}),
-  renamed=inventoryInstance(recovery,{id:'unadmitted',renamed:true});
+ const f=await nativeFeatureUseFixture(t,{hpMarked,stressMarked,hope:3});
+ const root=f.f,profile=inventoryExchangeCatalog(name);
+ assert.equal(profile?.page,page);
+ const printed={...profile,id:'printed',quantity:2},
+  renamed={...profile,id:'unadmitted',name:recovery.name,quantity:1};
  installInventory(f,[printed,renamed]);
  for(const [key,value] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,key)&&key!=='close')root.repository[key]=value;
  const draws=[];
  root.rootOptions.nativeFeatureRollsEnabled=true;
- root.rootOptions.rng=sides=>{assert.equal(sides,4);draws.push(sides);return 4;};
- const source=await f.authoredSource('pc','I drink my Health Potion.');
+ root.rootOptions.rng=sides=>{assert.equal(sides,4);draws.push(sides);return face;};
+ const source=await f.authoredSource('pc','I drink my '+name+'.');
  root.rootOptions.provider={async generate({context,history}){
   if(context.purpose==='native_intent_adjudication')return {text:'{"decision":"none","option":null,"declaration":null,"distance":null,"bands":[]}'};
   if(context.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
@@ -99,8 +114,9 @@ test('NC6 Health Potion fixed-input registered recovery has private owner contro
  root.client.emit('messageCreate',{id:origin.messageId,guildId:'c',channelId:'private',
   author:{id:'u',bot:false},content:source.text,webhookId:null,system:false});
  await root.root.drain();assert.deepEqual(root.errors,[]);
- const notice=root.sent.find(m=>m.content?.startsWith('Use one Health Potion?'));
+ const notice=root.sent.find(m=>m.content?.startsWith('Use one '+name+'?'));
  assert.ok(notice);assert.equal(notice.channelId,'private');
+ assert.ok(notice.content.includes('Roll '+expression+' to clear '+label));
  assert.deepEqual(draws,[]);assert.deepEqual(state(),before);assert.deepEqual(inventory(),initialInventory);
  function click(user,id){root.client.emit('interactionCreate',{id,client:root.client,guildId:'c',channelId:'private',
   user:{id:user,bot:false},message:notice,customId:notice.components[0].components[0].custom_id,
@@ -109,8 +125,10 @@ test('NC6 Health Potion fixed-input registered recovery has private owner contro
  assert.equal(root.errors.length,1);root.errors.length=0;
  assert.deepEqual(draws,[]);assert.deepEqual(state(),before);assert.deepEqual(inventory(),initialInventory);
  click('u','nc06-recovery');await root.root.drain();assert.deepEqual(root.errors,[]);
- assert.deepEqual(draws,[4]);assert.equal(state().defenses.hp.current,0);
- assert.deepEqual(state().life.stress,before.life.stress);assert.deepEqual(state().hope,before.hope);
+ assert.deepEqual(draws,[4]);
+ assert.equal(state().defenses.hp.current,resource==='hp'?Math.max(0,hpMarked-face-bonus):hpMarked);
+ assert.equal(state().life.stress.current,resource==='stress'?Math.max(0,stressMarked-face-bonus):stressMarked);
+ assert.deepEqual(state().defenses.armorSlots,before.defenses.armorSlots);assert.deepEqual(state().hope,before.hope);
  assert.equal(inventory().find(v=>v.id==='printed').quantity,1);
  assert.equal(inventory().find(v=>v.id==='unadmitted').quantity,1);
  const after=structuredClone(state()),afterInventory=structuredClone(inventory());
