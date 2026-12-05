@@ -3625,6 +3625,23 @@
           }
         ]
       },
+      "equipment:weapon:advanced-arcane-frame-wheelchair": {
+        "name": "Advanced Arcane-Frame Wheelchair",
+        "category": "weapon",
+        "itemHash": "893675e06834da5f5d6b3f8877d455000dd9d70c114d9d67e403a28def609ddf",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/21-combat-wheelchair.md#page=71",
+          "hash": "5ad3161b04ca71f8b2f31091ff655709b3e00901a067f932dd3ff3c9f3914d30"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_attack_modifier",
+            "amount": 1,
+            "feature": "Reliable"
+          }
+        ]
+      },
       "equipment:weapon:advanced-arcane-rifle": {
         "name": "Advanced Arcane Rifle",
         "category": "weapon",
@@ -3851,6 +3868,23 @@
           }
         ]
       },
+      "equipment:weapon:advanced-heavy-frame-wheelchair": {
+        "name": "Advanced Heavy-Frame Wheelchair",
+        "category": "weapon",
+        "itemHash": "34b71e41560ca1abfc3fe9723fb14476850111731d96c8bf7f58b3384f5640d1",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/21-combat-wheelchair.md#page=71",
+          "hash": "c934fa57649c10c42a3806ac14d55fd2113271286aff6c0a2dff294f64851a2b"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Heavy",
+            "evasion": -1
+          }
+        ]
+      },
       "equipment:weapon:advanced-katana": {
         "name": "Advanced Katana",
         "category": "weapon",
@@ -3859,6 +3893,28 @@
           "edition": "Daggerheart SRD 2.0 (2026-08-25)",
           "ref": "content/SRD/20-equipment-and-weapons.md#page=60",
           "hash": "81afab4e96ac9005c52fa500544eb1f5fc2fa175a8d281cc868342b458422d78"
+        },
+        "descriptors": [
+          {
+            "kind": "additional_attack_target",
+            "feature": "Quick",
+            "cost": {
+              "resource": "stress",
+              "amount": 1
+            },
+            "maximumExtraTargets": 1,
+            "range": "weapon"
+          }
+        ]
+      },
+      "equipment:weapon:advanced-light-frame-wheelchair": {
+        "name": "Advanced Light-Frame Wheelchair",
+        "category": "weapon",
+        "itemHash": "1c893b2bdabe285e69a31b920fde29d3bda33a6c1b88854fe65473a386420142",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/21-combat-wheelchair.md#page=70",
+          "hash": "4e28c8ad036438b8ca4597ff75279993f0e3b4adcbd604b70530870f36114808"
         },
         "descriptors": [
           {
@@ -4191,6 +4247,23 @@
             "resource": "stress",
             "costMode": "per_target",
             "halfDamage": false
+          }
+        ]
+      },
+      "equipment:weapon:arcane-frame-wheelchair": {
+        "name": "Arcane-Frame Wheelchair",
+        "category": "weapon",
+        "itemHash": "cd87a158226ce80483c6f0c393102955c3de66012d3b7687652e5287fc878200",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/21-combat-wheelchair.md#page=71",
+          "hash": "0eb08968b9ef77dd5d927228de1dfb5567badededa33246b726d527098f90b2b"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_attack_modifier",
+            "amount": 1,
+            "feature": "Reliable"
           }
         ]
       },
@@ -5305,6 +5378,23 @@
           }
         ]
       },
+      "equipment:weapon:heavy-frame-wheelchair": {
+        "name": "Heavy-Frame Wheelchair",
+        "category": "weapon",
+        "itemHash": "c6a0eb1bdfb9e4cf96405ed3a91748c4487631317d408c98723f52cb09538d85",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/21-combat-wheelchair.md#page=71",
+          "hash": "3d61fbe9004f934e1c9d8b9e48e805d814fb89085baad003c5d6f894df8fa270"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Heavy",
+            "evasion": -1
+          }
+        ]
+      },
       "equipment:weapon:hunting-rifle": {
         "name": "Hunting Rifle",
         "category": "weapon",
@@ -5344,6 +5434,23 @@
             "trigger": "hit",
             "anchorBand": "Far",
             "hopeCost": 1
+          }
+        ]
+      },
+      "equipment:weapon:improved-arcane-frame-wheelchair": {
+        "name": "Improved Arcane-Frame Wheelchair",
+        "category": "weapon",
+        "itemHash": "1f047e9e3e554d142c40c347e3f953ee8b9e6e9218cef5f750ff156614a03d01",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/21-combat-wheelchair.md#page=71",
+          "hash": "92981d5cf74a1919ada43f0fbd49fa4bb8dc0431b44ba3d974d350e53f3b61dc"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_attack_modifier",
+            "amount": 1,
+            "feature": "Reliable"
           }
         ]
       },
@@ -5573,6 +5680,23 @@
           }
         ]
       },
+      "equipment:weapon:improved-heavy-frame-wheelchair": {
+        "name": "Improved Heavy-Frame Wheelchair",
+        "category": "weapon",
+        "itemHash": "962758f0c90f35e5dbb7d2649022adba69a06017141b6d854b75a10ecc03a230",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/21-combat-wheelchair.md#page=71",
+          "hash": "cb49db1869e195e87ecf2a54e05c9aca3ff50c47adbc5ad08d779267b21222fb"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Heavy",
+            "evasion": -1
+          }
+        ]
+      },
       "equipment:weapon:improved-katana": {
         "name": "Improved Katana",
         "category": "weapon",
@@ -5581,6 +5705,28 @@
           "edition": "Daggerheart SRD 2.0 (2026-08-25)",
           "ref": "content/SRD/20-equipment-and-weapons.md#page=57",
           "hash": "03b5ea66016bbc3edeb60b9873875b7f43927b18b3e577a898d9a28e41d7946e"
+        },
+        "descriptors": [
+          {
+            "kind": "additional_attack_target",
+            "feature": "Quick",
+            "cost": {
+              "resource": "stress",
+              "amount": 1
+            },
+            "maximumExtraTargets": 1,
+            "range": "weapon"
+          }
+        ]
+      },
+      "equipment:weapon:improved-light-frame-wheelchair": {
+        "name": "Improved Light-Frame Wheelchair",
+        "category": "weapon",
+        "itemHash": "4b139f89969f583ba6f1c75473d92fa43235d5f0b4f727db01757fcde7fced0b",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/21-combat-wheelchair.md#page=70",
+          "hash": "da3cd5c2023fdf920d2743bf69a19dfe0c9d811e7980aa97adac3126b8c5cca8"
         },
         "descriptors": [
           {
@@ -6050,6 +6196,23 @@
           }
         ]
       },
+      "equipment:weapon:legendary-arcane-frame-wheelchair": {
+        "name": "Legendary Arcane-Frame Wheelchair",
+        "category": "weapon",
+        "itemHash": "db0456b7bdafbd9bd79c11b72447b7ffa68f29df31b9c6873da300cb3abbbd5a",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/21-combat-wheelchair.md#page=71",
+          "hash": "5ae29c3c00217f9f9719c35dc58f0d1e47985fa50a2340e1564fe9c1c590940f"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_attack_modifier",
+            "amount": 1,
+            "feature": "Reliable"
+          }
+        ]
+      },
       "equipment:weapon:legendary-arcane-rifle": {
         "name": "Legendary Arcane Rifle",
         "category": "weapon",
@@ -6276,6 +6439,23 @@
           }
         ]
       },
+      "equipment:weapon:legendary-heavy-frame-wheelchair": {
+        "name": "Legendary Heavy-Frame Wheelchair",
+        "category": "weapon",
+        "itemHash": "b96b22b4af9c8235b8a0f50ecdbab85a37f029b5c58add67f50cc64eabd5d8bf",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/21-combat-wheelchair.md#page=71",
+          "hash": "699208463ccf1a995f2ce5332992bd1a352dbb13092fd7031aca530f79565f4e"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Heavy",
+            "evasion": -1
+          }
+        ]
+      },
       "equipment:weapon:legendary-katana": {
         "name": "Legendary Katana",
         "category": "weapon",
@@ -6284,6 +6464,28 @@
           "edition": "Daggerheart SRD 2.0 (2026-08-25)",
           "ref": "content/SRD/20-equipment-and-weapons.md#page=63",
           "hash": "085edd1155aac6732c443405eefc19aba993575949567302f783c9e9907d723a"
+        },
+        "descriptors": [
+          {
+            "kind": "additional_attack_target",
+            "feature": "Quick",
+            "cost": {
+              "resource": "stress",
+              "amount": 1
+            },
+            "maximumExtraTargets": 1,
+            "range": "weapon"
+          }
+        ]
+      },
+      "equipment:weapon:legendary-light-frame-wheelchair": {
+        "name": "Legendary Light-Frame Wheelchair",
+        "category": "weapon",
+        "itemHash": "b16da8db82003875d791c7d1323c42da7b9ad21fd78c981fb89b0e403845c432",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/21-combat-wheelchair.md#page=70",
+          "hash": "5acefd022a14e9b10ce3ac1f573801adf7a440a48770579c36b9e220a1dea22b"
         },
         "descriptors": [
           {
@@ -6596,6 +6798,28 @@
             "range": "Melee",
             "damage": "d10+9",
             "damageType": "physical"
+          }
+        ]
+      },
+      "equipment:weapon:light-frame-wheelchair": {
+        "name": "Light-Frame Wheelchair",
+        "category": "weapon",
+        "itemHash": "295e964b13e640601a839efa48bf534bb567fde111cae1fe5acf845008a09a3c",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/21-combat-wheelchair.md#page=70",
+          "hash": "6afd6b2ffd7037f99091bfb2338bb9577cdc7a9e38401e95684df29c095abd09"
+        },
+        "descriptors": [
+          {
+            "kind": "additional_attack_target",
+            "feature": "Quick",
+            "cost": {
+              "resource": "stress",
+              "amount": 1
+            },
+            "maximumExtraTargets": 1,
+            "range": "weapon"
           }
         ]
       },

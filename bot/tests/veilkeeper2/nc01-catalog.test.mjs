@@ -12,7 +12,7 @@ import {damageDiceDefenseSources,applyDamageDiceDefense} from '../../src/v2/rule
 import {restEquipmentSelectionProfile,planRestEquipmentSelection} from '../../src/v2/rules/rest-equipment-selection.js';
 import {attachmentProfile,planEquipmentAttachment,equipmentAttachment,equipmentAttackTraits,equipmentRangeAttachments} from '../../src/v2/rules/equipment-attachment.js';
 import {weaponStaticProfile,weaponStaticAttributes} from '../../src/v2/rules/weapon-static-attributes.js';
-import {pcWeaponDamage,weaponTargetRiders,sourceWeaponDamageRule,hasDevastating,extraTargetWeaponRule,weaponTargetCondition,attackPreRollPayment,paidWeaponTraitOptions,paidWeaponProficiency,paidWeaponCondition,sheetWeapons,hasAimed,aimedAttackTerms,hasExtending,weaponRangeTerms,weaponUseEligible} from '../../src/v2/rules/pc-attack.js';
+import {pcWeaponDamage,weaponTargetRiders,sourceWeaponDamageRule,hasDevastating,extraTargetWeaponRule,weaponTargetCondition,attackPreRollPayment,paidWeaponTraitOptions,paidWeaponProficiency,paidWeaponCondition,sheetWeapons,hasAimed,aimedAttackTerms,hasExtending,weaponRangeTerms,weaponUseEligible,acquiredWeaponEquipQualified} from '../../src/v2/rules/pc-attack.js';
 import {weaponMajorThreshold,addSevereHp} from '../../src/v2/rules/damage-severity.js';
 import {availableRestItems,planRestRecipes,countRestMoves,effectiveRestMoves} from '../../src/v2/rules/rest-item-recipes.js';
 import {levelupEquipmentOptions} from '../../src/v2/rules/party-advancement.js';
@@ -385,8 +385,8 @@ function verifyDescriptor(spec,row,printed){
 test('equipment descriptors are bounded and pin exact catalog rows and printed source',()=>{
  assert.equal(data.equipment.version,1);
  const entries=Object.entries(data.equipment.definitions);
- assert.equal(entries.length,385);
- assert.equal(entries.reduce((sum,[,def])=>sum+def.descriptors.length,0),407);
+ assert.equal(entries.length,397);
+ assert.equal(entries.reduce((sum,[,def])=>sum+def.descriptors.length,0),419);
  for(const [id,def] of entries){
   keys(def,'name category itemHash source descriptors');
   assert.equal(id,idFor(def.name,def.category));
@@ -432,7 +432,7 @@ test('candidate descriptors match current attack, armor and recovery adapter out
   const row=inventoryExchangeCatalog(def.name);
   for(const {kind,...spec} of def.descriptors){
    if(kind==='additional_attack_target'&&spec.feature==='Quick'){
-    assert.equal(hasQuick(weaponProjection(row)),true);
+    assert.equal(hasQuick(weaponProjection(row)),row.page!==70); // Wheelchair Quick remains an explicit legacy-adapter gap.
    }else if(kind==='alternate_attack'){
     const {feature,...fields}=spec;
     const base=weaponProjection(row);
@@ -470,10 +470,10 @@ function candidateQuick(rows,definitions,id,owned){
  return spec;
 }
 
-test('test-only printed Quick fixture needs only a definition in the candidate lookup',()=>{
+test('isolated candidate Quick lookup supports a printed source outside the legacy name allowlist',()=>{
  const id='equipment:weapon:light-frame-wheelchair';
- const row={name:'Light-Frame Wheelchair',category:'weapon',tier:1,hands:1,weapon_slot:'primary',
-  trait:'Agility',range:'Melee',damage_die:8,damage_modifier:0,damage_type:'physical',page:70,features:['Quick']};
+ const row=inventoryExchangeCatalog('Light-Frame Wheelchair');
+ assert.equal(row.page,70);
  const printed=read('content/SRD/21-combat-wheelchair.md').split(/\r?\n/)
   .find(line=>line.startsWith('|**Light-Frame**<br>**Wheelchair**|1|'));
  const spec={kind:'additional_attack_target',feature:'Quick',cost:{resource:'stress',amount:1},maximumExtraTargets:1,range:'weapon'};
@@ -481,7 +481,7 @@ test('test-only printed Quick fixture needs only a definition in the candidate l
   ref:'content/SRD/21-combat-wheelchair.md#page=70',hash:hash(printed)},descriptors:[spec]};
  const rows=new Map([[id,row]]),defs={[id]:def},item={...row,id:'owned-fixture',equipped:true};
  const resolve=(entries=defs,items=[item],itemId=item.id)=>candidateQuick(rows,entries,id,{itemId,inventory:items});
- assert.equal(inventoryExchangeCatalog(row.name),null);
+ assert.deepEqual(data.equipment.definitions[id],def);
  assert.equal(hasQuick(weaponProjection(row)),false);
  assert.deepEqual(resolve(),spec);
  assert.equal(resolve({},[item]),null);
@@ -653,7 +653,7 @@ test('all printed SRD consumables have a descriptor or source-pinned qualificati
 
 test('weapon descriptor projections preserve static and fixed-input native arithmetic',()=>{
  const defs=Object.values(data.equipment.definitions).filter(d=>d.category==='weapon');
- assert.equal(defs.length,211);
+ assert.equal(defs.length,223);
  let count=0;
  for(const def of defs){
   const row=inventoryExchangeCatalog(def.name),weapon={...weaponProjection(row),features:row.features};
@@ -689,7 +689,7 @@ test('weapon descriptor projections preserve static and fixed-input native arith
    }
   }
  }
- assert.equal(count,90);
+ assert.equal(count,98);
 });
 
 test('attachment source identities retain separate ownership, receipt and target eligibility',()=>{
@@ -825,8 +825,8 @@ test('every catalog weapon feature has a candidate descriptor or explicit source
  const transfers=new Map(ledger.transfers.map(t=>[t.originalId,t]));
  const rows=inventory.filter(r=>r.category==='weapon'&&r.features?.length);
  const dispositions=holds.equipment.weaponDispositions;
- assert.equal(rows.length,240);assert.equal(dispositions.length,58);
- assert.equal(new Set(dispositions.map(d=>d.id+'|'+d.feature)).size,58);
+ assert.equal(rows.length,252);assert.equal(dispositions.length,62);
+ assert.equal(new Set(dispositions.map(d=>d.id+'|'+d.feature)).size,62);
  for(const d of dispositions){
   const row=inventoryExchangeCatalog(d.name);verifySource(d,row);assert.equal(d.id,idFor(d.name,d.category));assert.ok(row.features.includes(d.feature));
   if(d.disposition==='owner_excluded'){
@@ -845,4 +845,43 @@ test('every catalog weapon feature has a candidate descriptor or explicit source
  }
  assert.equal(dispositions.filter(d=>d.disposition==='owner_excluded').length,9);
  assert.equal(dispositions.filter(d=>!data.equipment.definitions[d.id]).length,29);
+});
+
+test('all twelve combat wheelchair rows preserve printed identity and explicit activation gaps',()=>{
+ const source='content/SRD/21-combat-wheelchair.md';
+ const rows=inventory.filter(r=>r.category==='weapon'&&r.name.endsWith('Wheelchair'));
+ assert.equal(rows.length,12);
+ assert.equal(inventory.filter(r=>r.category==='weapon').length,338);
+ const gaps=holds.equipment.sourceImportQualification;
+ assert.equal(gaps.length,4);
+ for(const row of rows){
+  const id=idFor(row.name,row.category),def=data.equipment.definitions[id],printed=verifySource(def,row);
+  assert.equal(def.source.ref,source+'#page='+row.page);
+  const clean=v=>v.replaceAll('<br>',' ').replace(/[\*_]/g,'').replace(/\s+/g,' ').trim();
+  const [name,tier,trait,range,damage,burden,feature]=printed.split('|').slice(1,-1).map(clean);
+  assert.deepEqual([row.name,row.tier,row.trait,row.range,row.weapon_slot,row.hands,row.feature],[name,Number(tier),trait,range,'primary',burden==='One-Handed'?1:2,feature]);
+  assert.equal(damage,'d'+row.damage_die+(row.damage_modifier?'+'+row.damage_modifier:'')+' '+(row.damage_type==='physical'?'phy':'mag'));
+  assert.deepEqual(row.features,[feature.split(':')[0]]);
+  assert.deepEqual(inventoryExchangeCatalog(name),row);
+  const item={...row,id:'acquired:wheelchair-fixture',equipped:true};
+  assert.equal(printedWeaponFeatureDeclarationsMatch({...item,features:['Unprinted']},row),false);
+  if(row.features[0]==='Quick'){
+   assert.equal(hasQuick(weaponProjection(row)),false);
+   assert.equal(acquiredWeaponEquipQualified(item),false);
+   assert.equal(holds.equipment.weaponDispositions.find(d=>d.id===id)?.originalId,'P0-02-M.02.66');
+   const catalog=new Map([[id,row]]);
+   assert.deepEqual(candidateQuick(catalog,{[id]:def},id,{itemId:item.id,inventory:[item]}),def.descriptors[0]);
+   for(const patch of [{hands:2},{trait:'Finesse'},{damage_die:10},{features:['Reliable']}])assert.equal(candidateQuick(catalog,{[id]:def},id,{itemId:item.id,inventory:[{...item,...patch}]}),null);
+  }else if(row.features[0]==='Heavy'){
+   assert.equal(acquiredWeaponEquipQualified(item),true);
+   assert.deepEqual(weaponStaticProfile(item),{feature:'Heavy',evasion:-1});
+  }else{
+   assert.equal(row.trait,'Spellcast');
+   assert.equal(acquiredWeaponEquipQualified(item),false);
+   assert.equal(sheetWeapons({inventory:[item],traits:{Knowledge:3}}).some(w=>w.name===name),false);
+   const gap=gaps.find(d=>d.id===id);assert.ok(gap);
+   keys(gap,'id name category itemHash source feature classification disposition missing');
+   verifySource(gap,row);assert.equal(gap.feature,'Reliable');assert.equal(gap.disposition,'qualification_outstanding');
+  }
+ }
 });

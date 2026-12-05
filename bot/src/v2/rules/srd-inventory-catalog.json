@@ -6888,5 +6888,209 @@
     "category": "armor",
     "tier": 4,
     "page": 74
+  },
+  {
+    "name": "Light-Frame Wheelchair",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Agility",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 0,
+    "damage_type": "physical",
+    "features": [
+      "Quick"
+    ],
+    "feature": "Quick: When you make an attack, you can mark a Stress to target another creature within range.",
+    "page": 70
+  },
+  {
+    "name": "Improved Light-Frame Wheelchair",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Agility",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 3,
+    "damage_type": "physical",
+    "features": [
+      "Quick"
+    ],
+    "feature": "Quick: When you make an attack, you can mark a Stress to target another creature within range.",
+    "page": 70
+  },
+  {
+    "name": "Advanced Light-Frame Wheelchair",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Agility",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 6,
+    "damage_type": "physical",
+    "features": [
+      "Quick"
+    ],
+    "feature": "Quick: When you make an attack, you can mark a Stress to target another creature within range.",
+    "page": 70
+  },
+  {
+    "name": "Legendary Light-Frame Wheelchair",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Agility",
+    "range": "Melee",
+    "damage_die": 8,
+    "damage_modifier": 9,
+    "damage_type": "physical",
+    "features": [
+      "Quick"
+    ],
+    "feature": "Quick: When you make an attack, you can mark a Stress to target another creature within range.",
+    "page": 70
+  },
+  {
+    "name": "Heavy-Frame Wheelchair",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 12,
+    "damage_modifier": 3,
+    "damage_type": "physical",
+    "features": [
+      "Heavy"
+    ],
+    "feature": "Heavy: −1 to Evasion",
+    "page": 71
+  },
+  {
+    "name": "Improved Heavy-Frame Wheelchair",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 12,
+    "damage_modifier": 6,
+    "damage_type": "physical",
+    "features": [
+      "Heavy"
+    ],
+    "feature": "Heavy: −1 to Evasion",
+    "page": 71
+  },
+  {
+    "name": "Advanced Heavy-Frame Wheelchair",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 12,
+    "damage_modifier": 9,
+    "damage_type": "physical",
+    "features": [
+      "Heavy"
+    ],
+    "feature": "Heavy: −1 to Evasion",
+    "page": 71
+  },
+  {
+    "name": "Legendary Heavy-Frame Wheelchair",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 2,
+    "trait": "Strength",
+    "range": "Melee",
+    "damage_die": 12,
+    "damage_modifier": 12,
+    "damage_type": "physical",
+    "features": [
+      "Heavy"
+    ],
+    "feature": "Heavy: −1 to Evasion",
+    "page": 71
+  },
+  {
+    "name": "Arcane-Frame Wheelchair",
+    "category": "weapon",
+    "tier": 1,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Spellcast",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 0,
+    "damage_type": "magic",
+    "features": [
+      "Reliable"
+    ],
+    "feature": "Reliable: +1 to attack rolls",
+    "page": 71
+  },
+  {
+    "name": "Improved Arcane-Frame Wheelchair",
+    "category": "weapon",
+    "tier": 2,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Spellcast",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 3,
+    "damage_type": "magic",
+    "features": [
+      "Reliable"
+    ],
+    "feature": "Reliable: +1 to attack rolls",
+    "page": 71
+  },
+  {
+    "name": "Advanced Arcane-Frame Wheelchair",
+    "category": "weapon",
+    "tier": 3,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Spellcast",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 6,
+    "damage_type": "magic",
+    "features": [
+      "Reliable"
+    ],
+    "feature": "Reliable: +1 to attack rolls",
+    "page": 71
+  },
+  {
+    "name": "Legendary Arcane-Frame Wheelchair",
+    "category": "weapon",
+    "tier": 4,
+    "weapon_slot": "primary",
+    "hands": 1,
+    "trait": "Spellcast",
+    "range": "Far",
+    "damage_die": 6,
+    "damage_modifier": 9,
+    "damage_type": "magic",
+    "features": [
+      "Reliable"
+    ],
+    "feature": "Reliable: +1 to attack rolls",
+    "page": 71
   }
 ]
