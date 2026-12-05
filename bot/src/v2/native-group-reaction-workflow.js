@@ -41,7 +41,7 @@ export function createNativeGroupReactionWorkflow({client,sceneStore,actionStore
   let held=false;const narration=[];
   for(const target of plan.frame.targets){
    try{
-   o.check();const ref=child(q,target.actorId),prior=actionStore.readGroupReactionRollRequest(c,ref),result=actionStore.readGroupReactionRollResult(c,ref);
+   o.check();const ref=actionStore.readCurrentGroupReactionRollRef(c,child(q,target.actorId)),prior=actionStore.readGroupReactionRollRequest(c,ref),result=actionStore.readGroupReactionRollResult(c,ref);
    if(result){
     const effectBefore=actionStore.readGroupReactionEffect(c,ref),stage=effectBefore?'outcome':'choice';
     let delivered;try{delivered=actionStore.inspectGroupReactionOwnerPublication(c,ref,stage,o).row;}catch{ /* advance validates the actual stage */ }
