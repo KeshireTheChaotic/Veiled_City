@@ -104,7 +104,13 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
    // Client.user is unavailable until login. Build transport lazily on use.
    defense=createDiscordIncomingDefense({client,sceneStore,actionStore,authorities:options,coordinator:fearInterruption,knowledgeStore,decisionStore,interactionReceipts,wasObserved,sceneQueue,readGmRoleId,rng,clock,onError,presentDeath,onPeerSettled:resumePeer,onNpcHitSettled:(...args)=>postHitDispatch(...args)});
    const reactions=createNativeGroupReactionWorkflow({client,sceneStore,actionStore,authorities:options,readGmRoleId,clock,rng,wasObserved,sceneQueue,interactionReceipts,onError,presentDeath,narrateReaction:(...args)=>narration.narrateReaction(...args),onPostHitComplete:(c,q,o)=>postHitDispatch(c,q,{...o,settleOnly:true})});
-   const postHitDispatch=createPostHitReactionDispatch({actionStore,authorities:options,turnStore,knowledgeStore,provider,inferenceDeadlineMs,interactionReceipts,reactions});
+   const dispatchPostHit=createPostHitReactionDispatch({actionStore,authorities:options,turnStore,knowledgeStore,provider,inferenceDeadlineMs,interactionReceipts,reactions});
+   async function postHitDispatch(c,q,o){
+    const follow=await dispatchPostHit(c,q,o);
+    if(!follow?.interruptionReactionResolved)return follow;
+    const continuation=await defense.resumePostHit(c,q,o);
+    return continuation?{...follow,continuationContent:continuation.content}:follow;
+   }
    const ordinaryGmConsequences=createNativeGmRollConsequence({client,sceneStore,actionStore,authorities:options,knowledgeStore,turnStore,provider,readGmRoleId,inferenceDeadlineMs,interactionReceipts,reactions});
    // SRD pp. 48, 51-52, 94: a source-triggered reaction follows the
    // intrinsic clearance, independently of Hope/Fear and BEFORE any GM move.
@@ -185,7 +191,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
      const first=await withdrawalAudiences.read(route,{signal}),second=await withdrawalAudiences.read(route,{signal});
      const current=()=>{if(scope()!==signature||first.fingerprint!==second.fingerprint)throw new Error('Withdrawal audience or control changed');};
      current();
-     return actionStore.withdrawOwnerRoll(c,q,{actorId:b.actorId,ownerUserId:b.principal,sceneId:b.sceneId,controlRevision:r.controlRevision,interactionId:b.id},{check:current});
+     return actionStore.withdrawOwnerRoll(c,q,{actorId:b.actorId,ownerUserId:b.principal,sceneId:b.sceneId,controlRevision:r.controlRevision,interactionId:b.id},{check:current,knowledgeStore});
     }
     async function renewStale(b,{signal,event=null,recoveryOnly=false}={}){
      const c=b.campaignId,q=b.requestRef,r=rollStore.readRequest(c,q),a=actionStore.read(c,q);
@@ -199,6 +205,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
      if(choice&&!generic)throw Error('Experience currently supports only generic owner Action Rolls');
      let saved=replacement();
      const hold=rollStore.readFearHold(c,q),fear=actionStore.fear.read(c,q),interruptedCandidate=generic&&!saved&&!recoveryOnly&&!choice&&hold?.status==='held'&&fear?.status==='completed'&&fear.incoming?.result?.roll?.success===true&&fear.completion?.originalActionBlocked===false&&!fear.completion?.deathOutcomeRef;
+     if(interruptedCandidate){try{actionStore.inspectPostHitInterruption?.(c,q,knowledgeStore);}catch(error){if(error.message!=='Immediate post-hit reaction remains unresolved')throw error;return {status:'reaction_pending',requestRef:q,receiptRef:'interrupted-reaction-held:'+hash([c,q,b.id]),content:'The incoming hit is recorded, but its immediate reaction remains unresolved. No dice were rolled. Resolve the private reaction controls or use defense-reconcile before continuing.'};}}
      const interruptedPaidModifiers=interruptedCandidate&&(r?.experience>0||r?.termProof?.modifiers?.some(m=>['experience','helper'].includes(m.kind)));
      let interrupted=interruptedCandidate&&!interruptedPaidModifiers?actionStore.inspectNativeOwnerActionInterruptedRenewal(c,q,options):null;
      if(!r||!a||!saved&&(recoveryOnly||a.status!=='awaiting_player_roll'||rollStore.readDiceAttempt(c,q)||rollStore.readResultForRequest(c,q)||(hold&&!interruptedCandidate)||(fear&&!interruptedCandidate)))return null;

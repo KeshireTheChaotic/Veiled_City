@@ -7,12 +7,13 @@ import {readDeliveredNarrative} from './publication-memory.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 export function createPostHitReactionDispatch({actionStore,authorities:o,turnStore,knowledgeStore,provider,inferenceDeadlineMs,interactionReceipts,reactions}){
  return async(c,q,{signal,settleOnly=false}={})=>{
-  if(!actionStore.readNpcSpotlightAnchor?.(c,q))return;
+  const hold=actionStore.readNpcPostAttackReactionHold?.(c,q);
+  if(!actionStore.readNpcSpotlightAnchor?.(c,q)&&hold?.interruptedOwnerRoll!==true)return;
   const row=actionStore.fear.read(c,q),t=row?.incoming?.terms;
   if(row?.status!=='completed'||row.incoming.result?.roll.success!==true||!t)return;
   const damage=actionStore.readIncomingDamage(c,t.id),transport=damage&&interactionReceipts.read(damage.ownerChoice.id);
   if(!damage||damage.outcome.deathChoiceRequired||transport?.processing!=='committed'||transport.receipt?.hash!==hash(damage))return;
-  const hold=actionStore.readNpcPostAttackReactionHold?.(c,q),settle=()=>hold?actionStore.settleNpcPostAttackAfterReactions(c,q,{...o,knowledgeStore,check:()=>{o.check();signal?.throwIfAborted();}}):null;
+  const settle=()=>hold?actionStore.settleNpcPostAttackAfterReactions(c,q,{...o,knowledgeStore,check:()=>{o.check();signal?.throwIfAborted();}}):null;
   if(settleOnly)return settle();
   const npc=actionStore.inspectEncounterNpc(c,t.sceneId,t.npcId,o);
   for(const rule of postHitReactionRules(npc.profileRef,npc.profileHash)){

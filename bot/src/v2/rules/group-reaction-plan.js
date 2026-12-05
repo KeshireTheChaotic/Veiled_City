@@ -79,11 +79,12 @@ export function createGroupReactionPlans({db,tx,encounter,readPcLife,readFearPoo
    // A subsequent voluntary move may not retroactively supply the hit geometry.
    const event=ref=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,ref));
    const plan=event('npc-post-attack-plan:'+hash(r.attackRef)),hold=event('npc-post-attack-reaction-hold:'+hash(r.attackRef));
-   if(encounter.readNpcSpotlightMovement(c,r.attackRef)?.timing==='after'||event('npc-post-attack-terminal:'+hash(r.attackRef))||plan&&
+   if(rollStore.readRequest(c,r.attackRef)&&(hold?.interruptedOwnerRoll!==true||hold.ownerRequestHash!==hash({...rollStore.readRequest(c,r.attackRef),status:'awaiting_notice'})||rollStore.readFearHold(c,r.attackRef)?.status!=='held'))throw Error('Exact held interrupted owner reaction required');
+   if(encounter.readNpcSpotlightMovement(c,r.attackRef)?.timing==='after'||event('npc-post-attack-terminal:'+hash(r.attackRef))||(plan||hold?.interruptedOwnerRoll===true)&&
     (hold?.kind!=='native_npc_post_attack_reaction_hold'||hold.campaignId!==c||hold.requestRef!==r.attackRef||hold.planHash!==hash(plan)||hold.hitHash!==hash(hit)||hold.completionHash!==hash(hit.reservation.completion)||!hold.rules?.some(v=>v.feature===rule.feature&&v.ruleHash===hash(rule))||event('npc-post-attack-reaction-resolution:'+hash(r.attackRef))))throw Error('Post-hit reaction must precede subsequent voluntary movement');
    const terrain=inspectPostHitTerrain(hit,r.terrain,o),cost=featureCostPlan(rule,{timing:'spotlight_action',fear:readFearPool(c).available+credit,stress:npc.stress.current,stressMax:npc.stress.max});
    const parentRef=postHitKey(r),childRef='group-reaction-roll:'+hash([parentRef,t.actorId]);
-   const movement=encounter.previewEffectMovement({campaignId:c,sceneId:s,moverId:t.actorId,anchorId:t.npcId,forcedMovement:r.forcedMovement},rule.movement,o,parentRef,[],'group-reaction-effect:'+hash(childRef));
+   const movement=encounter.previewEffectMovement({campaignId:c,sceneId:s,moverId:t.actorId,anchorId:t.npcId,forcedMovement:r.forcedMovement},rule.movement,o,parentRef,[],'group-reaction-effect:'+hash(childRef),{attackRef:r.attackRef,feature:r.feature});
    const range=encounter.inspectEncounterRange(c,s,t.npcId,t.actorId,o),access=encounter.inspectEncounterAttackAccess(c,s,t.npcId,t.actorId,o);
    if(access.availability!=='available')throw Error('Current incoming hit range and access required');
    const conditionImmunity=armorConditionImmunity(sheet.data,rule.condition);

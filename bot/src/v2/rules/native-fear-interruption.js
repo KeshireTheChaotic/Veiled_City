@@ -60,6 +60,7 @@ export function createNativeFearInterruption({actionStore, authorities, readAtta
   const continuationOptions = {...authorities, readActor:readContinuationActor, termReader:routedTerms, readAdjudication:routedAdjudication};
   const coordinator = createPreRollFearCoordinator({rollStore, fearStore, opportunityReader, sourceAuthority, readSpotlightAnchor,
     readActor:readContinuationActor, termReader:routedTerms, readAdjudication:routedAdjudication,
+    inspectPostHitInterruption:(c,q)=>actionStore.inspectPostHitInterruption?.(c,q,authorities.knowledgeStore),
     readContinuationReview:(campaign, request)=>actionStore.inspectFearContinuationReview(campaign, request, continuationOptions)});
 
   function currentAttack(campaign, request, check) {

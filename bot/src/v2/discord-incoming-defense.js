@@ -205,7 +205,8 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
    const {completion,follow}=actionStore.completeNpcPostAttack? actionStore.completeNpcPostAttack(c,q,{...authorities,check:current},complete):{completion:complete(),follow:null};
    return {status:'completed',completion,...(follow?.pendingReaction?{followPending:true}:{}),content:(i.result.roll.success?'The attack is resolved.':'The attack misses. It is resolved.')+postAttackMovementText(follow)};
   }
-  const completion=complete();
+  const {completion,follow}=actionStore.completeNpcPostAttack? actionStore.completeNpcPostAttack(c,q,{...authorities,check:current},complete):{completion:complete(),follow:null};
+  if(follow?.pendingReaction)return {status:'reaction_pending',completion,followPending:true,content:'The attack damage is recorded. Your original roll remains held until the immediate reaction is resolved.'};
   try{
    const gm=gmSourceAuthority.authenticate(gmSourceAuthority.issueWorldFrame({campaignId:c,sceneId:i.terms.sceneId}));
    if(actionStore.readNativeOwnerActionRollBinding?.(c,q))actionStore.inspectNativeOwnerActionRollBinding(c,q,authorities);else actionStore.inspectFeatureUseBinding(c,q,authorities);
@@ -220,6 +221,16 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
    }
    return {status:'completed',completion,content:'Interruption resolved. Your original roll is available; use its Roll button when ready.'};
   }catch(error){report(error,null,'continuation');return {status:'continuation_held',completion,content:'Interruption resolved. The original roll needs current GM adjudication before it can continue. Use /vc-roll defense-reconcile request:'+q+' to check recorded progression, or /vc-roll withdraw request:'+q+' to abandon the unrolled action and declare anew.'};}
+ }
+ async function resumePostHit(c,q,{signal}={}){
+  const hold=actionStore.readNpcPostAttackReactionHold?.(c,q);
+  if(hold?.interruptedOwnerRoll!==true||rolls.readDiceAttempt(c,q)||rolls.readResultForRequest(c,q)||actionStore.read(c,q)?.status==='cancelled')return null;
+  const initial=await refresh(scope(c,q),signal),identity=s=>hash([s.r.campaignId,s.r.id,s.r.sceneId,s.r.actorId,s.r.ownerUserId,s.source.id,s.source.revision,s.route]),expected=identity(initial);
+  await audiences.read(initial.route,{signal});
+  const current=()=>{signal?.throwIfAborted();if(identity(scope(c,q))!==expected)throw Error('Current interrupted reaction owner required');};
+  current();actionStore.inspectPostHitInterruption(c,q,knowledgeStore);
+  if(rolls.readDiceAttempt(c,q)||rolls.readResultForRequest(c,q)||actionStore.read(c,q)?.status==='cancelled')return null;
+  return finish(c,q,current);
  }
  async function recoverChoice(c,q,ref,{signal,current}){
   const decision=readNative(ref),state=scope(c,q),transport=interactionReceipts.read(ref),b=transport?.binding;
@@ -326,7 +337,7 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
      reconcileChoice(c,q,ref,outcome,current);
     }
     const done=finish(c,q,current);
-    if(done.status==='completed'&&i.result.roll.success){const follow=await onNpcHitSettled?.(c,q,{signal});if(follow&&done.followPending)return {...done,content:done.content+postAttackMovementText(follow)};}
+    if(['completed','reaction_pending'].includes(done.status)&&i.result.roll.success){const follow=await onNpcHitSettled?.(c,q,{signal});if(follow&&done.followPending)return {...done,content:done.content+postAttackMovementText(follow)};}
     return done;
    }
   }
@@ -359,7 +370,7 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
      if(!outcome.roll.success)return finish(c,q,current);
      const next=await present(c,q,{signal});return {...next,content:'Your recorded defense confirmation was applied. The first GM attack roll is saved; choose Armor using the private controls.'};
     }
-   }else{outcome=damage.commit(c,q,ref);reconcileChoice(c,q,ref,outcome,current);const done=finish(c,q,current);if(done.status==='completed'){const follow=await onNpcHitSettled?.(c,q,{signal});if(follow&&done.followPending)return {...done,content:done.content+postAttackMovementText(follow)};}return done;}
+   }else{outcome=damage.commit(c,q,ref);reconcileChoice(c,q,ref,outcome,current);const done=finish(c,q,current);if(['completed','reaction_pending'].includes(done.status)){const follow=await onNpcHitSettled?.(c,q,{signal});if(follow&&done.followPending)return {...done,content:done.content+postAttackMovementText(follow)};}return done;}
    reconcileChoice(c,q,ref,outcome,current);
   }else if(phase==='defense'&&i.review){
    const last=i.choices.at(-1),ref=last?.decision==='withhold_defense'?last.id:!last?i.review.id:null;
@@ -481,5 +492,5 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   const refs=[completion.hitRef,completion.attackerDeathRef].filter(Boolean);
   for(const ref of refs)if(actionStore.readIncomingDeath(c,ref)&&actionStore.readIncomingDeathOutcome(c,ref)?.status!=='resolved')await presentDeath?.(c,ref,{check,signal});
  }
- return Object.freeze({begin,present,presentPeer:async(c,q,opts)=>{const hit=actionStore.readPeerHit?.(c,q);if(!hit)return null;const completion=actionStore.readPeerHitCompletion(c,q);if(completion?.deathPending)await presentPeerDeaths(c,q,opts);return completion?{status:actionStore.readPeerHitCompletion(c,q).deathPending?'peer_death_pending':'peer_settled'}:present(c,q,opts);},recoverProgress,handle,claimsRoute:e=>!!parse(e),close(){closed=true;}});
+ return Object.freeze({begin,present,resumePostHit,presentPeer:async(c,q,opts)=>{const hit=actionStore.readPeerHit?.(c,q);if(!hit)return null;const completion=actionStore.readPeerHitCompletion(c,q);if(completion?.deathPending)await presentPeerDeaths(c,q,opts);return completion?{status:actionStore.readPeerHitCompletion(c,q).deathPending?'peer_death_pending':'peer_settled'}:present(c,q,opts);},recoverProgress,handle,claimsRoute:e=>!!parse(e),close(){closed=true;}});
 }

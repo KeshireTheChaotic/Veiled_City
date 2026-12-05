@@ -16,6 +16,7 @@ import {advanceNativeSpotlight} from './action-roll-settlement.js';
 import {inspectOwnerNoRoll} from './owner-no-roll-adjudication.js';
 import {movementConditionIssue} from '../../frameworks/daggerheart/native-condition-rules.js';
 import {armorConditionImmunity} from './srd-armor-profiles.js';
+import {postHitReactionKey,postHitReactionRule,readCompletedHit} from './post-hit-reaction.js';
 import {createHash} from 'node:crypto';
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const id=value=>typeof value==='string'&&value.length>0&&value.length<=256;
@@ -374,8 +375,8 @@ export function createEncounterState({db,tx,readReactionEffect=()=>null}){
  function postHitBusy(c,a,exceptRequest=null){
   return !!db.prepare("SELECT 1 FROM vk3_action_events e WHERE e.campaign=? AND json_extract(e.data,'$.kind')='native_group_reaction_trigger' AND json_extract(e.data,'$.postHit')=1 AND json_extract(e.data,'$.parentBefore.reservation.incoming.terms.actorId')=? AND json_extract(e.data,'$.request.requestRef')<>? AND NOT EXISTS (SELECT 1 FROM vk3_action_events t WHERE t.campaign=e.campaign AND json_extract(t.data,'$.requestRef')=json_extract(e.data,'$.request.requestRef') AND json_extract(t.data,'$.kind') IN ('native_group_reaction_terminal','native_group_reaction_retirement')) LIMIT 1").get(c,a,exceptRequest??'');
  }
- function ownerBusy(c,a,exceptRequest=null){
-  return postHitBusy(c,a,exceptRequest)||peerDefenseBusy(c,a)||!!(db.prepare("SELECT 1 FROM vk3_actions WHERE campaign=? AND json_extract(data,'$.actorId')=? AND id<>? AND json_extract(data,'$.status') IN ('pending','awaiting_notice','awaiting_player_roll','ready_to_resolve','awaiting_consequence') LIMIT 1").get(c,a,exceptRequest??'')
+ function ownerBusy(c,a,exceptRequest=null,exceptAction=exceptRequest){
+  return postHitBusy(c,a,exceptRequest)||peerDefenseBusy(c,a)||!!(db.prepare("SELECT 1 FROM vk3_actions WHERE campaign=? AND json_extract(data,'$.actorId')=? AND id<>? AND json_extract(data,'$.status') IN ('pending','awaiting_notice','awaiting_player_roll','ready_to_resolve','awaiting_consequence') LIMIT 1").get(c,a,exceptAction??'')
    ||db.prepare("SELECT 1 FROM vk3_fear_reservations WHERE campaign=? AND request LIKE 'npc-spotlight-attack:%' AND json_extract(data,'$.terms.actorId')=? AND json_extract(data,'$.status') NOT IN ('completed','cancelled') LIMIT 1").get(c,a)
    ||db.prepare("SELECT 1 FROM vk3_action_events a WHERE a.campaign=? AND a.source LIKE 'npc-spotlight-anchor:%' AND json_extract(a.data,'$.actorId')=? AND NOT EXISTS (SELECT 1 FROM vk3_fear_reservations f WHERE f.campaign=a.campaign AND f.request=json_extract(a.data,'$.id') AND json_extract(f.data,'$.status') IN ('completed','cancelled')) LIMIT 1").get(c,a));
  }
@@ -400,7 +401,7 @@ export function createEncounterState({db,tx,readReactionEffect=()=>null}){
  // Forced movement uses the same tracked ranges and range heads as voluntary
  // NPC movement, but derives its authority from a successful source-qualified
  // effect rather than charging another spotlight or imposing a voluntary action.
- function previewEffectMovement(r,rule,o,requestRef=null,projectedRanges=[],receiptRef=null){
+ function previewEffectMovement(r,rule,o,requestRef=null,projectedRanges=[],receiptRef=null,postHitCause=null){
   // SRD pp. 51-52, 94: source-directed travel is not necessarily a
   // destination band relative to the attacker (River Hound / Drag Down).
   // The existing forced range writer accepts an explicit moved creature
@@ -421,7 +422,22 @@ export function createEncounterState({db,tx,readReactionEffect=()=>null}){
    ranges.some(v=>updates.get(v.actorId)?.expectedRangeHash!==hash(v.range)))throw Error('Current forced movement range and printed destination required');
   // Preserve other owners' unresolved choices. The acting owner's own roll is
   // the cause, not a competing action. No new permission to move another PC.
-  if(ownerBusy(c,mover,travel?requestRef:null)||ranges.some(v=>v.actorId!==anchor&&updates.get(v.actorId).band!==v.range.band&&ownerBusy(c,v.actorId)))throw Error('Pending action blocks forced movement');
+  // SRD pp. 48-49,51-52,94: the exact interrupted owner attempt is
+    // a causal predecessor, not a competing voluntary action. Only the
+    // source-qualified post-hit reaction may exempt that single attempt.
+    let exceptAction=travel?requestRef:null;
+    if(postHitCause){
+     if(!travel||!exact(postHitCause,'attackRef,feature')||requestRef!==postHitReactionKey(postHitCause))throw Error('Exact forced movement post-hit parent required');
+     const hit=readCompletedHit(db,c,postHitCause.attackRef),t=hit.reservation.incoming.terms,policy=postHitReactionRule(postHitCause.feature,t.statblockRevision);
+     if(!policy||hash(policy.movement)!==hash(rule)||t.actorId!==mover||t.npcId!==anchor||t.sceneId!==s)throw Error('Exact printed post-hit movement parent required');
+     const request=decode(db.prepare('SELECT data FROM vk3_requests WHERE campaign=? AND id=?').get(c,postHitCause.attackRef));
+     if(request){
+      const hold=event(c,'npc-post-attack-reaction-hold:'+hash(request.id)),fearHold=decode(db.prepare('SELECT data FROM vk3_roll_fear_holds WHERE campaign=? AND request=?').get(c,request.id)),action=decode(db.prepare('SELECT data FROM vk3_actions WHERE campaign=? AND id=?').get(c,request.id));
+      if(hold?.interruptedOwnerRoll!==true||hold.requestRef!==request.id||hold.ownerRequestHash!==hash({...request,status:'awaiting_notice'})||hold.hitHash!==hash(hit)||!hold.rules?.some(v=>v.feature===policy.feature&&v.ruleHash===hash(policy))||fearHold?.status!=='held'||fearHold.decisionRef!==t.decisionRef||action?.status!=='awaiting_player_roll'||action.effectsCommitted!==false||action.actorId!==mover||action.ownerUserId!==t.ownerUserId||request.controlRevision!==t.controlRevision)throw Error('Exact unresolved causal owner attempt required');
+      exceptAction=request.id;
+     }
+    }
+    if(ownerBusy(c,mover,travel?requestRef:null,exceptAction)||ranges.some(v=>v.actorId!==anchor&&updates.get(v.actorId).band!==v.range.band&&ownerBusy(c,v.actorId)))throw Error('Pending action blocks forced movement');
   // SRD pp. 51, 66-69, 92: a hit-triggered pull changes a creature's
   // position regardless of its control role; it is not its own action.
   const binding=frame.row.npcs.find(v=>v.actorId===mover),profile=binding&&o.catalog.findAdversary(binding.profileRef);

@@ -58,7 +58,7 @@ export function createGroupReactionRolls({db,tx,encounter,readPcLife,readAction,
   const channel=o.readChannel(c,notice.channelId);
   if(channel?.id!==notice.channelId||channel.kind!=='private'||channel.sceneId!==s||channel.ownerUserId!==t.ownerUserId||channel.permissionsVerified!==true||hash(channel.recipientIds)!==hash([t.ownerUserId])||hash(channel)!==notice.channelHash)throw new Error('Current exact owner reaction channel required');
   if(trigger.postHit){
-   const p=plan.frame.postHit,m=encounter.previewEffectMovement({campaignId:c,sceneId:s,moverId:a,anchorId:trigger.npcId,forcedMovement:plan.request.postHit.forcedMovement},p.rule.movement,o,q,[],'group-reaction-effect:'+hash(key(q,a)));
+   const p=plan.frame.postHit,m=encounter.previewEffectMovement({campaignId:c,sceneId:s,moverId:a,anchorId:trigger.npcId,forcedMovement:plan.request.postHit.forcedMovement},p.rule.movement,o,q,[],'group-reaction-effect:'+hash(key(q,a)),{attackRef:trigger.request.attackRef,feature:plan.request.feature});
    if(hash(m)!==hash(p.movement))throw Error('Current post-hit reaction movement geometry required');
   }
   const ref=key(q,a);

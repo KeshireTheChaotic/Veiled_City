@@ -7,7 +7,7 @@ const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 /** Native ordering across opt-in stores. A failed reservation deliberately leaves
  * a durable roll hold for reconciliation. No spending, attack or general unlock.
  */
-export function createPreRollFearCoordinator({rollStore,fearStore,opportunityReader,sourceAuthority,readActor,readAdjudication,termReader=null,readContinuationReview=null,readSpotlightAnchor=()=>null}){
+export function createPreRollFearCoordinator({rollStore,fearStore,opportunityReader,sourceAuthority,readActor,readAdjudication,termReader=null,readContinuationReview=null,readSpotlightAnchor=()=>null,inspectPostHitInterruption=()=>null}){
   if(typeof rollStore?.holdForFear!=='function'||typeof rollStore?.releaseCancelledFear!=='function'||typeof fearStore?.reserve!=='function'||typeof opportunityReader?.read!=='function')throw new TypeError('Native pre-roll coordination dependencies required');
   function reserve(c,q,{check}){
     if(typeof check!=='function')throw new Error('Native Fear authority required');
@@ -75,6 +75,7 @@ export function createPreRollFearCoordinator({rollStore,fearStore,opportunityRea
     if(typeof sourceAuthority?.inspectReference!=='function'||typeof readActor!=='function'||typeof readAdjudication!=='function')throw new Error('Native original-action eligibility readers required');
     const row=fearStore.read(c,q),request=rollStore.readRequest(c,q);
     if(row?.status!=='completed'||!row.completion||!request||!request.adjudicationRef)throw new Error('Completed interruption and pending native adjudication required');
+    const postHitResolution=inspectPostHitInterruption(c,q);
     if(row.completion.originalActionBlocked===true)throw new Error('Resolved death outcome requires native recovery or a fresh owner declaration');
     const proof=sourceAuthority.inspectReference(request.sourceRef,request.sourceRevision),actor=readActor(c,request.actorId),a=readAdjudication(c,request.adjudicationRef,q),hp=actor?.data?.resources?.hp;
     let qualified=null;
@@ -88,7 +89,7 @@ export function createPreRollFearCoordinator({rollStore,fearStore,opportunityRea
       ||![hp?.current,hp?.max].every(Number.isSafeInteger)||hp.current<0||hp.max<1||hp.current>=hp.max
       ||a?.id!==request.adjudicationRef||a.campaignId!==c||a.sceneId!==request.sceneId||a.actorId!==actor.id||a.sourceRef!==request.sourceRef||a.sourceRevision!==request.sourceRevision||a.status!=='accepted'||!qualified&&a.actorRevision!==actor.revision||typeof a.revision!=='string'||!a.revision||!qualified&&(typeof a.ruleFingerprint!=='string'||!/^[a-f0-9]{64}$/.test(a.ruleFingerprint))
       ||a.difficulty!==request.difficulty||a.stakes!==request.stakes||!qualified&&['modifier','experience','advantage','disadvantage'].some(k=>a[k]!==request[k]))throw new Error('Original owner action requires current native review');
-    return {campaignId:c,sceneId:request.sceneId,requestRef:q,decisionRef:row.terms.decisionRef,actorId:actor.id,ownerUserId:actor.ownerUserId,controlRevision:actor.controlRevision,actorRevision:actor.revision,sourceRef:request.sourceRef,sourceRevision:request.sourceRevision,adjudicationRef:a.id,adjudicationRevision:a.revision,ruleFingerprint:qualified?qualified.ruleFingerprint:a.ruleFingerprint,...(qualified?{qualified}:{}),completionHash:hash(row.completion),status:'ready'};
+    return {campaignId:c,sceneId:request.sceneId,requestRef:q,decisionRef:row.terms.decisionRef,actorId:actor.id,ownerUserId:actor.ownerUserId,controlRevision:actor.controlRevision,actorRevision:actor.revision,sourceRef:request.sourceRef,sourceRevision:request.sourceRevision,adjudicationRef:a.id,adjudicationRevision:a.revision,ruleFingerprint:qualified?qualified.ruleFingerprint:a.ruleFingerprint,...(qualified?{qualified}:{}),completionHash:hash(row.completion),...(postHitResolution?{postHitResolutionHash:hash(postHitResolution)}:{}),status:'ready'};
   }
   function resumeOriginalRoll(c,q,{check}){return rollStore.releaseCompletedFear(c,q,{check,readCompletion:(campaign,request)=>{const row=fearStore.read(campaign,request);if(row?.status!=='completed')throw new Error('Completed native interruption required');return row.completion;},readContinuation:inspectContinuation});}
   return Object.freeze({reserve,cancel,recoverUnreserved,claimAnnouncement,acknowledgeAnnouncement,markAnnouncementUncertain,recordAnnouncementResponse,prepareIncoming,refreshIncoming,rollIncoming,completeIncoming,inspectContinuation,resumeOriginalRoll,
