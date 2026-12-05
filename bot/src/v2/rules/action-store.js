@@ -8,13 +8,15 @@ import {validHpMarkStress,hpMarkStressPlan,settleHpMarkStress,readNpcAttackStres
 import {ACTION_BASE_SCHEMA,ACTION_RULES_SCHEMA,actionTableSql} from './action-schema.js';
 import {DatabaseSync} from 'node:sqlite';
 import {pcEffectResource,imposedStressOutcome,ordinaryPcLifeReady} from './pc-resources.js';
-import {verifyOwnerRolledEffect,postHitCostOption,postHitAttackRequest,postHitCostSelected,selectedHitResourceCost} from './owner-rolled-effect.js';
+import {verifyOwnerRolledEffect,postHitCostOption,postHitAttackRequest,postHitCostSelected,selectedHitResourceCost,paidOwnerModifierRefs,verifyPaidModifierTransition} from './owner-rolled-effect.js';
 import {inspectOwnerReceiptSource} from './owner-receipt-source.js';
 import {incomingDamageOutcome,lastSlotArmorRollRequired,lastSlotWaiverSource,minorStressSource,severeStressSource,armorMarkStressSource,armorMarkHopeSource} from './incoming-damage.js';
 import {parseDice,d} from './dice.js';
 import {applyDamageDiceDefense,peerDamageContributions,damageDiceDefenseSources,validDamageDiceDefenseSources} from './weapon-damage-dice-defense.js';
 import {createHash} from 'node:crypto';
 import {pendingExperienceWaivers} from './equipment-trigger-history.js';
+import {experienceCostKey,inspectPaidExperienceModifier,commitOwnerExperiencePayment} from './owner-experience-payment.js';
+import {ordinaryRollRequestId} from './ordinary-roll-preparation.js';
 import {pendingSuccessfulAttackRider,pendingCriticalConversion,projectAttackResult} from './equipment-attack-trigger.js';
 import {createFeatureUsage} from './feature-usage.js';
 import {createFeatureConditions} from './feature-conditions.js';
@@ -928,6 +930,10 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
     if(!row)return null;
     const pointer=actionEvent(c,replacementKey(row.oldRequestRef));
     if(row.kind!=='native_feature_roll_replacement'||row.campaignId!==c||row.newRequestRef!==q||pointer?.receiptRef!==row.id||pointer.receiptHash!==hash(row)||pointer.newRequestRef!==q||row.id!==predecessorKey(q)||hash(featureUsage.api.readFeatureUseBinding(c,q))!==row.newBindingHash||hash(featureUsage.api.readFeatureUseBinding(c,row.oldRequestRef))!==row.oldBindingHash||hash(read(c,row.oldRequestRef))!==hash(row.oldActionAfter))throw new Error('Exact native replacement history required');
+    if(row.experienceRef){
+      const old=nativeRolls.readRequest(c,row.oldRequestRef),next=nativeRolls.readRequest(c,q);
+      if(!old||!next||!verifyPaidModifierTransition(actionEvent,c,old,next,row,next.adjudicationRef))throw Error('Exact feature Experience replacement ancestry required');
+    }
     return row;
   }
   function readFeatureRollReplacement(c,q){
@@ -942,6 +948,23 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
   // from the movement busy guard, including the in-transaction predecessor
   // before the replacement receipt can be written.
   let pendingFeatureReplacement=null;
+  function readFeatureRollExperience(c,q){
+    const prior=readFeatureRollPredecessor(c,q);
+    return prior?.experienceRef?actionEvent(c,prior.experienceRef):null;
+  }
+  // SRD pp.49,83. A paid feature term must belong to the actual native
+  // replacement or its in-transaction predecessor, not an arbitrary ref.
+  function readFeatureExperienceModifiers(source,a,actor){
+    const c=source.campaign,q=ordinaryRollRequestId(source,a),paid=actionEvent(c,experienceCostKey(a.id)),refs=a.modifierRefs.filter(v=>v.startsWith('owner-action-experience:'));
+    if(!paid&&!refs.length)return [];
+    const pending=pendingFeatureReplacement?.campaignId===c&&pendingFeatureReplacement.newRequestRef===q?pendingFeatureReplacement:null;
+    const prior=pending??readFeatureRollPredecessor(c,q),old=prior&&nativeRolls.readRequest(c,prior.oldRequestRef),b=old&&featureUsage.api.readFeatureUseBinding(c,old.id);
+    if(!paid||!prior||!old||!b||prior.experienceRef!==paid.id||prior.experienceHash!==hash(paid)||paid.approval?.requestRef!==old.id||paid.approval.requestHash!==hash(old)||paid.approval.bindingHash!==hash(b)||paid.approval.interactionId!==prior.interactionId||read(c,old.id)?.status!=='cancelled'||hash(paid.inherited??[])!==hash(paidOwnerModifierRefs(old,'experience'))||paidOwnerModifierRefs(old,'helper').length||paid.inheritedHelp||paid.inheritedHelps)throw Error('Exact feature Experience payment ancestry required');
+    const inherited=(paid.inherited??[]).map(v=>{const row=actionEvent(c,v.id);if(!row||hash(row)!==v.hash)throw Error('Exact inherited paid modifier receipt required');return row;});
+    const rows=[...inherited,paid].map(row=>inspectPaidExperienceModifier(db,c,row,source,actor,row===paid?a.id:null));
+    if(hash(refs)!==hash(rows.map(v=>v.id)))throw Error('Complete paid feature Experience terms required');
+    return rows;
+  }
   function featureMovementPredecessors(c,q){
     let ref=q,ids=[];
     if(pendingFeatureReplacement?.campaignId===c&&pendingFeatureReplacement.newRequestRef===q){
@@ -959,13 +982,14 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
     return ids;
   }
   function replaceFeatureOwnerRollAction(renewal,request,useInput,options){
-    if(!rulesEnabled||!renewal||Object.keys(renewal).sort().join(',')!=='interactionId,oldRequestRef'||!Object.values(renewal).every(id)||typeof options?.check!=='function')throw new Error('Exact native roll replacement required');
+    const experience=renewal?.experience;
+    if(!rulesEnabled||!renewal||Object.keys(renewal).sort().join(',')!==(experience?'experience,interactionId,oldRequestRef':'interactionId,oldRequestRef')||![renewal.interactionId,renewal.oldRequestRef].every(id)||experience&&(typeof experience!=='object'||Array.isArray(experience)||Object.keys(experience).sort().join(',')!=='approvalHash,name'||!id(experience.name)||!/^[a-f0-9]{64}$/.test(experience.approvalHash))||typeof options?.check!=='function')throw new Error('Exact native roll replacement required');
     const c=request.campaignId,q=renewal.oldRequestRef;
     let receipt=null,initial=null;
     function capture(){
       const old=nativeRolls.readRequest(c,q),a=read(c,q),b=featureUsage.api.readFeatureUseBinding(c,q),notice=old&&nativeRolls.readDelivery(c,old.noticeRef);
       if(!old||!a||!b||q===request.id||a.kind!=='ordinary_roll'||a.effectsCommitted!==false||!['actorId','ownerUserId','sceneId','sourceRef','sourceRevision'].every(k=>old[k]===request[k]&&a[k]===old[k]&&b[k]===old[k])||old.controlRevision!==request.controlRevision||b.controlRevision!==old.controlRevision||b.requestHash!==hash({...old,status:'awaiting_notice'})||hash(b.input.locator)!==hash(useInput.locator)||b.input.targetRef!==useInput.targetRef||hash(b.input.movement??null)!==hash(useInput.movement??null)||hash(b.input.forced??null)!==hash(useInput.forced??null)||notice?.status!=='delivered'||notice.termHash!==old.termProof?.hash||nativeRolls.readDiceAttempt(c,q)||nativeRolls.readResultForRequest(c,q)||featureUsage.api.readFeatureUseClaim(c,q)||actionRolls.readActionRollSettlement(c,q)||nativeRolls.readFearHold(c,q)||nativeFear.read(c,q))throw new Error('Current exact unrolled feature without interruption required');
-      if(!['difficulty','stakes','modifier','experience','advantage','disadvantage'].some(k=>old[k]!==request[k]))throw new Error('No changed printed roll terms to replace');
+      if(!experience&&(old.experience||!['difficulty','stakes','modifier','experience','advantage','disadvantage'].some(k=>old[k]!==request[k])))throw new Error('No changed printed roll terms to replace, or paid Experience requires fresh owner declaration');
       return {old,a,b,notice};
     }
     const current=()=>{
@@ -980,13 +1004,24 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
       if(initial.a.status!=='awaiting_player_roll'||initial.old.status!=='awaiting_player_roll'||readFeatureRollReplacement(c,q)||read(c,request.id)||nativeRolls.readRequest(c,request.id))throw new Error('Only a current delivered unrolled request may be replaced');
       const pass=rules.inspectGmRollPass(c,q,options),previous=readFeatureRollPredecessor(c,q),depth=(previous?.depth??0)+1;
       if(depth>16)throw new Error('Native roll replacement history requires curation');
+      if(experience)featureUsage.api.inspectFeatureUseBinding(c,q,options);
       const oldActionAfter=transition({campaignId:c,actionId:q,expectedRevision:initial.a.revision,sourceRef:replacementKey(q)+':cancel',to:'cancelled'},{check:options.check}).after;
-      let saved;
+      let saved,paid=null;
       if(pendingFeatureReplacement)throw Error('Nested feature replacement unavailable');
-      pendingFeatureReplacement={campaignId:c,newRequestRef:request.id,oldRequestRef:q};
-      try{saved=prepareFeatureOwnerRollAction(request,useInput,options);}finally{pendingFeatureReplacement=null;}
+      pendingFeatureReplacement={campaignId:c,newRequestRef:request.id,oldRequestRef:q,interactionId:renewal.interactionId};
+      try{
+        if(experience){
+          const {old,b}=initial,source=options.sourceAuthority.inspectReference(old.sourceRef,old.sourceRevision),actor=options.readActorSnapshot(c,old.actorId),owner={interactionId:renewal.interactionId},approval=options.knowledgeStore?.proposal(c,'native-experience-approval:'+hash([c,owner.interactionId])),ref=request.adjudicationRef;
+          paid=commitOwnerExperiencePayment(db,{c,q,ref,old:b,r:old,owner,source,actor,experience,approval,inherited:paidOwnerModifierRefs(old,'experience'),inheritedHelps:[],readPcLife:pcLife.readPcLife});
+          Object.assign(pendingFeatureReplacement,{experienceRef:paid.id,experienceHash:hash(paid)});
+          const next=options.preparation.previewRequest(source,old.actorId,{adjudication_ref:ref});
+          if(next.id!==request.id||next.experience!==old.experience+paid.experience.amount||['difficulty','stakes','modifier','advantage','disadvantage','controlRevision'].some(k=>next[k]!==old[k])||!verifyPaidModifierTransition(actionEvent,c,old,next,{oldRequestRef:q,interactionId:renewal.interactionId,experienceRef:paid.id,experienceHash:hash(paid)},ref))throw Error('Exact paid feature Experience replacement terms required');
+          request=next;
+        }
+        saved=prepareFeatureOwnerRollAction(request,useInput,options);
+      }finally{pendingFeatureReplacement=null;}
       if(saved.binding.targetActorId!==initial.b.targetActorId||saved.binding.feature!==initial.b.feature||saved.binding.ruleHash!==initial.b.ruleHash||saved.binding.identityHash!==initial.b.identityHash||hash(saved.binding.paidRollModifier??null)!==hash(initial.b.paidRollModifier??null))throw new Error('Replacement cannot change feature or target');
-      receipt={id:predecessorKey(request.id),kind:'native_feature_roll_replacement',campaignId:c,sceneId:request.sceneId,actorId:request.actorId,ownerUserId:request.ownerUserId,sourceRef:request.sourceRef,sourceRevision:request.sourceRevision,interactionId:renewal.interactionId,oldRequestRef:q,newRequestRef:request.id,rootRequestRef:previous?.rootRequestRef??q,depth,oldBindingHash:hash(initial.b),newBindingHash:hash(saved.binding),priorPass:pass,oldActionAfter,newAction:read(c,request.id),effectsCommitted:false};
+      receipt={id:predecessorKey(request.id),kind:'native_feature_roll_replacement',campaignId:c,sceneId:request.sceneId,actorId:request.actorId,ownerUserId:request.ownerUserId,sourceRef:request.sourceRef,sourceRevision:request.sourceRevision,interactionId:renewal.interactionId,oldRequestRef:q,newRequestRef:request.id,rootRequestRef:previous?.rootRequestRef??q,depth,oldBindingHash:hash(initial.b),newBindingHash:hash(saved.binding),priorPass:pass,oldActionAfter,newAction:read(c,request.id),...(paid?{experienceRef:paid.id,experienceHash:hash(paid)}:{}),effectsCommitted:false};
       db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,receipt.id,JSON.stringify(receipt));
       db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,replacementKey(q),JSON.stringify({receiptRef:receipt.id,receiptHash:hash(receipt),newRequestRef:request.id}));
       return saved;
@@ -1032,7 +1067,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
       return {kind:'fear_attack',id:r.id,campaignId:c,sceneId:t.sceneId,receiptHash:hash([t,r,done]),consequence:{kind:'npc_attack',npcId:t.npcId,actorId:t.actorId,hit:r.roll.success,damageRef:done.damageRef,deathOutcomeRef:done.deathOutcomeRef}};
     })];
   }
-  return Object.freeze({...rules,...equipment,...goldTransfer,...partyRest,...partyAdvancement,...(rulesEnabled?{readFearPressureCauses,stageNpcAttackMovement,completeNpcPostAttack,readNpcPostAttackReactionHold,settleNpcPostAttackAfterReactions,inspectPostHitInterruption,stageNpcClearMovement,readNpcClearMovementPlan:readClearTravel,settleNpcClearMovement,readPendingSuccessfulAttackRider:(c,a,u,q)=>pendingSuccessfulAttackRider(db,c,a,u,q),readPendingCriticalConversion:(c,a,u,q)=>pendingCriticalConversion(db,c,a,u,q),readPendingExperienceWaivers:(c,a,u)=>pendingExperienceWaivers(db,c,a,u),projectAttackResult:(request,result)=>projectAttackResult(db,request,result),readTraitConsumableModifier:traitConsumables.modifier,readRestTimedConsumableBonuses:traitConsumables.restTimedBonuses,readActiveConsumableEffectSources:(c,actor,inventory)=>[...traitConsumables.activeEffectSources(c,actor.actorId,actor.ownerUserId,actor.controlRevision),...weaponCoatings.activeEffectSources(c,actor,inventory)],prepareOwnerRollAction,prepareFeatureOwnerRollAction,replaceFeatureOwnerRollAction,readFeatureRollReplacement,readFeatureRollPredecessor,closeDeathInterruptedAction,withdrawOwnerRoll,cancelRevokedFearAttack}:{}),...pcLife,...createPcBootstrap({db,tx}),create,transition,read,readyActionMetadata,pendingRollMetadata,pendingCostMetadata,acceptedConsentRefs,initializeHope,readHope,commitHopeCost,registerHopeTerms,recordHopeConsent,readActionTerms,readConsent,readConsentsForAction:(c,ref)=>db.prepare("SELECT data FROM vk3_cost_consents WHERE campaign=? AND json_extract(data,'$.actionRef')=? LIMIT 2").all(c,ref).map(decode),initializePcDefenses,readPcDefenses,commitIncomingDamage:(input,options)=>executeIncomingDamage(input,options),previewIncomingDamage:(input,options)=>executeIncomingDamage(input,options,true),readIncomingDamage:damageEvent,incomingArmorRecoveryAvailable:(c,a,s)=>!readArmorRecovery(c,a,s),
+  return Object.freeze({...rules,...equipment,...goldTransfer,...partyRest,...partyAdvancement,...(rulesEnabled?{readFearPressureCauses,stageNpcAttackMovement,completeNpcPostAttack,readNpcPostAttackReactionHold,settleNpcPostAttackAfterReactions,inspectPostHitInterruption,stageNpcClearMovement,readNpcClearMovementPlan:readClearTravel,settleNpcClearMovement,readPendingSuccessfulAttackRider:(c,a,u,q)=>pendingSuccessfulAttackRider(db,c,a,u,q),readPendingCriticalConversion:(c,a,u,q)=>pendingCriticalConversion(db,c,a,u,q),readPendingExperienceWaivers:(c,a,u)=>pendingExperienceWaivers(db,c,a,u),projectAttackResult:(request,result)=>projectAttackResult(db,request,result),readTraitConsumableModifier:traitConsumables.modifier,readRestTimedConsumableBonuses:traitConsumables.restTimedBonuses,readActiveConsumableEffectSources:(c,actor,inventory)=>[...traitConsumables.activeEffectSources(c,actor.actorId,actor.ownerUserId,actor.controlRevision),...weaponCoatings.activeEffectSources(c,actor,inventory)],prepareOwnerRollAction,prepareFeatureOwnerRollAction,replaceFeatureOwnerRollAction,readFeatureRollReplacement,readFeatureRollPredecessor,readFeatureRollExperience,readFeatureExperienceModifiers,closeDeathInterruptedAction,withdrawOwnerRoll,cancelRevokedFearAttack}:{}),...pcLife,...createPcBootstrap({db,tx}),create,transition,read,readyActionMetadata,pendingRollMetadata,pendingCostMetadata,acceptedConsentRefs,initializeHope,readHope,commitHopeCost,registerHopeTerms,recordHopeConsent,readActionTerms,readConsent,readConsentsForAction:(c,ref)=>db.prepare("SELECT data FROM vk3_cost_consents WHERE campaign=? AND json_extract(data,'$.actionRef')=? LIMIT 2").all(c,ref).map(decode),initializePcDefenses,readPcDefenses,commitIncomingDamage:(input,options)=>executeIncomingDamage(input,options),previewIncomingDamage:(input,options)=>executeIncomingDamage(input,options,true),readIncomingDamage:damageEvent,incomingArmorRecoveryAvailable:(c,a,s)=>!readArmorRecovery(c,a,s),
     recordIncomingDeathReview:(c,a,options)=>recordDeathEvidence(c,a,'review',options),recordIncomingDeathChoice:(c,a,options)=>recordDeathEvidence(c,a,'choice',options),
     readIncomingDeathReview:(c,a)=>deathEvent(c,a,'review'),readIncomingDeathChoice:(c,a)=>deathEvent(c,a,'choice'),
     readIncomingDeath:(c,a)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,`incoming-death:${a}`)),

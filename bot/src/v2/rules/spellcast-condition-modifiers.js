@@ -93,8 +93,8 @@ export function createNativeFeatureConditionModifiers({repository,catalog,adjudi
   return {refs:sources.length?[ref]:[],modifier:{id:ref,revision:fingerprint,stackKey:'target-vulnerable:'+a.id,kind:'advantage',amount:1,evidenceHash:fingerprint}};
  }
  return Object.freeze({
-  readMandatoryRefs(s,a,actor){return [...legacy.readMandatoryRefs(s,a,actor),...targetOdds(s,a,actor).refs];},
-  inspectModifier(s,a,ref,actor){if(!ref.startsWith('target-condition-odds:'))return legacy.inspectModifier(s,a,ref,actor);const v=targetOdds(s,a,actor);if(v.refs.length!==1||v.refs[0]!==ref)throw new Error('Current mandatory target condition modifier required');return v.modifier;},
+  readMandatoryRefs(s,a,actor){return [...legacy.readMandatoryRefs(s,a,actor),...targetOdds(s,a,actor).refs,...(actionStore.readFeatureExperienceModifiers?.(s,a,actor)??[]).map(v=>v.id)];},
+  inspectModifier(s,a,ref,actor){if(ref.startsWith('owner-action-experience:')){const row=actionStore.readFeatureExperienceModifiers?.(s,a,actor).find(v=>v.id===ref);if(!row)throw Error('Exact paid feature Experience reference required');return row;}if(!ref.startsWith('target-condition-odds:'))return legacy.inspectModifier(s,a,ref,actor);const v=targetOdds(s,a,actor);if(v.refs.length!==1||v.refs[0]!==ref)throw new Error('Current mandatory target condition modifier required');return v.modifier;},
   previewMandatoryRefs(s,a,locator,{targetRef}={}){if(typeof targetRef!=='string')throw new Error('Native target reference for condition preview required');return [...legacy.previewMandatoryRefs(s,a,locator),...targetOdds(s,a,null,targetRef).refs];},
   readHistoricalPcConditionWindow:history.inspectPcConditionWindow,readHistoricalNpcConditionWindow:history.inspectNpcConditionWindow
  });
