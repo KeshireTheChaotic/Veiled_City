@@ -3246,6 +3246,43 @@
           }
         ]
       },
+      "equipment:item:airblade-charm": {
+        "name": "Airblade Charm",
+        "category": "item",
+        "itemHash": "f86f4acd560541658dc29e4fa91868854d20ae891483d3fbe3dd831b3357b5d6",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "3aee1e3cdf98844ad189742be4c127de5ee3835394d8e4fa062d6b0d0fa47adb"
+        },
+        "descriptors": [
+          {
+            "kind": "equipment_attachment",
+            "grantedFeature": "Airblade",
+            "target": "weapon",
+            "reach": "Close",
+            "baseRange": "Melee",
+            "limit": 3
+          }
+        ]
+      },
+      "equipment:item:bloodstone": {
+        "name": "Bloodstone",
+        "category": "item",
+        "itemHash": "ea481b3227e8ec1edc79b6a1bfa5e084297aa600296025749a851457451c327d",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "6372f4df2dbf5ce5e2148dc6562ede2f0f117151142906b27555b8cb35e11137"
+        },
+        "descriptors": [
+          {
+            "kind": "equipment_attachment",
+            "grantedFeature": "Brutal",
+            "target": "weapon"
+          }
+        ]
+      },
       "equipment:item:cold-iron-nails": {
         "name": "Cold-Iron Nails",
         "category": "item",
@@ -3285,6 +3322,114 @@
           }
         ]
       },
+      "equipment:item:gem-of-alacrity": {
+        "name": "Gem of Alacrity",
+        "category": "item",
+        "itemHash": "ae61e7e90041c485062a573375f37abab28f086a34e5c6b2fcf27b0bb6e3b57f",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "820aece14e0308b982f354623b01bd5f912757248350d7dd2389e91605c4f455"
+        },
+        "descriptors": [
+          {
+            "kind": "equipment_attachment",
+            "grantedFeature": "Attack with Agility",
+            "target": "weapon",
+            "trait": "Agility"
+          }
+        ]
+      },
+      "equipment:item:gem-of-audacity": {
+        "name": "Gem of Audacity",
+        "category": "item",
+        "itemHash": "ae737c628fa6f32697fbd3802d3868f6004f9fec0fb5c73416715c6840a58932",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "3f579f98090954bd2942ad7e54a6081d0e5fa52430c43c441432d8ca9353b66f"
+        },
+        "descriptors": [
+          {
+            "kind": "equipment_attachment",
+            "grantedFeature": "Attack with Presence",
+            "target": "weapon",
+            "trait": "Presence"
+          }
+        ]
+      },
+      "equipment:item:gem-of-insight": {
+        "name": "Gem of Insight",
+        "category": "item",
+        "itemHash": "b1733bb694f865736ead2e6ae5a81bda14c8da5ccc73ab842b5b5bff1005773a",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "4fdd3324e26f1d448f8f2b79a6236153865219a273fd2dc7a5ef6f1dd6104155"
+        },
+        "descriptors": [
+          {
+            "kind": "equipment_attachment",
+            "grantedFeature": "Attack with Instinct",
+            "target": "weapon",
+            "trait": "Instinct"
+          }
+        ]
+      },
+      "equipment:item:gem-of-might": {
+        "name": "Gem of Might",
+        "category": "item",
+        "itemHash": "6d31d74512214a0ad185298d7b7c8821079b76a824d0ef1c825b230c916ddc95",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "2aef4896de456a85cdbb74ecd2e5fdf30f985ad561f7a1dc72c4017784d480d3"
+        },
+        "descriptors": [
+          {
+            "kind": "equipment_attachment",
+            "grantedFeature": "Attack with Strength",
+            "target": "weapon",
+            "trait": "Strength"
+          }
+        ]
+      },
+      "equipment:item:gem-of-precision": {
+        "name": "Gem of Precision",
+        "category": "item",
+        "itemHash": "345ac5f8acd984971b91391582b54107f1e1c9caa885305f318c5f91bfb08ce4",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "f1f34207547fee562ea9868f9c5a2d4c1b8af81e307947d19336fb14850d98db"
+        },
+        "descriptors": [
+          {
+            "kind": "equipment_attachment",
+            "grantedFeature": "Attack with Finesse",
+            "target": "weapon",
+            "trait": "Finesse"
+          }
+        ]
+      },
+      "equipment:item:gem-of-sagacity": {
+        "name": "Gem of Sagacity",
+        "category": "item",
+        "itemHash": "8ad47e00b8d323301e294b28baf0167db3c92e7fe5b3c69cf8b1155c37698fc9",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "616e54ad81071ff1e74706c56af885953c48b33869c872422258e54ad7468ed1"
+        },
+        "descriptors": [
+          {
+            "kind": "equipment_attachment",
+            "grantedFeature": "Attack with Knowledge",
+            "target": "weapon",
+            "trait": "Knowledge"
+          }
+        ]
+      },
       "equipment:item:ghost-battery": {
         "name": "Ghost Battery",
         "category": "item",
@@ -3314,6 +3459,23 @@
           {
             "kind": "fiction_permission",
             "text": "an abstract favor-token accepted by some Market vendors; value varies by stall and night."
+          }
+        ]
+      },
+      "equipment:item:greatstone": {
+        "name": "Greatstone",
+        "category": "item",
+        "itemHash": "dcffc7e7888dc6588fde1220c0121efd5d820e4d8b4b7192e950b3ace89b97e0",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "066a0eb0c4f1266e68f69780f97f16ca371f5b99f79e952c18f85b412601d200"
+        },
+        "descriptors": [
+          {
+            "kind": "equipment_attachment",
+            "grantedFeature": "Powerful",
+            "target": "weapon"
           }
         ]
       },
@@ -3371,6 +3533,23 @@
           }
         ]
       },
+      "equipment:item:valorstone": {
+        "name": "Valorstone",
+        "category": "item",
+        "itemHash": "732ac1333f558aa7f695549bf4cb2e2636928dcad71538a3f0b45640a0cbc09b",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "be9a43a74740e83990563754bdb0f2c665e0584cce4413c96ae118a0087c0329"
+        },
+        "descriptors": [
+          {
+            "kind": "equipment_attachment",
+            "grantedFeature": "Resilient",
+            "target": "armor"
+          }
+        ]
+      },
       "equipment:item:veil-chalk": {
         "name": "Veil Chalk",
         "category": "item",
@@ -3406,6 +3585,40 @@
           {
             "kind": "fiction_permission",
             "text": "clean mundane handset with no established connection to the PC until used."
+          }
+        ]
+      },
+      "equipment:weapon:aantari-bow": {
+        "name": "Aantari Bow",
+        "category": "weapon",
+        "itemHash": "7f86be126760a48c0a9d78cca0beb3298a59361ded33184e3c2fd0efb1e0835f",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=64",
+          "hash": "15a6c8272b24d86d55329560c08fdfd31cb4ae15df2731c37c5e04e59b5404e1"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_attack_modifier",
+            "amount": 1,
+            "feature": "Reliable"
+          }
+        ]
+      },
+      "equipment:weapon:advanced-broadsword": {
+        "name": "Advanced Broadsword",
+        "category": "weapon",
+        "itemHash": "f0ec6189e456a2696fd9a83d5f655b2e85b48f2d02260799357e99300a94108a",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=60",
+          "hash": "6ab80c8892358cd138ac6d9f078216413c09c9debd0b95e05f9cef480c5d5599"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_attack_modifier",
+            "amount": 1,
+            "feature": "Reliable"
           }
         ]
       },
@@ -3459,6 +3672,24 @@
           }
         ]
       },
+      "equipment:weapon:advanced-fighting-cloak": {
+        "name": "Advanced Fighting Cloak",
+        "category": "weapon",
+        "itemHash": "3f66fe70fdf2a6e774a292a284f32e9ab4d9c9d8eb2a03578f4dc4992b0d440e",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=68",
+          "hash": "5caec8d9f64d4dd186643e276c7dde5b99097eeef201a93c161e66fe7c87a037"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Padded",
+            "major": 4,
+            "severe": 4
+          }
+        ]
+      },
       "equipment:weapon:advanced-focus-runes": {
         "name": "Advanced Focus Runes",
         "category": "weapon",
@@ -3474,6 +3705,66 @@
             "feature": "Focused",
             "amount": 1,
             "within": "Very Close"
+          }
+        ]
+      },
+      "equipment:weapon:advanced-greatstaff": {
+        "name": "Advanced Greatstaff",
+        "category": "weapon",
+        "itemHash": "764056daec989ce2de0ef08350d2eaaed18a6976443ea7be5701223f4eb9c1ec",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=62",
+          "hash": "aabab59cb9e24ada4e73854209877cccd2ee9e341bdc6da5b9d728a7a8745333"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_damage_keep",
+            "extraDice": 1,
+            "discard": "lowest",
+            "feature": "Powerful"
+          }
+        ]
+      },
+      "equipment:weapon:advanced-greatsword": {
+        "name": "Advanced Greatsword",
+        "category": "weapon",
+        "itemHash": "b390b3c5c6fc49d6fc233524807d4f2c33096bbaf3d40f53df806a0a7c8ee2d7",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=60",
+          "hash": "4963ba5b3c0498d0eabf0cdba5b6e0aa61ea09eac8b72134ca7abeae05441cd3"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Massive",
+            "evasion": -1
+          },
+          {
+            "kind": "weapon_damage_keep",
+            "extraDice": 1,
+            "discard": "lowest",
+            "feature": "Massive"
+          }
+        ]
+      },
+      "equipment:weapon:advanced-halberd": {
+        "name": "Advanced Halberd",
+        "category": "weapon",
+        "itemHash": "c69d42aafc599cc122c5ec3d0018c251fa703524f555860220036742a69ce475",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=61",
+          "hash": "93c64460b0843b2f72f6a502082b955c68df7b1a6b7abefbeabe5dfdcbdc68a0"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Cumbersome",
+            "traits": {
+              "Finesse": -1
+            }
           }
         ]
       },
@@ -3496,6 +3787,25 @@
             },
             "maximumExtraTargets": 1,
             "range": "weapon"
+          }
+        ]
+      },
+      "equipment:weapon:advanced-longbow": {
+        "name": "Advanced Longbow",
+        "category": "weapon",
+        "itemHash": "ff67d2d4e224ce75e8e1f99d495e21b28ecd674c2bb8a38d604dd55b40fa01d2",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=61",
+          "hash": "fd5c9d0b5e8813408dac34a1159e4acb078642ffe6874bb1594359d06db59ab8"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Cumbersome",
+            "traits": {
+              "Finesse": -1
+            }
           }
         ]
       },
@@ -3555,6 +3865,40 @@
             "trait": "Finesse",
             "range": "Close",
             "retention": "returned"
+          }
+        ]
+      },
+      "equipment:weapon:advanced-round-shield": {
+        "name": "Advanced Round Shield",
+        "category": "weapon",
+        "itemHash": "625450797660417a4444e9af49d098ee65dad816857ec2c69a1ba9ea231408e6",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=68",
+          "hash": "ee7ba74626c2d9be8d31098e9fa777db16a9b2197bab46bfdbef13934ee07428"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Protective",
+            "armor": 3
+          }
+        ]
+      },
+      "equipment:weapon:advanced-rune-shield": {
+        "name": "Advanced Rune Shield",
+        "category": "weapon",
+        "itemHash": "3de9b20011f671551d5c1224609be6ed06f42a4266f86a7957270840ed83ddd7",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=68",
+          "hash": "b99ae970003f1b383a8063c538f7adcf24dd6d36ff65d12391bbc6497064e44f"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Protective",
+            "armor": 3
           }
         ]
       },
@@ -3633,6 +3977,59 @@
           }
         ]
       },
+      "equipment:weapon:advanced-tower-shield": {
+        "name": "Advanced Tower Shield",
+        "category": "weapon",
+        "itemHash": "e2573447d40242082ba2b4678919fd833f69149a5699190ad1f36e42876389c1",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=68",
+          "hash": "710d39045a9364371264a71d0aed3e06a0f71c44472f9e4f810970633c0bb6c0"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Barrier",
+            "armor": 4,
+            "evasion": -1
+          }
+        ]
+      },
+      "equipment:weapon:advanced-twisted-dagger": {
+        "name": "Advanced Twisted Dagger",
+        "category": "weapon",
+        "itemHash": "4086be5b6354e59d68fb4b0abef130c7375ae16fa22bd59c82688cc0ae05d571",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=61",
+          "hash": "2d496ee5fa40625260304d533ac04940fd0b8256bfcd1bad138617e550f51c85"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_threshold_modifier",
+            "threshold": "major",
+            "amount": -2,
+            "feature": "Piercing"
+          }
+        ]
+      },
+      "equipment:weapon:advanced-warhammer": {
+        "name": "Advanced Warhammer",
+        "category": "weapon",
+        "itemHash": "ff90303e3a94f12030f47494a86b2ddac1de98eff07f983e8627f3af7318ca3b",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=60",
+          "hash": "788e04c5132dd8901c07d506e55216a73aff5fb02feac895341d4632aaecb8c0"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Heavy",
+            "evasion": -1
+          }
+        ]
+      },
       "equipment:weapon:advanced-whipsword": {
         "name": "Advanced Whipsword",
         "category": "weapon",
@@ -3668,6 +4065,25 @@
             "feature": "Paired",
             "amount": 2,
             "within": "Melee"
+          }
+        ]
+      },
+      "equipment:weapon:black-powder-serpentine": {
+        "name": "Black Powder Serpentine",
+        "category": "weapon",
+        "itemHash": "5eb7f11714aed9797ec83eb55c83752a76515c9fddd1accd651ebfde938db465",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=64",
+          "hash": "077d3feab727f260ebf4a84ca27334752444f648804c61aca57e4dbdd179e3f9"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Incendiary",
+            "traits": {
+              "Agility": -1
+            }
           }
         ]
       },
@@ -3714,6 +4130,76 @@
             },
             "maximumExtraTargets": 1,
             "range": "weapon"
+          }
+        ]
+      },
+      "equipment:weapon:bravesword": {
+        "name": "Bravesword",
+        "category": "weapon",
+        "itemHash": "b936989066d9315c1c3a24c2cabbd8aa85f673ba987a4d876af55f9743abd313",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=61",
+          "hash": "5b92582b35bd5a5e5bebd6dab24bd4295ec3f347386f0c4dd5b57faa97bc117a"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Brave",
+            "evasion": -1,
+            "severe": 3
+          }
+        ]
+      },
+      "equipment:weapon:breach-shotgun": {
+        "name": "Breach Shotgun",
+        "category": "weapon",
+        "itemHash": "1a3dea36dd58d4745c80a0371c8039d26f3640ca79acf59f27dbac13ae8388ef",
+        "source": {
+          "edition": "Veiled City House Rules",
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md#Higher-tier modern armaments",
+          "hash": "d2e5868db0446c23778206f1fb73ac92c5f9c8ca76916cea2f55635a1cdd0baa"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_damage_keep",
+            "extraDice": 1,
+            "discard": "lowest",
+            "feature": "Powerful"
+          }
+        ]
+      },
+      "equipment:weapon:broadsword": {
+        "name": "Broadsword",
+        "category": "weapon",
+        "itemHash": "450f1987bdaa1977570af656ce81a7514781f8b51921f64ebc827835705495aa",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=56",
+          "hash": "4a4833ad50e59cabe5523adae06cf8307a57c17387eb22b41e0f93320288c542"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_attack_modifier",
+            "amount": 1,
+            "feature": "Reliable"
+          }
+        ]
+      },
+      "equipment:weapon:cane-sword": {
+        "name": "Cane Sword",
+        "category": "weapon",
+        "itemHash": "0dfce342bf5c819b6c537749a2881df79b6e005457a2c0b0c2e7fd2479b8f186",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=58",
+          "hash": "8efef6e6cf955f12ad064ae3a80b030672a3f36f56fcda3070829283d207af89"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_fiction_permission",
+            "feature": "Retractable",
+            "effect": "Retractable: The blade can be hidden in the cane to avoid detection."
           }
         ]
       },
@@ -3801,6 +4287,112 @@
           }
         ]
       },
+      "equipment:weapon:compact-pistol": {
+        "name": "Compact Pistol",
+        "category": "weapon",
+        "itemHash": "137d6c8d670b641c732ec40c6cc6e246816c1bdacde0e480f95e5f1775b50d77",
+        "source": {
+          "edition": "Veiled City House Rules",
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md#Tier 1 primary weapons",
+          "hash": "d3aa19549d0e4a681268103155969cb16a87492a990486b185ea9bf95b5d6321"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_contextual_advantage",
+            "feature": "Concealable",
+            "amount": 1,
+            "task": "hide this weapon during a routine search (not evade all detection or make an attack)."
+          }
+        ]
+      },
+      "equipment:weapon:crystal-spear": {
+        "name": "Crystal Spear",
+        "category": "weapon",
+        "itemHash": "1164bed82ecdcced535a0cca8af25433f799a6025491ff8bfb5def3b61d82780",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=62",
+          "hash": "c72a53a033d1b60170005d5bccc873b46beffee9a63e849a2b27f569d8dd299b"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_threshold_modifier",
+            "threshold": "major",
+            "amount": -2,
+            "feature": "Piercing"
+          }
+        ]
+      },
+      "equipment:weapon:curved-dagger": {
+        "name": "Curved Dagger",
+        "category": "weapon",
+        "itemHash": "e0f0330b8da9988e6311dcd4a894d91196ed3bc8567e618741807b0437f13e78",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=64",
+          "hash": "6504b60df6079ed427cbd8825b819b32ee4f4f81e1f101082c5a9bd7a9fd49d4"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_damage_face",
+            "face": 1,
+            "value": 8,
+            "feature": "Serrated"
+          }
+        ]
+      },
+      "equipment:weapon:cyrurgiens-scalpel": {
+        "name": "Cyrurgien's Scalpel",
+        "category": "weapon",
+        "itemHash": "f6a2cb303226b10ff29fc11f57d8cb62fe32ff75b632ef6a7bf834621d8a2dcc",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=58",
+          "hash": "536480e049b00920f0c36b7533e6480b348e6b291dbc31cffb8adce1bd297ed1"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_hit_stress",
+            "amount": 1,
+            "feature": "Scary"
+          }
+        ]
+      },
+      "equipment:weapon:devouring-dagger": {
+        "name": "Devouring Dagger",
+        "category": "weapon",
+        "itemHash": "0174f768d41cc4f0d63a261cfdb9e9de5fed29b66b0dd54e8bf5f980d898f942",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=59",
+          "hash": "41e1ec687e65b2d55dcae31cc822a9d6c71be63eba5d30fd24312ff86a99bb54"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_hit_stress",
+            "amount": 1,
+            "feature": "Scary"
+          }
+        ]
+      },
+      "equipment:weapon:double-flail": {
+        "name": "Double Flail",
+        "category": "weapon",
+        "itemHash": "03a2fdcb78b209735144697d6a6971d8ac978ff5f70f70ea60fb95a615a9a0ba",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=61",
+          "hash": "a314b417b38be5a35b76a8d35ca28705165d17fc8e7d6e54e1aecb67057bf382"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_damage_keep",
+            "extraDice": 1,
+            "discard": "lowest",
+            "feature": "Powerful"
+          }
+        ]
+      },
       "equipment:weapon:dual-ended-sword": {
         "name": "Dual-Ended Sword",
         "category": "weapon",
@@ -3820,6 +4412,24 @@
             },
             "maximumExtraTargets": 1,
             "range": "weapon"
+          }
+        ]
+      },
+      "equipment:weapon:elder-bow": {
+        "name": "Elder Bow",
+        "category": "weapon",
+        "itemHash": "9dc07cf0c675caa024cfeb26979501d2159e644512b54e02db28f354a878c1f3",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=60",
+          "hash": "85e1784ca84f133a51e8f39605692b778a17f69e5ace2a39bb5eb70df0b43ca7"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_damage_keep",
+            "extraDice": 1,
+            "discard": "lowest",
+            "feature": "Powerful"
           }
         ]
       },
@@ -3850,6 +4460,131 @@
             "maximumExtraTargets": 1,
             "range": "Very Close",
             "origin": "first_target"
+          }
+        ]
+      },
+      "equipment:weapon:enchanted-shillelagh": {
+        "name": "Enchanted Shillelagh",
+        "category": "weapon",
+        "itemHash": "893eba46e3c582fe382a1370bac36e16674e5b49169ddb8bf5541f846380db99",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=59",
+          "hash": "a32523728ea012d1082fa3bec117da857e61eb0b07e1bd8ce4aaea210e199bc6"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Protective",
+            "armor": 1
+          }
+        ]
+      },
+      "equipment:weapon:ethereal-zweihander": {
+        "name": "Ethereal Zweihänder",
+        "category": "weapon",
+        "itemHash": "6d34d704146d116897ce8b2b2b5790b1c28a0fe0ae4203229ec764fcd5ed1434",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=65",
+          "hash": "5de9805e7a4a182a17b6fa3c1e3583dbc8db66fac3066f4a127563bbcd46b859"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_fiction_permission",
+            "feature": "Ethereal",
+            "effect": "Ethereal: You must mark a Stress to conjure this weapon. It lasts until the end of the scene.",
+            "stressCost": 1,
+            "until": "scene",
+            "manifestWeapon": true
+          }
+        ]
+      },
+      "equipment:weapon:fighting-cloak": {
+        "name": "Fighting Cloak",
+        "category": "weapon",
+        "itemHash": "359e2ebc249bedf4a270949b7362830c9af25a8620677e6b46bcefdb35cfb51a",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=66",
+          "hash": "989854ccf853ba4c44490c17aeffa70f6e9316b337b3656159b8445712a7b4c3"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Padded",
+            "major": 2,
+            "severe": 2
+          }
+        ]
+      },
+      "equipment:weapon:finehair-bow": {
+        "name": "Finehair Bow",
+        "category": "weapon",
+        "itemHash": "97e5d6de2757407645643a2f95b0929a2a9b3d09e16ce03d7220c37a9676e978",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=58",
+          "hash": "cf7f5e4609b09994ad2d04fd2eac5f6d42961aca53fe72c973ddf36f95817a28"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_attack_modifier",
+            "amount": 1,
+            "feature": "Reliable"
+          }
+        ]
+      },
+      "equipment:weapon:fire-axe": {
+        "name": "Fire Axe",
+        "category": "weapon",
+        "itemHash": "7cdccf2058fb311f21db7bf47d1ed694ec586280b01072a76987df955eca970d",
+        "source": {
+          "edition": "Veiled City House Rules",
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md#Tier 1 primary weapons",
+          "hash": "c9e677cd90a1a9fbf0ab0fb19d34753ad4e83d8378247532fb2becc7a593fe63"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_contextual_advantage",
+            "feature": "Breaching",
+            "amount": 1,
+            "task": "use it against a mundane door or barrier (not a magical barrier or creature attack)."
+          }
+        ]
+      },
+      "equipment:weapon:flickerfly-blade": {
+        "name": "Flickerfly Blade",
+        "category": "weapon",
+        "itemHash": "a50ba37a6bf9d8cf98e95211c821f1af0b0118ac61f018b27f4ca02ec154fa21",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=61",
+          "hash": "d0bae01918aabe2d771b81db16e1e075d6b2c776e963ae30293e11ca6feb90fc"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_damage_attribute",
+            "attribute": "agility",
+            "feature": "Sharpwing"
+          }
+        ]
+      },
+      "equipment:weapon:floating-bladeshards": {
+        "name": "Floating Bladeshards",
+        "category": "weapon",
+        "itemHash": "96b27af0d6cf781c990ff69bf631ce667645d0f7e1991c9c48c6cb9ea496f2be",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=65",
+          "hash": "992f59416a84030cfade32fd4627c305c9ca8a56c9521b52a878e42a3a788a4b"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_damage_keep",
+            "extraDice": 1,
+            "discard": "lowest",
+            "feature": "Powerful"
           }
         ]
       },
@@ -3889,6 +4624,100 @@
           }
         ]
       },
+      "equipment:weapon:fusion-gloves": {
+        "name": "Fusion Gloves",
+        "category": "weapon",
+        "itemHash": "b373b9f546d1d09453311f345e3f805c1d70fc32ca1d6aea8e1599ac621a973d",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=66",
+          "hash": "e02f5efa749942c61950549213211742e3a14817fc33e5b154c1413fc1e2414c"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_damage_attribute",
+            "attribute": "level",
+            "feature": "Bonded"
+          }
+        ]
+      },
+      "equipment:weapon:gilded-falchion": {
+        "name": "Gilded Falchion",
+        "category": "weapon",
+        "itemHash": "22851831cce65c83c2f3ba21e6c9700716a40fc795844217eaf0de89212d2ac3",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=58",
+          "hash": "ed59e9f4a13c00bd070ccaf6965ad312512303a448660f63eb14cdea14428893"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_damage_keep",
+            "extraDice": 1,
+            "discard": "lowest",
+            "feature": "Powerful"
+          }
+        ]
+      },
+      "equipment:weapon:greatbow": {
+        "name": "Greatbow",
+        "category": "weapon",
+        "itemHash": "7705d8d9a06f2af3de0b443c36d3c86c1c6ee94295ebd1e3fedba11ec3dc23a5",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=58",
+          "hash": "7a6b512e99bf61cad63a4e585347d71242d214db81841ac418b8aabb595bd093"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_damage_keep",
+            "extraDice": 1,
+            "discard": "lowest",
+            "feature": "Powerful"
+          }
+        ]
+      },
+      "equipment:weapon:greatstaff": {
+        "name": "Greatstaff",
+        "category": "weapon",
+        "itemHash": "3c962d12a9fbb03b0d7ebed6d0266ba8a3cd3c9711f7f0ba59e8e47cc06d515f",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=57",
+          "hash": "c67b164da0dd2a665fac1335281411896b51a6d27f5d925ca866c27c332431fd"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_damage_keep",
+            "extraDice": 1,
+            "discard": "lowest",
+            "feature": "Powerful"
+          }
+        ]
+      },
+      "equipment:weapon:greatsword": {
+        "name": "Greatsword",
+        "category": "weapon",
+        "itemHash": "7a2dbd62b33571abd9de6e3c004cb211a7057346f19032a097021ad336783a0a",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=56",
+          "hash": "80fb2f9d710a448afa8f0fc68471969d049b8739cf28aea8ff3d0c017466935b"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Massive",
+            "evasion": -1
+          },
+          {
+            "kind": "weapon_damage_keep",
+            "extraDice": 1,
+            "discard": "lowest",
+            "feature": "Massive"
+          }
+        ]
+      },
       "equipment:weapon:gunblade": {
         "name": "Gunblade",
         "category": "weapon",
@@ -3909,6 +4738,25 @@
           }
         ]
       },
+      "equipment:weapon:halberd": {
+        "name": "Halberd",
+        "category": "weapon",
+        "itemHash": "d8f93145197f93a332abb5d937fead7a5ce1e3c4d123dfcc3ec258397d10733d",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=56",
+          "hash": "6112bd0b0ca9d691b421785f405200104284e0c5eae33defb8d82f96e9449a0b"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Cumbersome",
+            "traits": {
+              "Finesse": -1
+            }
+          }
+        ]
+      },
       "equipment:weapon:hand-sling": {
         "name": "Hand Sling",
         "category": "weapon",
@@ -3926,6 +4774,23 @@
             "range": "Close",
             "damage": "d8+4",
             "damageType": "physical"
+          }
+        ]
+      },
+      "equipment:weapon:improved-broadsword": {
+        "name": "Improved Broadsword",
+        "category": "weapon",
+        "itemHash": "ee9b12a3c22852466702d370ab8a740433857e956cf32ab9172b7d517f4f5792",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=57",
+          "hash": "07e126aaf0a74e2ec9b607b380732c240765fd4f4e3195601b3384a3fda1eca0"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_attack_modifier",
+            "amount": 1,
+            "feature": "Reliable"
           }
         ]
       },
@@ -3979,6 +4844,24 @@
           }
         ]
       },
+      "equipment:weapon:improved-fighting-cloak": {
+        "name": "Improved Fighting Cloak",
+        "category": "weapon",
+        "itemHash": "56c6de6fd8203c36e13ae4cf4dce059ed6edcd6459c65e040a853a9ce4b5361d",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=67",
+          "hash": "121c793a183fd81438bca66697e2b91d412d7ebd4ffad4d61ac5f2d0a2f7daaa"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Padded",
+            "major": 3,
+            "severe": 3
+          }
+        ]
+      },
       "equipment:weapon:improved-focus-runes": {
         "name": "Improved Focus Runes",
         "category": "weapon",
@@ -3994,6 +4877,66 @@
             "feature": "Focused",
             "amount": 1,
             "within": "Very Close"
+          }
+        ]
+      },
+      "equipment:weapon:improved-greatstaff": {
+        "name": "Improved Greatstaff",
+        "category": "weapon",
+        "itemHash": "f4d8e7a4e940e5da964ec3bf26cd8fa47cb39131fe9fa3d8fe06603007f03289",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=59",
+          "hash": "c0a0b8f9429a9c3a21632afabc071db2c2f653f6552238fa33b20fcc849fee31"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_damage_keep",
+            "extraDice": 1,
+            "discard": "lowest",
+            "feature": "Powerful"
+          }
+        ]
+      },
+      "equipment:weapon:improved-greatsword": {
+        "name": "Improved Greatsword",
+        "category": "weapon",
+        "itemHash": "9f213c5880744410a865eff8a7497199a830eb319cadff8620a415bb1e143dd6",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=57",
+          "hash": "578d3676a0c5b124cbbb17ad6895b4dc484ddaa6c66fd3df437e0afe4da33c9e"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Massive",
+            "evasion": -1
+          },
+          {
+            "kind": "weapon_damage_keep",
+            "extraDice": 1,
+            "discard": "lowest",
+            "feature": "Massive"
+          }
+        ]
+      },
+      "equipment:weapon:improved-halberd": {
+        "name": "Improved Halberd",
+        "category": "weapon",
+        "itemHash": "dadc5b1d4922472f50fcf920bedb4c2a4cbd27521560eb9b26970f2cec2049e6",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=58",
+          "hash": "d2322784e47f1fcaf5d4aedef7b25a6ee186fe1fc473366dce81308e20aa34fd"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Cumbersome",
+            "traits": {
+              "Finesse": -1
+            }
           }
         ]
       },
@@ -4016,6 +4959,25 @@
             },
             "maximumExtraTargets": 1,
             "range": "weapon"
+          }
+        ]
+      },
+      "equipment:weapon:improved-longbow": {
+        "name": "Improved Longbow",
+        "category": "weapon",
+        "itemHash": "961a3efa4aee25f1a60ff1bcb002bd9323ba422c456d6bc707d667633051adbf",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=58",
+          "hash": "c075c9d552194fdb821cee4ccf124a8f5a378b29d623cac2e2126f7d93a5b799"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Cumbersome",
+            "traits": {
+              "Finesse": -1
+            }
           }
         ]
       },
@@ -4075,6 +5037,40 @@
             "trait": "Finesse",
             "range": "Close",
             "retention": "returned"
+          }
+        ]
+      },
+      "equipment:weapon:improved-round-shield": {
+        "name": "Improved Round Shield",
+        "category": "weapon",
+        "itemHash": "a8bbf940ed9a26b06ba935577bcccb9df0791803c2f0a4ec015954ddece6b005",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=67",
+          "hash": "30156155196fe402b356fc2b798065b9dcd5be79a671401941706ddc3578908c"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Protective",
+            "armor": 2
+          }
+        ]
+      },
+      "equipment:weapon:improved-rune-shield": {
+        "name": "Improved Rune Shield",
+        "category": "weapon",
+        "itemHash": "dc2babb44ed950d3326e800c88fcaeb18c0dbd06cf1d2468cf3dbe8528f9b5d9",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=67",
+          "hash": "1cc644e8c488d553c491e393bbf41e997e182ed683798372e72bfccee7f0c90f"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Protective",
+            "armor": 2
           }
         ]
       },
@@ -4153,6 +5149,59 @@
           }
         ]
       },
+      "equipment:weapon:improved-tower-shield": {
+        "name": "Improved Tower Shield",
+        "category": "weapon",
+        "itemHash": "887e77a0b9deed7bcd10b76aeb96178a2fd1cbd76621b04bcb05b237f06fac5a",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=67",
+          "hash": "b06500b2cd2fb91b14ab3d57a40800eec2436514ca7030cf4704a905a1f462d6"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Barrier",
+            "armor": 3,
+            "evasion": -1
+          }
+        ]
+      },
+      "equipment:weapon:improved-twisted-dagger": {
+        "name": "Improved Twisted Dagger",
+        "category": "weapon",
+        "itemHash": "25c6c788f12f27ca0637f0f9a4bbab58794373dc5d3e5c3e69fb89d06c95a7f6",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=58",
+          "hash": "60da405a8ba4a0e6521fa6dee532f8f20bee6295f5f5df27d309fabdaa17112c"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_threshold_modifier",
+            "threshold": "major",
+            "amount": -2,
+            "feature": "Piercing"
+          }
+        ]
+      },
+      "equipment:weapon:improved-warhammer": {
+        "name": "Improved Warhammer",
+        "category": "weapon",
+        "itemHash": "64a3c1ee4c4847985a56a8d98d8de28b7610180eb97739d6a72b4265a1f66290",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=57",
+          "hash": "f7b5916b9a430b5a8edc4786d936e1f8e4a5950649c40692b96c724053b92b4e"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Heavy",
+            "evasion": -1
+          }
+        ]
+      },
       "equipment:weapon:improved-whipsword": {
         "name": "Improved Whipsword",
         "category": "weapon",
@@ -4214,6 +5263,94 @@
           }
         ]
       },
+      "equipment:weapon:keepers-staff": {
+        "name": "Keeper's Staff",
+        "category": "weapon",
+        "itemHash": "1d629aabdf589090035c3245eb47b862cc5da8878b6d5b5242f11498c818e96c",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=60",
+          "hash": "bc33f831203500830f7eb106f9148b63f3e8eb2db9a640cabbc89c5fb8c2b607"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_attack_modifier",
+            "amount": 1,
+            "feature": "Reliable"
+          }
+        ]
+      },
+      "equipment:weapon:knuckle-blades": {
+        "name": "Knuckle Blades",
+        "category": "weapon",
+        "itemHash": "d978a63999078b4f40893e7cb3696bc0fe774db5ee2f5940548ff0d6fcb4a7f1",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=58",
+          "hash": "8fdf10acfed1c1123588afd2db588d46e4bebcb0e7d3b5cd25dc8c6a11451b3a"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_maximum_die",
+            "extraDice": 1,
+            "recursive": false,
+            "feature": "Brutal"
+          }
+        ]
+      },
+      "equipment:weapon:labrys-axe": {
+        "name": "Labrys Axe",
+        "category": "weapon",
+        "itemHash": "e4aa36225ea836db9d955f734eb18b435867840d7109313758425d21057682cc",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=61",
+          "hash": "774f4e0c36af416c54b8a948b38a92f2ea49dca0af06da923d921b6c0c695744"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Protective",
+            "armor": 1
+          }
+        ]
+      },
+      "equipment:weapon:lance": {
+        "name": "Lance",
+        "category": "weapon",
+        "itemHash": "f75df6d1e31abfe046887fad7c4549d693edc0f8fd1a575efd82056f2ecb42ea",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=58",
+          "hash": "782f013a351e096076e144a109ffa38a6dbe814237c0e54f11dea7d73c2ee5d6"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Cumbersome",
+            "traits": {
+              "Finesse": -1
+            }
+          }
+        ]
+      },
+      "equipment:weapon:legendary-broadsword": {
+        "name": "Legendary Broadsword",
+        "category": "weapon",
+        "itemHash": "eb00024276dc67cfec2c3784b6b7ad12d3f261a5aae97ad268f1dfdd0c5e6726",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=63",
+          "hash": "71746645391bd9bc7b5d9a01384b2c97f0f69e1b4e07b9aa238ac560a7e4d500"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_attack_modifier",
+            "amount": 1,
+            "feature": "Reliable"
+          }
+        ]
+      },
       "equipment:weapon:legendary-casting-dagger": {
         "name": "Legendary Casting Dagger",
         "category": "weapon",
@@ -4264,6 +5401,24 @@
           }
         ]
       },
+      "equipment:weapon:legendary-fighting-cloak": {
+        "name": "Legendary Fighting Cloak",
+        "category": "weapon",
+        "itemHash": "7ec4d0be1db4df64fb46158d527a31a1d227cb655d7e0b64b0ee43b018a466f0",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=69",
+          "hash": "0ff0a912c52203075b8e709a66ba5b944fcd75b01a3218c3c93deb8691345354"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Padded",
+            "major": 5,
+            "severe": 5
+          }
+        ]
+      },
       "equipment:weapon:legendary-focus-runes": {
         "name": "Legendary Focus Runes",
         "category": "weapon",
@@ -4279,6 +5434,66 @@
             "feature": "Focused",
             "amount": 1,
             "within": "Very Close"
+          }
+        ]
+      },
+      "equipment:weapon:legendary-greatstaff": {
+        "name": "Legendary Greatstaff",
+        "category": "weapon",
+        "itemHash": "fbdd954556e324dfa822b9bb393f90058101028dfaf50066fa4bbc38c98ff3e5",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=65",
+          "hash": "fc5f2f3b85e37a72e43456b2fe59e4c7f49537ef7e0b4a594daa23cfe319a7de"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_damage_keep",
+            "extraDice": 1,
+            "discard": "lowest",
+            "feature": "Powerful"
+          }
+        ]
+      },
+      "equipment:weapon:legendary-greatsword": {
+        "name": "Legendary Greatsword",
+        "category": "weapon",
+        "itemHash": "ecb568520394d5dc3ca7d9af2730bcdb914d72f1bf378b7145b6241bee22e96a",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=63",
+          "hash": "76a726db4d56f8e10dcf4854f2f9c68f7705fc3819f193b3eac93779c9ccb092"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Massive",
+            "evasion": -1
+          },
+          {
+            "kind": "weapon_damage_keep",
+            "extraDice": 1,
+            "discard": "lowest",
+            "feature": "Massive"
+          }
+        ]
+      },
+      "equipment:weapon:legendary-halberd": {
+        "name": "Legendary Halberd",
+        "category": "weapon",
+        "itemHash": "ddb2c5a044db9b67de752df046939b96f11b25a29264a904041243e3a60872c3",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=63",
+          "hash": "121f44b64657cf7009d3270f82020a43fb08a510fbfe00131f09161bd1e680e9"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Cumbersome",
+            "traits": {
+              "Finesse": -1
+            }
           }
         ]
       },
@@ -4301,6 +5516,25 @@
             },
             "maximumExtraTargets": 1,
             "range": "weapon"
+          }
+        ]
+      },
+      "equipment:weapon:legendary-longbow": {
+        "name": "Legendary Longbow",
+        "category": "weapon",
+        "itemHash": "8887089e95984084dda140778e51fa6d25252a96c6fa55693d4e8c494c547722",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=63",
+          "hash": "cc9c942b3c021a78a480ec32afbbde56e54bffdf618817bd3960dc6c96aa206c"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Cumbersome",
+            "traits": {
+              "Finesse": -1
+            }
           }
         ]
       },
@@ -4360,6 +5594,40 @@
             "trait": "Finesse",
             "range": "Close",
             "retention": "returned"
+          }
+        ]
+      },
+      "equipment:weapon:legendary-round-shield": {
+        "name": "Legendary Round Shield",
+        "category": "weapon",
+        "itemHash": "02b590fd718be8dee9d35eb98c8dc4d8c331d3f1b34d3444c4b1abf0499ed6c9",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=69",
+          "hash": "c2b1281f1b361f2476048aaa00a0f9ecaf6e87bb245dc149e55fcbb18609c6a9"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Protective",
+            "armor": 4
+          }
+        ]
+      },
+      "equipment:weapon:legendary-rune-shield": {
+        "name": "Legendary Rune Shield",
+        "category": "weapon",
+        "itemHash": "122633d980da06834634875117d9d227d43d65d3e73b5e861b9310e29e0b2237",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=69",
+          "hash": "3e11fb5a1c023653d45bd030b356542a12039e56064b08cb8cd38b64d445096d"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Protective",
+            "armor": 4
           }
         ]
       },
@@ -4438,6 +5706,59 @@
           }
         ]
       },
+      "equipment:weapon:legendary-tower-shield": {
+        "name": "Legendary Tower Shield",
+        "category": "weapon",
+        "itemHash": "26672cb7d308d83c041de5dece43fa68ab14fd4155b5e77bc4699cdad33a77e3",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=69",
+          "hash": "16bbb0be109333c27facefc4263255dd24cc5651a9cbfe1f504fa2724edee5ac"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Barrier",
+            "armor": 5,
+            "evasion": -1
+          }
+        ]
+      },
+      "equipment:weapon:legendary-twisted-dagger": {
+        "name": "Legendary Twisted Dagger",
+        "category": "weapon",
+        "itemHash": "67a324c7c935b6e1795a9769f68743f055347f387f0b0b998bd83069bc360ec7",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=63",
+          "hash": "3d9560041727cd4d4b9e99a1c5376bd3f282388665fc14de2cd1a7072d0d8c62"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_threshold_modifier",
+            "threshold": "major",
+            "amount": -2,
+            "feature": "Piercing"
+          }
+        ]
+      },
+      "equipment:weapon:legendary-warhammer": {
+        "name": "Legendary Warhammer",
+        "category": "weapon",
+        "itemHash": "fb19fd9c97733c5b7a8d541e6ba232557bac15c0c90cb6ff884020fa492e98f9",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=63",
+          "hash": "bc988c329c1d19759fd4f76669dd58336cb5575745809f8c91667f9bd476e7a3"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Heavy",
+            "evasion": -1
+          }
+        ]
+      },
       "equipment:weapon:legendary-whipsword": {
         "name": "Legendary Whipsword",
         "category": "weapon",
@@ -4458,6 +5779,43 @@
           }
         ]
       },
+      "equipment:weapon:longbow": {
+        "name": "Longbow",
+        "category": "weapon",
+        "itemHash": "7930bf0cbe422a7022a67b8d9f2b06037c65c0ff39b2cf4d6b8f2221ef335a0f",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=56",
+          "hash": "9704b03a840dccd36e149f779279f73b4c4a72a7c6e0b4f75c27994d4a8a4d67"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Cumbersome",
+            "traits": {
+              "Finesse": -1
+            }
+          }
+        ]
+      },
+      "equipment:weapon:mobius-orb": {
+        "name": "Möbius Orb",
+        "category": "weapon",
+        "itemHash": "b38489982a5aa8cab5bda6fe6ae55cec1294d045aaf775a81c4137ed6fbcf16e",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=69",
+          "hash": "dfd8de8bbcbb62cc61fc2545e3c095d195e37213e0443f576a353b2cbef68595"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_maximum_die",
+            "extraDice": 1,
+            "recursive": true,
+            "feature": "Recursive"
+          }
+        ]
+      },
       "equipment:weapon:offhand-brass-knuckles": {
         "name": "Offhand Brass Knuckles",
         "category": "weapon",
@@ -4473,6 +5831,24 @@
             "feature": "Paired",
             "amount": 2,
             "within": "Melee"
+          }
+        ]
+      },
+      "equipment:weapon:platinum-estoc": {
+        "name": "Platinum Estoc",
+        "category": "weapon",
+        "itemHash": "2d7a3f04ed663a987809346fac9bdcc797611df7ebc3b511e770f2609d52bbe6",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=61",
+          "hash": "8a6c1814835f455b7288d7ddbe1c2cc2de3168141c9234eb4df4f5c01fb58b37"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_threshold_modifier",
+            "threshold": "major",
+            "amount": -2,
+            "feature": "Piercing"
           }
         ]
       },
@@ -4495,6 +5871,23 @@
             },
             "maximumExtraTargets": 1,
             "range": "weapon"
+          }
+        ]
+      },
+      "equipment:weapon:retractable-saber": {
+        "name": "Retractable Saber",
+        "category": "weapon",
+        "itemHash": "0e613446588f8f75777e5f8f384f1df363afbd4afd63e19c0dd4fb156c54fd61",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=61",
+          "hash": "b214eb248c3affefff6a65d3bfb026d5b3eaa666457f0b81fd7ed39d8eb763f1"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_fiction_permission",
+            "feature": "Retractable",
+            "effect": "Retractable: The blade can be hidden in the hilt to avoid detection."
           }
         ]
       },
@@ -4536,6 +5929,57 @@
           }
         ]
       },
+      "equipment:weapon:riot-shield": {
+        "name": "Riot Shield",
+        "category": "weapon",
+        "itemHash": "03fbfa8bdc2e1da17341ca713498623b41a020245f5ab2fa1edda034a9535e21",
+        "source": {
+          "edition": "Veiled City House Rules",
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md#Tier 1 secondary weapons",
+          "hash": "7d1d3b81bbc4667d11556dab233306b094568b09cc0d1572271fc6b7feace043"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Protective",
+            "armor": 1
+          }
+        ]
+      },
+      "equipment:weapon:round-shield": {
+        "name": "Round Shield",
+        "category": "weapon",
+        "itemHash": "84342d199f28bdd404e1f77ed77e8ce1b26752258adc83c60c30915a8536fe3b",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=66",
+          "hash": "73de0ad3a370f1ae0e0395e247836c99c9de54e563b3a642060a9802d5846d27"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Protective",
+            "armor": 1
+          }
+        ]
+      },
+      "equipment:weapon:rune-shield": {
+        "name": "Rune Shield",
+        "category": "weapon",
+        "itemHash": "29ce0d1e0b3fa66ceb0e298629bdb7bbe92c3820e19d43d506a2925df4140ad6",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=66",
+          "hash": "d929947cda6cbe7bb2698c397dd2c279fdc05bdfcfcce9d9f71c41f383eb2004"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Protective",
+            "armor": 1
+          }
+        ]
+      },
       "equipment:weapon:scepter": {
         "name": "Scepter",
         "category": "weapon",
@@ -4571,6 +6015,30 @@
             "feature": "Double Duty",
             "amount": 1,
             "within": "Melee"
+          },
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Double Duty",
+            "armor": 1
+          }
+        ]
+      },
+      "equipment:weapon:severed-dragon-claw": {
+        "name": "Severed Dragon Claw",
+        "category": "weapon",
+        "itemHash": "566d6e8703493239d53647e581089dec0aa131f89f122ac4ac5ef6e960d5e6e0",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=64",
+          "hash": "9c0491ecb0e767f33f093aa270b0631ff6c11e1b00ed02f811bde85d837e9d92"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Destructive",
+            "traits": {
+              "Agility": -1
+            }
           }
         ]
       },
@@ -4589,6 +6057,25 @@
             "feature": "Paired",
             "amount": 2,
             "within": "Melee"
+          }
+        ]
+      },
+      "equipment:weapon:sledge-axe": {
+        "name": "Sledge Axe",
+        "category": "weapon",
+        "itemHash": "cc64db348e69ab966ffcf046c8cb474910745fa918b5bbac09a48ce88479e514",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=63",
+          "hash": "c3261669dcfde0d97bbbdfe9159c73a4228a8b96888dbc2d1eb55b3e8437e2d2"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Destructive",
+            "traits": {
+              "Agility": -1
+            }
           }
         ]
       },
@@ -4645,6 +6132,98 @@
             "feature": "Double Duty",
             "amount": 1,
             "within": "Melee"
+          },
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Double Duty",
+            "armor": 1
+          }
+        ]
+      },
+      "equipment:weapon:starmetal-blade": {
+        "name": "Starmetal Blade",
+        "category": "weapon",
+        "itemHash": "8d30af7ffe5f06e74b9a6cded2ad07ff8af1a6e3b49395385579d4a032212d62",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=65",
+          "hash": "2745f1358b624b4ecab85af57de32e41b1e99e23f90024815cc1bd634de59455"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_damage_face",
+            "face": 1,
+            "value": 8,
+            "feature": "Serrated"
+          }
+        ]
+      },
+      "equipment:weapon:steelforged-halberd": {
+        "name": "Steelforged Halberd",
+        "category": "weapon",
+        "itemHash": "3060d505f15e93a2bac6974f5b8c3dd218c9855957f5592110a2fd542880837d",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=58",
+          "hash": "9fd9d58ec055f5310666c02a3e4853483b4d2ebc2c8523fc2048d433514a1cc5"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_hit_stress",
+            "amount": 1,
+            "feature": "Scary"
+          }
+        ]
+      },
+      "equipment:weapon:sword-of-light-flame": {
+        "name": "Sword of Light & Flame",
+        "category": "weapon",
+        "itemHash": "4982e4fed7207d773f6dd73df755b7f24f9a26316c63bb4992469d310d8a851f",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=65",
+          "hash": "e8953996304a0811e37255e2e5acbb76982b82111d94b14df385ca83371317bb"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_fiction_permission",
+            "feature": "Hot",
+            "effect": "Hot: This weapon cuts through solid material."
+          }
+        ]
+      },
+      "equipment:weapon:talon-blades": {
+        "name": "Talon Blades",
+        "category": "weapon",
+        "itemHash": "24ba29dc370bbb07518257290d2cb3022617ed46d3ab0b773d4a94cd2872bef2",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=61",
+          "hash": "5589a46b817f753d813a829f61787ef14342e2b10b1327607fd2a205f2dbbc9a"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_maximum_die",
+            "extraDice": 1,
+            "recursive": false,
+            "feature": "Brutal"
+          }
+        ]
+      },
+      "equipment:weapon:thistlebow": {
+        "name": "Thistlebow",
+        "category": "weapon",
+        "itemHash": "c37d5926d8121d4cd04dcb773b15bb6d1deff4a4d58ca43e26f9ad393496805b",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=65",
+          "hash": "cab345fc0f5583c38d1feb77a0ca588fa471c83226b05257639859f48f91b972"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_attack_modifier",
+            "amount": 1,
+            "feature": "Reliable"
           }
         ]
       },
@@ -4684,6 +6263,59 @@
           }
         ]
       },
+      "equipment:weapon:tower-shield": {
+        "name": "Tower Shield",
+        "category": "weapon",
+        "itemHash": "19eea32ef9371614e7e8510c41f325d0f51b557ca52b587f4e8171d996815c32",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=66",
+          "hash": "e017ff07562078002e20dd6560753e324d04895755a360a3bfa5f9109133d470"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Barrier",
+            "armor": 2,
+            "evasion": -1
+          }
+        ]
+      },
+      "equipment:weapon:twisted-dagger": {
+        "name": "Twisted Dagger",
+        "category": "weapon",
+        "itemHash": "19b0cf988df8cc00a03a9df5f6cde407acb6112e6901bbce8ab825c71ccddc83",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=56",
+          "hash": "67dc3a04f01b25856d630a913782e0b34de79973715fe8a9e96976134f8c3167"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_threshold_modifier",
+            "threshold": "major",
+            "amount": -2,
+            "feature": "Piercing"
+          }
+        ]
+      },
+      "equipment:weapon:urok-broadsword": {
+        "name": "Urok Broadsword",
+        "category": "weapon",
+        "itemHash": "8cad76b35fc4a026b6336482fcc7743aab7ef9b18be4b0059c760bf0a6db8ab3",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=58",
+          "hash": "dfeb9ae5b1273722c3a5b9068ff3f3cd37d4e58825fdeafb281743ff72956ac3"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_severe_hp",
+            "amount": 1,
+            "feature": "Deadly"
+          }
+        ]
+      },
       "equipment:weapon:war-dart": {
         "name": "War Dart",
         "category": "weapon",
@@ -4701,6 +6333,40 @@
             "range": "Melee",
             "damage": "d8+5",
             "damageType": "physical"
+          }
+        ]
+      },
+      "equipment:weapon:war-pick": {
+        "name": "War Pick",
+        "category": "weapon",
+        "itemHash": "1e62ab6a91149cd873e108fcdd5ce5fc5f0699e30d15fe5af1887fce783ccde1",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=58",
+          "hash": "3be621c42f298ccb14daf2e0e1b55ffa30053cf03d24ecd317561f10393d140f"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_severe_hp",
+            "amount": 1,
+            "feature": "Deadly"
+          }
+        ]
+      },
+      "equipment:weapon:war-scythe": {
+        "name": "War Scythe",
+        "category": "weapon",
+        "itemHash": "00e30a58bbf32cd9f052c2817f2ca3275432c6a40a3249c1f20565116e6e93a0",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=58",
+          "hash": "0d87a2b7717f8eb54826d0ca2de2298c0a6acda08fe80ee5ea9880fe339e8f66"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_attack_modifier",
+            "amount": 1,
+            "feature": "Reliable"
           }
         ]
       },
@@ -4722,6 +6388,23 @@
           }
         ]
       },
+      "equipment:weapon:warhammer": {
+        "name": "Warhammer",
+        "category": "weapon",
+        "itemHash": "a47e95a1694aaf723b88fb35f6de76ed6e7e7b2b40d371b7e1645f996012cc5e",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=56",
+          "hash": "99c4254fc4347923a9f9bf3681837b96b15f1892a256437b242baaf07d6bf36b"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_static_modifier",
+            "feature": "Heavy",
+            "evasion": -1
+          }
+        ]
+      },
       "equipment:weapon:whipsword": {
         "name": "Whipsword",
         "category": "weapon",
@@ -4739,6 +6422,24 @@
             "range": "Melee",
             "damage": "d10",
             "damageType": "physical"
+          }
+        ]
+      },
+      "equipment:weapon:yutari-bloodbow": {
+        "name": "Yutari Bloodbow",
+        "category": "weapon",
+        "itemHash": "4f152bac51a5e0856ef5026e4fdbb8341a3b94377d4e21a5f741fbbf1e2ddbda",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=60",
+          "hash": "f6e07e9b71660ccb2a3f2fa91dc233900efb878b07e8528f8ec4215da92aa6a6"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_maximum_die",
+            "extraDice": 1,
+            "recursive": false,
+            "feature": "Brutal"
           }
         ]
       }

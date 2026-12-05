@@ -7,9 +7,13 @@ import {hasQuick} from '../../src/v2/rules/srd-quick-weapon-profiles.js';
 import {alternateWeaponProfile} from '../../src/v2/rules/srd-alternate-weapon-profiles.js';
 import {sourcedThrowProfile} from '../../src/v2/rules/srd-throw-profiles.js';
 import {armorProfile} from '../../src/v2/rules/srd-armor-profiles.js';
+import {attachmentProfile,planEquipmentAttachment,equipmentAttachment,equipmentAttackTraits,equipmentRangeAttachments} from '../../src/v2/rules/equipment-attachment.js';
+import {weaponStaticProfile,weaponStaticAttributes} from '../../src/v2/rules/weapon-static-attributes.js';
+import {pcWeaponDamage,weaponTargetRiders} from '../../src/v2/rules/pc-attack.js';
+import {weaponMajorThreshold,addSevereHp} from '../../src/v2/rules/damage-severity.js';
 import {availableRestItems,planRestRecipes,countRestMoves,effectiveRestMoves} from '../../src/v2/rules/rest-item-recipes.js';
 import {levelupEquipmentOptions} from '../../src/v2/rules/party-advancement.js';
-import {narrativeEquipmentProfile,planNarrativeEquipmentUse,equipmentAttributeBonuses} from '../../src/v2/rules/narrative-equipment-use.js';
+import {narrativeEquipmentProfile,planNarrativeEquipmentUse,equipmentAttributeBonuses,contextualWeaponRollProfile,narrativeWeaponProfile} from '../../src/v2/rules/narrative-equipment-use.js';
 import {planConsumable,consumableChoices,consumableTraitBonus,consumableRestBonus,consumableDamageCoating,transmutationConsumable} from '../../src/v2/rules/srd-consumable-effects.js';
 
 const read=path=>readFileSync(new URL('../../../'+path,import.meta.url),'utf8');
@@ -228,6 +232,60 @@ function verifyDescriptor(spec,row,printed){
   assert.equal(row.category,'consumable');assert.deepEqual(spec,{kind:'levelup_consumable',traitPermutation:true,permanentFace:true});
   assert.match(printed.replaceAll('<br>',' '),/next level up to swap the values of any of your traits/);
   assert.match(printed.replaceAll('<br>',' '),/becomes your permanent face/);break;
+ case 'weapon_static_modifier':{
+  assert.equal(row.category,'weapon');
+  const {kind,feature,...modifiers}=spec;
+  assert.deepEqual(weaponStaticProfile(row),{feature,...modifiers});
+  assert.ok(Object.keys(modifiers).length>=1);
+  const plain=row.feature.replaceAll(String.fromCodePoint(0x2212),'-');
+  for(const [key,amount] of Object.entries(modifiers)){
+   if(key==='traits'){assert.equal(Object.keys(amount).length,1);for(const [trait,value] of Object.entries(amount)){assert.equal(value,-1);assert.ok(plain.includes('-1 to '+trait));}}
+   else {oneOf(key,['armor','major','severe','evasion']);number(amount,-1,5);
+    assert.ok(plain.includes(amount<0?String(amount):'+'+amount));}
+  }
+  break;}
+ case 'weapon_contextual_advantage':
+  keys(spec,'kind feature amount task');assert.equal(row.category,'weapon');assert.equal(spec.amount,1);
+  oneOf(spec.feature,['Breaching','Concealable']);assert.match(printed,/advantage/);
+  assert.deepEqual(contextualWeaponRollProfile(row.name),{category:'weapon',feature:spec.feature,task:spec.task,source:row});break;
+ case 'weapon_fiction_permission':{
+  const {kind,feature,...terms}=spec;assert.equal(row.category,'weapon');oneOf(feature,['Retractable','Hot','Ethereal']);
+  assert.equal(terms.effect,row.feature);
+  if(feature==='Ethereal'){keys(spec,'kind feature effect stressCost until manifestWeapon');assert.deepEqual([terms.stressCost,terms.until,terms.manifestWeapon],[1,'scene',true]);}
+  else keys(spec,'kind feature effect');
+  assert.deepEqual(narrativeWeaponProfile(row.name),{category:'weapon',consume:false,page:row.page,...terms});break;}
+ case 'weapon_attack_modifier':
+  assert.deepEqual(spec,{kind:'weapon_attack_modifier',amount:1,feature:'Reliable'});assert.match(row.feature,/\+1 to attack rolls/);break;
+ case 'weapon_damage_keep':
+  keys(spec,'kind feature extraDice discard');oneOf(spec.feature,['Massive','Powerful']);assert.deepEqual([spec.extraDice,spec.discard],[1,'lowest']);assert.match(row.feature,/additional damage die and discard the lowest/);break;
+ case 'weapon_maximum_die':
+  keys(spec,'kind feature extraDice recursive');oneOf(spec.feature,['Brutal','Recursive']);assert.equal(spec.extraDice,1);assert.equal(spec.recursive,spec.feature==='Recursive');assert.match(row.feature,/maximum value on a damage die, roll an additional damage die/);if(spec.recursive)assert.match(row.feature,/trigger repeatedly/);break;
+ case 'weapon_damage_face':
+  assert.deepEqual(spec,{kind:'weapon_damage_face',face:1,value:8,feature:'Serrated'});assert.match(row.feature,/roll a 1 on a damage die, it deals 8 damage/);break;
+ case 'weapon_threshold_modifier':
+  assert.deepEqual(spec,{kind:'weapon_threshold_modifier',threshold:'major',amount:-2,feature:'Piercing'});assert.match(row.feature.replaceAll(String.fromCodePoint(0x2212),'-'),/Major threshold as having a -2 penalty/);break;
+ case 'weapon_severe_hp':
+  assert.deepEqual(spec,{kind:'weapon_severe_hp',amount:1,feature:'Deadly'});assert.match(row.feature,/Severe damage, the target must mark an additional HP/);break;
+ case 'weapon_hit_stress':
+  assert.deepEqual(spec,{kind:'weapon_hit_stress',amount:1,feature:'Scary'});assert.match(row.feature,/successful attack, the target must mark a Stress/);break;
+ case 'weapon_damage_attribute':
+  keys(spec,'kind feature attribute');assert.ok(spec.feature==='Sharpwing'&&spec.attribute==='agility'||spec.feature==='Bonded'&&spec.attribute==='level');assert.match(row.feature,spec.attribute==='level'?/equal to your level/:/equal to your Agility/);break;
+ case 'equipment_attachment':{
+  assert.equal(row.category,'item');
+  const {kind,grantedFeature,...terms}=spec;
+  assert.deepEqual(attachmentProfile(row.name),{feature:grantedFeature,page:row.page,...terms});
+  if('trait' in terms){
+   keys(spec,'kind grantedFeature target trait');assert.equal(terms.target,'weapon');oneOf(terms.trait,traits.slice(0,6));
+   assert.equal(grantedFeature,'Attack with '+terms.trait);assert.ok(printed.includes('your '+terms.trait+' when making an attack'));
+  }else if('reach' in terms){
+   assert.deepEqual(terms,{target:'weapon',reach:'Close',baseRange:'Melee',limit:3});
+   assert.equal(grantedFeature,'Airblade');assert.match(printed,/Three times per rest/);assert.match(printed,/Melee range/);assert.match(printed,/Close range/);
+  }else{
+   keys(spec,'kind grantedFeature target');oneOf(grantedFeature,['Resilient','Brutal','Powerful']);
+   assert.equal(terms.target,grantedFeature==='Resilient'?'armor':'weapon');assert.match(printed.replaceAll('<br>',' ').replace(/[\u2018\u2019]/g,"'").replace(/\s+/g," "),/doesn't already have a feature/);
+   assert.ok(printed.includes(grantedFeature));
+  }
+  break;}
  case 'fiction_permission':
   keys(spec,'kind text');
   assert.ok(spec.text&&printed.endsWith(spec.text));break;
@@ -246,8 +304,8 @@ function verifyDescriptor(spec,row,printed){
 test('equipment descriptors are bounded and pin exact catalog rows and printed source',()=>{
  assert.equal(data.equipment.version,1);
  const entries=Object.entries(data.equipment.definitions);
- assert.equal(entries.length,230);
- assert.equal(entries.reduce((sum,[,def])=>sum+def.descriptors.length,0),243);
+ assert.equal(entries.length,324);
+ assert.equal(entries.reduce((sum,[,def])=>sum+def.descriptors.length,0),343);
  for(const [id,def] of entries){
   keys(def,'name category itemHash source descriptors');
   assert.equal(id,idFor(def.name,def.category));
@@ -510,4 +568,76 @@ test('all printed SRD consumables have a descriptor or source-pinned qualificati
  assert.equal(pending.length,40);
  assert.deepEqual(covered.filter(r=>ids.has(idFor(r.name,r.category))).map(r=>r.name),['Sleeping Sap']);
  assert.ok(srd.every(r=>data.equipment.definitions[idFor(r.name,r.category)]||ids.has(idFor(r.name,r.category))));
+});
+
+test('weapon descriptor projections preserve static and fixed-input native arithmetic',()=>{
+ const defs=Object.values(data.equipment.definitions).filter(d=>d.category==='weapon');
+ assert.equal(defs.length,150);
+ let count=0;
+ for(const def of defs){
+  const row=inventoryExchangeCatalog(def.name),weapon={...weaponProjection(row),features:row.features};
+  for(const spec of def.descriptors){
+   if(!spec.kind.startsWith('weapon_'))continue;
+   count++;
+   const {kind,feature,...terms}=spec;
+   if(kind==='weapon_static_modifier'){
+    const projected=weaponStaticAttributes([{...row,id:'owned',equipped:true}],10);
+    assert.deepEqual(projected,{armor:0,major:0,severe:0,evasion:0,traits:{},...terms});
+    assert.throws(()=>weaponStaticAttributes([{...row,id:'owned',hands:row.hands===1?2:1,equipped:true}],10));
+    assert.throws(()=>weaponStaticAttributes([{...row,id:'owned',equipped:true},{...row,id:'duplicate',equipped:true}],10));
+    assert.deepEqual(weaponStaticAttributes([{...row,id:'owned',equipped:false}],10),{armor:0,major:0,severe:0,evasion:0,traits:{}});
+   }else if(kind==='weapon_damage_keep'){
+    const faces=[1,3,2];const result=pcWeaponDamage(weapon,2,false,()=>faces.shift());
+    assert.deepEqual(result.dice,[3,2]);assert.equal(faces.length,0);
+   }else if(kind==='weapon_maximum_die'){
+    const faces=spec.recursive?[row.damage_die,row.damage_die,2]:[row.damage_die,row.damage_die];
+    const result=pcWeaponDamage(weapon,1,false,()=>faces.shift());assert.equal(faces.length,0);
+    assert.deepEqual(result.dice,spec.recursive?[row.damage_die,row.damage_die,2]:[row.damage_die,row.damage_die]);
+   }else if(kind==='weapon_damage_face'){
+    assert.deepEqual(pcWeaponDamage(weapon,1,false,()=>1).dice,[8]);
+   }else if(kind==='weapon_threshold_modifier'){
+    assert.equal(weaponMajorThreshold(8,[feature]),6);assert.equal(weaponMajorThreshold(1,[feature]),1);
+   }else if(kind==='weapon_severe_hp'){
+    assert.equal(addSevereHp(3,weaponTargetRiders(weapon,{},'Hope').deadly),4);
+    assert.equal(addSevereHp(2,true),2);
+   }else if(kind==='weapon_hit_stress'){
+    assert.equal(weaponTargetRiders(weapon,{},'Hope').stressOnHit,1);
+   }else if(kind==='weapon_damage_attribute'){
+    const result=pcWeaponDamage(weapon,1,false,()=>2,{agility:3,level:5});
+    assert.equal(result.featureBonus,spec.attribute==='agility'?3:5);
+   }
+  }
+ }
+ assert.equal(count,90);
+});
+
+test('attachment source identities retain separate ownership, receipt and target eligibility',()=>{
+ const defs=Object.values(data.equipment.definitions).filter(d=>d.descriptors.some(s=>s.kind==='equipment_attachment'));
+ assert.equal(defs.length,10);
+ const featureless=inventory.find(r=>r.category==='weapon'&&r.tier===1&&r.range==='Melee'&&!r.features?.length);
+ const featured=inventory.find(r=>r.category==='weapon'&&r.tier===1&&r.range==='Melee'&&r.features?.length);
+ const ranged=inventory.find(r=>r.category==='weapon'&&r.tier===1&&r.range==='Far');
+ const leather=inventoryExchangeCatalog('Leather Armor');
+ assert.ok(featureless&&featured&&ranged&&leather);
+ for(const def of defs){
+  const spec=def.descriptors[0],row=inventoryExchangeCatalog(def.name);
+  const source={id:'owned-stone',name:def.name,category:'item',quantity:1};
+  const target={...(spec.target==='armor'?leather:spec.trait||spec.reach?featured:featureless),id:'owned-target',equipped:true};
+  const result=planEquipmentAttachment([source,target],source.id,target.id);
+  assert.equal(result.inventoryAfter.length,1);
+  const expected={name:def.name,feature:spec.grantedFeature,page:row.page,sourceItemId:source.id};
+  assert.deepEqual(result.attachment,expected);
+  const installed=result.inventoryAfter[0];
+  if(spec.trait)assert.deepEqual(equipmentAttackTraits(installed),[{...expected,trait:spec.trait}]);
+  else if(spec.reach)assert.deepEqual(equipmentRangeAttachments(installed),[{...expected,index:0,range:spec.reach,limit:spec.limit}]);
+  else assert.deepEqual(equipmentAttachment(installed),{...expected,target:spec.target});
+  assert.throws(()=>planEquipmentAttachment([source,target],source.id,'wrong-target'));
+  assert.throws(()=>planEquipmentAttachment([source,source,target],source.id,target.id));
+  assert.throws(()=>planEquipmentAttachment([{...source,storage:'stowed'},target],source.id,target.id));
+  if(spec.target==='weapon'){
+   assert.throws(()=>planEquipmentAttachment([source,{...target,hands:target.hands===1?2:1}],source.id,target.id));
+   if(!spec.trait&&!spec.reach)assert.throws(()=>planEquipmentAttachment([source,{...featured,id:target.id,equipped:true}],source.id,target.id));
+   if(spec.reach)assert.throws(()=>planEquipmentAttachment([source,{...ranged,id:target.id,equipped:true}],source.id,target.id));
+  }
+ }
 });
