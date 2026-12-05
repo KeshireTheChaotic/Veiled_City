@@ -677,6 +677,28 @@
             "dice": "1d4+2"
           }
         ]
+      },
+      "equipment:weapon:razor-wire": {
+        "name": "Razor Wire",
+        "category": "weapon",
+        "itemHash": "8956b2a835b1b418a798f2c4e51356daf5501a30c2d1d9764696bb08cca989ad",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=67",
+          "hash": "931ef8b76acf7fc1b13032ce3078a929049beeac33e75915549483d686c6f5eb"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_paid_modifier",
+            "feature": "Entangling",
+            "resource": "hope",
+            "amount": 1,
+            "condition": "Vulnerable",
+            "scope": "primary_attack",
+            "trigger": "hit",
+            "within": "Very Close"
+          }
+        ]
       }
     }
   }

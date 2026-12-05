@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import {inventoryExchangeCatalog} from '../../src/v2/rules/inventory-catalog.js';
 import {equipmentOperationDescriptor,equipmentOperationSource} from '../../src/frameworks/daggerheart/feature-operation-descriptors.js';
 import {hasQuick} from '../../src/v2/rules/srd-quick-weapon-profiles.js';
-import {pairedWeaponRule,sheetWeapons,acquiredWeaponEquipQualified} from '../../src/v2/rules/pc-attack.js';
+import {pairedWeaponRule,sheetWeapons,acquiredWeaponEquipQualified,paidWeaponCondition,paidConditionSourceValid} from '../../src/v2/rules/pc-attack.js';
 
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const catalog=JSON.parse(readFileSync(new URL('../../src/v2/rules/srd-inventory-catalog.json',import.meta.url),'utf8'));
@@ -62,4 +62,23 @@ test('NC5 recovery accepts only the exact printed consumable and featureless rec
  assert.equal(equipmentOperationDescriptor({...row,category:'item'},'consumable_recovery'),null);
  assert.equal(equipmentOperationDescriptor(row,'consumable_recovery','Recovery'),null);
  assert.equal(equipmentOperationDescriptor(inventoryExchangeCatalog('Katana'),'consumable_recovery'),null);
+});
+
+test('NC5 Entangling uses the printed secondary and keeps the historical paid condition shape',()=>{
+ const main={...inventoryExchangeCatalog('Dagger'),id:'dagger',equipped:true};
+ const printed=inventoryExchangeCatalog('Razor Wire');
+ const wire={...printed,id:'wire',equipped:true};
+ const legacy={...wire};delete legacy.page;
+ const sheet=inventory=>({inventory});
+ const weapon=sheetWeapons(sheet([main,wire])).find(w=>w.name==='Dagger');
+ const source=sheetWeapons(sheet([main,legacy])).find(w=>w.name==='Razor Wire');
+ const historical={feature:'Entangling',name:'Vulnerable',amount:1,source};
+ assert.deepEqual(paidWeaponCondition(sheet([main,legacy]),weapon,'Very Close'),historical);
+ assert.equal(paidConditionSourceValid({weapon,successCondition:historical},historical),true);
+ assert.equal(paidConditionSourceValid({weapon,successCondition:{...historical,amount:2}},historical),false);
+ assert.equal(paidWeaponCondition(sheet([main,wire]),weapon,'Close'),null);
+ for(const change of [{page:66},{active:false},{storage:{location:'vault'}},{disposition:{kind:'stored'}},{hands:2}]){
+  assert.equal(paidWeaponCondition(sheet([main,{...wire,...change}]),weapon,'Very Close'),null);
+ }
+ assert.equal(paidWeaponCondition(sheet([main,wire,{...wire}]),weapon,'Very Close'),null);
 });

@@ -30,6 +30,7 @@ import {alternateWeaponProfile} from './srd-alternate-weapon-profiles.js';
 import {npcVulnerabilitySources} from './condition-history.js';
 import {ordinaryPcLifeReady,stressVulnerable,pcEffectResource} from './pc-resources.js';
 import {nativeStaticArmorDefense,armorCriticalMeleeRecovery,armorMeleeDamageDie,armorConditionImmunity,armorAttackDefense,armorHpMarkStress} from './srd-armor-profiles.js';
+import {equipmentOperationDescriptor} from '../../frameworks/daggerheart/feature-operation-descriptors.js';
 import {createPvpDamageDefense} from '../../frameworks/daggerheart/pvp-damage-defense.js';
 const validateBaseDefense=createPvpDamageDefense({fail:message=>{throw Error(message);}}).validatePvpDamageDefense;
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
@@ -622,6 +623,17 @@ export function paidWeaponProficiency(sheet,weapon,band){
  const source=profiles[0];
  return {feature:source.name==='Powered Gauntlet'?'Charged':'Follow-Up',amount:1,proficiency:1,source};
 }
+// SRD 2.0 p. 67: a printed secondary can add a temporary condition
+// on the primary weapon's successful hit after the owner's Hope choice.
+function entanglingDescriptor(entry,weapon){
+ if(entry?.weapon_slot!=='secondary'||!sourceWeaponMatches(entry,weapon))return null;
+ const rule=equipmentOperationDescriptor(entry,'weapon_paid_modifier','Entangling');
+ if(!exact(rule,'amount,condition,feature,kind,resource,scope,trigger,within')||
+  rule.resource!=='hope'||rule.amount!==1||rule.scope!=='primary_attack'||rule.trigger!=='hit'||
+  rule.within!=='Very Close'||rule.condition!=='Vulnerable')return null;
+ return rule;
+}
+
 export function paidWeaponCondition(sheet,weapon,band){
  const rope=weaponForcedMovementRule(weapon);
  if(rope?.feature==='Grappling')return {feature:'Grappling',name:'Restrained',amount:1,source:weapon};
@@ -631,13 +643,25 @@ export function paidWeaponCondition(sheet,weapon,band){
  if(primary?.hands===2||primary?.weapon_slot==='secondary')return null;
  const inv=sheet?.inventory??[];
  if(!weapon.itemHash||!inv.some(v=>v?.equipped===true&&v.weapon_slot==='primary'&&hash(v)===weapon.itemHash))return null;
- const sources=sheetWeapons(sheet).filter(w=>w.name==='Razor Wire'&&hash([w.trait,w.range,w.damage,w.damageType])===hash(['Finesse','Very Close','d6+3','physical'])&&w.itemHash&&inv.some(v=>v?.equipped===true&&v.weapon_slot==='secondary'&&hash(v)===w.itemHash));
- return sources.length===1?{feature:'Entangling',name:'Vulnerable',amount:1,source:sources[0]}:null;
+ const sources=sheetWeapons(sheet).flatMap(source=>{
+  if(!source.itemHash)return [];
+  const entry=sourceWeaponEntry(source.name),rule=entanglingDescriptor(entry,source);
+  if(!rule)return [];
+  const item=inv.find(v=>v?.equipped===true&&v.weapon_slot==='secondary'&&hash(v)===source.itemHash);
+  if(!id(item?.id)||item.storage||item.disposition||inv.filter(v=>v?.id===item.id).length!==1||
+   ['page','house'].some(key=>Object.hasOwn(item,key)&&item[key]!==entry[key]))return [];
+  return [{feature:rule.feature,name:rule.condition,amount:rule.amount,source}];
+ });
+ return sources.length===1?sources[0]:null;
 }
 export function paidConditionSourceValid(request,rule){
  if(!rule||rule.amount!==1||hash(request.successCondition)!==hash(rule))return false;
  if(rule.feature==='Grappling')return rule.name==='Restrained'&&hash(rule.source)===hash(request.weapon)&&weaponForcedMovementRule(rule.source)?.feature==='Grappling';
- return rule.feature==='Entangling'&&rule.name==='Vulnerable'&&rule.source?.name==='Razor Wire'&&!!rule.source.itemHash&&hash([rule.source.trait,rule.source.range,rule.source.damage,rule.source.damageType])===hash(['Finesse','Very Close','d6+3','physical']);
+ if(rule.feature!=='Entangling'||rule.name!=='Vulnerable'||!rule.source?.itemHash)return false;
+ if(entanglingDescriptor(sourceWeaponEntry(rule.source.name),rule.source))return true;
+ // Historical requests already bind this exact paid source in their
+ // immutable request and claim. This check cannot admit a new offer.
+ return rule.source.name==='Razor Wire'&&hash([rule.source.trait,rule.source.range,rule.source.damage,rule.source.damageType])===hash(['Finesse','Very Close','d6+3','physical']);
 }
 export function weaponTargetCondition(weapon,{marks,thresholds,appliedDamage,defeated,finalSeverity},paidCondition=null){
  if(paidCondition)return defeated?null:paidCondition.name;
