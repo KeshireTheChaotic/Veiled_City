@@ -6,14 +6,14 @@ import {equipmentContextualRollOptions} from './narrative-equipment-use.js';
 import {helpCostKey,helpDrawKey,helperDiceFromTerms,captureHelpAuthorization,verifyPaidHelp} from './owner-help-terms.js';
 import {secondaryWeaponBonus} from './srd-secondary-weapon-profiles.js';
 import {helpRulingStackKey} from './help-disadvantage-policy.js';
-import {pcEffectResource} from './pc-resources.js';
 import {postHitPaymentAvailable} from './native-resource-plan.js';
 import {verifyHpClearRider} from './equipment-recovery-trigger.js';
 import {ownerContextualTermReader} from './owner-contextual-odds.js';
 import {movementAfterForcedEffect,derivePostHitCostOption,postHitCostOption,postHitCostDecisions,postHitCostSelected,selectedHitResourceCost,postHitCostSelectionAvailable,postHitAttackRequest,verifyOwnerRolledEffect,verifyInterruptedActionReAdjudication,verifyPaidModifierTransition,inheritedHelpRefs,paidOwnerModifierRefs as paidRefs} from './owner-rolled-effect.js';
 import {createOwnerRollEvidence} from './owner-roll-evidence.js';
 import {projectAttackResult} from './equipment-attack-trigger.js';
-import {pendingExperienceWaivers,verifyExperiencePayment,experienceIdentity} from './equipment-trigger-history.js';
+import {pendingExperienceWaivers,experienceIdentity} from './equipment-trigger-history.js';
+import {experienceCostKey as costKey,sheetExperience,inspectPaidExperienceModifier,commitOwnerExperiencePayment} from './owner-experience-payment.js';
 import {createHash} from 'node:crypto';
 import {createRollTermsReader} from './roll-terms.js';
 import {createOrdinaryRollPreparation} from './ordinary-roll-preparation.js';
@@ -44,12 +44,6 @@ function validEffect(effect){
 export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,inspectPostHitInterruption=()=>null,readNativeWindow,inspectDeliveredCondition,previewMovement,previewClear,commitMovement,commitClear,pcAttack=null,projectRolls,successStress,settleThrow,readThrow,prepareRequest,withdrawOwnerRoll,readAction,transition,commitActionRoll,readEncounter,inspectPass,readTraitConsumableModifier}){
  const read=(c,key)=>{const row=db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,key);return row?JSON.parse(row.data):null;};
  const key=(c,s)=>'owner-action-plan:'+hash([c,s]);
- const costKey=ref=>'owner-action-experience:'+hash(ref);
- function sheetExperience(actor,name){
-  const matches=(Array.isArray(actor?.data?.experiences)?actor.data.experiences:[]).filter(v=>v?.name===name);
-  if(matches.length!==1||typeof name!=='string'||!name.trim()||name.length>100||!Number.isSafeInteger(matches[0].modifier)||matches[0].modifier<1||matches[0].modifier>20)throw Error('Exact current positive sheet Experience required');
-  return {name,amount:matches[0].modifier};
- }
  function inheritedCost(c,v,prefix){if(!exact(v,'hash,id')||!id(v.id)||!v.id.startsWith(prefix))throw Error('Exact inherited paid modifier reference required');const row=read(c,v.id);if(!row||hash(row)!==v.hash)throw Error('Exact inherited paid modifier receipt required');return row;}
  // SRD Reliable: +1 to attack rolls with that weapon, as a native flat modifier.
  function modifiers(input,o,ref,compulsory=[]){
@@ -92,11 +86,7 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,inspectPo
    if(!verifyPaidHelp(read,c,help.planRef,help)||help===directHelp&&help.planRef!==ref||help.authorization.approval.recipientActorId!==actor.actorId||help.authorization.approval.recipientOwnerUserId!==s.principal||help.sourceRef!==s.id||help.sourceRevision!==s.revision||help.controlRevision!==actor.controlRevision)throw Error('Exact paid native Help evidence required');
    return {id:help.id,revision:hash(help),stackKey:helpRulingStackKey(help.planRef,help.authorization.approval.oddsRuling),kind:'helper',amount:help.face,evidenceHash:hash(help)};
   };
-  const inspect=(row,s,a,actor)=>{
-   const exp=sheetExperience(actor,row.experience.name),before=row.beforeHope,after=row.afterHope;
-   if(row.kind!=='native_owner_action_experience'||row.id!==costKey(row.planRef)||row===paid&&row.planRef!==ref||row.campaignId!==c||row.sourceRef!==s.id||row.sourceRevision!==s.revision||row.actorId!==actor.actorId||row.ownerUserId!==s.principal||row.controlRevision!==actor.controlRevision||hash(exp)!==hash(row.experience)||!verifyExperiencePayment(db,c,row)||hash(read(c,row.id))!==hash(row))throw Error('Exact paid owner Experience required');
-   return {id:row.id,revision:(row.waiver?'waived:':'')+hash(row),stackKey:'owner-experience:'+exp.name,kind:'experience',amount:exp.amount,evidenceHash:hash(row)};
-  };
+  const inspect=(row,s,a,actor)=>inspectPaidExperienceModifier(db,c,row,s,actor,row===paid?ref:null);
   return {refs:[...contextual.refs,...costs.map(row=>row.id),...helps.map(row=>row.id)],readMandatoryRefs:(s,a,actor)=>[...contextual.readMandatoryRefs(s,a,actor),...costs.map(row=>inspect(row,s,a,actor).id),...helps.map(row=>inspectHelp(row,s,a,actor).id)],inspectModifier:(s,a,r,actor)=>{const row=costs.find(v=>v.id===r);const help=helps.find(v=>v.id===r);return row?inspect(row,s,a,actor):help?inspectHelp(help,s,a,actor):contextual.inspectModifier(s,a,r,actor);}};
  }
  // SRD 2.0 p. 51: ordinary Close movement may accompany another action roll.
@@ -286,20 +276,11 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,inspectPo
    initial=null;
    let paid=null,helpPaid=null;
    if(experience){
-    const source=o.sourceAuthority.inspectReference(old.sourceRef,old.sourceRevision),actor=o.readActorSnapshot(c,old.actorId),exp=sheetExperience(actor,experience.name),approval=o.readExperienceApproval?.(owner.interactionId);
-    if(!approval||approval.kind!=='native_owner_experience_approval'||approval.status!=='approved'||approval.interactionId!==owner.interactionId||approval.requestRef!==q||approval.requestHash!==hash(r)||approval.bindingHash!==hash(old)||approval.sourceRef!==source.id||approval.sourceRevision!==source.revision||approval.actorId!==old.actorId||approval.ownerUserId!==old.ownerUserId||![0,1].includes(approval.hopeCost)||hash(approval.experience)!==hash(exp)||hash(approval)!==experience.approvalHash)throw Error('Exact GM relevance and explicit owner Experience approval required');
+    const source=o.sourceAuthority.inspectReference(old.sourceRef,old.sourceRevision),actor=o.readActorSnapshot(c,old.actorId),approval=o.readExperienceApproval?.(owner.interactionId);
     const inherited=paidRefs(r,'experience'),inheritedHelps=paidRefs(r,'helper');
-    if(r.termProof.modifiers.some(m=>m.stackKey==='owner-experience:'+exp.name)||inherited.length>=16)throw Error('Distinct paid owner Experience required');
-    // SRD pp. 49,83: the owner confirms the offered waiver or ordinary
-    // Hope payment. No automatic expenditure or substitution at settlement.
-    const waiver=approval.waiver,hopeSpent=approval.hopeCost;
-    if(hopeSpent===0?!waiver||!pendingExperienceWaivers(db,c,old.actorId,old.ownerUserId).some(v=>hash(v)===hash(waiver)):waiver!==undefined)throw Error('Exact available Experience payment required');
-    const before=readPcLife(c,old.actorId).hope,change=hopeSpent?pcEffectResource({resources:{hope:before.hope,hope_max:before.cap}},'hope',-hopeSpent):null,after=change?{...before,hope:change.after,revision:before.revision+1}:before;
-    paid={id:costKey(ref),kind:'native_owner_action_experience',campaignId:c,planRef:ref,sourceRef:source.id,sourceRevision:source.revision,actorId:old.actorId,ownerUserId:old.ownerUserId,controlRevision:r.controlRevision,experience:exp,approval,hopeSpent,...(waiver?{waiver}:{}),beforeHope:before,afterHope:after,effectsCommitted:true,...(inherited.length?{inherited}:{}),...(inheritedHelps.length===1?{inheritedHelp:inheritedHelps[0]}:inheritedHelps.length?{inheritedHelps}:{})};
-    db.prepare('UPDATE vk3_action_hope SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(after),c,old.actorId);
-    db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,paid.id,JSON.stringify(paid));
+    paid=commitOwnerExperiencePayment(db,{c,q,ref,old,r,owner,source,actor,experience,approval,inherited,inheritedHelps,readPcLife});
     fresh=inspect(p.input,o,q,ref);next=fresh.prospectiveRequest;
-    if(fresh.conditionHash!==p.conditionHash||fresh.effectPreviewHash!==p.effectPreviewHash||next.experience!==r.experience+exp.amount||hash(helperDiceFromTerms(next))!==hash(helperDiceFromTerms(r))||hash(readPcLife(c,old.actorId).hope)!==hash(after))throw Error('Exact paid Experience replacement terms required');
+    if(fresh.conditionHash!==p.conditionHash||fresh.effectPreviewHash!==p.effectPreviewHash||next.experience!==r.experience+paid.experience.amount||hash(helperDiceFromTerms(next))!==hash(helperDiceFromTerms(r))||hash(readPcLife(c,old.actorId).hope)!==hash(paid.afterHope))throw Error('Exact paid Experience replacement terms required');
    }
    if(help){
     const {authorization,face,claim}=help,drawRef=helpDrawKey(q),payer=authorization.approval.helperActorId;
