@@ -18,3 +18,6 @@ NC6 was asked to qualify this exact source commit, including its original owned-
 ## Rollback
 
 The isolated candidate can be left unadopted. If adopted later, revert its two scoped runtime commits in reverse order. Retain the candidate reader or rehearse downgrade against verified paired stores before operating on populated state. The change uses the existing storage schema and adds receipt metadata. Retain prior tests and compatibility data pending independent acceptance.
+## Adoption
+
+NC6 commit 7dd8a94b independently accepted exact runtime 4c7742b7. The unchanged discovery probe and affected suites passed 19 of 19. A separate registered fault probe passed for old committed receipt replay and denial of equal-effect source revision drift before a dice claim. The NC5 coordinator fast-forwarded from 51a62fa5 to 0fe98008 and verified that source, tests, content and package files match the independently tested candidate exactly. No other phase or transfer obligation changed status.
