@@ -575,6 +575,108 @@
             "range": "weapon"
           }
         ]
+      },
+      "equipment:consumable:minor-health-potion": {
+        "name": "Minor Health Potion",
+        "category": "consumable",
+        "itemHash": "cea2fb72b883386536d7b4115e6b5d6b0261a1ea9c41b6391a7d61c60410cef4",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=80",
+          "hash": "5ad225626339d8a080c631fc962ac8f9b1781ff1306c8aaa0a65943d4ef1ba1b"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_recovery",
+            "resource": "hp",
+            "dice": "1d4"
+          }
+        ]
+      },
+      "equipment:consumable:health-potion": {
+        "name": "Health Potion",
+        "category": "consumable",
+        "itemHash": "0475c42dcba714f69de542a5cc126ba34773e01985c77b4de4621f7179529df3",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=80",
+          "hash": "f60f36b17cfb3e57392daa3cfeb44d19aa497f13042e3aa368acd489cee3a033"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_recovery",
+            "resource": "hp",
+            "dice": "1d4+1"
+          }
+        ]
+      },
+      "equipment:consumable:major-health-potion": {
+        "name": "Major Health Potion",
+        "category": "consumable",
+        "itemHash": "7fe89178b80ab7cd5fee4431f4140aacd1f0f9c1563f3f5f7053d33e4e4b2f19",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "b550b2bd8b90e5e285febdd091c65104364fc3b98ad9e063a2942fd4da737358"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_recovery",
+            "resource": "hp",
+            "dice": "1d4+2"
+          }
+        ]
+      },
+      "equipment:consumable:minor-stamina-potion": {
+        "name": "Minor Stamina Potion",
+        "category": "consumable",
+        "itemHash": "acad2e2f12adf8430b0ee3f8f95019f4240e2fad7a85112df7decd421cb5cee1",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=80",
+          "hash": "830dbcc8f73e99c7b61384736c8993d09519951c8b6262ad0a3c3e33f7f5bba8"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_recovery",
+            "resource": "stress",
+            "dice": "1d4"
+          }
+        ]
+      },
+      "equipment:consumable:stamina-potion": {
+        "name": "Stamina Potion",
+        "category": "consumable",
+        "itemHash": "f9ebf94a393a06d7aa0b271f26b6b9d497cdd98cdba348f07228c72dcf337594",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=80",
+          "hash": "735ca7acead04f146e082a02b18ac3101a8bcc28aa4276fc25628b1ab5749173"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_recovery",
+            "resource": "stress",
+            "dice": "1d4+1"
+          }
+        ]
+      },
+      "equipment:consumable:major-stamina-potion": {
+        "name": "Major Stamina Potion",
+        "category": "consumable",
+        "itemHash": "54326ce926c3f2055fc0443ada9c11d7b8e14be26ac4ba673fc6bab12bc8f977",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "2845d1ad1db61fc5d993ed84afb2426df320653ee0dba7ed06aea677bd44d125"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_recovery",
+            "resource": "stress",
+            "dice": "1d4+2"
+          }
+        ]
       }
     }
   }

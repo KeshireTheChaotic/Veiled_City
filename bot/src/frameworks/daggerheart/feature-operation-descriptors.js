@@ -41,7 +41,11 @@ function equipmentSourceMatches(def,row){
  return matches.length===1&&equipmentHash(matches[0])===source.hash;
 }
 export function equipmentOperationDescriptor(row,kind,feature){
- if(data.equipment?.version!==1||!row||!Array.isArray(row.features)||!row.features.includes(feature))return null;
+ if(data.equipment?.version!==1||!row)return null;
+ // SRD 2.0 pp. 80-81: recovery dice belong to the consumable row itself.
+ if(kind==='consumable_recovery'){
+  if(row.category!=='consumable'||feature!==undefined)return null;
+ }else if(typeof feature!=='string'||!Array.isArray(row.features)||!row.features.includes(feature))return null;
  const matching=equipmentDefinitions.filter(([,def])=>def.name===row.name&&def.category===row.category);
  if(matching.length!==1)return null;
  const [,def]=matching[0];

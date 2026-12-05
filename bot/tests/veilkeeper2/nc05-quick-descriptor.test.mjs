@@ -15,7 +15,8 @@ const expected={kind:'additional_attack_target',feature:'Quick',cost:{resource:'
 test('NC5 Quick: every historical printed source uses the reviewed bounded descriptor, not feature text alone',()=>{
  const rows=catalog.filter(r=>r.category==='weapon'&&r.features?.includes('Quick'));
  assert.equal(rows.length,12);
- assert.equal(Object.keys(registry.equipment.definitions).length,12);
+ const definitions=Object.values(registry.equipment.definitions);
+ assert.equal(definitions.filter(d=>d.descriptors.some(s=>s.kind==='additional_attack_target'&&s.feature==='Quick')).length,12);
  for(const row of rows){
   const spec=equipmentOperationDescriptor(row,'additional_attack_target','Quick');
   assert.deepEqual(spec,expected);assert.ok(Object.isFrozen(spec)&&Object.isFrozen(spec.cost));
@@ -49,3 +50,13 @@ test('NC5 Quick: owned projection rejects duplicate, inactive, stored and change
  assert.equal(hasQuick(sheetWeapons(sheet).find(w=>w.itemHash),sheet),true);
 });
 
+test('NC5 recovery accepts only the exact printed consumable and featureless recovery operation',()=>{
+ const row=inventoryExchangeCatalog('Health Potion');
+ const plan=equipmentOperationDescriptor(row,'consumable_recovery');
+ assert.deepEqual(plan,{kind:'consumable_recovery',resource:'hp',dice:'1d4+1'});
+ assert.ok(Object.isFrozen(plan));
+ assert.equal(equipmentOperationDescriptor({...row,page:81},'consumable_recovery'),null);
+ assert.equal(equipmentOperationDescriptor({...row,category:'item'},'consumable_recovery'),null);
+ assert.equal(equipmentOperationDescriptor(row,'consumable_recovery','Recovery'),null);
+ assert.equal(equipmentOperationDescriptor(inventoryExchangeCatalog('Katana'),'consumable_recovery'),null);
+});
