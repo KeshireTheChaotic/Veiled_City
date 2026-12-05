@@ -38,7 +38,7 @@ export function createOwnerClearanceHistory(db,readPlan=null){
   const decision=read(c,'pc-post-clear-resolution:'+hash(q)),move=terminal.movementRef&&read(c,terminal.movementRef),reaction=terminal.reactionRef&&read(c,terminal.reactionRef);
   if(!p||!decision||decision.kind!=='native_pc_post_clear_resolution'||decision.id!=='pc-post-clear-resolution:'+hash(q)||decision.campaignId!==c||decision.requestRef!==q||decision.planHash!==hash(p)||!(pos(c,row.id)<pos(c,decision.id)&&pos(c,decision.id)<pos(c,terminal.id))||
     (decision.move==='pass'?!!reaction||!move||decision.reactionRef!==null||decision.reactionHash!==null:!!move||!reaction||!decision.move.startsWith('condition_reaction:')||decision.reactionRef!==reaction.id||decision.reactionHash!==hash(reaction)||reaction.reactionProof?.clearRef!==p.clearRef||reaction.reactionProof?.clearHash!==p.clearHash||!(pos(c,row.id)<pos(c,reaction.id)&&pos(c,reaction.id)<pos(c,decision.id)))||
-    move&&(move.kind!=='native_pc_movement'||move.sideEffect!==true||move.requestHash!==p.requestHash||hash(move.request)!==p.requestHash||hash(move.rollProof)!==hash(p.proof)||!checkMove(move)||!(pos(c,decision.id)<pos(c,move.id)&&pos(c,move.id)<pos(c,terminal.id)))||
+    move&&(move.kind!=='native_pc_movement'||move.sideEffect!==true||!move.request||!move.rollProof||!p.proof||move.requestHash!==p.requestHash||hash(move.request)!==p.requestHash||hash(move.rollProof)!==hash(p.proof)||!checkMove(move)||!(pos(c,decision.id)<pos(c,move.id)&&pos(c,move.id)<pos(c,terminal.id)))||
     hash(terminal)!==hash(terminalReceipt(c,q,p,row,decision,move,reaction)))throw Error('Owner clearance continuation receipt changed');
   return terminal;
  }
