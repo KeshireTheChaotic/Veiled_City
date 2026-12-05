@@ -493,7 +493,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
     const hasStress=stress&&stress.current<stress.max,hopeGroup=variableTargets?.resource==='hope';
     if(variableTargets&&(hopeGroup?actionStore.readPcLife(s.campaign,a.id)?.hope?.hope>=1:hasStress)&&RANGE_BANDS.indexOf(v.range.band)<=RANGE_BANDS.indexOf(passiveWeaponReach(sheet,w)?.range??w.range)){
      const eligible=visible.filter(other=>other.npcId!==v.npcId&&RANGE_BANDS.indexOf(other.range.band)<=RANGE_BANDS.indexOf(passiveWeaponReach(sheet,w)?.range??w.range));
-     const includesPrimary=variableTargets.includesPrimary,max=hopeGroup?Math.min(12,eligible.length):Math.min(stress.max-stress.current-Number(includesPrimary),eligible.length);
+     const includesPrimary=variableTargets.includesPrimary,max=hopeGroup?Math.min(12,eligible.length):Math.min(12,stress.max-stress.current-Number(includesPrimary),eligible.length);
      if(includesPrimary||max>0)paired.push({...base,action:{kind:attackKind,parameters:{target_ref:v.targetRef,additional_targets:eligible.map(t=>t.targetRef),...(includesPrimary?{includes_primary:true}:{}),weapon:w.name}},
       reason:'Only when the owner explicitly invokes '+variableTargets.feature+' with '+w.name+' against '+v.label+' and chosen targets. Include only chosen additional refs, at most '+max+'. '+(hopeGroup?'Spend 1 Hope for the whole group; successful targets take half damage.':includesPrimary?'Each target, including '+v.label+', costs 1 Stress. Use an empty additional_targets array if the owner chose only '+v.label+'.':'Each additional target costs 1 Stress.')+' Eligible: '+eligible.map(t=>t.label+' ('+t.targetRef+')').join(', ')+'.'});
     }

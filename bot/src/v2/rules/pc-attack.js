@@ -14,8 +14,8 @@ import {damageDiceDefenseSources} from './weapon-damage-dice-defense.js';
 import {staticWeaponFeature} from './weapon-static-attributes.js';
 import {planGoldChange} from './gold-wallet.js';
 import {diceSpec,parseDice} from './dice.js';
-import {nativeResourcePlan,imposedStressPlan,aggregateHitPayments,voluntaryRollCostPlan,imposedStressBatchPlan} from './native-resource-plan.js';
-import {weaponStressBatches,postSeverityDamagePlan} from './damage-severity.js';
+import {nativeResourcePlan,imposedStressPlan,aggregateHitPayments,voluntaryRollCostPlan,imposedStressBatchPlan,additionalTargetPaymentPlan} from './native-resource-plan.js';
+import {weaponStressBatches,postSeverityDamagePlan,attackCohortHitPlan} from './damage-severity.js';
 import {RANGE_BANDS} from './encounter-state.js';
 import {weaponForcedMovementRule,hasPrintedForcedMovementProfile,rootedMovementSource,areaWeaponMovementRule} from './forced-movement-rules.js';
 import {adversaryTaxonomyProof} from './adversary-taxonomy.js';
@@ -354,11 +354,26 @@ export function extraTargetWeaponRule(weapon){
 }
 const attackPaymentFeature=request=>request?.paidTraitBonus?.feature??(request?.ignoreAimed?'Aimed':request?.devastating?'Devastating':
  request?.additionalTargets?extraTargetWeaponRule(request.weapon)?.feature??null:request?.additionalTarget?pairedWeaponRule(request.weapon)?.feature??null:null);
-const attackStressCost=request=>request.additionalTargets
- ?request.additionalTargets.length+Number(extraTargetWeaponRule(request.weapon)?.includesPrimary===true):1;
 // SRD pp. 50,53,60,61,64: all owner-selected pre-roll costs use one
 // source-qualified, resource-aware payment descriptor.
-export function attackPreRollPayment(request){const feature=attackPaymentFeature(request);if(!feature)return null;const boost=request.paidTraitBonus&&paidTraitProfiles.get(feature),rule=request.additionalTargets?extraTargetWeaponRule(request.weapon):null;if(boost)return {feature,resource:boost.resource,amount:boost.cost};return {feature,resource:rule?.resource??'stress',amount:rule?.resource==='hope'?1:attackStressCost(request)};}
+export function attackPreRollPayment(request){
+ const feature=attackPaymentFeature(request);if(!feature)return null;
+ const boost=request.paidTraitBonus&&paidTraitProfiles.get(feature);
+ if(boost)return {feature,resource:boost.resource,amount:boost.cost};
+ // SRD pp. 56-58,60-65: reuse the existing exact profile projection.
+ // This is historical payment arithmetic, not live owned-instance authority.
+ if(request.additionalTargets){
+  const rule=extraTargetWeaponRule(request.weapon);
+  if(!rule||feature!==rule.feature||!Array.isArray(request.additionalTargets)||Object.hasOwn(request,'additionalTarget'))throw Error('Exact printed paid attack terms required');
+  return {feature,...additionalTargetPaymentPlan(request.additionalTargets.length,{resource:rule.resource??'stress',includesPrimary:rule.includesPrimary})};
+ }
+ if(request.additionalTarget){
+  const rule=pairedWeaponRule(request.weapon);
+  if(!rule||feature!==rule.feature)throw Error('Exact printed paid attack terms required');
+  return {feature,...additionalTargetPaymentPlan(1,{resource:'stress',includesPrimary:false})};
+ }
+ return {feature,resource:'stress',amount:1};
+}
 // SRD: unarmed attacks use Strength or Finesse (the GM's choice) and deal Proficiency d4.
 // SRD p. 50: any added damage die contributes its maximum on a critical.
 function rollBonusDamageDie(source,sides,critical,rng){return {...source,die:parseDice('1d'+sides,rng).dice[0],criticalBonus:critical?sides:0};}
@@ -1139,8 +1154,9 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
   if(main.successDrain){const paid=read(c,'action-roll:'+q);if(hash(k.successDrain)!==hash(main.successDrain)||k.requestHash!==hash(r)||hash(paid)!==proof.settlementHash||paid.successHopeCost?.claimRef!==k.id||paid.effects.hopeSpent!==main.successDrain.hopeCost)throw Error('Exact successful resource transfer Hope payment required');}
   if(main.successProficiency){const paid=read(c,'action-roll:'+q);if(hash(k.successProficiency)!==hash(main.successProficiency)||k.requestHash!==hash(r)||hash(paid)!==proof.settlementHash||paid.evidence.result.success!==true||(main.successGoldCost?hash(k.successGoldCost)!==hash(main.successGoldCost):paid.successStressCost?.claimRef!==k.id||paid.effects.stressSpent!==main.successProficiency.amount))throw Error('Exact successful Proficiency payment required');}
   const overflow=overflowCandidates(r,o,main);
-  const successes=targets?.map(t=>critical||total>=t.defense.difficulty);
-  if(targets&&(!Number.isSafeInteger(total)||!successes.some(Boolean)))throw Error('Exact successful multi-target attack roll required');
+  const group=targets?attackCohortHitPlan(total,critical,targets.map(t=>t.defense.difficulty)):null;
+  const successes=group?.hits;
+  if(group&&!group.anyHit)throw Error('Exact successful multi-target attack roll required');
   if(hash(coating??null)!==hash(k.coating??null))throw Error('Claimed weapon damage coating changed');
   const damageRule=sourceWeaponDamageRule(main.weapon),selection=damageTypeSelection(c,q,main.weapon),damageType=selection?.damageType??main.conversion?.damageType??main.weapon.damageType;
   if(hash(main.conversion??null)!==hash(k.conversion??null)||main.conversion&&k.requestHash!==hash(r))throw Error('Exact claimed weapon damage type conversion required');

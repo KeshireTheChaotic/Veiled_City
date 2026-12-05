@@ -116,3 +116,16 @@ export function imposedStressBatchPlan(balance,batches,remainingHp){
  }
  return Object.freeze({before,after:current,delta:current-before,hpMarked});
 }
+
+// SRD 2.0 pp. 56-58, 60-65: Quick/Ricochet pay for one extra target;
+// Bouncing pays per additional creature or per target (printed variant);
+// Volleyed pays one Hope for the group. This is only arithmetic on the
+// already-qualified current additional-target rule projection, not a source
+// descriptor or target/owner check. The 12-extra limit is the existing
+// native request-processing bound, not a new printed rule.
+export function additionalTargetPaymentPlan(additionalCount,rule){
+ if(!exact(rule,'includesPrimary,resource'))throw Error('Exact paid target cost projection required');
+ const {resource,includesPrimary}=rule;
+ if(!Number.isSafeInteger(additionalCount)||additionalCount<0||additionalCount>12||!['hope','stress'].includes(resource)||typeof includesPrimary!=='boolean'||resource==='hope'&&includesPrimary||additionalCount===0&&!includesPrimary)throw Error('Exact paid additional-target count required');
+ return Object.freeze({resource,amount:resource==='hope'?1:additionalCount+Number(includesPrimary)});
+}

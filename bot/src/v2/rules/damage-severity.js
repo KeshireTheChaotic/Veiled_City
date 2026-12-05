@@ -37,3 +37,18 @@ export function postSeverityDamagePlan(marks,remainingHp,riders=null){
  const hpMarks=riders?.nonlethal?0:Math.min(remainingHp,marks);
  return Object.freeze({hpMarks,substitutedMarks,stressBatches:Object.freeze(weaponStressBatches(riders,substitutedMarks,hpMarks))});
 }
+
+// SRD 2.0 pp. 47, 50: one attack roll against multiple targets, one damage
+// roll, independently compare the verified result to each target's defense.
+// Critical succeeds regardless of total. This helper neither selects targets
+// nor grants damage/entropy authority. The caller retains ordered target
+// proofs and the single claim; a complete miss must not draw damage.
+export function attackCohortHitPlan(total,critical,difficulties){
+ if(!Number.isSafeInteger(total)||typeof critical!=='boolean'||!Array.isArray(difficulties)||!difficulties.length||difficulties.length>13)throw Error('Exact native attack result and target defenses required');
+ const hits=[];
+ for(const difficulty of difficulties){
+  if(!Number.isSafeInteger(difficulty)||difficulty<0)throw Error('Exact native target difficulty required');
+  hits.push(critical||total>=difficulty);
+ }
+ return Object.freeze({hits:Object.freeze(hits),anyHit:hits.some(Boolean)});
+}
