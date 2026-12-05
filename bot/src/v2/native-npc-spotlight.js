@@ -62,10 +62,17 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
   const visible=scope(c,ref,proof,source,observer,clear)??[],rows=[];
   // A staged continuation needs a complete qualified opportunity, not a
   // best-effort list that silently discards native authority failures.
-  const stagedClear=clear?.kind==='native_npc_temporary_condition_clear'&&actionStore.readNpcClearMovementPlan(c,clear.request.id);
-  if(stagedClear){
+  const stagedNpc=clear?.kind==='native_npc_temporary_condition_clear'&&actionStore.readNpcClearMovementPlan(c,clear.request.id);
+  const stagedClear=stagedNpc||clear?.kind==='native_pc_condition_clear'&&clear.rollProof&&actionStore.readPcClearMovementPlan(c,clear.rollProof.requestRef);
+  if(stagedNpc){
    const condition=actionStore.readNativeNpcConditionWindow(c,clear.npcId).conditions.find(v=>v.id===clear.conditionRef);
    if(!visible.some(v=>v.targetActorId===clear.npcId)||condition?.status!=='cleared'||condition.clearRef!==clear.id||condition.condition!==clear.condition)throw Error('Current staged clearance reaction scope required');
+  }
+  let clearedName=clear?.condition;
+  if(stagedClear&&!stagedNpc){
+   const condition=actionStore.readNativePcReactionConditionWindow(c,observer).conditions.find(v=>v.id===clear.request.conditionRef);
+   if(clear.actorId!==observer||condition?.status!=='cleared'||condition.clearRef!==clear.id)throw Error('Current staged owner clearance reaction scope required');
+   clearedName=condition.condition;
   }
   const ordinary=!reactionOnly&&actionStore.fear.readPool(c).available>=1;
   for(const t of visible){
@@ -78,7 +85,7 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
     for(const rule of movementReactionRules(npc.profileRef,npc.profileHash)){
      const all=actionStore.inspectNpcMovementRanges(c,source.scene,t.targetActorId,options),anchorRange=all.find(v=>v.actorId===anchor)?.range;
      if(stagedClear){
-      if(!rule.conditions.includes(clear.condition)||npc.hp.current<=0)continue;
+      if(!rule.conditions.includes(clearedName)||npc.hp.current<=0)continue;
       if(!anchorRange)throw Error('Current clearance reaction anchor range required');
       const current=RANGE_BANDS.indexOf(anchorRange.band),limit=RANGE_BANDS.indexOf(rule.maximumRange),destination=RANGE_BANDS.indexOf(rule.destination);
       if([current,limit,destination].some(v=>v<0))throw Error('Exact clearance reaction range required');
@@ -165,7 +172,7 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
   if(reactionOnly&&!eligibleClear)return {status:'no_reaction'};
   const prior=knowledgeStore.proposal(c,attempt);
   if(prior)return resume(c,attempt,{signal,refreshSource});
-  const pendingClear=npcClear&&actionStore.readNpcClearMovementPlan(c,npcClear.request.id);
+  const pendingClear=npcClear&&actionStore.readNpcClearMovementPlan(c,npcClear.request.id)||eligibleClear?.kind==='native_pc_condition_clear'&&eligibleClear.rollProof&&actionStore.readPcClearMovementPlan(c,eligibleClear.rollProof.requestRef);
   let gm,initial;
   try{
    const visible=scope(c,ref,proof,source,observer,eligibleClear);

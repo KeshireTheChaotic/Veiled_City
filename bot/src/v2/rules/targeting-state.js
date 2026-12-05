@@ -4,7 +4,7 @@
 // ENGINE/MULTIPLAYER_GM_RULES.md sections 2, 5, 16.
 import {createHash,randomUUID} from 'node:crypto';
 import {readDeliveredNarrative} from '../publication-memory.js';
-import {verifyOwnerRolledEffect} from './owner-rolled-effect.js';
+import {verifyCompletedOwnerMovement} from './owner-clearance-continuation.js';
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const id=value=>typeof value==='string'&&value.length>0&&value.length<=256;
 const exact=(value,keys)=>value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).sort().join(',')===keys;
@@ -97,7 +97,7 @@ export function createTargetingState({db,tx,encounter}){
     const before=move.before?.find(pair),after=move.after?.find(pair);
     if(move.kind!=='native_pc_movement'||move.actorId!==first.actor.id||move.campaignId!==source.campaign||move.sceneId!==source.scene||
      move.request?.sourceRef!==source.id||move.request?.sourceRevision!==source.revision||move.effectsCommitted!==true||
-     hash(event(source.campaign,move.id))!==hash(move)||!verifyOwnerRolledEffect(db,move)||
+     hash(event(source.campaign,move.id))!==hash(move)||!verifyCompletedOwnerMovement(db,move)||
      !before||!after||hash(before)!==old.rangeHash||hash(after)!==current.rangeHash||
      hash({...current,rangeHash:old.rangeHash})!==hash(old))throw Error('Exact committed approach and current PC sight required');
    }else if(hash(current)!==hash(old))throw Error('Current PC sight range or attendance changed');

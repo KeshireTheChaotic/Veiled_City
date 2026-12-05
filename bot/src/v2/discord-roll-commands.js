@@ -170,6 +170,7 @@ export function createDiscordRollCommands({client,sceneStore,rollStore,controlle
    // SRD 2.0 pp. 51-52: report both the condition recovery and the
    // movement in committed order, including a success-dependent move.
    if(effect?.cleared)changes.unshift(effect.condition+' cleared');
+   if(effect?.dependentMovement)changes.push(effect.dependentMovement==='fresh_adjudication'?'Planned movement requires fresh GM adjudication.':'Dependent movement awaits immediate reaction reconciliation.');
    if(effect?.movement){
     if(effect.movementTiming==='after')changes.push('Then moved '+effect.movement);
     else changes.unshift('Moved '+effect.movement);

@@ -4,6 +4,7 @@
 // ENGINE/MULTIPLAYER_GM_RULES.md sections 2, 5, 16.
 import {readDeliveredNarrative} from '../publication-memory.js';
 import {verifyOwnerRolledEffect} from './owner-rolled-effect.js';
+import {verifyCompletedOwnerMovement} from './owner-clearance-continuation.js';
 import {verifyDomainDamageReceipt,domainDamageKey} from './domain-damage.js';
 import {domainFeatureConditionPolicy} from './domain-feature-rules.js';
 import {weaponForcedMovementRule,forcedMovementPrevention,rootedMovementSource,rightOfWaySource,validForcedMovementContext} from './forced-movement-rules.js';
@@ -293,7 +294,7 @@ export function createEncounterState({db,tx,readReactionEffect=()=>null}){
    if(gm.campaignId!==c||gm.sceneId!==s||gm.role!=='ai_gm'||!gm.actorIds.includes(move.npcId))throw new Error('Native NPC movement GM ancestry changed');
    return after;
   }
-  if(!move||move.id!==moveKey(c,move.request?.sourceRef,move.sideEffect===true)||move.kind!=='native_pc_movement'||move.campaignId!==c||move.sceneId!==s||move.encounterId!==frame.row.id||move.openingRevision!==frame.row.openingRevision||![a,b].includes(move.actorId)||move.requestHash!==hash(move.request)||move.effectsCommitted!==true||!verifyOwnerRolledEffect(db,move)||hash(move)!==head.receiptHash||!after||!RANGE_BANDS.includes(after.band)||after.movementRef!==move.id||hash(head)!==hash({receiptRef:move.id,receiptHash:hash(move)}))throw new Error('Native movement range ancestry requires reconciliation');
+  if(!move||move.id!==moveKey(c,move.request?.sourceRef,move.sideEffect===true)||move.kind!=='native_pc_movement'||move.campaignId!==c||move.sceneId!==s||move.encounterId!==frame.row.id||move.openingRevision!==frame.row.openingRevision||![a,b].includes(move.actorId)||move.requestHash!==hash(move.request)||move.effectsCommitted!==true||!verifyCompletedOwnerMovement(db,move)||hash(move)!==head.receiptHash||!after||!RANGE_BANDS.includes(after.band)||after.movementRef!==move.id||hash(head)!==hash({receiptRef:move.id,receiptHash:hash(move)}))throw new Error('Native movement range ancestry requires reconciliation');
   const gm=o.gmSourceAuthority.inspectRecordedOrigin(move.request.gmSourceRef,move.request.gmSourceRevision);
   if(gm.campaignId!==c||gm.sceneId!==s||gm.role!=='ai_gm'||gm.actorIds.length!==0)throw new Error('Native movement GM ancestry changed');
   return after;
@@ -362,6 +363,13 @@ export function createEncounterState({db,tx,readReactionEffect=()=>null}){
    if(preview)return {...row,status:'preview',effectsCommitted:false};
    if(!verifyOwnerRolledEffect(db,row))throw Error('Exact successful native rolled movement evidence required');
    db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,ref,JSON.stringify(row));
+   // Internal continuation completion joins the same native transaction,
+   // before publishing range heads and before the movement post-check.
+   if(rollContext?.completeClearanceMovement){
+    if(!db.isTransaction||!sideEffect||!rollContext.proof||typeof rollContext.completeClearanceMovement!=='function')throw Error('Exact staged clearance movement transaction required');
+    rollContext.completeClearanceMovement(row);
+    if(!verifyCompletedOwnerMovement(db,row))throw Error('Exact staged clearance movement terminal required');
+   }
    writeRangeHeads(c,s,row.openingRevision,row,after);
    saved=row;return row;
   });
