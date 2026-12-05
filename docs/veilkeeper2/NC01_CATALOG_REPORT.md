@@ -51,3 +51,67 @@ The descriptors are candidate data projected from current source-backed planner 
 Verification: node --test bot/tests/veilkeeper2/nc01-catalog.test.mjs initially reported four passing tests and one failing printed-source assertion (the Markdown line break between "heal" and "a scar"). The corrected source-text normalization passed the focused equipment descriptor test; the other four unchanged passing tests were not rerun. The added test checks both owner-choice recovery branches, invalid choices, four Feast of Xuria faces, all six Sun Tree Sap faces with one draw each, scar-capacity behavior, seven representative level/tier cases, all twelve trait potion projections, five coating projections and transmutation. This is planner equivalence and catalog validation, not a registered runtime or receipt replay test. Priority accounting drift is zero; git diff --check passes.
 
 Remaining NC1 work: classify the separate narrative/conditional consumable profiles and all unresolved printed consumable/loot entries, complete weapon feature and actor/domain source disposition coverage, and send approved validator/adapter changes to NC5. The 52 previously superseded unfinished consumable acceptance rows and other transferred obligations remain unqualified. No queue/status change or runtime activation is claimed.
+
+## Third checkpoint: contextual and conditional consumables
+
+Added 43 source-pinned contextual consumable profiles from narrative-equipment-use.js (SRD 2.0 pp. 80-84). Candidate totals: 226 equipment identities, 239 descriptors; 77 of the 120 printed SRD consumable identities now have descriptors in this registry. The 43 added rows use one closed consumable_contextual_use variant with existing profile fields and exact legacy effect projection. This variant is data only, not an activation operation. All existing definition keys and hashes remain unchanged.
+
+Classification: 30 profiles have only effect text and optional existing timing; they are F/D candidates with one-unit consumption, not proof that every printed effect is purely fictional or fully implemented. In particular, poison and heat immunity, barriers, transformations, knowledge access, recording and temporary entities require GM adjudication and the appropriate native authority where a mechanical effect applies. Do not reinterpret a use receipt as proof that a target, discovery, movement, damage, or world mutation occurred.
+
+The other 13 profiles have explicit mechanical fields: Morphing Clay (p. 80), Homet's Secret Potion, Shrinking and Growing Potion (p. 81), Yakamel Milk (p. 82), Mnemonic Potion, Berserker's Brew, Demiurge's Draught, Cockerel Claw Tea, Potion of Vigilance and Steelskin Salve (p. 83), Drakemantle and Lionheart Tonic (p. 84). These are D/G with F where applicable; retain source-specific costs, successful-attack qualification, one additional actual HP clear, Experience waiver, owner dismissal, tier or captured trait scaling, feature-only refresh, HP-mark and Fear expiry. Existing native timing semantics remain authoritative. No additional executor is justified or added here.
+
+NC5 integration: preserve the legacy exact fieldUse effect string and property values; do not grant an effect solely because a descriptor or owner-supplied item name exists. Source validation must preserve the exact two-row transcription for Glowmoss Mushroom (p. 82; hash the two trimmed lines joined by LF), without changing prior single-row hashes. The existing source verifier in the lane test now resolves that continuation. NC3/NC4 should consume the actual expiry/fiction contract rather than introduce a new scheduler or scripted narrative. No shared adapter, receipt schema, source text, or production code changed.
+
+Verification: node --test bot/tests/veilkeeper2/nc01-catalog.test.mjs initially reported five passing and one failing test; the failed printed-text comparison used ASCII minus instead of the printed Unicode minus for Shrinking Potion. After normalizing the minus for comparison only, the focused equipment descriptor test passed. All six cases passed in their respective runs; source hashes remain computed from original printed text. The new test covers 43 exact adapter projections, quantity two and last-unit use, six invalid item patches per row, duplicate and wrong instance IDs, irrelevant declaration, four malformed descriptor variants per row, forged source hashes, signed and scaled attribute outputs. This is a pure planner/candidate validator check, not a registered execution or persistence test.
+
+### Remaining consumable catalog coverage
+
+The following 43 printed consumable identities have no candidate descriptor in the registry. This is a coverage gap, not an assertion that their existing mechanics are absent. Forty have unfinished source obligations in the published NC0 ledger; three have no unfinished transfer entry and must retain their separate acceptance and native paths. Do not convert these rows to blanket holds or new per-item executors without inspecting their source and existing consumers.
+
+| Printed entry | SRD page | Original unfinished obligation |
+| --- | --- | --- |
+| Unstable Arcane Shard | 80 | P0-02-M.04.312 |
+| Vial of Darksmoke | 80 | P0-02-M.04.316 |
+| Jumping Root | 80 | P0-02-M.04.317 |
+| Replication Parchment | 80 | P0-02-M.04.323 |
+| Improved Arcane Shard | 80 | P0-02-M.04.324 |
+| Blood of the Yorgi | 81 | P0-02-M.04.331 |
+| Channelstone | 81 | P0-02-M.04.334 |
+| Hopehold Flare | 81 | P0-02-M.04.337 |
+| Major Arcane Shard | 81 | P0-02-M.04.338 |
+| Circle of the Void | 81 | P0-02-M.04.340 |
+| Dripfang Poison | 81 | P0-02-M.04.342 |
+| Jar of Lost Voices | 81 | P0-02-M.04.347 |
+| Dragonbloom Tea | 81 | P0-02-M.04.348 |
+| Sleeping Sap | 81 | P0-02-M.04.350 |
+| Knowledge Stone | 81 | P0-02-M.04.355 |
+| Sweet Moss | 81 | Retained / other path; verify |
+| Blinding Orb | 81 | P0-02-M.04.357 |
+| Death Tea | 81 | P0-02-M.04.358 |
+| Mirror of Marigold | 81 | P0-02-M.04.359 |
+| Stardrop | 81 | P0-02-M.04.360 |
+| Iridian Dust | 82 | P0-02-M.04.362 |
+| Vial of Featherfall | 82 | P0-02-M.04.367 |
+| Pipeweed | 82 | Retained / other path; verify |
+| Red Ooze Oil | 82 | P0-02-M.04.375 |
+| Ciscan Fog Bottle | 82 | P0-02-M.04.378 |
+| Snapthorn Seed | 82 | P0-02-M.04.379 |
+| Sprite Bottle | 82 | P0-02-M.04.380 |
+| Gravity Bomb | 82 | P0-02-M.04.381 |
+| Displacement Token | 82 | P0-02-M.04.383 |
+| Night Hag's Dust | 82 | P0-02-M.04.384 |
+| Green Ooze Oil | 83 | P0-02-M.04.389 |
+| Staff of Reversal | 83 | P0-02-M.04.393 |
+| Emberite Shard | 83 | P0-02-M.04.395 |
+| Arcticite Shard | 83 | P0-02-M.04.396 |
+| Fulgurite Shard | 83 | P0-02-M.04.397 |
+| Cacophonous Concoction | 83 | P0-02-M.04.401 |
+| Nightmare Mead | 83 | P0-02-M.04.402 |
+| Stake of Abjuration | 83 | P0-02-M.04.403 |
+| Invisibility Potion | 83 | P0-02-M.04.407 |
+| Magic-User's Malison | 84 | P0-02-M.04.412 |
+| Mask of the Echoed Self | 84 | Retained / other path; verify |
+| Gambler's Fallacy | 84 | P0-02-M.04.417 |
+| Tears of the Undying Hero | 84 | P0-02-M.04.419 |
+
+Next: map Sweet Moss, Pipeweed and Mask of the Echoed Self to their existing rest/advancement paths; inspect the forty transferred entries and classify exact source-backed unsupported portions, then continue weapon/loot and actor/domain coverage. NC6 still owns independent execution, replay and privacy qualification. No acceptance row or queue disposition changed.

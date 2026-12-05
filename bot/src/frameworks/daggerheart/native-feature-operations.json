@@ -1742,6 +1742,22 @@
           }
         ]
       },
+      "equipment:consumable:acidpaste": {
+        "name": "Acidpaste",
+        "category": "consumable",
+        "itemHash": "dbf9048ff35c52c525e2cd7dc549f2865f127b2edf16373d06d7c7128c2c1fe4",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "981dd6ce344793d125254d7c7edc734bbf72153cbe942f017faa15925205565c"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "effect": "Eat away walls and other surfaces in bright flashes."
+          }
+        ]
+      },
       "equipment:consumable:armor-stitcher": {
         "name": "Armor Stitcher",
         "category": "consumable",
@@ -1774,6 +1790,30 @@
             "kind": "consumable_next_trait_roll",
             "trait": "instinct",
             "amount": 1
+          }
+        ]
+      },
+      "equipment:consumable:berserkers-brew": {
+        "name": "Berserker's Brew",
+        "category": "consumable",
+        "itemHash": "6ee3b048ca31cd257c63ba53f258adb7df96290889889a88259ba6e2a32740cf",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=83",
+          "hash": "53b0d18ee0196830f4e384b8ecba91bc0a3c69eadb1623d6778193c47bd515f7"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "until": "rest_or_death_move",
+            "scaledTrait": "instinct",
+            "minimumScale": 1,
+            "traitDeltas": {
+              "strength": 1,
+              "finesse": -1,
+              "knowledge": -1
+            },
+            "effect": "Gain a bonus to Strength and a penalty to Finesse and Knowledge equal to your Instinct (minimum 1) until you make a death move or your next rest."
           }
         ]
       },
@@ -1814,6 +1854,55 @@
           }
         ]
       },
+      "equipment:consumable:bonding-honey": {
+        "name": "Bonding Honey",
+        "category": "consumable",
+        "itemHash": "5e0c672965af6f2fa37c2f25316159993a8c93e05931cff6aa0e3b351c368522",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "d9dbe6fa410fb29a52d306fb9bd1d23fbbcbeeec5fe9f1ffb37ee4dc675de0a2"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "effect": "Permanently glue two objects together."
+          }
+        ]
+      },
+      "equipment:consumable:bridge-seed": {
+        "name": "Bridge Seed",
+        "category": "consumable",
+        "itemHash": "cfc423753e903c65bd3f26c1cfce823ac5676482a6c660be6b2f0f4c83d457ed",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "abe76d49a0ac7a20e2caff997ea2a3119d897d99b0fbf0b615e479db6e5b949b"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "effect": "Grow climbable vines from your location to a chosen point within Far range; they dissipate on your next short rest."
+          }
+        ]
+      },
+      "equipment:consumable:bundle-of-spiderlegs": {
+        "name": "Bundle of Spiderlegs",
+        "category": "consumable",
+        "itemHash": "98213488ac7134bb0c5b6c47da3dffe2136e9a8c28d67a72e3010d1586d7feee",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "a5e6d1ae2c817b1449b85a14b43e43d93860e5b4e046bffdfd7c292f8408bc6c"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "until": "rest",
+            "effect": "Walk on walls until your next rest."
+          }
+        ]
+      },
       "equipment:consumable:charm-potion": {
         "name": "Charm Potion",
         "category": "consumable",
@@ -1849,6 +1938,23 @@
           }
         ]
       },
+      "equipment:consumable:cockerel-claw-tea": {
+        "name": "Cockerel Claw Tea",
+        "category": "consumable",
+        "itemHash": "ca10bcc72a5dbb224b678d73beee3ba522dbcace597689172b1b974f185af865",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=83",
+          "hash": "d62839fd7d30881308dca558930b2ba52650b8fee796f36e11b34a0bb974a528"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "featureRefresh": "long",
+            "effect": "Refresh your features as if you had taken a long rest; no actual rest occurs."
+          }
+        ]
+      },
       "equipment:consumable:control-potion": {
         "name": "Control Potion",
         "category": "consumable",
@@ -1863,6 +1969,76 @@
             "kind": "consumable_next_trait_roll",
             "trait": "finesse",
             "amount": 1
+          }
+        ]
+      },
+      "equipment:consumable:cupbearers-bezoar": {
+        "name": "Cupbearer's Bezoar",
+        "category": "consumable",
+        "itemHash": "7446bf04b10be7b270ae0fb29da1f4c70f39e37b01c12d76507f412b461f8582",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "b33eecbb641bed47a98ef5d7d42387982407f71a39bb599410db67044b539a7b"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "until": "long_rest",
+            "effect": "Become immune to poisons until your next long rest."
+          }
+        ]
+      },
+      "equipment:consumable:deathseers-powder": {
+        "name": "Deathseer's Powder",
+        "category": "consumable",
+        "itemHash": "b45381de9243d933b7369894c5ae8c23c015eb950b6ddd41f7ad87ef957ce818",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "d6ea2b8abeb5efe7dfe0eb539814c9b27ea9c87e6121936700c64c9e9d577916"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "effect": "Conjure a spectral reprise of the final minute of a recently deceased corpse."
+          }
+        ]
+      },
+      "equipment:consumable:demiurges-draught": {
+        "name": "Demiurge's Draught",
+        "category": "consumable",
+        "itemHash": "29ce69114d5a6b18db205283980e3827a14011ca631af0bb115f8bff894ef989",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=83",
+          "hash": "72f21e726b235d236cfd03a2abc3e5342c2782a791d5a48e40c0e7912f3bcf8b"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "until": "successful_attack",
+            "successProficiencyBonus": 1,
+            "effect": "Gain +1 Proficiency for your next successful attack roll."
+          }
+        ]
+      },
+      "equipment:consumable:drakemantle": {
+        "name": "Drakemantle",
+        "category": "consumable",
+        "itemHash": "2ba3447e5e78abec1a8419e87ace76006cbd232dcd03b0644e22d32b4f3ccc41",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=84",
+          "hash": "17365627241f85a4d6f8d640bae2cbcadc574129c0b00f44f95c5b6bf69e2b46"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "until": "scene",
+            "thresholdBonus": 5,
+            "proficiencyBonus": 1,
+            "effect": "Gain draconic characteristics, flight, +5 to both damage thresholds and +1 Proficiency until the end of the scene."
           }
         ]
       },
@@ -1907,6 +2083,22 @@
           }
         ]
       },
+      "equipment:consumable:featherbone": {
+        "name": "Featherbone",
+        "category": "consumable",
+        "itemHash": "7c56f65ba03bb35ecd17aa691759dece92b612d3f700bfee0d1ac22a57fc1bf3",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "91fa07ca99470a48e93e4a599b6fd43cf983a4fe2b0c61a95c622903115425de"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "effect": "Control your falling speed for a number of fictional minutes equal to your level."
+          }
+        ]
+      },
       "equipment:consumable:featherstep-potion": {
         "name": "Featherstep Potion",
         "category": "consumable",
@@ -1921,6 +2113,55 @@
             "kind": "consumable_rest_bonus",
             "attribute": "evasion",
             "amount": "tier"
+          }
+        ]
+      },
+      "equipment:consumable:formoid-serum": {
+        "name": "Formoid Serum",
+        "category": "consumable",
+        "itemHash": "77a25d44034cb38a29e446fb8d5d8eea6c101ea0e293f337daf5c0b517c20a59",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=83",
+          "hash": "221d06b4fe1e5e269711537e9da0e4ad425d641dd718529960c00eb9a22a7349"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "until": "scene",
+            "effect": "Become a swarm of 16 million ants until the end of the scene; retain access to equipment, loot and features."
+          }
+        ]
+      },
+      "equipment:consumable:gill-salve": {
+        "name": "Gill Salve",
+        "category": "consumable",
+        "itemHash": "7a8643eaad1e3cabb29af23d0ec5b23784795e135ee8562c9ddbb72a4f6e7bd0",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=80",
+          "hash": "f6639286e1663dc73d6027c66a85698295e8ef3e9fe8736db5bda76362d5a5dc"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "effect": "Breathe underwater for a number of fictional minutes equal to your level."
+          }
+        ]
+      },
+      "equipment:consumable:glowmoss-mushroom": {
+        "name": "Glowmoss Mushroom",
+        "category": "consumable",
+        "itemHash": "dc9881e3910375c7308b3fc6174694c723c763f2a5d8131193fae05da1f5b28e",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "7b6278927258c94fc2f2b89ce5e19548ffedd34b65d48e4bbf9151e946eba7c8"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "effect": "Break into pieces that glow bright blue until your next long rest."
           }
         ]
       },
@@ -1943,6 +2184,22 @@
           }
         ]
       },
+      "equipment:consumable:gossip-flower": {
+        "name": "Gossip Flower",
+        "category": "consumable",
+        "itemHash": "44f41d7c75780070d1b0a38c85700227e50b58aaf97d7bb97a7b8a19b1d8c756",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "deba9ebf73adbcbeabdf75e94c30d44162d6500379611fc64f9f5f7e4faaa787"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "effect": "Plant in soil; records what it hears for up to one week, then when plucked recites its recording in real time and withers."
+          }
+        ]
+      },
       "equipment:consumable:grindletooth-venom": {
         "name": "Grindletooth Venom",
         "category": "consumable",
@@ -1957,6 +2214,28 @@
             "kind": "consumable_weapon_coating",
             "damageType": "physical",
             "sides": 6
+          }
+        ]
+      },
+      "equipment:consumable:growing-potion": {
+        "name": "Growing Potion",
+        "category": "consumable",
+        "itemHash": "d4bae8e5f3b5281f144885e50df347ed99352f62727821b0c94e213693e86f51",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "b4bad2458ff4f03c04815792184211f007d092f9f5bacf8c94557fa0e1a59112"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "until": "rest",
+            "ownerDismissible": true,
+            "traitDeltas": {
+              "strength": 2
+            },
+            "proficiencyBonus": 1,
+            "effect": "Double your size, gain +2 Strength and +1 Proficiency until you choose to drop this form or your next rest."
           }
         ]
       },
@@ -1977,6 +2256,24 @@
           }
         ]
       },
+      "equipment:consumable:homets-secret-potion": {
+        "name": "Homet's Secret Potion",
+        "category": "consumable",
+        "itemHash": "c42e227b93b0d80f36ff32c99c1ea8558e997ff7f51ad150613e2301c596af22",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "2713fba3b5499c99185ab1f6de5f1a0b272aee50fa856096f444f0382459e182"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "until": "successful_attack_critical",
+            "successCritical": 1,
+            "effect": "Your next successful attack critically succeeds."
+          }
+        ]
+      },
       "equipment:consumable:improved-grindletooth-venom": {
         "name": "Improved Grindletooth Venom",
         "category": "consumable",
@@ -1991,6 +2288,57 @@
             "kind": "consumable_weapon_coating",
             "damageType": "physical",
             "sides": 8
+          }
+        ]
+      },
+      "equipment:consumable:instant-camp": {
+        "name": "Instant Camp",
+        "category": "consumable",
+        "itemHash": "5ea487625dc7d620b94267d532c19396f3a79f39bbcd5404a63403091ebaf946",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "49d9db96ecfd89d9df87bbc547f1d13cad2832934a3b9d42f618fe67c205af0c"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "effect": "Unfold a tent that safely houses six people; collapses at the end of your next long rest."
+          }
+        ]
+      },
+      "equipment:consumable:lionheart-tonic": {
+        "name": "Lionheart Tonic",
+        "category": "consumable",
+        "itemHash": "bf55d1bb5abeb31ad87a49e4a3af47335fe609a2e63b88d375b32b4d1b374053",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=84",
+          "hash": "c6d4bf9b229feb9e2b677d0116a6bfcd00f12053539ed370eca21e7983363249"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "until": "fear_roll",
+            "proficiencyBonus": 1,
+            "effect": "Gain +1 Proficiency until you roll with Fear."
+          }
+        ]
+      },
+      "equipment:consumable:lyrebird-lozenge": {
+        "name": "Lyrebird Lozenge",
+        "category": "consumable",
+        "itemHash": "ff064adaf23409905d41ff555d1305e2eaa6b1be41ad8332cb7ed1f897024b4d",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "83c8c651fd056af15b9218337deb9e8d73fd0d842993ba5e87828437c5abd97c"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "until": "scene",
+            "effect": "Perfectly mimic any voice you have heard until the end of the scene."
           }
         ]
       },
@@ -2130,6 +2478,23 @@
           }
         ]
       },
+      "equipment:consumable:mesmers-tonic": {
+        "name": "Mesmer's Tonic",
+        "category": "consumable",
+        "itemHash": "0b852f5b369ab13910e6924b37a2ccc258e3a07018603681bf3e01618f2dbbf5",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=83",
+          "hash": "dbbd83986b24f3318e1d13c5d50cecd2858b61bb5a9222de2f2c75328d14eb9b"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "until": "rest",
+            "effect": "Until your next rest, hear only the surface thoughts of creatures within Very Close range."
+          }
+        ]
+      },
       "equipment:consumable:midas-flask": {
         "name": "Midas Flask",
         "category": "consumable",
@@ -2203,6 +2568,75 @@
           }
         ]
       },
+      "equipment:consumable:mnemonic-potion": {
+        "name": "Mnemonic Potion",
+        "category": "consumable",
+        "itemHash": "1e177ed2c59a813d65fa89bc31ae23bf805d83d372553d686769986cf51bf44b",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=83",
+          "hash": "92758e03b0929c41cb8fd38a304e9578ad5db360d95568895b04ff5f265cf0c1"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "until": "experience_waiver",
+            "experienceWaiver": 1,
+            "effect": "Utilize one relevant Experience without spending a Hope."
+          }
+        ]
+      },
+      "equipment:consumable:moonlight-orb": {
+        "name": "Moonlight Orb",
+        "category": "consumable",
+        "itemHash": "ccb5fc662bf1d0fbe84b9ef4dfea2cf669656d167202e06f68579de616aab89a",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=83",
+          "hash": "8f6fbc7a5a70e3b08c903aedb2e905319236ff9e5bf922e2c3d669a87a5eee38"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "effect": "Make the area within Very Far range appear as moonlit nighttime for 24 fictional hours."
+          }
+        ]
+      },
+      "equipment:consumable:morphing-clay": {
+        "name": "Morphing Clay",
+        "category": "consumable",
+        "itemHash": "edd402eab0c602737de138df7d474c563b8051640ebbb678cb49e62e9f6cab11",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=80",
+          "hash": "4ef0afcd461f0e6722b58856312c4316a0f3589686f70aaa16b134fb1e49e918"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "until": "rest",
+            "hopeCost": 1,
+            "effect": "Alter your face enough to become unrecognizable until your next rest."
+          }
+        ]
+      },
+      "equipment:consumable:mossmantle-potion": {
+        "name": "Mossmantle Potion",
+        "category": "consumable",
+        "itemHash": "4ce30413fec9fe5b4bfa022bf99d3deb97fae70ac286b970e4932a8cc99c7abb",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "10da13be63041250c96d4e626155142a61e50396532ce6660834e12ddab1c1de"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "until": "rest",
+            "effect": "Perfectly blend into natural environments until your next rest."
+          }
+        ]
+      },
       "equipment:consumable:mythic-dust": {
         "name": "Mythic Dust",
         "category": "consumable",
@@ -2217,6 +2651,71 @@
             "kind": "consumable_weapon_coating",
             "damageType": "magic",
             "sides": 12
+          }
+        ]
+      },
+      "equipment:consumable:necroprancers-bell": {
+        "name": "Necroprancer's Bell",
+        "category": "consumable",
+        "itemHash": "3f8f45a79ef82455526e5139ed7b52c8069e7c1f89fbe0c8f9f081ed8f1f9c8c",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=84",
+          "hash": "a38fe0323b2f61681fb5b80a28166005cd92ef7befa9b877c3c30859507c8f6c"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "effect": "Break against the ground to summon a skeletal steed that serves you until next sunrise."
+          }
+        ]
+      },
+      "equipment:consumable:ogre-musk": {
+        "name": "Ogre Musk",
+        "category": "consumable",
+        "itemHash": "8dce7a76cfc0a953ad0a2fb26e80cbac55a6f0bc55d20b0040b911a97705110f",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "9b3d6109eeaf4f797c49abd13bc28faa07ed4cfa9cd6832885d6f96708509ce9"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "until": "rest",
+            "effect": "Prevent mundane or magical tracking of yourself until your next rest."
+          }
+        ]
+      },
+      "equipment:consumable:packet-of-space-dust": {
+        "name": "Packet of Space Dust",
+        "category": "consumable",
+        "itemHash": "0c8a5ad7ddf191b0aef74e9028b91ca57795c0812950104c85d033b666bdb4ad",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "1e974e13d0361bebf154d85d807c5fde0496a6b73c03a95b329ecbd23c58a74d"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "effect": "Covered objects become lighter than air for one fictional hour; one packet covers the contents of a picnic basket."
+          }
+        ]
+      },
+      "equipment:consumable:phial-of-deep-ink": {
+        "name": "Phial of Deep Ink",
+        "category": "consumable",
+        "itemHash": "3d2fa8afe3166887db5e795ecbb9e871ad4d3be43fb1f7b02bdeb2582c06c9a8",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=83",
+          "hash": "bae910f80fa04e37fed179b110a9313ff603a1e3273311e72701f416290c7e5a"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "effect": "Transform into a cephalopod of roughly your size with rubbery skin, soft bones, underwater breathing and eight total limbs for one fictional hour."
           }
         ]
       },
@@ -2237,6 +2736,56 @@
           }
         ]
       },
+      "equipment:consumable:potion-of-vigilance": {
+        "name": "Potion of Vigilance",
+        "category": "consumable",
+        "itemHash": "eadba111fdf70b95370584618f1508c95b4a5774361fef9456f8c77f7bc7e8a7",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=83",
+          "hash": "80bdfbcc18fa7b2640bb68b5fb7432acb7ae4fc294e5096a2167b8acd22b10c3"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "until": "hp_mark",
+            "evasionBonus": 1,
+            "effect": "Gain +1 Evasion until you mark a Hit Point."
+          }
+        ]
+      },
+      "equipment:consumable:psychopomps-shroud": {
+        "name": "Psychopomp's Shroud",
+        "category": "consumable",
+        "itemHash": "a7f7ae752e60ae5e79247617eb424e6a5f34cdc5c3cb0802bc7aa6480d874c3c",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=83",
+          "hash": "11582521883678bbcc2a9688c108df7325c641cae04e3fa0a2c6f841e0576340"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "effect": "Place over a recently deceased corpse; its spirit becomes your spectral assistant until next sunrise, then departs with the shroud."
+          }
+        ]
+      },
+      "equipment:consumable:quintessential-severant": {
+        "name": "Quintessential Severant",
+        "category": "consumable",
+        "itemHash": "6d22814ec700871b433cc1ef44d631990a4b6b2f7834f235d7a03a24987f2c80",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=84",
+          "hash": "d4b57b72484acbc292cc8813364d2983fe953453779b1200516371c63ddfebac"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "effect": "Cut one magical or metaphysical bond, then the blade shatters."
+          }
+        ]
+      },
       "equipment:consumable:redthorn-saliva": {
         "name": "Redthorn Saliva",
         "category": "consumable",
@@ -2251,6 +2800,23 @@
             "kind": "consumable_weapon_coating",
             "damageType": "physical",
             "sides": 12
+          }
+        ]
+      },
+      "equipment:consumable:salamander-salve": {
+        "name": "Salamander Salve",
+        "category": "consumable",
+        "itemHash": "ba66c350746cabe2d949fd6f67f41679caa43d15fcf70b1e3494b169eb921429",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=83",
+          "hash": "3311425fd6568421f338d19dba76d234de6adf7c22bf15c246703d9aa50ed4a2"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "until": "rest",
+            "effect": "Become immune to heat until your next rest."
           }
         ]
       },
@@ -2281,6 +2847,28 @@
           }
         ]
       },
+      "equipment:consumable:shrinking-potion": {
+        "name": "Shrinking Potion",
+        "category": "consumable",
+        "itemHash": "9b0dce84353b6036e5ea8a502462a1e49bcb6de753a5eeb992a3a18a41896036",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "dbdfdff445e1319ecb1f9387bc0da62521419a97eeb568d009a8e3c11bc72723"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "until": "rest",
+            "ownerDismissible": true,
+            "traitDeltas": {
+              "agility": 2
+            },
+            "proficiencyBonus": -1,
+            "effect": "Halve your size, gain +2 Agility and -1 Proficiency until you choose to drop this form or your next rest."
+          }
+        ]
+      },
       "equipment:consumable:silver-nitrate-spray": {
         "name": "Silver Nitrate Spray",
         "category": "consumable",
@@ -2298,6 +2886,22 @@
           {
             "kind": "fiction_permission",
             "text": "one-use narrative silver treatment for a small object or Melee weapon for a scene."
+          }
+        ]
+      },
+      "equipment:consumable:slayers-salt": {
+        "name": "Slayer's Salt",
+        "category": "consumable",
+        "itemHash": "e8a169be7175657d57eee217f4b2580cf8ea5659b207ae2e2f70a438d974f0be",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "9f0b30176edc7b63c618d41ab2b92536242dabaa84f7a6d63f8e9af8a27f3b68"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "effect": "A line along a windowsill or threshold creates a magical barrier undead cannot cross until the line is broken."
           }
         ]
       },
@@ -2353,6 +2957,40 @@
             "kind": "consumable_recovery",
             "resource": "stress",
             "dice": "1d4+1"
+          }
+        ]
+      },
+      "equipment:consumable:steelskin-salve": {
+        "name": "Steelskin Salve",
+        "category": "consumable",
+        "itemHash": "597866c82fc5198e77420d1dcbce10b1cf8a1cdf330776e8a4074bbf2fe3cf74",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=83",
+          "hash": "855aa60e2ccf3aefe05070048897fb66723b014ee9294d231286dd5e1d2ab670"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "until": "scene",
+            "thresholdBonus": "tier",
+            "effect": "Gain a bonus to both damage thresholds equal to your tier until the end of the scene."
+          }
+        ]
+      },
+      "equipment:consumable:stonemasons-fortune": {
+        "name": "Stonemason's Fortune",
+        "category": "consumable",
+        "itemHash": "6907ca55cd056520b7b8843fb78f5d98fb37a212c296d1da5f4e50b6e010ebfd",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "953f40ce8cba7afe6816665fb804a6d4e9bcff9d7a339a79b3328d9f73c2f177"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "effect": "Throw on the ground to grow a solid stone wall, 6 feet tall, 10 feet wide, 2 feet deep."
           }
         ]
       },
@@ -2414,6 +3052,22 @@
           }
         ]
       },
+      "equipment:consumable:sunlight-orb": {
+        "name": "Sunlight Orb",
+        "category": "consumable",
+        "itemHash": "25bf87f5e00cd7875ae6f2ccfc9774599002b4de3b4bec5692fb5f81ba50d9a3",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=83",
+          "hash": "2168316645f2081cc8032288645ef0a9bafe760566d4601b39bd0fa71761a28e"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "effect": "Make the area within Very Far range appear as sunlit daytime for 24 fictional hours."
+          }
+        ]
+      },
       "equipment:consumable:varik-leaves": {
         "name": "Varik Leaves",
         "category": "consumable",
@@ -2428,6 +3082,89 @@
             "kind": "consumable_resource_delta",
             "resource": "hope",
             "amount": 2
+          }
+        ]
+      },
+      "equipment:consumable:verglasian-seed": {
+        "name": "Verglasian Seed",
+        "category": "consumable",
+        "itemHash": "9c514163427e28fff4fb73aef6b2219eb5deae673ef2625be5f65c28d7fedcc6",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "d6e6db6e21db378f89a1390b51205f726e10cc5cdc92139808e2fbfd2b8354ea"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "effect": "Instantly freeze an area of water up to Close range."
+          }
+        ]
+      },
+      "equipment:consumable:vial-of-moondrip": {
+        "name": "Vial of Moondrip",
+        "category": "consumable",
+        "itemHash": "1f8585c17b20478902c8eb9c330bc16fa3604fd62cade98f8e15bfe5d76d6e8d",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=80",
+          "hash": "3fbcc70c11fa7745c7323796053673065157aedfe505e716d1d9497971d90f9a"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "until": "rest",
+            "effect": "See in total darkness until your next rest."
+          }
+        ]
+      },
+      "equipment:consumable:warding-candle": {
+        "name": "Warding Candle",
+        "category": "consumable",
+        "itemHash": "f2e9c0b1c5bd06464cc8ad3645976073eeff87a0aad5b0cbe930d934453a6ee4",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "3b3d61eb26f0c1ddb597ef59c6e8150f060449d9dc740d4ec0c25d3bbc90b9cc"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "effect": "A halo of light within Close range bars entry by creatures outside it with ill intent toward a creature inside; burns for one fictional hour."
+          }
+        ]
+      },
+      "equipment:consumable:wingsprout": {
+        "name": "Wingsprout",
+        "category": "consumable",
+        "itemHash": "1f3253c3981402d239f3d04b4f5b0e893dd544c945252e38674a3c8a8d245541",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "c35c210f08b55f5e9b9eb55ee6111a92520c006749950e4215ae0ef3704e5efd"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "effect": "Gain magic wings allowing flight for a number of fictional minutes equal to your level."
+          }
+        ]
+      },
+      "equipment:consumable:yakamel-milk": {
+        "name": "Yakamel Milk",
+        "category": "consumable",
+        "itemHash": "afb850ec47f76ba7fb9a1f787510979e39a152441bb2110a5c1c429cc895859e",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "02e9a2ecfe8a018488095c8d83b785652c0d02356023a42e59770b5e5cf09c51"
+        },
+        "descriptors": [
+          {
+            "kind": "consumable_contextual_use",
+            "until": "hp_clear",
+            "hpClearBonus": 1,
+            "effect": "The next time you clear one or more Hit Points, clear one additional Hit Point."
           }
         ]
       },

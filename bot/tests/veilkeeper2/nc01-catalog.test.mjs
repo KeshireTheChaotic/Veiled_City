@@ -7,6 +7,7 @@ import {hasQuick} from '../../src/v2/rules/srd-quick-weapon-profiles.js';
 import {alternateWeaponProfile} from '../../src/v2/rules/srd-alternate-weapon-profiles.js';
 import {sourcedThrowProfile} from '../../src/v2/rules/srd-throw-profiles.js';
 import {armorProfile} from '../../src/v2/rules/srd-armor-profiles.js';
+import {narrativeEquipmentProfile,planNarrativeEquipmentUse,equipmentAttributeBonuses} from '../../src/v2/rules/narrative-equipment-use.js';
 import {planConsumable,consumableChoices,consumableTraitBonus,consumableRestBonus,consumableDamageCoating,transmutationConsumable} from '../../src/v2/rules/srd-consumable-effects.js';
 
 const read=path=>readFileSync(new URL('../../../'+path,import.meta.url),'utf8');
@@ -45,6 +46,15 @@ function verifySource(def,row){
   const name=line.match(/^- \*\*(.+?):\*\* /)?.[1];
   return name?normalize(name)===normalize(row.name):line.split('|').slice(1,3).some(cell=>normalize(cell)===normalize(row.name));
  });
+ // A source transcription can split a printed table row across two lines.
+ if(matching.length===0&&page){
+  const lines=block.split(/\r?\n/).map(line=>line.trim());
+  for(let i=0;i<lines.length-1;i++){
+   const a=lines[i].split('|'),b=lines[i+1].split('|');
+   if(/^\d+$/.test(a[1]??'')&&b[1]===''&&normalize((a[2]??'')+' '+(b[2]??''))===normalize(row.name))
+    matching.push(lines[i]+'\n'+lines[i+1]);
+  }
+ }
  assert.equal(matching.length,1,def.name);
  assert.equal(def.source.hash,hash(matching[0]),def.name);
  return matching[0];
@@ -167,6 +177,37 @@ function verifyDescriptor(spec,row,printed){
   assert.match(printed.replaceAll('<br>',' '),/mundane item to instantly transmute it into a handful of gold/);break;
  case 'consumable_scar_recovery':
   keys(spec,'kind amount');assert.equal(row.category,'consumable');assert.equal(spec.amount,1);assert.match(printed.replaceAll('<br>',' '),/heal a scar/);break;
+ case 'consumable_contextual_use':{
+  assert.equal(row.category,'consumable');
+  const {kind,effect,until,ownerDismissible,scaledTrait,minimumScale,traitDeltas,thresholdBonus,proficiencyBonus,evasionBonus,hopeCost,successCritical,hpClearBonus,experienceWaiver,successProficiencyBonus,featureRefresh,...unknown}=spec;
+  assert.deepEqual(unknown,{});
+  assert.equal(typeof effect,'string');assert.ok(effect.trim());
+  const plain=printed.replaceAll('<br>',' ').replaceAll('_','').replaceAll(String.fromCodePoint(0x2212),'-').replace(/\s+/g,' ');
+  if(until!==undefined)oneOf(until,['rest','long_rest','scene','successful_attack_critical','hp_clear','experience_waiver','rest_or_death_move','successful_attack','hp_mark','fear_roll']);
+  if(hopeCost!==undefined){assert.equal(hopeCost,1);assert.match(plain,/spend a Hope/);assert.equal(until,'rest');}
+  if(successCritical!==undefined){assert.equal(successCritical,1);assert.equal(until,'successful_attack_critical');assert.match(plain,/successful attack you make critically succeeds/);}
+  if(hpClearBonus!==undefined){assert.equal(hpClearBonus,1);assert.equal(until,'hp_clear');assert.match(plain,/clear an additional Hit Point/);}
+  if(experienceWaiver!==undefined){assert.equal(experienceWaiver,1);assert.equal(until,'experience_waiver');assert.match(plain,/Experience without spending a Hope/);}
+  if(successProficiencyBonus!==undefined){assert.equal(successProficiencyBonus,1);assert.equal(until,'successful_attack');assert.match(plain,/\+1 bonus to your Proficiency for your next successful attack roll/);}
+  if(featureRefresh!==undefined){assert.equal(featureRefresh,'long');assert.equal(until,undefined);assert.match(plain,/refresh your features as if you had taken a long rest/);}
+  if(evasionBonus!==undefined){assert.equal(evasionBonus,1);assert.equal(until,'hp_mark');assert.match(plain,/\+1 bonus to your Evasion until you mark a Hit Point/);}
+  if(thresholdBonus!==undefined){oneOf(thresholdBonus,[5,'tier']);assert.equal(until,'scene');assert.match(plain,thresholdBonus==='tier'?/damage thresholds equal to your tier/:/\+5 bonus to your damage thresholds/);}
+  if(proficiencyBonus!==undefined){oneOf(proficiencyBonus,[-1,1]);assert.match(plain,proficiencyBonus===-1?/-1 penalty to your Proficiency/:/\+1 bonus to your Proficiency/);}
+  if(scaledTrait!==undefined){
+   assert.equal(scaledTrait,'instinct');assert.equal(minimumScale,1);assert.equal(until,'rest_or_death_move');
+   assert.deepEqual(traitDeltas,{strength:1,finesse:-1,knowledge:-1});assert.match(plain,/equal to your Instinct \(minimum 1\)/);
+  }else{
+   assert.equal(minimumScale,undefined);
+   if(traitDeltas!==undefined){assert.equal(ownerDismissible,true);assert.equal(until,'rest');assert.deepEqual(traitDeltas,proficiencyBonus===-1?{agility:2}:{strength:2});assert.match(plain,/choose to drop this form/);}
+  }
+  if(ownerDismissible!==undefined){assert.equal(ownerDismissible,true);assert.ok(traitDeltas);assert.equal(until,'rest');}
+  if(until==='long_rest')assert.match(plain,/next long rest/);
+  if(until==='rest')assert.match(plain,/next rest/);
+  if(until==='scene')assert.match(plain,/end of the scene/);
+  if(until==='fear_roll')assert.match(plain,/until you roll with Fear/);
+  // Preserve exact old receipt fields and terms until the coordinator approves migration.
+  assert.deepEqual(narrativeEquipmentProfile(row.name),{category:'consumable',consume:true,page:row.page,...Object.fromEntries(Object.entries(spec).filter(([k])=>k!=='kind'))});
+  break;}
  case 'fiction_permission':
   keys(spec,'kind text');
   assert.ok(spec.text&&printed.endsWith(spec.text));break;
@@ -185,8 +226,8 @@ function verifyDescriptor(spec,row,printed){
 test('equipment descriptors are bounded and pin exact catalog rows and printed source',()=>{
  assert.equal(data.equipment.version,1);
  const entries=Object.entries(data.equipment.definitions);
- assert.equal(entries.length,183);
- assert.equal(entries.reduce((sum,[,def])=>sum+def.descriptors.length,0),196);
+ assert.equal(entries.length,226);
+ assert.equal(entries.reduce((sum,[,def])=>sum+def.descriptors.length,0),239);
  for(const [id,def] of entries){
   keys(def,'name category itemHash source descriptors');
   assert.equal(id,idFor(def.name,def.category));
@@ -297,7 +338,7 @@ test('test-only printed Quick fixture needs only a definition in the candidate l
 test('remaining immediate consumable descriptors match current planner terms and fixed-input outcomes',()=>{
  const pc={hope:{hope:3,cap:5,revision:1},life:{status:'active',level:5,stress:{current:4,max:6},revision:1},
   defenses:{hp:{current:5,max:6},armorSlots:{current:3,max:4},revision:1}};
- const defs=Object.values(data.equipment.definitions).filter(d=>d.category==='consumable'&&d.source.ref.includes('24-consumables'));
+ const defs=Object.values(data.equipment.definitions).filter(d=>d.category==='consumable'&&d.source.ref.includes('24-consumables')&&!d.descriptors.some(s=>s.kind==='consumable_contextual_use'));
  assert.equal(defs.length,34);
  for(const {name,descriptors} of defs){
   if(descriptors[0].kind==='consumable_recovery')continue; // covered above
@@ -348,4 +389,42 @@ test('remaining immediate consumable descriptors match current planner terms and
    }
   }
  }
+});
+
+test('contextual consumables retain exact receipt terms and owner inventory boundaries',()=>{
+ const defs=Object.values(data.equipment.definitions).filter(d=>d.descriptors.some(s=>s.kind==='consumable_contextual_use'));
+ assert.equal(defs.length,43);
+ for(const def of defs){
+  const row=inventoryExchangeCatalog(def.name);
+  const {kind,...profile}=def.descriptors[0];
+  const item={name:def.name,category:'consumable',id:'owned-contextual-item',quantity:2};
+  const other={name:'Health Potion',category:'consumable',id:'unrelated',quantity:1};
+  const declaration='I use '+def.name;
+  const result=planNarrativeEquipmentUse([item,other],item.id,declaration);
+  assert.deepEqual(result.inventoryAfter,[{...item,quantity:1},other]);
+  assert.deepEqual(result.fieldUse,{itemId:item.id,name:item.name,category:'consumable',consume:true,page:row.page,...profile,remaining:1,declaration});
+  assert.deepEqual(planNarrativeEquipmentUse([{...item,quantity:1},other],item.id,declaration).inventoryAfter,[other]);
+  for(const patch of [{storage:'stowed'},{disposition:'deployed'},{active:false},{quantity:0},{category:'item'},{quantity:6}]){
+   assert.throws(()=>planNarrativeEquipmentUse([{...item,...patch}],item.id,declaration));
+  }
+  assert.throws(()=>planNarrativeEquipmentUse([item,item],item.id,declaration));
+  assert.throws(()=>planNarrativeEquipmentUse([item],'other-owner-instance',declaration));
+  assert.throws(()=>planNarrativeEquipmentUse([item],item.id,'I wait.'));
+  const printed=verifySource(def,row);
+  for(const patch of [{unrestrictedStatePatch:{hp:0}},{hopeCost:2},{until:'arbitrary_event'},{traitDeltas:{agility:99}}]){
+   assert.throws(()=>verifyDescriptor({...def.descriptors[0],...patch},row,printed));
+  }
+  assert.throws(()=>verifySource({...def,source:{...def.source,hash:'0'.repeat(64)}},row));
+ }
+ const profile=name=>Object.fromEntries(Object.entries(data.equipment.definitions[idFor(name,'consumable')].descriptors[0]).filter(([k])=>k!=='kind'));
+ assert.deepEqual(equipmentAttributeBonuses(profile('Shrinking Potion'),1),[{attribute:'proficiency',amount:-1},{attribute:'agility',amount:2}]);
+ assert.deepEqual(equipmentAttributeBonuses(profile('Growing Potion'),1),[{attribute:'proficiency',amount:1},{attribute:'strength',amount:2}]);
+ for(const basis of [-2,0,1,3]){
+  const n=Math.max(1,basis);
+  assert.deepEqual(equipmentAttributeBonuses(profile("Berserker's Brew"),5,basis),[{attribute:'strength',amount:n},{attribute:'finesse',amount:-n},{attribute:'knowledge',amount:-n}]);
+ }
+ for(const [level,amount] of [[1,1],[2,2],[5,3],[8,4]])assert.deepEqual(equipmentAttributeBonuses(profile('Steelskin Salve'),level),[{attribute:'thresholds',amount}]);
+ assert.deepEqual(equipmentAttributeBonuses(profile('Drakemantle'),8),[{attribute:'thresholds',amount:5},{attribute:'proficiency',amount:1}]);
+ assert.deepEqual(equipmentAttributeBonuses(profile('Potion of Vigilance'),5),[{attribute:'evasion',amount:1}]);
+ assert.deepEqual(equipmentAttributeBonuses(profile('Lionheart Tonic'),5),[{attribute:'proficiency',amount:1}]);
 });
