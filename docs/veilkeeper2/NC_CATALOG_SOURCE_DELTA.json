@@ -1,0 +1,255 @@
+{
+  "version": 1,
+  "baselineCommit": "d16f892b8e660b726f04ad37f56c18ada48e1d65",
+  "reviewedSourceCommit": "bb451b5593252f4b28d5a0177dadb6b7a35758d9",
+  "historical": {
+    "profileCount": 648,
+    "weaponCount": 326,
+    "orderedProfileHash": "4a6cbfaeb7fe7f1cfb356ba62a9d80223a9159ac03ebf7a5fca94d7e27eb1059"
+  },
+  "sourceDelta": {
+    "status": "reviewed_source_not_execution_qualified",
+    "profiles": [
+      {
+        "name": "Light-Frame Wheelchair",
+        "category": "weapon",
+        "profileHash": "295e964b13e640601a839efa48bf534bb567fde111cae1fe5acf845008a09a3c",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/21-combat-wheelchair.md#page=70",
+          "hash": "6afd6b2ffd7037f99091bfb2338bb9577cdc7a9e38401e95684df29c095abd09"
+        },
+        "features": [
+          "Quick"
+        ],
+        "owner": "NC1",
+        "dependencies": [
+          "NC5",
+          "NC6"
+        ],
+        "disposition": "qualification_outstanding",
+        "acceptance": "Source-bound additional target, cost, shared dice, replay and privacy"
+      },
+      {
+        "name": "Improved Light-Frame Wheelchair",
+        "category": "weapon",
+        "profileHash": "4b139f89969f583ba6f1c75473d92fa43235d5f0b4f727db01757fcde7fced0b",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/21-combat-wheelchair.md#page=70",
+          "hash": "da3cd5c2023fdf920d2743bf69a19dfe0c9d811e7980aa97adac3126b8c5cca8"
+        },
+        "features": [
+          "Quick"
+        ],
+        "owner": "NC1",
+        "dependencies": [
+          "NC5",
+          "NC6"
+        ],
+        "disposition": "qualification_outstanding",
+        "acceptance": "Source-bound additional target, cost, shared dice, replay and privacy"
+      },
+      {
+        "name": "Advanced Light-Frame Wheelchair",
+        "category": "weapon",
+        "profileHash": "1c893b2bdabe285e69a31b920fde29d3bda33a6c1b88854fe65473a386420142",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/21-combat-wheelchair.md#page=70",
+          "hash": "4e28c8ad036438b8ca4597ff75279993f0e3b4adcbd604b70530870f36114808"
+        },
+        "features": [
+          "Quick"
+        ],
+        "owner": "NC1",
+        "dependencies": [
+          "NC5",
+          "NC6"
+        ],
+        "disposition": "qualification_outstanding",
+        "acceptance": "Source-bound additional target, cost, shared dice, replay and privacy"
+      },
+      {
+        "name": "Legendary Light-Frame Wheelchair",
+        "category": "weapon",
+        "profileHash": "b16da8db82003875d791c7d1323c42da7b9ad21fd78c981fb89b0e403845c432",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/21-combat-wheelchair.md#page=70",
+          "hash": "5acefd022a14e9b10ce3ac1f573801adf7a440a48770579c36b9e220a1dea22b"
+        },
+        "features": [
+          "Quick"
+        ],
+        "owner": "NC1",
+        "dependencies": [
+          "NC5",
+          "NC6"
+        ],
+        "disposition": "qualification_outstanding",
+        "acceptance": "Source-bound additional target, cost, shared dice, replay and privacy"
+      },
+      {
+        "name": "Heavy-Frame Wheelchair",
+        "category": "weapon",
+        "profileHash": "c6a0eb1bdfb9e4cf96405ed3a91748c4487631317d408c98723f52cb09538d85",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/21-combat-wheelchair.md#page=71",
+          "hash": "3d61fbe9004f934e1c9d8b9e48e805d814fb89085baad003c5d6f894df8fa270"
+        },
+        "features": [
+          "Heavy"
+        ],
+        "owner": "NC1",
+        "dependencies": [
+          "NC5",
+          "NC6"
+        ],
+        "disposition": "qualification_outstanding",
+        "acceptance": "Equipped Heavy Evasion, acquisition, swap and replay"
+      },
+      {
+        "name": "Improved Heavy-Frame Wheelchair",
+        "category": "weapon",
+        "profileHash": "962758f0c90f35e5dbb7d2649022adba69a06017141b6d854b75a10ecc03a230",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/21-combat-wheelchair.md#page=71",
+          "hash": "cb49db1869e195e87ecf2a54e05c9aca3ff50c47adbc5ad08d779267b21222fb"
+        },
+        "features": [
+          "Heavy"
+        ],
+        "owner": "NC1",
+        "dependencies": [
+          "NC5",
+          "NC6"
+        ],
+        "disposition": "qualification_outstanding",
+        "acceptance": "Equipped Heavy Evasion, acquisition, swap and replay"
+      },
+      {
+        "name": "Advanced Heavy-Frame Wheelchair",
+        "category": "weapon",
+        "profileHash": "34b71e41560ca1abfc3fe9723fb14476850111731d96c8bf7f58b3384f5640d1",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/21-combat-wheelchair.md#page=71",
+          "hash": "c934fa57649c10c42a3806ac14d55fd2113271286aff6c0a2dff294f64851a2b"
+        },
+        "features": [
+          "Heavy"
+        ],
+        "owner": "NC1",
+        "dependencies": [
+          "NC5",
+          "NC6"
+        ],
+        "disposition": "qualification_outstanding",
+        "acceptance": "Equipped Heavy Evasion, acquisition, swap and replay"
+      },
+      {
+        "name": "Legendary Heavy-Frame Wheelchair",
+        "category": "weapon",
+        "profileHash": "b96b22b4af9c8235b8a0f50ecdbab85a37f029b5c58add67f50cc64eabd5d8bf",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/21-combat-wheelchair.md#page=71",
+          "hash": "699208463ccf1a995f2ce5332992bd1a352dbb13092fd7031aca530f79565f4e"
+        },
+        "features": [
+          "Heavy"
+        ],
+        "owner": "NC1",
+        "dependencies": [
+          "NC5",
+          "NC6"
+        ],
+        "disposition": "qualification_outstanding",
+        "acceptance": "Equipped Heavy Evasion, acquisition, swap and replay"
+      },
+      {
+        "name": "Arcane-Frame Wheelchair",
+        "category": "weapon",
+        "profileHash": "cd87a158226ce80483c6f0c393102955c3de66012d3b7687652e5287fc878200",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/21-combat-wheelchair.md#page=71",
+          "hash": "0eb08968b9ef77dd5d927228de1dfb5567badededa33246b726d527098f90b2b"
+        },
+        "features": [
+          "Reliable"
+        ],
+        "owner": "NC1",
+        "dependencies": [
+          "NC5",
+          "NC6"
+        ],
+        "disposition": "qualification_outstanding",
+        "acceptance": "Verified subclass Spellcast, modifier, owner authority and replay"
+      },
+      {
+        "name": "Improved Arcane-Frame Wheelchair",
+        "category": "weapon",
+        "profileHash": "1f047e9e3e554d142c40c347e3f953ee8b9e6e9218cef5f750ff156614a03d01",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/21-combat-wheelchair.md#page=71",
+          "hash": "92981d5cf74a1919ada43f0fbd49fa4bb8dc0431b44ba3d974d350e53f3b61dc"
+        },
+        "features": [
+          "Reliable"
+        ],
+        "owner": "NC1",
+        "dependencies": [
+          "NC5",
+          "NC6"
+        ],
+        "disposition": "qualification_outstanding",
+        "acceptance": "Verified subclass Spellcast, modifier, owner authority and replay"
+      },
+      {
+        "name": "Advanced Arcane-Frame Wheelchair",
+        "category": "weapon",
+        "profileHash": "893675e06834da5f5d6b3f8877d455000dd9d70c114d9d67e403a28def609ddf",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/21-combat-wheelchair.md#page=71",
+          "hash": "5ad3161b04ca71f8b2f31091ff655709b3e00901a067f932dd3ff3c9f3914d30"
+        },
+        "features": [
+          "Reliable"
+        ],
+        "owner": "NC1",
+        "dependencies": [
+          "NC5",
+          "NC6"
+        ],
+        "disposition": "qualification_outstanding",
+        "acceptance": "Verified subclass Spellcast, modifier, owner authority and replay"
+      },
+      {
+        "name": "Legendary Arcane-Frame Wheelchair",
+        "category": "weapon",
+        "profileHash": "db0456b7bdafbd9bd79c11b72447b7ffa68f29df31b9c6873da300cb3abbbd5a",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/21-combat-wheelchair.md#page=71",
+          "hash": "5ae29c3c00217f9f9719c35dc58f0d1e47985fa50a2340e1564fe9c1c590940f"
+        },
+        "features": [
+          "Reliable"
+        ],
+        "owner": "NC1",
+        "dependencies": [
+          "NC5",
+          "NC6"
+        ],
+        "disposition": "qualification_outstanding",
+        "acceptance": "Verified subclass Spellcast, modifier, owner authority and replay"
+      }
+    ]
+  }
+}

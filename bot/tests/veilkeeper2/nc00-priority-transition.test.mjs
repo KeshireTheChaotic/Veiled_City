@@ -56,7 +56,7 @@ test('selection rejects reopened descendants and missing transfer rows', () => {
   const fixture = mkdtempSync(join(tmpdir(), 'nc00-scheduling-'));
   try {
     const files = [script, packageRegister, ledgerPath, docs + '/PRIORITY_ITEMS.md', docs + '/RESUME_HANDOFF.md',
-      'bot/src/v2/rules/srd-inventory-catalog.json', 'content/PLAYER/MODERN_EQUIPMENT.md'];
+      'bot/src/v2/rules/srd-inventory-catalog.json', 'content/PLAYER/MODERN_EQUIPMENT.md', docs + '/NC_CATALOG_SOURCE_DELTA.json', 'content/SRD/21-combat-wheelchair.md'];
     for (const path of files) {
       const destination = join(fixture, path);
       mkdirSync(dirname(destination), {recursive:true});
@@ -79,4 +79,60 @@ test('selection rejects reopened descendants and missing transfer rows', () => {
   } finally {
     rmSync(fixture, {recursive:true, force:true});
   }
+});
+
+
+test('reviewed source imports preserve historical coverage and reject altered or unreviewed profiles', () => {
+  const fixture=mkdtempSync(join(tmpdir(),'nc00-catalog-delta-'));
+  const catalogPath='bot/src/v2/rules/srd-inventory-catalog.json';
+  const manifestPath=docs+'/NC_CATALOG_SOURCE_DELTA.json';
+  const sourcePath='content/SRD/21-combat-wheelchair.md';
+  try{
+    for(const p of [script,packageRegister,ledgerPath,docs+'/PRIORITY_ITEMS.md',docs+'/RESUME_HANDOFF.md',catalogPath,manifestPath,sourcePath,'content/PLAYER/MODERN_EQUIPMENT.md']){
+      const dest=join(fixture,p);mkdirSync(dirname(dest),{recursive:true});cpSync(join(root,p),dest);
+    }
+    const manifest=JSON.parse(read(manifestPath));
+    const additions=manifest.sourceDelta.profiles;
+    const key=r=>JSON.stringify([r.category,r.name]);
+    const additionKeys=new Set(additions.map(key));
+    const baseline=JSON.parse(read(catalogPath)).filter(r=>!additionKeys.has(key(r)));
+    const clean=v=>v.replaceAll('<br>',' ').replace(/[\*_]/g,'').replace(/\s+/g,' ').trim();
+    const profiles=read(sourcePath).split(/\r?\n/).filter(l=>/^\|\*\*.*Wheelchair/.test(l)).map(line=>{
+      const [name,tier,trait,range,damage,burden,feature]=line.split('|').slice(1,-1).map(clean);
+      const m=/^d(\d+)(?:\+(\d+))? (phy|mag)$/.exec(damage);
+      const entry=additions.find(r=>r.name===name);assert.ok(entry);
+      return {name,category:'weapon',tier:Number(tier),weapon_slot:'primary',hands:burden==='One-Handed'?1:2,trait,range,damage_die:Number(m[1]),damage_modifier:Number(m[2]??0),damage_type:m[3]==='phy'?'physical':'magic',features:[feature.split(':')[0]],feature,page:Number(entry.source.ref.split('=')[1])};
+    });
+    assert.equal(profiles.length,12);
+    const write=rows=>writeFileSync(join(fixture,catalogPath),JSON.stringify(rows));
+    const checked=()=>{
+      const result=run(fixture);assert.equal(result.status,0,result.stderr);return JSON.parse(result.stdout);
+    };
+    write(baseline);const original=checked();
+    assert.equal(original.weaponAcceptance.currentCatalogProfiles,326);
+    assert.equal(original.weaponAcceptance.sourceDelta.addedProfiles,0);
+    const expanded=[...baseline,...profiles];
+    write(expanded);const current=checked();
+    assert.equal(current.weaponAcceptance.currentCatalogProfiles,338);
+    assert.deepEqual(current.weaponAcceptance.sourceDelta,{reviewedProfiles:12,addedProfiles:12,unqualifiedProfiles:12,featureOccurrences:{Heavy:4,Quick:4,Reliable:4}});
+    assert.deepEqual(current.weaponAcceptance.overall,original.weaponAcceptance.overall);
+    assert.deepEqual(current.acceptance,original.acceptance);
+    assert.deepEqual(current.runnable,original.runnable);
+    assert.deepEqual(current.drift,[]);
+    for(const [rows,error] of [
+      [[{...baseline[0],name:'altered historical identity'},...baseline.slice(1),...profiles],/Historical inventory catalog drift/],
+      [[...baseline,{...profiles[0],damage_modifier:99},...profiles.slice(1)],/Unreviewed weapon source delta/],
+      [[...expanded,{...profiles[0],name:'Unreviewed source'}],/unreviewed source delta/],
+      [[...expanded,profiles[0]],/Duplicate current inventory identity/],
+      [[...baseline,...profiles.slice(1)],/Partial NC catalog source delta/]
+    ]){
+      write(rows);const result=run(fixture);assert.notEqual(result.status,0);assert.match(result.stderr,error);
+    }
+    write(expanded);
+    const source=read(sourcePath);
+    const changed=source.replace('When you make an attack','When you make an action');
+    assert.notEqual(changed,source);
+    writeFileSync(join(fixture,sourcePath),changed);
+    const invalid=run(fixture);assert.notEqual(invalid.status,0);assert.match(invalid.stderr,/Reviewed source evidence drift/);
+  }finally{rmSync(fixture,{recursive:true,force:true});}
 });

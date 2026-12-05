@@ -1,4 +1,5 @@
 import {readFileSync,writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {join} from 'node:path';
 const dir=fileURLToPath(new URL('../../../docs/veilkeeper2/',import.meta.url));
@@ -64,13 +65,36 @@ require(weaponRows.length===nested.filter(r=>r.parent==='P0-02-M.02').length,'M.
 let weaponAcceptance=null;
 if(weaponRows.length){
  const features=weaponRows.filter(r=>r.source!=='Shared acceptance'),gates=weaponRows.filter(r=>r.source==='Shared acceptance');
- const catalog=JSON.parse(readFileSync(new URL('../../src/v2/rules/srd-inventory-catalog.json',import.meta.url),'utf8')).filter(w=>w.category==='weapon');
+ // NC0/NC1: preserve historical acceptance; source imports are not inherited execution passes.
+ const manifest=JSON.parse(read('NC_CATALOG_SOURCE_DELTA.json'));
+ const current=JSON.parse(readFileSync(new URL('../../src/v2/rules/srd-inventory-catalog.json',import.meta.url),'utf8'));
+ const key=r=>JSON.stringify([r.category,r.name]);
+ const digest=r=>createHash('sha256').update(JSON.stringify(r)).digest('hex');
+ const additions=manifest.sourceDelta.profiles, delta=new Map(additions.map(r=>[key(r),r]));
+ require(manifest.version===1&&manifest.sourceDelta.status==='reviewed_source_not_execution_qualified'&&delta.size===additions.length&&additions.every(r=>r.category==='weapon'&&r.disposition==='qualification_outstanding'&&r.source?.ref&&r.source?.hash&&r.owner&&r.acceptance),'Invalid NC catalog source delta');
+ // Validate source evidence even before the reviewed profiles enter the runtime catalog.
+ for(const addition of additions){
+  const match=/^(content\/SRD\/[\w-]+\.md)#page=(\d+)$/.exec(addition.source.ref);
+  require(match&&addition.source.edition==='Daggerheart SRD 2.0 (2026-08-25)','Invalid reviewed source locator: '+addition.name);
+  const lines=readFileSync(new URL('../../../'+match[1],import.meta.url),'utf8').split(/\r?\n/);
+  let page=null;
+  const matches=lines.filter(line=>{const marker=/^<!-- SRD page (\d+) -->$/.exec(line);if(marker)page=marker[1];return page===match[2]&&digest(line)===addition.source.hash;});
+  require(matches.length===1&&/^[a-f0-9]{64}$/.test(addition.profileHash)&&Array.isArray(addition.features)&&addition.features.length>0,'Reviewed source evidence drift: '+addition.name);
+ }
+ require(new Set(current.map(key)).size===current.length,'Duplicate current inventory identity');
+ const historical=current.filter(r=>!delta.has(key(r))), present=current.filter(r=>delta.has(key(r)));
+ require(historical.length===manifest.historical.profileCount&&digest(historical)===manifest.historical.orderedProfileHash,'Historical inventory catalog drift or unreviewed source delta');
+ require(present.length===0||present.length===delta.size,'Partial NC catalog source delta');
+ for(const row of present)require(digest(row)===delta.get(key(row)).profileHash,'Unreviewed weapon source delta: '+row.name);
+ const catalog=historical.filter(w=>w.category==='weapon');
+ require(catalog.length===manifest.historical.weaponCount,'Historical weapon profile count drift');
+ const sourceDelta={reviewedProfiles:additions.length,addedProfiles:present.length,unqualifiedProfiles:additions.length,featureOccurrences:Object.fromEntries([...new Set(additions.flatMap(r=>r.features))].sort().map(f=>[f,additions.filter(r=>r.features.includes(f)).length]))};
  const catalogFeatures=[...new Set(catalog.flatMap(w=>w.features??[]))];
  require(new Set(features.map(r=>r.feature)).size===features.length,'Duplicate M.02 feature');
  require(features.length===catalogFeatures.length+1&&catalogFeatures.every(f=>features.some(r=>r.feature===f))&&features.some(r=>r.feature==='Six Shot'&&r.status==='Excluded'),'M.02 catalog feature coverage drift');
  for(const r of features){require(Number(r.profiles)===catalog.filter(w=>w.features?.includes(r.feature)).length,'M.02 profile count drift: '+r.feature);require((r.status==='Excluded')===['Reloading','Six Shot'].includes(r.feature),'Unexpected M.02 exclusion: '+r.feature);}
  require(gates.every(r=>r.status!=='Excluded'&&r.profiles==='-'),'M.02 shared gate excluded or misclassified');
- weaponAcceptance={catalogProfiles:catalog.length,distinctCatalogFeatures:catalogFeatures.length,features:coverage(features),sharedGates:coverage(gates),overall:coverage(weaponRows)};
+ weaponAcceptance={catalogProfiles:catalog.length,currentCatalogProfiles:catalog.length+present.length,sourceDelta,distinctCatalogFeatures:catalogFeatures.length,features:coverage(features),sharedGates:coverage(gates),overall:coverage(weaponRows)};
 }
 // M.04 coverage counts actual printed profiles/items separately from shared gates.
 // SRD pp. 72-84; Modern Equipment House Rules: catalog and field-gear source.
