@@ -69,6 +69,14 @@ export function createGroupReactionRolls({db,tx,encounter,readPcLife,readAction,
   }
  }
  function currentRef(c,root){return history(c,root).ref;}
+ function readReplacement(c,ref){
+  const old=rolls.readRequest(c,ref),link=event(c,replacementKey(ref));
+  if(!old)return null;
+  history(c,key(old.parentRef,old.actorId));
+  if(!link)return null;
+  const replacement=event(c,link.receiptRef),payment=event(c,replacement.experienceRef),request=rolls.readRequest(c,replacement.newRequestRef);
+  return {request:normal(request),replacement,payment};
+ }
  function paymentHistory(c,r){const h=history(c,key(r.parentRef,r.actorId));if(h.ref!==r.id)throw Error('Retired reaction roll terms');return h.payments;}
  function originalLife(c,r,life){
   const p=paymentHistory(c,r);
@@ -211,5 +219,5 @@ export function createGroupReactionRolls({db,tx,encounter,readPcLife,readAction,
   rolls.generateOwnerRoll(c,ref,{interactionId,ownerUserId:r.ownerUserId,bindingHash},{rng:o.rng??d,check(){if(hash(normal(inspect(c,ref,o)))!==hash(normal(r))||hash(o.readChoice(interactionId))!==hash(choice)||hash(rolls.readDelivery(c,r.noticeRef))!==hash(notice)||hash(currentOwnerSource(c,r,choice,o))!==hash(source)||ownerSource(c,ref)?.bindingHash!==bindingHash)throw new Error('Native reaction choice changed');}});
   return result(c,ref);
  }
- return Object.freeze({readCurrentGroupReactionRollRef:currentRef,inspectGroupReactionExperienceBinding:(c,ref,o)=>binding(c,inspect(c,ref,o)),matchesGroupReactionLife:matchesLife,replaceGroupReactionRollExperience:replaceExperience,prepareGroupReactionRollRequest:prepare,inspectGroupReactionRollRequest:inspect,readGroupReactionRollRequest:rolls.readRequest,readGroupReactionRollPublication:rolls.readNoticePublication,readGroupReactionRollDelivery:rolls.readDelivery,readGroupReactionRollAttempt:rolls.readDiceAttempt,readGroupReactionRollResult:result,readGroupReactionOwnerSource:ownerSource,claimGroupReactionRollNotice:claim,recordGroupReactionRollResponse:(c,ref,attempt,response,o)=>checked(c,ref,o,(_r,opts)=>rolls.recordNoticeResponse(c,ref,attempt,response,opts)),acknowledgeGroupReactionRollNotice:acknowledge,generateGroupReactionRoll:generate});
+ return Object.freeze({readGroupReactionExperienceReplacement:readReplacement,readCurrentGroupReactionRollRef:currentRef,inspectGroupReactionExperienceBinding:(c,ref,o)=>binding(c,inspect(c,ref,o)),matchesGroupReactionLife:matchesLife,replaceGroupReactionRollExperience:replaceExperience,prepareGroupReactionRollRequest:prepare,inspectGroupReactionRollRequest:inspect,readGroupReactionRollRequest:rolls.readRequest,readGroupReactionRollPublication:rolls.readNoticePublication,readGroupReactionRollDelivery:rolls.readDelivery,readGroupReactionRollAttempt:rolls.readDiceAttempt,readGroupReactionRollResult:result,readGroupReactionOwnerSource:ownerSource,claimGroupReactionRollNotice:claim,recordGroupReactionRollResponse:(c,ref,attempt,response,o)=>checked(c,ref,o,(_r,opts)=>rolls.recordNoticeResponse(c,ref,attempt,response,opts)),acknowledgeGroupReactionRollNotice:acknowledge,generateGroupReactionRoll:generate});
 }

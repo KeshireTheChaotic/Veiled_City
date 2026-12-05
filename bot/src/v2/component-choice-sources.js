@@ -16,9 +16,13 @@ export function createComponentChoiceSources({decisionReader,sceneStore,sourceAu
     const audience=await audienceReader.read({guildId:decision.campaignId,channelId:decision.channelId,sceneId:decision.sceneId,mode:channel.kind,ownerUserId:channel.ownerUserId??null,gmRoleId:decision.audienceGmRoleId??null},{signal});
     if(stable(data(channel))!==stable(audience.channelRecord))throw new Error('Component audience requires reconciliation');
     if(decision.audienceFingerprint!==undefined&&decision.audienceFingerprint!==audience.fingerprint)throw new Error('Observed component audience changed');
-    const labels={reaction_roll:'reaction roll',reaction_consequence:'reaction consequence',death_review:'death risk review',death_choice:'death move choice',death_allocation:'death recovery allocation',incoming_defense_review:'incoming attack review',incoming_defense_choice:'incoming defense',incoming_armor_choice:'incoming Armor',incoming_damage_dice_choice:'incoming damage dice defense',weapon_swap:'weapon swap',gold_transfer:'gold transfer',party_rest:'rest',party_advancement:'advancement'},purpose=decision.purpose;
+    const labels={reaction_roll:'reaction roll',reaction_experience:'reaction Experience',reaction_consequence:'reaction consequence',death_review:'death risk review',death_choice:'death move choice',death_allocation:'death recovery allocation',incoming_defense_review:'incoming attack review',incoming_defense_choice:'incoming defense',incoming_armor_choice:'incoming Armor',incoming_damage_dice_choice:'incoming damage dice defense',weapon_swap:'weapon swap',gold_transfer:'gold transfer',party_rest:'rest',party_advancement:'advancement'},purpose=decision.purpose;
     if(purpose!==undefined&&!Object.hasOwn(labels,purpose))throw new Error('Supported native owner decision purpose required');
     let choiceText=null;
+    if(purpose==='reaction_experience'){
+      if(!/^group-reaction-roll:[a-f0-9]{64}$/.test(decision.requestRef??'')||decision.decision!=='confirm'||typeof decision.name!=='string'||!decision.name.trim()||decision.name.length>100||channel.kind!=='private'||channel.ownerUserId!==decision.principal||channel.recipientIds?.length!==1||channel.recipientIds[0]!==decision.principal||typeof decision.audienceFingerprint!=='string'||!decision.audienceFingerprint)throw Error('Exact private reaction Experience decision required');
+      choiceText='Native owner reaction Experience decision: '+decision.name;
+    }
     if(purpose==='reaction_consequence'){
       if(!/^group-reaction-roll:[a-f0-9]{64}$/.test(decision.requestRef??'')||typeof decision.resultRef!=='string'||!decision.resultRef.startsWith('owner-roll:')||decision.resultRef.length>256||!['vulnerable','stress'].includes(decision.decision))throw new Error('Exact reaction consequence component decision required');
       choiceText=groupReactionChoiceText(decision.requestRef,decision.resultRef,decision.decision);
