@@ -396,6 +396,13 @@ export function sheetWeapons(sheet){
   // SRD pp. 55-69,76-77: an acquired equipped record must still match
   // the printed base source after reload/import; attachments are validated
   // independently above. A forged imported feature cannot grant attack dice.
+  // SRD 2.0 pp. 55-69,76-77; Modern Equipment House Rules: reject explicit
+  // imported contradictions before projecting printed mechanics. Missing
+  // historical metadata is not a new source grant; retain receipt projection.
+  const importedEntry=sourceWeaponEntry(item.name);
+  if(importedEntry&&(!sourceWeaponMatches(importedEntry,{trait:item.trait,range:item.range,damage,damageType})||
+    ['category','tier','hands','weapon_slot'].some(k=>Object.hasOwn(item,k)&&item[k]!==importedEntry[k])||
+    !printedWeaponFeatureDeclarationsMatch(item,importedEntry)))return [];
   if(typeof item.id==='string'&&item.id.startsWith('acquired:')){
    const entry=sourceWeaponEntry(item.name);
    if(!entry||!sourceWeaponMatches(entry,{trait:item.trait,range:item.range,damage,damageType})||
