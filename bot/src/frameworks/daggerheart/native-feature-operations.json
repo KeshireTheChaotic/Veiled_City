@@ -3605,6 +3605,26 @@
           }
         ]
       },
+      "equipment:weapon:adders-fang": {
+        "name": "Adder's Fang",
+        "category": "weapon",
+        "itemHash": "8a88854a24bd88fc242f01ea2b9a2edcac6b08535b39c7de81c906b0eff8f796",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=65",
+          "hash": "ad67fc91e184218999eda5546b09c6417a94cbb5696536012e81b3900de79b46"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_conditional_rider",
+            "feature": "Venomous",
+            "targetCondition": {
+              "name": "Vulnerable",
+              "minimumSeverity": 2
+            }
+          }
+        ]
+      },
       "equipment:weapon:advanced-broadsword": {
         "name": "Advanced Broadsword",
         "category": "weapon",
@@ -3768,6 +3788,28 @@
           }
         ]
       },
+      "equipment:weapon:advanced-hatchet": {
+        "name": "Advanced Hatchet",
+        "category": "weapon",
+        "itemHash": "f9c31ef1366c506b2b4d004bf8f0b6e49d7b00a315fadedc71f2930f91a7df7e",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=68",
+          "hash": "fc59c6f171f2c3ac7163d3b5961e94dbb34e17e186748643636334e752ed7281"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_paid_modifier",
+            "feature": "Follow-Up",
+            "resource": "stress",
+            "amount": 1,
+            "proficiency": 1,
+            "scope": "primary_damage",
+            "trigger": "hit",
+            "within": "Melee"
+          }
+        ]
+      },
       "equipment:weapon:advanced-katana": {
         "name": "Advanced Katana",
         "category": "weapon",
@@ -3922,6 +3964,26 @@
           }
         ]
       },
+      "equipment:weapon:advanced-shadowblade": {
+        "name": "Advanced Shadowblade",
+        "category": "weapon",
+        "itemHash": "e15965f39d21be193615d462f8464cf6568935f04540055bedc342b24756a3de",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=62",
+          "hash": "2b5c1656b307dfa46bb3961fc37f922ba4a7e1be2a05419c651368530dccd2e4"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_conditional_rider",
+            "feature": "Otherworldly",
+            "damageTypeChoices": [
+              "physical",
+              "magic"
+            ]
+          }
+        ]
+      },
       "equipment:weapon:advanced-shortsword": {
         "name": "Advanced Shortsword",
         "category": "weapon",
@@ -4050,6 +4112,26 @@
           }
         ]
       },
+      "equipment:weapon:arc-wand": {
+        "name": "Arc Wand",
+        "category": "weapon",
+        "itemHash": "2dbebf1b8bb16f59a2efa90a888fcd3a5f4ba310416353e084d04211d3fd0469",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=62",
+          "hash": "0ebcc8bc767ddabfaa71c3eba3c6c06992273e7e7f8610a787ae5324d5da0bbd"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_group_attack",
+            "feature": "Bouncing",
+            "includesPrimary": false,
+            "resource": "stress",
+            "costMode": "per_target",
+            "halfDamage": false
+          }
+        ]
+      },
       "equipment:weapon:backup-pistol": {
         "name": "Backup Pistol",
         "category": "weapon",
@@ -4065,6 +4147,26 @@
             "feature": "Paired",
             "amount": 2,
             "within": "Melee"
+          }
+        ]
+      },
+      "equipment:weapon:bec-de-corbin": {
+        "name": "Bec de Corbin",
+        "category": "weapon",
+        "itemHash": "36cc22b7f6dd7aa6ab4207467765b2049409d20d08a4b8b46c38b610b591b26c",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=64",
+          "hash": "62049bfa2ec71ce0997a3e61db0e145f54307d33ae04c770b44409fb261418ae"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_paid_damage_die",
+            "feature": "Devastating",
+            "resource": "stress",
+            "amount": 1,
+            "sides": 20,
+            "trigger": "before_attack_roll"
           }
         ]
       },
@@ -4084,6 +4186,32 @@
             "traits": {
               "Agility": -1
             }
+          },
+          {
+            "kind": "weapon_conditional_rider",
+            "feature": "Incendiary",
+            "areaHp": {
+              "trigger": "hit",
+              "within": "Very Close",
+              "amount": 1
+            }
+          }
+        ]
+      },
+      "equipment:weapon:blackblood-tendril": {
+        "name": "Blackblood Tendril",
+        "category": "weapon",
+        "itemHash": "c9bec1aaa4177204e42c1f7bdc59e8b10f139259428b118c29734582490dd4fd",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=69",
+          "hash": "6504823c5dda503239942cbd040ab0614401a149d6e4694cc5ec67a7256d4953"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_conditional_rider",
+            "feature": "Poisonous",
+            "stressOnFearDamage": true
           }
         ]
       },
@@ -4130,6 +4258,23 @@
             },
             "maximumExtraTargets": 1,
             "range": "weapon"
+          }
+        ]
+      },
+      "equipment:weapon:bloodstaff": {
+        "name": "Bloodstaff",
+        "category": "weapon",
+        "itemHash": "6c38edaec9c91fb6d528c6770794892b6f03a25264ad0cb9ef8c37b3e4955f3b",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=65",
+          "hash": "a4f038519c67d0f0e7406d51120ab9f4bfc364e8318912342147c594591e6450"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_conditional_rider",
+            "feature": "Painful",
+            "successStress": 1
           }
         ]
       },
@@ -4265,6 +4410,30 @@
           }
         ]
       },
+      "equipment:weapon:choirbreaker-rifle": {
+        "name": "Choirbreaker Rifle",
+        "category": "weapon",
+        "itemHash": "d2e51f933c55c184b0ff82fc536a784a39264f4fcd676b9fe15ffc3af135fa7a",
+        "source": {
+          "edition": "Veiled City House Rules",
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md#Higher-tier modern armaments",
+          "hash": "6d717116eb22db1196d7dc36175c668c8daac2497c888e925eeef2e215350850"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_conditional_rider",
+            "feature": "Disruptive",
+            "severityStress": {
+              "minimumSeverity": 3,
+              "taxonomy": [
+                "signal",
+                "spirit"
+              ],
+              "amount": 1
+            }
+          }
+        ]
+      },
       "equipment:weapon:clockwork-crossbow": {
         "name": "Clockwork Crossbow",
         "category": "weapon",
@@ -4284,6 +4453,23 @@
             },
             "maximumExtraTargets": 1,
             "range": "weapon"
+          }
+        ]
+      },
+      "equipment:weapon:collapsible-baton": {
+        "name": "Collapsible Baton",
+        "category": "weapon",
+        "itemHash": "744d3ba0eab7b121cad7695ab59ed87c0692447c7b2590134565f881a6479f73",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=67",
+          "hash": "5d0fe9e6301eb065fae85df1f574bc2671df5d34b3fcb4972285cf8aa66aa0bf"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_conditional_rider",
+            "feature": "Nonlethal",
+            "replaceHpWithStress": true
           }
         ]
       },
@@ -4355,6 +4541,26 @@
             "kind": "weapon_hit_stress",
             "amount": 1,
             "feature": "Scary"
+          }
+        ]
+      },
+      "equipment:weapon:demons-edge": {
+        "name": "Demon's Edge",
+        "category": "weapon",
+        "itemHash": "b8e9a709627d032f47a94bbb8f968d85a1a724baca9a17a848e1a23fe65a8353",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=65",
+          "hash": "a5cbc7a4d9e624ca1a6a2957b34b0aeed80b4932d88fcb102c427fcc3cbffa39"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_conditional_rider",
+            "feature": "Disturbing",
+            "areaStress": {
+              "trigger": "defeat",
+              "within": "Close"
+            }
           }
         ]
       },
@@ -4460,6 +4666,28 @@
             "maximumExtraTargets": 1,
             "range": "Very Close",
             "origin": "first_target"
+          }
+        ]
+      },
+      "equipment:weapon:enchanted-lute": {
+        "name": "Enchanted Lute",
+        "category": "weapon",
+        "itemHash": "965817bc72ccfaad6e2246f384aef2f2b552264240c2670d2b5f159cf131ed71",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=60",
+          "hash": "500b1df33b406293ed0b1e7b14aace59e53effc51cd441e52808bceb05aa0b0f"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_conditional_rider",
+            "feature": "Invigorating",
+            "successRecovery": {
+              "resource": "stress",
+              "sides": 4,
+              "face": 4,
+              "amount": 1
+            }
           }
         ]
       },
@@ -4624,6 +4852,23 @@
           }
         ]
       },
+      "equipment:weapon:fury-gem": {
+        "name": "Fury Gem",
+        "category": "weapon",
+        "itemHash": "cbba22e862d807a5450854d24c21d4279446399d376025644a8b39880e1f807d",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=60",
+          "hash": "5446d4b5d0ed3586c384324e7d71201e23c409d24bfa4b237cce59fac717f7c4"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_conditional_rider",
+            "feature": "Burning",
+            "stressPerMaximum": 1
+          }
+        ]
+      },
       "equipment:weapon:fusion-gloves": {
         "name": "Fusion Gloves",
         "category": "weapon",
@@ -4757,6 +5002,49 @@
           }
         ]
       },
+      "equipment:weapon:hammer-of-exota": {
+        "name": "Hammer of Exota",
+        "category": "weapon",
+        "itemHash": "41d84ff27623c1bccad690fdf6b91a47b4fce2500079ae45d51136f282915fe4",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=60",
+          "hash": "63dd4a1d66c0d6504846783885dc98dcb2f51c67f9f079b6f6b5f40ae4304079"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_conditional_rider",
+            "feature": "Eruptive",
+            "areaReaction": {
+              "trigger": "hit",
+              "targetBand": "Melee",
+              "within": "Very Close",
+              "difficulty": 14,
+              "damageMode": "half"
+            }
+          }
+        ]
+      },
+      "equipment:weapon:hammer-of-wrath": {
+        "name": "Hammer of Wrath",
+        "category": "weapon",
+        "itemHash": "a95281eeb5139eff7f36a016dbc0e1196caa71df00c3fb111c312a70dc4de091",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=61",
+          "hash": "fcf463ecc299e447f72104321edb58ef9b960755272967e2d8eefab1c64ff8c0"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_paid_damage_die",
+            "feature": "Devastating",
+            "resource": "stress",
+            "amount": 1,
+            "sides": 20,
+            "trigger": "before_attack_roll"
+          }
+        ]
+      },
       "equipment:weapon:hand-sling": {
         "name": "Hand Sling",
         "category": "weapon",
@@ -4774,6 +5062,28 @@
             "range": "Close",
             "damage": "d8+4",
             "damageType": "physical"
+          }
+        ]
+      },
+      "equipment:weapon:hatchet": {
+        "name": "Hatchet",
+        "category": "weapon",
+        "itemHash": "385bc5d74baef723aeae6236a38a1858ed97709c35986c43b10b4ec7d328f3b8",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=66",
+          "hash": "f17f3dde453ad15dcf6e354ddf1dd9db2678d0bd7f69924ff6e7fffb9c51da16"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_paid_modifier",
+            "feature": "Follow-Up",
+            "resource": "stress",
+            "amount": 1,
+            "proficiency": 1,
+            "scope": "primary_damage",
+            "trigger": "hit",
+            "within": "Melee"
           }
         ]
       },
@@ -4940,6 +5250,28 @@
           }
         ]
       },
+      "equipment:weapon:improved-hatchet": {
+        "name": "Improved Hatchet",
+        "category": "weapon",
+        "itemHash": "20ce76ce43917d1a8eec6f375d6d6c287d7e2219854b8d2552e69d7919271d11",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=67",
+          "hash": "46498460bc043aeb4ece0f691eb666ac734ddd64103feeb6eea991542ad1bb5b"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_paid_modifier",
+            "feature": "Follow-Up",
+            "resource": "stress",
+            "amount": 1,
+            "proficiency": 1,
+            "scope": "primary_damage",
+            "trigger": "hit",
+            "within": "Melee"
+          }
+        ]
+      },
       "equipment:weapon:improved-katana": {
         "name": "Improved Katana",
         "category": "weapon",
@@ -5091,6 +5423,26 @@
             "range": "Melee",
             "damage": "d8+3",
             "damageType": "magic"
+          }
+        ]
+      },
+      "equipment:weapon:improved-shadowblade": {
+        "name": "Improved Shadowblade",
+        "category": "weapon",
+        "itemHash": "bd9120c9b0ceb940d7b1107433e0bed672bc84b6ffdefea2f6b1024c1cedf38e",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=59",
+          "hash": "543a82eb63ecc7a26083525900211433b23e5c13adfa262a8bb6951d786d0ffe"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_conditional_rider",
+            "feature": "Otherworldly",
+            "damageTypeChoices": [
+              "physical",
+              "magic"
+            ]
           }
         ]
       },
@@ -5497,6 +5849,28 @@
           }
         ]
       },
+      "equipment:weapon:legendary-hatchet": {
+        "name": "Legendary Hatchet",
+        "category": "weapon",
+        "itemHash": "a53925deb4a5ee698c0c6ca9b0d124f37b7ca05b2a0c6785a026d207f4933d90",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=69",
+          "hash": "4053969145b7a070e9a7aa301977e6d673fbb596be0b1983bd41e813eb9c8cbd"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_paid_modifier",
+            "feature": "Follow-Up",
+            "resource": "stress",
+            "amount": 1,
+            "proficiency": 1,
+            "scope": "primary_damage",
+            "trigger": "hit",
+            "within": "Melee"
+          }
+        ]
+      },
       "equipment:weapon:legendary-katana": {
         "name": "Legendary Katana",
         "category": "weapon",
@@ -5651,6 +6025,26 @@
           }
         ]
       },
+      "equipment:weapon:legendary-shadowblade": {
+        "name": "Legendary Shadowblade",
+        "category": "weapon",
+        "itemHash": "cee0f68278a151caa275e83f842f6f0ac3c8f07df88b0acb2b7dd8d1c33b0f8c",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=64",
+          "hash": "913859b2cfb5000e18d0010f1ecd27fcb11a0d7ee80ad8d31960d087df6e3877"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_conditional_rider",
+            "feature": "Otherworldly",
+            "damageTypeChoices": [
+              "physical",
+              "magic"
+            ]
+          }
+        ]
+      },
       "equipment:weapon:legendary-shortsword": {
         "name": "Legendary Shortsword",
         "category": "weapon",
@@ -5798,6 +6192,27 @@
           }
         ]
       },
+      "equipment:weapon:midas-scythe": {
+        "name": "Midas Scythe",
+        "category": "weapon",
+        "itemHash": "5d103f7026eb9706f84aa883ba1d0802148a8f1759b3758490ae81f489e38e32",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=65",
+          "hash": "8d8c5150b3a709836b79079a33149ef9bcc46c808b3da1a45bc73a7a31e8fea1"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_paid_modifier",
+            "feature": "Greedy",
+            "resource": "gold",
+            "amount": 1,
+            "proficiency": 1,
+            "scope": "damage",
+            "trigger": "damage_roll"
+          }
+        ]
+      },
       "equipment:weapon:mobius-orb": {
         "name": "Möbius Orb",
         "category": "weapon",
@@ -5852,6 +6267,27 @@
           }
         ]
       },
+      "equipment:weapon:powered-gauntlet": {
+        "name": "Powered Gauntlet",
+        "category": "weapon",
+        "itemHash": "75e29ed90a1b02ffeab0bd7ba309717f8dd315a8f7fc47e5fe647316f7379724",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=68",
+          "hash": "7076053dee8b463bfc77a34387e2cae83e07121c3be468a979a0e3271abaea06"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_paid_modifier",
+            "feature": "Charged",
+            "resource": "stress",
+            "amount": 1,
+            "proficiency": 1,
+            "scope": "primary_damage",
+            "trigger": "primary_attack"
+          }
+        ]
+      },
       "equipment:weapon:rapier": {
         "name": "Rapier",
         "category": "weapon",
@@ -5871,6 +6307,28 @@
             },
             "maximumExtraTargets": 1,
             "range": "weapon"
+          }
+        ]
+      },
+      "equipment:weapon:razor-wire": {
+        "name": "Razor Wire",
+        "category": "weapon",
+        "itemHash": "8956b2a835b1b418a798f2c4e51356daf5501a30c2d1d9764696bb08cca989ad",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=67",
+          "hash": "931ef8b76acf7fc1b13032ce3078a929049beeac33e75915549483d686c6f5eb"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_paid_modifier",
+            "feature": "Entangling",
+            "resource": "hope",
+            "amount": 1,
+            "condition": "Vulnerable",
+            "scope": "primary_attack",
+            "trigger": "hit",
+            "within": "Very Close"
           }
         ]
       },
@@ -5926,6 +6384,46 @@
             "trait": "Finesse",
             "range": "Close",
             "retention": "returned"
+          }
+        ]
+      },
+      "equipment:weapon:ricochet-axes": {
+        "name": "Ricochet Axes",
+        "category": "weapon",
+        "itemHash": "2cf09139d784774e755eeb6f71fa04935f3d8c0a9f881a2ef9beb0a309048653",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=64",
+          "hash": "3f59dffcfdb4913e877c7216597569736e864ed129abfd7c054cd7efb8403f1e"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_group_attack",
+            "feature": "Bouncing",
+            "includesPrimary": true,
+            "resource": "stress",
+            "costMode": "per_target",
+            "halfDamage": false
+          }
+        ]
+      },
+      "equipment:weapon:rime-scepter": {
+        "name": "Rime Scepter",
+        "category": "weapon",
+        "itemHash": "ae89687258b6b7da199def9566eba82ca7a3d17efd29ea035eca66190528a8ec",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=62",
+          "hash": "783f512c692530a15394aa41a7d71ba053485816769ff047f72962b3f167bb20"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_conditional_rider",
+            "feature": "Freezing",
+            "targetCondition": {
+              "name": "Restrained",
+              "minimumHp": 2
+            }
           }
         ]
       },
@@ -6000,6 +6498,28 @@
           }
         ]
       },
+      "equipment:weapon:scepter-of-elias": {
+        "name": "Scepter of Elias",
+        "category": "weapon",
+        "itemHash": "bef88ac24801a1f9c2b803cfab51821fed9378872872e324c8ec512af7d70008",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=60",
+          "hash": "25ffab6a73c7ba677f4c0fb943b712dd785aff23e73fb4a66a49b7b69cce7d68"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_conditional_rider",
+            "feature": "Invigorating",
+            "successRecovery": {
+              "resource": "stress",
+              "sides": 4,
+              "face": 4,
+              "amount": 1
+            }
+          }
+        ]
+      },
       "equipment:weapon:segmented-staff": {
         "name": "Segmented Staff",
         "category": "weapon",
@@ -6039,6 +6559,34 @@
             "traits": {
               "Agility": -1
             }
+          },
+          {
+            "kind": "weapon_conditional_rider",
+            "feature": "Destructive",
+            "areaStress": {
+              "trigger": "hit",
+              "within": "Very Close"
+            }
+          }
+        ]
+      },
+      "equipment:weapon:shadowblade": {
+        "name": "Shadowblade",
+        "category": "weapon",
+        "itemHash": "faa95a8edee07fe00dad4c6dcc818785d55a782bc4350a89da09265ce8bca97e",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=56",
+          "hash": "e263325f6648b4911b75496201da254fbcfccb354536092c5046ea3659f51ea3"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_conditional_rider",
+            "feature": "Otherworldly",
+            "damageTypeChoices": [
+              "physical",
+              "magic"
+            ]
           }
         ]
       },
@@ -6060,6 +6608,31 @@
           }
         ]
       },
+      "equipment:weapon:siphoning-gauntlets": {
+        "name": "Siphoning Gauntlets",
+        "category": "weapon",
+        "itemHash": "b7a8be1274c91179d2c54eb86c89b12659fe4ca5afb7831e55e9f23245e55a4c",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=65",
+          "hash": "70d1a85fdf0625bb3338de100778e05653f4099a7483ae0060fcbd81fb70a768"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_conditional_rider",
+            "feature": "Lifestealing",
+            "successRecoveryChoice": {
+              "resources": [
+                "hp",
+                "stress"
+              ],
+              "sides": 6,
+              "face": 6,
+              "amount": 1
+            }
+          }
+        ]
+      },
       "equipment:weapon:sledge-axe": {
         "name": "Sledge Axe",
         "category": "weapon",
@@ -6075,6 +6648,14 @@
             "feature": "Destructive",
             "traits": {
               "Agility": -1
+            }
+          },
+          {
+            "kind": "weapon_conditional_rider",
+            "feature": "Destructive",
+            "areaStress": {
+              "trigger": "hit",
+              "within": "Very Close"
             }
           }
         ]
@@ -6094,6 +6675,28 @@
             "feature": "Paired",
             "amount": 2,
             "within": "Melee"
+          }
+        ]
+      },
+      "equipment:weapon:soul-chain": {
+        "name": "Soul Chain",
+        "category": "weapon",
+        "itemHash": "9ad215eb4b9d87aef881cb17083843f0fb7c0e31ae56f342281c4e3e93f7b48a",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=68",
+          "hash": "eb18efabfe553bc6a1c1edaaa55e7f0781913e50e60b30f1afb0f0a667b49800"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_conditional_rider",
+            "feature": "Draining",
+            "successDrain": {
+              "targetResource": "stress",
+              "recovery": "stress",
+              "amount": 1,
+              "hopeCost": 1
+            }
           }
         ]
       },
@@ -6140,6 +6743,26 @@
           }
         ]
       },
+      "equipment:weapon:splintershaft-bow": {
+        "name": "Splintershaft Bow",
+        "category": "weapon",
+        "itemHash": "4736e0d26e1987c91f7109f85ee7481746120b5d2973cc133029bc687532b25a",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=60",
+          "hash": "0c8c0f564f18d2d1a03576d4257901301317411b1c4420317ef30040e9535d45"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_group_attack",
+            "feature": "Volleyed",
+            "includesPrimary": false,
+            "resource": "hope",
+            "costMode": "flat",
+            "halfDamage": true
+          }
+        ]
+      },
       "equipment:weapon:starmetal-blade": {
         "name": "Starmetal Blade",
         "category": "weapon",
@@ -6175,6 +6798,26 @@
           }
         ]
       },
+      "equipment:weapon:storm-gods-greataxe": {
+        "name": "Storm God's Greataxe",
+        "category": "weapon",
+        "itemHash": "48c280ea92bdee4c3a651cd33956a70c59c31ba30c369f81d9d33c091bd242e9",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=65",
+          "hash": "d183ad2de9ff08362a23744a8031b94a259474b5dcb30273d021590f45157516"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_group_attack",
+            "feature": "Bouncing",
+            "includesPrimary": false,
+            "resource": "stress",
+            "costMode": "per_target",
+            "halfDamage": false
+          }
+        ]
+      },
       "equipment:weapon:sword-of-light-flame": {
         "name": "Sword of Light & Flame",
         "category": "weapon",
@@ -6189,6 +6832,23 @@
             "kind": "weapon_fiction_permission",
             "feature": "Hot",
             "effect": "Hot: This weapon cuts through solid material."
+          }
+        ]
+      },
+      "equipment:weapon:tactical-baton": {
+        "name": "Tactical Baton",
+        "category": "weapon",
+        "itemHash": "1b5b1088751b0fbf9bd589716cecf4038db1ec2b7e607bea61903fd6bebe4e4d",
+        "source": {
+          "edition": "Veiled City House Rules",
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md#Tier 1 primary weapons",
+          "hash": "dc6a39e55ab1b0294d2b0160827ae1853400ff77b34246e15b5bf8cff068bce6"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_conditional_rider",
+            "feature": "Nonlethal",
+            "replaceHpWithStress": true
           }
         ]
       },
@@ -6316,6 +6976,44 @@
           }
         ]
       },
+      "equipment:weapon:void-needle": {
+        "name": "Void Needle",
+        "category": "weapon",
+        "itemHash": "4fe920ee04e194fd51ed0d9a6378ecbc188aadc440d38453e2372bde5b934789",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=69",
+          "hash": "d7c2e18e594689af381f3e3674112f27fa092a684d586349f1ffbb1bc2103e64"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_conditional_rider",
+            "feature": "Inverted",
+            "fearHope": 1
+          }
+        ]
+      },
+      "equipment:weapon:wand-of-enthrallment": {
+        "name": "Wand of Enthrallment",
+        "category": "weapon",
+        "itemHash": "d1abd9ec1f539c1aa360caade3ecc834df5ae6fa106db20caa7cfc4a3cd5fc13",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=60",
+          "hash": "ab131016b8546fc2006403efc72992a3f00d9d7f67a06d3ebf26706aaa626a17"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_paid_modifier",
+            "feature": "Persuasive",
+            "resource": "stress",
+            "amount": 1,
+            "trait": "Presence",
+            "modifier": 2,
+            "trigger": "before_roll"
+          }
+        ]
+      },
       "equipment:weapon:war-dart": {
         "name": "War Dart",
         "category": "weapon",
@@ -6367,6 +7065,26 @@
             "kind": "weapon_attack_modifier",
             "amount": 1,
             "feature": "Reliable"
+          }
+        ]
+      },
+      "equipment:weapon:warded-carbine": {
+        "name": "Warded Carbine",
+        "category": "weapon",
+        "itemHash": "21fe1633d696823e9c579ea2ed3fb76caa2939cca26e8fcf9133e8c561165398",
+        "source": {
+          "edition": "Veiled City House Rules",
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md#Higher-tier modern armaments",
+          "hash": "890dce9498f8aedb395ee10928cbb5288c001afa8a1b94c2b2de40dd578c3310"
+        },
+        "descriptors": [
+          {
+            "kind": "weapon_conditional_rider",
+            "feature": "Otherworldly",
+            "damageTypeChoices": [
+              "physical",
+              "magic"
+            ]
           }
         ]
       },

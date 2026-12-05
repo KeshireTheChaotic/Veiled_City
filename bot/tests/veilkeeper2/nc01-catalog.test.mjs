@@ -9,7 +9,7 @@ import {sourcedThrowProfile} from '../../src/v2/rules/srd-throw-profiles.js';
 import {armorProfile} from '../../src/v2/rules/srd-armor-profiles.js';
 import {attachmentProfile,planEquipmentAttachment,equipmentAttachment,equipmentAttackTraits,equipmentRangeAttachments} from '../../src/v2/rules/equipment-attachment.js';
 import {weaponStaticProfile,weaponStaticAttributes} from '../../src/v2/rules/weapon-static-attributes.js';
-import {pcWeaponDamage,weaponTargetRiders} from '../../src/v2/rules/pc-attack.js';
+import {pcWeaponDamage,weaponTargetRiders,sourceWeaponDamageRule,hasDevastating,extraTargetWeaponRule,weaponTargetCondition,attackPreRollPayment,paidWeaponTraitOptions,paidWeaponProficiency,paidWeaponCondition,sheetWeapons} from '../../src/v2/rules/pc-attack.js';
 import {weaponMajorThreshold,addSevereHp} from '../../src/v2/rules/damage-severity.js';
 import {availableRestItems,planRestRecipes,countRestMoves,effectiveRestMoves} from '../../src/v2/rules/rest-item-recipes.js';
 import {levelupEquipmentOptions} from '../../src/v2/rules/party-advancement.js';
@@ -286,6 +286,51 @@ function verifyDescriptor(spec,row,printed){
    assert.ok(printed.includes(grantedFeature));
   }
   break;}
+ case 'weapon_conditional_rider':{
+  const {kind,feature,...terms}=spec;
+  const w={...weaponProjection(row),features:row.features};
+  assert.deepEqual(sourceWeaponDamageRule(w),{feature,...terms});
+  assert.equal(sourceWeaponDamageRule({...w,damage:'d2'}),null);
+  const expected={
+   Otherworldly:{damageTypeChoices:['physical','magic']},
+   Eruptive:{areaReaction:{trigger:'hit',targetBand:'Melee',within:'Very Close',difficulty:14,damageMode:'half'}},
+   Burning:{stressPerMaximum:1},
+   Invigorating:{successRecovery:{resource:'stress',sides:4,face:4,amount:1}},
+   Freezing:{targetCondition:{name:'Restrained',minimumHp:2}},
+   Destructive:{areaStress:{trigger:'hit',within:'Very Close'}},
+   Incendiary:{areaHp:{trigger:'hit',within:'Very Close',amount:1}},
+   Venomous:{targetCondition:{name:'Vulnerable',minimumSeverity:2}},
+   Disturbing:{areaStress:{trigger:'defeat',within:'Close'}},
+   Lifestealing:{successRecoveryChoice:{resources:['hp','stress'],sides:6,face:6,amount:1}},
+   Painful:{successStress:1},
+   Nonlethal:{replaceHpWithStress:true},
+   Draining:{successDrain:{targetResource:'stress',recovery:'stress',amount:1,hopeCost:1}},
+   Inverted:{fearHope:1},
+   Poisonous:{stressOnFearDamage:true},
+   Disruptive:{severityStress:{minimumSeverity:3,taxonomy:['signal','spirit'],amount:1}}
+  };
+  assert.ok(Object.hasOwn(expected,feature));assert.deepEqual(terms,expected[feature]);
+  break;}
+ case 'weapon_group_attack':{
+  keys(spec,'kind feature includesPrimary resource costMode halfDamage');
+  const w={...weaponProjection(row),features:row.features},legacy=extraTargetWeaponRule(w);
+  assert.ok(legacy);assert.equal(spec.feature,legacy.feature);assert.equal(spec.includesPrimary,legacy.includesPrimary);
+  if(spec.feature==='Volleyed'){assert.deepEqual([spec.resource,spec.costMode,spec.halfDamage],['hope','flat',true]);assert.match(row.feature,/Spend a Hope.*half damage/);}
+  else {assert.equal(spec.feature,'Bouncing');assert.deepEqual([spec.resource,spec.costMode,spec.halfDamage],['stress','per_target',false]);assert.match(row.feature,/Stress/);}
+  break;}
+ case 'weapon_paid_damage_die':
+  assert.deepEqual(spec,{kind:'weapon_paid_damage_die',feature:'Devastating',resource:'stress',amount:1,sides:20,trigger:'before_attack_roll'});
+  assert.ok(hasDevastating({...weaponProjection(row),features:row.features}));assert.match(row.feature,/Before you make an attack roll.*mark a Stress.*d20/);break;
+ case 'weapon_paid_modifier':{
+  const {kind,feature,...terms}=spec;
+  const expected={
+   Greedy:{resource:'gold',amount:1,proficiency:1,scope:'damage',trigger:'damage_roll'},
+   'Follow-Up':{resource:'stress',amount:1,proficiency:1,scope:'primary_damage',trigger:'hit',within:'Melee'},
+   Charged:{resource:'stress',amount:1,proficiency:1,scope:'primary_damage',trigger:'primary_attack'},
+   Entangling:{resource:'hope',amount:1,condition:'Vulnerable',scope:'primary_attack',trigger:'hit',within:'Very Close'},
+   Persuasive:{resource:'stress',amount:1,trait:'Presence',modifier:2,trigger:'before_roll'}
+  };
+  assert.ok(Object.hasOwn(expected,feature));assert.deepEqual(terms,expected[feature]);break;}
  case 'fiction_permission':
   keys(spec,'kind text');
   assert.ok(spec.text&&printed.endsWith(spec.text));break;
@@ -304,8 +349,8 @@ function verifyDescriptor(spec,row,printed){
 test('equipment descriptors are bounded and pin exact catalog rows and printed source',()=>{
  assert.equal(data.equipment.version,1);
  const entries=Object.entries(data.equipment.definitions);
- assert.equal(entries.length,324);
- assert.equal(entries.reduce((sum,[,def])=>sum+def.descriptors.length,0),343);
+ assert.equal(entries.length,358);
+ assert.equal(entries.reduce((sum,[,def])=>sum+def.descriptors.length,0),380);
  for(const [id,def] of entries){
   keys(def,'name category itemHash source descriptors');
   assert.equal(id,idFor(def.name,def.category));
@@ -572,12 +617,12 @@ test('all printed SRD consumables have a descriptor or source-pinned qualificati
 
 test('weapon descriptor projections preserve static and fixed-input native arithmetic',()=>{
  const defs=Object.values(data.equipment.definitions).filter(d=>d.category==='weapon');
- assert.equal(defs.length,150);
+ assert.equal(defs.length,184);
  let count=0;
  for(const def of defs){
   const row=inventoryExchangeCatalog(def.name),weapon={...weaponProjection(row),features:row.features};
   for(const spec of def.descriptors){
-   if(!spec.kind.startsWith('weapon_'))continue;
+   if(!spec.kind.startsWith('weapon_')||['weapon_conditional_rider','weapon_group_attack','weapon_paid_modifier','weapon_paid_damage_die'].includes(spec.kind))continue;
    count++;
    const {kind,feature,...terms}=spec;
    if(kind==='weapon_static_modifier'){
@@ -640,4 +685,64 @@ test('attachment source identities retain separate ownership, receipt and target
    if(spec.reach)assert.throws(()=>planEquipmentAttachment([source,{...ranged,id:target.id,equipped:true}],source.id,target.id));
   }
  }
+});
+
+test('conditional and paid weapon descriptors preserve source-bound rules and distinct payment/target paths',()=>{
+ const defs=Object.values(data.equipment.definitions).filter(d=>d.category==='weapon');
+ let count=0;
+ const owned=r=>({...r,id:'owned-'+r.name,equipped:true});
+ const main=inventory.find(r=>r.category==='weapon'&&r.weapon_slot==='primary'&&r.hands===1&&r.range==='Melee'&&r.tier===1&&!r.features?.length);
+ assert.ok(main);
+ for(const def of defs){
+  const row=inventoryExchangeCatalog(def.name),w={...weaponProjection(row),features:row.features};
+  for(const spec of def.descriptors){
+   if(!['weapon_conditional_rider','weapon_group_attack','weapon_paid_modifier','weapon_paid_damage_die'].includes(spec.kind))continue;
+   count++;
+   if(spec.kind==='weapon_conditional_rider'){
+    const rule=sourceWeaponDamageRule(w);
+    if(rule.stressPerMaximum){
+     const damage=pcWeaponDamage(w,2,false,()=>row.damage_die);
+     assert.equal(damage.imposedStress,2);assert.equal(weaponTargetRiders(w,damage,'Hope').stressOnHit,2);
+    }
+    if(rule.replaceHpWithStress)assert.equal(weaponTargetRiders(w,{},'Hope').nonlethal,true);
+    if(rule.stressOnFearDamage){
+     assert.equal(weaponTargetRiders(w,{},'Fear').poisonous,true);
+     assert.equal(weaponTargetRiders(w,{},'Hope'),null);
+    }
+    if(rule.successDrain){assert.equal(weaponTargetRiders(w,{},'Hope',{paidDrain:true}).preDamageStress,1);assert.equal(weaponTargetRiders(w,{},'Hope'),null);}
+    if(rule.targetCondition){
+     const hit={marks:2,appliedDamage:8,finalSeverity:2,defeated:false};
+     assert.equal(weaponTargetCondition(w,hit),rule.targetCondition.name);
+     assert.equal(weaponTargetCondition(w,{...hit,marks:1,finalSeverity:1}),null);
+     assert.equal(weaponTargetCondition(w,{...hit,defeated:true}),null);
+    }
+   }else if(spec.kind==='weapon_group_attack'){
+    const payment=attackPreRollPayment({weapon:w,additionalTargets:['a','b']});
+    assert.deepEqual(payment,{feature:spec.feature,resource:spec.resource,amount:spec.costMode==='flat'?1:2+Number(spec.includesPrimary)});
+   }else if(spec.kind==='weapon_paid_damage_die'){
+    assert.deepEqual(attackPreRollPayment({weapon:w,devastating:true}),{feature:spec.feature,resource:'stress',amount:1});
+    const damage=pcWeaponDamage(w,1,false,sides=>{assert.equal(sides,20);return 20;},{devastating:true});
+    assert.deepEqual(damage.dice,[20]);
+   }else if(spec.feature==='Persuasive'){
+    const opts=paidWeaponTraitOptions({inventory:[owned(row)]},'Presence');
+    assert.equal(opts.length,1);assert.deepEqual([opts[0].feature,opts[0].resource,opts[0].cost,opts[0].amount],[spec.feature,spec.resource,spec.amount,spec.modifier]);
+    assert.deepEqual(paidWeaponTraitOptions({inventory:[owned(row)]},'Strength'),[]);
+   }else if(spec.feature==='Greedy'){
+    const p=paidWeaponProficiency({},w,'Melee');
+    assert.deepEqual([p.feature,p.resource,p.amount,p.proficiency],[spec.feature,spec.resource,spec.amount,spec.proficiency]);
+   }else{
+    const sheet={inventory:[owned(main),owned(row)]};
+    const primary=sheetWeapons(sheet).find(v=>v.name===main.name);
+    assert.ok(primary?.itemHash);
+    if(spec.feature==='Entangling'){
+     const p=paidWeaponCondition(sheet,primary,'Very Close');assert.deepEqual([p.feature,p.name,p.amount],[spec.feature,spec.condition,spec.amount]);
+     assert.equal(paidWeaponCondition(sheet,primary,'Close'),null);
+    }else{
+     const p=paidWeaponProficiency(sheet,primary,'Melee');assert.deepEqual([p.feature,p.amount,p.proficiency],[spec.feature,spec.amount,spec.proficiency]);
+     if(spec.feature==='Follow-Up')assert.equal(paidWeaponProficiency(sheet,primary,'Close'),null);
+    }
+   }
+  }
+ }
+ assert.equal(count,37);
 });
