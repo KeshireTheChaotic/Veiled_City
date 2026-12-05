@@ -109,6 +109,26 @@ export function createTargetingState({db,tx,encounter}){
  function describeTargets(source,options,pc=false,requireComplete=false){
   const view=owner(source,options),refs=db.prepare("SELECT json_extract(data,'$.targetRef') ref FROM vk3_action_events WHERE campaign=? AND source LIKE 'target-head:%' AND json_extract(data,'$.observerActorId')=? AND json_extract(data,'$.controllerUserId')=? AND json_extract(data,'$.openingRevision')=? AND json_extract(data,'$.sceneId')=? AND json_extract(data,'$.availability')='available' AND COALESCE(json_extract(data,'$.targetKind'),'npc')=? ORDER BY source LIMIT 65").all(source.campaign,view.actor.id,source.principal,view.opening,source.scene,pc?'pc':'npc');
   if(refs.length>64)throw new Error('Target discovery requires curation');
+  // Internal staged reaction discovery must account for the current encounter,
+  // not just the subset of contact heads returned by the visible projection.
+  if(requireComplete){
+   const scope=encounter.readEncounter(source.campaign,source.scene,options);
+   if(!scope?.actorIds.includes(view.actor.id))throw Error('Immediate reaction contact ancestry requires reconciliation');
+   const actors=scope.actorIds.map(a=>options.readActor(source.campaign,a));
+   if(actors.some(a=>!a))throw Error('Immediate reaction contact ancestry requires reconciliation');
+   const npcs=actors.filter(a=>a.kind==='npc');
+   if(npcs.length>32)throw Error('Immediate reaction contact ancestry requires reconciliation');
+   const available=[];
+   for(const npc of npcs){
+    const head=readTargetingHead(source.campaign,source.scene,view.opening,view.actor.id,npc.id);
+    if(!head||head.controllerUserId!==source.principal||head.observerControlRevision!==view.actor.controlRevision||head.observerAttendanceRevision!==(view.scene.participantRevisions?.[view.actor.id]??view.scene.revision)||head.targetControlRevision!==npc.controlRevision||head.sense!=='sight'||(head.targetKind??'npc')!=='npc'||!['available','unavailable'].includes(head.availability)||(head.admissionRef??null)!==(encounter.readEncounterRoster(source.campaign,source.scene,view.opening)?.npcs.find(n=>n.actorId===npc.id)?.admissionRef??null))throw Error('Immediate reaction contact ancestry requires reconciliation');
+    const origin=options.gmSourceAuthority.inspectRecordedOrigin(head.request.sourceRef,head.request.sourceRevision);
+    if(origin.role!=='ai_gm'||origin.currentAuthority!==false||origin.campaignId!==source.campaign||origin.sceneId!==source.scene||!origin.actorIds.includes(npc.id))throw Error('Immediate reaction contact ancestry requires reconciliation');
+    if(head.availability==='available')available.push(head.targetRef);
+    else if(head.label!==null||head.request.availability!=='unavailable'||head.request.description!==null)throw Error('Immediate reaction contact ancestry requires reconciliation');
+   }
+   if(hash(available.sort())!==hash(refs.map(v=>v.ref).sort()))throw Error('Immediate reaction contact ancestry requires reconciliation');
+  }
   const targets=[];for(const {ref}of refs){try{const t=inspectTarget(source,ref,options,pc);targets.push({target_ref:ref,label:t.label});}catch{if(requireComplete)throw Error('Immediate reaction contact ancestry requires reconciliation');}}
   owner(source,options);return Object.freeze({status:'available',targets:Object.freeze(targets.map(Object.freeze)),effects_committed:false});
  }
