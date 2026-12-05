@@ -223,7 +223,7 @@ export function acquiredWeaponEquipQualified(item){
  // All qualifications come from the already-pinned printed catalog and
  // existing execution families; incomplete static/defensive effects stay held.
  return (entry.features??[]).every(f=>AUTOMATIC.includes(f)||CHOSEN.includes(f)||staticWeaponFeature(f)&&f!=='Destructive'||
-  f==='Quick'&&hasQuick(weapon)||f==='Aimed'&&hasAimed(weapon)||
+  f==='Quick'&&hasQuick(weapon,{inventory:[{...item,equipped:true}]})||f==='Aimed'&&hasAimed(weapon)||
   f==='Extending'&&hasExtending(weapon)||['Bouncing','Volleyed'].includes(f)&&Boolean(extraTargetWeaponRule(weapon))||
   f==='Versatile'&&Boolean(alternateWeaponProfile(weapon))||
   ['Hooked','Concussive','Grappling'].includes(f)&&Boolean(weaponForcedMovementRule(weapon))||
@@ -336,11 +336,11 @@ export function hasDevastating(weapon){
   hash([weapon.trait,weapon.range,weapon.damage])===hash(printed);
 }
 // SRD 2.0 pp. 56-58, 60-65: Quick and Ricochet; printed profile determines the option.
-export function pairedWeaponRule(weapon){
+export function pairedWeaponRule(weapon,sheet){
  if(!weapon)return null;
  const printed=sourcedThrowProfile(weapon);
  if(printed?.secondTargetRange)return {feature:printed.feature,secondTargetRange:printed.secondTargetRange};
- return hasQuick(weapon)?{feature:'Quick'}:null;
+ return hasQuick(weapon,sheet)?{feature:'Quick'}:null;
 }
 export function extraTargetWeaponRule(weapon){
  // SRD pp. 50,53,60: Volleyed uses one attack against the selected group;
@@ -435,7 +435,7 @@ export function compileWeaponThrow(sheet,weapon){
  }
  // Veiled City MODERN_EQUIPMENT.md: Reloading is excluded; Concealable
  // applies only when hiding the weapon during a routine search, not a throw.
- const quick=hasQuick(weapon),damageRule=sourceWeaponDamageRule(weapon);
+ const quick=hasQuick(weapon,sheet),damageRule=sourceWeaponDamageRule(weapon);
  if(declared.some(feature=>!(AUTOMATIC.includes(feature)&&weapon.features?.includes(feature))&&(feature!=='Quick'||!quick)&&!(staticWeaponFeature(feature)&&sourceWeaponEntry(item.name)?.features?.includes(feature)&&sourceWeaponMatches(sourceWeaponEntry(item.name),weapon))&&feature!==damageRule?.feature&&!(['Reloading','Concealable'].includes(feature)&&printed.includes(feature))))return null;
  return {item,trait:'Finesse',range:'Very Close',retention:'dropped'};
 }
@@ -804,6 +804,9 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
   if(variable||r&&Object.hasOwn(r,'additionalTarget')){
    const {additionalTarget,additionalTargets,primaryTargetRef,...primary}=r,c=r.campaignId,s=r.sceneId;
    const targets=variable?additionalTargets:[additionalTarget],rule=variable?extraTargetWeaponRule(r.weapon):pairedWeaponRule(r.weapon);
+   // Preserve the exact sheet-weapon rejection for a stale or unowned Quick
+   // request, before target checks or any voluntary resource payment.
+   if(rule?.feature==='Quick'&&!hasQuick(r.weapon,o.readActorSnapshot(c,r.actorId)?.data??null))throw Error('Exact sheet weapon required');
    const secondTargetRange=rule?.secondTargetRange;
    if(!rule||Object.hasOwn(r,'devastating')||Object.hasOwn(r,'alternate')||
     (variable?(Object.hasOwn(r,'additionalTarget')||r.thrown):secondTargetRange&&!equipped)||

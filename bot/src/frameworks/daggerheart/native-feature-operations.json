@@ -308,5 +308,274 @@
         "marked_half_expression": "1d8+4"
       }
     }
-  ]
+  ],
+  "equipment": {
+    "version": 1,
+    "definitions": {
+      "equipment:weapon:advanced-katana": {
+        "name": "Advanced Katana",
+        "category": "weapon",
+        "itemHash": "255fe99f0efc61c21212492442fbe768e19c9d6a03f445751e36db6da35b0686",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=60",
+          "hash": "81afab4e96ac9005c52fa500544eb1f5fc2fa175a8d281cc868342b458422d78"
+        },
+        "descriptors": [
+          {
+            "kind": "additional_attack_target",
+            "feature": "Quick",
+            "cost": {
+              "resource": "stress",
+              "amount": 1
+            },
+            "maximumExtraTargets": 1,
+            "range": "weapon"
+          }
+        ]
+      },
+      "equipment:weapon:advanced-rapier": {
+        "name": "Advanced Rapier",
+        "category": "weapon",
+        "itemHash": "d1d197fd9b4f2c22c1fa2f24478a55ef2337bbb47e2e8dd010392769b7a063cf",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=60",
+          "hash": "28b24c538a1b302da454ca71bc2735c5ed2106d7270fa448992b5dbdf48118ab"
+        },
+        "descriptors": [
+          {
+            "kind": "additional_attack_target",
+            "feature": "Quick",
+            "cost": {
+              "resource": "stress",
+              "amount": 1
+            },
+            "maximumExtraTargets": 1,
+            "range": "weapon"
+          }
+        ]
+      },
+      "equipment:weapon:bladed-whip": {
+        "name": "Bladed Whip",
+        "category": "weapon",
+        "itemHash": "622d06f2c2c1dcfa7c4783f2f76aff42ddb178cf7ead6d1cb501c9d5e756b8ba",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=58",
+          "hash": "f01a6c8d2cd386af3ea07f23ba06efc65a50c59e3372931945c6bd1a4aed211f"
+        },
+        "descriptors": [
+          {
+            "kind": "additional_attack_target",
+            "feature": "Quick",
+            "cost": {
+              "resource": "stress",
+              "amount": 1
+            },
+            "maximumExtraTargets": 1,
+            "range": "weapon"
+          }
+        ]
+      },
+      "equipment:weapon:chained-scythe": {
+        "name": "Chained Scythe",
+        "category": "weapon",
+        "itemHash": "81b466d6f59e33c6d4ba7750a24e060edd3a6c01de5ef0aa29e9ce982eb09b40",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=61",
+          "hash": "d9124eda22da578cd121b33e5f96ace39401c18d041d1eda985ffef27a411602"
+        },
+        "descriptors": [
+          {
+            "kind": "additional_attack_target",
+            "feature": "Quick",
+            "cost": {
+              "resource": "stress",
+              "amount": 1
+            },
+            "maximumExtraTargets": 1,
+            "range": "weapon"
+          }
+        ]
+      },
+      "equipment:weapon:clockwork-crossbow": {
+        "name": "Clockwork Crossbow",
+        "category": "weapon",
+        "itemHash": "a8d924e62f6707be4e0c1908502a438ac1d22b29b9409c91254a76167f21fecb",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=64",
+          "hash": "b5d41e04ec817f79d2ce1cdacb97347aaafc1ddd9f0d241f56b008ac0ab84dca"
+        },
+        "descriptors": [
+          {
+            "kind": "additional_attack_target",
+            "feature": "Quick",
+            "cost": {
+              "resource": "stress",
+              "amount": 1
+            },
+            "maximumExtraTargets": 1,
+            "range": "weapon"
+          }
+        ]
+      },
+      "equipment:weapon:dual-ended-sword": {
+        "name": "Dual-Ended Sword",
+        "category": "weapon",
+        "itemHash": "3cbcbc247a0dc257f3c39d24a41c2f709584a46199886f13f640e7aff029c1ea",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=63",
+          "hash": "57374081b9d876e56babf4724361711fd0aef33bba4844e35b5a9afa45ed8ffd"
+        },
+        "descriptors": [
+          {
+            "kind": "additional_attack_target",
+            "feature": "Quick",
+            "cost": {
+              "resource": "stress",
+              "amount": 1
+            },
+            "maximumExtraTargets": 1,
+            "range": "weapon"
+          }
+        ]
+      },
+      "equipment:weapon:improved-katana": {
+        "name": "Improved Katana",
+        "category": "weapon",
+        "itemHash": "b2c2af9ce0ae482ef6797d896448c727e655ca2948d48e1d67b565cf281f6f82",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=57",
+          "hash": "03b5ea66016bbc3edeb60b9873875b7f43927b18b3e577a898d9a28e41d7946e"
+        },
+        "descriptors": [
+          {
+            "kind": "additional_attack_target",
+            "feature": "Quick",
+            "cost": {
+              "resource": "stress",
+              "amount": 1
+            },
+            "maximumExtraTargets": 1,
+            "range": "weapon"
+          }
+        ]
+      },
+      "equipment:weapon:improved-rapier": {
+        "name": "Improved Rapier",
+        "category": "weapon",
+        "itemHash": "8d9caa03cc863c90e819b6dd8ea46d236655e93a096aac89a36defb2ad49ca7c",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=57",
+          "hash": "b5506fb42a5927cfc43a3b831a322ce67cb447d0c6ae3824cdddc3986850efe0"
+        },
+        "descriptors": [
+          {
+            "kind": "additional_attack_target",
+            "feature": "Quick",
+            "cost": {
+              "resource": "stress",
+              "amount": 1
+            },
+            "maximumExtraTargets": 1,
+            "range": "weapon"
+          }
+        ]
+      },
+      "equipment:weapon:katana": {
+        "name": "Katana",
+        "category": "weapon",
+        "itemHash": "50cd4f05f64095687577da3e1ea9b4c2af60680d78c695d0957a8cad93bd9fbe",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=56",
+          "hash": "1e995eae43af82c82d27a9c00a45064a018cdfdf8f0f7b3c0ea2ac56619a03e9"
+        },
+        "descriptors": [
+          {
+            "kind": "additional_attack_target",
+            "feature": "Quick",
+            "cost": {
+              "resource": "stress",
+              "amount": 1
+            },
+            "maximumExtraTargets": 1,
+            "range": "weapon"
+          }
+        ]
+      },
+      "equipment:weapon:legendary-katana": {
+        "name": "Legendary Katana",
+        "category": "weapon",
+        "itemHash": "d12c96c9b809dfb99dde67f488699201ac3f6ddc1342bb076ec5114473c2f2f4",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=63",
+          "hash": "085edd1155aac6732c443405eefc19aba993575949567302f783c9e9907d723a"
+        },
+        "descriptors": [
+          {
+            "kind": "additional_attack_target",
+            "feature": "Quick",
+            "cost": {
+              "resource": "stress",
+              "amount": 1
+            },
+            "maximumExtraTargets": 1,
+            "range": "weapon"
+          }
+        ]
+      },
+      "equipment:weapon:legendary-rapier": {
+        "name": "Legendary Rapier",
+        "category": "weapon",
+        "itemHash": "e12518dc32a738ca8bdb2dfec1f18d9b2954a84fb199b4cddb07a3279c63532c",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=63",
+          "hash": "5626ec50589d316b6f1227666a5f900ab04fa94571c7ec62ca17d7c03b2722e3"
+        },
+        "descriptors": [
+          {
+            "kind": "additional_attack_target",
+            "feature": "Quick",
+            "cost": {
+              "resource": "stress",
+              "amount": 1
+            },
+            "maximumExtraTargets": 1,
+            "range": "weapon"
+          }
+        ]
+      },
+      "equipment:weapon:rapier": {
+        "name": "Rapier",
+        "category": "weapon",
+        "itemHash": "f21e0374eb6846cbfb567a37a5bfc16f7df57911aeda2537091d23d721df0525",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=56",
+          "hash": "91bfe40f0e2fc64b7dc611aa65a276cb1acdac994965904f245c04167f787a5c"
+        },
+        "descriptors": [
+          {
+            "kind": "additional_attack_target",
+            "feature": "Quick",
+            "cost": {
+              "resource": "stress",
+              "amount": 1
+            },
+            "maximumExtraTargets": 1,
+            "range": "weapon"
+          }
+        ]
+      }
+    }
+  }
 }

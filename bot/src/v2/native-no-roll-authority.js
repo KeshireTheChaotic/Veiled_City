@@ -216,7 +216,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
    };
    let additionalTarget,additionalTargets,paidTargetFeature,primaryTargetRef;
    if(Object.hasOwn(p,'additional_target')){
-    paidTargetFeature=pairedWeaponRule(weapon);
+    paidTargetFeature=pairedWeaponRule(weapon,o.readActorSnapshot(s.campaign,a.id)?.data??null);
     if(!paidTargetFeature)throw Error('Printed paid attack feature required');
     additionalTarget=describeTarget(p.additional_target);
     if(paidTargetFeature.secondTargetRange)additionalTarget.pairHash=hash(actionStore.inspectEncounterRange(s.campaign,s.scene,row.npcId,additionalTarget.npcId,o));
@@ -456,7 +456,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
    const sheet=o.readActorSnapshot(s.campaign,a.id)?.data,weapons=sheetWeapons(sheet),visible=ranges(s,a,{complete:false}),paired=[],approaches=[];
    const stress=actionStore.readPcLife(s.campaign,a.id)?.life?.stress;
    for(const v of visible)for(const w of weapons){
-    const thrown=compileWeaponThrow(sheet,w),pairedRule=pairedWeaponRule(w),variableTargets=extraTargetWeaponRule(w),alternate=alternateWeaponProfile(w);
+    const thrown=compileWeaponThrow(sheet,w),pairedRule=pairedWeaponRule(w,sheet),variableTargets=extraTargetWeaponRule(w),alternate=alternateWeaponProfile(w);
     const singleTarget=pairedRule||variableTargets?' Only use this option for a single target.':'';
     if(!weaponUseEligible(sheet,w))continue;
     const terms=weaponRangeTerms(w,v.range.band,{passiveReach:passiveWeaponReach(sheet,w)}),extending=hasExtending(w),reach=terms.reachable;

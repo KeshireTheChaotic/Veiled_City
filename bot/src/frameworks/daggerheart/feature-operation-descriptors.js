@@ -1,5 +1,6 @@
 /** Source-pinned declarative operations, beneath existing actor/trigger/owner/receipt gates. */
 import fs from 'node:fs';
+import {createHash} from 'node:crypto';
 import {nativeArbitrationFailure as fail} from './native-failure.js';
 import {nativeModifierPlan,nativeResourcePlan} from './feature-operation-plans.js';
 const freeze=value=>{if(value&&typeof value==='object'){Object.values(value).forEach(freeze);Object.freeze(value);}return value;};
@@ -19,4 +20,32 @@ export function planFeatureRecovery(feature,balance,{eligible=true}={}){
   const operation=requireFeatureOperation(feature,'resource_recovery');
   if(operation.resource!=='npc_stress'||!Number.isSafeInteger(operation.amount)||operation.amount<0||typeof eligible!=='boolean')throw fail('feature_recovery_operation_shape');
   return nativeResourcePlan(balance,eligible?-Math.min(balance.current,operation.amount):0);
+}
+
+
+// SRD 2.0 pp.56-65,70-71. The reviewed equipment extension shares the
+// packaged operation registry; a descriptor is not an ownership grant.
+const equipmentHash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
+const equipmentDefinitions=Object.entries(data.equipment?.definitions??{});
+const sourceCache=new Map();
+const sourceName=value=>value.replace(/<br>/g,' ').replace(/\*/g,'').replace(/[??]/g,"'").replace(/\s+/g,' ').trim();
+function equipmentSourceMatches(def,row){
+ const source=def.source,locator=/^(content\/SRD\/[\w-]+\.md)#page=(\d+)$/.exec(source?.ref??'');
+ if(!locator||source.edition!=='Daggerheart SRD 2.0 (2026-08-25)'||Number(locator[2])!==row.page)return false;
+ if(!sourceCache.has(locator[1])){
+  sourceCache.set(locator[1],fs.readFileSync(new URL('../../../../'+locator[1],import.meta.url),'utf8'));
+ }
+ const block=sourceCache.get(locator[1]).split('<!-- SRD page '+locator[2]+' -->')[1]?.split('<!-- SRD page ')[0];
+ if(!block)return false;
+ const matches=block.split(/\r?\n/).map(line=>line.trim()).filter(line=>line.split('|').slice(1,3).some(cell=>sourceName(cell)===sourceName(row.name)));
+ return matches.length===1&&equipmentHash(matches[0])===source.hash;
+}
+export function equipmentOperationDescriptor(row,kind,feature){
+ if(data.equipment?.version!==1||!row||!Array.isArray(row.features)||!row.features.includes(feature))return null;
+ const matching=equipmentDefinitions.filter(([,def])=>def.name===row.name&&def.category===row.category);
+ if(matching.length!==1)return null;
+ const [,def]=matching[0];
+ if(def.itemHash!==equipmentHash(row)||!equipmentSourceMatches(def,row)||!Array.isArray(def.descriptors))return null;
+ const specs=def.descriptors.filter(spec=>spec.kind===kind&&spec.feature===feature);
+ return specs.length===1?specs[0]:null;
 }
