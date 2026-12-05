@@ -47,7 +47,7 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
  const readers={...sceneStore.readers,readActor};
  const options={...readers,sourceAuthority,gmSourceAuthority,narrativeSourceAuthority:sourceAuthority,narrativeStore:turnStore,knowledgeStore,catalog,readHistoricalNpcConditionWindow,readIncomingInteraction,readNativeOwnerActionIntrinsic:actionStore.readNativeOwnerActionIntrinsic};
  const audiences=createDiscordAudienceReader({client});
- function scope(c,ref,proof,source,observer,clear=null){
+ function scope(c,ref,proof,source,observer,clear=null,requireComplete=false){
   if(!sourceAuthority.revalidate(source)||hash(readDeliveredNarrative(turnStore,c,ref))!==hash(proof)||!turnStore.isLatestTurn(c,ref,source.scene))throw new Error('Delivered spotlight source changed');
   const encounter=actionStore.readEncounter(c,source.scene,options);
   // A campaign whose native Fear pool is not yet initialized has no Fear to spend.
@@ -55,15 +55,19 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
   if(!encounter?.actorIds.includes(observer)||!clear&&!(fear?.available>=1))return null;
   // Only NPCs this PC currently perceives may act visibly; the notice names
   // them by the delivered description, never by private identity.
-  const visible=actionStore.describeTargets(source,options).targets.map(t=>actionStore.inspectTarget(source,t.target_ref,options)).filter(t=>encounter.actorIds.includes(t.targetActorId)&&independent(readActor(c,t.targetActorId)));
+  // Only current observer-scoped known available heads are inspected.
+  // Public target discovery remains a best-effort audience-safe projection;
+  // staged reaction authority must never mistake a rejected head for absence.
+  const visible=(requireComplete?actionStore.describeImmediateReactionTargets(source,options):actionStore.describeTargets(source,options)).targets.map(t=>actionStore.inspectTarget(source,t.target_ref,options)).filter(t=>encounter.actorIds.includes(t.targetActorId)&&independent(readActor(c,t.targetActorId)));
   return visible.length?visible:null;
  }
  function candidates(c,ref,proof,source,observer,gm,clear=null,reactionOnly=false,rollInteractionId=null){
-  const visible=scope(c,ref,proof,source,observer,clear)??[],rows=[];
   // A staged continuation needs a complete qualified opportunity, not a
   // best-effort list that silently discards native authority failures.
   const stagedNpc=clear?.kind==='native_npc_temporary_condition_clear'&&actionStore.readNpcClearMovementPlan(c,clear.request.id);
   const stagedClear=stagedNpc||clear?.kind==='native_pc_condition_clear'&&clear.rollProof&&actionStore.readPcClearMovementPlan(c,clear.rollProof.requestRef);
+  const observed=scope(c,ref,proof,source,observer,clear,!!stagedClear),visible=observed??[],rows=[];
+  if(stagedClear&&!observed)throw Error('Current staged reaction discovery requires reconciliation');
   if(stagedNpc){
    const condition=actionStore.readNativeNpcConditionWindow(c,clear.npcId).conditions.find(v=>v.id===clear.conditionRef);
    if(!visible.some(v=>v.targetActorId===clear.npcId)||condition?.status!=='cleared'||condition.clearRef!==clear.id||condition.condition!==clear.condition)throw Error('Current staged clearance reaction scope required');
@@ -170,12 +174,15 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
   const clear=npcClear??actionStore.readNativePcNoRoll(c,reactionSourceRef);
   const eligibleClear=['native_pc_condition_clear','native_npc_temporary_condition_clear'].includes(clear?.kind)?clear:null;
   if(reactionOnly&&!eligibleClear)return {status:'no_reaction'};
-  const prior=knowledgeStore.proposal(c,attempt);
-  if(prior)return resume(c,attempt,{signal,refreshSource});
   const pendingClear=npcClear&&actionStore.readNpcClearMovementPlan(c,npcClear.request.id)||eligibleClear?.kind==='native_pc_condition_clear'&&eligibleClear.rollProof&&actionStore.readPcClearMovementPlan(c,eligibleClear.rollProof.requestRef);
+  const prior=knowledgeStore.proposal(c,attempt);
+  if(prior){
+   if(pendingClear&&knowledgeStore.proposal(c,attempt+':decision')?.move==='pass')try{verifyStagedPass(c,ref,rollInteractionId,npcClear);}catch{return {status:'reaction_unresolved'};}
+   return resume(c,attempt,{signal,refreshSource});
+  }
   let gm,initial;
   try{
-   const visible=scope(c,ref,proof,source,observer,eligibleClear);
+   const visible=scope(c,ref,proof,source,observer,eligibleClear,!!pendingClear);
    if(!visible)return {status:pendingClear?'reaction_unresolved':'no_spotlight_move'};
    gm=gmSourceAuthority.authenticate(gmSourceAuthority.issueFrame({campaignId:c,sceneId:source.scene,actorIds:visible.map(t=>t.targetActorId).sort()}));
    initial=candidates(c,ref,proof,source,observer,gm,eligibleClear,reactionOnly,rollInteractionId);
@@ -219,6 +226,17 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
   if(pendingClear&&!input&&(selection.move!=='pass'||Object.keys(selection).length!==1))return {status:'reaction_unresolved'};
   knowledgeStore.propose({id:attempt+':decision',campaignId:c,kind:'native_npc_spotlight_selection',sourceRef:ref,move:input?chosen.move:'pass',...(input?{input,label:chosen.label,closer:chosen.closer}:{}),executionAuthority:false},{check:pendingClear?current:()=>{signal?.throwIfAborted();authoritiesCurrent(source);}});
   return resume(c,attempt,{signal,refreshSource});
+ }
+ // Reuse the recorded opportunity, never select a new reaction on retry.
+ // Recheck the exact available-contact scope and candidate evidence before
+ // allowing a saved pass to authorize dependent movement.
+ function verifyStagedPass(c,ref,rollInteractionId,npcClear=null){
+  const proof=readDeliveredNarrative(turnStore,c,ref),source=sourceAuthority.inspectReference(ref,proof.revision),observer=sourceAuthority.inspectControl(source).actorId;
+  const attempt='npc-spotlight:'+hash([c,ref,proof.revision,...(npcClear?[npcClear.id]:rollInteractionId?[rollInteractionId]:[])]),op=knowledgeStore.proposal(c,attempt),choice=knowledgeStore.proposal(c,attempt+':decision');
+  const clear=npcClear??actionStore.readNativePcNoRoll(c,ref),stage=npcClear?actionStore.readNpcClearMovementPlan(c,npcClear.request.id):clear?.rollProof&&actionStore.readPcClearMovementPlan(c,clear.rollProof.requestRef);
+  if(!stage||op?.sourceRef!==ref||op.sourceRevision!==proof.revision||choice?.move!=='pass'||choice.sourceRef!==ref)throw Error('Exact recorded immediate reaction pass required');
+  const gm=gmSourceAuthority.inspectReference(op.gmSourceRef,op.gmSourceRevision);
+  if(hash(candidates(c,ref,proof,source,observer,gm,clear,true,rollInteractionId).map(v=>v.input))!==op.evidenceHash)throw Error('Immediate reaction eligibility requires reconciliation');
  }
  function authoritiesCurrent(source){if(!sourceAuthority.revalidate(source))throw new Error('Spotlight source revoked');}
  // Commit and deliver an already saved selection. The commit is idempotent;
@@ -301,5 +319,5 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
   knowledgeStore.propose({id:key+':response',campaignId:c,kind:'native_npc_spotlight_notice_response',messageId:sent.id,audienceFingerprint:audience.fingerprint},{check:()=>{}});
   return {status:'delivered',messageId:sent.id};
  }
- return Object.freeze({consider});
+ return Object.freeze({consider,verifyClearancePass:(c,ref,interactionId)=>verifyStagedPass(c,ref,interactionId)});
 }

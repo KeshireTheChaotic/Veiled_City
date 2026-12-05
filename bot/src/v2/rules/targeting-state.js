@@ -106,10 +106,10 @@ export function createTargetingState({db,tx,encounter}){
   if(hash(label)!==hash(row.label)||hash(owner(source,options))!==hash(first))throw new Error('Target description or observer changed');
   return Object.freeze({targetRef:ref,targetActorId:target.id,observerActorId:first.actor.id,sceneId:source.scene,campaignId:source.campaign,openingRevision:first.opening,revision:row.revision,receiptRef:row.id,label:label.text,perceptionAuthority:'native_gm_adjudication',effectsCommitted:false,actionOpportunity:false});
  }
- function describeTargets(source,options,pc=false){
+ function describeTargets(source,options,pc=false,requireComplete=false){
   const view=owner(source,options),refs=db.prepare("SELECT json_extract(data,'$.targetRef') ref FROM vk3_action_events WHERE campaign=? AND source LIKE 'target-head:%' AND json_extract(data,'$.observerActorId')=? AND json_extract(data,'$.controllerUserId')=? AND json_extract(data,'$.openingRevision')=? AND json_extract(data,'$.sceneId')=? AND json_extract(data,'$.availability')='available' AND COALESCE(json_extract(data,'$.targetKind'),'npc')=? ORDER BY source LIMIT 65").all(source.campaign,view.actor.id,source.principal,view.opening,source.scene,pc?'pc':'npc');
   if(refs.length>64)throw new Error('Target discovery requires curation');
-  const targets=[];for(const {ref}of refs){try{const t=inspectTarget(source,ref,options,pc);targets.push({target_ref:ref,label:t.label});}catch{}}
+  const targets=[];for(const {ref}of refs){try{const t=inspectTarget(source,ref,options,pc);targets.push({target_ref:ref,label:t.label});}catch{if(requireComplete)throw Error('Immediate reaction contact ancestry requires reconciliation');}}
   owner(source,options);return Object.freeze({status:'available',targets:Object.freeze(targets.map(Object.freeze)),effects_committed:false});
  }
  // Internal head read for independent adjudication. No model-facing metadata.
@@ -119,5 +119,5 @@ export function createTargetingState({db,tx,encounter}){
   if(row&&(row.kind!=='native_targeting_adjudication'||row.campaignId!==c||row.sceneId!==s||row.openingRevision!==opening||row.observerActorId!==observer||row.targetActorId!==target||!Number.isSafeInteger(row.revision)||row.revision<1||hash(event(c,row.id))!==hash(row)))throw new Error('Native targeting history requires reconciliation');
   return row;
  }
- return Object.freeze({readTargetingHead,recordTargeting:(input,options)=>execute(input,options),previewTargeting:(input,options)=>execute(input,options,true),inspectTarget:(s,r,o)=>inspectTarget(s,r,o),describeTargets:(s,o)=>describeTargets(s,o),inspectPcTarget:(s,r,o)=>inspectTarget(s,r,o,true),inspectPcTargetAfterApproach:(s,r,o,move)=>inspectTarget(s,r,o,true,move),describePcTargets:(s,o)=>describeTargets(s,o,true),readTargetingAdjudication(c,ref){if(!id(ref)||!ref.startsWith('target-adjudication:'))throw new Error('Native targeting receipt namespace required');return event(c,ref);}});
+ return Object.freeze({readTargetingHead,recordTargeting:(input,options)=>execute(input,options),previewTargeting:(input,options)=>execute(input,options,true),inspectTarget:(s,r,o)=>inspectTarget(s,r,o),describeTargets:(s,o)=>describeTargets(s,o),describeImmediateReactionTargets:(s,o)=>describeTargets(s,o,false,true),inspectPcTarget:(s,r,o)=>inspectTarget(s,r,o,true),inspectPcTargetAfterApproach:(s,r,o,move)=>inspectTarget(s,r,o,true,move),describePcTargets:(s,o)=>describeTargets(s,o,true),readTargetingAdjudication(c,ref){if(!id(ref)||!ref.startsWith('target-adjudication:'))throw new Error('Native targeting receipt namespace required');return event(c,ref);}});
 }

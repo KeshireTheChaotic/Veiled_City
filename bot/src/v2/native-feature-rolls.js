@@ -125,7 +125,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
        if(staged){
         if(!['passed','delivered'].includes(reaction.status))throw Error('Dependent owner travel awaits immediate clearance reaction reconciliation');
         await refreshRecovery(transport.binding,{signal:o.signal});
-        actionStore.settlePcClearMovement(c,q,interactionId,options);
+        actionStore.settlePcClearMovement(c,q,interactionId,{...options,verifyClearancePass:()=>npcSpotlight.verifyClearancePass(c,r.sourceRef,interactionId)});
        }
       }
      }

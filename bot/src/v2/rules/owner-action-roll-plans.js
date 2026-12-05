@@ -487,7 +487,10 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,inspectPo
    const attempt='npc-spotlight:'+hash([c,source.id,source.revision,interactionId]),store=o.knowledgeStore,op=store?.proposal(c,attempt),choice=store?.proposal(c,attempt+':decision');
    if(op?.id!==attempt||op.kind!=='native_npc_spotlight_opportunity'||op.campaignId!==c||op.executionAuthority!==false||op.sourceRef!==source.id||op.sourceRevision!==source.revision||!/^[a-f0-9]{64}$/.test(op.evidenceHash??'')||choice?.id!==attempt+':decision'||choice.kind!=='native_npc_spotlight_selection'||choice.campaignId!==c||choice.executionAuthority!==false||choice.sourceRef!==source.id||typeof choice.move!=='string'||choice.move==='pass'&&!exact(choice,'campaignId,executionAuthority,id,kind,move,sourceRef'))throw Error('Exact immediate clearance reaction decision required');
    let reaction=null;
-   if(choice.move!=='pass'){
+   if(choice.move==='pass'){
+    if(typeof o.verifyClearancePass!=='function')throw Error('Current immediate reaction discovery proof required');
+    o.verifyClearancePass();
+   }else{
     reaction=read(c,'npc-spotlight-move:'+hash([c,choice.input?.id]));
     const n=store.proposal(c,attempt+':notice'),d=store.proposal(c,attempt+':notice:response');
     if(!choice.move.startsWith('condition_reaction:')||reaction?.reactionProof?.clearRef!==clear.id||reaction.reactionProof.clearHash!==hash(clear)||reaction.reactionProof.intrinsicHash!==hash(row)||reaction.requestHash!==hash(choice.input)||hash(reaction.request)!==reaction.requestHash||n?.receiptRef!==reaction.id||n.receiptHash!==hash(reaction)||!d?.messageId||d.audienceFingerprint!==n.audienceFingerprint||!(pos(c,row.id)<pos(c,reaction.id)))throw Error('Exact delivered immediate owner clearance reaction required');
