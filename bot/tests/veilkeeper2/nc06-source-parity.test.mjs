@@ -117,3 +117,110 @@ test('NC6 Health Potion fixed-input registered recovery has private owner contro
  f.restart();click('u','nc06-recovery');await root.root.drain();assert.deepEqual(root.errors,[]);
  assert.deepEqual(draws,[4]);assert.deepEqual(state(),after);assert.deepEqual(inventory(),afterInventory);
 });
+
+test('NC6 known-source contradictions fail at discovery and direct preparation; valid legacy omissions still qualify',async t=>{
+ const [quick]=fixtureDefinitions();
+ const printed=inventoryInstance(quick,{id:'imported:katana'});
+ const items=[printed];
+ const {f,source,options}=await discover(t,items);
+ const authority=createNativeNoRollAuthority({actionStore:f.rules,authorities:f.options});
+ const proposal=extraTargetOptions(options,printed.name).find(v=>v.action.parameters.additional_target&&!v.action.parameters.thrown);
+ assert.ok(proposal);
+ const {reason,...input}=proposal;
+ const decision=()=>({decision:'roll',declaration:source.text,trait:'Agility',difficulty:10,stakes:'Resolve the attack against both creatures.'});
+ const before=f.rules.readPcLife('c','pc');
+ const mutations=[
+  {category:'armor'},{tier:2},{hands:1},{weapon_slot:'secondary'},{trait:'Finesse'},
+  {range:'Close'},{damage_die:8},{damage_modifier:4},{damage_type:'magic'},
+  {features:['Quick','Reliable']},{feature:'Reliable: +1 to attack rolls'}
+ ];
+ for(const id of ['imported:katana','acquired:katana']){
+  for(const change of mutations){
+   items[0]={...printed,id,...change};
+   assert.equal(extraTargetOptions(authority.context(source).operations,printed.name).length,0,JSON.stringify({id,change}));
+   assert.throws(()=>authority.prepareRolled(source,structuredClone(input),decision()),/Current visible target and sheet weapon required/);
+   assert.equal(f.rules.readNativeOwnerActionRollPlan('c',source.id),null);
+   assert.deepEqual(f.rules.readPcLife('c','pc'),before);
+  }
+ }
+ items[0]={...printed};
+ for(const key of ['category','tier','hands','weapon_slot','features','feature'])delete items[0][key];
+ assert.ok(extraTargetOptions(authority.context(source).operations,printed.name).length,'historical omitted metadata remains compatible');
+ for(const mutation of [
+  p=>{p.actor_ref='other';},
+  p=>{p.action.parameters.target_ref='target:unseen';},
+  p=>{p.action.parameters.additional_target=p.action.parameters.target_ref;}
+ ]){
+  const invalid=structuredClone(input);mutation(invalid);
+  assert.throws(()=>authority.prepareRolled(source,invalid,decision()),/Current owner rolled action|Current visible target|Distinct visible paid attack target/);
+  assert.equal(f.rules.readNativeOwnerActionRollPlan('c',source.id),null);
+  assert.deepEqual(f.rules.readPcLife('c','pc'),before);
+ }
+ const result=authority.prepareRolled(source,structuredClone(input),decision());
+ const plan=f.rules.readNativeOwnerActionRollPlan('c',source.id);
+ assert.ok(result);assert.ok(plan);assert.match(plan.input.stakes,/marks 1 Stress \(Quick\)/);
+ assert.equal(f.rules.rolls.readRequest('c',plan.prospectiveRequest.id),null);
+ assert.deepEqual(f.rules.readPcLife('c','pc'),before);
+ // The prepared request is not a capability to ignore later source/instance changes.
+ items[0]={...printed,hands:1};
+ assert.throws(()=>f.rules.previewPcAttack(plan.input.effect.request,f.options),/Exact sheet weapon required/);
+ assert.deepEqual(f.rules.readPcLife('c','pc'),before);
+});
+
+test('NC6 historical Quick import settles exact owner cost, shared damage and durable replay',async t=>{
+ const [quick]=fixtureDefinitions();
+ const old=inventoryInstance(quick,{id:'imported:legacy-katana'});
+ for(const key of ['category','tier','hands','weapon_slot','features','feature'])delete old[key];
+ const f=await nativeFeatureUseFixture(t,{initialRange:'Melee',profileRef:'adversary:pale-court-fixer',
+  additionalNpcs:[{actorId:'second',profileRef:'adversary:pale-court-fixer'}],
+  pairwiseRanges:[{first:'pc',second:'second',band:'Melee'}]});
+ const root=f.f,second=f.observeTarget('second');
+ installInventory(f,[old]);
+ for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
+ const source=await f.authoredSource('pc','I mark one Stress to use Quick with my Katana against both guards.');
+ const draws=[],faces=[[12,12],[12,5],[10,4]];
+ root.rootOptions.nativeFeatureRollsEnabled=true;
+ root.rootOptions.clock=()=>30000;
+ root.rootOptions.rng=sides=>{
+  const next=faces[draws.length];assert.ok(next,'no unexpected entropy');assert.equal(sides,next[0]);
+  if(!draws.length)assert.equal(f.rules.readPcLife('c','pc').life.stress.current,1);
+  draws.push([sides,next[1]]);return next[1];
+ };
+ root.rootOptions.provider={async generate({context:c}){
+  if(c.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
+  if(c.purpose==='npc_spotlight')return {text:'{"move":"pass"}'};
+  if(c.purpose==='native_intent_adjudication'){
+   const option=c.options.find(v=>v.kind==='attack.npc'&&v.parameters.weapon==='Katana'&&
+    v.parameters.additional_target===second.targetRef&&!v.parameters.thrown);
+   assert.ok(option);
+   return {text:JSON.stringify({decision:'roll',option:option.index,declaration:source.text,
+    distance:null,bands:[],trait:'Agility',difficulty:10,stakes:'Strike both guards.'})};
+  }
+  if(c.purpose==='native_pending_action_review')return {text:'{"material_claims":[]}'};
+  if(c.purpose==='fear_arbitration')return {text:'{"npcId":null}'};
+  if(c.purpose==='post_roll_gm_move')return {text:JSON.stringify({move:c.options.includes('fiction_only')?'fiction_only':c.options[0]})};
+  return {text:'The guards brace at the doorway.',materialClaims:[]};
+ }};
+ f.restart();
+ const origin=f.options.sourceAuthority.eventForReference(source.id);
+ root.client.emit('messageCreate',{id:origin.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},
+  content:source.text,webhookId:null,system:false});
+ await root.root.drain();assert.deepEqual(root.errors,[]);
+ const plan=f.rules.readNativeOwnerActionRollPlan('c',source.id),q=plan.prospectiveRequest.id;
+ const notice=root.sent.find(m=>m.components?.some(r=>r.components.some(b=>b.custom_id==='vk2roll:'+q)));
+ assert.ok(notice);assert.equal(notice.channelId,'private');notice.createdTimestamp=10000;
+ const before=f.rules.readPcLife('c','pc');
+ assert.equal(before.life.stress.current,0);assert.deepEqual(draws,[]);
+ const interaction={id:'nc06-legacy-quick',client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},
+  message:notice,customId:'vk2roll:'+q,isButton:()=>true,createdTimestamp:20000,
+  deferReply:async()=>{},editReply:async payload=>root.replies.push(payload)};
+ root.client.emit('interactionCreate',interaction);await root.root.drain();assert.deepEqual(root.errors,[]);
+ const receipt=f.rules.readPcAttack('c',q),cost=f.rules.readPcAttackCost('c',q),settlement=f.rules.readActionRollSettlement('c',q);
+ assert.ok(receipt);assert.ok(settlement);assert.equal(cost.feature,'Quick');
+ assert.deepEqual(draws,faces);assert.deepEqual(receipt.targets.map(v=>v.appliedDamage),[7,7]);
+ const state=()=>({life:f.rules.readPcLife('c','pc'),attack:f.rules.readPcAttack('c',q),cost:f.rules.readPcAttackCost('c',q),
+  settlement:f.rules.readActionRollSettlement('c',q),targets:['npc','second'].map(id=>f.rules.inspectEncounterNpc('c','s',id,f.options).hp)});
+ const after=structuredClone(state());assert.equal(after.life.life.stress.current,1);
+ f.restart();root.client.emit('interactionCreate',interaction);await root.root.drain();
+ assert.deepEqual(root.errors,[]);assert.deepEqual(draws,faces);assert.deepEqual(state(),after);
+});
