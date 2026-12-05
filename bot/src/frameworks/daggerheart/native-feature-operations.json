@@ -2478,6 +2478,23 @@
           }
         ]
       },
+      "equipment:consumable:mask-of-the-echoed-self": {
+        "name": "Mask of the Echoed Self",
+        "category": "consumable",
+        "itemHash": "3c5eb256ff86dab45756b973aaa89c1a276344a376860e70f60f26943dfac066",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=84",
+          "hash": "42e6a19d322afca9aa85df9c53cfe2adbba5303eb6c41a2ab65ba425bd959e4e"
+        },
+        "descriptors": [
+          {
+            "kind": "levelup_consumable",
+            "traitPermutation": true,
+            "permanentFace": true
+          }
+        ]
+      },
       "equipment:consumable:mesmers-tonic": {
         "name": "Mesmer's Tonic",
         "category": "consumable",
@@ -2719,6 +2736,26 @@
           }
         ]
       },
+      "equipment:consumable:pipeweed": {
+        "name": "Pipeweed",
+        "category": "consumable",
+        "itemHash": "94fa5cc490487f3e8449f22d5ae7fd6c3cb5127f231d31277fd002cda92759e4",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "91ade6a5e870e2702edc6efab0daab466f65d9702f4b00b03148a0d527ddf59b"
+        },
+        "descriptors": [
+          {
+            "kind": "rest_consumable",
+            "resources": [
+              "stress"
+            ],
+            "shortOnly": true,
+            "partyClear": 1
+          }
+        ]
+      },
       "equipment:consumable:potion-of-stability": {
         "name": "Potion of Stability",
         "category": "consumable",
@@ -2905,6 +2942,27 @@
           }
         ]
       },
+      "equipment:consumable:sleeping-sap": {
+        "name": "Sleeping Sap",
+        "category": "consumable",
+        "itemHash": "9774d3889af931252c9e414e0a919777b24996399ffa938f5a4ff1cb2c09e201",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "5f621c182ca48ab1d755b0cde6c32abb9d8228737e0f2d63e988333ae868ff09"
+        },
+        "descriptors": [
+          {
+            "kind": "rest_consumable",
+            "resources": [
+              "stress"
+            ],
+            "requiredRest": "long",
+            "clearOnCompletion": true,
+            "completion": "full_nights_sleep"
+          }
+        ]
+      },
       "equipment:consumable:snakeskin-spirit": {
         "name": "Snakeskin Spirit",
         "category": "consumable",
@@ -3065,6 +3123,26 @@
           {
             "kind": "consumable_contextual_use",
             "effect": "Make the area within Very Far range appear as sunlit daytime for 24 fictional hours."
+          }
+        ]
+      },
+      "equipment:consumable:sweet-moss": {
+        "name": "Sweet Moss",
+        "category": "consumable",
+        "itemHash": "c28563bf41293defecddfb94e8a3f49cb535d2d61c4da5a9cd9efa43c9503b07",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "80b44a22acbbbf091aef9d2934cad60c6725b4d3477271f2da1c01b01eb0687d"
+        },
+        "descriptors": [
+          {
+            "kind": "rest_consumable",
+            "resources": [
+              "hp",
+              "stress"
+            ],
+            "sides": 10
           }
         ]
       },

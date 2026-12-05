@@ -7,6 +7,8 @@ import {hasQuick} from '../../src/v2/rules/srd-quick-weapon-profiles.js';
 import {alternateWeaponProfile} from '../../src/v2/rules/srd-alternate-weapon-profiles.js';
 import {sourcedThrowProfile} from '../../src/v2/rules/srd-throw-profiles.js';
 import {armorProfile} from '../../src/v2/rules/srd-armor-profiles.js';
+import {availableRestItems,planRestRecipes,countRestMoves,effectiveRestMoves} from '../../src/v2/rules/rest-item-recipes.js';
+import {levelupEquipmentOptions} from '../../src/v2/rules/party-advancement.js';
 import {narrativeEquipmentProfile,planNarrativeEquipmentUse,equipmentAttributeBonuses} from '../../src/v2/rules/narrative-equipment-use.js';
 import {planConsumable,consumableChoices,consumableTraitBonus,consumableRestBonus,consumableDamageCoating,transmutationConsumable} from '../../src/v2/rules/srd-consumable-effects.js';
 
@@ -208,6 +210,24 @@ function verifyDescriptor(spec,row,printed){
   // Preserve exact old receipt fields and terms until the coordinator approves migration.
   assert.deepEqual(narrativeEquipmentProfile(row.name),{category:'consumable',consume:true,page:row.page,...Object.fromEntries(Object.entries(spec).filter(([k])=>k!=='kind'))});
   break;}
+ case 'rest_consumable':{
+  assert.equal(row.category,'consumable');
+  const plain=printed.replaceAll('<br>',' ');
+  if('sides' in spec){
+   keys(spec,'kind resources sides');assert.deepEqual(spec.resources,['hp','stress']);assert.equal(spec.sides,10);
+   assert.match(plain,/during a rest to clear 1d10 HP or 1d10 Stress/);
+  }else if('shortOnly' in spec){
+   assert.deepEqual(spec,{kind:'rest_consumable',resources:['stress'],shortOnly:true,partyClear:1});
+   assert.match(plain,/Clear Stress downtime move during a short rest/);assert.match(plain,/other PCs who chose the Clear Stress/);
+  }else{
+   assert.deepEqual(spec,{kind:'rest_consumable',resources:['stress'],requiredRest:'long',clearOnCompletion:true,completion:'full_nights_sleep'});
+   assert.match(plain,/full night/);assert.match(plain,/clear all Stress upon waking/);
+  }
+  break;}
+ case 'levelup_consumable':
+  assert.equal(row.category,'consumable');assert.deepEqual(spec,{kind:'levelup_consumable',traitPermutation:true,permanentFace:true});
+  assert.match(printed.replaceAll('<br>',' '),/next level up to swap the values of any of your traits/);
+  assert.match(printed.replaceAll('<br>',' '),/becomes your permanent face/);break;
  case 'fiction_permission':
   keys(spec,'kind text');
   assert.ok(spec.text&&printed.endsWith(spec.text));break;
@@ -226,8 +246,8 @@ function verifyDescriptor(spec,row,printed){
 test('equipment descriptors are bounded and pin exact catalog rows and printed source',()=>{
  assert.equal(data.equipment.version,1);
  const entries=Object.entries(data.equipment.definitions);
- assert.equal(entries.length,226);
- assert.equal(entries.reduce((sum,[,def])=>sum+def.descriptors.length,0),239);
+ assert.equal(entries.length,230);
+ assert.equal(entries.reduce((sum,[,def])=>sum+def.descriptors.length,0),243);
  for(const [id,def] of entries){
   keys(def,'name category itemHash source descriptors');
   assert.equal(id,idFor(def.name,def.category));
@@ -338,7 +358,7 @@ test('test-only printed Quick fixture needs only a definition in the candidate l
 test('remaining immediate consumable descriptors match current planner terms and fixed-input outcomes',()=>{
  const pc={hope:{hope:3,cap:5,revision:1},life:{status:'active',level:5,stress:{current:4,max:6},revision:1},
   defenses:{hp:{current:5,max:6},armorSlots:{current:3,max:4},revision:1}};
- const defs=Object.values(data.equipment.definitions).filter(d=>d.category==='consumable'&&d.source.ref.includes('24-consumables')&&!d.descriptors.some(s=>s.kind==='consumable_contextual_use'));
+ const defs=Object.values(data.equipment.definitions).filter(d=>d.category==='consumable'&&d.source.ref.includes('24-consumables')&&!d.descriptors.some(s=>['consumable_contextual_use','rest_consumable','levelup_consumable'].includes(s.kind)));
  assert.equal(defs.length,34);
  for(const {name,descriptors} of defs){
   if(descriptors[0].kind==='consumable_recovery')continue; // covered above
@@ -427,4 +447,67 @@ test('contextual consumables retain exact receipt terms and owner inventory boun
  assert.deepEqual(equipmentAttributeBonuses(profile('Drakemantle'),8),[{attribute:'thresholds',amount:5},{attribute:'proficiency',amount:1}]);
  assert.deepEqual(equipmentAttributeBonuses(profile('Potion of Vigilance'),5),[{attribute:'evasion',amount:1}]);
  assert.deepEqual(equipmentAttributeBonuses(profile('Lionheart Tonic'),5),[{attribute:'proficiency',amount:1}]);
+});
+
+test('rest and level-up consumable descriptors preserve existing admission and consumption',()=>{
+ const defs=Object.values(data.equipment.definitions).filter(d=>d.descriptors.some(s=>['rest_consumable','levelup_consumable'].includes(s.kind)));
+ assert.equal(defs.length,4);
+ for(const def of defs){
+  const row=inventoryExchangeCatalog(def.name),{kind,...terms}=def.descriptors[0];
+  const item={id:'owned',name:def.name,category:'consumable',quantity:2};
+  if(kind==='levelup_consumable'){
+   assert.deepEqual(levelupEquipmentOptions([item]),[{id:item.id,name:item.name,page:row.page}]);
+   for(const patch of [{storage:'stowed'},{disposition:'deployed'},{active:false},{category:'item'},{quantity:6},{quantity:0}])assert.deepEqual(levelupEquipmentOptions([{...item,...patch}]),[]);
+   assert.deepEqual(levelupEquipmentOptions([item,item]),[]);
+   continue;
+  }
+  assert.deepEqual(availableRestItems([item]),[{itemId:item.id,name:item.name,quantity:2,page:row.page,...terms}]);
+  const restKind=terms.requiredRest??'short';
+  const move=resource=>({kind:'rest_item',itemId:item.id,resource});
+  const args={campaignId:'campaign',actorId:'owner',restRef:'rest',inventory:[item],stress:{current:4,max:6},level:2,restKind};
+  for(const resource of terms.resources){
+   const moves=[...(terms.shortOnly?['stress']:[]),move(resource)];
+   assert.equal(countRestMoves(moves),terms.shortOnly?1:0);
+   const planned=planRestRecipes({...args,moves});
+   assert.deepEqual(planned.inventoryAfter,[{...item,quantity:1}]);
+   assert.deepEqual(planned.uses,[{moveIndex:moves.length-1,itemId:item.id,name:item.name,resource,page:row.page,...terms}]);
+   assert.throws(()=>planRestRecipes({...args,moves,inventory:[item,item]}));
+   assert.throws(()=>planRestRecipes({...args,moves:moves.map(m=>typeof m==='object'?{...m,itemId:'wrong'}:m)}));
+   assert.throws(()=>planRestRecipes({...args,moves,inventory:[{...item,storage:'stowed'}]}));
+   if(terms.shortOnly){
+    assert.throws(()=>planRestRecipes({...args,moves:[move(resource)]}));
+    assert.throws(()=>planRestRecipes({...args,moves,restKind:'long'}));
+   }
+   if(terms.requiredRest){
+    assert.deepEqual(availableRestItems([item],'short'),[]);
+    assert.deepEqual(effectiveRestMoves(moves,[item],'short'),[]);
+    assert.throws(()=>planRestRecipes({...args,moves,restKind:'short'}));
+   }
+  }
+ }
+});
+test('all printed SRD consumables have a descriptor or source-pinned qualification disposition',()=>{
+ const gaps=holds.equipment.pendingQualification;
+ assert.equal(gaps.length,40);
+ const ids=new Set(gaps.map(g=>g.id));assert.equal(ids.size,40);
+ const oldIds=new Set(gaps.map(g=>g.originalId));assert.equal(oldIds.size,40);
+ const ledger=load('docs/veilkeeper2/NC_TRANSFER_LEDGER.json');
+ const transfers=new Map(ledger.transfers.map(t=>[t.originalId,t]));
+ for(const g of gaps){
+  keys(g,'id name category itemHash source classification originalId missing disposition');
+  const row=inventoryExchangeCatalog(g.name);
+  assert.equal(g.category,'consumable');assert.equal(g.id,idFor(g.name,g.category));verifySource(g,row);
+  assert.equal(g.disposition,'qualification_outstanding');
+  assert.ok(g.missing.trim());
+  assert.ok(g.classification.split('/').every(c=>['D','G','F','E','H'].includes(c)));
+  assert.equal(transfers.get(g.originalId)?.requirement,g.name+' (Consumable)');
+ }
+ const srd=inventory.filter(r=>r.category==='consumable');
+ assert.equal(srd.length,120);
+ const covered=srd.filter(r=>data.equipment.definitions[idFor(r.name,r.category)]);
+ assert.equal(covered.length,81);
+ const pending=srd.filter(r=>ids.has(idFor(r.name,r.category)));
+ assert.equal(pending.length,40);
+ assert.deepEqual(covered.filter(r=>ids.has(idFor(r.name,r.category))).map(r=>r.name),['Sleeping Sap']);
+ assert.ok(srd.every(r=>data.equipment.definitions[idFor(r.name,r.category)]||ids.has(idFor(r.name,r.category))));
 });

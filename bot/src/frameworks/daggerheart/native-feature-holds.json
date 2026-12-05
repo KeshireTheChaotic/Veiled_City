@@ -945,6 +945,608 @@
         },
         "missing": "Qualify the two-slot damage negation and threshold penalty through the chosen Repair Armor downtime move."
       }
+    ],
+    "pendingQualification": [
+      {
+        "id": "equipment:consumable:unstable-arcane-shard",
+        "name": "Unstable Arcane Shard",
+        "category": "consumable",
+        "itemHash": "cda63286dbbfd104f839f94c91cc5f947b0349d30142f2454107ae575767b634",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=80",
+          "hash": "fa467081dbc96a98a22cce4b0f315ec4e9f31d90caaef7932f48751ba2356b68"
+        },
+        "classification": "D/G",
+        "originalId": "P0-02-M.04.312",
+        "missing": "Finesse roll against group within Far; 1d20 magic on successful targets; exact consumption and multi-target settlement",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:vial-of-darksmoke",
+        "name": "Vial of Darksmoke",
+        "category": "consumable",
+        "itemHash": "2fc40ebdbbc59ff9de98eb40508315653ba6b733c94c572ad8c20cecfa067930",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=80",
+          "hash": "a13a74b78499d85951b08e5d09643641e0fe3903acbc557d8dd85ac53eb89854"
+        },
+        "classification": "D/G",
+        "originalId": "P0-02-M.04.316",
+        "missing": "Adversary attack interrupt; roll Agility-count d6s, highest result to Evasion for that attack",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:jumping-root",
+        "name": "Jumping Root",
+        "category": "consumable",
+        "itemHash": "80b97e23e0aae51a3083151e1b15e00d3ac6ef2b3563490d51201e4abd77f080",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=80",
+          "hash": "2b44a1b67e63f619fc0ecb60eb47379a5ead26098028cc44f9da7b8763e3df2c"
+        },
+        "classification": "D/G/F",
+        "originalId": "P0-02-M.04.317",
+        "missing": "One no-roll leap up to Far; valid destination, movement authority, consumption",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:replication-parchment",
+        "name": "Replication Parchment",
+        "category": "consumable",
+        "itemHash": "403841c49fe9707a4b3036006980552f298f3d51c0e271079978cf75148b5e1a",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=80",
+          "hash": "9b31ad05967c7e0f428c67f4ec562545f71edd2953095758c915064093dab3bc"
+        },
+        "classification": "F/D",
+        "originalId": "P0-02-M.04.323",
+        "missing": "Exact second parchment and authorized copy, mundane paper conversion, disclosure and consumption",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:improved-arcane-shard",
+        "name": "Improved Arcane Shard",
+        "category": "consumable",
+        "itemHash": "7fba4ed69f93ed06d336d2af9e5ef02ad8095048bbdfd4cc08f5b19be3ea7a76",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=80",
+          "hash": "efc9c7a021d8c4a0a7fa749d30363c74b52f77025270de0f3ecb4f3f1e1545c8"
+        },
+        "classification": "D/G",
+        "originalId": "P0-02-M.04.324",
+        "missing": "Finesse roll against group within Far; 2d20 magic on successful targets",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:blood-of-the-yorgi",
+        "name": "Blood of the Yorgi",
+        "category": "consumable",
+        "itemHash": "71d6544fcedc629ff1d264bc5be17acbe71cf2ff8868615300e48c1084f6bb6b",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "46789f38be60ba35be1123b5242557bf5f285bef162a41501a4c362cff5e64e7"
+        },
+        "classification": "D/G/F",
+        "originalId": "P0-02-M.04.331",
+        "missing": "Immediate relocation to visible point within Very Far; movement authority and visibility",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:channelstone",
+        "name": "Channelstone",
+        "category": "consumable",
+        "itemHash": "48ab6d94b38de9b038892aa491f982e31bc54c1cf9aeb617434f133bf4fb89fc",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "cf77f2dbbbf97f9f368244fac664ec7dd6650968883c7aea987419d3eded6333"
+        },
+        "classification": "D/G",
+        "originalId": "P0-02-M.04.334",
+        "missing": "One use of vault spell or grimoire; return to vault; actual feature authority",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:hopehold-flare",
+        "name": "Hopehold Flare",
+        "category": "consumable",
+        "itemHash": "b88639caacb0331347cf1e9ab1e2cd0690ba6246464e2546733cb1daa3c6af9d",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "d650a4bd2cd1efd781ec5cd82473548b52d614f67567ae9dacaeb1ca1e44c536"
+        },
+        "classification": "D/G",
+        "originalId": "P0-02-M.04.337",
+        "missing": "Close allies, scene lifetime, d6 on each Hope spend; on 6 effect without spend",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:major-arcane-shard",
+        "name": "Major Arcane Shard",
+        "category": "consumable",
+        "itemHash": "a496edc31a955b388b3e659cfb7fc8f3474db732f7a22b63223fecb189d7cfad",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "d1befda7029d73a3780b2754347f7a88a2cf876ad82125888894e187aed4835c"
+        },
+        "classification": "D/G",
+        "originalId": "P0-02-M.04.338",
+        "missing": "Finesse roll against group within Far; 4d20 magic on successful targets",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:circle-of-the-void",
+        "name": "Circle of the Void",
+        "category": "consumable",
+        "itemHash": "21ec5c26b9ca8f3729d03cce1a4099a63813f7eed24ffa38bb464a2ec9ace4d7",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "78674c97ada893571024ba85f60c9cc48159b10447dcb8bfe7975fa7ea1ad365"
+        },
+        "classification": "D/G/F",
+        "originalId": "P0-02-M.04.340",
+        "missing": "Stress cost, void up to Far, no casting inside and magic-damage immunity; actual spatial qualification",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:dripfang-poison",
+        "name": "Dripfang Poison",
+        "category": "consumable",
+        "itemHash": "8935b0efb6433deeb9ae295685acc6154b873139df1e1d5320f3b930e54591f5",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "eecfbdd64d6d2f9010a00408d547c339d0310f4d8ea6a71e406eae17308930da"
+        },
+        "classification": "D/G",
+        "originalId": "P0-02-M.04.342",
+        "missing": "Actual consumption by affected creature; 8d10 direct magic damage",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:jar-of-lost-voices",
+        "name": "Jar of Lost Voices",
+        "category": "consumable",
+        "itemHash": "9347716b25abde917dc8c544cf6125b935f1e82660f25165325e845fd4d1d276",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "6d1014cefe0c69031e446851898f135ecabb93eccc6be0f17fc0cdeffefafbd0"
+        },
+        "classification": "D/G/F",
+        "originalId": "P0-02-M.04.347",
+        "missing": "Unprepared creatures within Far, 6d8 magic, fictional Instinct-minute duration",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:dragonbloom-tea",
+        "name": "Dragonbloom Tea",
+        "category": "consumable",
+        "itemHash": "ce817af6b29c0e4a7d915e84c0b948d014ab5512e3b3b257a4918b40e74d02c4",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "8a7d0c5118979824df34aa78076094d58fff348340ed50d3222ec49d0933d8e9"
+        },
+        "classification": "D/G",
+        "originalId": "P0-02-M.04.348",
+        "missing": "Instinct roll against adversaries in front within Close; successful targets take d20 physical using Proficiency",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:sleeping-sap",
+        "name": "Sleeping Sap",
+        "category": "consumable",
+        "itemHash": "9774d3889af931252c9e414e0a919777b24996399ffa938f5a4ff1cb2c09e201",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "5f621c182ca48ab1d755b0cde6c32abb9d8228737e0f2d63e988333ae868ff09"
+        },
+        "classification": "D/G/F",
+        "originalId": "P0-02-M.04.350",
+        "missing": "Existing full-night long-rest supplement retained; independent sleep/waking outside party rest unqualified",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:knowledge-stone",
+        "name": "Knowledge Stone",
+        "category": "consumable",
+        "itemHash": "74e6bf0bb1a72060fd4576e44c8720e57cf7a94c9e3d79b5d3f89144364df7bd",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "f906d92f7bbf304e4b04d55118581587efc300ca174ef7eb88ad811250351101"
+        },
+        "classification": "D/G",
+        "originalId": "P0-02-M.04.355",
+        "missing": "On death while holding, ally chooses card from loadout into loadout or vault; crumble after transfer",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:blinding-orb",
+        "name": "Blinding Orb",
+        "category": "consumable",
+        "itemHash": "5c49988dc1128d40f9d249d05d9478acef0a5bc35efde367a2c309093902bfad",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "a42685691f602e6157df7ef2d9f86f1a01572e1fe8c63aec9718a6dbf9e489e5"
+        },
+        "classification": "D/G",
+        "originalId": "P0-02-M.04.357",
+        "missing": "All targets within Close become Vulnerable until their HP mark",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:death-tea",
+        "name": "Death Tea",
+        "category": "consumable",
+        "itemHash": "9a18f6a781923af5287238bf7922f54a070c59fa649bc41ffa08b643ee9205b1",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "af834a7a1a025711d23b30316c5f443f56aac95cee63ebb521a3405e850231e8"
+        },
+        "classification": "E/G",
+        "originalId": "P0-02-M.04.358",
+        "missing": "Critical attack instant kill; if no critical before next long rest owner dies; death authority and ordering",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:mirror-of-marigold",
+        "name": "Mirror of Marigold",
+        "category": "consumable",
+        "itemHash": "ccb98b08fbfc49f2bb930d5673a101a17211dd7e82f654fb4a0ef8870ec67acc",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "2ee0e3aaa0769b4402bd9de317e831812fc7a58ea9a49033d2b208e03a51f1e8"
+        },
+        "classification": "D/G",
+        "originalId": "P0-02-M.04.359",
+        "missing": "Owner Hope election on taking damage; negate damage then shatter",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:stardrop",
+        "name": "Stardrop",
+        "category": "consumable",
+        "itemHash": "2ac2b79dd17581543dc2d24a5821b5043c7ea5c2b1892ebd6e37b75b8d7eebb9",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "eea8f55cc25994aba7c0de46c7afed13ec28b27f03c51c3d6f402f236ec628ae"
+        },
+        "classification": "D/G",
+        "originalId": "P0-02-M.04.360",
+        "missing": "8d20 physical to all targets within Very Far; mixed-target damage authority",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:iridian-dust",
+        "name": "Iridian Dust",
+        "category": "consumable",
+        "itemHash": "094979fe416f322f0d2b8213b0d7ef1a4a7969e053a6ab8a9d45d65733a7fcfe",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "94af7a44004b467e3623c1ec017a978f0d64dce97a32218f3925552507b5d1b4"
+        },
+        "classification": "D/G/F",
+        "originalId": "P0-02-M.04.362",
+        "missing": "Covered creatures cannot become Hidden; actual coverage evidence",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:vial-of-featherfall",
+        "name": "Vial of Featherfall",
+        "category": "consumable",
+        "itemHash": "34324fb5174745181703556e960aac42b31c7a5233f8fa48aacbe6fc3bdce496",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "2eb16072c5c071b3fb1f2fc50bacded363292f50a7b9b7976a51bcd16869b173"
+        },
+        "classification": "D/G/F",
+        "originalId": "P0-02-M.04.367",
+        "missing": "Falling damage immunity for ten fictional minutes; distinguish from blanket damage immunity",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:red-ooze-oil",
+        "name": "Red Ooze Oil",
+        "category": "consumable",
+        "itemHash": "0c4c2cbe018093d544b4b9541bbaf17f915fc19be537661ebb6e7bbb37273cc7",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "2b1999f33211b5e4a2d0bb63493d2e9ca3c4c517fe9471c47edc8e70f0d0cccd"
+        },
+        "classification": "D/G",
+        "originalId": "P0-02-M.04.375",
+        "missing": "Next successful weapon attack extra 1d8 magic; temporary Ignited, 1d4 magic at affected target spotlight",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:ciscan-fog-bottle",
+        "name": "Ciscan Fog Bottle",
+        "category": "consumable",
+        "itemHash": "e97f5dd3dd532c9730922096ad60bc9cc30ab875e80bb840c5b8b6a204cbffea",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "363d273daa720c670915be8fd460ca89bd12654cca74b484e9b217c8f3834be3"
+        },
+        "classification": "D/G/F",
+        "originalId": "P0-02-M.04.378",
+        "missing": "Close mist; entering creature clears Stress and becomes Hidden; qualifying entry evidence",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:snapthorn-seed",
+        "name": "Snapthorn Seed",
+        "category": "consumable",
+        "itemHash": "d527184ac1df42ab4b585f2b4ef8de9efa1d1db8f5ec7791877680cc632dad9a",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "e53e93d11ddf703baefeebb799e832447bcc15936c1d1200f5cb187d3bc5c4bd"
+        },
+        "classification": "D/G/F",
+        "originalId": "P0-02-M.04.379",
+        "missing": "Visible point; creatures within Close temporarily Restrained",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:sprite-bottle",
+        "name": "Sprite Bottle",
+        "category": "consumable",
+        "itemHash": "ae25950dde23122230d925c0f346a25d31cb6e62a82dc493ba3ae674470c1a5d",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "e1242c3e01f4fbc786e380b1bfc446749b625de44ed6f276db02663a634252d9"
+        },
+        "classification": "D/G",
+        "originalId": "P0-02-M.04.380",
+        "missing": "Last HP mark triggers bottle shatter and clear all HP; death sequencing",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:gravity-bomb",
+        "name": "Gravity Bomb",
+        "category": "consumable",
+        "itemHash": "5225ada4662297ce8bc50c2b9f9865b0c4f2b856112cbbd866fcf6e43434d025",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "7d4784e79867410b532696aa68d31c0ce1d01c8ec32566f716ab7e8d32149b4d"
+        },
+        "classification": "D/G/F",
+        "originalId": "P0-02-M.04.381",
+        "missing": "Far point, pull all creatures and objects within Close to Melee of it",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:displacement-token",
+        "name": "Displacement Token",
+        "category": "consumable",
+        "itemHash": "c283d46756bc59c42e13b9fc68ca30c851b79d0af59d7c610d705e1561907999",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "1c60c210be2fca41f88954705975f4a0a4cfe7e49f2a27fd51b355826e8dcd62"
+        },
+        "classification": "D/G/F",
+        "originalId": "P0-02-M.04.383",
+        "missing": "Two controlled illusions; each ends on damage or next rest; no unauthorized PC actions",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:night-hags-dust",
+        "name": "Night Hag's Dust",
+        "category": "consumable",
+        "itemHash": "fc930e538d82369889b61bc3ee22936721e92cd6493c438f2484824d536aa802",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "722aef58a1ba07ac6ac58ee5f826f69cf4e5064929296223fbc583f6a911c044"
+        },
+        "classification": "D/G/F",
+        "originalId": "P0-02-M.04.384",
+        "missing": "Adversary cannot clear Stress until next long rest; exact target",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:green-ooze-oil",
+        "name": "Green Ooze Oil",
+        "category": "consumable",
+        "itemHash": "9889231eb23ed1aeaacd00e4bd6fa15abbf8d55ecfae9649cf46e172ed7ee7d7",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=83",
+          "hash": "5604470505940c34d8a4ba579e2b409e673f4d72a37beab80145de68dc6675cb"
+        },
+        "classification": "D/G",
+        "originalId": "P0-02-M.04.389",
+        "missing": "Next successful weapon attack extra 1d8 magic and temporary Corroded, minus 2 thresholds",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:staff-of-reversal",
+        "name": "Staff of Reversal",
+        "category": "consumable",
+        "itemHash": "7a9510db7a30ac37219ac8dfd1760c94a3a9151d55ec68925c73fb494b5071c7",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=83",
+          "hash": "3680f6171e092b6d4ae6c0515f76d8c2d009c9cdb6c60e3bf3f5585eef0ca5f7"
+        },
+        "classification": "D/G/F",
+        "originalId": "P0-02-M.04.393",
+        "missing": "Reverse one magical transformation or effect within Far; eligible effect identity",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:emberite-shard",
+        "name": "Emberite Shard",
+        "category": "consumable",
+        "itemHash": "46e87c68126bddcd8ddef01dccc473d4db0fb251e03686fbb8026e29f86b34e5",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=83",
+          "hash": "9f526b41f3a411e58fd408c8b0a1aa0e625fb4bc7aa5b32ef68c4bf48fa5e55a"
+        },
+        "classification": "D/G",
+        "originalId": "P0-02-M.04.395",
+        "missing": "Far point, Close targets reaction 16 or 3d6 magic and Ablaze; action d4 triggers HP mark or condition clearance",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:arcticite-shard",
+        "name": "Arcticite Shard",
+        "category": "consumable",
+        "itemHash": "2510399e8cc55c90c13fab71064d38ebd754abd9e1e77d583c11ce358405aca5",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=83",
+          "hash": "d33234caf6f29c408233a762e960ed36a2df025cef44f2f0d737be4043ff5794"
+        },
+        "classification": "D/G",
+        "originalId": "P0-02-M.04.396",
+        "missing": "Far point, Close targets reaction 16 or 3d6 magic and temporary Restrained",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:fulgurite-shard",
+        "name": "Fulgurite Shard",
+        "category": "consumable",
+        "itemHash": "f42897d2a7eedb782fe6a2c33c49cd2d863cf9e8486052604478a67342509db6",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=83",
+          "hash": "8dcf85bf0e184635cdecf8eb6b74213b4e5da8da3b8cb2c50defdc71b4db509a"
+        },
+        "classification": "D/G",
+        "originalId": "P0-02-M.04.397",
+        "missing": "Far point, Close targets reaction 16 or 3d6 magic and 1d4 Stress",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:cacophonous-concoction",
+        "name": "Cacophonous Concoction",
+        "category": "consumable",
+        "itemHash": "b1bab8d3eb2aedd328d480e5e759f0d80747e254bbc7806b13204d43806c2483",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=83",
+          "hash": "66b3beef98b150cc405e4ad3e28408f63bcf39ad60c1ea83eac104dc4e32217f"
+        },
+        "classification": "F/D",
+        "originalId": "P0-02-M.04.401",
+        "missing": "One fictional hour, witness recounting becomes garbled; audience and knowledge not automatically erased",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:nightmare-mead",
+        "name": "Nightmare Mead",
+        "category": "consumable",
+        "itemHash": "0746857a707164b118c58a5117daa5c5e4c318458e6f87f9bea4b017c55e6edb",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=83",
+          "hash": "8c7fa08f0121fb4f4a164c105b3ec4e0cbfe3d6a69a186ed6b4447a29995123b"
+        },
+        "classification": "D/G/F",
+        "originalId": "P0-02-M.04.402",
+        "missing": "Next eye contact discovers deepest fear; GM gains Fear when this happens; entitled disclosure",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:stake-of-abjuration",
+        "name": "Stake of Abjuration",
+        "category": "consumable",
+        "itemHash": "9928fff55d81edd882ce67f06e6f12d7be008dbf528a5b22c141bb7314b77e33",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=83",
+          "hash": "64fae849e02e6e17819188cdbdafe7f6515a4a68e3b739255fb621abf8693a73"
+        },
+        "classification": "D/G/F",
+        "originalId": "P0-02-M.04.403",
+        "missing": "Proclamation, qualifying transgression within Far marks Stress; expires and shatters next rest",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:invisibility-potion",
+        "name": "Invisibility Potion",
+        "category": "consumable",
+        "itemHash": "62ade162f3ded3e064ddda65188ca1fdf77ed29f99f0e0a25df2cbd77f922177",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=83",
+          "hash": "132fb2dcd28ffc790eb94b86cf6797c87d8c2cf02886a0d783eb889231a351d8"
+        },
+        "classification": "D/G",
+        "originalId": "P0-02-M.04.407",
+        "missing": "Hidden until dealing damage to another creature or next rest",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:magic-users-malison",
+        "name": "Magic-User's Malison",
+        "category": "consumable",
+        "itemHash": "a5a02b84c3f5120fd90033ca8067a28d2197a6767a6cfd5b66187a688b2e6820",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=84",
+          "hash": "bb439eea2328bc02587371854bc10fcb7aeb6bb5b3d3f3b7997829175d728912"
+        },
+        "classification": "D/G",
+        "originalId": "P0-02-M.04.412",
+        "missing": "One vault spell as loadout; permanently vaulted cards excluded",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:gamblers-fallacy",
+        "name": "Gambler's Fallacy",
+        "category": "consumable",
+        "itemHash": "5c995fcd9e2e2ab6d6c6a5447a638e836723b94dc6ca27f49d56e47a39c105be",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=84",
+          "hash": "fb25ef891c850717f621bc7225aca3a086222c0fb8b0714904d60914c0abe0aa"
+        },
+        "classification": "D/G",
+        "originalId": "P0-02-M.04.417",
+        "missing": "Chosen handfuls of gold destroyed; Far point, Close creatures 1d20 magic per handful",
+        "disposition": "qualification_outstanding"
+      },
+      {
+        "id": "equipment:consumable:tears-of-the-undying-hero",
+        "name": "Tears of the Undying Hero",
+        "category": "consumable",
+        "itemHash": "30d200c536be4342cbb9c853e308261bd1d25183d559f9adf84b284e34eb64a5",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=84",
+          "hash": "66bb41e1ea4ae8af4174775e24358193c826ec80d0bb4117ebc8dd5079275d75"
+        },
+        "classification": "E/G",
+        "originalId": "P0-02-M.04.419",
+        "missing": "Before next long rest, last HP mark substitutes final action roll then dreamless sleep until allied Tend to Wounds clears HP",
+        "disposition": "qualification_outstanding"
+      }
     ]
   }
 }
