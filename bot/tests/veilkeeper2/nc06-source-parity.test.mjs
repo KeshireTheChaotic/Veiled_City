@@ -243,3 +243,62 @@ for(const mode of ['settle','revoked'])test('NC6 historical Quick import '+(mode
  f.restart();root.client.emit('interactionCreate',interaction);await root.root.drain();
  assert.deepEqual(root.errors,[]);assert.deepEqual(draws,faces);assert.deepEqual(state(),after);
 });
+
+test('NC6 packaged Quick adapter rejects malformed descriptor and source variants in isolated copies',async t=>{
+ const {mkdtempSync,mkdirSync,copyFileSync,readFileSync,writeFileSync,rmSync}=await import('node:fs');
+ const {tmpdir}=await import('node:os');
+ const {join,dirname}=await import('node:path');
+ const {pathToFileURL,fileURLToPath}=await import('node:url');
+ const {createHash}=await import('node:crypto');
+ const root=fileURLToPath(new URL('../../../',import.meta.url));
+ const work=mkdtempSync(join(tmpdir(),'nc06-descriptor-'));
+ t.after(()=>rmSync(work,{recursive:true,force:true}));
+ const registry='bot/src/frameworks/daggerheart/native-feature-operations.json',
+  source='content/SRD/20-equipment-and-weapons.md',
+  adapter='bot/src/v2/rules/srd-quick-weapon-profiles.js';
+ const files=[registry,source,adapter,'bot/src/v2/rules/inventory-catalog.js',
+  'bot/src/v2/rules/srd-inventory-catalog.json','bot/src/frameworks/daggerheart/feature-operation-descriptors.js',
+  'bot/src/frameworks/daggerheart/feature-operation-plans.js','bot/src/frameworks/daggerheart/native-failure.js',
+  'bot/src/kernel/arbitration-failure.js'];
+ const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
+ const [quick]=fixtureDefinitions(),item=inventoryInstance(quick);
+ const weapon={name:item.name,trait:item.trait,range:item.range,damage:'d10+3',damageType:item.damage_type,
+  itemHash:hash(item),features:['Quick']};
+ const variants=[
+  ['unchanged source',()=>{},true],
+  ['wrong edition',d=>{d.source.edition='unknown';}],
+  ['wrong page',d=>{d.source.ref=d.source.ref.replace('56','57');}],
+  ['wrong row hash',d=>{d.source.hash='0'.repeat(64);}],
+  ['wrong profile hash',d=>{d.itemHash='0'.repeat(64);}],
+  ['unsupported operator',d=>{d.descriptors[0].kind='arbitrary_patch';}],
+  ['wrong resource',d=>{d.descriptors[0].cost.resource='hope';}],
+  ['negative amount',d=>{d.descriptors[0].cost.amount=-1;}],
+  ['extra target count',d=>{d.descriptors[0].maximumExtraTargets=2;}],
+  ['forged range',d=>{d.descriptors[0].range='Far';}],
+  ['unknown operator field',d=>{d.descriptors[0].arbitrary=true;}],
+  ['duplicate operation',d=>{d.descriptors.push(structuredClone(d.descriptors[0]));}],
+  ['duplicate identity',(d,r)=>{r.equipment.definitions['nc06:duplicate']=structuredClone(d);}],
+  ['missing descriptor',d=>{d.descriptors=[];}],
+  ['changed printed source',()=>{},false,true]
+ ];
+ for(let i=0;i<variants.length;i++){
+  const [label,mutate,accepted=false,changeSource]=variants[i],dir=join(work,String(i));
+  for(const file of files){
+   const dest=join(dir,file);mkdirSync(dirname(dest),{recursive:true});copyFileSync(join(root,file),dest);
+  }
+  // Fresh real module graph per case. No production file changes, no mock validator,
+  // and no positive synthetic admission inferred from an altered registry.
+  writeFileSync(join(dir,'package.json'),'{"type":"module"}');
+  const data=JSON.parse(readFileSync(join(dir,registry),'utf8'));
+  const d=Object.values(data.equipment.definitions).find(v=>v.name==='Katana');
+  assert.ok(d);mutate(d,data);writeFileSync(join(dir,registry),JSON.stringify(data));
+  if(changeSource){
+   const original=readFileSync(join(dir,source),'utf8');
+   const changed=original.replace(/^\|\*\*Katana\*\*\|.*$/m,line=>line.replace('mark a<br>Stress','spend a<br>Hope'));
+   assert.ok(changed!==original,"source mutation must change the printed row");
+   writeFileSync(join(dir,source),changed);
+  }
+  const {hasQuick}=await import(pathToFileURL(join(dir,adapter)).href);
+  assert.equal(hasQuick(weapon,{inventory:[item]}),accepted,label);
+ }
+});
