@@ -19,7 +19,8 @@ The isolated source and queue baseline is `d16f892b8e660b726f04ad37f56c18ada48e1
 | Native feature holds | `14ebaa962ede2009f0f4f448d69e91b80dbf21ec` |
 | Modern Equipment House Rules | `8b596ec2742c71d107aaf12553540718aee11934` |
 | Local SRD 2.0 source index | `a60d919d922ec7582c34d30fe8b638b8161db585` |
-| Transfer ledger | `9a5b1d048df182dbdfa6934ed52c5c32d8e7f0e5` |
+| Transfer ledger at the source baseline | `9a5b1d048df182dbdfa6934ed52c5c32d8e7f0e5` |
+| Published transfer ledger with detailed entry gaps | `f7c94d88543f795c3cbacafb82143b9288f2abd2` |
 
 NC0 approves this commit as the common start for the isolated lanes named in [NC_CONTRACTS](NC_CONTRACTS.md). P0-02-N, P0-05, R3, R8, populated migration and release keep their independent acceptance. The coordination documentation commit adds the approved pin and claims without changing the source baseline.
 

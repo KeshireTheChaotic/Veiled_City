@@ -315,7 +315,7 @@
         "content/SRD/13-maps-range-movement-conditions.md"
       ],
       "currentEvidence": "Native standalone incoming hit, additional Fear, owner reaction, failure/success/critical movement/condition and automatic dispatch plus no-roll footing recovery qualified; interruption/bundled ordering, remaining recovery variants and wider qualification remain",
-      "gap": "Post-hit reaction forced movement (Drag Down). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Post-hit reaction forced movement (Drag Down): interruption/bundled ordering, remaining recovery variants and wider qualification remain.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "Standard PvP has no bilateral consent, agreement, or consent receipt and grants no player resources from PvP resolution. Preserve normal costs, compulsory consequences, owner-authorized voluntary choices, private defense, and death."
@@ -340,7 +340,7 @@
         "content/SRD/13-maps-range-movement-conditions.md"
       ],
       "currentEvidence": "Printed attack, push and independent affected-owner choice",
-      "gap": "Stress-funded forced attack and ally choice (Break the Line). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Unqualified source behavior for Stress-funded forced attack and ally choice (Break the Line): Printed attack, push and independent affected-owner choice.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "Standard PvP has no bilateral consent, agreement, or consent receipt and grants no player resources from PvP resolution. Preserve normal costs, compulsory consequences, owner-authorized voluntary choices, private defense, and death."
@@ -366,7 +366,7 @@
         "content/SRD/13-maps-range-movement-conditions.md"
       ],
       "currentEvidence": "PC no-roll/Hope/Fear and NPC clearance, Fear/group ordering, negative cases and restart qualified; immediate bundled clearance/travel ordering remains; see P0_02_M03_CLEARANCE_REACTION_ORDERING_CHECKPOINT_20261204.md",
-      "gap": "Condition-clearance-triggered movement (No Appeal). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Condition-clearance-triggered movement (No Appeal): immediate bundled clearance/travel ordering remains.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "Standard PvP has no bilateral consent, agreement, or consent receipt and grants no player resources from PvP resolution. Preserve normal costs, compulsory consequences, owner-authorized voluntary choices, private defense, and death."
@@ -391,7 +391,7 @@
         "content/SRD/13-maps-range-movement-conditions.md"
       ],
       "currentEvidence": "Current shared code, synthetic actual-model qualification; no live deployment implied",
-      "gap": "Final movement regression and actual-model runtime qualification. Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Unqualified source behavior for Final movement regression and actual-model runtime qualification: Current shared code, synthetic actual-model qualification; no live deployment implied.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "Standard PvP has no bilateral consent, agreement, or consent receipt and grants no player resources from PvP resolution. Preserve normal costs, compulsory consequences, owner-authorized voluntary choices, private defense, and death.",
@@ -419,7 +419,7 @@
         "content/SRD/20-equipment-and-weapons.md"
       ],
       "currentEvidence": "Reuse native movement and duration/owner resource paths",
-      "gap": "Accelerator. Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Unqualified source behavior for Accelerator: Reuse native movement and duration/owner resource paths.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain.",
@@ -448,7 +448,7 @@
         "content/SRD/20-equipment-and-weapons.md"
       ],
       "currentEvidence": "Reuse critical or success resource settlement, range and affected-owner delivery",
-      "gap": "Bolstering. Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Unqualified source behavior for Bolstering: Reuse critical or success resource settlement, range and affected-owner delivery.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain.",
@@ -477,7 +477,7 @@
         "content/SRD/20-equipment-and-weapons.md"
       ],
       "currentEvidence": "BOUNCING_REPORT; QUICK_REPORT; RICOCHET_REPORT; EQUIPPED_ATTRIBUTES_VOLLEYED_CHECKPOINT; mixed cohorts gate remains",
-      "gap": "Bouncing. Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Bouncing: mixed cohorts gate remains.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain.",
@@ -506,7 +506,7 @@
         "content/SRD/20-equipment-and-weapons.md"
       ],
       "currentEvidence": "Reuse incoming damage/reaction/Armor choice with actual source timing",
-      "gap": "Braced. Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Unqualified source behavior for Braced: Reuse incoming damage/reaction/Armor choice with actual source timing.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain.",
@@ -535,7 +535,7 @@
         "content/SRD/20-equipment-and-weapons.md"
       ],
       "currentEvidence": "Reuse critical or success resource settlement, range and affected-owner delivery",
-      "gap": "Catalytic. Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Unqualified source behavior for Catalytic: Reuse critical or success resource settlement, range and affected-owner delivery.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain.",
@@ -564,7 +564,7 @@
         "content/SRD/20-equipment-and-weapons.md"
       ],
       "currentEvidence": "Reuse world-backed contextual findings, conditional dice and compulsory Stress",
-      "gap": "Cold Iron. Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Unqualified source behavior for Cold Iron: Reuse world-backed contextual findings, conditional dice and compulsory Stress.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain.",
@@ -593,7 +593,7 @@
         "content/SRD/20-equipment-and-weapons.md"
       ],
       "currentEvidence": "Reuse critical or success resource settlement, range and affected-owner delivery",
-      "gap": "Consecrated. Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Unqualified source behavior for Consecrated: Reuse critical or success resource settlement, range and affected-owner delivery.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain.",
@@ -622,7 +622,7 @@
         "content/SRD/20-equipment-and-weapons.md"
       ],
       "currentEvidence": "DEFLECTING_CHECKPOINT: shared source-qualified pre-attack Armor cost and total/available score Evasion modifier; both NPC profiles qualified; peer pre-entropy choice, compound source choices and voluntary Armor-mark riders remain",
-      "gap": "Deflecting. Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Deflecting: peer pre-entropy choice, compound source choices and voluntary Armor-mark riders remain.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain.",
@@ -651,7 +651,7 @@
         "content/SRD/20-equipment-and-weapons.md"
       ],
       "currentEvidence": "WEAPON_REVIEW_POSITIONAL_CHECKPOINT; NPC area only; mixed hostile cohort qualification remains",
-      "gap": "Destructive. Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Destructive: mixed hostile cohort qualification remains.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain.",
@@ -680,7 +680,7 @@
         "content/SRD/20-equipment-and-weapons.md"
       ],
       "currentEvidence": "DISRUPTIVE_CHECKPOINT: exact packaged Signal/spirit taxonomy, actual Severe damage, compulsory Stress/overflow, source and acquisition qualified, actual-model intent/narration; peer negative integration and world-established classifications outside pinned profiles remain",
-      "gap": "Disruptive. Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Disruptive: peer negative integration and world-established classifications outside pinned profiles remain.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain.",
@@ -709,7 +709,7 @@
         "content/SRD/20-equipment-and-weapons.md"
       ],
       "currentEvidence": "WEAPON_REVIEW_POSITIONAL_CHECKPOINT; NPC area only; mixed hostile cohort qualification remains",
-      "gap": "Disturbing. Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Disturbing: mixed hostile cohort qualification remains.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain.",
@@ -738,7 +738,7 @@
         "content/SRD/20-equipment-and-weapons.md"
       ],
       "currentEvidence": "Reuse primary damage and secondary target selection; preserve distinct source timing",
-      "gap": "Doubled Up. Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Unqualified source behavior for Doubled Up: Reuse primary damage and secondary target selection; preserve distinct source timing.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain.",
@@ -767,7 +767,7 @@
         "content/SRD/20-equipment-and-weapons.md"
       ],
       "currentEvidence": "PRINTED_IMPORT_CHECKPOINT; NPC-only reaction damage and owner-roll replay qualified; peer/mixed reactions and optional GM Experience remain",
-      "gap": "Eruptive. Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Eruptive: peer/mixed reactions and optional GM Experience remain.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain.",
@@ -796,7 +796,7 @@
         "content/SRD/20-equipment-and-weapons.md"
       ],
       "currentEvidence": "Exact accepted duel context, target-specific Evasion; no PvP consent gate",
-      "gap": "Formal. Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Unqualified source behavior for Formal: Exact accepted duel context, target-specific Evasion; no PvP consent gate.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain.",
@@ -825,7 +825,7 @@
         "content/SRD/20-equipment-and-weapons.md"
       ],
       "currentEvidence": "DIRECT_HP_PEER_ATTACK_CHECKPOINT; NPC and self marks qualified; other-owner collateral remains",
-      "gap": "Incendiary. Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Incendiary: other-owner collateral remains.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain.",
@@ -854,7 +854,7 @@
         "content/SRD/20-equipment-and-weapons.md"
       ],
       "currentEvidence": "Reuse native next-action feature duration, target binding and automatic-success settlement",
-      "gap": "Locked On. Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Unqualified source behavior for Locked On: Reuse native next-action feature duration, target binding and automatic-success settlement.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain.",
@@ -883,7 +883,7 @@
         "content/SRD/20-equipment-and-weapons.md"
       ],
       "currentEvidence": "Requires exact directional cohort; reuse shared target group roll and complete geometry",
-      "gap": "Long. Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Unqualified source behavior for Long: Requires exact directional cohort; reuse shared target group roll and complete geometry.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain.",
@@ -912,7 +912,7 @@
         "content/SRD/20-equipment-and-weapons.md"
       ],
       "currentEvidence": "Requires source-triggered area reaction/forced movement or standalone cost and complete pairs",
-      "gap": "Magnetic. Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Unqualified source behavior for Magnetic: Requires source-triggered area reaction/forced movement or standalone cost and complete pairs.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain.",
@@ -941,7 +941,7 @@
         "content/SRD/20-equipment-and-weapons.md"
       ],
       "currentEvidence": "Reuse revealed feature suppression, duration, owner cost and current intent authority",
-      "gap": "Null. Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Unqualified source behavior for Null: Reuse revealed feature suppression, duration, owner cost and current intent authority.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain.",
@@ -970,7 +970,7 @@
         "content/SRD/20-equipment-and-weapons.md"
       ],
       "currentEvidence": "PAID_TRAIT_REVIEW_CHECKPOINT: exact equipped source, pre-roll Stress, +2 Presence; NPC/peer attacks and ordinary owner Action Rolls; separate Spellcast/Reaction Roll and combined-mode support outstanding",
-      "gap": "Persuasive. Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Persuasive: separate Spellcast/Reaction Roll and combined-mode support outstanding.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain.",
@@ -999,7 +999,7 @@
         "content/SRD/20-equipment-and-weapons.md"
       ],
       "currentEvidence": "Reuse revealed feature suppression, duration, owner cost and current intent authority",
-      "gap": "Predictive. Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Unqualified source behavior for Predictive: Reuse revealed feature suppression, duration, owner cost and current intent authority.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain.",
@@ -1028,7 +1028,7 @@
         "content/SRD/20-equipment-and-weapons.md"
       ],
       "currentEvidence": "BOUNCING_REPORT; QUICK_REPORT; RICOCHET_REPORT; EQUIPPED_ATTRIBUTES_VOLLEYED_CHECKPOINT; mixed cohorts gate remains",
-      "gap": "Quick. Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Quick: mixed cohorts gate remains.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain.",
@@ -1057,7 +1057,7 @@
         "content/SRD/20-equipment-and-weapons.md"
       ],
       "currentEvidence": "BOUNCING_REPORT; QUICK_REPORT; RICOCHET_REPORT; EQUIPPED_ATTRIBUTES_VOLLEYED_CHECKPOINT; mixed cohorts gate remains",
-      "gap": "Ricochet. Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Ricochet: mixed cohorts gate remains.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain.",
@@ -1086,7 +1086,7 @@
         "content/SRD/20-equipment-and-weapons.md"
       ],
       "currentEvidence": "Source-qualified contextual rolls: ritual setup, mundane barrier, routine search",
-      "gap": "Ritual Precision. Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Unqualified source behavior for Ritual Precision: Source-qualified contextual rolls: ritual setup, mundane barrier, routine search.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain.",
@@ -1115,7 +1115,7 @@
         "content/SRD/20-equipment-and-weapons.md"
       ],
       "currentEvidence": "Requires exact directional cohort; reuse shared target group roll and complete geometry",
-      "gap": "Scattershot. Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Unqualified source behavior for Scattershot: Requires exact directional cohort; reuse shared target group roll and complete geometry.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain.",
@@ -1144,7 +1144,7 @@
         "content/SRD/20-equipment-and-weapons.md"
       ],
       "currentEvidence": "Reuse incoming damage/reaction/Armor choice with actual source timing",
-      "gap": "Sheltering. Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Unqualified source behavior for Sheltering: Reuse incoming damage/reaction/Armor choice with actual source timing.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain.",
@@ -1173,7 +1173,7 @@
         "content/SRD/20-equipment-and-weapons.md"
       ],
       "currentEvidence": "Reuse world-backed contextual findings, conditional dice and compulsory Stress",
-      "gap": "Silvered. Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Unqualified source behavior for Silvered: Reuse world-backed contextual findings, conditional dice and compulsory Stress.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain.",
@@ -1202,7 +1202,7 @@
         "content/SRD/20-equipment-and-weapons.md"
       ],
       "currentEvidence": "Reuse native next-action feature duration, target binding and automatic-success settlement",
-      "gap": "Targeted. Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Unqualified source behavior for Targeted: Reuse native next-action feature duration, target binding and automatic-success settlement.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain.",
@@ -1231,7 +1231,7 @@
         "content/SRD/20-equipment-and-weapons.md"
       ],
       "currentEvidence": "Reuse owner post-roll review with prequalified target set",
-      "gap": "Timebending. Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Unqualified source behavior for Timebending: Reuse owner post-roll review with prequalified target set.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain.",
@@ -1260,7 +1260,7 @@
         "content/SRD/20-equipment-and-weapons.md"
       ],
       "currentEvidence": "BOUNCING_REPORT; QUICK_REPORT; RICOCHET_REPORT; EQUIPPED_ATTRIBUTES_VOLLEYED_CHECKPOINT; mixed cohorts gate remains",
-      "gap": "Volleyed. Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Volleyed: mixed cohorts gate remains.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain.",
@@ -1289,7 +1289,7 @@
         "content/SRD/20-equipment-and-weapons.md"
       ],
       "currentEvidence": "DIRECT_HP_PEER_ATTACK_CHECKPOINT; preserve no gains, separate affected-owner defenses and death; SHARED_EXECUTION_GATES_CHECKPOINT: compulsory area cohort cannot omit non-allied PCs; SHARED_SOURCE_AND_PEER_DEATH_CHECKPOINT: single-peer lethal Fear completion verified",
-      "gap": "Mixed PC/NPC and PC-to-PC group attacks. Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Full source qualification for Mixed PC/NPC and PC-to-PC group attacks remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain.",
@@ -1318,7 +1318,7 @@
         "content/SRD/20-equipment-and-weapons.md"
       ],
       "currentEvidence": "INDEPENDENT_POST_HIT_COST_CHECKPOINT; ORDERED_POST_HIT_REVIEWS_CHECKPOINT: no-cost optional relocation with bundled travel; independent damage type + one cost through ordered private review slots; 10 focused integration regressions. POST_HIT_AFFORDABILITY_ALTERNATIVES_CHECKPOINT: actual outcome affordability and exclusive Grappling branches (NPC/peer); 12 distinct focused tests. INDEPENDENT_PAYMENT_COMPOSITION_CHECKPOINT: independently elect Hope/Stress hit costs (Impact Gauntlet + Hatchet), 7 NPC + 4 peer + 1 burden tests. SHARED_RESOURCE_AND_RECOVERY_CHECKPOINT: aggregate independent Hope costs and fixed recovery before optional election; focused NPC/peer regressions. BUNDLED_HIT_ELECTION_INFERENCE_CHECKPOINT: non-relocation optional hit costs qualify at actual attack position with bundled approach/retreat; 12/12 deterministic and actual-model 7/7 synthetic intent. Compound pre-roll costs, free relocation, forced relocation/travel and broader geometry remain",
-      "gap": "Independent optional post-hit elections. Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Independent optional post-hit elections: Compound pre-roll costs, free relocation, forced relocation/travel and broader geometry remain.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain.",
@@ -1346,7 +1346,7 @@
         "content/SRD/20-equipment-and-weapons.md"
       ],
       "currentEvidence": "Native death workflow; SHARED_SOURCE_AND_PEER_DEATH_CHECKPOINT: native GM consequence waits for peer death resolution; RECOVERED_DEATH_CONTINUATION_CHECKPOINT: native GM settlement after exact critical/allocated Risk It All recovery qualified; deferred Discord dispatch, terminal/unconscious and collateral remain",
-      "gap": "Lethal Fear continuation and terminal lifecycle. Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Lethal Fear continuation and terminal lifecycle: deferred Discord dispatch, terminal/unconscious and collateral remain.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain.",
@@ -1376,7 +1376,7 @@
         "content/SRD/20-equipment-and-weapons.md"
       ],
       "currentEvidence": "Focused deterministic and actual-model evidence: AUTHORIZED_LOAD_CHECKPOINT and weapon-features-chatgpt-2026-12-05T00-40-01-665Z (4/4 native intent; 1/1 actual rest selection). ETHEREAL_CHECKPOINT: 2/2 actual-model conjuration and unmanifested attack; BUNDLED_HIT_ELECTION_INFERENCE_CHECKPOINT: GPT-6.2-sol actual intent 7/7, 50/50 checks (stationary compound costs, inquiry, recovery, exclusive Grappling, approach/retreat). DISRUPTIVE_CHECKPOINT: actual native intent and post-roll narration passed after correcting the general unknown-identity instruction; one earlier inference hold recorded. Broader comparative/actual-model qualification remains; live Discord deferred by owner",
-      "gap": "Final weapon comparative, actual-model and integration qualification. Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Final weapon comparative, actual-model and integration qualification: one earlier inference hold recorded.; Broader comparative/actual-model qualification remains; live Discord deferred by owner.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain.",
@@ -1407,7 +1407,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Warded Coat (Armor). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Warded Coat (Armor): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -1436,7 +1436,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Ghostglass Coat (Armor). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Ghostglass Coat (Armor): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -1465,7 +1465,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Hawkguard's Mantle (Armor). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Hawkguard's Mantle (Armor): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -1494,7 +1494,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Shifting private NPC pre-roll defense qualified; peer pre-entropy defense and special attack paths pending",
-      "gap": "Runetan Floating Armor (Armor). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Runetan Floating Armor (Armor): peer pre-entropy defense and special attack paths pending.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -1523,7 +1523,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Rosewild Armor (Armor). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Rosewild Armor (Armor): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -1552,7 +1552,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Gilded Sunplate (Armor). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Gilded Sunplate (Armor): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -1581,7 +1581,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Cloverweave Cloak (Armor). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Cloverweave Cloak (Armor): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -1610,7 +1610,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Dragonscale Armor (Armor). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Dragonscale Armor (Armor): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -1639,7 +1639,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Deep-Forged Coral Armor (Armor). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Deep-Forged Coral Armor (Armor): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -1668,7 +1668,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Incoming and nonlethal voluntary pre-attack marks qualified, including Stress overflow and Vulnerable; final-HP payment death interruption and peer pre-entropy defense remain; see P0_02_M04_VOLUNTARY_ARMOR_MARK_CHECKPOINT_20261204.md",
-      "gap": "Runes of Fortification (Armor). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Runes of Fortification (Armor): final-HP payment death interruption and peer pre-entropy defense remain.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -1697,7 +1697,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Darkweave Shroud (Armor). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Darkweave Shroud (Armor): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -1726,7 +1726,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Veritas Opal Armor (Armor). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Veritas Opal Armor (Armor): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -1755,7 +1755,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Accursed NPC/peer retaliation, recovery/Fear continuation, rollback, acquisition, independent Deflecting payment and compound already-final-HP qualified; terminal/unconscious world continuation and additional attack routes remain; see P0_02_M04_COMPOUND_FINAL_HP_CHECKPOINT_20261204.md",
-      "gap": "Circle-Forged Dreadplate (Armor). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Circle-Forged Dreadplate (Armor): terminal/unconscious world continuation and additional attack routes remain.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -1784,7 +1784,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Timeslowing private NPC pre-roll defense qualified; peer pre-entropy defense and special attack paths pending",
-      "gap": "Dunamis Silkchain (Armor). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Dunamis Silkchain (Armor): peer pre-entropy defense and special attack paths pending.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -1813,7 +1813,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Resonant Harness (Armor). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Resonant Harness (Armor): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -1842,7 +1842,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
-      "gap": "Piper Whistle (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Full source qualification for Piper Whistle (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -1871,7 +1871,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Charging Quiver (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Charging Quiver (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -1900,7 +1900,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
-      "gap": "Alistair's Torch (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Full source qualification for Alistair's Torch (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -1929,7 +1929,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
-      "gap": "Speaking Orbs (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Full source qualification for Speaking Orbs (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -1958,7 +1958,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
-      "gap": "Manacles (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Full source qualification for Manacles (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -1987,7 +1987,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
-      "gap": "Arcane Cloak (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Full source qualification for Arcane Cloak (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -2016,7 +2016,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Woven Net (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Woven Net (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -2045,7 +2045,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Fire Jar (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Fire Jar (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -2074,7 +2074,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
-      "gap": "Suspended Rod (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Full source qualification for Suspended Rod (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -2103,7 +2103,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Glamour Stone (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Glamour Stone (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -2132,7 +2132,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
-      "gap": "Empty Chest (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Full source qualification for Empty Chest (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -2161,7 +2161,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Companion Case (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Companion Case (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -2190,7 +2190,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Piercing Arrows (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Piercing Arrows (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -2219,7 +2219,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Skeleton Key (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Skeleton Key (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -2248,7 +2248,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Arcane Prism (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Arcane Prism (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -2277,7 +2277,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Crafting/rest checkpoint: recipes qualify; remaining guaranteed-recovery preflight and conversational qualification",
-      "gap": "Minor Stamina Potion Recipe (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Minor Stamina Potion Recipe (Loot): remaining guaranteed-recovery preflight and conversational qualification.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -2306,7 +2306,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Crafting/rest checkpoint: recipes qualify; remaining guaranteed-recovery preflight and conversational qualification",
-      "gap": "Minor Health Potion Recipe (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Minor Health Potion Recipe (Loot): remaining guaranteed-recovery preflight and conversational qualification.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -2335,7 +2335,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
-      "gap": "Homing Compasses (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Full source qualification for Homing Compasses (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -2364,7 +2364,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Limited equipment checkpoint: native roll and discovery qualify; private conversational combination qualification remains",
-      "gap": "Corrector Sprite (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Corrector Sprite (Loot): private conversational combination qualification remains.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -2393,7 +2393,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
-      "gap": "Gecko Gloves (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Full source qualification for Gecko Gloves (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -2422,7 +2422,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Lorekeeper (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Lorekeeper (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -2451,7 +2451,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Crafting/rest checkpoint: recipes qualify; remaining guaranteed-recovery preflight and conversational qualification",
-      "gap": "Vial of Darksmoke Recipe (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Vial of Darksmoke Recipe (Loot): remaining guaranteed-recovery preflight and conversational qualification.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -2480,7 +2480,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Glider (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Glider (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -2509,7 +2509,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Ring of Silence (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Ring of Silence (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -2538,7 +2538,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Calming Pendant (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Calming Pendant (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -2567,7 +2567,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
-      "gap": "Dual Flask (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Full source qualification for Dual Flask (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -2596,7 +2596,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Bag of Ficklesand (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Bag of Ficklesand (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -2625,7 +2625,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Ring of Resistance (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Ring of Resistance (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -2654,7 +2654,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Box of Many Goods (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Box of Many Goods (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -2683,7 +2683,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Limited equipment checkpoint: native roll and discovery qualify; private conversational combination qualification remains",
-      "gap": "Airblade Charm (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Airblade Charm (Loot): private conversational combination qualification remains.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -2712,7 +2712,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Portal Seed (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Portal Seed (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -2741,7 +2741,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Paragon's Chain (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Paragon's Chain (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -2770,7 +2770,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Elusive Amulet (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Elusive Amulet (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -2799,7 +2799,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Hopekeeper Locket (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Hopekeeper Locket (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -2828,7 +2828,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
-      "gap": "Infinite Bag (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Full source qualification for Infinite Bag (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -2857,7 +2857,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Owner selection and sale qualified; advancement-created Experience source needs qualification",
-      "gap": "Honing Relic (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Honing Relic (Loot): advancement-created Experience source needs qualification.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -2886,7 +2886,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
-      "gap": "Lakestrider Boots (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Full source qualification for Lakestrider Boots (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -2915,7 +2915,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
-      "gap": "Clay Companion (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Full source qualification for Clay Companion (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -2944,7 +2944,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Crafting/rest checkpoint: recipes qualify; remaining guaranteed-recovery preflight and conversational qualification",
-      "gap": "Mythic Dust Recipe (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Mythic Dust Recipe (Loot): remaining guaranteed-recovery preflight and conversational qualification.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -2973,7 +2973,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Shard of Memory (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Shard of Memory (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -3002,7 +3002,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Sharp/gems checkpoint: attachment/selected trait qualify; conversational integration pending",
-      "gap": "Gem of Alacrity (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Gem of Alacrity (Loot): conversational integration pending.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -3031,7 +3031,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Sharp/gems checkpoint: attachment/selected trait qualify; conversational integration pending",
-      "gap": "Gem of Might (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Gem of Might (Loot): conversational integration pending.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -3060,7 +3060,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Sharp/gems checkpoint: attachment/selected trait qualify; conversational integration pending",
-      "gap": "Gem of Precision (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Gem of Precision (Loot): conversational integration pending.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -3089,7 +3089,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Sharp/gems checkpoint: attachment/selected trait qualify; conversational integration pending",
-      "gap": "Gem of Insight (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Gem of Insight (Loot): conversational integration pending.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -3118,7 +3118,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Sharp/gems checkpoint: attachment/selected trait qualify; conversational integration pending",
-      "gap": "Gem of Audacity (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Gem of Audacity (Loot): conversational integration pending.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -3147,7 +3147,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Sharp/gems checkpoint: attachment/selected trait qualify; conversational integration pending",
-      "gap": "Gem of Sagacity (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Gem of Sagacity (Loot): conversational integration pending.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -3176,7 +3176,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Ring of Unbreakable Resolve (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Ring of Unbreakable Resolve (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -3205,7 +3205,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Belt of Unity (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Belt of Unity (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -3234,7 +3234,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Caltrops (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Caltrops (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -3263,7 +3263,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Grapnel (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Grapnel (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -3292,7 +3292,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
-      "gap": "Ball Bearings (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Full source qualification for Ball Bearings (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -3321,7 +3321,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
-      "gap": "Box of Dragon Dust (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Full source qualification for Box of Dragon Dust (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -3350,7 +3350,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Nighthawker's Ring (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Nighthawker's Ring (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -3379,7 +3379,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
-      "gap": "Elven Spyglass (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Full source qualification for Elven Spyglass (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -3408,7 +3408,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
-      "gap": "Gourmet Granules (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Full source qualification for Gourmet Granules (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -3437,7 +3437,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
-      "gap": "Collapsible Pole (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Full source qualification for Collapsible Pole (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -3466,7 +3466,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
-      "gap": "Blackwing Quill (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Full source qualification for Blackwing Quill (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -3495,7 +3495,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
-      "gap": "Silee's Folding Knife (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Full source qualification for Silee's Folding Knife (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -3524,7 +3524,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
-      "gap": "Windup Toy (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Full source qualification for Windup Toy (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -3553,7 +3553,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Loaded Dice (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Loaded Dice (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -3582,7 +3582,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
-      "gap": "Hollowbark Horn (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Full source qualification for Hollowbark Horn (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -3611,7 +3611,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
-      "gap": "Self-Tying Rope (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Full source qualification for Self-Tying Rope (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -3640,7 +3640,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
-      "gap": "Thief's Compass (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Full source qualification for Thief's Compass (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -3669,7 +3669,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Traveler's Bell (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Traveler's Bell (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -3698,7 +3698,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
-      "gap": "Mandragorian Torch (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Full source qualification for Mandragorian Torch (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -3727,7 +3727,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
-      "gap": "Boots of Supple Mystique (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Full source qualification for Boots of Supple Mystique (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -3756,7 +3756,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
-      "gap": "Zephyr's Jar (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Full source qualification for Zephyr's Jar (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -3785,7 +3785,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Returning Ring (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Returning Ring (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -3814,7 +3814,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Kingfisher's Net (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Kingfisher's Net (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -3843,7 +3843,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Titan's Girdle (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Titan's Girdle (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -3872,7 +3872,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
-      "gap": "Iron Veil (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Full source qualification for Iron Veil (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -3901,7 +3901,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Furball Bag (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Furball Bag (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -3930,7 +3930,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
-      "gap": "Whisperstep Anklet (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Full source qualification for Whisperstep Anklet (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -3959,7 +3959,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
-      "gap": "Enchanter's Loupe (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Full source qualification for Enchanter's Loupe (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -3988,7 +3988,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Escher's Mirrorball (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Escher's Mirrorball (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -4017,7 +4017,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Cheater's Coin (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Cheater's Coin (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -4046,7 +4046,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
-      "gap": "Gravewarden's Bell (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Full source qualification for Gravewarden's Bell (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -4075,7 +4075,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
-      "gap": "Map of Revelation (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Full source qualification for Map of Revelation (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -4104,7 +4104,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
-      "gap": "Dagginae's Obsidian Slate (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Full source qualification for Dagginae's Obsidian Slate (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -4133,7 +4133,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Gadiman's Backpack (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Gadiman's Backpack (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -4162,7 +4162,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Eclipse Coin (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Eclipse Coin (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -4191,7 +4191,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Sorcerer's Hat (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Sorcerer's Hat (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -4220,7 +4220,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Ghoulskin Gloves (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Ghoulskin Gloves (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -4249,7 +4249,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Insomniac's Periapt (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Insomniac's Periapt (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -4278,7 +4278,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
-      "gap": "Wildrider's Saddle (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Full source qualification for Wildrider's Saddle (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -4307,7 +4307,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Soul-Twin Circlets (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Soul-Twin Circlets (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -4336,7 +4336,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Namer's Oracle (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Namer's Oracle (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -4365,7 +4365,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Crucible Frames (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Crucible Frames (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -4394,7 +4394,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Two-Faced Aegis Brooch (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Two-Faced Aegis Brooch (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -4423,7 +4423,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Knockback Bracelets (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Knockback Bracelets (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -4452,7 +4452,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
-      "gap": "Force Disc (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Full source qualification for Force Disc (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -4481,7 +4481,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Molepaw Mittens (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Molepaw Mittens (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -4510,7 +4510,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Iron Dagger Pendant (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Iron Dagger Pendant (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -4539,7 +4539,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
-      "gap": "Collar of Ascendancy (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Full source qualification for Collar of Ascendancy (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -4568,7 +4568,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Temporal Sanctuary (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Temporal Sanctuary (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -4597,7 +4597,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Hero's Helm (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Hero's Helm (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -4626,7 +4626,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Rings of Friendship (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Rings of Friendship (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -4655,7 +4655,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Rings of Camaraderie (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Rings of Camaraderie (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -4684,7 +4684,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Rings of Alliance (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Rings of Alliance (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -4713,7 +4713,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Phobophage's Circlet (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Phobophage's Circlet (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -4742,7 +4742,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Quillshawl (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Quillshawl (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -4771,7 +4771,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Warp Pendant (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Warp Pendant (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -4800,7 +4800,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
-      "gap": "Portal Frames (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Full source qualification for Portal Frames (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -4829,7 +4829,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Communion Relic (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Communion Relic (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -4858,7 +4858,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Augur's Relic (Loot). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Augur's Relic (Loot): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -4887,7 +4887,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Unstable Arcane Shard (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Unstable Arcane Shard (Consumable): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -4916,7 +4916,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Vial of Darksmoke (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Vial of Darksmoke (Consumable): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -4945,7 +4945,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Jumping Root (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Jumping Root (Consumable): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -4974,7 +4974,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Existing narrative/knowledge/movement primitives; exact consumable ownership, duration and effect publication unqualified",
-      "gap": "Replication Parchment (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Replication Parchment (Consumable): exact consumable ownership, duration and effect publication unqualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -5003,7 +5003,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Improved Arcane Shard (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Improved Arcane Shard (Consumable): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -5032,7 +5032,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Blood of the Yorgi (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Blood of the Yorgi (Consumable): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -5061,7 +5061,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Channelstone (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Channelstone (Consumable): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -5090,7 +5090,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Hopehold Flare (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Hopehold Flare (Consumable): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -5119,7 +5119,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Major Arcane Shard (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Major Arcane Shard (Consumable): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -5148,7 +5148,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Circle of the Void (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Circle of the Void (Consumable): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -5177,7 +5177,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Dripfang Poison (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Dripfang Poison (Consumable): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -5206,7 +5206,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Jar of Lost Voices (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Jar of Lost Voices (Consumable): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -5235,7 +5235,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Dragonbloom Tea (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Dragonbloom Tea (Consumable): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -5264,7 +5264,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "SRD pp. 52,81: owner-confirmed full-night supplement clears all Stress on waking in completed long rest; interrupted rest does not commit dose or recovery; independent sleep/waking outside party rest remains open.",
-      "gap": "Sleeping Sap (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Sleeping Sap (Consumable): independent sleep/waking outside party rest remains open.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -5293,7 +5293,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "SRD pp. 50,53,81: source-qualified half-size permission, +2 Agility and -1 Proficiency, owner-dismissible receipt and completed-rest expiry. Zero base dice preserve flat damage; negative dice procedure not specified, held for reconciliation before entropy.",
-      "gap": "Shrinking Potion (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Shrinking Potion (Consumable): negative dice procedure not specified, held for reconciliation before entropy.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -5322,7 +5322,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Knowledge Stone (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Knowledge Stone (Consumable): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -5351,7 +5351,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Blinding Orb (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Blinding Orb (Consumable): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -5380,7 +5380,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Death Tea (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Death Tea (Consumable): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -5409,7 +5409,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Mirror of Marigold (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Mirror of Marigold (Consumable): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -5438,7 +5438,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Stardrop (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Stardrop (Consumable): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -5467,7 +5467,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Actual candle and Close halo, printed one-hour duration and owner-specific delivered application/ending evidence qualified; authoritative ill-intent entry prevention remains open. See SRD application/advancement checkpoint.",
-      "gap": "Warding Candle (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Warding Candle (Consumable): authoritative ill-intent entry prevention remains open.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -5496,7 +5496,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Iridian Dust (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Iridian Dust (Consumable): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -5525,7 +5525,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Owner-confirmed poison-immunity permission and completed-long-rest expiry verified; native poison hazard classification and prevention remain open; event expiry checkpoint 20261204",
-      "gap": "Cupbearer's Bezoar (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Cupbearer's Bezoar (Consumable): native poison hazard classification and prevention remain open.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -5554,7 +5554,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Vial of Featherfall (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Vial of Featherfall (Consumable): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -5583,7 +5583,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Exact physical weapon conversion and effective rest expiry qualified, including prior venom and Mythic Dust eligibility. Alternate/dual-type and active transfer held for reconciliation. See attack outcome/type checkpoint.",
-      "gap": "Chimeric Saliva (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Chimeric Saliva (Consumable): Alternate/dual-type and active transfer held for reconciliation.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -5612,7 +5612,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Exact recently deceased corpse and delivered reprise evidence qualified; independent final-minute testimony/world-source retrieval remains open. See SRD application/advancement checkpoint.",
-      "gap": "Deathseer's Powder (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Deathseer's Powder (Consumable): independent final-minute testimony/world-source retrieval remains open.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -5641,7 +5641,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Exact threshold salt line and delivered application/break evidence qualified; authoritative undead crossing prevention remains open. See SRD application/advancement checkpoint.",
-      "gap": "Slayer's Salt (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Slayer's Salt (Consumable): authoritative undead crossing prevention remains open.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -5670,7 +5670,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Red Ooze Oil (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Red Ooze Oil (Consumable): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -5699,7 +5699,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Ciscan Fog Bottle (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Ciscan Fog Bottle (Consumable): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -5728,7 +5728,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Snapthorn Seed (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Snapthorn Seed (Consumable): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -5757,7 +5757,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Sprite Bottle (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Sprite Bottle (Consumable): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -5786,7 +5786,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Gravity Bomb (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Gravity Bomb (Consumable): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -5815,7 +5815,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Exact planted flower and delivered application/ending evidence qualified; authoritative audible speech capture, one-week recording limit and playback remain open. See SRD application/advancement checkpoint.",
-      "gap": "Gossip Flower (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Gossip Flower (Consumable): authoritative audible speech capture, one-week recording limit and playback remain open.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -5844,7 +5844,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Displacement Token (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Displacement Token (Consumable): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -5873,7 +5873,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Night Hag's Dust (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Night Hag's Dust (Consumable): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -5902,7 +5902,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Owner-confirmed one-use Experience Hope waiver, zero-Hope contextual Action Roll, independent doses, replay and transaction rollback qualified. Dedicated feature Spellcast and reaction Experience controllers still lack equivalent payment qualification. See Experience waiver checkpoint.",
-      "gap": "Mnemonic Potion (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Mnemonic Potion (Consumable): Dedicated feature Spellcast and reaction Experience controllers still lack equivalent payment qualification.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -5930,7 +5930,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "SRD p. 83: exact heat-immunity permission through next rest; native heat-hazard qualification remains open.",
-      "gap": "Salamander Salve (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Salamander Salve (Consumable): native heat-hazard qualification remains open.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -5959,7 +5959,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Green Ooze Oil (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Green Ooze Oil (Consumable): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -5988,7 +5988,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Staff of Reversal (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Staff of Reversal (Consumable): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -6017,7 +6017,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Emberite Shard (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Emberite Shard (Consumable): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -6046,7 +6046,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Arcticite Shard (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Arcticite Shard (Consumable): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -6075,7 +6075,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Fulgurite Shard (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Fulgurite Shard (Consumable): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -6104,7 +6104,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Cacophonous Concoction (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Cacophonous Concoction (Consumable): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -6133,7 +6133,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Nightmare Mead (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Nightmare Mead (Consumable): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -6162,7 +6162,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Stake of Abjuration (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Stake of Abjuration (Consumable): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -6191,7 +6191,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Exact corpse and delivered shroud/spirit application and sunrise ending evidence qualified; persistent independent spirit identity and testimony remain open. See SRD application/advancement checkpoint.",
-      "gap": "Psychopomp's Shroud (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Psychopomp's Shroud (Consumable): persistent independent spirit identity and testimony remain open.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -6220,7 +6220,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Invisibility Potion (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Invisibility Potion (Consumable): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -6249,7 +6249,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Magic-User's Malison (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Magic-User's Malison (Consumable): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -6278,7 +6278,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Exact delivered bond severing and blade shatter evidence qualified; native mechanical and protected-canon bond termination remains open. See SRD application/advancement checkpoint.",
-      "gap": "Quintessential Severant (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Quintessential Severant (Consumable): native mechanical and protected-canon bond termination remains open.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -6307,7 +6307,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Exact delivered skeletal steed and sunrise ending evidence qualified; persistent entity identity, service and movement qualification remain open. See SRD application/advancement checkpoint.",
-      "gap": "Necroprancer's Bell (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Necroprancer's Bell (Consumable): persistent entity identity, service and movement qualification remain open.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -6336,7 +6336,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Gambler's Fallacy (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Gambler's Fallacy (Consumable): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -6365,7 +6365,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Printed effect not yet qualified; check existing generic controllers before extending",
-      "gap": "Tears of the Undying Hero (Consumable). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Tears of the Undying Hero (Consumable): Printed effect not yet qualified.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -6394,7 +6394,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Independent pre-roll paid trait and optional hit payment plus earlier reach/odds and bundled travel qualified; compound relocation/geometry, group/Armor triggers remain; P0_02_M04_PAID_TRAIT_HIT_CHECKPOINT_20261204.md",
-      "gap": "Equipment effect composition and stacking (Shared gate). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Equipment effect composition and stacking (Shared gate): compound relocation/geometry, group/Armor triggers remain.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -6423,7 +6423,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Private paid trait and optional hit control with original/effective request and actual capacity ancestry qualified NPC/peer; other printed contexts remain; P0_02_M04_PAID_TRAIT_HIT_CHECKPOINT_20261204.md",
-      "gap": "Private natural-language owner controls and exact effect ancestry (Shared gate). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Private natural-language owner controls and exact effect ancestry (Shared gate): other printed contexts remain.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -6452,7 +6452,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Exact SQLite import and identity-preserving sealed recovery retained; held successful attack bonus guarded on export; unknown historical/in-flight conversational reconciliation remain; P0_02_M04_PAID_TRAIT_HIT_CHECKPOINT_20261204.md",
-      "gap": "Canonical import/export and legacy reconciliation (Shared gate). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Canonical import/export and legacy reconciliation (Shared gate): held successful attack bonus guarded on export; unknown historical/in-flight conversational reconciliation remain.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -6481,7 +6481,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Final regression and source reconciliation",
-      "gap": "All-source coverage and full native/legacy mechanical parity (Shared gate). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Unqualified source behavior for All-source coverage and full native/legacy mechanical parity (Shared gate): Final regression and source reconciliation.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
@@ -6510,7 +6510,7 @@
         "content/SRD/24-consumables-and-gold.md"
       ],
       "currentEvidence": "Actual GPT-6.2-sol paid trait and optional hit activate/exhausted-capacity decline 32/32 checks; prior hit/miss and inquiry/decline retained; additional source contexts and changed-code requalification remain; P0_02_M04_PAID_TRAIT_HIT_CHECKPOINT_20261204.md",
-      "gap": "Actual-model conversational qualification (Shared gate). Finish the source behavior and remaining acceptance recorded for this specific entry.",
+      "gap": "Outstanding acceptance for Actual-model conversational qualification (Shared gate): additional source contexts and changed-code requalification remain.",
       "disposition": "Transferred; qualification outstanding",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
