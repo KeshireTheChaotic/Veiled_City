@@ -23,7 +23,7 @@ export function hostileAttackPlan(plan){
   return e?.kind==='attack'&&!!r?.peerTargetRef;
  }
  const targets=cohort.targets,refs=[r?.npcId,r?.additionalTarget?.npcId];
- if(e?.kind!=='attack'||plan.inputHash!==hash(plan.input)||cohort.status!=='held'||cohort.effectsCommitted!==false||
+ if(e?.kind!=='attack'||plan.inputHash!==hash(plan.input)||cohort.status!=='qualified'||cohort.effectsCommitted!==false||
     cohort.executionAuthority!==false||cohort.containsPeer!==true||cohort.requestHash!==hash(r)||
     !Array.isArray(targets)||targets.length!==2||new Set(refs).size!==2||
     targets.some((t,i)=>t.actorId!==refs[i]||!['pc','npc'].includes(t.kind)||!Number.isSafeInteger(t.difficulty)||t.difficulty<0||

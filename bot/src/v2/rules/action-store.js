@@ -728,7 +728,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
     const hit=pcAttack?.readPcAttack(c,q);
     if(!hit?.peerTarget)return null;
     const intrinsic=ownerActionPlans.readNativeOwnerActionIntrinsic(c,q),settlement=actionRolls.readActionRollSettlement(c,q),claim=pcAttack.readPcAttackDamageClaim(c,q);
-    if(!intrinsic||intrinsic.effectRef!==hit.id||intrinsic.effectHash!==hash(hit)||intrinsic.result.success!==true||!verifyOwnerRolledEffect(db,hit)||settlement?.playerGainsSuppressed!==true||settlement.effects.hopeGain!==0||settlement.effects.stressCleared!==0||claim?.effectRef!==hit.id||claim.status!=='recorded'||claim.peerTargetHash!==hash(hit.peerTarget)||claim.requestHash!==hash(hit.request)||hit.peerTarget.actorId!==hit.npcId||hit.actorId===hit.npcId||!Number.isSafeInteger(hit.damage.total))throw Error('Exact committed peer hit ancestry required');
+    if(!intrinsic||intrinsic.effectRef!==hit.id||intrinsic.effectHash!==hash(hit)||intrinsic.result.success!==true||!verifyOwnerRolledEffect(db,hit)||settlement?.playerGainsSuppressed!==true||settlement.effects.hopeGain!==0||settlement.effects.stressCleared!==0||claim?.effectRef!==hit.id||claim.status!=='recorded'||claim.peerTargetHash!==hash(hit.peerTarget)||claim.requestHash!==hash(hit.request)||hit.peerTarget.actorId!==(hit.hostileCohort?.targets.find(t=>t.kind==='pc')?.actorId??hit.npcId)||hit.actorId===hit.peerTarget.actorId||!Number.isSafeInteger(hit.damage.total))throw Error('Exact committed peer hit ancestry required');
     return hit;
   }
   // SRD pp. 50, 72, 92 and Veiled City AGENTS.md PvP: later damage settlement
