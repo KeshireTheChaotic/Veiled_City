@@ -4,6 +4,8 @@ Updated 2026-11-27. Read [PRIORITY_ITEMS.md](PRIORITY_ITEMS.md) for the parent b
 
 ## Current NC consolidation handoff (2026-12-06)
 
+- NC5 8043dc28/fe1f3454 adopt independent terminal causal publication28/28 and private peer choice10/10 (NC6 5a8bd0a9). Exact incremental undrafted87cea33c local27/27 and atomic peer payment7794826f local6/6 incl registered attack, independent pending; d4/conversational dispatch/lethal hold. NC7 7c1ec995 bound protected journal/read-only source reviewed, final evidence pending. Removed1 integrated checkout directly, another concurrently absent, both refs verified. See [NC05 terminal adoption and atomic peer payment](NC05_TERMINAL_ADOPTION_AND_ATOMIC_PEER_PAYMENT_20261206.md).
+
 - NC5 exactc0906be3 terminal causal fault fixture (six distinct upstream registered passes, no runtime change) and58b4ec78 observed private peer choice (current-base3/3) reconciled on7ce5f9b8, independent pending; no execution authority. NC7 storage6/6 and fixed directory readback verified, real binding/audience/trusted release remain. Removed2 obsolete candidate checkouts, exact refs verified. See [NC05 terminal causal fault and peer choice](NC05_TERMINAL_CAUSAL_FAULT_AND_PEER_CHOICE_20261206.md).
 
 - NC6 90cfefd9 independent current-native two-owner offline setup accepted on b81cda47:55/55 named assertions, both approved packet hashes/owner and resource authority, all13 setup receipts unchanged across restart, no remote/provider/dice. Exact harness/result archived and hash-verified; populated mechanical/private consequence gameplay and snapshot restoration remain open. Qualify the current successor candidates07f3b83e/f89fde0a rather than superseded predecessors.
