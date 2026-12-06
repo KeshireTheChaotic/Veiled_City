@@ -20,3 +20,11 @@ export function gmConversationInstructions(packet){
     ?GM_CONVERSATION_INSTRUCTIONS+'\n\nThe current player message is explicitly out of character. Answer that message directly and stop. Do not append scene narration, NPC dialogue or a new fictional event unless specifically requested.'
     :GM_CONVERSATION_INSTRUCTIONS;
 }
+
+/** Pending-action presentation guidance, not a material exemption or new adjudication. */
+export function pendingNarrationPresentation(intent,{repair=false}={}){
+ if(!['unresolved','awaiting_roll'].includes(intent))return '';
+ return ' Present unresolved possibilities as clearly prospective, not as events that have happened. Use concrete obstacles, available opportunities, risks, and independent NPC offers or questions; preserve the substance of the uncertainty rather than removing the danger or possibility of assistance. For example, a hazardous gap can be described through the unstable footing and risk of a fall; possible assistance can be described as a contingent offer or request for aid, without writing the player asking, accepting, moving, or suffering a result. These are examples of meaning, not prescribed wording or permission to evade review. An actual asserted action or outcome remains an assertion regardless of a nearby conditional. No new details about the PC or mechanical terms may be invented.'
+  +(intent==='awaiting_roll'?' The separate native roll notice presents the exact approved stakes and terms; enrich their fictional context without substituting different terms or implying either branch has occurred.':' No roll is established by unresolved status alone; offer useful external context without announcing a roll, a Difficulty, or an outcome that has not been prepared.')
+  +(repair?' Re-express a genuinely prospective idea with its uncertainty intact. If the disputed fragment actually asserted an unauthorized action or outcome, remove that assertion and retain only compatible world detail or already supported prospective stakes. Do not merely relabel an asserted event as hypothetical, invent a new offer, or change established stakes to make it pass review.':'');
+}
