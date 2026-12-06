@@ -136,7 +136,7 @@ for(const mode of ['fresh','never-sent','lost-response','recorded-response','mat
   if(['undrafted-edited','undrafted-audience'].includes(mode)){
    changed=true;await assert.rejects(()=>runner.respond(request),/Terminal declaration or audience changed/);assert.deepEqual(row(),interrupted);assert.equal(sent.length,0);unchanged();changed=false;
   }
-  const recovered=await runner.respond(request);assert.equal(recovered.terminalReceiptOnly,true);assert.equal(recovered.status,'resumed_never_sent');assert.equal(recovered.metrics.modelCalls,0);assert.equal(row().status,'draft_saved');assert.equal(row().data.draft.operationalNotice,true);assert.equal(row().data.draft.text,"I couldn't finish that narration. Any confirmed dice or resource results still stand.");assert.equal(row().data.draft.nativeTerminalReceipt.actorId,'pc');assert.equal(row().data.draft.receiptDependencies.length,1);assert.deepEqual(row().data.draft.contextDependencies,[]);assert.equal(sent.length,0);unchanged();
+  const recovered=await runner.respond(request);assert.equal(recovered.terminalReceiptOnly,true);assert.equal(recovered.status,'resumed_never_sent');assert.equal(recovered.metrics.modelCalls,0);assert.equal(row().status,'draft_saved');assert.equal(row().data.draft.operationalNotice,true);assert.equal(row().data.draft.terminalDraftInterrupted,true);assert.equal(row().data.draft.text,"I couldn't finish that narration. Any confirmed dice or resource results still stand.");assert.equal(row().data.draft.nativeTerminalReceipt.actorId,'pc');assert.equal(row().data.draft.receiptDependencies.length,1);assert.deepEqual(row().data.draft.contextDependencies,[]);assert.equal(sent.length,0);unchanged();
   // A second cold restart before sending must reuse this exact saved notice.
   const saved=row();reopen();const resumed=await runner.respond(request);assert.equal(resumed.status,'resumed_never_sent');assert.deepEqual(row(),saved);
   const delivery=await publisher.publish(resumed.publication.id);
@@ -151,6 +151,7 @@ for(const mode of ['fresh','never-sent','lost-response','recorded-response','mat
   const end=row();reopen();const finalReplay=await runner.respond(request);assert.equal(finalReplay.status,end.status==='published'?'published':'awaiting_revalidation');assert.equal(finalReplay.terminalReceiptOnly,true);assert.equal(Boolean(finalReplay.publication),false);assert.deepEqual(row(),end);assert.equal(sent.length,1);unchanged();return;
  }
  const draft=await runner.respond(request);assert.equal(draft.terminalReceiptOnly,true);assert.equal(row().status,'draft_saved');assert.equal(model.length,2);assert.equal(life().life.status,'dead');assert.equal(f.sources.revalidate(source),false);
+ assert.equal(Object.hasOwn(row().data.draft,'terminalDraftInterrupted'),false);
  const exact=f.actions.readIncomingDeathOutcome('c','attack').blazeFinal;
  assert.equal(exact.effectsCommitted,true);assert.deepEqual(life().hope,actionBefore.hope);assert.deepEqual(life().defenses,actionBefore.defenses);
  assert.throws(()=>dispatch.context(source),/source changed/);assert.throws(()=>dispatch.commitTerminal(source,{}),/source changed/);
