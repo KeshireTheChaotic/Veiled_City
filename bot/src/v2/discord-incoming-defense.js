@@ -408,7 +408,7 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
      const outcome=actionStore.commitPeerHitDamage(c,q,e.id,{...authorities,check:accepted.recheck,readArmorChoice:()=>evidence(e.id),rng});
      reconcileChoice(c,q,e.id,outcome,current);
      await presentPeerDeaths(c,q,{check,signal});
-     if(!actionStore.readPeerHitCompletion(c,q).deathPending)await onPeerSettled?.(c,q,{signal});
+     if(!actionStore.readPeerHitCompletion(c,q).deathPending)await onPeerSettled?.(c,actionStore.readPeerHit(c,q).requestRef,{signal});
     });
    }catch(error){report(error,e,'peer_recovery');}
    return {handled:true,status:'already_claimed'};
@@ -473,7 +473,7 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
     const deferredPostHit=!state.peer&&p.phase==='armor'&&!outcome.outcome.deathChoiceRequired&&Boolean(actionStore.readNpcPostAttackReactionHold?.(c,q));
     if(deferredPostHit)try{const follow=await onNpcHitSettled?.(c,q,{signal});content+=postAttackMovementText(follow);}catch(error){report(error,e,'post_hit_reaction');}
     await reply(content);if(advance)await present(c,q,{signal});
-    if(state.peer&&p.phase==='armor')try{await presentPeerDeaths(c,q,{check,signal});if(!actionStore.readPeerHitCompletion(c,q).deathPending)await onPeerSettled?.(c,q,{signal});}catch(error){report(error,e,'peer_continuation');}
+    if(state.peer&&p.phase==='armor')try{await presentPeerDeaths(c,q,{check,signal});if(!actionStore.readPeerHitCompletion(c,q).deathPending)await onPeerSettled?.(c,actionStore.readPeerHit(c,q).requestRef,{signal});}catch(error){report(error,e,'peer_continuation');}
     if(!deferredPostHit&&!state.peer&&p.phase==='armor'&&!outcome.outcome.deathChoiceRequired)try{await onNpcHitSettled?.(c,q,{signal});}catch(error){report(error,e,'post_hit_reaction');}
     return {handled:true,status:'committed'};
    });
@@ -492,5 +492,12 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   const refs=[completion.hitRef,completion.attackerDeathRef].filter(Boolean);
   for(const ref of refs)if(actionStore.readIncomingDeath(c,ref)&&actionStore.readIncomingDeathOutcome(c,ref)?.status!=='resolved')await presentDeath?.(c,ref,{check,signal});
  }
- return Object.freeze({begin,present,resumePostHit,presentPeer:async(c,q,opts)=>{const hit=actionStore.readPeerHit?.(c,q);if(!hit)return null;const completion=actionStore.readPeerHitCompletion(c,q);if(completion?.deathPending)await presentPeerDeaths(c,q,opts);return completion?{status:actionStore.readPeerHitCompletion(c,q).deathPending?'peer_death_pending':'peer_settled'}:present(c,q,opts);},recoverProgress,handle,claimsRoute:e=>!!parse(e),close(){closed=true;}});
+ return Object.freeze({begin,present,resumePostHit,presentPeer:async(c,q,opts)=>{
+  const children=actionStore.readPeerHits?.(c,q)??[];
+  if(children.length){
+   // Each prompt is independently private and bound to its child reference.
+   for(const child of children){const completion=actionStore.readPeerHitCompletion(c,child.id);if(!completion)await present(c,child.id,opts);else if(completion.deathPending)await presentPeerDeaths(c,child.id,opts);}
+   const aggregate=actionStore.readPeerHitCompletion(c,q);return {status:!aggregate?'peer_pending':aggregate.deathPending?'peer_death_pending':'peer_settled'};
+  }
+  const hit=actionStore.readPeerHit?.(c,q);if(!hit)return null;const completion=actionStore.readPeerHitCompletion(c,q);if(completion?.deathPending)await presentPeerDeaths(c,q,opts);return completion?{status:actionStore.readPeerHitCompletion(c,q).deathPending?'peer_death_pending':'peer_settled'}:present(c,q,opts);},recoverProgress,handle,claimsRoute:e=>!!parse(e),close(){closed=true;}});
 }

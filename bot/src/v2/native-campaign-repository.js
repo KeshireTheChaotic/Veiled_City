@@ -26,15 +26,25 @@ const exact=(v,keys)=>object(v)&&Object.keys(v).sort().join(',')===keys;
 const schemaVersion=1;
 const nativeRepositories=new WeakSet();
 export const isCurrentNativeCampaignRepository=value=>nativeRepositories.has(value);
-// GM-private authored faction seed. Only identity reservations and
-// source-backed stage descriptions are exposed to native GM consumers.
+// Authored setting sources. Identity reservation is not actor registration,
+// disclosure, NPC knowledge, canon promotion or a mechanical grant.
 const factionSource='content/GM_PRIVATE/FACTIONS/factions.json';
-function factionCatalog(){
- const text=readFileSync(new URL('../../../'+factionSource,import.meta.url),'utf8'),rows=JSON.parse(text.replace(/^\uFEFF/,''));
- if(!Array.isArray(rows)||rows.length>256||rows.some(r=>!id(r.name)||!normalizeEntityKey(r.name)))throw Error('Complete authored faction source required');
- const keys=rows.map(r=>'faction:'+normalizeEntityKey(r.name));if(new Set(keys).size!==keys.length)throw Error('Ambiguous authored faction identity');
- return {text,rows,keys,sourceHash:createHash('sha256').update(text,'utf8').digest('hex')};
+const authoredIdentitySources=Object.freeze([
+ ['faction',factionSource],
+ ['npc','content/GM_PRIVATE/NPCS/npcs.json'],
+ ['location','content/GM_PRIVATE/LOCATIONS/locations.json']
+]);
+function authoredCatalog(kind,path){
+ const text=readFileSync(new URL('../../../'+path,import.meta.url),'utf8');
+ if(Buffer.byteLength(text,'utf8')>2_000_000)throw Error('Bounded authored identity source required');
+ const rows=JSON.parse(text.replace(/^\uFEFF/,''));
+ if(!Array.isArray(rows)||!rows.length||rows.length>256||rows.some(r=>!object(r)||!id(r.name)||!normalizeEntityKey(r.name)))throw Error('Complete authored '+kind+' source required');
+ const keys=rows.map(r=>kind+':'+normalizeEntityKey(r.name));
+ if(new Set(keys).size!==keys.length)throw Error('Ambiguous authored '+kind+' identity');
+ return {kind,text,rows,keys,sourceHash:createHash('sha256').update(text,'utf8').digest('hex')};
 }
+const factionCatalog=()=>authoredCatalog('faction',factionSource);
+const identityCatalogs=()=>authoredIdentitySources.map(([kind,path])=>authoredCatalog(kind,path));
 const tables=['vk2_campaign_source','vk2_character_source'];
 const rules=createCharacterCreationRules({classDomains:CLASS_DOMAINS,customDomains:CUSTOM_DOMAINS,traits:TRAITS,normalizeClassName});
 const catalog=createDomainCardCatalog(new URL('../../../content/CARDS/domain_cards.json',import.meta.url));
@@ -176,11 +186,11 @@ export function openNativeCampaignRepository(filename,{campaignId}={}){
  }
  function readWorldIdentityReservations(c){
   scope(c);const rows=listCampaignPartyCharacters(c).flatMap(v=>[v.name,...(Array.isArray(v.data.aliases)?v.data.aliases:[]),...(Array.isArray(v.data.nicknames)?v.data.nicknames:[])].map(name=>({kind:'pc',key:v.id,name})));
-  const factions=factionCatalog();rows.push(...factions.rows.map((r,i)=>({kind:'faction',key:factions.keys[i],name:r.name})));
+  for(const source of identityCatalogs())rows.push(...source.rows.map((r,i)=>({kind:source.kind,key:source.keys[i],name:r.name})));
   if(rows.length>16384||rows.some(r=>!id(r.name)))throw Error('Complete structured native identity source required');
   return rows;
  }
- function hasProtectedWorldName(c,name){scope(c);if(!id(name))throw Error('Exact protected name required');return containsIdentityName(factionCatalog().text,name);}
+ function hasProtectedWorldName(c,name){scope(c);if(!id(name))throw Error('Exact protected name required');return identityCatalogs().some(source=>containsIdentityName(source.text,name));}
  function readWorldPressureTracks(c){
   scope(c);const {rows,keys,sourceHash}=factionCatalog();
   return rows.flatMap((r,i)=>{
