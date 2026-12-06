@@ -143,14 +143,14 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
     const dice=rollStore.readResultForRequest(c,q),transport=dice&&interactionReceipts.read(dice.interactionId);
     if(transport?.processing!=='committed')return null;
     // The original owner declaration cannot be revived by a death move.
-    // Use its exact historical receipt and a new independent GM decision.
-    const peerDeathRef=actionStore.readPeerHit(c,q)?.hostileCohort&&completion.attackerDeathRef&&actionStore.readNativeOwnerActionIntrinsic(c,q)?.result.duality==='Fear'?completion.attackerDeathRef:null;
+    // Use the exact historical receipt; only Fear requires a new GM decision.
+    const peerDeathRef=actionStore.readPeerHit(c,q)?.hostileCohort&&completion.attackerDeathRef?completion.attackerDeathRef:null;
     const readHistoricalPeerRoll=peerDeathRef?()=>service().recoverCommitted(transport.binding,{peerDeathRef}):null;
     const proof=readHistoricalPeerRoll?readHistoricalPeerRoll():service().recoverCommitted(transport.binding);
     if(!proof)return null;
     const peerOrigin=peerDeathRef?registry.get(proof.sourceRef)?.event:null;
     const historical=peerDeathRef?{peerDeathRef,peerOrigin,readHistoricalPeerRoll}: {};
-    await gmConsequences.settle(c,q,dice.interactionId,proof.result,{signal,...historical});
+    if(!peerDeathRef||proof.result.roll.duality==='Fear')await gmConsequences.settle(c,q,dice.interactionId,proof.result,{signal,...historical});
     return narration.narrate(c,q,dice.interactionId,{signal,recoverOnly:true,...historical});
    }
    async function resumePeerDeath(c,ref,o){

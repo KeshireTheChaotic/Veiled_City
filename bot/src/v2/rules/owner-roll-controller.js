@@ -156,8 +156,12 @@ export function createOwnerRollController({actionStore,sourceAuthority,preparati
    if(!peerDeathRef)return null;
    if(recoveryDeathRef||typeof readCommittedInteraction!=='function')throw Error('Exact historical mixed peer death required');
    const hit=actionStore.readPeerHit?.(c,q),completion=actionStore.readPeerHitCompletion?.(c,q),death=actionStore.readIncomingDeathOutcome(c,peerDeathRef),transport=readCommittedInteraction(b.id);
+   // SRD pp. 47-50,53: a successful Hope/Critical mixed attack becomes
+   // terminal on the last exact defense/death receipt, not a GM move.
+   const terminalHope=consequence.result?.success===true&&['Hope','Critical'].includes(consequence.result.duality);
+   if(terminalHope&&(completion?.actionAfter?.status!=='resolved'||hash(actionStore.read(c,q))!==hash(completion.actionAfter)||actionStore.readGmRollConsequence(c,q)||actionStore.readActiveGroupReactionTrigger?.(c,q)))throw Error('Exact terminal historical mixed success required');
    if(!hit?.hostileCohort||!completion||completion.deathPending||completion.attackerDeathRef!==peerDeathRef||
-     consequence.result?.duality!=='Fear'||consequence.allActionConsequencesCommitted!==false||
+     (!terminalHope&&consequence.result?.duality!=='Fear')||consequence.allActionConsequencesCommitted!==false||
      death?.status!=='resolved'||!['dead','unconscious','recovered'].includes(death.after?.life?.deathState?.status)||
      death.effectsCommitted!==true||death.actorBefore?.actorId!==b.actorId||death.actorBefore.ownerUserId!==b.principal||death.actorBefore.controlRevision!==request.controlRevision||
      death.causeRef!=='incoming-damage:'+peerDeathRef||hash(completion.attackerAfter)!==hash(death.after)||!currentPeerResources(death)||
