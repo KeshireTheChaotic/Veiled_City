@@ -9,10 +9,31 @@ import {createHash} from 'node:crypto';
 import {aggregateHitPayments} from './native-resource-plan.js';
 import {verifyExperiencePayment} from './equipment-trigger-history.js';
 import {featureUseKey} from './domain-feature-rules.js';
-import {sourceWeaponDamageRule,pairedWeaponRule} from './pc-attack.js';
+import {sourceWeaponDamageRule,pairedWeaponRule,attackPreRollPayment} from './pc-attack.js';
 import {weaponForcedMovementRule} from './forced-movement-rules.js';
 import {readOwnerReviewEvidence} from './roll-store.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
+// Agency-Preserving section 4 and multiplayer rules section 7, owner
+// Option A 2026-12-05. Consume only an immutable native plan, not caller
+// target flags. Legacy single-peer plans retain their exact saved shape.
+export function hostileAttackPlan(plan){
+ const e=plan?.input?.effect,r=e?.request,cohort=plan?.hostileCohort;
+ if(!cohort){
+  if(plan?.executionHold==='mixed_defender_settlement')throw Error('Exact held mixed cohort proof required');
+  return e?.kind==='attack'&&!!r?.peerTargetRef;
+ }
+ const targets=cohort.targets,refs=[r?.npcId,r?.additionalTarget?.npcId];
+ if(e?.kind!=='attack'||plan.inputHash!==hash(plan.input)||cohort.status!=='qualified'||cohort.effectsCommitted!==false||
+    cohort.executionAuthority!==false||cohort.containsPeer!==true||cohort.requestHash!==hash(r)||
+    !Array.isArray(targets)||targets.length!==2||new Set(refs).size!==2||
+    targets.some((t,i)=>t.actorId!==refs[i]||!['pc','npc'].includes(t.kind)||!Number.isSafeInteger(t.difficulty)||t.difficulty<0||
+     !['rangeHash','contactHash','evidenceHash'].every(k=>/^[a-f0-9]{64}$/.test(t[k])))||
+    targets.filter(t=>t.kind==='pc').length!==1||Boolean(r.peerTargetRef)!==(targets[0].kind==='pc')||
+    hash(cohort.payment)!==hash(attackPreRollPayment(r))||
+    cohort.cohortHash!==hash([cohort.requestHash,targets,cohort.payment,cohort.groupDamageMode??null])||
+    plan.prospectiveRequest?.difficulty!==Math.min(...targets.map(t=>t.difficulty)))throw Error('Exact native hostile cohort plan required');
+ return true;
+}
 export const paidOwnerModifierRefs=(r,kind)=>r.termProof.modifiers.filter(m=>m.kind===kind&&m.id.startsWith(kind==='experience'?'owner-action-experience:':'owner-action-help:')).map(m=>({id:m.id,hash:m.evidenceHash}));
 export const inheritedHelpRefs=paid=>Array.isArray(paid?.inheritedHelps)?paid.inheritedHelps:paid?.inheritedHelp?[paid.inheritedHelp]:[];
 export function verifyInterruptedActionReAdjudication(receipt,before,after){

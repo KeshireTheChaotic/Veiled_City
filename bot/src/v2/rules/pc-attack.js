@@ -731,6 +731,95 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
  const effectKey=q=>'pc-attack:'+hash(q),claimKey=q=>'pc-attack-damage-claim:'+hash(q),resourceKey=a=>'npc-resources:'+hash(a);
  const read=(c,k)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,k));
  const limited=createLimitedEquipmentUse(db);
+ // SRD pp. 50,56-65,92: reuse the existing paid cohort and single-target
+ // native defense capture. The allowPeer branch is inspection-only until
+ // mixed parent settlement and independent defender children are implemented.
+ function qualifyCohort(r,o,q,projectedRanges=[],allowPeer=false){
+  const variable=Object.hasOwn(r,'additionalTargets');
+  const equipped=exact(r.weapon,'damage,damageType,features,itemHash,name,range,trait')&&/^[a-f0-9]{64}$/.test(r.weapon.itemHash);
+   const {additionalTarget,additionalTargets,primaryTargetRef,...primary}=r,c=r.campaignId,s=r.sceneId;
+   const targets=variable?additionalTargets:[additionalTarget],rule=variable?extraTargetWeaponRule(r.weapon):pairedWeaponRule(r.weapon);
+   // Preserve the exact sheet-weapon rejection for a stale or unowned Quick
+   // request, before target checks or any voluntary resource payment.
+   if(rule?.feature==='Quick'&&!hasQuick(r.weapon,o.readActorSnapshot(c,r.actorId)?.data??null))throw Error('Exact sheet weapon required');
+   const secondTargetRange=rule?.secondTargetRange;
+   if(!rule||Object.hasOwn(r,'devastating')||Object.hasOwn(r,'alternate')||
+    (variable?(Object.hasOwn(r,'additionalTarget')||r.thrown):secondTargetRange&&!equipped)||
+    !Array.isArray(targets)||targets.length>12||
+    (targets.length?Object.hasOwn(r,'primaryTargetRef'):!rule.includesPrimary||!id(primaryTargetRef)))throw Error('Exact printed paid attack terms required');
+   const targetKeys=secondTargetRange?'expectedRangeHash,npcId,pairHash,primaryRef,targetRef':'expectedRangeHash,npcId,primaryRef,targetRef';
+   if(targets.some(t=>!exact(t,targetKeys)||!id(t.npcId)||t.npcId===r.npcId||t.primaryRef!==targets[0].primaryRef)||
+    new Set(targets.map(t=>t.npcId)).size!==targets.length)throw Error('Exact printed weapon and distinct additional target required');
+   const source=o.sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision);
+   // The source-qualified contact readers, not a caller's target type, decide
+   // which defense family applies. Keep the existing NPC-only path intact.
+   const inspectContact=(actorId,ref)=>{
+    if(!allowPeer)return {contact:inspectAttackTarget(source,ref,o),peer:false};
+    const actor=o.readActor(c,actorId);
+    if(actor?.kind==='pc'){
+     if(!inspectPcTarget||secondTargetRange)throw Error('Peer paired-range defense requires native qualification');
+     return {contact:inspectPcTarget(source,ref,o),peer:true};
+    }
+    if(actor?.kind!=='npc')throw Error('Exact current cohort target type required');
+    return {contact:inspectAttackTarget(source,ref,o),peer:false};
+   };
+   const primaryRef=targets[0]?.primaryRef??primaryTargetRef;
+   const {contact:first,peer:firstPeer}=inspectContact(r.npcId,primaryRef);
+   if(allowPeer&&(firstPeer?primary.peerTargetRef!==primaryRef:Object.hasOwn(primary,'peerTargetRef')))throw Error('Exact primary cohort contact type required');
+   if(!o.sourceAuthority.revalidate(source)||first.targetActorId!==r.npcId)throw Error('Primary attack target must remain known and targetable');
+   if(!readCost(c,q)){const state=readPcLife(c,r.actorId),payment=attackPreRollPayment(r);if(payment.resource==='hope')pcEffectResource({resources:{hope:state.hope.hope,hope_max:state.hope.cap}},'hope',-payment.amount);else nativeResourcePlan(state.life.stress,payment.amount);}
+   const original=qualify(primary,o,q,false,projectedRanges);
+   const {peerTargetRef:ignoredPeer,...secondaryBase}=primary;
+   const others=targets.map(t=>{
+    const {contact:target,peer}=inspectContact(t.npcId,t.targetRef);
+    if(target.targetActorId!==t.npcId)throw Error('Additional attack target must remain known and targetable');
+    if(secondTargetRange){
+     const pair=encounter.inspectEncounterRange(c,s,r.npcId,t.npcId,o);
+     if(hash(pair)!==t.pairHash||RANGE_BANDS.indexOf(pair.band)>RANGE_BANDS.indexOf(secondTargetRange))
+      throw Error('Second target must remain within '+secondTargetRange+' of the first');
+    }
+    return {...qualify({...secondaryBase,npcId:t.npcId,expectedRangeHash:t.expectedRangeHash,...(peer?{peerTargetRef:t.targetRef}:{})},o,q,!!secondTargetRange,projectedRanges),label:target.label,...(allowPeer?{contactHash:hash(target)}:{})};
+   });
+   return {...original,targets:[{...original,label:first.label,...(allowPeer?{contactHash:hash(first)}:{})},...others],...(rule.halfDamage?{groupDamageMode:'half'}:{})};
+ }
+ // Internal coordinator handoff; NOT exported through actionStore or registered
+ // dispatch. This reports a held capture, never an executable preview.
+ function inspectAttackCohort(r,o,qualified=null){
+  if(!r||typeof r!=='object'||(!Object.hasOwn(r,'additionalTarget')&&!Object.hasOwn(r,'additionalTargets')))throw Error('Exact paid cohort inspection required');
+  const allowed=new Set(['actorId','campaignId','expectedRangeHash','gmSourceRef','gmSourceRevision','npcId','resolution','sceneId','sourceRef','sourceRevision','weapon','peerTargetRef','additionalTarget','additionalTargets','primaryTargetRef','thrown']);
+  if(Object.keys(r).some(k=>!allowed.has(k)))throw Error('Closed paid cohort inspection required');
+  const frame=qualified??qualifyCohort(r,o,null,[],true),targets=frame.targets.map(t=>({
+   actorId:t.npcId,kind:t.peerTarget?'pc':'npc',difficulty:t.defense.difficulty,
+   rangeHash:hash(t.range),contactHash:t.contactHash,evidenceHash:hash(t)
+  }));
+  const requestHash=hash(r),payment=attackPreRollPayment(r);
+  return Object.freeze({status:'held',effectsCommitted:false,executionAuthority:false,requestHash,cohortHash:hash([requestHash,targets,payment,frame.groupDamageMode??null]),containsPeer:targets.some(t=>t.kind==='pc'),targets:Object.freeze(targets.map(Object.freeze)),payment:Object.freeze(payment),...(frame.groupDamageMode?{groupDamageMode:frame.groupDamageMode}:{})});
+ }
+ // Owner ruling 2026-12-05 (Option A), Agency-Preserving section 4:
+ // mixed target type is native contact authority, not a primary-target flag.
+ // The first bounded parent uses one existing incoming defender receipt.
+ function qualifyMixedCohort(r,o,q=null){
+  if(!Object.hasOwn(r??{},'additionalTarget')||Object.hasOwn(r,'additionalTargets')||
+     ![r.npcId,r.additionalTarget?.npcId].some(a=>o.readActor(r.campaignId,a)?.kind==='pc'))return null;
+  if(pairedWeaponRule(r.weapon)?.feature!=='Quick'||r.thrown)throw Error('Mixed cohort awaits its native settlement family');
+  const frame=qualifyCohort(r,o,q,[],true),proof={...inspectAttackCohort(r,o,frame),status:'qualified'};
+  if(!proof.containsPeer||proof.targets.length!==2||!proof.targets.some(t=>t.kind==='npc'))throw Error('Exact mixed NPC and peer cohort required');
+  // Other damage compositions remain held rather than silently dropping a
+  // per-target rider, conversion, or damage contribution.
+  if(frame.targets.some(t=>sourceWeaponDamageRule(t.weapon)||t.coating||t.conversion||t.slotDamage||t.meleeDamageDie||t.attackMaterial||t.weaponManifestation))throw Error('Mixed target damage composition requires native qualification');
+  return {frame,proof};
+ }
+ function previewMixedCohort(r,o,q=null){
+  const v=qualifyMixedCohort(r,o,q);
+  return v?previewQualified(r,o,q,[],v.frame,v.proof):null;
+ }
+ function mixedFrameForRequest(c,q,r,o){
+  const b=read(c,'owner-action-binding:'+hash(q)),p=b&&read(c,b.planRef??'owner-action-plan:'+hash([c,b.sourceRef]));
+  if(!p?.hostileCohort)return null;
+  const v=qualifyMixedCohort(r,o,q);
+  if(!v||b.planHash!==hash(p)||p.inputHash!==hash(p.input)||hash(p.input.effect.request)!==hash(r)||p.prospectiveRequest.id!==q||hash(v.proof)!==hash(p.hostileCohort))throw Error('Exact current native mixed cohort binding required');
+  return v;
+ }
  function qualify(r,o,q=null,reachFromFirstTarget=false,projectedRanges=[],rangeActivation=null){
   // SRD p. 64: Grappling costs one Hope for restraint OR relocation.
   // Only preview can represent both alternatives; execution must choose one.
@@ -843,38 +932,7 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
    if(!read(r.campaignId,'action-roll:'+q)&&!(o.allowProspectiveSuccessCost===true&&(!r.peerTargetRef||readCost(r.campaignId,q)?.stressAfter)))nativeResourcePlan(readPcLife(r.campaignId,r.actorId)?.life?.stress,rule.amount);
    return {...target,successProficiency:rule};
   }
-  const variable=!!r&&Object.hasOwn(r,'additionalTargets');
-  if(variable||r&&Object.hasOwn(r,'additionalTarget')){
-   const {additionalTarget,additionalTargets,primaryTargetRef,...primary}=r,c=r.campaignId,s=r.sceneId;
-   const targets=variable?additionalTargets:[additionalTarget],rule=variable?extraTargetWeaponRule(r.weapon):pairedWeaponRule(r.weapon);
-   // Preserve the exact sheet-weapon rejection for a stale or unowned Quick
-   // request, before target checks or any voluntary resource payment.
-   if(rule?.feature==='Quick'&&!hasQuick(r.weapon,o.readActorSnapshot(c,r.actorId)?.data??null))throw Error('Exact sheet weapon required');
-   const secondTargetRange=rule?.secondTargetRange;
-   if(!rule||Object.hasOwn(r,'devastating')||Object.hasOwn(r,'alternate')||
-    (variable?(Object.hasOwn(r,'additionalTarget')||r.thrown):secondTargetRange&&!equipped)||
-    !Array.isArray(targets)||targets.length>12||
-    (targets.length?Object.hasOwn(r,'primaryTargetRef'):!rule.includesPrimary||!id(primaryTargetRef)))throw Error('Exact printed paid attack terms required');
-   const targetKeys=secondTargetRange?'expectedRangeHash,npcId,pairHash,primaryRef,targetRef':'expectedRangeHash,npcId,primaryRef,targetRef';
-   if(targets.some(t=>!exact(t,targetKeys)||!id(t.npcId)||t.npcId===r.npcId||t.primaryRef!==targets[0].primaryRef)||
-    new Set(targets.map(t=>t.npcId)).size!==targets.length)throw Error('Exact printed weapon and distinct additional target required');
-   const source=o.sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision);
-   const first=inspectAttackTarget(source,targets[0]?.primaryRef??primaryTargetRef,o);
-   if(!o.sourceAuthority.revalidate(source)||first.targetActorId!==r.npcId)throw Error('Primary attack target must remain known and targetable');
-   if(!readCost(c,q)){const state=readPcLife(c,r.actorId),payment=attackPreRollPayment(r);if(payment.resource==='hope')pcEffectResource({resources:{hope:state.hope.hope,hope_max:state.hope.cap}},'hope',-payment.amount);else nativeResourcePlan(state.life.stress,payment.amount);}
-   const original=qualify(primary,o,q,false,projectedRanges);
-   const others=targets.map(t=>{
-    const target=inspectAttackTarget(source,t.targetRef,o);
-    if(target.targetActorId!==t.npcId)throw Error('Additional attack target must remain known and targetable');
-    if(secondTargetRange){
-     const pair=encounter.inspectEncounterRange(c,s,r.npcId,t.npcId,o);
-     if(hash(pair)!==t.pairHash||RANGE_BANDS.indexOf(pair.band)>RANGE_BANDS.indexOf(secondTargetRange))
-      throw Error('Second target must remain within '+secondTargetRange+' of the first');
-    }
-    return {...qualify({...primary,npcId:t.npcId,expectedRangeHash:t.expectedRangeHash},o,q,!!secondTargetRange,projectedRanges),label:target.label};
-   });
-   return {...original,targets:[{...original,label:first.label},...others],...(rule.halfDamage?{groupDamageMode:'half'}:{})};
-  }
+  if(r&&(Object.hasOwn(r,'additionalTargets')||Object.hasOwn(r,'additionalTarget')))return qualifyCohort(r,o,q,projectedRanges);
   if(r&&Object.hasOwn(r,'ignoreAimed')){
    if(r.ignoreAimed!==true||r.thrown||Object.hasOwn(r,'alternate')||Object.hasOwn(r,'devastating')||!hasAimed(r.weapon))throw Error('Exact printed Aimed weapon required');
    const {ignoreAimed,...rest}=r;
@@ -1027,7 +1085,10 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
   db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,k,JSON.stringify(row));return row;
  }
  function overflowCandidates(r,o,main,projectedRanges=[]){
-  return attackMinionOverflowCandidates(r,o,main,{encounter,describeAttackTargets,inspectAttackTarget,projectedRanges,reachable:(t,band)=>minionOverflowReach(t.weapon,t.range.band,band,{thrownRange:t.activation?.range??t.thrown?.range??null,passiveReach:t.passiveReach})});
+  const direct=main.targets,hasPeer=direct?.some(t=>t.peerTarget),npcs=hasPeer?direct.filter(t=>!t.peerTarget):null;
+  const frame=npcs?{...npcs[0],targets:npcs}:main;
+  const overflow=attackMinionOverflowCandidates(r,o,frame,{encounter,describeAttackTargets,inspectAttackTarget,projectedRanges,reachable:(t,band)=>minionOverflowReach(t.weapon,t.range.band,band,{thrownRange:t.activation?.range??t.thrown?.range??null,passiveReach:t.passiveReach})});
+  return hasPeer&&overflow?{...overflow,steps:direct.map(t=>t.peerTarget?0:overflow.steps[npcs.indexOf(t)])}:overflow;
  }
  // SRD pp. 63,67: separately qualified primary relocation and secondary
  // condition retain both sources in one Hope debit.
@@ -1050,21 +1111,27 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
    if(!forcedMovementHash||hash(moveTerms)!==hash(conditionTerms))throw Error('Alternative hit effects must share the original attack terms');
    return {...moved,successCondition:qualified};
   }
-  const q=qualify(r,o,requestRef,false,projectedRanges),defense=q.defense;
+  // SRD p. 56 / Option A: reuse the exact native mixed cohort qualifier.
+  const mixed=previewMixedCohort(r,o,requestRef);
+  if(mixed){if(projectedRanges?.length)throw Error('Mixed attack movement requires native qualification');return mixed;}
+  return previewQualified(r,o,requestRef,projectedRanges,qualify(r,o,requestRef,false,projectedRanges));
+ }
+ function previewQualified(r,o,requestRef,projectedRanges,q,hostileCohort=null){
+  const defense=q.defense;
   const attackRider=pendingSuccessfulAttackRider(db,r.campaignId,r.actorId,readPcLife(r.campaignId,r.actorId).life.ownerUserId,requestRef);
   const criticalConversion=pendingCriticalConversion(db,r.campaignId,r.actorId,readPcLife(r.campaignId,r.actorId).life.ownerUserId,requestRef);
   const overflow=overflowCandidates(r,o,q,projectedRanges);
   // SRD p. 52: one attack roll targeting a Vulnerable creature has advantage.
   const vulnerable=(q.targets??[q]).filter(t=>t.vulnerability?.length).map(t=>({npcId:t.npcId,sources:t.vulnerability}));
   const targets=q.targets?.map(t=>({npcId:t.npcId,label:t.label,difficulty:t.defense.difficulty,
-   evidenceHash:hash([t.npc,t.range,t.defense,t.mitigation,t.slotDamage])}));
-  const criticalHpRecovery=(q.targets??[q]).find(v=>v.criticalHpRecovery)?.criticalHpRecovery;
+   evidenceHash:hostileCohort?hostileCohort.targets.find(v=>v.actorId===t.npcId).evidenceHash:hash([t.npc,t.range,t.defense,t.mitigation,t.slotDamage])}));
+  const criticalHpRecovery=hostileCohort?null:(q.targets??[q]).find(v=>v.criticalHpRecovery)?.criticalHpRecovery;
   const conditionalDamageDice=(q.targets??[q]).filter(v=>v.meleeDamageDie).map(v=>({targetId:v.npcId,source:v.meleeDamageDie}));
-  return {status:'preview',effectsCommitted:false,...(criticalConversion?{criticalConversion}:{}),...(q.attackMaterial?{attackMaterial:q.attackMaterial}:{}),...(q.weaponManifestation?{weaponManifestation:q.weaponManifestation}:{}),...(attackRider?{attackRider}:{}),...(q.passiveReach?{passiveReach:q.passiveReach}:{}),...(q.activations?{equipmentActivations:q.activations}:q.activation?{equipmentActivation:q.activation}:{}),...(q.paidTraitBonus?{paidTraitBonus:q.paidTraitBonus}:{}),...(conditionalDamageDice.length?{conditionalDamageDice}:{}),...(criticalHpRecovery?{criticalHpRecovery}:{}),npcId:r.npcId,difficulty:targets?Math.min(...targets.map(t=>t.difficulty)):defense.difficulty,
+  return {status:'preview',effectsCommitted:false,...(hostileCohort?{hostileCohort}:{}),...(criticalConversion?{criticalConversion}:{}),...(q.attackMaterial?{attackMaterial:q.attackMaterial}:{}),...(q.weaponManifestation?{weaponManifestation:q.weaponManifestation}:{}),...(attackRider?{attackRider}:{}),...(q.passiveReach?{passiveReach:q.passiveReach}:{}),...(q.activations?{equipmentActivations:q.activations}:q.activation?{equipmentActivation:q.activation}:{}),...(q.paidTraitBonus?{paidTraitBonus:q.paidTraitBonus}:{}),...(conditionalDamageDice.length?{conditionalDamageDice}:{}),...(criticalHpRecovery?{criticalHpRecovery}:{}),npcId:r.npcId,difficulty:targets?Math.min(...targets.map(t=>t.difficulty)):defense.difficulty,
    trait:q.attackTrait??q.thrown?.trait??q.weapon.trait,rangeHash:hash(q.range),...(targets?{targets}:{}),...(q.groupDamageMode?{groupDamageMode:q.groupDamageMode}:{}),
    ...(q.forcedMovement?{forcedMovementHash:hash({...q.forcedMovement,after:q.forcedMovement.after.map(({movementRef,...range})=>range)}),...(q.forcedMovement.rule.hopeCost?{successHopeCost:successfulHopeCost(q)}:{})}:{}),
    ...(q.successProficiency?{...(q.successGoldCost?{successGoldCost:q.successGoldCost}:{successStressCost:{feature:q.successProficiency.feature,amount:q.successProficiency.amount}}),successProficiency:q.successProficiency}:{}),...(q.successDrain?{successHopeCost:{feature:sourceWeaponDamageRule(q.weapon).feature,amount:q.successDrain.hopeCost},successDrain:q.successDrain}:{}),...(q.successCondition?{successHopeCost:successfulHopeCost(q),successCondition:q.successCondition,...(targets?{successConditionTarget:targets[0]}:{})}:{}),...(q.extending?{extending:q.extending}:{}),
-   ...(q.rangeOdds?{rangeOdds:q.rangeOdds}:{}),...(q.aimed?{aimed:q.aimed}:{}),...(q.isolation?{isolation:q.isolation}:{}),...(q.fearHope?{fearHope:q.fearHope}:{}),...(q.areaStress?{areaStressHash:hash(q.areaStress)}:{}),...(q.areaHp?{areaHpHash:hash(q.areaHp),...(q.areaHp.self?{selfDirectHp:sourceWeaponDamageRule(q.weapon).areaHp.amount}:{})}:{}),...(q.areaReaction?{areaReactionHash:hash(q.areaReaction)}:{}),
+   ...(q.rangeOdds?{rangeOdds:q.rangeOdds}:{}),...(q.aimed?{aimed:q.aimed}:{}),...(q.isolation?{isolation:q.isolation}:{}),...(!hostileCohort&&q.fearHope?{fearHope:q.fearHope}:{}),...(q.areaStress?{areaStressHash:hash(q.areaStress)}:{}),...(q.areaHp?{areaHpHash:hash(q.areaHp),...(q.areaHp.self?{selfDirectHp:sourceWeaponDamageRule(q.weapon).areaHp.amount}:{})}:{}),...(q.areaReaction?{areaReactionHash:hash(q.areaReaction)}:{}),
    ...(vulnerable.length?{vulnerableTargetHash:hash(vulnerable)}:{}),
    ...(overflow?{minionOverflow:{eligibleCount:overflow.candidates.length,evidenceHash:hash(overflow)}}:{}),
    ...(r.alternate?{alternate:{trait:q.weapon.trait,range:q.weapon.range,damage:q.weapon.damage,damageType:q.weapon.damageType}}:{}),
@@ -1139,23 +1206,36 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
  }
  // A separate committed claim precedes the damage draw. An existing claim
  // without a saved attack means an earlier attempt may have drawn: never redraw.
- function claim(c,q,{check,request,options,projectedRanges}){return tx(check,()=>{
+ function claim(c,q,{check,request,options,projectedRanges,verifiedResult}){return tx(check,()=>{
   if(read(c,claimKey(q)))throw Error('Damage claim requires reconciliation; no redraw');
-  const qualified=request?qualify(request,options,q,false,projectedRanges):null,coating=qualified?.coating??null;
+  const mixed=request?mixedFrameForRequest(c,q,request,options):null,qualified=mixed?.frame??(request?qualify(request,options,q,false,projectedRanges):null),coating=qualified?.coating??null;
+  const peer=mixed?.frame.targets.find(t=>t.peerTarget)?.peerTarget??qualified?.peerTarget;
   if(qualified?.targets&&qualified.successCondition){
    const binding=read(c,'owner-action-binding:'+hash(q)),plan=binding&&read(c,binding.planRef??'owner-action-plan:'+hash([c,binding.sourceRef]));
    if(!plan||binding.planHash!==hash(plan)||!plan.successConditionTarget||plan.successConditionTarget.npcId!==request.npcId||plan.successConditionTarget.difficulty!==qualified.targets[0].defense.difficulty||hash(postHitAttackRequest(plan,readReviewNotice?.(c,q,'success_cost'),readReviewChoice?.(c,q,'success_cost'),readOriginalRoll?.(c,q)))!==hash(request))throw Error('Exact elected target condition required before damage claim');
   }
-  const recovery=qualified?successRecoveryTerms(c,q,request):null;
+  // SRD pp. 47,50: the authenticated owner result, not a new set of
+  // target rolls, determines each hit before the one damage claim.
+  let mixedRoll=null;
+  if(mixed){
+   const roll=readOriginalRoll?.(c,q),result=verifiedResult;
+   if(!roll||roll.requestRef!==q||roll.actorId!==request.actorId||result?.id!==roll.id||
+      result.requestRef!==q||result.success!==true||!['Hope','Fear','Critical'].includes(result.duality)||
+      result.difficulty!==Math.min(...mixed.proof.targets.map(t=>t.difficulty)))throw Error('Exact recorded mixed owner roll required');
+   const comparison=attackCohortHitPlan(result.total,result.duality==='Critical',mixed.proof.targets.map(t=>t.difficulty));
+   if(!comparison.anyHit)throw Error('Exact successful mixed owner roll required');
+   mixedRoll={rollRef:roll.id,rollHash:hash(roll),resultHash:hash(result),hits:comparison.hits};
+  }
+  const recovery=qualified&&!mixed?successRecoveryTerms(c,q,request):null;
   const attackRider=qualified?pendingSuccessfulAttackRider(db,c,request.actorId,readPcLife(c,request.actorId).life.ownerUserId,q):null;
-  const criticalHpRecovery=qualified&&!qualified.peerTarget?(qualified.targets??[qualified]).find(v=>v.criticalHpRecovery)?.criticalHpRecovery:null;
+  const criticalHpRecovery=qualified&&!mixed&&!qualified.peerTarget?(qualified.targets??[qualified]).find(v=>v.criticalHpRecovery)?.criticalHpRecovery:null;
   const conditionalDamageDice=qualified?(qualified.targets??[qualified]).filter(v=>v.meleeDamageDie).map(v=>({targetId:v.npcId,source:v.meleeDamageDie})):[];
   const areaStressHash=qualified?.areaStress?hash(qualified.areaStress):null,areaHpHash=qualified?.areaHp?hash(qualified.areaHp):null,areaReactionHash=qualified?.areaReaction?hash(qualified.areaReaction):null;
   const successHopeCost=successfulHopeCost(qualified);
   const successStressCost=qualified?.successProficiency&&!qualified.successGoldCost?{feature:qualified.successProficiency.feature,amount:qualified.successProficiency.amount}:null;
   const selection=qualified&&damageTypeSelection(c,q,qualified.weapon);
   if(coating)weaponCoatings.reserve(c,request.actorId,coating,q);
-  const row={id:claimKey(q),kind:'native_pc_attack_damage_claim',campaignId:c,requestRef:q,status:'claimed',...(attackRider?{attackRider,requestHash:hash(request)}:{}),...(qualified?.peerTarget?{peerTargetHash:hash(qualified.peerTarget),requestHash:hash(request)}:{}),...(coating?{coating}:{}),...(qualified?.conversion?{conversion:qualified.conversion,requestHash:hash(request)}:{}),...(recovery?{successRecovery:recovery.rule,...(recovery.trigger?{recoveryTrigger:recovery.trigger}:{}),...(recovery.review?{recoveryReview:recovery.review}:{}),requestHash:hash(request)}:{}),...(criticalHpRecovery?{criticalHpRecovery,requestHash:hash(request)}:{}),...(conditionalDamageDice.length?{conditionalDamageDice,requestHash:hash(request)}:{}),...(selection?{damageTypeSelection:selection,requestHash:hash(request)}:{}),...(qualified?.damageTaxonomy?{damageTaxonomyHash:hash(qualified.damageTaxonomy),requestHash:hash(request)}:{}),...(areaStressHash?{areaStressHash,requestHash:hash(request)}:{}),...(areaHpHash?{areaHpHash,requestHash:hash(request),...(qualified.areaHp.self?{selfDirectHp:sourceWeaponDamageRule(qualified.weapon).areaHp.amount}:{})}:{}),...(areaReactionHash?{areaReactionHash,requestHash:hash(request)}:{}),...(successHopeCost?{successHopeCost,requestHash:hash(request)}:{}),...(qualified?.successCondition?{successCondition:qualified.successCondition}:{}),...(qualified?.successDrain?{successDrain:qualified.successDrain}:{}),...(successStressCost?{successStressCost,successProficiency:qualified.successProficiency,requestHash:hash(request)}:{}),...(qualified?.successGoldCost?{successGoldCost:qualified.successGoldCost,successProficiency:qualified.successProficiency,requestHash:hash(request)}:{})};
+  const row={id:claimKey(q),kind:'native_pc_attack_damage_claim',campaignId:c,requestRef:q,status:'claimed',...(attackRider?{attackRider,requestHash:hash(request)}:{}),...(peer?{peerTargetHash:hash(peer),requestHash:hash(request)}:{}),...(mixed?{hostileCohortHash:hash(mixed.proof),mixedRoll}:{}),...(coating?{coating}:{}),...(qualified?.conversion?{conversion:qualified.conversion,requestHash:hash(request)}:{}),...(recovery?{successRecovery:recovery.rule,...(recovery.trigger?{recoveryTrigger:recovery.trigger}:{}),...(recovery.review?{recoveryReview:recovery.review}:{}),requestHash:hash(request)}:{}),...(criticalHpRecovery?{criticalHpRecovery,requestHash:hash(request)}:{}),...(conditionalDamageDice.length?{conditionalDamageDice,requestHash:hash(request)}:{}),...(selection?{damageTypeSelection:selection,requestHash:hash(request)}:{}),...(qualified?.damageTaxonomy?{damageTaxonomyHash:hash(qualified.damageTaxonomy),requestHash:hash(request)}:{}),...(areaStressHash?{areaStressHash,requestHash:hash(request)}:{}),...(areaHpHash?{areaHpHash,requestHash:hash(request),...(qualified.areaHp.self?{selfDirectHp:sourceWeaponDamageRule(qualified.weapon).areaHp.amount}:{})}:{}),...(areaReactionHash?{areaReactionHash,requestHash:hash(request)}:{}),...(successHopeCost?{successHopeCost,requestHash:hash(request)}:{}),...(qualified?.successCondition?{successCondition:qualified.successCondition}:{}),...(qualified?.successDrain?{successDrain:qualified.successDrain}:{}),...(successStressCost?{successStressCost,successProficiency:qualified.successProficiency,requestHash:hash(request)}:{}),...(qualified?.successGoldCost?{successGoldCost:qualified.successGoldCost,successProficiency:qualified.successProficiency,requestHash:hash(request)}:{})};
   db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,row.id,JSON.stringify(row));
   return row;
  });}
@@ -1180,7 +1260,9 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
    if(movementReceipt.rollProof?.requestRef!==q||movementReceipt.request?.gmSourceRef!==r.gmSourceRef||movementReceipt.request?.gmSourceRevision!==r.gmSourceRevision)throw Error('Exact bundled attack approach required');
    o={...o,bundledMovementReceipt:movementReceipt};
   }
-  const main=qualify(r,o,q),{proficiency,agility,level,coating,slotDamage,targets}=main;
+  const mixed=mixedFrameForRequest(c,q,r,o),main=mixed?.frame??qualify(r,o,q),{proficiency,agility,level,coating,slotDamage,targets}=main;
+  const peer=mixed?.frame.targets.find(t=>t.peerTarget)?.peerTarget??main.peerTarget;
+  if(mixed&&k.hostileCohortHash!==hash(mixed.proof)||!mixed&&k.hostileCohortHash)throw Error('Exact claimed mixed cohort required');
   if(main.forcedMovement?.rule.hopeCost){const paid=read(c,'action-roll:'+q);if(hash(k.successHopeCost)!==hash(successfulHopeCost(main))||k.requestHash!==hash(r)||hash(paid)!==proof.settlementHash||paid.successHopeCost?.claimRef!==k.id||paid.effects.hopeSpent!==k.successHopeCost.amount)throw Error('Exact successful movement Hope payment required');}
   if(main.successCondition){const paid=read(c,'action-roll:'+q);if(!paidConditionSourceValid(r,main.successCondition)||hash(k.successCondition)!==hash(main.successCondition)||k.requestHash!==hash(r)||hash(paid)!==proof.settlementHash||paid.successHopeCost?.claimRef!==k.id||hash(k.successHopeCost)!==hash(successfulHopeCost(main))||paid.effects.hopeSpent!==k.successHopeCost.amount)throw Error('Exact successful condition Hope payment required');}
   if(main.successDrain){const paid=read(c,'action-roll:'+q);if(hash(k.successDrain)!==hash(main.successDrain)||k.requestHash!==hash(r)||hash(paid)!==proof.settlementHash||paid.successHopeCost?.claimRef!==k.id||paid.effects.hopeSpent!==main.successDrain.hopeCost)throw Error('Exact successful resource transfer Hope payment required');}
@@ -1189,6 +1271,14 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
   const group=targets?attackCohortHitPlan(total,critical,targets.map(t=>t.defense.difficulty)):null;
   const successes=group?.hits;
   if(group&&!group.anyHit)throw Error('Exact successful multi-target attack roll required');
+  if(mixed){
+   const settlement=read(c,'action-roll:'+q),result=settlement?.evidence?.result,roll=readOriginalRoll?.(c,q);
+   if(!roll||!result||result.total!==total||result.duality!==duality||critical!==(duality==='Critical')||
+      settlement.playerGainsSuppressed!==true||settlement.effects.hopeGain!==0||settlement.effects.stressCleared!==0||
+      settlement.successRecovery||settlement.criticalHpRecovery||settlement.fearHope||
+      hash(settlement)!==proof.settlementHash||hash(k.mixedRoll)!==hash({rollRef:roll.id,rollHash:hash(roll),resultHash:hash(result),hits:successes})||
+      proof.rollRef!==roll.id)throw Error('Exact claimed mixed roll and suppressed settlement required');
+  }
   if(group&&main.successCondition&&!successes[0])throw Error('Exact successful selected condition target required');
   if(hash(coating??null)!==hash(k.coating??null))throw Error('Claimed weapon damage coating changed');
   const damageRule=sourceWeaponDamageRule(main.weapon),selection=damageTypeSelection(c,q,main.weapon),damageType=selection?.damageType??main.conversion?.damageType??main.weapon.damageType;
@@ -1203,7 +1293,7 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
    if(hash(k.successRecovery)!==hash(recovery.rule)||hash(k.recoveryTrigger??null)!==hash(recovery.trigger??null)||hash(k.recoveryReview??null)!==hash(recovery.review??null)||k.requestHash!==hash(r)||!settlement?.successRecovery||hash(settlement)!==proof.settlementHash)throw Error('Exact claimed successful attack recovery settlement required');
   }
   if(damageRule?.stressOnFearDamage&&(!['Hope','Fear','Critical'].includes(duality)||critical!==(duality==='Critical')))throw Error('Exact recorded Duality required for Poisonous damage');
-  if(main.peerTarget&&(k.peerTargetHash!==hash(main.peerTarget)||k.requestHash!==hash(r)||read(c,'action-roll:'+q)?.playerGainsSuppressed!==true))throw Error('Exact claimed peer attack and no-player-gain settlement required');
+  if(peer&&(k.peerTargetHash!==hash(peer)||k.requestHash!==hash(r)||read(c,'action-roll:'+q)?.playerGainsSuppressed!==true))throw Error('Exact claimed peer attack and no-player-gain settlement required');
   // SRD pp. 50,73: claim the qualified target/source pair before drawing.
   const conditionalDamageDice=(targets??[main]).filter(v=>v.meleeDamageDie).map(v=>({targetId:v.npcId,source:v.meleeDamageDie}));
   if(hash(k.conditionalDamageDice??[])!==hash(conditionalDamageDice)||conditionalDamageDice.length&&k.requestHash!==hash(r))throw Error('Exact claimed conditional damage dice required');
@@ -1225,7 +1315,7 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
   const meleeBonus=qualifiedDice.length?rollBonusDamageDie({sources:qualifiedDice},qualifiedDice[0].source.amount,critical,o.rng):null;
   if(meleeBonus){damage.conditionalBonus=meleeBonus;if(!targets){damage.total+=meleeBonus.die+meleeBonus.criticalBonus;damage.criticalBonus+=meleeBonus.criticalBonus;}}
   if(!targets&&slotDamage){damage.secondary={feature:slotDamage.feature,amount:slotDamage.damage,itemHash:slotDamage.itemHash};damage.total+=slotDamage.damage;}
-  if(main.peerTarget){
+  if(main.peerTarget&&!mixed){
    // The attack roll and damage dice are committed; defender HP is NOT.
    // The affected owner chooses Armor through the existing incoming damage path.
    const riders=weaponTargetRiders(main.weapon,damage,duality,{paidDrain:!!main.successDrain});
@@ -1289,10 +1379,10 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
   // SRD pp. 51,60,90: the one committed damage claim also owns the
   // reaction dice. A failed/abandoned claim is never drawn again.
   const areaReactionRolls=(main.areaReaction?.targets??[]).map(target=>({target,reaction:rollEncounterNpcReaction({...target,difficulty:damageRule.areaReaction.difficulty,rng:o.rng})}));
-  const applied=targets?.map((target,index)=>conditionOutcome(target,successes[index],applyDamage(target,successes[index])));
+  const applied=targets?.map((target,index)=>target.peerTarget?null:conditionOutcome(target,successes[index],applyDamage(target,successes[index])));
   const outcomes=targets?.map((t,i)=>({npcId:t.npcId,label:t.label,hit:successes[i],difficulty:t.defense.difficulty,
-   ...(t.slotDamage?{secondary:t.slotDamage}:{}),...applied[i]}));
-  const primary=applied?.[0]??conditionOutcome(main,true,applyDamage(main,true));
+   ...(t.peerTarget?{peer:true}:{}),...(t.slotDamage?{secondary:t.slotDamage}:{}),...applied[i]}));
+  const primary=mixed?applied.find(Boolean):applied?.[0]??conditionOutcome(main,true,applyDamage(main,true));
   // SRD p. 94: each *directly damaged* Minion supplies its own overflow.
   // A miss supplies none. One candidate may be defeated only once, and
   // each must be in that contributing attack's selected reach. Closest
@@ -1300,6 +1390,7 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
   const extra=[],used=new Set();
   for(const [i,step] of (overflow?.steps??[]).entries()){
    const target=(targets??[main])[i],outcome=applied?.[i]??primary;
+   if(target.peerTarget)continue;
    const eligible=selectMinionOverflow(overflow.candidates,{step:(!successes||successes[i])?step:0,damage:outcome.appliedDamage??damage.total,critical,total,used,reachable:v=>minionOverflowReach(target.weapon,target.range.band,v.range.band,{thrownRange:target.activation?.range??target.thrown?.range??null,passiveReach:target.passiveReach})});
    for(const v of eligible){used.add(v.npcId);extra.push({npcId:v.npcId,label:v.label,difficulty:v.defense.difficulty,...applyDamage(v,true,true)});}
   }
@@ -1348,8 +1439,9 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
    // SRD 2.0 pp. 47-49,93-96; Veiled City WEIGHTED_LORE_FRAMEWORK sections 4-5,7.
    // Preserve resolved target control ancestry for native interaction salience.
    // No extra marks, dice, action, knowledge or target authority.
-   targetBindings:(targets??[main]).filter((_,i)=>!targets||successes[i]).map(t=>({actorId:t.npcId,controlRevision:t.npc.controlRevision})),
-   ...summarized,...(outcomes?{targets:outcomes}:{}),...(extra.length?{minionOverflow:extra}:{}),effectsCommitted:true,publicationAuthority:false};
+   targetBindings:(targets??[main]).filter((t,i)=>!t.peerTarget&&(!targets||successes[i])).map(t=>({actorId:t.npcId,controlRevision:t.npc.controlRevision})),
+   ...(mixed?{hostileCohort:mixed.proof,...(successes[targets.findIndex(t=>t.peerTarget)]?{peerTarget:peer}:{})}:{}),
+   ...(!mixed?summarized:{}),...(outcomes?{targets:outcomes}:{}),...(extra.length?{minionOverflow:extra}:{}),effectsCommitted:true,publicationAuthority:false};
   db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,row.id,JSON.stringify(row));
   db.prepare('UPDATE vk3_action_events SET data=? WHERE campaign=? AND source=?').run(JSON.stringify({...k,status:'recorded',effectRef:row.id,...(row.severityStress?{severityStressHash:hash(row.severityStress)}:{})}),c,claimKey(q));
   if(row.forcedMovement)encounter.recordEffectMovement(row,o);
@@ -1357,7 +1449,7 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
   if(damageRule?.targetCondition||main.successCondition)recordAttackConditions(row);
   return row;
  }
- return Object.freeze({inspectWeaponActivation:(c,a,weapon,ref,o)=>{const actor=o.readActorSnapshot(c,a),source=weaponAttackActivationOptions(actor?.data,weapon).find(v=>v.ref===ref);if(!source||actor.ownerUserId!==readPcLife(c,a)?.life.ownerUserId)throw Error('Exact equipped range attachment required');return limited.inspect(c,a,actor.ownerUserId,source);},claimEquipmentActivation:(c,a,u,q,attempt,source,request)=>limited.claim(c,a,u,q,attempt,source,request),readEquipmentActivation:limited.read,readRecoveryTrigger,prepareRecoveryTrigger,successRecoveryTerms,payPcAttackCost:payCost,readPcAttackCost:readCost,previewPcAttack:preview,previewForcedMovement:(r,o,qRef=null)=>{
+ return Object.freeze({inspectAttackCohort:(r,o)=>inspectAttackCohort(r,o),previewMixedCohort,inspectWeaponActivation:(c,a,weapon,ref,o)=>{const actor=o.readActorSnapshot(c,a),source=weaponAttackActivationOptions(actor?.data,weapon).find(v=>v.ref===ref);if(!source||actor.ownerUserId!==readPcLife(c,a)?.life.ownerUserId)throw Error('Exact equipped range attachment required');return limited.inspect(c,a,actor.ownerUserId,source);},claimEquipmentActivation:(c,a,u,q,attempt,source,request)=>limited.claim(c,a,u,q,attempt,source,request),readEquipmentActivation:limited.read,readRecoveryTrigger,prepareRecoveryTrigger,successRecoveryTerms,payPcAttackCost:payCost,readPcAttackCost:readCost,previewPcAttack:preview,previewForcedMovement:(r,o,qRef=null)=>{
   const effect=qualify(r,o,qRef).forcedMovement;
   if(!effect||!qRef)return effect;
   // Prospective geometry retains its original uncommitted receipt identity.
@@ -1365,6 +1457,15 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
   // attack and movement receipts retain their native request identity.
   const previewRef='pc-attack:'+hash(qRef);
   return {...effect,after:effect.after.map((range,i)=>range.movementRef===previewRef&&hash(range)!==hash(effect.before[i])?{...range,movementRef:null}:range)};
- },claimPcAttackDamage:claim,readPcAttackDamageClaim:(c,q)=>read(c,claimKey(q)),commitPcAttack:commit,readPcAttack:(c,q)=>{const row=read(c,effectKey(q));if(row){verifySuccessfulAttackRider(db,c,row);const claim=read(c,claimKey(q));if(row.severityStress||claim?.damageTaxonomyHash){if(!row.severityStress||claim?.status!=='recorded'||claim.effectRef!==row.id||claim.requestHash!==hash(row.request)||claim.damageTaxonomyHash!==hash(row.severityStress.proof)||claim.severityStressHash!==hash(row.severityStress))throw Error('Exact committed severity Stress taxonomy required');}
+ },claimPcAttackDamage:claim,readPcAttackDamageClaim:(c,q)=>read(c,claimKey(q)),commitPcAttack:commit,readPcAttack:(c,q)=>{const row=read(c,effectKey(q));if(row){verifySuccessfulAttackRider(db,c,row);const claim=read(c,claimKey(q));
+ if(row.hostileCohort||claim?.hostileCohortHash){
+  const cohort=row.hostileCohort,b=read(c,'owner-action-binding:'+hash(q)),p=b&&read(c,b.planRef??'owner-action-plan:'+hash([c,b.sourceRef])),settled=read(c,'action-roll:'+q),result=settled?.evidence?.result;
+  if(!cohort||!p||hash(p)!==b.planHash||hash(p.hostileCohort)!==hash(cohort)||claim?.status!=='recorded'||claim.effectRef!==row.id||claim.requestHash!==hash(row.request)||claim.hostileCohortHash!==hash(cohort)||settled?.playerGainsSuppressed!==true||!result?.success||hash(settled)!==row.rollProof?.settlementHash)throw Error('Exact committed mixed cohort ancestry required');
+  const hits=attackCohortHitPlan(result.total,result.duality==='Critical',cohort.targets.map(t=>t.difficulty)).hits;
+  const roll=readOriginalRoll?.(c,q);if(!roll||hash(claim.mixedRoll)!==hash({rollRef:roll.id,rollHash:hash(roll),resultHash:hash(result),hits})||row.rollProof.rollRef!==roll.id||settled.effects.hopeGain!==0||settled.effects.stressCleared!==0||settled.successRecovery||settled.criticalHpRecovery||settled.fearHope)throw Error('Exact saved mixed roll and gain suppression required');
+  if(!Array.isArray(row.targets)||row.targets.length!==hits.length||row.targets.some((t,i)=>t.npcId!==cohort.targets[i].actorId||t.difficulty!==cohort.targets[i].difficulty||t.hit!==hits[i]||Boolean(t.peer)!==(cohort.targets[i].kind==='pc')))throw Error('Exact committed mixed target outcomes required');
+  const peer=cohort.targets.findIndex(t=>t.kind==='pc');
+  if(Boolean(row.peerTarget)!==hits[peer]||row.peerTarget&&(row.peerTarget.actorId!==cohort.targets[peer].actorId||claim.peerTargetHash!==hash(row.peerTarget)))throw Error('Exact mixed defender hit required');
+ }if(row.severityStress||claim?.damageTaxonomyHash){if(!row.severityStress||claim?.status!=='recorded'||claim.effectRef!==row.id||claim.requestHash!==hash(row.request)||claim.damageTaxonomyHash!==hash(row.severityStress.proof)||claim.severityStressHash!==hash(row.severityStress))throw Error('Exact committed severity Stress taxonomy required');}
 if(row.conversion||claim?.conversion){const settlement=read(c,'action-roll:'+q);if(hash(row.conversion??null)!==hash(claim?.conversion??null)||claim.requestHash!==hash(row.request)||row.damageType!==row.conversion.damageType||claim.status!=='recorded'||claim.effectRef!==row.id||settlement?.actionAfter?.actorId!==row.actorId||hash(settlement)!==row.rollProof?.settlementHash||!weaponCoatings.verifyConversion(c,row.actorId,settlement.actionAfter.ownerUserId,row.weapon,row.conversion))throw Error('Exact committed weapon type conversion required');}}if(row&&!row.peerTarget&&(sourceWeaponDamageRule(row.weapon)?.targetCondition||row.request.successCondition))verifyAttackConditions(row);if(row&&sourceWeaponDamageRule(row.weapon)?.damageTypeChoices){const choice=damageTypeSelection(c,q,row.weapon),claim=read(c,claimKey(q));if(row.damageType!==choice.damageType||hash(row.damageTypeSelection)!==hash(choice)||hash(claim?.damageTypeSelection)!==hash(choice)||claim?.requestHash!==hash(row.request))throw Error('Exact committed damage type ancestry required');}if(row?.areaReaction){const claim=read(c,claimKey(q));if(claim?.areaReactionHash!==row.areaReaction.evidenceHash||claim.requestHash!==hash(row.request)||row.areaReaction.outcomes.some(v=>inspectNativeNpcReaction(v.reaction).target.key!==v.actorId))throw Error('Exact committed area reaction ancestry required');}return row;}});
 }
