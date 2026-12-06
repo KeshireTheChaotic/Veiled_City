@@ -80,7 +80,8 @@ export function createNativeRoot({client,directory,characterRepository,campaignR
   const opened=[],openingJobs=new Set();let router,observer,npcPlanning,director,world,publisher,fictionalTime,closed=false;
   const open=(factory,...args)=>{const store=factory(...args);opened.push(store);return store;};
   try{
-    const sceneStore=open(openSceneStore,join(directory,'scenes.sqlite'),{onCommitted:receipt=>{
+    const checkQualification=qualificationScope?()=>qualificationScope.checkDispatch():null;
+    const sceneStore=open(openSceneStore,join(directory,'scenes.sqlite'),{checkEffect:checkQualification,onCommitted:receipt=>{
       // Weighted Lore section 5: the actual committed scene closure is
       // a fictional Director cycle. No increment for attendance revisions.
       if(receipt.records.some(r=>r.kind==='scene'))try{fictionalTime?.sync(receipt.campaignId);}catch(error){try{onError?.(error,{stage:'native_fictional_recall_time'});}catch{}}
@@ -93,7 +94,7 @@ export function createNativeRoot({client,directory,characterRepository,campaignR
             const current=sceneStore.readers.readScene(campaignId,sceneId);
             if(current?.status==='active'&&current.authorityRevision===epoch)await director.considerScene(campaignId,sceneId);
           })().catch(error=>{try{onError?.(error,{stage:'native_scene_director'});}catch{}});
-          openingJobs.add(job);void job.finally(()=>openingJobs.delete(job));}}}}),registry=open(openSourceRegistry,join(directory,'sources.sqlite')),actionStore=open(openActionStore,join(directory,'actions.sqlite'),{rulesEnabled:nativeRulesStoreEnabled}),
+          openingJobs.add(job);void job.finally(()=>openingJobs.delete(job));}}}}),registry=open(openSourceRegistry,join(directory,'sources.sqlite')),actionStore=open(openActionStore,join(directory,'actions.sqlite'),{rulesEnabled:nativeRulesStoreEnabled,checkEffect:checkQualification}),
       costPrompts=open(openCostPromptStore,join(directory,'cost-prompts.sqlite'),{clock}),promptStore=open(openDeathPromptStore,join(directory,'prompts.sqlite'),{clock}),decisionStore=open(openComponentDecisionStore,join(directory,'decisions.sqlite')),interactionReceipts=open(openInteractionReceipts,join(directory,'interactions.sqlite'));
     const canonical=createCanonicalActorReaders({sceneStore,actionStore,characterRepository}),sourceAuthority=createSourceAuthority({...canonical.readers,sourceRegistry:registry}),readPolicy=createCampaignGmPolicyReader({repository:campaignRepository,...gmPolicy});
     const allyContext=createPcAllyContext({sceneStore,readActor:canonical.readConversationActor,interactionReceipts});
@@ -175,7 +176,7 @@ export function createNativeRoot({client,directory,characterRepository,campaignR
       nativeCost:{actionStore,sceneStore,sourceAuthority,sourceRegistry:registry,readActor:canonical.readActor,readGmRoleId:c=>readPolicy(c).gmRoleId,readRoute:route,promptStore:costPrompts,decisionStore,interactionReceipts,nativeActions,clock},
       nativeDeath:{actionStore,sceneStore,sceneQueue,sourceAuthority,readActorSnapshot:canonical.readActorSnapshot,readRoute:(c,ref)=>{const e=actionStore.readIncomingDeath(c,ref);if(!e)throw new Error("Saved native death eligibility required");return {...route(c,e.actorId),gmRoleId:readPolicy(c).gmRoleId};},readOwnerRoute:(c,a)=>({...route(c,a),gmRoleId:readPolicy(c).gmRoleId}),promptStore,decisionStore,interactionReceipts,clock,rng},
       nativeAllyRoster:{allyContext,readOwnerSession,sceneQueue},nativeSession:{readOwnerSession,readCharacter:createCharacterIdentityReader({repository:characterRepository})},
-      nativeGm:{readPolicy,canonStore:privateHookStore,onCanonCommitted:receipt=>canonEvidence?.project(receipt),bootstrap:{readSource:createPcBootstrapSource({sceneStore,characterRepository,actionStore,readWorldSnapshot:(c,s)=>world?.readMechanicalSnapshot(c,s)}),actionStore},characters:characterRepository},
+      nativeGm:{readPolicy,checkDispatch:qualificationScope?e=>qualificationScope.checkDispatch(e):null,canonStore:privateHookStore,onCanonCommitted:receipt=>canonEvidence?.project(receipt),bootstrap:{readSource:createPcBootstrapSource({sceneStore,characterRepository,actionStore,readWorldSnapshot:(c,s)=>world?.readMechanicalSnapshot(c,s)}),actionStore},characters:characterRepository},
       allowedGuildIds,handleOtherCommand,handleOtherComponent,onError});
     // Weighted metadata-only recall. Gameplay cause issuers and commitment pin lifecycle remain uncomposed.
     // Entitlement includes complete ancestry before any selected body reaches inference.

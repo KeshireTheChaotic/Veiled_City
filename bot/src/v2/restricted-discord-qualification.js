@@ -125,6 +125,7 @@ export function installRestrictedDiscordQualification({client,scope,onError=()=>
   bindSceneStore(store){if(sceneStore||typeof store?.readers?.readChannel!=='function')throw stop();sceneStore=store;},
   async activate(){if(active||!sceneStore)throw stop();await verify(true);active=true;},
   inDispatch,
+  checkDispatch(event){const x=dispatch();if(event!==undefined&&x.event!==event)throw stop();return true;},
   provider(provider){if(!provider)return null;return Object.freeze({get used(){return provider.used;},get remaining(){return provider.remaining;},async generate(input){await freshDispatch();const output=await provider.generate(input);await freshDispatch();return output;}});},
   async drain(){while(jobs.size)await Promise.allSettled([...jobs]);},
   close(){stopped=true;active=false;},
