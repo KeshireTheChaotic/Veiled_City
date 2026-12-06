@@ -11,7 +11,7 @@ import {createDiscordIntake} from '../../src/v2/discord-intake.js';
 import {createDiscordMessageReader} from '../../src/v2/discord-message-reader.js';
 import {createCanonicalActorReaders} from '../../src/v2/canonical-actor-readers.js';
 import {createSourceAuthority} from '../../src/v2/source-authority.js';
-for(const entry of [{name:'known response',fault:'delivery'},{name:'unknown response',fault:'missing'},{name:'changed private audience on recovery',fault:'audience'},{name:'native settlement interruption',fault:'fiction'},{name:'edited predecessor readback',fault:'readback'},{name:'later same scene turn',fault:'stale'}].filter(v=>!process.env.VK2_NC4_FAULT||v.fault===process.env.VK2_NC4_FAULT))test('NC4 terminal causal fault: '+entry.name,async t=>{
+for(const entry of [{name:'known response',fault:'delivery'},{name:'unknown response',fault:'missing'},{name:'changed private audience on recovery',fault:'audience'},{name:'native settlement interruption',fault:'fiction'},{name:'edited predecessor readback',fault:'readback'},{name:'later same scene turn',fault:'stale'},{name:'interrupted GM selection notice known response',fault:'selection-known'},{name:'interrupted GM selection notice lost response',fault:'selection-lost'}].filter(v=>!process.env.VK2_NC4_FAULT||v.fault===process.env.VK2_NC4_FAULT))test('NC4 terminal causal fault: '+entry.name,async t=>{
  Object.assign(entry,{hp:5,weapon:'Arc Wand',trait:'Presence',cost:2,order:['pc2','npc','pc3'],defend:['pc2','pc3'],faces:[[12,6],[12,12],[8,8],[4,4]],fear:true});
  const pc=(id,user,accursed)=>({id,guild_id:'c',owner_user_id:user,status:'active',name:id+' figure',data:{level:8,proficiency:1,resources:{hp:{current:0,max:6},armor:{current:0,max:6},stress:{current:0,max:6},hope:3,hope_max:6},evasion:12,thresholds:accursed?{major:22,severe:46}:{major:21,severe:44},inventory:[{...inventoryExchangeCatalog(accursed?'Circle-Forged Dreadplate':'Legendary Leather Armor'),id:'armor-'+id,category:'armor',tier:4,equipped:true}]}});
  const f=await nativeFeatureUseFixture(t,{extraPc:pc('pc2','u2',true),extraPcs:[pc('pc3','u3',entry.secondAccursed)],stressMarked:4,hpMarked:entry.hp,hope:3,level:8,profileRef:'adversary:pale-court-fixer',initialRange:'Melee',pairwiseRanges:['pc2','pc3'].map(id=>({first:'npc',second:id,band:'Melee'}))});
@@ -111,6 +111,40 @@ for(const entry of [{name:'known response',fault:'delivery'},{name:'unknown resp
  const parentSource='source:'+hash(['c',roll.id,'pc']),terminalSource='source:'+hash(['c',declaration.id,'pc']);
  const alarm='Before the final bell rang, an alarm flare lit the doorway.',finalText='The emergency bell rings. Your character dies.';
  const originalSend=root.channel.send;
+ if(entry.fault.startsWith('selection-')){
+  const key='gm-stress-selection:'+hash(['c',q]),noticeKey=key+':interrupted-notice',content='Your final action is recorded. The GM consequence of your original attack is not yet confirmed. Your saved results still stand.';
+  const db=new DatabaseSync(join(root.directory,'knowledge.sqlite'));
+  db.exec("CREATE TRIGGER nc4_fault BEFORE INSERT ON vk2_knowledge_proposals WHEN NEW.id='"+key+":decision' BEGIN SELECT RAISE(ABORT,'NC4 interrupted GM selection'); END");
+  try{root.restart();root.client.emit('messageCreate',declaration);await root.root.drain();}
+  finally{db.exec('DROP TRIGGER nc4_fault');db.close();}
+  const read=id=>root.root.knowledgeStore.proposal('c',id),op=read(key),terminalRow=f.turns.inspectNative('c',terminalSource);
+  const state=()=>({request:f.rules.read('c',q),attack:f.rules.readPcAttack('c',q),completion:f.rules.readPeerHitCompletion('c',q),death:f.rules.readIncomingDeathOutcome('c',ref),critical:f.rules.readIncomingBlazeCritical('c',ref),approval:f.rules.readIncomingBlazeApproval('c',ref),gm:f.rules.readGmRollConsequence('c',q),damage:children.map(h=>f.rules.readIncomingDamage('c',h.id)),life:['pc','pc2','pc3'].map(id=>f.rules.readPcLife('c',id)),fear:f.rules.fear.readPool('c')});
+  const saved=state(),calls=packets.length,sent=root.sent.length;
+  console.log('NC4_SELECTION_INTERRUPTED',JSON.stringify({fault:entry.fault,errors:root.errors,op:op?.kind,decision:read(key+':decision'),parent:saved.request.status}));
+  assert.ok(root.errors.some(e=>e.message.includes('NC4 interrupted GM selection')));assert.equal(op.kind,'native_gm_consequence_opportunity');assert.ok(op.terminalBinding);assert.equal(read(key+':decision'),null);assert.equal(read(noticeKey),null);assert.equal(read(noticeKey+':response'),null);
+  assert.equal(saved.death.status,'resolved');assert.equal(saved.death.after.life.status,'dead');assert.equal(saved.death.blazeFinal.effectsCommitted,true);assert.equal(saved.approval.status,'consumed');assert.equal(saved.critical.duality,'Critical');assert.equal(saved.critical.total,null);assert.deepEqual(saved.life[0],saved.death.after);assert.equal(saved.completion.deathPending,false);assert.equal(saved.completion.attackerDeathRef,ref);assert.deepEqual(saved.completion.attackerAfter,saved.death.after);assert.deepEqual(saved.damage,[firstReceipt,secondReceipt]);assert.equal(saved.fear.amount,fear.amount+1);assert.equal(saved.request.status,'awaiting_consequence');assert.equal(saved.gm,null);assert.equal(f.turns.inspectNative('c',parentSource),null);assert.equal(terminalRow.status,'published');assert.equal(terminalRow.data.authorization.kind,'narrative');assert.deepEqual(draws,entry.faces);
+  assert.equal(packets.filter(p=>p.purpose==='terminal_blaze_consequence').length,1);assert.equal(packets.filter(p=>p.purpose==='post_roll_gm_move').length,1);assert.equal(packets.filter(p=>p.purpose==='post_roll_consequence').length,0);assert.equal(root.sent.filter(m=>m.content===finalText&&m.channelId==='private').length,1);
+  const unchanged=()=>{assert.deepEqual(state(),saved);assert.deepEqual(read(key),op);assert.equal(read(key+':decision'),null);assert.equal(f.turns.inspectNative('c',parentSource),null);assert.deepEqual(f.turns.inspectNative('c',terminalSource),terminalRow);assert.deepEqual(draws,entry.faces);assert.equal(packets.length,calls);};
+  const permissions=root.channel.permissionsFor;
+  root.channel.permissionsFor=who=>permissions((typeof who==='string'?who:who?.id)==='u2'?'u':who);
+  try{root.errors.length=0;root.restart();root.client.emit('messageCreate',declaration);await root.root.drain();assert.ok(root.errors.some(e=>e.message==='private_channel_audience_mismatch'));assert.equal(root.sent.length,sent);assert.equal(read(noticeKey),null);unchanged();}
+  finally{root.channel.permissionsFor=permissions;}
+  const originalFetch=root.channel.messages.fetch,known=entry.fault==='selection-known';
+  let blockedReadback=false;
+  root.channel.send=async body=>{const m=await originalSend(body);if(body.content===content&&!known)throw Error('NC4 unknown notice response');return m;};
+  if(known)root.channel.messages.fetch=async args=>{const m=await originalFetch(args);if(m?.content===content){blockedReadback=true;throw Error('NC4 interrupted notice readback');}return m;};
+  try{root.errors.length=0;root.restart();root.client.emit('messageCreate',declaration);await root.root.drain();}
+  finally{root.channel.send=originalSend;root.channel.messages.fetch=originalFetch;}
+  console.log('NC4_SELECTION_NOTICE',JSON.stringify({fault:entry.fault,errors:root.errors,newSends:root.sent.length-sent,claim:read(noticeKey)?.kind,response:!!read(noticeKey+':response')}));
+  assert.equal(root.sent.length,sent+1);assert.equal(root.sent.at(-1).channelId,'private');assert.equal(root.sent.at(-1).content,content);unchanged();
+  const claim=read(noticeKey),response=read(noticeKey+':response');assert.equal(claim.kind,'native_gm_consequence_interruption_notice');assert.equal(claim.opportunityHash,hash(op));assert.deepEqual(claim.terminalBinding,op.terminalBinding);assert.equal(claim.actorId,'pc');assert.equal(claim.ownerUserId,'u');assert.equal(claim.channelId,'private');assert.equal(claim.contentHash,hash(content));assert.equal(claim.executionAuthority,false);assert.equal(claim.publicationAuthority,false);
+  if(known){assert.ok(blockedReadback);assert.ok(root.errors.some(e=>e.message.includes('NC4 interrupted notice readback')));assert.equal(response.kind,'native_gm_consequence_interruption_notice_response');assert.equal(response.claimHash,hash(claim));assert.equal(response.messageId,root.sent.at(-1).id);}
+  else{assert.ok(root.errors.some(e=>e.message.includes('NC4 unknown notice response')));assert.equal(response,null);}
+  root.errors.length=0;root.restart();root.client.emit('messageCreate',declaration);await root.root.drain();
+  console.log('NC4_SELECTION_NOTICE_REPLAY',JSON.stringify({fault:entry.fault,errors:root.errors,newSends:root.sent.length-sent,response:!!read(noticeKey+':response')}));
+  assert.deepEqual(root.errors,[]);assert.deepEqual(read(noticeKey),claim);assert.deepEqual(read(noticeKey+':response'),response);assert.equal(root.sent.length,sent+1);unchanged();
+  root.restart();root.client.emit('messageCreate',declaration);for(const e of controls)root.client.emit('interactionCreate',e);await root.root.drain();assert.deepEqual(read(noticeKey),claim);assert.deepEqual(read(noticeKey+':response'),response);assert.equal(root.sent.length,sent+1);unchanged();return;
+ }
  const db=['delivery','fiction','audience'].includes(entry.fault)?new DatabaseSync(join(root.directory,entry.fault!=='fiction'?'turns.sqlite':'actions.sqlite')):null;
  if(['delivery','audience'].includes(entry.fault))db.exec("CREATE TRIGGER nc4_fault BEFORE UPDATE ON vk2_turns WHEN NEW.source='"+parentSource+"' AND NEW.status='published' BEGIN SELECT RAISE(ABORT,'NC4 interrupted parent publication'); END");
  if(entry.fault==='fiction')db.exec("CREATE TRIGGER nc4_fault BEFORE INSERT ON vk3_action_events WHEN json_extract(NEW.data,'$.kind')='native_gm_roll_fiction' BEGIN SELECT RAISE(ABORT,'NC4 interrupted fiction settlement'); END");
