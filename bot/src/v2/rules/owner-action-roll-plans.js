@@ -1,6 +1,7 @@
 // Rule reference (native audit):
 // SRD 2.0 pp. 47-49: action/reaction roll procedure, Duality, modifiers, Hope/Fear
 // pp. 86-90: GM rolls and Difficulty. Veiled City content/ENGINE/MULTIPLAYER_GM_RULES.md sections 1, 7: owner control and dice integrity.
+import {verifyConditionWindowPair} from './condition-window-proof.js';
 import {inspectOwnerNoRoll} from './owner-no-roll-adjudication.js';
 import {readDeliveredNarrative} from '../publication-memory.js';
 import {createOwnerClearanceHistory} from './owner-clearance-continuation.js';
@@ -143,6 +144,7 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,standingF
   if(input.effect.kind==='attack'&&(input.trait!==preview.trait||input.difficulty!==preview.difficulty))throw Error('Attack trait and Difficulty must match the weapon and target');
   const legacy=o.readHistoricalPcConditionWindow(c,a),native=readNativeWindow(c,a);
   if(legacy?.complete!==true||legacy.family!=='pc_native_condition'||!Array.isArray(legacy.conditions)||native?.complete!==true||native.family!=='native_pc_reaction_condition'||!Array.isArray(native.conditions))throw Error('Complete owner condition terms required');
+  verifyConditionWindowPair(native,legacy);
   // Current scoped untargeted trait actions have no compulsory odds
   // from Vulnerable or a movement cap. Unknown active legacy/native
   // conditions remain unqualified, not ignored. Paid Experience is compiled from its native receipt.

@@ -28,6 +28,7 @@ import {secondaryWeaponBonus} from './srd-secondary-weapon-profiles.js';
 import {hasQuick} from './srd-quick-weapon-profiles.js';
 import {alternateWeaponProfile} from './srd-alternate-weapon-profiles.js';
 import {npcVulnerabilitySources} from './condition-history.js';
+import {verifyConditionWindowPair} from './condition-window-proof.js';
 import {ordinaryPcLifeReady,stressVulnerable,pcEffectResource} from './pc-resources.js';
 import {nativeStaticArmorDefense,armorCriticalMeleeRecovery,armorMeleeDamageDie,armorConditionImmunity,armorAttackDefense,armorHpMarkStress} from './srd-armor-profiles.js';
 import {equipmentOperationDescriptor} from '../../frameworks/daggerheart/feature-operation-descriptors.js';
@@ -941,6 +942,7 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
    if(!peerWeaponSupported(weapon))throw Error('Peer target rider needs its native defense mapping');
    const native=readNativePcReactionConditionWindow(c,r.npcId),legacy=o.readHistoricalPcConditionWindow(c,r.npcId);
    if(native?.complete!==true||native.family!=='native_pc_reaction_condition'||legacy?.complete!==true||legacy.family!=='pc_native_condition'||!Array.isArray(native.conditions)||!Array.isArray(legacy.conditions)||legacy.conditions.some(v=>v.status==='active'&&!armorConditionImmunity(data,v.data?.condition??v.data?.cause?.condition))||native.conditions.some(v=>v.status==='active'&&!['Vulnerable','Movement Limited','Restrained'].includes(v.condition)&&!v.maxMovement))throw Error('Complete supported peer condition window required');
+   verifyConditionWindowPair(native,legacy);
    const vulnerable=stressVulnerable(life.life.stress)||native.conditions.some(v=>v.status==='active'&&v.condition==='Vulnerable');
    // SRD pp. 50,56,59,62,64,72,92; Modern Equipment Otherworldly. Bind
    // every printed type's defense before dice; only the owner-selected type applies.

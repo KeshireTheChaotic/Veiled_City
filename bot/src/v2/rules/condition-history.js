@@ -3,6 +3,7 @@
 // GM_PRIVATE/ADVERSARIES/ADVERSARY_COMPENDIUM.md: Null Foam and All Lanes Stop where applicable. Historical records preserve source-specific durations.
 /** Original committed condition/effect ancestry only. Current actions and disclosure need separate authority. */
 import {createHash} from 'node:crypto';
+import {verifyConditionWindowPair} from './condition-window-proof.js';
 import {isCurrentNativeCampaignRepository} from '../native-campaign-repository.js';
 import {inspectGroupFeature} from './group-feature-history.js';
 import {inspectMixedConditionClear} from './npc-condition-clear-history.js';
@@ -229,6 +230,7 @@ export function npcVulnerabilitySources(actor,native,historical,stress=null){
     historical?.complete!==true||historical.family!=='native_mixed_condition'||!Array.isArray(historical.conditions)||historical.conditions.length!==historical.refs?.length||
     historical.conditions.some(r=>r.actor_key!==actor||r.data?.target?.kind!=='npc'||r.data.target.key!==actor))
   throw Error('Complete ancestry-qualified NPC condition windows required');
+ verifyConditionWindowPair(native,historical);
  const sources=[...native.conditions.filter(r=>r.status==='active'&&r.condition==='Vulnerable').map(r=>({ref:r.id,fingerprint:hash(r)})),
   ...historical.conditions.filter(r=>r.status==='active'&&r.data.cause.condition==='Vulnerable').map(r=>({ref:r.record_key,fingerprint:hash(r)}))];
  if(stress!==null){
