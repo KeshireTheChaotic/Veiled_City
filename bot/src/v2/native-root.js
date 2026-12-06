@@ -106,16 +106,16 @@ export function createNativeRoot({client,directory,characterRepository,campaignR
     fictionalTime=recallStore?createFictionalRecallTime({recallStore,readCompletedCycles:actionStore.readCompletedRestCycles??(()=>[]),readCompletedSceneCycles:sceneStore.readCompletedSceneCycles}):null;
     const statementLineage=createStatementLineage({sourceAuthority:conversationAuthority,sourceRegistry:registry,...sceneStore.readers});
     const npcSpeech=knowledgeStore?createNpcSpeechLineage({turnStore,store:knowledgeStore,sceneStore,sourceRegistry:registry,characterRepository,sourceAuthority:conversationAuthority,readClock:recallStore.readClock}):null;
-    const publicationMemory=knowledgeStore?createPublicationMemory({turnStore,store:knowledgeStore,sourceRegistry:registry}):null;
+    const publicationMemory=knowledgeStore?createPublicationMemory({turnStore,store:knowledgeStore,sourceRegistry:registry,actionStore}):null;
     const isSpeech=row=>['native_npc_speech','native_npc_hearing'].includes(row.origin?.kind);
-    const knowledgeRecords=knowledgeStore?{...knowledgeStore,validateOrigin:row=>(row.origin?.kind==='native_gm_statement'?publicationMemory:isSpeech(row)?npcSpeech:statementLineage).validate(row),entitledOrigin:(row,source)=>(row.origin?.kind==='native_gm_statement'?publicationMemory:isSpeech(row)?npcSpeech:statementLineage).entitled(row,source),describeOrigin:(row,source)=>(row.origin?.kind==='native_gm_statement'?publicationMemory:isSpeech(row)?npcSpeech:statementLineage).describe(row,source),validateNpcOrigin:(row,actorId)=>row.origin?.kind==='native_world_authorship'?world?.knownOrigin(row,actorId)===true:npcSpeech.knownOrigin(row,actorId),describeNpcOrigin:(row,actorId)=>row.origin?.kind==='native_world_authorship'?{kind:row.attributes?.actor_observed===true?'npc_witnessed_observation':'gm_authored_goal'}:npcSpeech.describeKnown(row,actorId)}:null;
+    const knowledgeRecords=knowledgeStore?{...knowledgeStore,validateOrigin:row=>(['native_gm_statement','native_shared_reaction_statement'].includes(row.origin?.kind)?publicationMemory:isSpeech(row)?npcSpeech:statementLineage).validate(row),entitledOrigin:(row,source)=>(['native_gm_statement','native_shared_reaction_statement'].includes(row.origin?.kind)?publicationMemory:isSpeech(row)?npcSpeech:statementLineage).entitled(row,source),describeOrigin:(row,source)=>(['native_gm_statement','native_shared_reaction_statement'].includes(row.origin?.kind)?publicationMemory:isSpeech(row)?npcSpeech:statementLineage).describe(row,source),validateNpcOrigin:(row,actorId)=>row.origin?.kind==='native_world_authorship'?world?.knownOrigin(row,actorId)===true:npcSpeech.knownOrigin(row,actorId),describeNpcOrigin:(row,actorId)=>row.origin?.kind==='native_world_authorship'?{kind:row.attributes?.actor_observed===true?'npc_witnessed_observation':'gm_authored_goal'}:npcSpeech.describeKnown(row,actorId)}:null;
     const conversationContext=knowledgeStore?createContextAuthority({sourceAuthority:conversationAuthority,records:knowledgeRecords,readActor:conversationReaders.readActor}):null;
     const candidateOrder=new Map();
     const recallConfig=recallStore?{contextAuthority:conversationContext,readCandidates:s=>{const refs=knowledgeStore.candidateRefs(s.campaign,s.scene).filter(ref=>ref!==statementReference(s));candidateOrder.clear();refs.forEach((ref,i)=>candidateOrder.set(ref,i));return refs;},compareCandidates:(a,b)=>(candidateOrder.get(a)??16384)-(candidateOrder.get(b)??16384)||a.localeCompare(b),readCauses:s=>recallStore.readCauses(s.campaign),readPins:s=>recallStore.readPins(s.campaign),readClock:recallStore.readClock}:null;
     const recall=recallConfig?createRecallPlanner(recallConfig):null;
     function transportFree(campaign,ref,path=new Set()){
       if(path.has(ref)||path.size>=64)return false;const row=knowledgeStore.metadata(campaign,ref);if(!row)return false;
-      if(row.origin&&!['native_gm_statement','native_npc_speech','native_npc_hearing'].includes(row.origin.kind))return false;
+      if(row.origin&&!['native_gm_statement','native_shared_reaction_statement','native_npc_speech','native_npc_hearing'].includes(row.origin.kind))return false;
       return row.sourceRefs.every(parent=>transportFree(campaign,parent,new Set([...path,ref])));
     }
     function recallProvenance(source,refs,withoutTransport=false){
@@ -125,6 +125,7 @@ export function createNativeRoot({client,directory,characterRepository,campaignR
       return [...result];
     }
     async function selectKnowledge(source){
+      if(conversationAuthority.revalidate(source))try{publicationMemory.recoverShared(source);}catch(error){try{onError?.(error,{stage:'native_shared_memory_recovery',campaignId:source.campaign});}catch{}}
       fictionalTime?.sync(source.campaign);
       let references=recall.select(source,{limit:64}),provenance=recallProvenance(source,references);
       try{await originRefresh.refresh(source,[...new Set([...references,...provenance])]);return {references,provenance};}catch{

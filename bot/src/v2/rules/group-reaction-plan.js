@@ -21,7 +21,7 @@ const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 const decode=r=>r?JSON.parse(r.data):null;
 // Native-private preparation only. A saved plan is neither an announced
 // opportunity nor permission to spend, draw, apply effects or publish.
-export function createGroupReactionPlans({db,tx,encounter,readPcLife,readFearPool,readAction,rollStore,actionRolls,featureConditions,readOwnerActionIntrinsic=()=>null,recordFinalHpEligibility,readDeathOutcome,traitConsumables}){
+export function createGroupReactionPlans({db,tx,encounter,targeting,readPcLife,readFearPool,readAction,rollStore,actionRolls,featureConditions,readOwnerActionIntrinsic=()=>null,recordFinalHpEligibility,readDeathOutcome,traitConsumables}){
  const key=ref=>'group-reaction-plan:'+hash(ref);
  const read=(c,ref)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,key(ref)));
  function capture(r,o,{credit=0,paidNpc=null,discover=false}={}){
@@ -218,7 +218,7 @@ export function createGroupReactionPlans({db,tx,encounter,readPcLife,readFearPoo
  const activation=createGroupReactionActivation({db,tx,readPlan:read,readActiveTrigger:activeTrigger,inspectPlan:capture,readAction:readParent,inspectPostHitParent,readFearPool,encounter,rollStore,actionRolls,featureConditions,readOwnerActionIntrinsic});
  const {cancelUnannounced,...activationApi}=activation;
  const reactions=createGroupReactionRolls({db,tx,encounter,readPcLife,readAction:readParent,readPlan:read,readActiveTrigger:activeTrigger,readActivation:activation.readGroupReactionActivation,traitConsumables});
- const effects=createGroupReactionEffects({db,tx,encounter,readPcLife,readAction:readParent,readPlan:read,readActiveTrigger:activeTrigger,readActivation:activation.readGroupReactionActivation,reactions,actionRolls,recordFinalHpEligibility,readDeathOutcome});
+ const effects=createGroupReactionEffects({db,tx,encounter,targeting,readPcLife,readAction:readParent,readPlan:read,readActiveTrigger:activeTrigger,readActivation:activation.readGroupReactionActivation,reactions,actionRolls,recordFinalHpEligibility,readDeathOutcome});
  const publications=createGroupReactionPublications({db,tx,reactions,effects,readPlan:read,readActiveTrigger:activeTrigger,readActivation:activation.readGroupReactionActivation});
  return Object.freeze({...activationApi,...reactions,...effects,...publications,previewPostHitMovementReaction,bindPostHitMovementReaction:bindPostHit,discoverGroupReactionPlans:discover,previewGroupReactionPlan:(r,o)=>execute(r,o,true),prepareGroupReactionPlan:(r,o)=>execute(r,o),readGroupReactionPlan:read,bindGroupReactionTrigger:bindTrigger,readGroupReactionTrigger:readTrigger,readActiveGroupReactionTrigger:activeTrigger,retireGroupReactionTrigger:retireTrigger,readGroupReactionRetirement:readRetirement});
 }

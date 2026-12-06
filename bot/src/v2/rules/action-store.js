@@ -432,7 +432,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
       return nativeFear.readPool(c);
     });
   }
-  const groupReactions=rulesEnabled?createGroupReactionPlans({db,tx,encounter:encounters,readPcLife:pcLife.readPcLife,readFearPool:nativeFear.readPool,readAction:read,rollStore:nativeRolls,actionRolls,featureConditions:featureConditions.api,readOwnerActionIntrinsic:(c,q)=>ownerActionPlans.readNativeOwnerActionIntrinsic(c,q),recordFinalHpEligibility,readDeathOutcome:pcLife.readIncomingDeathOutcome,traitConsumables}):null;
+  const groupReactions=rulesEnabled?createGroupReactionPlans({db,tx,encounter:encounters,targeting,readPcLife:pcLife.readPcLife,readFearPool:nativeFear.readPool,readAction:read,rollStore:nativeRolls,actionRolls,featureConditions:featureConditions.api,readOwnerActionIntrinsic:(c,q)=>ownerActionPlans.readNativeOwnerActionIntrinsic(c,q),recordFinalHpEligibility,readDeathOutcome:pcLife.readIncomingDeathOutcome,traitConsumables}):null;
   const {resolveMovement:internalMovement,resolveAreaMovement:internalAreaMovement,resolveNpcAttackMovement,resolveNpcClearMovement,previewEffectMovement:internalEffectMovement,recordEffectMovement:internalRecordEffectMovement,...encounterApi}=encounters??{};
   const {resolvePlannedCondition:internalClear,recordIncomingWeaponCondition:internalWeaponCondition,...groupApi}=groupReactions??{};
   const domainLoadout=rulesEnabled?createDomainLoadout({db}):null;
