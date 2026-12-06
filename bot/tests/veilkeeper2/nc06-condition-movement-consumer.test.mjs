@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs';
+const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
+test('NC6 current condition proof protects movement and owner roll preparation before writes',async t=>{
+ const f=await nativeFeatureUseFixture(t,{currentConditions:true}),s=await f.authoredSource('pc','I try to step across the unstable ledge.'),range=f.rules.inspectEncounterRange('c','s','pc','npc',f.options);
+ const gm=f.options.gmSourceAuthority.authenticate(f.options.gmSourceAuthority.issueWorldFrame({campaignId:'c',sceneId:'s'}));
+ const request={campaignId:'c',sceneId:'s',actorId:'pc',sourceRef:s.id,sourceRevision:s.revision,gmSourceRef:gm.id,gmSourceRevision:gm.revision,resolution:'requires_roll',distance:'Very Close',updates:[{npcId:'npc',band:'Far',expectedRangeHash:hash(range)}]};
+ const input={declaration:s.text,difficulty:14,trait:'Instinct',stakes:'On success, complete the declared movement.',effect:{kind:'movement',request}};
+ const current=f.options.readHistoricalPcConditionWindow('c','pc');
+ assert.equal(current.sourceKind,'current_native_only');assert.equal(current.nativeWindowHash,hash(f.rules.readNativePcReactionConditionWindow('c','pc')));
+ const file=join(f.f.directory,'actions.sqlite'),before=readFileSync(file),life=f.rules.readPcLife('c','pc');
+ const bad=()=>({...f.options,readHistoricalPcConditionWindow:(c,a)=>({...f.options.readHistoricalPcConditionWindow(c,a),nativeWindowHash:'a'.repeat(64)})});
+ assert.throws(()=>f.rules.previewNativePcMovement(request,bad()),/Exact current native condition window proof/);
+ assert.throws(()=>f.rules.prepareNativeOwnerActionRollPlan(input,bad()),/Exact current native condition window proof/);
+ assert.deepEqual(readFileSync(file),before);assert.equal(f.rules.readNativeOwnerActionRollPlan('c',s.id),null);assert.deepEqual(f.rules.readPcLife('c','pc'),life);
+ assert.equal(f.rules.previewNativePcMovement(request,f.options).effectsCommitted,false);
+ const row=f.rules.prepareNativeOwnerActionRollPlan(input,f.options);assert.equal(row.status,'planned');assert.equal(row.executionAuthority,false);
+ f.restart();assert.deepEqual(f.rules.inspectNativeOwnerActionRollPlan('c',s.id,f.options),row);assert.deepEqual(f.rules.readPcLife('c','pc'),life);
+ assert.throws(()=>f.rules.inspectNativeOwnerActionRollPlan('c',s.id,bad()),/Exact current native condition window proof/);
+ assert.deepEqual(f.rules.inspectEncounterRange('c','s','pc','npc',f.options),range);
+});
