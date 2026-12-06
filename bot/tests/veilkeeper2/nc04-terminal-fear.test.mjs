@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
+import {createHash} from 'node:crypto';
+import {readDeliveredNarrative} from '../../src/v2/publication-memory.js';
 import {join} from 'node:path';
 import {nativeFeatureUseFixture} from './helpers/nc02-typed-defense-fixture.mjs';
 import {inventoryExchangeCatalog} from '../../src/v2/rules/inventory-catalog.js';
 import {createNativeNoRollAuthority} from '../../src/v2/native-no-roll-authority.js';
-for(const entry of [{name:'Fear attacker Blaze historical fiction',move:'fiction_only'},{name:'Fear attacker Blaze defers',move:'defer'},{name:'Fear attacker Blaze rejects Stress',move:'mark_stress'}].filter(v=>!process.env.VK2_NC4_FEAR_CASE||v.move===process.env.VK2_NC4_FEAR_CASE))test('NC2 '+entry.name,async t=>{
+for(const entry of [{name:'Fear attacker Blaze historical fiction',move:'fiction_only'},{name:'Fear attacker Blaze defers',move:'defer'},{name:'Fear attacker Blaze rejects Stress',move:'mark_stress'},{name:'Fear attacker Blaze interrupted draft',move:'fiction_only',undrafted:true}].filter(v=>!process.env.VK2_NC4_FEAR_CASE||v.move===process.env.VK2_NC4_FEAR_CASE))test('NC2 '+entry.name,async t=>{
  Object.assign(entry,{hp:5,weapon:'Arc Wand',trait:'Presence',cost:2,order:['pc2','npc','pc3'],defend:['pc2','pc3'],faces:[[12,6],[12,12],[8,8],[4,4]],fear:true});
  const pc=(id,user,accursed)=>({id,guild_id:'c',owner_user_id:user,status:'active',name:id+' figure',data:{level:8,proficiency:1,resources:{hp:{current:0,max:6},armor:{current:0,max:6},stress:{current:0,max:6},hope:3,hope_max:6},evasion:12,thresholds:accursed?{major:22,severe:46}:{major:21,severe:44},inventory:[{...inventoryExchangeCatalog(accursed?'Circle-Forged Dreadplate':'Legendary Leather Armor'),id:'armor-'+id,category:'armor',tier:4,equipped:true}]}});
  const f=await nativeFeatureUseFixture(t,{extraPc:pc('pc2','u2',true),extraPcs:[pc('pc3','u3',entry.secondAccursed)],stressMarked:4,hpMarked:entry.hp,hope:3,level:8,profileRef:'adversary:pale-court-fixer',initialRange:'Melee',pairwiseRanges:['pc2','pc3'].map(id=>({first:'npc',second:id,band:'Melee'}))});
@@ -82,6 +84,30 @@ for(const entry of [{name:'Fear attacker Blaze historical fiction',move:'fiction
  assert.equal(packets.filter(p=>p.purpose==='post_roll_consequence'||p.purpose==='post_roll_gm_move').length,0);
  const declaration={id:'nc2-blaze-final-declaration',guildId:'c',channelId:'private',author:{id:'u',bot:false},content:'I strike the emergency bell with my fist.',webhookId:null,system:false},fetch=root.channel.messages.fetch;
  root.channel.messages.fetch=async args=>args.message===declaration.id?declaration:fetch(args);
+ if(entry.undrafted){
+  const terminalSource='source:'+createHash('sha256').update(JSON.stringify(['c',declaration.id,'pc'])).digest('hex');
+  const parentSource='source:'+createHash('sha256').update(JSON.stringify(['c',roll.id,'pc'])).digest('hex');
+  const journal=new DatabaseSync(join(root.directory,'turns.sqlite')),sentBefore=root.sent.length;
+  journal.exec("CREATE TRIGGER nc4_interrupt BEFORE UPDATE ON vk2_turns WHEN NEW.source='"+terminalSource+"' AND NEW.status='draft_saved' BEGIN SELECT RAISE(ABORT,'NC4 interrupted terminal draft'); END");
+  try{root.restart();root.client.emit('messageCreate',declaration);await root.root.drain();}
+  finally{journal.exec('DROP TRIGGER nc4_interrupt');journal.close();}
+  const row=()=>f.turns.inspectNative('c',terminalSource),state=()=>({request:f.rules.read('c',q),gm:f.rules.readGmRollConsequence('c',q),attack:f.rules.readPcAttack('c',q),completion:f.rules.readPeerHitCompletion('c',q),death:f.rules.readIncomingDeathOutcome('c',ref),critical:f.rules.readIncomingBlazeCritical('c',ref),approval:f.rules.readIncomingBlazeApproval('c',ref),damage:children.map(h=>f.rules.readIncomingDamage('c',h.id)),life:['pc','pc2','pc3'].map(id=>f.rules.readPcLife('c',id)),fear:f.rules.fear.readPool('c')});
+  const saved=state(),interrupted=row(),calls=packets.length;
+  console.log('NC4_UNDRAFTED_INITIAL',JSON.stringify({errors:root.errors,row:interrupted?.status,death:saved.death?.status,parent:saved.request.status}));
+  assert.ok(root.errors.some(e=>e.message.includes('NC4 interrupted terminal draft')));assert.equal(interrupted.status,'in_progress');assert.deepEqual(interrupted.data,{sceneId:'s'});
+  assert.equal(saved.death.status,'resolved');assert.equal(saved.death.blazeFinal.effectsCommitted,true);assert.equal(saved.death.after.life.status,'dead');assert.equal(saved.approval.status,'consumed');assert.equal(saved.critical.duality,'Critical');assert.equal(saved.critical.total,null);assert.equal(saved.completion.deathPending,false);assert.equal(saved.completion.attackerDeathRef,ref);assert.deepEqual(saved.completion.attackerAfter,saved.death.after);assert.deepEqual(saved.life[0],saved.death.after);assert.deepEqual(saved.damage,[firstReceipt,secondReceipt]);assert.equal(saved.fear.amount,fear.amount+1);
+  assert.equal(saved.request.status,'awaiting_consequence');assert.equal(saved.gm,null);assert.equal(f.turns.inspectNative('c',parentSource),null);assert.deepEqual(draws,entry.faces);assert.equal(root.sent.length,sentBefore);assert.equal(packets.filter(p=>p.purpose==='terminal_blaze_consequence').length,1);assert.equal(packets.filter(p=>p.purpose==='post_roll_gm_move'||p.purpose==='post_roll_consequence').length,0);
+  const permissions=root.channel.permissionsFor;
+  root.channel.permissionsFor=who=>permissions((typeof who==='string'?who:who?.id)==='u2'?'u':who);
+  try{root.errors.length=0;root.restart();root.client.emit('messageCreate',declaration);await root.root.drain();assert.ok(root.errors.some(e=>e.message==='private_channel_audience_mismatch'));assert.deepEqual(row(),interrupted);assert.deepEqual(state(),saved);assert.equal(root.sent.length,sentBefore);assert.equal(packets.length,calls);assert.deepEqual(draws,entry.faces);}
+  finally{root.channel.permissionsFor=permissions;}
+  root.errors.length=0;root.restart();root.client.emit('messageCreate',declaration);await root.root.drain();
+  console.log('NC4_UNDRAFTED_RECOVERY',JSON.stringify({errors:root.errors,row:row()?.status,kind:row()?.data?.authorization?.kind,parent:f.rules.read('c',q).status,newSends:root.sent.length-sentBefore}));
+  assert.deepEqual(root.errors,[]);assert.equal(row().status,'published');assert.equal(row().data.authorization.kind,'system_notice');assert.equal(row().data.draft.operationalNotice,true);assert.equal(row().data.draft.nativeTerminalReceipt.actorId,'pc');assert.equal(row().data.draft.receiptDependencies.length,1);assert.deepEqual(row().data.draft.contextDependencies,[]);
+  assert.equal(root.sent.length,sentBefore+1);assert.equal(root.sent.at(-1).channelId,'private');assert.equal(root.sent.at(-1).content,"I couldn't finish that narration. Any confirmed dice or resource results still stand.");assert.throws(()=>readDeliveredNarrative(f.turns,'c',terminalSource,{allowReadOnly:true}));assert.equal(f.turns.inspectNative('c',parentSource),null);
+  assert.deepEqual(state(),saved);assert.deepEqual(draws,entry.faces);assert.equal(packets.length,calls);
+  const delivered=row();root.restart();root.client.emit('messageCreate',declaration);for(const e of controls)root.client.emit('interactionCreate',e);await root.root.drain();assert.deepEqual(root.errors,[]);assert.deepEqual(row(),delivered);assert.deepEqual(state(),saved);assert.deepEqual(draws,entry.faces);assert.equal(root.sent.length,sentBefore+1);assert.equal(packets.length,calls);return;
+ }
  root.restart();root.client.emit('messageCreate',declaration);await root.root.drain();
  const death=f.rules.readIncomingDeathOutcome('c',ref),completion=f.rules.readPeerHitCompletion('c',q),critical=f.rules.readIncomingBlazeCritical('c',ref),approval=f.rules.readIncomingBlazeApproval('c',ref);
  console.log('NC2_BLAZE_TERMINAL_DIAGNOSTIC',JSON.stringify({errors:root.errors,death:death.status,life:death.after.life.deathState.status,approval:approval?.status,critical:critical?.duality,parent:f.rules.read('c',q).status,deathPending:completion?.deathPending,packets:packets.slice(-8).map(p=>p.purpose),sent:root.sent.slice(-3).map(m=>({channel:m.channelId,content:m.content}))}));
