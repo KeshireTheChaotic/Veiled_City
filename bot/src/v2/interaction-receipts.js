@@ -28,7 +28,15 @@ export function openInteractionReceipts(filename=':memory:'){
     if(hash(readEvidence(ref))!==hash(proof))throw new Error('Native reconciliation evidence changed');
     return save({...row,processing:'committed',receipt:r,reconciliation:proof,reply:row.reply==='not_started'?'withheld':row.reply==='attempted'?'uncertain':row.reply});
   });}
-  return Object.freeze({read,recentUncertain(campaignId,principal,channelId){
+  // Existing committed transport receipts corroborate protected private source
+  // records; this lookup does not authorize a new import, review or disclosure.
+  function verifyPrivateExportSource({campaignId,principal,sourceRef,requestRef,receiptId,actorId,receiptHash}){
+    const rows=db.prepare("SELECT id,data FROM vk3_native_interactions WHERE json_extract(data,'$.receipt.id')=? LIMIT 2").all(receiptId);
+    if(rows.length!==1)return false;const r=JSON.parse(rows[0].data),b=r.binding,owner=requestRef==='private-canon-proposal';
+    if(!owner&&requestRef!=='gm-hook-import'&&!requestRef.startsWith('canon-review:'))return false;
+    return b?.id===rows[0].id&&b.kind==='discord_command'&&b.campaignId===campaignId&&b.principal===principal&&b.actorId===actorId&&b.requestRef===requestRef&&r.bindingHash===hash(b)&&r.ack==='deferred'&&r.processing==='committed'&&r.receipt?.id===receiptId&&r.receipt.hash===receiptHash&&sourceRef===(owner?'owner-canon:':'discord-gm:')+hash([campaignId,b.id]);
+  }
+  return Object.freeze({read,verifyPrivateExportSource,recentUncertain(campaignId,principal,channelId){
     if(![campaignId,principal,channelId].every(id))throw new Error('Native owner interaction scope required');
     return db.prepare("SELECT data FROM vk3_native_interactions WHERE json_extract(data,'$.binding.campaignId')=? AND json_extract(data,'$.binding.principal')=? AND json_extract(data,'$.binding.channelId')=? AND (json_extract(data,'$.processing')='held' OR json_extract(data,'$.reply') IN ('attempted','uncertain') OR json_extract(data,'$.ack')='uncertain') ORDER BY rowid DESC LIMIT 101").all(campaignId,principal,channelId).map(r=>JSON.parse(r.data));
   },claim,acknowledge,complete,hold,claimReply,finishReply,reconcile,close:()=>db.close()});
