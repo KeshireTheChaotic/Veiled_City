@@ -926,7 +926,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
     const faces=[],rng=o.rng??d,damage=applyDamageDiceDefense(hit.damage,t.damageDiceDefense,sides=>{const value=rng(sides);faces.push({sides,value});return value;},peerDamageContributions(hit.damage));
     return tx(live,()=>{if(hash(readRaw())!==hash(claim))throw Error('Damage dice defense claim changed');const row={...claim,status:'recorded',faces,damage};db.prepare('UPDATE vk3_action_events SET data=? WHERE campaign=? AND source=?').run(JSON.stringify(row),c,key);return row;});
   }
-  // SRD pp. 49-50,73-74,92: deterministic optional defense and original
+  // SRD pp. 49-50,73-74,92: optional defense and original
   // prospective roll plan commit together. No standalone paid Armor receipt.
   // The native transport supplies the current observed choice, not model input.
   function preparePeerPreAttackPlan(input,o){
@@ -940,10 +940,14 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
       const proof=o.sourceAuthority.inspectReference(choice.sourceRef,choice.sourceRevision),event=o.sourceAuthority.eventForReference(proof.id),message=o.readMessage(c,event.messageId);
       if(!o.sourceAuthority.revalidate(proof)||proof.campaign!==c||proof.scene!==r.sceneId||proof.principal!==choice.ownerUserId||hash(proof.actors)!==hash([t.actorId])||hash(proof.recipients)!==hash([choice.ownerUserId])||event.messageId!==choice.id||message?.origin!=='discord_component'||message.text!=='Native owner incoming defense decision: '+(choice.decision==='confirm_base_defenses'?'confirm':'prearmor'))throw Error('Exact observed affected owner component source required');
       const paid=choice.decision===armorAttackDefenseDecision;
-      if(paid&&(review.paymentHold||t.preAttackDefense.kind==='evasion_die'))throw Error('Peer defense payment requires separate entropy or death qualification');
-      const payment=paid?peerArmorAttackCost(t,before):null,modifier=peerAttackDefenseRollTerms({evasion:t.evasion,advantage:0,disadvantage:0,preAttackDefense:t.preAttackDefense},choice.decision);
+      if(paid&&review.paymentHold)throw Error('Peer defense payment requires death qualification');
+      const payment=paid?peerArmorAttackCost(t,before):null,draw=paid&&t.preAttackDefense.kind==='evasion_die',modifier=draw?null:peerAttackDefenseRollTerms({evasion:t.evasion,advantage:0,disadvantage:0,preAttackDefense:t.preAttackDefense},choice.decision);
       if(payment&&hash(payment)!==review.paymentHash)throw Error('Current peer defense payment changed');
-      return {review,choice,before,payment,modifier,after:payment?.markEffects?.after??(payment?{...before,defenses:payment.after}:before)};
+      if(draw){
+        const origin=o.sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision);
+        if(input.trait!==r.weapon.trait||typeof input.declaration!=='string'||!input.declaration.trim()||origin.text.indexOf(input.declaration)<0||origin.text.indexOf(input.declaration)!==origin.text.lastIndexOf(input.declaration)||typeof input.stakes!=='string'||!input.stakes.trim()||input.stakes.length>2000||t.evasion<5||t.evasion+4>30)throw Error('Exact supported original peer Action Roll terms required before entropy');
+      }
+      return {review,choice,before,payment,modifier,draw,after:payment?.markEffects?.after??(payment?{...before,defenses:payment.after}:before)};
     }
     const first=capture();let applied=null;
     const check=()=>{
@@ -951,13 +955,31 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
       if(!applied){if(hash(capture())!==hash(first))throw Error('Peer defense preparation changed');return;}
       if(hash(pcAttack.readPeerPreAttackPayment(r))!==hash(applied.receipt)||hash(pcLife.readPcLife(c,r.npcId))!==hash(first.after)||hash(ownerActionPlans.inspectNativeOwnerActionRollPlan(c,r.sourceRef,o))!==hash(applied.plan))throw Error('Committed peer defense plan changed');
     };
+    // SRD p. 74 Timeslowing: independently claim the single defender d4
+    // before drawing, and retain the claim on any failed payment/plan write.
+    const drawKey='peer-pre-attack-draw:'+hash([c,r.sourceRef]),readDraw=()=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,drawKey));
+    let claim=null;
+    if(readDraw())throw Error('Peer pre-attack entropy requires reconciliation; no redraw');
+    if(first.draw){
+      if(typeof o.rng!=='function')throw Error('Native peer defense RNG required');
+      claim={id:drawKey,kind:'native_peer_preattack_draw',campaignId:c,requestHash:hash(r),inputHash:hash(input),reviewHash:hash(first.review),choiceHash:hash(first.choice),paymentHash:hash(first.payment),sides:4,status:'claimed',effectsCommitted:false};
+      tx(check,()=>{if(transactionDepth!==1||readDraw())throw Error('Independent peer pre-attack entropy claim required');db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,drawKey,JSON.stringify(claim));});
+    }
     return tx(check,()=>{
-      const {review,choice,before,payment,modifier,after}=first;
+      const {review,choice,before,payment,after}=first;
+      let modifier=first.modifier,entropy=null;
       if(payment){
         db.prepare('UPDATE vk3_pc_defenses SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(after.defenses),c,r.npcId);
         if(hash(after.life)!==hash(before.life))db.prepare('UPDATE vk3_pc_life SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(after.life),c,r.npcId);
       }
-      const receipt={id:'peer-pre-attack-payment:'+hash([c,r.sourceRef]),kind:'native_peer_preattack_payment',campaignId:c,requestHash:hash(r),review,reviewHash:hash(review),choice,before,after,payment,modifier,afterSheetHash:hash(o.readActorSnapshot(c,r.npcId)),effectsCommitted:true,publicationAuthority:false};
+      if(claim){
+        if(hash(readDraw())!==hash(claim))throw Error('Peer pre-attack entropy claim changed');
+        const face=o.rng(4),t=review.terms;
+        modifier=peerAttackDefenseRollTerms({evasion:t.evasion,advantage:0,disadvantage:0,preAttackDefense:t.preAttackDefense},choice.decision,face);
+        entropy={...claim,status:'recorded',face,effectsCommitted:true};
+        db.prepare('UPDATE vk3_action_events SET data=? WHERE campaign=? AND source=?').run(JSON.stringify(entropy),c,drawKey);
+      }
+      const receipt={id:'peer-pre-attack-payment:'+hash([c,r.sourceRef]),kind:'native_peer_preattack_payment',campaignId:c,requestHash:hash(r),review,reviewHash:hash(review),choice,before,after,payment,modifier,...(entropy?{drawRef:drawKey,drawHash:hash(entropy),drawInputHash:entropy.inputHash}:{}),afterSheetHash:hash(o.readActorSnapshot(c,r.npcId)),effectsCommitted:true,publicationAuthority:false};
       db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,receipt.id,JSON.stringify(receipt));
       const plan=ownerActionPlans.prepareNativeOwnerActionRollPlan({...input,difficulty:modifier.difficulty},o);
       applied={receipt,plan};return applied;
