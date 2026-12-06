@@ -74,7 +74,7 @@ test('NC4 terminal Blaze readback requires exact historical source and does not 
  const make=()=>createNativeNoRollAuthority({actionStore:f.actions,authorities:{sourceAuthority:f.sources,gmSourceAuthority:null,readMessage:f.scenes.readers.readMessage,readActor,readActorSnapshot:f.snapshot,check:()=>{}}});
  let authority=make();
  const dispatcher=createNativeActionDispatcher({sourceAuthority:f.sources,authorities:[{authority,receiptPrefix:'pc-no-roll:'}]});
- const option=dispatcher.context(source).operations[0];
+ const option=structuredClone(dispatcher.context(source).operations[0]);option.action.parameters.declaration=source.text;
  assert.throws(()=>dispatcher.propose(source,option),/Native action dispatch source changed/);
  assert.equal(f.actions.readPcLife('c','pc').life.status,'dead');
  const final=f.actions.readIncomingDeathOutcome('c','attack').blazeFinal;
