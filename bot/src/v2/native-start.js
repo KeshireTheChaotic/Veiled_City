@@ -17,12 +17,13 @@ import {openNativeCampaignRepository} from './native-campaign-repository.js';
 import {createNativeRoot} from './native-root.js';
 import {createOpenAIResponsesProvider} from './openai-provider.js';
 import {createOllamaProvider} from './ollama-provider.js';
+import {createChatGptOAuthClient} from './chatgpt-oauth-client.js';
 import {createGeminiProvider} from './gemini-provider.js';
 import {createCallBudget} from './provider-budget.js';
-/** Inference defaults on; VK2_INFERENCE=0 disables it. model-config.json selects the owner-approved local testing model.
- * VK2_PROVIDER=gemini or openai explicitly selects a remote alternative. All retain
- * VK2_MAX_TURNS (1-100) for explicit qualification. For Ollama, continuous local play
- * is the default; VK2_CONTINUOUS_LOCAL=0 restores the default ten-call cap.
+/** Inference defaults on; VK2_INFERENCE=0 disables it. ChatGPT OAuth is the default.
+ * VK2_PROVIDER=ollama, gemini or openai explicitly selects an alternative.
+ * VK2_MAX_TURNS (1-100) bounds remote calls; explicit Ollama can run continuously.
+ * VK2_CONTINUOUS_LOCAL=0 restores its ten-call cap.
  * Remote calls always retain the qualification cap. Live turns publish autonomously.
  * VK2_NO_SEND=1 is shadow mode.
  */
@@ -44,10 +45,16 @@ function geminiKey(env){
   try{return parseEnv(readFileSync(file,'utf8')).GEMINI_API_KEY;}
   catch{throw new Error('Gemini key file unavailable; configure GEMINI_API_KEY or VK2_GEMINI_ENV_FILE');}
 }
-/** Ollama is the default; remote providers remain explicit and never automatic fallback. */
-export async function createProviderFromEnv(env){
+/** ChatGPT OAuth is the default; alternatives require explicit selection, never fallback. */
+export async function createProviderFromEnv(env,{createChatGptClient=createChatGptOAuthClient}={}){
   const config=readModelConfig();
   const provider=selectedProvider(env,config);
+  if(provider==='chatgpt'){
+    if(env.VK2_CONTINUOUS_LOCAL==='1')throw new Error('Continuous inference is restricted to local Ollama');
+    const maxCalls=Number(env.VK2_MAX_TURNS??10);
+    if(!Number.isSafeInteger(maxCalls)||maxCalls<1||maxCalls>100)throw new Error('VK2_MAX_TURNS must be 1-100');
+    return createCallBudget(createOpenAIResponsesProvider({client:createChatGptClient(),model:env.VK2_MODEL||env.VK2_CHATGPT_MODEL||config.chatgptModel,reasoningEffort:env.VK2_CHATGPT_EFFORT||config.chatgptReasoningEffort,maxOutputTokens:config.chatgptMaxOutputTokens,timeoutMs:config.chatgptTimeoutMs}),{maxCalls});
+  }
   if(provider==='openai')return createOpenAIProviderFromEnv(env);
   if(provider==='gemini'){
     if(env.VK2_CONTINUOUS_LOCAL==='1')throw new Error('Continuous inference is restricted to local Ollama');
@@ -55,7 +62,7 @@ export async function createProviderFromEnv(env){
     if(!Number.isSafeInteger(maxCalls)||maxCalls<1||maxCalls>100)throw new Error('VK2_MAX_TURNS must be 1-100');
     return createCallBudget(createGeminiProvider({apiKey:geminiKey(env),model:env.VK2_MODEL||config.geminiModel,thinkingLevel:env.VK2_GEMINI_THINKING_LEVEL||config.geminiThinkingLevel,maxOutputTokens:config.geminiMaxOutputTokens??4096,timeoutMs:config.geminiTimeoutMs}),{maxCalls});
   }
-  if(provider!=='ollama')throw new Error('VK2_PROVIDER must be ollama, openai or gemini');
+  if(provider!=='ollama')throw new Error('VK2_PROVIDER must be chatgpt, ollama, openai or gemini');
   if(env.VK2_CONTINUOUS_LOCAL!==undefined&&!['0','1'].includes(env.VK2_CONTINUOUS_LOCAL))throw new Error('VK2_CONTINUOUS_LOCAL must be 0 or 1');
   const continuous=enabled(env,'VK2_CONTINUOUS_LOCAL',env.VK2_MAX_TURNS===undefined);
   if(continuous&&env.VK2_MAX_TURNS!==undefined)throw new Error('Continuous local play and VK2_MAX_TURNS qualification cap are mutually exclusive');

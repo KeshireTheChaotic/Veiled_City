@@ -1,5 +1,9 @@
 {
-  "provider": "ollama",
+  "provider": "chatgpt",
+  "chatgptModel": "gpt-6.2-sol",
+  "chatgptReasoningEffort": "medium",
+  "chatgptMaxOutputTokens": 4096,
+  "chatgptTimeoutMs": 120000,
   "model": "veilkeeper-gemma26:iq3m-native",
   "geminiModel": "gemini-3.8-flash",
   "geminiThinkingLevel": "LOW",
