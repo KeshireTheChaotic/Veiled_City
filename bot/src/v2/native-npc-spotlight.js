@@ -270,7 +270,7 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
   if(clearMoving){
    const {clearance,...movement}=saved.input,existing=actionStore.readNpcClearMovementPlan(c,clearance.id);
    const condition=actionStore.readNativeNpcConditionWindow(c,clearance.npcId).conditions.find(v=>v.id===clearance.conditionRef);
-   const visible=existing?null:scope(c,source.id,readDeliveredNarrative(turnStore,c,source.id),source,sourceAuthority.inspectControl(source).actorId,clearance);
+   const visible=existing?null:scope(c,source.id,readDeliveredNarrative(turnStore,c,source.id),source,sourceAuthority.inspectControl(source).actorId,clearance,true);
    if(!existing&&(!condition||!visible?.some(t=>t.targetActorId===clearance.npcId)))throw Error('Current combined clearance scope required');
    const defer=!!existing||Boolean(visible?.some(t=>{
     if(t.targetActorId===clearance.npcId)return false;
@@ -292,7 +292,7 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
     const reaction=await consider(c,source.id,{signal,refreshSource,reactionOnly:true,npcClear:row});
     if(!['passed','delivered'].includes(reaction.status))return;
    }
-   const terminal=actionStore.settleNpcClearMovement(c,row.request.id,source,{...options,check});
+   const terminal=actionStore.settleNpcClearMovement(c,row.request.id,source,{...options,check,verifyClearancePass:()=>verifyStagedPass(c,source.id,null,row)});
    if(!terminal.effectsCommitted)return;
    // Publish only the actual committed continuation, using the same private
    // claim and acknowledgement path as an ordinary spotlight notice.
