@@ -373,6 +373,20 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
      t?.processing!=='committed'||t.ack!=='deferred'||b?.id!==ref||b.campaignId!==c||b.sceneId!==p.sceneId||b.actorId!==p.actorId||b.principal!==p.ownerUserId||b.channelId!==p.channelId||b.messageId!==response.messageId||b.promptRef!==p.id||b.tokenHash!==hash(decision.customId)||t.bindingHash!==hash(b)||hash(t.receipt)!==hash({id:'incoming-choice:'+hash(ref),hash:hash(choice)}))throw Error('Exact committed peer choice transport required');
   return {offer,paid,plan,state,p,response};
  }
+ // SRD pp.47-50; the saved defense is not a grant to accept new
+ // entropy after its affected-owner audience or authority changes.
+ async function refreshPaidPeerRoll(c,ref,{signal}={}){
+  const request=rolls.readRequest(c,ref),plan=request&&actionStore.readNativeOwnerActionRollPlan(c,request.sourceRef),r=plan?.input?.effect?.request;
+  if(plan?.input?.effect?.kind!=='attack'||!r?.peerTargetRef)return;
+  const paid=actionStore.readPeerPreAttackPayment(r);
+  if(!paid?.preparation)return; // Existing host-only plans have no conversational offer.
+  if(ref!==plan.prospectiveRequest.id||!actionStore.readNativeOwnerActionRollBinding(c,ref))throw Error('Exact original paid peer roll required');
+  const key=preAttackKey(r),first=paidPeerScope(c,key);
+  await verify(first.p,first.response,{route:first.state.route},signal);
+  signal?.throwIfAborted();
+  const next=paidPeerScope(c,key);
+  if(hash(next)!==hash(first)||hash(next.plan)!==hash(plan))throw Error('Current paid peer roll defense changed');
+ }
  function readPaidPeerRecoveryOwner(c,q){
   if(!isPreAttack(q))return null;
   return paidPeerScope(c,q).state.r;
@@ -737,7 +751,7 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   const refs=[completion.hitRef,completion.attackerDeathRef].filter(Boolean);
   for(const ref of refs)if(actionStore.readIncomingDeath(c,ref)&&actionStore.readIncomingDeathOutcome(c,ref)?.status!=='resolved')await presentDeath?.(c,ref,{check,signal});
  }
- return Object.freeze({begin,present,presentPeerPreAttack,stagePeerPreAttackOffer,readStagedOffer,inspectStagedOffer,publishStagedOffer,readPeerPreAttackChoice,preparePeerPreAttackPlan,readPaidPeerRecoveryOwner,resumePostHit,presentPeer:async(c,q,opts)=>{
+ return Object.freeze({begin,present,presentPeerPreAttack,stagePeerPreAttackOffer,readStagedOffer,inspectStagedOffer,publishStagedOffer,readPeerPreAttackChoice,preparePeerPreAttackPlan,readPaidPeerRecoveryOwner,refreshPaidPeerRoll,resumePostHit,presentPeer:async(c,q,opts)=>{
   const children=actionStore.readPeerHits?.(c,q)??[];
   if(children.length){
    // Each prompt is independently private and bound to its child reference.
