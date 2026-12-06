@@ -39,10 +39,28 @@ export function createNpcSpeechLineage({turnStore,store,sceneStore,sourceRegistr
    if(!actor||actor.id!==intent.speaker.id||offset<0||intent.sourceRevision!==proof.revision||hash(intent.speaker)!==hash(actor)||JSON.stringify(intent.recipientIds)!==JSON.stringify(proof.audience.recipients))continue;
    const ref='npc-speech:'+hash([campaign,source,proof.revision,offset,actor.id,quote]),event={id:ref,kind:'native_npc_speech',intentRef:intent.id,intentHash:hash(intent),campaignId:campaign,sourceRef:source,sourceRevision:proof.revision,sceneId:scene.id,fictionalTick:readClock(campaign),speaker:structuredClone(actor),quote,offset,rendered:intent.rendered,recipientIds:[...proof.audience.recipients],viewActorIds:proof.delivery.mode==='private'?[saved.event.actorId]:null,receiptHash:proof.receiptHash,epistemic:'attributed_testimony',listeners:withListeners?perceptionListeners(campaign,scene.id,actor,actors):[],...(withListeners?{}:{recovered:true}),effectAuthority:false,canonAuthority:false};
    const check=()=>{if(hash(delivered(campaign,source))!==hash(proof)||hash(sceneStore.readers.readActor(campaign,actor.id))!==hash(actor))throw new Error('NPC speech source changed');};
-   store.propose(event,{check});const metadata={status:'active',kind:'testimony',scope:'campaign',visibility:'recipients',disclosure:'observed',recipientIds:[...event.recipientIds],knownBy:[actor.id],sourceRefs:[],...(event.viewActorIds?{viewActorIds:event.viewActorIds}:{}),origin:{kind:'native_npc_speech',eventRef:ref}};
-   const spoken=store.append({campaignId:campaign,id:ref,expectedRevision:null,evidenceRef:ref,metadata,body:quote},{check});refs.push(ref);
-   for(const proof of event.listeners){if(!validListener(event,proof))throw new Error('Native listener evidence changed');const heardRef='npc-heard:'+hash([event.id,proof.actor.id]),hearing={id:heardRef,kind:'native_npc_hearing',campaignId:campaign,speechRef:event.id,speechRevision:spoken.revision,listener:proof.actor.id,fictionalTick:event.fictionalTick,speechHash:hash(event),epistemic:'heard_testimony',truthAuthority:false};store.propose(hearing,{check});store.append({campaignId:campaign,id:heardRef,expectedRevision:null,evidenceRef:heardRef,metadata:{status:'active',kind:'testimony',scope:'campaign',visibility:'gm',disclosure:'private',recipientIds:[],knownBy:[proof.actor.id],sourceRefs:[],origin:{kind:'native_npc_hearing',eventRef:heardRef}},body:quote},{check});}
+   store.propose(event,{check});persistSpeech(event,check);refs.push(ref);
 
+  }
+  return refs;
+ }
+ function speechMetadata(event){return {status:'active',kind:'testimony',scope:'campaign',visibility:'recipients',disclosure:'observed',recipientIds:[...event.recipientIds],knownBy:[event.speaker.id],sourceRefs:[],...(event.viewActorIds?{viewActorIds:event.viewActorIds}:{}),origin:{kind:'native_npc_speech',eventRef:event.id}};}
+ function persistSpeech(event,check){
+  const campaign=event.campaignId,ref=event.id,quote=event.quote;
+  const spoken=store.append({campaignId:campaign,id:ref,expectedRevision:null,evidenceRef:ref,metadata:speechMetadata(event),body:quote},{check});
+  for(const proof of event.listeners){if(!validListener(event,proof))throw new Error('Native listener evidence changed');const heardRef='npc-heard:'+hash([event.id,proof.actor.id]),hearing={id:heardRef,kind:'native_npc_hearing',campaignId:campaign,speechRef:event.id,speechRevision:spoken.revision,listener:proof.actor.id,fictionalTick:event.fictionalTick,speechHash:hash(event),epistemic:'heard_testimony',truthAuthority:false};store.propose(hearing,{check});store.append({campaignId:campaign,id:heardRef,expectedRevision:null,evidenceRef:heardRef,metadata:{status:'active',kind:'testimony',scope:'campaign',visibility:'gm',disclosure:'private',recipientIds:[],knownBy:[proof.actor.id],sourceRefs:[],origin:{kind:'native_npc_hearing',eventRef:heardRef}},body:quote},{check});}
+ }
+ // Reconcile only the already recorded event. Do not classify prose, create
+ // a missing speech event, resnapshot perception, or schedule another plan.
+ function recoverRecorded(campaign,source){
+  const proof=delivered(campaign,source),refs=store.npcSpeechEventRefs(campaign,source);
+  for(const ref of refs){
+   const event=store.proposal(campaign,ref);
+   const check=()=>{
+    const intent=event&&store.proposal(campaign,event.intentRef);
+    if(!event||event.id!==ref||event.campaignId!==campaign||event.sourceRef!==source||event.sourceRevision!==proof.revision||event.receiptHash!==proof.receiptHash||event.id!=='npc-speech:'+hash([campaign,source,proof.revision,event.offset,event.speaker?.id,event.quote])||event.effectAuthority!==false||event.canonAuthority!==false||!Number.isSafeInteger(event.fictionalTick)||event.fictionalTick<0||intent?.quote!==event.quote||intent.rendered!==event.rendered||typeof event.rendered!=='string'||!sceneStore.history(campaign,'actor',event.speaker.id).some(h=>hash(h.record)===hash(event.speaker))||hash(delivered(campaign,source))!==hash(proof)||hash(store.proposal(campaign,ref))!==hash(event)||!eventFor({...speechMetadata(event),id:ref,campaignId:campaign,contentHash:textHash(event.quote)}))throw Error('Exact recorded NPC speech required for recovery');
+   };
+   check();persistSpeech(event,check);check();
   }
   return refs;
  }
@@ -71,5 +89,5 @@ export function createNpcSpeechLineage({turnStore,store,sceneStore,sourceRegistr
   if(!sourceAuthority.revalidate(current))throw new Error('Delivered speech opportunity changed');
   return opportunities.sort((a,b)=>a.actorId.localeCompare(b.actorId)||a.ref.localeCompare(b.ref));
  }
- return Object.freeze({propose,capture,validate,entitled,describe,knownOrigin,describeKnown,readHearingOpportunities});
+ return Object.freeze({propose,capture,recoverRecorded,validate,entitled,describe,knownOrigin,describeKnown,readHearingOpportunities});
 }
