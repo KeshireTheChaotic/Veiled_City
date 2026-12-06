@@ -53,7 +53,7 @@ for(const entry of [
   }
   if(c.purpose==='native_pending_action_review')return {text:'{"material_claims":[]}'};
   if(c.purpose==='fear_arbitration')return {text:'{"npcId":null}'};
-  if(c.purpose==='post_roll_gm_move'){assert.ok(!c.options.includes('mark_stress'),'incapacitated actor must not be marked Stress');return {text:JSON.stringify({move:'defer'})};}
+  if(c.purpose==='post_roll_gm_move'){assert.deepEqual(c.options,entry.status==='recovered'?['mark_stress','fiction_only','defer']:['fiction_only','defer']);return {text:JSON.stringify({move:'defer'})};}
   return {text:'The blade flashes at the doorway.',materialClaims:[]};
  }};
  f.restart();const origin=f.options.sourceAuthority.eventForReference(source.id);
@@ -82,7 +82,7 @@ for(const entry of [
  const errors=root.errors.map(e=>String(e?.error?.message??e?.message??JSON.stringify(e)));
  console.log('NC2_INCAPACITATION_DIAGNOSTIC',JSON.stringify({name:entry.name,parent:f.rules.read('c',q).status,gm:f.rules.readGmRollConsequence('c',q)?.kind??null,errors,gmSelections:packets.filter(v=>v.purpose==='post_roll_gm_move').map(v=>v.options),death:death.after.life.deathState.status}));
  assert.equal(f.rules.readPcLife('c','pc').defenses.hp.current,entry.status==='recovered'?0:6);assert.equal(f.rules.readPcLife('c','pc').life.stress.current,entry.status==='recovered'?0:6);
- assert.equal(f.rules.read('c',q).status,'awaiting_consequence');assert.equal(f.rules.readGmRollConsequence('c',q),null);assert.deepEqual(errors,[]);assert.equal(packets.filter(v=>v.purpose==='post_roll_gm_move').length,1);assert.deepEqual(packets.find(v=>v.purpose==='post_roll_gm_move').options,['fiction_only','defer']);
+ assert.equal(f.rules.read('c',q).status,'awaiting_consequence');assert.equal(f.rules.readGmRollConsequence('c',q),null);assert.deepEqual(errors,[]);assert.equal(packets.filter(v=>v.purpose==='post_roll_gm_move').length,1);assert.deepEqual(packets.find(v=>v.purpose==='post_roll_gm_move').options,entry.status==='recovered'?['mark_stress','fiction_only','defer']:['fiction_only','defer']);
  const state=()=>({parent:f.rules.read('c',q),death:f.rules.readIncomingDeathOutcome('c',pending.attackerDeathRef),completion:f.rules.readPeerHitCompletion('c',q),attacker:f.rules.readPcLife('c','pc'),defender:f.rules.readPcLife('c','pc2'),attack:f.rules.readPcAttack('c',q),gm:f.rules.readGmRollConsequence('c',q),fear:f.rules.fear.readPool('c')});
  function historicalProof(){
   const decisions=openComponentDecisionStore(join(root.directory,'decisions.sqlite')),receipts=openInteractionReceipts(join(root.directory,'interactions.sqlite')),registry=openSourceRegistry(join(root.directory,'sources.sqlite'));

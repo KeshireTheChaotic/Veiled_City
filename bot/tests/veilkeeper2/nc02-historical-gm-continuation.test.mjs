@@ -57,7 +57,7 @@ for(const entry of [
   }
   if(c.purpose==='native_pending_action_review')return {text:'{"material_claims":[]}'};
   if(c.purpose==='fear_arbitration')return {text:'{"npcId":null}'};
-  if(c.purpose==='post_roll_gm_move'){assert.deepEqual(c.options,['fiction_only','defer']);assert.equal(c.attackerDeathState,entry.status);return {text:JSON.stringify({move:entry.hold==='defer'?'defer':'fiction_only'})};}
+  if(c.purpose==='post_roll_gm_move'){assert.deepEqual(c.options,entry.status==='recovered'?['mark_stress','fiction_only','defer']:['fiction_only','defer']);assert.equal(c.attackerDeathState,entry.status);return {text:JSON.stringify({move:entry.hold==='defer'?'defer':'fiction_only'})};}
   if(c.purpose==='post_roll_consequence'){assert.equal(c.attackerDeathState,entry.status);assert.equal(c.fictionOnlyGmMove,true);assert.ok(!JSON.stringify(c).includes('PRIVATE_NPC_CANARY'));return {text:'A brass alarm bell begins ringing somewhere beyond the doorway.',materialClaims:[]};}
   return {text:'The blade flashes at the doorway.',materialClaims:[]};
  }};
