@@ -7,13 +7,14 @@ import {createHash} from 'node:crypto';
 import {readDeliveredNarrative} from './publication-memory.js';
 import {deliveredFeaturePreparation} from './native-feature-preparation-authority.js';
 import {createDiscordIntake} from './discord-intake.js';
-import {createDiscordMessageReader} from './discord-message-reader.js';
+import {createDiscordMessageReader,matchesDeliveredBotMessage} from './discord-message-reader.js';
+import {createDiscordAudienceReader} from './discord-audience-reader.js';
 import {imposedStressOutcome} from './rules/pc-resources.js';
 import {inspectOwnerReceiptSource} from './rules/owner-receipt-source.js';
 import {readTerminalPredecessor} from './native-blaze-final-action.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 export function createNativeGmRollConsequence({client,sceneStore,actionStore,authorities,knowledgeStore,turnStore,provider,readGmRoleId,inferenceDeadlineMs,interactionReceipts,reactions=null,sourceRegistry=null}){
- const intake=createDiscordIntake({sceneStore,messageReader:createDiscordMessageReader({client})});
+ const intake=createDiscordIntake({sceneStore,messageReader:createDiscordMessageReader({client})}),audiences=createDiscordAudienceReader({client});
  const {sourceAuthority,gmSourceAuthority}=authorities,rolls=actionStore.rolls;
  async function settle(c,q,interactionId,result,{signal,recoverOnly=false,recoveryDeathRef=null,recoveryOrigin=null,recoveryCheck=()=>{},peerDeathRef=null,peerOrigin=null,readHistoricalPeerRoll=null}={}){
   if(result.status!=='awaiting_consequence')return null;
@@ -62,7 +63,8 @@ export function createNativeGmRollConsequence({client,sceneStore,actionStore,aut
   const stillCurrent=()=>terminalBlaze?turnStore.isLatestTurn(c,terminalPredecessor.sourceRef,source.scene):turnStore.isLatestTurn(c,source.id,source.scene)||!!recovery&&turnStore.inspectNative(c,rollSource)?.status==='published'&&turnStore.isLatestTurn(c,rollSource,source.scene);
   // Never redo an ambiguous inference or apply an old move after a newer turn.
   if((recoverOnly||recovery||peerHistory)&&!stillCurrent())return null;
-  if(op&&(!saved||saved.move!=='mark_stress'&&!saved.move?.startsWith('group_reaction:')))return null;
+  const interruptedTerminal=terminalBlaze&&op&&!saved;
+  if(op&&!interruptedTerminal&&(!saved||saved.move!=='mark_stress'&&!saved.move?.startsWith('group_reaction:')))return null;
   const gm=op?gmSourceAuthority.inspectReference(op.gmSourceRef,op.gmSourceRevision):gmSourceAuthority.authenticate(gmSourceAuthority.issueWorldFrame({campaignId:c,sceneId:source.scene}));
   const current=()=>{signal?.throwIfAborted();authorities.check();terminalPredecessor?.validate();if(recovery)recoveryCheck();if((recoverOnly||recovery||peerHistory)&&!stillCurrent())throw new Error("GM consequence recovery is no longer current");if(recovery&&(hash(actionStore.readIncomingDeathOutcome(c,recoveryDeathRef))!==recoveryBinding.deathHash||hash(knowledgeStore.proposal(c,originalRef))!==recoveryBinding.originalOpportunityHash||hash(knowledgeStore.proposal(c,originalRef+':decision'))!==recoveryBinding.originalSelectionHash))throw Error('Exact deferred self-death recovery ancestry required');if(peerHistory&&(hash(readHistoricalPeerRoll())!==hash(peerHistory)||hash(actionStore.readIncomingDeathOutcome(c,peerDeathRef))!==hash(peerDeath)))throw Error('Historical mixed consequence evidence changed');if((recovery||peerHistory?hash(history())!==hash(historical)||hash(actionStore.readNativeOwnerActionRollPlan(c,request.sourceRef))!==hash(plan):!sourceAuthority.revalidate(source))||!gmSourceAuthority.revalidate(gm)||hash(interactionReceipts.read(interactionId)?.receipt)!==hash(receipt.receipt)||hash(readDeliveredNarrative(turnStore,c,source.id))!==hash(narration))throw new Error('Current native post-roll consequence required');};
   const opts={...authorities,check:current,...(recovery?{recoveryDeathRef,readIncomingInteraction:interactionReceipts.read,recoveryRollResult:result}: {}),...(peerHistory?{peerDeathRef,readHistoricalPeerRoll,readIncomingInteraction:interactionReceipts.read,...(terminalPredecessor?{terminalPredecessor}: {})}: {})},input={campaignId:c,requestRef:q,rollRef:dice.id,expectedActionRevision:action.revision,expectedLifeRevision:actionStore.readPcLife(c,action.actorId).life.revision};
@@ -76,6 +78,44 @@ export function createNativeGmRollConsequence({client,sceneStore,actionStore,aut
    if((recovery||peerHistory&&candidate)&&imposedStressOutcome({stress:resources.life.stress,hp:resources.defenses.hp}).deathChoiceRequired)candidate=null;
   }catch{candidate=null;}
   if(recovery&&!candidate)return null;
+  if(interruptedTerminal){
+   // An immutable opportunity without a decision is not permission to
+   // repeat inference. Only report the held state, without claiming the
+   // original narration turn or changing the selected GM move.
+   if(!fiction||candidate||op.kind!=='native_gm_consequence_opportunity'||op.requestRef!==q||op.sourceRef!==source.id||op.sourceRevision!==source.revision||op.executionAuthority!==false||op.candidateHash!==null||op.fictionHash!==hash(fiction)||hash(op.terminalBinding)!==hash(terminalPredecessor.dependency))throw Error('Exact interrupted terminal GM opportunity required');
+   const content='Your final action is recorded. The GM consequence of your original attack is not yet confirmed. Your saved results still stand.';
+   const key=ref+':interrupted-notice',terminalRow=turnStore.inspectNative(c,terminalPredecessor.sourceRef),audienceFingerprint=terminalRow.data.draft.nativeTerminalReceipt.audienceFingerprint;
+   const claim={id:key,campaignId:c,kind:'native_gm_consequence_interruption_notice',requestRef:q,opportunityHash:hash(op),terminalBinding:terminalPredecessor.dependency,sourceRef:terminalPredecessor.sourceRef,actorId:request.actorId,ownerUserId:request.ownerUserId,channelId:route.channelId,contentHash:hash(content),audienceFingerprint,publicationAuthority:false,executionAuthority:false};
+   const guard=()=>{
+    current();
+    if(hash(knowledgeStore.proposal(c,ref))!==hash(op)||knowledgeStore.proposal(c,ref+':decision')||hash(actionStore.read(c,q))!==hash(action)||action.status!=='awaiting_consequence'||actionStore.readGmRollConsequence(c,q)||turnStore.inspectNative(c,rollSource))throw Error('Interrupted terminal GM opportunity changed');
+   };
+   async function fresh(){
+    guard();const proof=await readPredecessor(),audience=await audiences.read(route,{signal});
+    if(hash(proof?.dependency)!==hash(terminalPredecessor.dependency)||audience.fingerprint!==audienceFingerprint||hash(audience.channelRecord.recipientIds)!==hash([request.ownerUserId]))throw Error('Interrupted terminal GM notice audience changed');
+    guard();
+   }
+   await fresh();
+   const priorClaim=knowledgeStore.proposal(c,key),priorResponse=knowledgeStore.proposal(c,key+':response');
+   if(priorClaim&&hash(priorClaim)!==hash(claim)||priorResponse&&!priorClaim)throw Error('Interrupted terminal GM notice ancestry changed');
+   if(priorClaim&&!priorResponse)return null; // Unknown response: never resend.
+   const guild=await client.guilds.fetch({guild:c,force:true}),channel=await guild.channels.fetch(route.channelId,{force:true});
+   if(guild.id!==c||channel?.guildId!==c||channel.id!==route.channelId||typeof channel.messages?.fetch!=='function')throw Error('Exact interrupted terminal GM notice route required');
+   await fresh();
+   let response=priorResponse;
+   if(!priorClaim){
+    if(typeof channel.send!=='function'||!knowledgeStore.propose(claim,{check:guard,claim:true}).created)return null;
+    const sent=await channel.send({content,allowedMentions:{parse:[]},nonce:hash(key).slice(0,24),enforceNonce:true});
+    if(typeof sent?.id!=='string'||!sent.id)throw Error('Interrupted terminal GM notice response missing');
+    response={id:key+':response',campaignId:c,kind:'native_gm_consequence_interruption_notice_response',claimHash:hash(claim),messageId:sent.id,publicationAuthority:false,executionAuthority:false};
+    knowledgeStore.propose(response,{check:guard});
+   }
+   if(response.kind!=='native_gm_consequence_interruption_notice_response'||response.claimHash!==hash(claim)||response.executionAuthority!==false||response.publicationAuthority!==false)throw Error('Interrupted terminal GM notice response changed');
+   const message=await channel.messages.fetch({message:response.messageId,force:true});
+   await fresh();
+   if(!matchesDeliveredBotMessage(message,route,response.messageId,client.user?.id)||message.content!==content||message.components?.length)throw Error('Exact interrupted terminal GM notice readback required');
+   return null;
+  }
   function discover(){
    if(recovery||peerHistory||deathPending||!reactions||!actionStore.discoverGroupReactionPlans)return [];
    current();const refs=sceneStore.sceneNpcRefs(c,source.scene);
