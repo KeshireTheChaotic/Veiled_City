@@ -279,6 +279,18 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   if(hash(current())!==hash(first))throw Error('Peer pre-attack choice changed');
   return first;
  }
+ // Only the native host may supply the original adjudicated roll plan.
+ // Readback must succeed before entering the synchronous resource transaction.
+ async function preparePeerPreAttackPlan(input,{signal}={}){
+  const request=input?.effect?.request,q=preAttackKey(request),c=request.campaignId;
+  return sceneQueue.enqueue(JSON.stringify([c,request.sceneId]),async()=>{
+   const choice=await readPeerPreAttackChoice(c,q,{signal});
+   if(!choice)throw Error('Observed affected owner choice required before peer roll preparation');
+   const saved=interactionReceipts.read(choice.id);
+   const readChoice=()=>{signal?.throwIfAborted();if(hash(interactionReceipts.read(choice.id))!==hash(saved)||hash(evidence(choice.id))!==hash(choice))throw Error('Recorded peer pre-attack choice changed');return choice;};
+   return actionStore.preparePeerPreAttackPlan(input,{...authorities,check:()=>{check();signal?.throwIfAborted();},readPeerPreAttackChoice:readChoice});
+  });
+ }
  function finish(c,q,current){
   const hit=actionStore.readPeerHit?.(c,q);
   if(hit){
@@ -599,7 +611,7 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   const refs=[completion.hitRef,completion.attackerDeathRef].filter(Boolean);
   for(const ref of refs)if(actionStore.readIncomingDeath(c,ref)&&actionStore.readIncomingDeathOutcome(c,ref)?.status!=='resolved')await presentDeath?.(c,ref,{check,signal});
  }
- return Object.freeze({begin,present,presentPeerPreAttack,readPeerPreAttackChoice,resumePostHit,presentPeer:async(c,q,opts)=>{
+ return Object.freeze({begin,present,presentPeerPreAttack,readPeerPreAttackChoice,preparePeerPreAttackPlan,resumePostHit,presentPeer:async(c,q,opts)=>{
   const children=actionStore.readPeerHits?.(c,q)??[];
   if(children.length){
    // Each prompt is independently private and bound to its child reference.

@@ -11,7 +11,7 @@ import {ownedItemActivationOptions,ownedItemEffect} from './owned-item-effects.j
 import {createLimitedEquipmentUse} from './limited-equipment-use.js';
 import {inventoryExchangeCatalog,printedWeaponFeatureDeclarationsMatch} from './inventory-catalog.js';
 import {damageDiceDefenseSources} from './weapon-damage-dice-defense.js';
-import {peerArmorAttackCost} from './armor-attack-defense.js';
+import {peerArmorAttackCost,verifyPeerArmorAttackPayment,peerAttackDefenseRollTerms,armorAttackDefenseDecision} from './armor-attack-defense.js';
 import {staticWeaponFeature} from './weapon-static-attributes.js';
 import {planGoldChange} from './gold-wallet.js';
 import {diceSpec,parseDice} from './dice.js';
@@ -847,6 +847,27 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
  // A closure-private review mode cannot be requested through ordinary attack options.
  // It returns only non-executable private capture evidence, never a qualified attack.
  const preAttackReview=Symbol('peer pre-attack review');
+ const preAttackPaymentKey=r=>'peer-pre-attack-payment:'+hash([r.campaignId,r.sourceRef]);
+ function readPeerPreAttackPayment(r){
+  const row=read(r.campaignId,preAttackPaymentKey(r));if(!row)return null;
+  const {review,choice,before,after,payment,modifier}=row,t=review?.terms;
+  if(row.kind!=='native_peer_preattack_payment'||row.id!==preAttackPaymentKey(r)||row.campaignId!==r.campaignId||row.requestHash!==hash(r)||review?.requestHash!==row.requestHash||row.reviewHash!==hash(review)||review.termsHash!==hash(t)||review.frameHash!==hash(before)||choice?.reviewHash!==row.reviewHash||choice.termsHash!==review.termsHash||choice.kind!=='native_peer_preattack_choice'||choice.campaignId!==r.campaignId||choice.sceneId!==r.sceneId||choice.actorId!==r.npcId||choice.ownerUserId!==t.ownerUserId||choice.controlRevision!==t.controlRevision||choice.effectsCommitted!==false||choice.executionAuthority!==false||row.effectsCommitted!==true||row.publicationAuthority!==false)throw Error('Exact peer pre-attack payment ancestry required');
+  const paid=choice.decision===armorAttackDefenseDecision;
+  if(!paid&&choice.decision!=='confirm_base_defenses'||paid&&(review.paymentHold||t.preAttackDefense.kind==='evasion_die'))throw Error('Exact deterministic peer defense required');
+  if(paid){
+   verifyPeerArmorAttackPayment(t,before,payment);
+   if(hash(payment)!==review.paymentHash||hash(after)!==hash(payment.markEffects?.after??{...before,defenses:payment.after}))throw Error('Exact committed peer Armor frame required');
+  }else if(payment!==null||hash(after)!==hash(before))throw Error('Declined peer defense cannot spend resources');
+  if(hash(modifier)!==hash(peerAttackDefenseRollTerms({evasion:t.evasion,advantage:0,disadvantage:0,preAttackDefense:t.preAttackDefense},choice.decision)))throw Error('Exact peer defense modifier required');
+  return row;
+ }
+ function currentPeerPreAttackPayment(r,o,context){
+  const row=readPeerPreAttackPayment(r);if(!row)return null;
+  const {review,choice}=row,{target,life,contact,range}=context,scene=o.readScene(r.campaignId,r.sceneId),source=o.sourceAuthority.inspectReference(choice.sourceRef,choice.sourceRevision),event=o.sourceAuthority.eventForReference(source.id);
+  if(hash(life)!==hash(row.after)||hash(target)!==row.afterSheetHash||hash(contact)!==review.contactHash||hash(range)!==review.rangeHash||scene?.status!=='active'||(scene.authorityRevision??scene.revision)!==review.sceneRevision||(scene.participantRevisions?.[r.npcId]??scene.revision)!==review.attendanceRevision||
+     source.campaign!==r.campaignId||source.scene!==r.sceneId||source.principal!==choice.ownerUserId||source.actors.length!==1||source.actors[0]!==r.npcId||source.recipients.length!==1||source.recipients[0]!==choice.ownerUserId||!o.sourceAuthority.revalidate(source)||event.messageId!==choice.id||o.readMessage(r.campaignId,event.messageId)?.origin!=='discord_component')throw Error('Current committed peer pre-attack defense required');
+  return row;
+ }
  function inspectPeerPreAttackDefense(r,o){
   if(!exact(r,'actorId,campaignId,expectedRangeHash,gmSourceRef,gmSourceRevision,npcId,peerTargetRef,resolution,sceneId,sourceRef,sourceRevision,weapon')||!exact(r.weapon,'damage,damageType,features,itemHash,name,range,trait')||o.bundledMovementReceipt)
    throw Error('Exact stationary singular peer pre-attack review required');
@@ -1031,7 +1052,8 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
    // SRD pp. 73-74: the affected owner must be offered the printed pre-roll Armor defense.
    // Until the shared peer pre-entropy review exists, do not silently roll past it.
    const preAttackDefense=armorAttackDefense(data);
-   if(preAttackDefense&&review!==preAttackReview)throw Error('Peer pre-attack Armor defense review requires native qualification');
+   const paidDefense=review===preAttackReview?null:currentPeerPreAttackPayment(r,o,{target,life,contact,range});
+   if(preAttackDefense&&!paidDefense&&review!==preAttackReview)throw Error('Peer pre-attack Armor defense review requires native qualification');
    // SRD p. 74: pin the defender's actual-HP-mark retaliation source in the saved hit.
    const hpMarkStress=armorHpMarkStress(data);
    if(!peerWeaponSupported(weapon))throw Error('Peer target rider needs its native defense mapping');
@@ -1072,7 +1094,7 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
     catch(error){if(error.message!=='Final HP from pre-attack Armor payment requires death interruption')throw error;paymentHold='final_hp_requires_death_interruption';}
     return {kind:'native_peer_preattack_review',campaignId:c,sceneId:s,sourceRef:r.sourceRef,sourceRevision:r.sourceRevision,attackerId:r.actorId,requestHash:hash(r),attackerSheetHash:hash(sheet),attackerLifeHash:hash(readPcLife(c,r.actorId)),contactHash:hash(contact),rangeHash:hash(range),sceneRevision,attendanceRevision,peerTarget,terms,termsHash:hash(terms),frameHash:hash(life),paymentHash:payment?hash(payment):null,paymentHold,executionAuthority:false,effectsCommitted:false,publicationAuthority:false};
    }
-   return {npcId:r.npcId,peerTarget,range,defense:{difficulty:data.evasion},mitigation:'none',weapon,thrown,coating,...(material?{attackMaterial:material}:{}),...(manifestation?{weaponManifestation:manifestation}:{}),...(conversion?{conversion}:{}),...(passiveReach?{passiveReach}:{}),meleeDamageDie,extending,rangeOdds:aimed?.disadvantage?'disadvantage':reach.odds,aimed,isolation,fearHope,vulnerability:vulnerable?[{ref:'peer-vulnerable',fingerprint:hash([native,legacy,life.life.stress])}]:[],slotDamage:slot?.damage?slot:null,proficiency:sheet.data.proficiency,agility:sheet.data.traits?.Agility??0,level:sheet.data.level};
+   return {npcId:r.npcId,peerTarget,range,defense:{difficulty:paidDefense?.modifier.difficulty??data.evasion},...(paidDefense?{peerPreAttack:{receiptHash:hash(paidDefense),disadvantage:paidDefense.modifier.disadvantage}}:{}),mitigation:'none',weapon,thrown,coating,...(material?{attackMaterial:material}:{}),...(manifestation?{weaponManifestation:manifestation}:{}),...(conversion?{conversion}:{}),...(passiveReach?{passiveReach}:{}),meleeDamageDie,extending,rangeOdds:aimed?.disadvantage?'disadvantage':reach.odds,aimed,isolation,fearHope,vulnerability:vulnerable?[{ref:'peer-vulnerable',fingerprint:hash([native,legacy,life.life.stress])}]:[],slotDamage:slot?.damage?slot:null,proficiency:sheet.data.proficiency,agility:sheet.data.traits?.Agility??0,level:sheet.data.level};
   }
   const npc=encounter.inspectEncounterNpc(c,s,r.npcId,o),profile=o.catalog.findAdversary(npc.profileRef);
   if(npc.hp.current<=0)throw Error('Living NPC target required');
@@ -1195,7 +1217,7 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
    ...(q.damageTaxonomy?{damageTaxonomyHash:hash(q.damageTaxonomy)}:{}),
    ...(sourceWeaponDamageRule(q.weapon)?{weaponDamageRule:sourceWeaponDamageRule(q.weapon),...(sourceWeaponDamageRule(q.weapon).addLevel?{weaponDamageLevel:q.level}:{})}:{}),
    ...(q.coating?{coating:q.coating}:{}),...(q.conversion?{conversion:q.conversion}:{}),...(q.slotDamage?{secondaryDamage:{feature:q.slotDamage.feature,amount:q.slotDamage.damage}}:{}),
-   ...(q.peerTarget?{peerTargetHash:hash(q.peerTarget)}:{}),
+   ...(q.peerTarget?{peerTargetHash:hash(q.peerTarget)}:{}),...(q.peerPreAttack?{peerPreAttack:q.peerPreAttack}:{}),
    ...(defense.evidence||defense.auraEvidence||q.mitigation!=='none'?{defenseHash:hash([defense,q.mitigation,q.profile.sourceHash])}:{})};
  }
  // SRD pp. 56, 59, 62, 64; Veiled City MODERN_EQUIPMENT.md (Otherworldly).
@@ -1532,7 +1554,7 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
   if(damageRule?.targetCondition||main.successCondition)recordAttackConditions(row);
   return row;
  }
- return Object.freeze({inspectPeerPreAttackDefense,inspectAttackCohort:(r,o)=>inspectAttackCohort(r,o),previewMixedCohort,inspectWeaponActivation:(c,a,weapon,ref,o)=>{const actor=o.readActorSnapshot(c,a),source=weaponAttackActivationOptions(actor?.data,weapon).find(v=>v.ref===ref);if(!source||actor.ownerUserId!==readPcLife(c,a)?.life.ownerUserId)throw Error('Exact equipped range attachment required');return limited.inspect(c,a,actor.ownerUserId,source);},claimEquipmentActivation:(c,a,u,q,attempt,source,request)=>limited.claim(c,a,u,q,attempt,source,request),readEquipmentActivation:limited.read,readRecoveryTrigger,prepareRecoveryTrigger,successRecoveryTerms,payPcAttackCost:payCost,readPcAttackCost:readCost,previewPcAttack:preview,previewForcedMovement:(r,o,qRef=null)=>{
+ return Object.freeze({inspectPeerPreAttackDefense,readPeerPreAttackPayment,inspectAttackCohort:(r,o)=>inspectAttackCohort(r,o),previewMixedCohort,inspectWeaponActivation:(c,a,weapon,ref,o)=>{const actor=o.readActorSnapshot(c,a),source=weaponAttackActivationOptions(actor?.data,weapon).find(v=>v.ref===ref);if(!source||actor.ownerUserId!==readPcLife(c,a)?.life.ownerUserId)throw Error('Exact equipped range attachment required');return limited.inspect(c,a,actor.ownerUserId,source);},claimEquipmentActivation:(c,a,u,q,attempt,source,request)=>limited.claim(c,a,u,q,attempt,source,request),readEquipmentActivation:limited.read,readRecoveryTrigger,prepareRecoveryTrigger,successRecoveryTerms,payPcAttackCost:payCost,readPcAttackCost:readCost,previewPcAttack:preview,previewForcedMovement:(r,o,qRef=null)=>{
   const effect=qualify(r,o,qRef).forcedMovement;
   if(!effect||!qRef)return effect;
   // Prospective geometry retains its original uncommitted receipt identity.

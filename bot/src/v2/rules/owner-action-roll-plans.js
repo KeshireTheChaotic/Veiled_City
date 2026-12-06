@@ -176,7 +176,9 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,standingF
   // SRD p. 60: paid equipment trait bonus shares ordinary flat modifiers.
   const boost=preview.paidTraitBonus??ordinaryBoost;
   const paidTrait=boost?{id:'weapon-trait-boost:'+hash(planRef),revision:'1',stackKey:'weapon:paid-trait',kind:'flat',amount:boost.amount,evidenceHash:hash(boost)}:null;
-  const odds=modifiers(input,o,planRef,[extension,vulnerable,position,activationOdds,paidTrait].filter(Boolean));
+  // SRD pp. 47-49,73: one paid Shifting source, separate from range odds.
+  const peerDefense=preview.peerPreAttack?.disadvantage?{id:'peer-pre-attack-odds:'+hash(planRef),revision:'1',stackKey:'armor:peer-pre-attack',kind:'disadvantage',amount:1,evidenceHash:preview.peerPreAttack.receiptHash}:null;
+  const odds=modifiers(input,o,planRef,[extension,vulnerable,position,activationOdds,paidTrait,peerDefense].filter(Boolean));
   const adjudication={id:planRef,revision:'1',campaignId:c,sceneId:r.sceneId,actorId:a,sourceRef:source.id,sourceRevision:source.revision,status:'accepted',difficulty:input.difficulty,stakes:input.stakes,trait:input.trait,modifierRefs:odds.refs};
   const termReader=createRollTermsReader({readActorSnapshot:o.readActorSnapshot,readTraitConsumableModifier,...odds});
   const preparation=createOrdinaryRollPreparation({sourceAuthority:o.sourceAuthority,readAdjudication:(campaign,ref)=>campaign===c&&ref===planRef?adjudication:null,readActor:o.readActor,rollStore,termReader});
@@ -395,7 +397,7 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,standingF
  function ports(c,q,o){
   const {p}=arm(c,q,o),a=p.adjudication;
   // SRD pp. 59,64: range-specific modifiers are already revalidated by arm().
-  const compulsory=p.prospectiveRequest.termProof.modifiers.filter(v=>['weapon:extending','weapon:range-odds','weapon:target-vulnerable','weapon:position-odds','equipment:activation-odds','weapon:paid-trait'].includes(v.stackKey));
+  const compulsory=p.prospectiveRequest.termProof.modifiers.filter(v=>['weapon:extending','weapon:range-odds','weapon:target-vulnerable','weapon:position-odds','equipment:activation-odds','weapon:paid-trait','armor:peer-pre-attack'].includes(v.stackKey));
   const termReader=createRollTermsReader({readActorSnapshot:o.readActorSnapshot,readTraitConsumableModifier,...modifiers(p.input,o,p.id,compulsory)});
   const readAdjudication=(campaign,ref)=>campaign===c&&ref===a.id?a:null;
   return {termReader,preparation:createOrdinaryRollPreparation({sourceAuthority:o.sourceAuthority,readAdjudication,readActor:o.readActor,rollStore,termReader}),ownerInspector:createOwnerRollEvidence({sourceAuthority:o.sourceAuthority,readAdjudication,readActor:o.readActor,readRequest:rollStore.readRequest,readRoll:rollStore.readRoll,readDelivery:rollStore.readDelivery,termReader,projectResult:(request,result)=>projectAttackResult(db,request,result)})};
