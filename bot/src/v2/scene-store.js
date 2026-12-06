@@ -21,7 +21,7 @@ function valid(kind,d){
 /** Native source snapshots only. No gameplay state or AI-callable mutation API.
  * check must validate the originating transport/admin evidence inside the transaction.
  */
-export function openSceneStore(filename=':memory:',{onCommitted}={}){
+export function openSceneStore(filename=':memory:',{onCommitted,checkEffect=null}={}){
   if(onCommitted!==undefined&&typeof onCommitted!=='function')throw new TypeError('Native post-commit callback required');
   const db=new DatabaseSync(filename);
   try{
@@ -42,8 +42,8 @@ export function openSceneStore(filename=':memory:',{onCommitted}={}){
       const identity=`${item.kind}:${item.data.id}`;if(seen.has(identity))throw new Error('Duplicate snapshot record');seen.add(identity);
     }
     db.exec('BEGIN IMMEDIATE');try{
-      check();const old=decode(db.prepare('SELECT data FROM vk2_scene_receipts WHERE campaign=? AND source=?').get(snapshot.campaignId,snapshot.sourceRef));
-      if(old){if(old.fingerprint!==fingerprint)throw new Error('Native source replay conflict');check();db.exec('COMMIT');return old;}
+      checkEffect?.();check();checkEffect?.();const old=decode(db.prepare('SELECT data FROM vk2_scene_receipts WHERE campaign=? AND source=?').get(snapshot.campaignId,snapshot.sourceRef));
+      if(old){if(old.fingerprint!==fingerprint)throw new Error('Native source replay conflict');check();checkEffect?.();db.exec('COMMIT');return old;}
       const records=[];
       for(const {kind,data,expectedRevision} of snapshot.records){
         const current=read(kind,snapshot.campaignId,data.id);
@@ -59,7 +59,7 @@ export function openSceneStore(filename=':memory:',{onCommitted}={}){
         records.push({kind,id:data.id,revision});
       }
       const receipt={sourceRef:snapshot.sourceRef,campaignId:snapshot.campaignId,principal:snapshot.principal,fingerprint,status:'recorded',records};
-      db.prepare('INSERT INTO vk2_scene_receipts VALUES(?,?,?)').run(snapshot.campaignId,snapshot.sourceRef,JSON.stringify(receipt));check();db.exec('COMMIT');
+      db.prepare('INSERT INTO vk2_scene_receipts VALUES(?,?,?)').run(snapshot.campaignId,snapshot.sourceRef,JSON.stringify(receipt));check();checkEffect?.();db.exec('COMMIT');
       if(onCommitted)try{const result=onCommitted(structuredClone(receipt));if(result&&typeof result.then==='function')Promise.resolve(result).catch(()=>{});}catch{}return receipt;
     }catch(e){db.exec('ROLLBACK');throw e;}
   }
