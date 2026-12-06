@@ -2,7 +2,7 @@
 // grant scene control, attendance, PC resources, canon or narrative authority.
 import {createHash} from 'node:crypto';
 import {MessageFlags} from 'discord.js';
-import {characterSheetImportInput,characterSheetImportRoute,characterSheetReconcileInput,characterSheetReconcileRoute} from './character-sheet-import-input.js';
+import {characterSheetImportInput,characterSheetImportRoute,characterSheetReconcileInput,characterSheetReconcileRoute,qualificationSheetImportRoute} from './character-sheet-import-input.js';
 import {readCommandAttachment} from './gm-hook-attachment-reader.js';
 import {prepareStartingCharacter} from './starting-character-preparation.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
@@ -50,7 +50,8 @@ export function createDiscordCharacterImports({client,repository,gmAuthority,int
     try{await e.editReply({content:'Saved native character admission confirmed: '+admitted.actorId+'. No new admission, registration or resource initialization performed.',allowedMentions:{parse:[]}});interactionReceipts.finishReply(id,'delivered',{check:bookkeeping});}catch(error){interactionReceipts.finishReply(id,'uncertain',{check:bookkeeping});report(error,e,'character_import_recovery_reply');}
     return {handled:true,status:'reconciled_sheet'};
    }
-   const raw=qualificationScope?await qualificationScope.readReviewedCharacterAttachment(e,input,{check:current,signal:controller.signal}):await readCommandAttachment(input.file,{check:current,fetchImpl,signal:controller.signal,timeoutMs:10000});
+   if(qualificationSheetImportRoute(e)&&!qualificationScope)throw Error('Restricted local synthetic import is not enabled');
+   const raw=qualificationSheetImportRoute(e)?await qualificationScope.readReviewedCharacterPacket(e,input,{check:current,signal:controller.signal}):await readCommandAttachment(input.file,{check:current,fetchImpl,signal:controller.signal,timeoutMs:10000});
    proof=await gmAuthority.refresh(proof,{signal:controller.signal});current();
    let packet;try{packet=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw));}catch{throw Error('Readable current native starting-character JSON required');}
    const prepared=prepareStartingCharacter(packet);
@@ -89,6 +90,6 @@ export function createDiscordCharacterImports({client,repository,gmAuthority,int
   }finally{membershipChecks.delete(membership);}
  }
  async function handle(e){if(!claimsRoute(e))return false;if(pending.has(e.id))return pending.get(e.id);const job=execute(e);pending.set(e.id,job);try{return await job;}finally{pending.delete(e.id);}}
- const claimsRoute=e=>characterSheetImportRoute(e)||characterSheetReconcileRoute(e);
+ const claimsRoute=e=>characterSheetImportRoute(e)||characterSheetReconcileRoute(e)||qualificationSheetImportRoute(e);
  return Object.freeze({claimsRoute,handle,close(){closed=true;controller.abort();client.off('guildMemberRemove',invalidate);client.off('guildMemberUpdate',updated);membershipChecks.clear();}});
 }

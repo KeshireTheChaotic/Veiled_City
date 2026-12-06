@@ -2,7 +2,6 @@
 // Qualification-only transport boundary. No gameplay or recipient authority.
 import {AsyncLocalStorage} from 'node:async_hooks';
 import {createHash} from 'node:crypto';
-import {readCommandAttachment} from './gm-hook-attachment-reader.js';
 import {characterSheetImportInput} from './character-sheet-import-input.js';
 import {ChannelType} from 'discord.js';
 import {createDiscordAudienceReader} from './discord-audience-reader.js';
@@ -14,21 +13,22 @@ const tokenOk=v=>typeof v==='string'&&/^[A-Za-z0-9_.-]{1,512}$/.test(v);
 const unavailable=()=>new Error('Restricted Discord qualification scope unavailable');
 export function restrictedQualificationOptions(env,guildId){
  const fields=['VK2_QUALIFICATION_CHANNEL_ID','VK2_QUALIFICATION_BOT_ID','VK2_QUALIFICATION_READER_IDS','VK2_QUALIFICATION_ACTOR_IDS'];
- const importFields=['VK2_QUALIFICATION_SYNTHETIC_IMPORT','VK2_QUALIFICATION_IMPORT_NAME','VK2_QUALIFICATION_IMPORT_SIZE','VK2_QUALIFICATION_IMPORT_SHA256'];
+ const importFields=['VK2_QUALIFICATION_SYNTHETIC_IMPORT','VK2_QUALIFICATION_IMPORT_PATH','VK2_QUALIFICATION_IMPORT_SHA256'];
  const setup=importFields.some(k=>env[k]!==undefined);
  if(!fields.some(k=>Object.hasOwn(env,k)&&env[k]!==undefined)){if(setup)throw unavailable();return null;}
  const list=k=>{const a=String(env[k]??'').split(',').map(v=>v.trim());if(!a.length||a.length>128||a.some(v=>!id(v))||new Set(a).size!==a.length)throw unavailable();return sorted(a);};
  const channelId=env[fields[0]],botId=env[fields[1]],readers=list(fields[2]),actors=list(fields[3]);
  if(![guildId,channelId,botId].every(id)||readers.includes(botId)||actors.some(v=>!readers.includes(v)))throw unavailable();
- const size=Number(env[importFields[2]]);
- if(setup&&(env[importFields[0]]!=='1'||actors.length!==1||!(/^[A-Za-z0-9_-]{1,80}\.json$/).test(env[importFields[1]]??'')||!Number.isSafeInteger(size)||size<1||size>65536||!(/^[a-f0-9]{64}$/).test(env[importFields[3]]??'')))throw unavailable();
- const reviewedImport=setup?Object.freeze({name:env[importFields[1]],size,sha256:env[importFields[3]],ownerUserId:actors[0]}):null;
+ if(setup&&(env[importFields[0]]!=='1'||actors.length!==1||typeof env[importFields[1]]!=='string'||!env[importFields[1]]||env[importFields[1]].length>1024||!(/^[a-f0-9]{64}$/).test(env[importFields[2]]??'')))throw unavailable();
+ const reviewedImport=setup?Object.freeze({path:env[importFields[1]],sha256:env[importFields[2]],ownerUserId:actors[0]}):null;
  return Object.freeze({guildId,channelId,botId,readers:Object.freeze(readers),actors:Object.freeze(actors),...(reviewedImport?{reviewedImport}:{})});
 }
 
-export function installRestrictedDiscordQualification({client,scope,attachmentFetch=fetch,onError=()=>{}}){
+export function installRestrictedDiscordQualification({client,scope,reviewedPacket=null,onError=()=>{}}){
  if(!scope||typeof client?.emit!=='function'||typeof client?.rest?.options?.makeRequest!=='function'||typeof client?.guilds?.fetch!=='function'||client.listenerCount('messageCreate')||client.listenerCount('interactionCreate'))throw unavailable();
  const {guildId:g,channelId:c,botId,readers,actors}=scope;
+ const approvedBytes=reviewedPacket===null?null:Buffer.from(reviewedPacket);
+ if(scope.reviewedImport?(!approvedBytes||approvedBytes.length<1||approvedBytes.length>65536||createHash('sha256').update(approvedBytes).digest('hex')!==scope.reviewedImport.sha256):approvedBytes!==null)throw unavailable();
  const context=new AsyncLocalStorage(),jobs=new Set(),options=client.rest.options,raw=options.makeRequest.bind(options),emit=client.emit.bind(client),audiences=createDiscordAudienceReader({client});
  const partyBindings=new WeakSet();
  let active=false,stopped=false,pinned=null,pinnedWriters=null,sceneStore=null,importAttempted=false;
@@ -146,14 +146,11 @@ export function installRestrictedDiscordQualification({client,scope,attachmentFe
   checkPartyBinding(binding,proof){
    const x=dispatch();if(!partyBindings.has(binding)||proof?.operation!=='session_start'||proof.interactionId!==x.identity.id||proof.principal!==x.identity.principal||proof.campaignId!==g||proof.channelId!==c||binding.channelRecord.sceneId!==`${proof.targetRef}:opening`)throw stop();binding.check();return true;
   },
-  async readReviewedCharacterAttachment(event,input,{check,signal}){
+  async readReviewedCharacterPacket(event,input,{check,signal}){
    const approved=scope.reviewedImport,x=await freshDispatch();
-   if(!approved||importAttempted||x.event!==event||x.identity.name!=='interactionCreate'||x.identity.principal!==approved.ownerUserId||!equal(characterSheetImportInput(event),input)||input.ownerUserId!==approved.ownerUserId||input.file.name!==approved.name||input.file.size!==approved.size||new URL(input.file.url).hostname!=='cdn.discordapp.com'||new URL(input.file.url).pathname!==`/attachments/${c}/${input.file.id}/${approved.name}`)throw stop();
-   importAttempted=true;
-   const current=()=>{check();if(dispatch()!==x||!equal(characterSheetImportInput(event),input))throw stop();};
-   try{const raw=await readCommandAttachment(input.file,{check:current,fetchImpl:attachmentFetch,signal,timeoutMs:10000});current();
-    if(createHash('sha256').update(raw).digest('hex')!==approved.sha256)throw stop();await freshDispatch();current();return raw;
-   }catch{throw stop();}
+   if(!approved||!approvedBytes||importAttempted||x.event!==event||x.identity.name!=='interactionCreate'||x.identity.principal!==approved.ownerUserId||!equal(characterSheetImportInput(event),input)||input.ownerUserId!==approved.ownerUserId||input.localPacketHash!==approved.sha256)throw stop();
+   importAttempted=true;signal?.throwIfAborted();check();if(dispatch()!==x||createHash('sha256').update(approvedBytes).digest('hex')!==approved.sha256)throw stop();
+   return Buffer.from(approvedBytes);
   },
   provider(provider){if(!provider)return null;return Object.freeze({get used(){return provider.used;},get remaining(){return provider.remaining;},async generate(input){await freshDispatch();const output=await provider.generate(input);await freshDispatch();return output;}});},
   async drain(){while(jobs.size)await Promise.allSettled([...jobs]);},
