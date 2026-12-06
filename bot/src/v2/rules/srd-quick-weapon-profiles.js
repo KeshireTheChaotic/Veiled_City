@@ -46,8 +46,12 @@ export function hasQuick(weapon,sheet){
   inventory.filter(v=>v?.id===item.id).length!==1||item.active===false||item.storage||item.disposition||
   !printedWeaponFeatureDeclarationsMatch(item,row))return false;
  const fields=['name','category','tier','hands','weapon_slot','trait','range','damage_die','damage_modifier','damage_type'];
- if(fields.some(k=>Object.hasOwn(item,k)&&item[k]!==row[k]))return false;
+ // SRD pp. 56-65,70: explicitly contradictory provenance is not a
+ // historical omission. Reuse the same page/house admission policy as
+ // recovery and secondary paid-condition sources.
+ const sourceFields=['page','house'];
+ if([...fields,...sourceFields].some(k=>Object.hasOwn(item,k)&&item[k]!==row[k]))return false;
  // Only historically qualified profiles may use the pre-existing omission
  // compatibility. New source identities require complete printed metadata.
- return fields.every(k=>Object.hasOwn(item,k))||historicalQuick(weapon);
+ return [...fields,...sourceFields.filter(k=>Object.hasOwn(row,k))].every(k=>Object.hasOwn(item,k))||historicalQuick(weapon);
 }
