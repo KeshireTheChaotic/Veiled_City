@@ -1,14 +1,25 @@
+# Current native local-provider topology. Host networking requires explicit
+# platform support; do not expose Ollama on a LAN to make this work.
 services:
   veilkeeper:
     build: .
     container_name: veilkeeper
     restart: unless-stopped
+    network_mode: host
     env_file:
-      - ./bot/.env
+      - ${VK2_HOST_ENV_FILE:?Set the explicit runtime environment file}
     environment:
       CONTENT_ROOT: /app/content
-      DATABASE_PATH: /app/data/veiled_city.sqlite
       VK2_NATIVE_DIR: /app/data/veilkeeper2
-      VK2_GUILD_LEASE_DIR: /app/data/.vk2-runtime-leases
+      VK2_GUILD_LEASE_DIR: /app/leases
     volumes:
-      - ./bot/data:/app/data
+      - type: bind
+        source: ${VK2_HOST_DATA_DIR:?Set the explicit native data directory}
+        target: /app/data
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${VK2_HOST_LEASE_DIR:?Set the same guild lease directory as host launchers}
+        target: /app/leases
+        bind:
+          create_host_path: false

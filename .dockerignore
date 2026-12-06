@@ -1,0 +1,24 @@
+# Allow only native runtime code, exact dependency manifests and authored content.
+**
+!Dockerfile
+!bot/
+!bot/package.json
+!bot/package-lock.json
+!bot/src/
+!bot/src/**
+!bot/tooling/
+!bot/tooling/veilkeeper2/
+!bot/tooling/veilkeeper2/runtime-snapshot.mjs
+!content/
+!content/**
+# Do not include campaign state, player imports or local runtime material.
+content/STATE/**
+content/GM_PRIVATE/PLAYERS/**
+**/.env*
+**/node_modules/**
+**/.reports/**
+**/*.sqlite*
+**/*.db
+**/*.db-*
+**/*.pem
+**/*.key
