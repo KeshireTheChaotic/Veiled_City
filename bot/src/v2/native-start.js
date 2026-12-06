@@ -11,7 +11,7 @@ import {prepareRuntimeDirectory} from './runtime-directory.js';
 import {acquireGuildRuntimeLease,defaultGuildLeaseDirectory} from './guild-runtime-lease.js';
 import {randomInt} from 'node:crypto';
 import {Client,GatewayIntentBits} from 'discord.js';
-import {openLegacyReadOnlyRepository} from './legacy-readonly-repository.js';
+import {openNativeCampaignRepository} from './native-campaign-repository.js';
 import {createNativeRoot} from './native-root.js';
 import {createOpenAIResponsesProvider} from './openai-provider.js';
 import {createOllamaProvider} from './ollama-provider.js';
@@ -71,37 +71,44 @@ export function gmPolicyFromEnv(env){
   if(role&&!/^\d{5,25}$/.test(role)||ids.some(v=>!/^\d{5,25}$/.test(v)))throw new Error('VK2_GM_ROLE_ID and VK2_GM_USER_IDS must be Discord ids');
   return {gmRoleId:role,gmUserIds:ids,allowAdministrators:env.VK2_GM_ALLOW_ADMINISTRATORS==='1'};
 }
-/** Default native start. It never touches the legacy runtime: the legacy database is opened
- * read-only. Stores start in a new/empty directory; Existing manifested directories resume by default; VK2_RESUME=0 requires fresh state.
- * Required: VK2_NATIVE_DIR, VK2_LEGACY_DB, DISCORD_TOKEN (may come from the legacy .env named by
- * VK2_ENV_FILE) and VK2_ALLOWED_GUILD_ID: events from any other guild are ignored.
+/** Current native start. The campaign and character source lives in campaign.sqlite
+ * inside the native directory. Existing current manifests resume by default;
+ * VK2_RESUME=0 requires fresh state. Required: VK2_NATIVE_DIR, DISCORD_TOKEN,
+ * VK2_ALLOWED_GUILD_ID and explicit GM policy. No external database is opened.
  * Natural-message inference publishes autonomously after native validation.
  * VK2_NO_SEND=1 selects explicit shadow testing; it is not a Human-GM approval mode.
  * Native launchers share a local guild lease across worktrees/data directories.
  * Packaged/custom layouts require VK2_GUILD_LEASE_DIR, identical for all launchers.
  * Private imports, Director, integrated rules and supported feature rolls default on.
- * Existing manifests resume automatically; schema changes and private store adoption still require migration.
+ * Only complete current-version stores are admitted. Restore needs the exact reviewed snapshot hash.
  */
-export async function startNative({env=process.env,createClient=()=>new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.GuildMembers,GatewayIntentBits.GuildMessages,GatewayIntentBits.MessageContent]}),openRepository=openLegacyReadOnlyRepository,createRoot=createNativeRoot,createProvider=createProviderFromEnv,loadEnvFile=process.loadEnvFile.bind(process),rng=sides=>randomInt(1,sides+1),onError=error=>console.error('native-error',error?.message)}={}){
+export async function startNative({env=process.env,createClient=()=>new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.GuildMembers,GatewayIntentBits.GuildMessages,GatewayIntentBits.MessageContent]}),openRepository=openNativeCampaignRepository,createRoot=createNativeRoot,createProvider=createProviderFromEnv,loadEnvFile=process.loadEnvFile.bind(process),rng=sides=>randomInt(1,sides+1),onError=error=>console.error('native-error',error?.message)}={}){
   if(!enabled(env,'VK2_NATIVE'))throw new Error('VK2_NATIVE=0 disables native startup; use npm run start:legacy explicitly if needed');
-  // Optional legacy .env: loaded by path, never read, printed or copied; existing environment values win.
+  // Optional environment file: loaded by path; existing environment values win.
   if(env.VK2_ENV_FILE)loadEnvFile(env.VK2_ENV_FILE);
   const settings=nativeOptions(env);
   if(settings.inference&&selectedProvider(env)==='gemini'&&env.VK2_GEMINI_ALLOW_LIVE!=='1')throw new Error('Gemini live startup requires explicit VK2_GEMINI_ALLOW_LIVE=1 after reviewing cloud data-use terms');
   if(!settings.native)throw new Error('VK2_NATIVE=0 disables native startup');
-  const {VK2_NATIVE_DIR:directory,VK2_LEGACY_DB:legacyDb,DISCORD_TOKEN:token,VK2_ALLOWED_GUILD_ID:guildId}=env;
+  const {VK2_NATIVE_DIR:directory,DISCORD_TOKEN:token,VK2_ALLOWED_GUILD_ID:guildId}=env;
   const inferenceDeadlineMs=Number(env.VK2_TURN_INFERENCE_DEADLINE_MS??120000);
   if(!Number.isSafeInteger(inferenceDeadlineMs)||inferenceDeadlineMs<1000||inferenceDeadlineMs>600000)throw new Error('VK2_TURN_INFERENCE_DEADLINE_MS must be 1000-600000');
-  if(!directory||!legacyDb||!token)throw new Error('VK2_NATIVE_DIR, VK2_LEGACY_DB and DISCORD_TOKEN are required');
+  if(!directory||!token)throw new Error('VK2_NATIVE_DIR and DISCORD_TOKEN are required');
   if(!/^\d{5,25}$/.test(guildId??''))throw new Error('VK2_ALLOWED_GUILD_ID (the single guild to serve) is required');
-  const guildLease=acquireGuildRuntimeLease({guildId,directory:env.VK2_GUILD_LEASE_DIR??defaultGuildLeaseDirectory()});let runtime,privateImportsEnabled=false;
-  try{runtime=prepareRuntimeDirectory({directory,legacyDb,guildId,resume:enabled(env,'VK2_RESUME',existsSync(join(directory,'runtime.sqlite')))});const manifest=runtime.inspectManifest(),restored=manifest.restoration;privateImportsEnabled=settings.privateImports;if(manifest.phase==='ready'&&privateImportsEnabled&&!manifest.stores.some(s=>s.name==='private-hooks.sqlite'))throw new Error('Existing runtime requires reviewed private import store migration');if(restored&&env.VK2_RESTORED_SNAPSHOT_HASH!==restored.snapshotHash)throw new Error('Restored runtime requires explicit VK2_RESTORED_SNAPSHOT_HASH review before login');}catch(error){try{runtime?.close();}finally{guildLease.close();}throw error;}
+  const gmPolicy=gmPolicyFromEnv(env);if(!gmPolicy.gmRoleId&&!gmPolicy.gmUserIds.length&&!gmPolicy.allowAdministrators)throw Error('Explicit native GM policy required');
+  const guildLease=acquireGuildRuntimeLease({guildId,directory:env.VK2_GUILD_LEASE_DIR??defaultGuildLeaseDirectory()});let runtime,privateImportsEnabled=false,ready=false;
+  try{runtime=prepareRuntimeDirectory({directory,guildId,resume:enabled(env,'VK2_RESUME',existsSync(join(directory,'runtime.sqlite')))});const manifest=runtime.inspectManifest(),restored=manifest.restoration;ready=manifest.phase==='ready';privateImportsEnabled=settings.privateImports;if(manifest.phase==='ready'&&privateImportsEnabled&&!manifest.stores.some(s=>s.name==='private-hooks.sqlite'))throw new Error('Existing runtime lacks its required private import store');if(restored&&env.VK2_RESTORED_SNAPSHOT_HASH!==restored.snapshotHash)throw new Error('Restored runtime requires explicit VK2_RESTORED_SNAPSHOT_HASH review before login');}catch(error){try{runtime?.close();}finally{guildLease.close();}throw error;}
   let repository,client,root;
   async function closeResources(){try{root?.close();}finally{try{repository?.close();}finally{try{await client?.destroy?.();}finally{try{runtime.close();}finally{guildLease.close();}}}}}
   try{
     const provider=settings.inference?await createProvider(env):null;
-    repository=openRepository(legacyDb);client=createClient();
-    root=createRoot({client,directory:runtime.directory,characterRepository:repository,campaignRepository:repository,rng,provider,inferenceDeadlineMs,directorEnabled:settings.director,publicationEnabled:settings.publication,privateImportsEnabled,nativeRulesStoreEnabled:settings.rules,nativeFeatureRollsEnabled:settings.featureRolls,allowedGuildIds:new Set([guildId]),gmPolicy:gmPolicyFromEnv(env),onDraft:(turn,request)=>console.log('native-turn',request.messageId,turn.delivery?.status??'shadow_no_send'),onError,handleOtherCommand:async()=>false,handleOtherComponent:async()=>false});
+    repository=openRepository(join(runtime.directory,'campaign.sqlite'),{campaignId:guildId});
+    const config=repository.getCampaign(guildId);
+    if(ready&&!config)throw Error('Saved native campaign configuration required');
+    if(config){if(config.gm_role_id!==gmPolicy.gmRoleId)throw Error('Saved native campaign GM role differs from configuration');}
+    else repository.initializeCampaign({campaignId:guildId,gmRoleId:gmPolicy.gmRoleId,veilExposure:0},{check(){}});
+    repository.withValidationSnapshot(()=>repository.listCampaignPartyCharacters(guildId));
+    client=createClient();
+    root=createRoot({client,directory:runtime.directory,characterRepository:repository,campaignRepository:repository,rng,provider,inferenceDeadlineMs,directorEnabled:settings.director,publicationEnabled:settings.publication,privateImportsEnabled,nativeRulesStoreEnabled:settings.rules,nativeFeatureRollsEnabled:settings.featureRolls,allowedGuildIds:new Set([guildId]),gmPolicy,onDraft:(turn,request)=>console.log('native-turn',request.messageId,turn.delivery?.status??'shadow_no_send'),onError,handleOtherCommand:async()=>false,handleOtherComponent:async()=>false});
     runtime.seal();await client.login(token);
   }catch(error){await closeResources();throw error;}
   let closed=false;

@@ -2,6 +2,7 @@
 // SRD 2.0 pp. 48, 51-52: movement, range, conditions
 // pp. 93-96: adversaries/encounters. Veiled City content/ENGINE/MULTIPLAYER_ENCOUNTER_GUIDE.md
 // ENGINE/MULTIPLAYER_GM_RULES.md sections 2, 5, 16.
+import {verifyConditionWindowPair} from './condition-window-proof.js';
 import {readDeliveredNarrative} from '../publication-memory.js';
 import {verifyOwnerRolledEffect} from './owner-rolled-effect.js';
 import {verifyCompletedOwnerMovement} from './owner-clearance-continuation.js';
@@ -321,6 +322,7 @@ export function createEncounterState({db,tx,standingFullHpReady=()=>false,readRe
    if(hash([...r.updates.map(u=>u.npcId)].sort())!==hash(npcIds))throw new Error('Exact complete current NPC-relative movement ranges required');
    const legacy=o.readHistoricalPcConditionWindow(c,a),native=o.readNativePcReactionConditionWindow(c,a);
    if(legacy?.complete!==true||legacy.family!=='pc_native_condition'||!Array.isArray(legacy.conditions)||native?.complete!==true||native.family!=='native_pc_reaction_condition'||!Array.isArray(native.conditions))throw new Error('Complete native movement condition history required');
+   verifyConditionWindowPair(native,legacy);
    // SRD 2.0 pp. 51-52: preview a post-recovery destination without clearing
    // any state. Only an internal, exact recovery preview may omit its own
    // condition; actual movement always rechecks the real condition window.
@@ -393,6 +395,7 @@ export function createEncounterState({db,tx,standingFullHpReady=()=>false,readRe
   if(historical?.family!=='native_mixed_condition'||historical.complete!==true||!Array.isArray(historical.conditions)||historical.conditions.length!==historical.refs?.length||
      historical.conditions.some(row=>row.actor_key!==actor||row.data?.target?.kind!=='npc'||row.data.target.key!==actor)||
      native?.family!=='native_npc_condition'||native.complete!==true||!Array.isArray(native.conditions)||native.conditions.some(row=>row.targetActorId!==actor))throw Error('Complete native NPC movement condition history required');
+  verifyConditionWindowPair(native,historical);
   const active=[...historical.conditions.filter(row=>row.status==='active'),...native.conditions.filter(row=>row.status==='active').map(row=>({data:{condition:row.condition}}))];
   const issue=movementConditionIssue(active,{range:distance,rangeBands:RANGE_BANDS});
   if(issue)throw new Error(issue);

@@ -2,6 +2,12 @@ import {createHash} from 'node:crypto';import {gmHookImportInput} from './gm-hoo
 const hash=v=>createHash('sha256').update(v).digest('hex'),freeze=v=>{if(v&&typeof v==='object'){Object.values(v).forEach(freeze);Object.freeze(v);}return v;};
 // Same normalization and 128KiB bound as the original narrative-text helper.
 export function normalizeGmNarrative(text){const out=String(text??'').replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').trimEnd()+'\n';if(!out.trim())throw new Error('Narrative Markdown cannot be empty.');if(Buffer.byteLength(out,'utf8')>128*1024)throw new Error('Narrative Markdown is too large; maximum is 128 KiB.');return out;}
+export async function readCommandAttachment(attachment,{check,fetchImpl,signal,timeoutMs}){
+   check();const bounded=signal?AbortSignal.any([signal,AbortSignal.timeout(timeoutMs)]):AbortSignal.timeout(timeoutMs);let response;
+   try{response=await fetchImpl(attachment.url,{method:'GET',redirect:'error',signal:bounded});}catch{throw new Error('GM hook attachment download failed');}
+   check();if(!response.ok||response.redirected||typeof response.body?.getReader!=='function')throw new Error('Readable exact GM attachment response required');
+   const reader=response.body.getReader(),chunks=[];let total=0;try{for(;;){bounded.throwIfAborted();const {done,value}=await reader.read();if(done)break;if(!(value instanceof Uint8Array))throw new Error('GM import attachment bytes required');total+=value.byteLength;if(total>attachment.size)throw new Error('GM import attachment exceeds declared size');chunks.push(Buffer.from(value));}bounded.throwIfAborted();if(total!==attachment.size)throw new Error('GM import attachment size changed');return Buffer.concat(chunks,total);}finally{try{await reader.cancel();}catch{}reader.releaseLock();}
+  }
 /** Read/preparation only. Caller must privately defer its observed interaction
  * before network work and separately commit via native import validation.
  */
@@ -10,12 +16,7 @@ export function createGmHookAttachmentReader({gmAuthority,fetchImpl=fetch,timeou
  async function read(e,{signal}={}){
   const input=gmHookImportInput(e);if(!input)throw new Error('Existing GM hook import command required');let proof=await gmAuthority.authorize(e,{signal});
   const check=()=>{signal?.throwIfAborted();gmAuthority.check(proof);if(proof.operation!=='gm_hook_import'||JSON.stringify(gmAuthority.readDeclaration(proof).payload)!==JSON.stringify(input))throw new Error('Exact current GM import authority required');};
-  async function bytes(attachment){
-   check();const bounded=signal?AbortSignal.any([signal,AbortSignal.timeout(timeoutMs)]):AbortSignal.timeout(timeoutMs);let response;
-   try{response=await fetchImpl(attachment.url,{method:'GET',redirect:'error',signal:bounded});}catch{throw new Error('GM hook attachment download failed');}
-   check();if(!response.ok||response.redirected||typeof response.body?.getReader!=='function')throw new Error('Readable exact GM attachment response required');
-   const reader=response.body.getReader(),chunks=[];let total=0;try{for(;;){bounded.throwIfAborted();const {done,value}=await reader.read();if(done)break;if(!(value instanceof Uint8Array))throw new Error('GM import attachment bytes required');total+=value.byteLength;if(total>attachment.size)throw new Error('GM import attachment exceeds declared size');chunks.push(Buffer.from(value));}bounded.throwIfAborted();if(total!==attachment.size)throw new Error('GM import attachment size changed');return Buffer.concat(chunks,total);}finally{try{await reader.cancel();}catch{}reader.releaseLock();}
-  }
+  const bytes=attachment=>readCommandAttachment(attachment,{check,fetchImpl,signal,timeoutMs});
   check();const json=await bytes(input.file);proof=await gmAuthority.refresh(proof,{signal});check();
   const packet=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(json)),normalized=normalizeGmHookImport(packet),character=input.character||normalized.character_name;
   if(typeof character!=='string'||!character.trim()||character.length>256)throw new Error('GM import character name or explicit selection required');let narrative=null,narrativeBytes=null;

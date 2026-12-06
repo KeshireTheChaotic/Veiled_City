@@ -4,7 +4,8 @@
 // pp. 55-69: weapon features
 // pp. 93-94: adversaries/Minions. Veiled City content/PLAYER/MODERN_EQUIPMENT.md: printed weapon profiles.
 import {createHash} from 'node:crypto';
-import {createHistoricalConditionReader} from './condition-history.js';
+import {createConditionSourceReader} from './condition-history.js';
+import {verifyConditionWindowPair} from './condition-window-proof.js';
 import {nativeFeatureModifierPlan} from './native-modifier-plan.js';
 import {RANGE_BANDS} from './encounter-state.js';
 import {nativeStaticArmorDefense} from './srd-armor-profiles.js';
@@ -41,7 +42,7 @@ const baseDefense=createPvpDamageDefense({fail}).validatePvpDamageDefense;
 /** Current directional access, ancestry-qualified conditions, and packaged
  * passive arithmetic. Native-only; no decision, resource or dice authority. */
 export function createNativeAttackContext({actionStore,authorities,repository}){
- const history=createHistoricalConditionReader(repository),catalog=authorities.catalog;
+ const history=createConditionSourceReader(repository,actionStore),catalog=authorities.catalog;
  function capture({campaignId:c,sceneId:s,requestRef,attacker,target,range,damageType,opportunityStatus}){
   const npc=actionStore.inspectEncounterNpc(c,s,attacker.actorId,authorities),pc=authorities.readActorSnapshot(c,target.actorId),currentRange=actionStore.inspectEncounterRange(c,s,npc.actorId,pc.actorId,authorities);
   if(hash(npc)!==hash(attacker)||hash(pc)!==hash(target)||hash(currentRange)!==hash(range)||!['physical','magic'].includes(damageType))fail('Current native attack context inputs required');
@@ -53,6 +54,7 @@ export function createNativeAttackContext({actionStore,authorities,repository}){
   if(access.availability!=='available')fail('Current directional native attack access unavailable');
   const conditions=history.inspectPcConditionWindow(c,pc.actorId),historicalNpc=history.inspectNpcConditionWindow(c,npc.actorId),nativeNpc=actionStore.readNativeNpcConditionWindow(c,npc.actorId);
   if(conditions.complete!==true||historicalNpc.complete!==true||nativeNpc.complete!==true)fail('Complete native attack condition windows required');
+  verifyConditionWindowPair(nativeNpc,historicalNpc);
   if(historicalNpc.conditions.some(r=>r.status==='active'))fail('Historical NPC attack conditions require native execution review');
   if(nativeNpc.conditions.some(r=>r.status==='active'&&r.condition!=='Vulnerable'))fail('Unmapped native attacker conditions require review');
   // Only explicit, source-qualified PC ally declarations may supply expiry context.
@@ -62,6 +64,7 @@ export function createNativeAttackContext({actionStore,authorities,repository}){
   const expiry=actionStore.previewIncomingConditionContext(c,requestRef,{sceneId:s,npcId:npc.actorId,actorId:pc.actorId},authorities.readAlliedActors);
   const active=conditions.conditions.filter(r=>r.status==='active'),reactionConditions=actionStore.readNativePcReactionConditionWindow(c,pc.actorId);
   if(reactionConditions?.complete!==true||reactionConditions.family!=='native_pc_reaction_condition')fail('Complete native reaction condition window required');
+  verifyConditionWindowPair(reactionConditions,conditions);
   if(active.some(r=>!['Vulnerable','Restrained'].includes(r.data.cause.condition)))fail('Unmapped active PC attack conditions require review');
   // Existing pure baseline defense guard refuses owned resistance, immunity,
   // two-threshold Armor and unreviewed sheet conditions.

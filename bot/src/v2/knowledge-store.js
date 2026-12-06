@@ -75,6 +75,11 @@ export function openKnowledgeStore(filename=':memory:'){
       if(rows.length!==refs.length)throw new Error('Exact selected recording order required');
       return rows.map(r=>r.id);
     },
+    exportDeliveredRefs(campaign,owner,actor){
+      if([campaign,owner,actor].some(v=>typeof v!=='string'||!v||v.length>256))throw Error('Exact native export audience required');
+      const rows=db.prepare("SELECT r.id FROM vk2_knowledge_history r JOIN vk2_knowledge_heads h USING(campaign,id,revision) WHERE r.campaign=? AND json_extract(r.data,'$.status')='active' AND json_extract(r.data,'$.scope')='campaign' AND json_extract(r.data,'$.kind')='testimony' AND json_extract(r.data,'$.visibility')='recipients' AND json_extract(r.data,'$.disclosure')='observed' AND json_extract(r.data,'$.origin.kind') IN ('native_gm_statement','native_npc_speech') AND EXISTS(SELECT 1 FROM json_each(r.data,'$.recipientIds') v WHERE v.value=?) AND (json_type(r.data,'$.viewActorIds') IS NULL OR EXISTS(SELECT 1 FROM json_each(r.data,'$.viewActorIds') v WHERE v.value=?)) ORDER BY r.rowid,r.id LIMIT 2001").all(campaign,owner,actor);
+      if(rows.length>2000)throw Error('Complete delivered export window exceeds bound');return rows.map(r=>r.id);
+    },
     candidateRefs(campaign,scene){
       if(typeof campaign!=='string'||!campaign||typeof scene!=='string'||!scene)throw new Error('Native knowledge candidate scope required');
       // Metadata references only. Entitlement/complete ancestry must still precede every body read.

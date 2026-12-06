@@ -17,6 +17,9 @@ import {createNativeRetainedConversation} from './native-retained-conversation.j
 import {createNativeEnvironmentalEquipment} from './native-environmental-equipment.js';
 import {createCanonKnowledgeEvidence} from './canon-knowledge-evidence.js';
 import {join} from 'node:path';
+import {existsSync} from 'node:fs';
+import {isCurrentNativeCampaignRepository} from './native-campaign-repository.js';
+import {createNativeCharacterExportReaders} from './native-character-export-readers.js';
 import {createReceiptRecall} from './receipt-recall.js';
 import {createStatementOriginRefresh} from './statement-origin-refresh.js';
 import {createNpcSpeechLineage} from './npc-speech-lineage.js';
@@ -149,11 +152,25 @@ export function createNativeRoot({client,directory,characterRepository,campaignR
       const fingerprint=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
       sceneStore.commitSnapshot({campaignId,principal:'native:observed-source-refresh',sourceRef:'observed-edit:'+fingerprint([campaignId,expectedMessage,observedMessage]),records:[{kind:'message',expectedRevision:Number(expectedMessage.revision),data:observedMessage}]},{check(){if(fingerprint(sceneStore.readers.readChannel(campaignId,channel.id))!==fingerprint(channel))throw new Error('Historical source scope changed');}});
     }}):null;
+    // Administrative export does not need an inference provider. Reopen only
+    // existing current stores for the export readers when gameplay opts out.
+    let exportReaders=null,exportHooks=privateHookStore;
+    if(isCurrentNativeCampaignRepository(characterRepository)){
+      const hasKnowledge=existsSync(join(directory,'knowledge.sqlite')),hasTurns=existsSync(join(directory,'turns.sqlite'));
+      if(hasKnowledge!==hasTurns)throw Error('Complete saved native export knowledge sources required');
+      const exportKnowledge=knowledgeStore??(hasKnowledge?open(openKnowledgeStore,join(directory,'knowledge.sqlite')):null);
+      const exportTurns=turnStore??(hasTurns?open(openTurnStore,join(directory,'turns.sqlite')):null);
+      const exportMemory=publicationMemory??(exportKnowledge?createPublicationMemory({turnStore:exportTurns,store:exportKnowledge,sourceRegistry:registry}):null);
+      const exportSpeech=npcSpeech??(exportKnowledge?createNpcSpeechLineage({turnStore:exportTurns,store:exportKnowledge,sceneStore,sourceRegistry:registry,characterRepository,sourceAuthority:conversationAuthority}):null);
+      if(!exportHooks&&existsSync(join(directory,'private-hooks.sqlite')))exportHooks=open(openPrivateHookStore,join(directory,'private-hooks.sqlite'));
+      exportReaders=createNativeCharacterExportReaders({repository:characterRepository,store:exportKnowledge,publicationMemory:exportMemory,npcSpeech:exportSpeech});
+    }
     router=createDiscordInteractionRouter({client,
       nativeRoll:featureRolls?{rollStore:actionStore.rolls,sceneQueue,build:featureRolls.bind}:nativeRollFactory?{rollStore:actionStore.rolls,sceneQueue,build:({wasObserved})=>nativeRollFactory(Object.freeze({client,sceneStore,actionStore,sourceAuthority,conversationAuthority,canonical,registry,decisionStore,turnStore,readGmRoleId:c=>readPolicy(c).gmRoleId,rng,clock,wasObserved}))}:null,
+      nativeCharacterImports:typeof characterRepository.admitReviewedCharacter==='function'?{repository:characterRepository,fetchImpl:gmImportFetch}:null,
       nativeGmHookImports:privateHookStore?{repository:characterRepository,readCharacter:canonical.readCharacterExport,hookStore:privateHookStore,fetchImpl:gmImportFetch}:null,
-      nativeGmCharacterExports:['withValidationSnapshot','findExportCharacter','readGmCharacterExportFacets'].every(key=>typeof characterRepository[key]==='function')?{repository:characterRepository,readCharacter:canonical.readCharacterExport,hookStore:privateHookStore}:null,
-      nativeCharacterExports:['withValidationSnapshot','playerFactsFor','playerExportRelationships'].every(key=>typeof characterRepository[key]==='function')?{repository:characterRepository,readCharacter:canonical.readCharacterExport}:null,
+      nativeGmCharacterExports:exportReaders?{repository:characterRepository,readCharacter:canonical.readCharacterExport,hookStore:exportHooks,readFacets:exportReaders.gmFacets}:['withValidationSnapshot','findExportCharacter','readGmCharacterExportFacets'].every(key=>typeof characterRepository[key]==='function')?{repository:characterRepository,readCharacter:canonical.readCharacterExport,hookStore:privateHookStore}:null,
+      nativeCharacterExports:exportReaders?{repository:characterRepository,readCharacter:canonical.readCharacterExport,readFacets:exportReaders.ownerFacets}:['withValidationSnapshot','playerFactsFor','playerExportRelationships'].every(key=>typeof characterRepository[key]==='function')?{repository:characterRepository,readCharacter:canonical.readCharacterExport}:null,
       nativeCost:{actionStore,sceneStore,sourceAuthority,sourceRegistry:registry,readActor:canonical.readActor,readGmRoleId:c=>readPolicy(c).gmRoleId,readRoute:route,promptStore:costPrompts,decisionStore,interactionReceipts,nativeActions,clock},
       nativeDeath:{actionStore,sceneStore,sceneQueue,sourceAuthority,readActorSnapshot:canonical.readActorSnapshot,readRoute:(c,ref)=>{const e=actionStore.readIncomingDeath(c,ref);if(!e)throw new Error("Saved native death eligibility required");return {...route(c,e.actorId),gmRoleId:readPolicy(c).gmRoleId};},readOwnerRoute:(c,a)=>({...route(c,a),gmRoleId:readPolicy(c).gmRoleId}),promptStore,decisionStore,interactionReceipts,clock,rng},
       nativeAllyRoster:{allyContext,readOwnerSession,sceneQueue},nativeSession:{readOwnerSession,readCharacter:createCharacterIdentityReader({repository:characterRepository})},
