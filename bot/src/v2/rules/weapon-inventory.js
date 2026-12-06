@@ -20,7 +20,7 @@ import {createRestHistory} from './rest-history.js';
 import {createEnvironmentalEquipment} from './environmental-equipment.js';
 import {createFieldApplicationHistory,fieldApplicationDuration} from './field-application-history.js';
 import {createRestConversationRetention} from './rest-conversation-retention.js';
-import {latestEquipmentExpiryEvents} from './equipment-expiry-events.js';
+import {latestEquipmentExpiryEvents,equipmentEventExpiryWindow} from './equipment-expiry-events.js';
 import {latestHpClearTrigger,pendingHpClearBonuses,planHpClearRider,recordHpClearRider} from './equipment-recovery-trigger.js';
 import {pendingExperienceWaivers} from './equipment-trigger-history.js';
 import {latestSuccessfulAttackTrigger,latestCriticalConversion} from './equipment-attack-trigger.js';
@@ -692,9 +692,10 @@ export function createWeaponInventory({db,tx,readPcLife,standingFullHpReady=()=>
   // SRD pp. 49-50,83-84: use committed native events rather than the
   // current HP total (healing must not resurrect a spent Vigilance dose).
   const {hpMark,fearRoll,deathMove}=latestEquipmentExpiryEvents(db,c,a,u),hpClear=latestHpClearTrigger(db,c,a,u),successfulAttack=latestSuccessfulAttackTrigger(db,c,a,u),criticalAttack=latestCriticalConversion(db,c,a,u);
+  const eventWindow=equipmentEventExpiryWindow({rest:latestRest,longRest:latestLongRest,deathMove,hpMark,fearRoll,hpClear,successfulAttack,criticalAttack});
   const waiverRefs=new Set(pendingExperienceWaivers(db,c,a,u).map(v=>v.ref));
   const recent=db.prepare("SELECT rowid,source,data FROM vk3_action_events WHERE "+scope+" AND json_extract(data,'$.input.sceneId')=? ORDER BY rowid DESC LIMIT 16").all(c,a,u,s);
-  const active=db.prepare("SELECT rowid,source,data FROM vk3_action_events WHERE "+scope+" AND ((json_extract(data,'$.fieldUse.until')='rest' AND rowid>?) OR (json_extract(data,'$.fieldUse.until')='long_rest' AND rowid>?) OR (json_extract(data,'$.fieldUse.until')='rest_or_death_move' AND rowid>?) OR (json_extract(data,'$.fieldUse.until')='hp_mark' AND rowid>?) OR (json_extract(data,'$.fieldUse.until')='fear_roll' AND rowid>?) OR (json_extract(data,'$.fieldUse.until')='hp_clear' AND rowid>?) OR (json_extract(data,'$.fieldUse.until')='successful_attack' AND rowid>?) OR (json_extract(data,'$.fieldUse.until')='successful_attack_critical' AND rowid>?) OR ((json_extract(data,'$.fieldUse.until')='scene' OR json_extract(data,'$.fieldUse.contextUntil')='scene') AND json_extract(data,'$.input.sceneId')=? AND json_extract(data,'$.fieldUse.sceneEpoch')=?)) ORDER BY rowid DESC").all(c,a,u,latestRest,latestLongRest,Math.max(latestRest,deathMove),hpMark,fearRoll,hpClear,successfulAttack,criticalAttack,s,sceneEpoch).filter(row=>!equipmentEnd(c,a,u,JSON.parse(row.data)));
+  const active=db.prepare("SELECT rowid,source,data FROM vk3_action_events WHERE "+scope+" AND ("+eventWindow.sql+" OR ((json_extract(data,'$.fieldUse.until')='scene' OR json_extract(data,'$.fieldUse.contextUntil')='scene') AND json_extract(data,'$.input.sceneId')=? AND json_extract(data,'$.fieldUse.sceneEpoch')=?)) ORDER BY rowid DESC").all(c,a,u,...eventWindow.params,s,sceneEpoch).filter(row=>!equipmentEnd(c,a,u,JSON.parse(row.data)));
   for(const ref of waiverRefs){const row=db.prepare('SELECT rowid,source,data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,ref);if(row&&!active.some(v=>v.source===ref))active.push(row);}
   // Never silently discard a currently applicable permission. Historical
   // use evidence can be bounded independently of active permissions.
@@ -716,7 +717,7 @@ export function createWeaponInventory({db,tx,readPcLife,standingFullHpReady=()=>
    if(r.fieldUse.fictionalDuration&&hash(duration)!==hash(r.fieldUse.fictionalDuration))throw Error('Exact printed fictional equipment duration required');
    const attributes=equipmentAttributeBonuses(p,r.fieldUse.attributeLevel,r.fieldUse.attributeBasis);
    if(attributes.length&&hash(attributes)!==hash(r.fieldUse.attributeBonuses))throw Error('Exact committed equipment attribute bonuses required');
-   const current=!equipmentEnd(c,a,u,r)&&(p.until==='rest'?rowid>latestRest:p.until==='long_rest'?rowid>latestLongRest:p.until==='rest_or_death_move'?rowid>Math.max(latestRest,deathMove):p.until==='hp_mark'?rowid>hpMark:p.until==='fear_roll'?rowid>fearRoll:p.until==='hp_clear'?rowid>hpClear:p.until==='successful_attack'?rowid>successfulAttack:p.until==='successful_attack_critical'?rowid>criticalAttack:p.until==='experience_waiver'?waiverRefs.has(r.id):p.until==='scene'&&id(sceneEpoch)&&r.input.sceneId===s&&r.fieldUse.sceneEpoch===sceneEpoch);
+   const current=!equipmentEnd(c,a,u,r)&&(eventWindow.isCurrent(p.until,rowid)||p.until==='experience_waiver'&&waiverRefs.has(r.id)||p.until==='scene'&&id(sceneEpoch)&&r.input.sceneId===s&&r.fieldUse.sceneEpoch===sceneEpoch);
    // Veiled City Modern Equipment: active context is evidence of use only;
    // never infer the object, device, or successful effect from a declaration.
    const contextual=p.contextUntil==='scene'&&r.fieldUse.contextUntil==='scene'&&id(sceneEpoch)&&r.input.sceneId===s&&r.fieldUse.sceneEpoch===sceneEpoch;
