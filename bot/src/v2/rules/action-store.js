@@ -212,6 +212,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
   function peerRetaliationPlan(c,hit,before,hpMarks,face){
     const source=hit.peerTarget.hpMarkStress;
     if(!source||Object.keys(source).sort().join(',')!=='amount,itemHash,itemId'||source.amount!==true||!id(source.itemId)||!/^[a-f0-9]{64}$/.test(source.itemHash)||!Number.isSafeInteger(hpMarks)||hpMarks<1||hpMarks>12||!Number.isSafeInteger(face)||face<1||face>4||before?.life.actorId!==hit.actorId||before.defenses.actorId!==hit.actorId||!ordinaryPcLifeReady(before.life))throw Error('Exact living peer retaliation source required');
+    if(hit.parentRef&&before.defenses.hp.max-before.defenses.hp.current<2)throw Error('Aggregate attacker final HP retaliation requires native qualification');
     const existingDeathRef=peerOriginalDeathRef(c,hit,before);
     const capped=existingDeathRef&&face===4?imposedStressPlan(before.life.stress,hpMarks):null;
     const plan=face!==4?null:capped?{stress:{...before.life.stress,current:capped.after},hp:before.defenses.hp,stressMarked:capped.delta,hpMarked:0,deathChoiceRequired:false}:imposedStressOutcome({stress:before.life.stress,hp:before.defenses.hp},hpMarks);
@@ -770,14 +771,17 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
     const dice=t.damageDiceDefense?readPeerDamageDiceDefense(c,hit.id):null;
     if(t.damageDiceDefense&&!dice)throw Error('Exact aggregate Parry receipt required');
     const damage=Math.max(0,(dice?.damage??hit.damage).total);
-    const expectedAttack={id:hit.id,campaignId:c,sceneId:hit.sceneId,actorId:t.actorId,ownerUserId:t.ownerUserId,controlRevision:t.controlRevision,resultRef:hit.id,resultHash:hash(hit),termsHash:hash(t),sourceRef:choice.sourceRef,sourceRevision:choice.sourceRevision,damage,major:t.major,severe:t.severe,defenses};
+    const expectedAttack={id:hit.id,campaignId:c,sceneId:hit.sceneId,actorId:t.actorId,ownerUserId:t.ownerUserId,controlRevision:t.controlRevision,resultRef:hit.id,resultHash:hash(hit),termsHash:hash(t),sourceRef:choice.sourceRef,sourceRevision:choice.sourceRevision,damage,major:t.major,severe:t.severe,...(t.hpMarkStress?{retaliation:{requestRef:hit.requestRef,source:t.hpMarkStress}}:{}),defenses};
     if(hash(a)!==hash(expectedAttack)||hash(receipt.request)!==hash({campaignId:c,attackRef:hit.id,expectedRevision:t.defenseRevision})||
        choice.kind!=='incoming_armor_choice'||choice.attackRef!==hit.id||choice.resultRef!==hit.id||choice.resultHash!==hash(hit)||choice.termsHash!==hash(t)||choice.controlRevision!==t.controlRevision||choice.campaignId!==c||choice.sceneId!==hit.sceneId||before.actorId!==t.actorId||before.ownerUserId!==t.ownerUserId||before.controlRevision!==t.controlRevision||before.campaignId!==c)throw Error('Exact aggregate incoming damage ancestry required');
     const expected=incomingDamageOutcome({damage,major:t.major,severe:t.severe,hp:before.hp,armorSlots:before.armorSlots,defenses,useArmor:choice.useArmor,...(receipt.stressBefore?{stress:receipt.stressBefore,useStress:choice.useStress===true}:{}),...(receipt.outcome.lastSlotRoll?{lastSlotFace:receipt.outcome.lastSlotRoll.face}:{})});
     const after={...before,hp:expected.hp,armorSlots:expected.armorSlots,revision:before.revision+1};
-    if(hash(receipt.outcome)!==hash({...expected,effectsCommitted:true})||hash(receipt.after)!==hash(after)||receipt.stressBefore&&(hash(receipt.stressAfter)!==hash(expected.stress)||receipt.lifeRevisionAfter!==receipt.lifeRevisionBefore+1))throw Error('Exact aggregate native damage result required');
+    // The same source-bound single-peer retaliation verifier below authenticates
+    // this optional roll, including the original attacker frame and dice claim.
+    const retaliation=receipt.outcome.retaliationRoll;
+    if(Boolean(retaliation)!==Boolean(t.hpMarkStress&&expected.hpMarks>0)||hash(receipt.outcome)!==hash({...expected,...(retaliation?{retaliationRoll:retaliation}:{}),effectsCommitted:true})||hash(receipt.after)!==hash(after)||receipt.stressBefore&&(hash(receipt.stressAfter)!==hash(expected.stress)||receipt.lifeRevisionAfter!==receipt.lifeRevisionBefore+1))throw Error('Exact aggregate native damage result required');
     const claim=decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,'incoming-armor-draw:'+hash(hit.id)));
-    if(expected.lastSlotRoll?claim?.status!=='recorded'||claim.sides!==6||claim.face!==expected.lastSlotRoll.face||claim.receiptHash!==hash(receipt)||claim.fingerprint!==hash([receipt.request,a,choice,before]):!!claim)throw Error('Exact aggregate Armor claim required');
+    if(expected.lastSlotRoll?claim?.status!=='recorded'||claim.sides!==6||claim.face!==expected.lastSlotRoll.face||claim.receiptHash!==hash(receipt)||claim.fingerprint!==hash([receipt.request,a,choice,before]):retaliation?claim?.status!=='recorded'||claim.sides!==4||claim.face!==retaliation.face||claim.attackerHash!==hash(retaliation.before)||claim.receiptHash!==hash(receipt)||claim.fingerprint!==hash([receipt.request,a,choice,before]):!!claim)throw Error('Exact aggregate Armor claim required');
     if(!expected.deathChoiceRequired&&(pcLife.readIncomingDeathOutcome(c,hit.id)||decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,'incoming-death:'+hit.id))))throw Error('Unexpected aggregate death ancestry');
   }
   function inspectPeerHitCompletion(c,ref){
@@ -826,10 +830,12 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
     if(!hits.length)return null;
     const completions=hits.map(hit=>inspectPeerHitCompletion(c,hit.id));
     if(completions.some(v=>!v))return null;
-    if(completions.some(v=>v.attackerDeathRef||v.attackerRetaliation))throw Error('Aggregate retaliation requires native ordering');
+    const retaliations=completions.filter(v=>v.attackerRetaliation);
+    if(hits.filter(v=>v.peerTarget.hpMarkStress).length>1||retaliations.length>1||completions.some(v=>v.attackerDeathRef))throw Error('Aggregate retaliation requires native ordering');
+    const retaliation=retaliations[0];
     const intrinsic=ownerActionPlans.readNativeOwnerActionIntrinsic(c,q),deathPending=completions.some(v=>v.deathPending);
     const actionAfter=deathPending||intrinsic.result.duality==='Fear'?intrinsic.actionAfter:{...intrinsic.actionAfter,status:'resolved',revision:intrinsic.actionAfter.revision+1};
-    return {hitRef:hits[0].parentRef,children:completions.map((v,i)=>({hitRef:v.hitRef,receiptRef:v.receiptRef,receiptHash:v.receiptHash,deathPending:v.deathPending,...(pcLife.readIncomingDeathOutcome(c,hits[i].id)?{deathHash:hash(pcLife.readIncomingDeathOutcome(c,hits[i].id))}:{})})),actionAfter,deathPending};
+    return {hitRef:hits[0].parentRef,children:completions.map((v,i)=>({hitRef:v.hitRef,receiptRef:v.receiptRef,receiptHash:v.receiptHash,deathPending:v.deathPending,...(pcLife.readIncomingDeathOutcome(c,hits[i].id)?{deathHash:hash(pcLife.readIncomingDeathOutcome(c,hits[i].id))}:{})})),actionAfter,deathPending,...(retaliation?{attackerRetaliation:retaliation.attackerRetaliation,attackerAfter:retaliation.attackerAfter}:{})};
   }
   function readPeerHitCompletion(c,q){
     const aggregate=readPeerHits(c,q);
@@ -939,7 +945,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
       // committed source attack, never from the defender choice or a model.
       const riders=weaponTargetRiders(hit.weapon,hit.damage,ownerActionPlans.readNativeOwnerActionIntrinsic(c,hit.requestRef).result.duality,{paidDrain:hit.request.successDrain===true});
       if(hash(riders)!==hash(hit.riders??null))throw Error('Exact saved peer weapon riders required');
-      const attack={id:ref,campaignId:c,sceneId:hit.sceneId,actorId:t.actorId,ownerUserId:t.ownerUserId,controlRevision:t.controlRevision,resultRef:hit.id,resultHash:hash(hit),termsHash:hash(t),sourceRef:choice.sourceRef,sourceRevision:choice.sourceRevision,damage:Math.max(0,(diceDefense?.damage??hit.damage).total),major:t.major,severe:t.severe,...(t.hpMarkStress?{retaliation:{requestRef:q,source:t.hpMarkStress}}:{}),defenses,...(riders?{riders}:{})};
+      const attack={id:ref,campaignId:c,sceneId:hit.sceneId,actorId:t.actorId,ownerUserId:t.ownerUserId,controlRevision:t.controlRevision,resultRef:hit.id,resultHash:hash(hit),termsHash:hash(t),sourceRef:choice.sourceRef,sourceRevision:choice.sourceRevision,damage:Math.max(0,(diceDefense?.damage??hit.damage).total),major:t.major,severe:t.severe,...(t.hpMarkStress?{retaliation:{requestRef:hit.requestRef,source:t.hpMarkStress}}:{}),defenses,...(riders?{riders}:{})};
       return {hit,attack,choice};
     }
     const first=evidence(),fingerprint=hash(first),check=()=>{if(hash(evidence())!==fingerprint)throw Error('Peer damage evidence changed');};

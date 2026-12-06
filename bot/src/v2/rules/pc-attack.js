@@ -817,10 +817,21 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
   if(r.thrown||variable&&paired||rule?.feature!==(variable?'Bouncing':'Quick'))throw Error('Mixed cohort awaits its native settlement family');
   const frame=qualifyCohort(r,o,q,[],true),captured=inspectAttackCohort(r,o,frame),{settlementHold,peerDefenders,...base}=captured;
   // Two-PC Quick uses the same immutable roster but never forwards private
-  // defense terms in preview. Aggregate retaliation has no qualified ordering.
+  // defense terms in preview. One possible retaliator has no attacker-side ordering conflict;
+  // multiple retaliators or possible attacker final HP await explicit ordering/death authority.
   const aggregate=!!peerDefenders;
   if(!captured.containsPeer||captured.targets.length!==(variable?additional.length+1:2))throw Error('Exact hostile attack cohort required');
-  if(aggregate&&(new Set(peerDefenders.map(d=>d.terms.ownerUserId)).size!==peerDefenders.length||peerDefenders.some(d=>d.terms.hpMarkStress)))throw Error('Independent aggregate owners and nonretaliating defenses required');
+  if(aggregate){
+   if(new Set(peerDefenders.map(d=>d.terms.ownerUserId)).size!==peerDefenders.length)throw Error('Independent aggregate owners required');
+   const retaliators=peerDefenders.filter(d=>d.terms.hpMarkStress);
+   if(retaliators.length>1)throw Error('Multiple aggregate retaliators require native ordering');
+   // SRD pp. 50,53,74: one unaffordable mandatory Stress batch marks one HP.
+   // Until aggregate attacker death continuation is qualified, admit only an
+   // attacker who can survive that compulsory overflow. This is an execution hold,
+   // not immunity or a change to Accursed.
+   if(retaliators.length){const hp=readPcLife(r.campaignId,r.actorId)?.defenses?.hp;
+    if(!hp||hp.max-hp.current<2)throw Error('Aggregate attacker final HP retaliation requires native qualification');}
+  }
   const proof={...base,status:'qualified',...(aggregate?{peerDefenders:peerDefenders.map(({terms,...d})=>d)}:{})};
   // Other damage compositions remain held rather than silently dropping a
   // per-target rider, conversion, or damage contribution.
@@ -1240,7 +1251,7 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
   });
  }
  function aggregateChild(parent,d,terms){
-  if(!terms||terms.actorId!==d.actorId||terms.hpMarkStress||hash(terms)!==d.termsHash)throw Error('Exact nonretaliating aggregate defense terms required');
+  if(!terms||terms.actorId!==d.actorId||hash(terms)!==d.termsHash)throw Error('Exact nonretaliating aggregate defense terms required');
   return {id:d.id,kind:'native_pc_attack_peer_child',campaignId:parent.campaignId,sceneId:parent.sceneId,actorId:parent.actorId,npcId:d.actorId,parentRef:parent.id,requestRef:parent.requestRef,targetIndex:d.targetIndex,evidenceHash:d.evidenceHash,termsHash:d.termsHash,request:parent.request,requestHash:parent.requestHash,rollProof:parent.rollProof,weapon:parent.weapon,damage:parent.damage,damageType:parent.damageType,peerTarget:terms,effectsCommitted:true,publicationAuthority:false};
  }
  function claim(c,q,{check,request,options,projectedRanges,verifiedResult}){return tx(check,()=>{
