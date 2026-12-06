@@ -44,13 +44,13 @@ test('supersession preserves evidence, transfer parity, and unrelated runnable p
   assert.deepEqual(drift, []);
   assert.deepEqual({closed:packages.closed, runnable:packages.inProgress+packages.open,
     superseded:packages.superseded, total:packages.total, unqualified:packages.unqualified},
-  {closed:55, runnable:5, superseded:1, total:61, unqualified:6});
+  {closed:55, runnable:4, superseded:2, total:61, unqualified:6});
   assert.deepEqual(parents, {closed:11, partial:4, outstanding:0});
   assert.equal(subitems['P0-02-M'].unqualified, 7);
   assert.deepEqual(['02','03','04'].map(id => acceptance['P0-02-M.' + id].unqualified), [34,4,177]);
   const restarted = run(root, '--runnable');
   assert.equal(restarted.status, 0, restarted.stderr);
-  assert.deepEqual(JSON.parse(restarted.stdout), ['P0-02-N','P2-04-D','P2-04-E','P2-04-F','P2-04-G']);
+  assert.deepEqual(JSON.parse(restarted.stdout), ['P0-02-N','P2-04-E','P2-04-F','P2-04-G']);
 });
 
 test('selection rejects reopened descendants and missing transfer rows', () => {
@@ -145,6 +145,12 @@ test('approved NC transition fails closed after legacy restore or invalid ledger
    const dest=join(fixture,p);mkdirSync(dirname(dest),{recursive:true});cpSync(join(root,p),dest);
   }
   const original=read(packageRegister);
+  writeFileSync(join(fixture,packageRegister),original.replace('| P2-04-D | Superseded |','| P2-04-D | Open |'));
+  const reopenedMigration=run(fixture,'--runnable');assert.notEqual(reopenedMigration.status,0);assert.match(reopenedMigration.stderr,/Owner scope supersession reverted/);
+  writeFileSync(join(fixture,packageRegister),original);
+  const scopeLedger=JSON.parse(read(ledgerPath));delete scopeLedger.scopeSupersededPackages;writeFileSync(join(fixture,ledgerPath),JSON.stringify(scopeLedger));
+  const missingScope=run(fixture,'--runnable');assert.notEqual(missingScope.status,0);assert.match(missingScope.stderr,/Missing or altered owner scope supersession/);
+  writeFileSync(join(fixture,ledgerPath),read(ledgerPath));
   const snapshot=JSON.parse(read(snapshotPath));
   const rows=new Map(snapshot.registerRows.map(row=>[row.id,row.rawRow]));
   const restore=original.replace(/^\| (P0-02-M(?:\.\d+){0,2}) \|.*$/gm,(line,id)=>rows.get(id)||line);
@@ -188,6 +194,6 @@ test('approved NC transition fails closed after legacy restore or invalid ledger
   assert.equal(readFileSync(join(fixture,packageRegister),'utf8'),alteredRegister);
   writeFileSync(join(fixture,packageRegister),original);
   const valid=run(fixture,'--runnable');assert.equal(valid.status,0,valid.stderr);
-  assert.deepEqual(JSON.parse(valid.stdout),['P0-02-N','P2-04-D','P2-04-E','P2-04-F','P2-04-G']);
+  assert.deepEqual(JSON.parse(valid.stdout),['P0-02-N','P2-04-E','P2-04-F','P2-04-G']);
  } finally {rmSync(fixture,{recursive:true,force:true});}
 });

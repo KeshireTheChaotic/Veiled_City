@@ -2,6 +2,8 @@
 
 Baseline: 2026-11-25; current gameplay and provider/config checkpoints are recorded in the individual evidence rows and RESUME_HANDOFF.md. This is a finite tracking decomposition of the eight partial parent priorities in [PRIORITY_ITEMS.md](PRIORITY_ITEMS.md), not a new scope mandate, weighted project estimate or claim of full SRD parity. R0–R2 closed; R3–R8 remain open.
 
+**Current scope:** Owner scope ruling 2026-12-06: Migration, legacy and backward compatibility, including all pre-release databases, saves, receipts, schema/manifest adoption and old-runtime parity, are out of scope and superseded because no live game has run. Start new campaigns on the current native schema. P2-04-D is terminal Superseded, not qualified. Preserve current-native persistence, authority, replay, rollback, fresh setup, source-backed mechanics and release qualification. See NC_CONTRACTS.md. Historical M rows remain unchanged; legacy clauses of transferred acceptance are excluded, not native source coverage.
+
 The unfinished P0-02-M implementation queue is terminal **Superseded**. The [NC transfer ledger](NC_TRANSFER_LEDGER.json) preserves the original IDs and outstanding acceptance, including parity. Resume consolidation through [NC0](NC_CONTRACTS.md). Run `node bot/scripts/veilkeeper2/priority-accounting.mjs --runnable` for currently runnable legacy IDs.
 
 ## Current accounting
@@ -15,8 +17,8 @@ The unfinished P0-02-M implementation queue is terminal **Superseded**. The [NC 
 | P1-03 | 5 | 0 | 0 | 0 | 5 |
 | P1-04 | 5 | 0 | 0 | 0 | 5 |
 | P1-05 | 11 | 0 | 0 | 0 | 11 |
-| P2-04 | 3 | 0 | 4 | 0 | 7 |
-| **Total** | **55** | **0** | **5** | **1** | **61** |
+| P2-04 | 3 | 0 | 3 | 1 | 7 |
+| **Total** | **55** | **0** | **4** | **2** | **61** |
 
 Closed parent priorities without tracked child packages: P0-01, P0-03, P1-01, P2-01, P2-02, P2-03, P2-05. They are excluded from this package denominator. Parent gate count: 11 closed / 4 partial / 0 outstanding. Do not add parent and child totals or present either count as percent complete for the entire rebuild.
 
@@ -153,10 +155,10 @@ These are a decomposition of the existing P0-02-J scope, not new requirements or
 | P2-04-A | Closed | Verified manifest-bound local resume, per-directory and shared local guild lease | R7_RUNTIME_RESUME_REPORT.md; R7_GUILD_RUNTIME_LEASE_REPORT.md; scoped local only |
 | P2-04-B | Closed | Verified offline snapshot/restore and populated synthetic native replay | R7_RUNTIME_SNAPSHOTS_REPORT.md; R2_PHASE_REPORT.md; not full legacy gameplay migration |
 | P2-04-C | Closed | Bounded authorized test-guild REST audience/command-schema verification | R7_REST_AUDIENCE_LIVE_REPORT.md; R2_PHASE_REPORT.md; not live gameplay |
-| P2-04-D | Open | Populated legacy mapping and reviewed schema/manifest adoption with full gameplay snapshot/restore | STATE_MIGRATION_MAP.md; owner authorized offline populated-save migration/rollback validation 2026-12-05 (NC_CONTRACTS.md); qualify actual populated data and rollback; no production cutover |
-| P2-04-E | Open | Global guild ownership, production isolation, Docker local-provider topology and performance | Local lease does not fence legacy launchers or other hosts; DEFAULT_RUNTIME.md |
-| P2-04-F | Open | Live command/setup/private multiplayer/late arrival/voice compatibility | COMMAND_COMPATIBILITY.md; LIVE_QUALIFICATION_RUNBOOK.md; independently qualify remaining paths |
-| P2-04-G | Open | Independent release acceptance, legacy retirement and authorized cutover | R8 remains open; no production permission inferred |
+| P2-04-D | Superseded | Legacy database/save migration, schema/manifest adoption and backward compatibility | Owner scope ruling 2026-12-06 (NC_CONTRACTS.md); no live campaign exists; no conversion or backward-compatible adoption required; historical evidence only, not qualified |
+| P2-04-E | Open | Global native guild ownership, production isolation, Docker local-provider topology and performance | Fresh native runtime only; DEFAULT_RUNTIME.md |
+| P2-04-F | Open | Live native command/setup/private multiplayer/late arrival/voice qualification | LIVE_QUALIFICATION_RUNBOOK.md; current native behavior only, no legacy command compatibility requirement |
+| P2-04-G | Open | Independent fresh-native release acceptance and separately authorized deployment | R8 remains open; no legacy cutover, migration or backward compatibility gate; no production permission inferred |
 
 ## Maintenance and closure discipline
 

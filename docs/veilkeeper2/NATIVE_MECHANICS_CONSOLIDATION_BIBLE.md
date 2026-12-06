@@ -1,4 +1,6 @@
 # Veilkeeper 2 — Native Mechanics Consolidation Implementation Bible
+
+**Controlling owner scope update (2026-12-06):** Owner scope ruling 2026-12-06: Migration, legacy and backward compatibility, including all pre-release databases, saves, receipts, schema/manifest adoption and old-runtime parity, are out of scope and superseded because no live game has run. Start new campaigns on the current native schema. P2-04-D is terminal Superseded, not qualified. Preserve current-native persistence, authority, replay, rollback, fresh setup, source-backed mechanics and release qualification. NC_CONTRACTS.md controls over all older instructions below. Remove legacy/backward-compatibility obligations from NC1?NC7; retain current native source coverage and correctness. NC5 owns review of remaining legacy runtime/database dependencies and safe removal; no source or database deletion in this policy checkpoint.
 Date: 2026-12-04 | Plan ID: NC | Status: proposed implementation direction; activation requires owner approval of queue transition.
 Target: D:/Library/Development/Veiled_City_2/rebuild, branch rebuild/veilkeeper2-audience-first.
 Review snapshot: HEAD 90cf54c2, with substantial staged, unstaged and untracked implementation work. This is not a clean integration baseline.

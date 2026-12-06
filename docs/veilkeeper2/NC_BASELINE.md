@@ -1,5 +1,7 @@
 # Native mechanics consolidation — baseline
 
+**Later owner scope ruling (2026-12-06):** P2-04-D is terminal Superseded; the original runnable list below is historical. See NC_CONTRACTS.md. Native qualification remains.
+
 ## Review snapshot
 
 - Active rebuild branch `rebuild/veilkeeper2-audience-first` from `90cf54c26ee62a8eca4be957360235caac0cca2d`. Owner approved NC0 queue supersession, confirmed the legacy writers stopped, and assigned NC0 sole integration ownership.

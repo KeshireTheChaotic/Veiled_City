@@ -42,6 +42,8 @@ for(const n of nested){const p=subitems.find(r=>r.id===n.parent);require(p,'Unkn
 const acceptanceCounts=Object.fromEntries([...new Set(nested.map(r=>r.parent))].map(id=>[id,coverage(nested.filter(r=>r.parent===id))]));
 const allQueueRows=[...packageRows,...subitems,...nested];
 const supersededRows=allQueueRows.filter(row=>row.status==='Superseded');
+// Owner-approved terminal scope exclusion is separate from the historical NC transfer inventory.
+const scopeSupersededIds=new Set(['P2-04-D']);
 for(const row of allQueueRows){
  const parentId=row.packageId??(row.id.includes('.')?row.parent:null);
  const parent=allQueueRows.find(candidate=>candidate.id===parentId);
@@ -52,6 +54,8 @@ for(const row of allQueueRows){
 {
  const ledger=JSON.parse(read('NC_TRANSFER_LEDGER.json'));
  const snapshot=JSON.parse(read('NC0_COORDINATION_INVENTORY_20261204.json'));
+ require(JSON.stringify(ledger.scopeSupersededPackages)===JSON.stringify([{id:'P2-04-D',status:'Superseded',authority:'Owner scope ruling 2026-12-06',reason:'No live game has run; legacy data, migration and backward compatibility are out of scope.'}])&&ledger.policy.some(p=>p.startsWith('Owner scope ruling 2026-12-06: Migration, legacy and backward compatibility,')),'Missing or altered owner scope supersession');
+ require([...scopeSupersededIds].every(id=>packageRows.find(row=>row.id===id)?.status==='Superseded'),'Owner scope supersession reverted: P2-04-D');
  const historical=snapshot.registerRows;
  // Pin the approved historical requirement rows from d16f892b, not a mutable replacement inventory.
  require(createHash('sha256').update(JSON.stringify(historical)).digest('hex')==='4f0fa7e35c823503b58793fb6c40242403a1a04cfb1649c4fa234b6b668ff45c','NC approved historical inventory drift');
@@ -72,7 +76,7 @@ for(const row of allQueueRows){
  const transfers=new Map(ledger.transfers.map(row=>[row.originalId,row]));
  const retained=new Map(ledger.retained.map(row=>[row.originalId,row]));
  require(transfers.size===ledger.transfers.length&&transfers.size===unfinished.length
-  &&supersededRows.length===transfers.size&&supersededRows.every(row=>transfers.has(row.id))
+  &&supersededRows.filter(row=>!scopeSupersededIds.has(row.id)).length===transfers.size&&supersededRows.every(row=>transfers.has(row.id)||scopeSupersededIds.has(row.id))
   &&unfinished.every(row=>transfers.get(row.id)?.previousStatus===row.oldStatus),'Superseded queue and NC transfer ledger differ');
  require(retained.size===ledger.retained.length&&retained.size===preserved.length
   &&preserved.every(row=>retained.get(row.id)?.status===row.oldStatus),'NC retained evidence differs from baseline');
