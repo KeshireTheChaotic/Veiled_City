@@ -4,6 +4,8 @@ Updated 2026-11-27. Read [PRIORITY_ITEMS.md](PRIORITY_ITEMS.md) for the parent b
 
 ## Current NC consolidation handoff (2026-12-06)
 
+- NC5 exactc0906be3 terminal causal fault fixture (six distinct upstream registered passes, no runtime change) and58b4ec78 observed private peer choice (current-base3/3) reconciled on7ce5f9b8, independent pending; no execution authority. NC7 storage6/6 and fixed directory readback verified, real binding/audience/trusted release remain. Removed2 obsolete candidate checkouts, exact refs verified. See [NC05 terminal causal fault and peer choice](NC05_TERMINAL_CAUSAL_FAULT_AND_PEER_CHOICE_20261206.md).
+
 - NC6 90cfefd9 independent current-native two-owner offline setup accepted on b81cda47:55/55 named assertions, both approved packet hashes/owner and resource authority, all13 setup receipts unchanged across restart, no remote/provider/dice. Exact harness/result archived and hash-verified; populated mechanical/private consequence gameplay and snapshot restoration remain open. Qualify the current successor candidates07f3b83e/f89fde0a rather than superseded predecessors.
 
 - NC5 exact07f3b83e terminal Fear successor (current-base14/14 focused) and f89fde0a singular peer capture/payment (7/7) reconciled, independent registered acceptance pending. Combined merge prediction clean, not run. NC7 finalf69be4214 pinned adapter12/12 simulated, protected operator journal/real audience/trusted release held. Docker engine unavailable. Removed2 superseded candidate checkouts, verified refs. See [NC05 terminal Fear and peer capture reconciliation](NC05_TERMINAL_FEAR_AND_PEER_CAPTURE_RECONCILIATION_20261206.md).
