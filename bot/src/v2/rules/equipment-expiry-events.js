@@ -97,3 +97,29 @@ export function latestEquipmentExpiryEvents(db,c,a,u){
  }
  return {hpMark:hp?.rowid??0,fearRoll:fear?.rowid??0,deathMove:death?.rowid??0};
 }
+
+// SRD 2.0 pp. 52-53,81-84: the same committed event boundaries govern
+// candidate discovery and current-effect projection. Only the existing
+// bounded event durations belong here; scene identity, one-dose claims,
+// dismissal and feature-only refresh retain their distinct authorities.
+// All sequences are supplied by the existing source/owner-verified readers.
+export function equipmentEventExpiryWindow({rest,longRest,deathMove,hpMark,fearRoll,hpClear,successfulAttack,criticalAttack}){
+ const boundaries=Object.freeze({
+  rest,long_rest:longRest,rest_or_death_move:Math.max(rest,deathMove),
+  hp_mark:hpMark,fear_roll:fearRoll,hp_clear:hpClear,
+  successful_attack:successfulAttack,successful_attack_critical:criticalAttack
+ });
+ if(![rest,longRest,deathMove,hpMark,fearRoll,hpClear,successfulAttack,criticalAttack].every(n=>Number.isSafeInteger(n)&&n>=0))
+  throw Error('Exact committed equipment expiry boundaries required');
+ const entries=Object.entries(boundaries);
+ // Closed SQL predicate for vk3_action_events, with all values bound.
+ // The caller retains the existing campaign/actor/owner/kind filter.
+ return Object.freeze({
+  sql:entries.map(()=>"(json_extract(data,'$.fieldUse.until')=? AND rowid>?)").join(' OR '),
+  params:Object.freeze(entries.flat()),
+  isCurrent(until,sequence){
+   if(!Number.isSafeInteger(sequence)||sequence<1)throw Error('Exact committed equipment use sequence required');
+   return Object.hasOwn(boundaries,until)&&sequence>boundaries[until];
+  }
+ });
+}
