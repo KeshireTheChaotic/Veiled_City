@@ -111,7 +111,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
     const continuation=await defense.resumePostHit(c,q,o);
     return continuation?{...follow,continuationContent:continuation.content}:follow;
    }
-   const ordinaryGmConsequences=createNativeGmRollConsequence({client,sceneStore,actionStore,authorities:options,knowledgeStore,turnStore,provider,readGmRoleId,inferenceDeadlineMs,interactionReceipts,reactions});
+   const ordinaryGmConsequences=createNativeGmRollConsequence({client,sceneStore,actionStore,authorities:options,knowledgeStore,turnStore,provider,readGmRoleId,inferenceDeadlineMs,interactionReceipts,reactions,sourceRegistry:registry});
    // SRD pp. 48, 51-52, 94: a source-triggered reaction follows the
    // intrinsic clearance, independently of Hope/Fear and BEFORE any GM move.
    const gmConsequences={async settle(c,q,interactionId,result,o={}){
@@ -150,7 +150,6 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
     if(!proof)return null;
     const peerOrigin=peerDeathRef?registry.get(proof.sourceRef)?.event:null;
     const historical=peerDeathRef?{peerDeathRef,peerOrigin,readHistoricalPeerRoll}: {};
-    if(peerDeathRef&&actionStore.readIncomingDeathOutcome(c,peerDeathRef)?.move==='blaze_of_glory'&&proof.result.roll.duality==='Fear')return {status:'awaiting_terminal_fear_consequence'};
     if(!peerDeathRef||proof.result.roll.duality==='Fear')await gmConsequences.settle(c,q,dice.interactionId,proof.result,{signal,...historical});
     return narration.narrate(c,q,dice.interactionId,{signal,recoverOnly:true,...historical});
    }

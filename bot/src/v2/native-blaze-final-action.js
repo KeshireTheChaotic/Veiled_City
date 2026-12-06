@@ -3,6 +3,8 @@
 // p. 50: final HP. Veiled City content/ENGINE/MULTIPLAYER_GM_RULES.md section 9: owner-private choice and lifecycle.
 import {createHash} from 'node:crypto';
 import {inspectOwnerReceiptSource} from './rules/owner-receipt-source.js';
+import {readDeliveredNarrative} from './publication-memory.js';
+import {createDiscordMessageReader,matchesDeliveredBotMessage} from './discord-message-reader.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 
 /** P0-02-L: Daggerheart Blaze of Glory. After the owner chose Blaze, their
@@ -130,3 +132,27 @@ export function readBlazePeerParent(actionStore,scope,deathRef){
 function sameRecord(a,b){
  return !!a&&!!b&&Object.keys(a).sort().join(',')===Object.keys(b).sort().join(',')&&Object.keys(a).every(k=>hash(a[k])===hash(b[k]));
 }
+
+export async function readTerminalPredecessor({client,sceneStore,actionStore,sourceAuthority,sourceRegistry,turnStore,readGmRoleId,check}, {c,q,request,sourceRef,peerDeathRef,channelId,signal}){
+   const terminalScope={campaignId:c,sceneId:request.sceneId,actorId:request.actorId,ownerUserId:request.ownerUserId};
+   const parent=readBlazePeerParent(actionStore,terminalScope,peerDeathRef),approval=actionStore.readIncomingBlazeApproval(c,peerDeathRef),action=approval?.binding?.action;
+   if(!parent||parent.requestRef!==q||parent.sourceRef!==sourceRef||parent.originalSourceRef!==request.sourceRef||!action)return null;
+   const origin=sourceRegistry?.get(action.sourceRef)?.event,row=turnStore.inspectNative(c,action.sourceRef);
+   if(!origin||origin.actorId!==request.actorId||origin.userId!==request.ownerUserId||origin.campaignId!==c||row?.status!=='published'||row.data.authorization?.kind!=='narrative'||!row.data.draft?.nativeTerminalReceipt||!turnStore.isLatestTurn(c,action.sourceRef,request.sceneId)&&!turnStore.isImmediateSceneSuccessor(c,action.sourceRef,sourceRef,request.sceneId))return null;
+   const delivered=readDeliveredNarrative(turnStore,c,action.sourceRef,{allowReadOnly:true}),marker=row.data.draft.nativeTerminalReceipt;
+   const route={guildId:c,sceneId:request.sceneId,channelId:channelId,messageId:origin.messageId,userId:origin.userId,actorId:origin.actorId,mode:'private',ownerUserId:request.ownerUserId,gmRoleId:readGmRoleId(c),participantIds:[]};
+   const verify=createTerminalNarrativeVerifier({actionStore,sourceAuthority,sceneStore,turnStore,messageReader:createDiscordMessageReader({client}),readGmRoleId,check});
+   const verified=await verify(route,{signal});
+   if(verified.projection.sourceRef!==action.sourceRef||verified.projection.sourceRevision!==action.sourceRevision||!delivered.terminalReceiptOnly||delivered.delivery.channelId!==channelId||hash(delivered.audience.recipients)!==hash([request.ownerUserId])||hash(marker)!==hash({actorId:origin.actorId,receiptHash:verified.projection.dependency.receiptHash,messageFingerprint:verified.messageFingerprint,audienceFingerprint:verified.audienceFingerprint}))throw Error('Exact terminal predecessor narrative required');
+   const guild=await client.guilds.fetch({guild:c,force:true}),channel=await guild.channels.fetch(route.channelId,{force:true});
+   if(guild.id!==c||channel?.guildId!==c||channel.id!==route.channelId)throw Error('Exact terminal predecessor delivery route required');
+   for(const [i,part] of row.data.deliveredParts.entries()){
+    const m=await channel.messages.fetch({message:part.messageId,force:true});
+    if(!matchesDeliveredBotMessage(m,route,part.messageId,client.user?.id)||m.content!==row.data.authorization.parts[i].trim()||m.components?.length)throw Error('Exact terminal predecessor delivery readback required');
+   }
+   const after=await verify(route,{signal}),rowHash=hash(row);
+   if(hash(after.projection)!==hash(verified.projection)||after.messageFingerprint!==verified.messageFingerprint||after.audienceFingerprint!==verified.audienceFingerprint||hash(turnStore.inspectNative(c,action.sourceRef))!==rowHash)throw Error('Terminal predecessor changed');
+   const validate=()=>{after.validate();if(hash(turnStore.inspectNative(c,action.sourceRef))!==rowHash||hash(readBlazePeerParent(actionStore,terminalScope,peerDeathRef))!==hash(parent))throw Error('Terminal predecessor ancestry changed');};
+   const dependency={receiptRef:'terminal-predecessor:'+hash([q,action.sourceRef]),receiptHash:hash([verified.projection.dependency,delivered.receiptHash,marker])};
+   validate();return {sourceRef:action.sourceRef,dependency,validate};
+  }

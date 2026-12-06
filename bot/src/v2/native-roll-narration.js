@@ -14,7 +14,7 @@ import {MATERIAL_INSTRUCTIONS} from './semantic-material.js';
 import {readDeliveredNarrative,createPublicationMemory} from './publication-memory.js';
 import {deliveredFeaturePreparation} from './native-feature-preparation-authority.js';
 import {inspectOwnerReceiptSource} from './rules/owner-receipt-source.js';
-import {createTerminalNarrativeVerifier,readBlazePeerParent} from './native-blaze-final-action.js';
+import {readTerminalPredecessor} from './native-blaze-final-action.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 
 /** A separate, read-only narrative turn rooted in the observed Roll choice.
@@ -226,31 +226,8 @@ export function createNativeRollNarration({client,sceneStore,actionStore,sourceA
   // the already-settled original attack, not a new move after death.
   const terminalDeath=peerDeathRef&&actionStore.readIncomingDeathOutcome(c,peerDeathRef);
   const terminalBlaze=terminalDeath?.move==='blaze_of_glory';
-  const terminalScope={campaignId:c,sceneId:request.sceneId,actorId:request.actorId,ownerUserId:request.ownerUserId};
-  async function readTerminalPredecessor(){
-   if(!terminalBlaze)return null;
-   const parent=readBlazePeerParent(actionStore,terminalScope,peerDeathRef),approval=actionStore.readIncomingBlazeApproval(c,peerDeathRef),action=approval?.binding?.action;
-   if(!parent||parent.requestRef!==q||parent.sourceRef!==sourceRef||parent.originalSourceRef!==request.sourceRef||!action)return null;
-   const origin=readers.sourceRegistry?.get(action.sourceRef)?.event,row=turnStore.inspectNative(c,action.sourceRef);
-   if(!origin||origin.actorId!==request.actorId||origin.userId!==request.ownerUserId||origin.campaignId!==c||row?.status!=='published'||row.data.authorization?.kind!=='narrative'||!row.data.draft?.nativeTerminalReceipt||!turnStore.isLatestTurn(c,action.sourceRef,request.sceneId)&&!turnStore.isImmediateSceneSuccessor(c,action.sourceRef,sourceRef,request.sceneId))return null;
-   const delivered=readDeliveredNarrative(turnStore,c,action.sourceRef,{allowReadOnly:true}),marker=row.data.draft.nativeTerminalReceipt;
-   const route={guildId:c,sceneId:request.sceneId,channelId:choice.channelId,messageId:origin.messageId,userId:origin.userId,actorId:origin.actorId,mode:'private',ownerUserId:request.ownerUserId,gmRoleId:readGmRoleId(c),participantIds:[]};
-   const verify=createTerminalNarrativeVerifier({actionStore,sourceAuthority,sceneStore,turnStore,messageReader:createDiscordMessageReader({client}),readGmRoleId,check:authorities.check});
-   const verified=await verify(route,{signal});
-   if(verified.projection.sourceRef!==action.sourceRef||verified.projection.sourceRevision!==action.sourceRevision||!delivered.terminalReceiptOnly||delivered.delivery.channelId!==choice.channelId||hash(delivered.audience.recipients)!==hash([request.ownerUserId])||hash(marker)!==hash({actorId:origin.actorId,receiptHash:verified.projection.dependency.receiptHash,messageFingerprint:verified.messageFingerprint,audienceFingerprint:verified.audienceFingerprint}))throw Error('Exact terminal predecessor narrative required');
-   const guild=await client.guilds.fetch({guild:c,force:true}),channel=await guild.channels.fetch(route.channelId,{force:true});
-   if(guild.id!==c||channel?.guildId!==c||channel.id!==route.channelId)throw Error('Exact terminal predecessor delivery route required');
-   for(const [i,part] of row.data.deliveredParts.entries()){
-    const m=await channel.messages.fetch({message:part.messageId,force:true});
-    if(!matchesDeliveredBotMessage(m,route,part.messageId,client.user?.id)||m.content!==row.data.authorization.parts[i].trim()||m.components?.length)throw Error('Exact terminal predecessor delivery readback required');
-   }
-   const after=await verify(route,{signal}),rowHash=hash(row);
-   if(hash(after.projection)!==hash(verified.projection)||after.messageFingerprint!==verified.messageFingerprint||after.audienceFingerprint!==verified.audienceFingerprint||hash(turnStore.inspectNative(c,action.sourceRef))!==rowHash)throw Error('Terminal predecessor changed');
-   const validate=()=>{after.validate();if(hash(turnStore.inspectNative(c,action.sourceRef))!==rowHash||hash(readBlazePeerParent(actionStore,terminalScope,peerDeathRef))!==hash(parent))throw Error('Terminal predecessor ancestry changed');};
-   const dependency={receiptRef:'terminal-predecessor:'+hash([q,action.sourceRef]),receiptHash:hash([verified.projection.dependency,delivered.receiptHash,marker])};
-   validate();return {sourceRef:action.sourceRef,dependency,validate};
-  }
-  const terminalPredecessor=terminalBlaze?await readTerminalPredecessor():null;
+  const readPredecessor=()=>readTerminalPredecessor({client,sceneStore,actionStore,sourceAuthority,sourceRegistry:readers.sourceRegistry,turnStore,readGmRoleId,check:authorities.check},{c,q,request,sourceRef,peerDeathRef,channelId:choice.channelId,signal});
+  const terminalPredecessor=terminalBlaze?await readPredecessor():null;
   if(terminalBlaze&&!terminalPredecessor)return {status:'awaiting_terminal_narration'};
   const latestOrigin=terminalPredecessor?.sourceRef??request.sourceRef;
   const recoverPublished=recoverOnly&&pendingFiction&&savedTurn?.status==='published'&&savedTurn.data.authorization.kind==='narrative';
@@ -300,7 +277,7 @@ export function createNativeRollNarration({client,sceneStore,actionStore,sourceA
    if(channel?.id!==route.channelId||channel.permissionsVerified!==true||channel.recipientIds.length!==1||channel.recipientIds[0]!==request.ownerUserId)throw new Error('Current private consequence audience required');
   }
   async function refresh(_req,{signal:workSignal}={}){
-   current();if(terminalPredecessor){const fresh=await readTerminalPredecessor();if(hash(fresh?.dependency)!==hash(terminalPredecessor.dependency))throw Error('Terminal predecessor delivery changed');}
+   current();if(terminalPredecessor){const fresh=await readPredecessor();if(hash(fresh?.dependency)!==hash(terminalPredecessor.dependency))throw Error('Terminal predecessor delivery changed');}
    await intake.ingest({...route,messageId:originEvent.messageId,userId:originEvent.userId,actorId:originEvent.actorId},{signal:workSignal});
    workSignal?.throwIfAborted();current();
    const old=sceneStore.readers.readMessage(c,interactionId);
@@ -309,9 +286,10 @@ export function createNativeRollNarration({client,sceneStore,actionStore,sourceA
    return nativeEvent;
   }
   // Requalify the exact saved native candidate BEFORE generating prose.
-  const peerOpts=peerProof?{peerDeathRef,readHistoricalPeerRoll,readIncomingInteraction:interactionReceipts.read}:{};
+  const peerOpts=peerProof?{peerDeathRef,readHistoricalPeerRoll,readIncomingInteraction:interactionReceipts.read,...(terminalPredecessor?{terminalPredecessor}:{})}:{};
   const peerInput=peerProof?{campaignId:c,requestRef:q,rollRef:dice.id,expectedActionRevision:consequence.actionAfter.revision,expectedLifeRevision:peerCompletion.attackerAfter.life.revision}:null;
   if(peerProof&&pendingFiction){
+   if(terminalPredecessor&&(hash(peerOp?.terminalBinding)!==hash(terminalPredecessor.dependency)||hash(fiction?.terminalBinding)!==hash(terminalPredecessor.dependency)))throw Error('Exact terminal GM selection ancestry required');
    if(peerOp?.kind!=='native_gm_consequence_opportunity'||peerOp.requestRef!==q||peerOp.sourceRef!==request.sourceRef||peerOp.sourceRevision!==request.sourceRevision||peerOp.executionAuthority!==false||fiction.kind!=='native_gm_consequence_selection'||fiction.requestRef!==q||fiction.executionAuthority!==false||fiction.candidateHash!==peerOp.fictionHash||hash(actionStore.previewGmFictionConsequence(peerGm,peerInput,{...authorities,...peerOpts,check:current}))!==peerOp.fictionHash)throw Error('Exact selected historical fiction candidate required');
   }
   // Only owner-safe committed outcome fields enter inference. The model gets
@@ -375,7 +353,7 @@ export function createNativeRollNarration({client,sceneStore,actionStore,sourceA
    if(hash(knowledgeStore.proposal(c,fictionRef))!==hash(fiction))throw new Error('Native fiction choice changed');
    const gm=authorities.gmSourceAuthority.inspectReference(op.gmSourceRef,op.gmSourceRevision);
    const input={campaignId:c,requestRef:q,rollRef:dice.id,expectedActionRevision:consequence.actionAfter.revision,expectedLifeRevision:(peerProof?peerCompletion.attackerAfter:consequence.resourceAfter??settlement.after).life.revision};
-   return actionStore.commitGmFictionConsequence(gm,input,{...authorities,knowledgeStore,...(peerProof?{peerDeathRef,readHistoricalPeerRoll,readIncomingInteraction:interactionReceipts.read}:{}),check:()=>{signal?.throwIfAborted();authorities.check();}});
+   return actionStore.commitGmFictionConsequence(gm,input,{...authorities,knowledgeStore,...peerOpts,check:()=>{signal?.throwIfAborted();authorities.check();terminalPredecessor?.validate();}});
   }
   if(recoverPublished){
    await refresh(null,{signal});
