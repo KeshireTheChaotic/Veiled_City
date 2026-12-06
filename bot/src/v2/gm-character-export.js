@@ -5,12 +5,12 @@ const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 /** Private native export preparation. check must establish fresh human GM
  * authority; this service neither grants it nor approves exported suggestions.
  */
-export function createGmCharacterExport({repository,readCharacter=(_campaign,actor)=>repository.getCharacter(actor),hookStore=null,readFacets=null}){
+export function createGmCharacterExport({repository,readCharacter=(_campaign,actor)=>repository.getCharacter(actor),hookStore=null,readFacets=null,verifyPrivateSource=null}){
  if([repository?.getCharacter,repository?.withValidationSnapshot,readCharacter,readFacets??repository?.readGmCharacterExportFacets].some(f=>typeof f!=='function'))throw new TypeError('Complete GM export readers required');
  function capture(campaignId,characterId){return repository.withValidationSnapshot(()=>{
   const character=readCharacter(campaignId,characterId);if(character?.id!==characterId||character.guild_id!==campaignId)throw new Error('Current campaign character required');
-  const native=hookStore?{hooks:hookStore.listCharacterGmHooks(campaignId,characterId,{includeResolved:true,includeCanonSuggestions:true}),relationships:hookStore.listRelationships(campaignId,{includeGM:true,characterId}),proposals:hookStore.proposals(campaignId,characterId),narrative:hookStore.readNarrative(campaignId,characterId)}:null;
-  if(native)native.canon=[...new Set(native.proposals.map(p=>p.canon_key))].map(key=>hookStore.currentCanon(campaignId,key)).filter(row=>row?.character_id===characterId);
+  const native=hookStore&&readFacets?hookStore.readExportSnapshot(campaignId,characterId,verifyPrivateSource):hookStore?{hooks:hookStore.listCharacterGmHooks(campaignId,characterId,{includeResolved:true,includeCanonSuggestions:true}),relationships:hookStore.listRelationships(campaignId,{includeGM:true,characterId}),proposals:hookStore.proposals(campaignId,characterId),narrative:hookStore.readNarrative(campaignId,characterId)}:null;
+  if(native&&!readFacets)native.canon=[...new Set(native.proposals.map(p=>p.canon_key))].map(key=>hookStore.currentCanon(campaignId,key)).filter(row=>row?.character_id===characterId);
   return {character,facets:readFacets?readFacets(campaignId,characterId):repository.readGmCharacterExportFacets(campaignId,characterId),native};
  });}
  function prepare({campaignId,characterId,format='json'},{check}){
