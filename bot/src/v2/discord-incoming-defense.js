@@ -42,7 +42,9 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   const r={id:q,campaignId:c,sceneId:hit.sceneId,actorId:a.id,ownerUserId:t.ownerUserId,controlRevision:t.controlRevision};
   const route={guildId:c,sceneId:hit.sceneId,channelId:ch.id,ownerUserId:t.ownerUserId,gmRoleId:readGmRoleId(c),mode:'private'};
   const row={status:'executing',incoming:{status:'awaiting_armor',terms:t,termsHash:hash(t),result:hit}};
-  return {r,row,route,actor:a,peer:hit};
+  const peerAuthority={sceneRevision:scene.authorityRevision??scene.revision,attendanceRevision:scene.participantRevisions?.[a.id]??scene.revision};
+  if(!Object.values(peerAuthority).every(id))throw Error('Exact peer attendance authority required');
+  return {r,row,route,actor:a,peer:hit,peerAuthority};
  }
  function scope(c,q){
   check();const hit=actionStore.readPeerHit?.(c,q);if(hit)return peerScope(c,q,hit);
@@ -74,8 +76,8 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   if(state.row.status==='executing'&&i?.status==='awaiting_armor'&&!actionStore.readIncomingDamage(state.r.campaignId,i.terms.id))return 'armor';
   return null;
  }
- function promptFor(state,phase){
-  const {r,row,route,peer}=state,i=row.incoming,key=promptKey(r.campaignId,r.id,phase,i?.offerRevision);
+ function promptFor(state,phase,peerAuthority=state.peerAuthority){
+  const {r,row,route,peer}=state,i=row.incoming,key=peer?hash([r.campaignId,r.id,phase,peerAuthority]):promptKey(r.campaignId,r.id,phase,i?.offerRevision);
   if(!i||hash(i.terms)!==i.termsHash||stage(state)!==phase)throw new Error('Current native incoming defense phase required');
   // SRD pp. 50,72,92: use the hit's committed damage-type defense; retain the full terms hash.
   const defenses=peer?peerHitDefenses(peer):i.terms.defenses;
@@ -113,7 +115,7 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   const preText=preLabel?' You may instead mark one Armor Slot before the attack to '+(preDefense.kind==='attack_disadvantage'?'give the attack disadvantage.':preDefense.kind==='evasion_armor_score'?'add '+armorScoreEvasionBonus(preDefense)+' to your Evasion for this attack.':'roll a d4 and add it to your Evasion for this attack.'):'';
   const retaliationText=phase==='defense'&&i.terms.attackStress?' Your Armor causes the attacking adversary to mark Stress on this Melee attack.':'';
   const payload={content:content+parryText+preText+retaliationText+(blockedPayment?' Pre-attack Armor payment would mark your final HP; this death-interruption combination requires adjudication. You can hold the defense.':''),components:[{type:1,components:defenseChoices.map(([v,label])=>({type:2,style:v==='hold'||v==='noarmor'?2:1,label,custom_id:incomingDefensePrefix+key+':'+v}))}]};
-  return {id:'incoming-prompt:'+key,key,campaignId:r.campaignId,kind:'native_incoming_prompt',requestRef:r.id,sceneId:r.sceneId,actorId:r.actorId,ownerUserId:r.ownerUserId,controlRevision:r.controlRevision,channelId:route.channelId,gmRoleId:route.gmRoleId,phase,termsHash:i.termsHash,resultHash:i.result?hash(i.result):null,armorRevision:armor?.revision??null,...(lined?{stressRevision:lined.revision}:{}),payload,payloadHash:hash(deathPromptPayload(payload)),publicationAuthority:false};
+  return {id:'incoming-prompt:'+key,key,campaignId:r.campaignId,kind:'native_incoming_prompt',requestRef:r.id,sceneId:r.sceneId,actorId:r.actorId,ownerUserId:r.ownerUserId,controlRevision:r.controlRevision,channelId:route.channelId,gmRoleId:route.gmRoleId,phase,...(peer?{peerAuthority}:{}),termsHash:i.termsHash,resultHash:i.result?hash(i.result):null,armorRevision:armor?.revision??null,...(lined?{stressRevision:lined.revision}:{}),payload,payloadHash:hash(deathPromptPayload(payload)),publicationAuthority:false};
  }
  async function channelFor(route){
   const guild=await client.guilds.fetch({guild:route.guildId,force:true}),channel=await guild.channels.fetch(route.channelId,{force:true});
@@ -130,13 +132,33 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
    hash(deathPromptPayload(m))!==p.payloadHash)throw new Error('Exact native incoming prompt readback required');
   return m;
  }
- async function present(c,q,{signal}={}){
+ // A return to the same scene does not revive an old private owner choice.
+ // SRD pp.50,72,92 and Agency-Preserving: retain the exact committed hit,
+ // require fresh owner choice of mitigation, never replay another choice.
+ function peerRefreshReady(state,phase,expected,from){
+  const {r,peer,peerAuthority}=state,c=r.campaignId,q=r.id;
+  const history=knowledgeStore.incomingDefensePrompts(c,q,phase).filter(p=>p.key!==expected.key);
+  if(!history.length){if(from)throw Error('Exact prior peer defense prompt required');return;}
+  if(!from||!history.some(p=>hash(p)===hash(from)))throw Error('Current peer attendance requires fresh owner defense controls');
+  const t=peer.peerTarget;
+  if(hash(actionStore.readPcLife(c,t.actorId))!==t.lifeHash||hash(authorities.readActorSnapshot(c,t.actorId))!==t.sheetHash)throw Error('Unchanged committed peer defense resources required');
+  for(const prior of history){
+   if(!prior.peerAuthority||prior.peerAuthority.sceneRevision!==peerAuthority.sceneRevision||prior.peerAuthority.attendanceRevision===peerAuthority.attendanceRevision||
+      hash({...promptFor(state,phase,prior.peerAuthority),audienceFingerprint:prior.audienceFingerprint})!==hash(prior)||
+      prior.audienceFingerprint!==from.audienceFingerprint||
+      hash(readDelivered(c,prior.key).p)!==hash(prior)||decisionStore.incomingChoiceRefs(c,q,prior.id).length)throw Error('Prior peer defense choice or delivery requires reconciliation');
+  }
+ }
+ async function present(c,q,{signal,refreshFrom=null}={}){
   let state=scope(c,q);const phase=stage(state);
   if(!phase)return {status:'no_pending_defense'};
   state=await refresh(state,signal);
   const expected=promptFor(state,phase),current=()=>{signal?.throwIfAborted();if(hash(promptFor(scope(c,q),phase))!==hash(expected))throw new Error('Incoming prompt terms changed');};
   const audience=await audiences.read(state.route,{signal});current();
   const row={...expected,audienceFingerprint:audience.fingerprint},old=journal(c,row.key);
+  // Already delivered current controls are reused, never republished. A new
+  // epoch requires an explicit observed old-button refresh and no prior choice.
+  if(state.peer&&!old){peerRefreshReady(state,phase,expected,refreshFrom);if(refreshFrom&&audience.fingerprint!==refreshFrom.audienceFingerprint)throw Error('Peer defense refresh audience changed');}
   if(old){
    if(hash(old)!==hash(row))throw new Error('Native incoming prompt changed; reconciliation required');
    const response=journal(c,row.key+':response');
@@ -148,7 +170,8 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
 
   const channel=await channelFor(state.route),fresh=await audiences.read(state.route,{signal});current();
   if(fresh.fingerprint!==audience.fingerprint||typeof channel.send!=='function')throw new Error('Incoming prompt audience changed before send');
-  if(!save(row,{check:current,claim:true}).created)throw new Error('Native incoming prompt already claimed');
+  const claimCurrent=()=>{current();if(state.peer)peerRefreshReady(scope(c,q),phase,expected,refreshFrom);};
+  if(!save(row,{check:claimCurrent,claim:true}).created)throw new Error('Native incoming prompt already claimed');
   const sent=await channel.send({...row.payload,allowedMentions:{parse:[]},nonce:hash(row.id).slice(0,24),enforceNonce:true});
   if(!id(sent?.id))throw new Error('Incoming prompt response unavailable');
   const response={id:row.id+':response',campaignId:c,kind:'native_incoming_prompt_response',messageId:sent.id,promptHash:hash(row),audienceFingerprint:audience.fingerprint};
@@ -425,6 +448,15 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
    return await sceneQueue.enqueue(JSON.stringify([binding.campaignId,binding.sceneId]),async()=>{
     current();const m=parse(e),c=e.guildId,{p,response}=readDelivered(c,m[1]),q=p.requestRef;
     const state=await refresh(scope(c,q),signal),expected=promptFor(state,p.phase);
+    if(state.peer&&p.peerAuthority&&hash(p.peerAuthority)!==hash(state.peerAuthority)){
+     // An observed stale button is only a refresh request. It cannot choose
+     // mitigation or claim entropy, even when the new terms are identical.
+     if(p.peerAuthority.sceneRevision!==state.peerAuthority.sceneRevision||hash({...promptFor(state,p.phase,p.peerAuthority),audienceFingerprint:p.audienceFingerprint})!==hash(p))throw Error('Exact prior peer defense prompt required');
+     await verify(p,response,state,signal);current();
+     const next=await present(c,q,{signal,refreshFrom:p});current();
+     interactionReceipts.complete(e.id,{id:'incoming-stale-control:'+hash(e.id),hash:hash(next)},{check:current});step='receipt';
+     await reply('Your attendance changed. Use the fresh private defense controls to make your choice. No dice or resources were changed.');return {handled:true,status:'committed'};
+    }
     if(hash({...expected,audienceFingerprint:p.audienceFingerprint})!==hash(p))throw new Error('Incoming control no longer current');
     await verify(p,response,state,signal);current();
     // A click against current but mechanically stale terms is a recovery
