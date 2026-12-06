@@ -109,6 +109,12 @@ export function openKnowledgeStore(filename=':memory:'){
       return rows.map(decode);
     },
     proposal(campaign,id){return decode(db.prepare('SELECT data FROM vk2_knowledge_proposals WHERE campaign=? AND id=?').get(campaign,id));},
+    incomingDefensePrompts(campaign,request,phase){
+      if([campaign,request].some(v=>typeof v!=='string'||!v||v.length>256)||!['damage_dice','armor'].includes(phase))throw Error('Exact peer defense prompt history required');
+      const rows=db.prepare("SELECT data FROM vk2_knowledge_proposals WHERE campaign=? AND json_extract(data,'$.kind')='native_incoming_prompt' AND json_extract(data,'$.requestRef')=? AND json_extract(data,'$.phase')=? ORDER BY id LIMIT 33").all(campaign,request,phase);
+      if(rows.length>32)throw Error('Peer defense prompt history requires reconciliation');
+      return rows.map(decode);
+    },
     sessionRulings(campaign,session){if([campaign,session].some(v=>typeof v!=='string'||!v||v.length>256))throw new Error('Exact native ruling session required');const rows=db.prepare("SELECT data FROM vk2_knowledge_proposals WHERE campaign=? AND json_extract(data,'$.kind')='native_provisional_ruling' AND json_extract(data,'$.sessionId')=? ORDER BY id LIMIT 257").all(campaign,session);if(rows.length>256)throw new Error('Session ruling journal requires curation');return rows.map(decode);},
     close:()=>db.close()
   });
