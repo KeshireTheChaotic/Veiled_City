@@ -1,3 +1,4 @@
+import {readDeliveredNarrative} from './publication-memory.js';
 import {peerHitDefenses} from './rules/pc-attack.js';
 import {postAttackMovementText} from './rules/post-hit-reaction.js';
 import {createHash} from 'node:crypto';
@@ -22,7 +23,7 @@ const choices={damage_dice:[['dice','Roll defense dice']],review:[['review','Rev
 /** Exclusive-router component adapter. Native terms, not model prose, define
  * every control. Existing decision and interaction stores own observation;
  * immutable private journal records bind each prompt to its exact delivery. */
-export function createDiscordIncomingDefense({client,sceneStore,actionStore,authorities,coordinator,knowledgeStore,decisionStore,interactionReceipts,wasObserved,sceneQueue,readGmRoleId,rng,clock=()=>Date.now(),onError=()=>{},presentDeath=null,onPeerSettled=null,onNpcHitSettled=null}){
+export function createDiscordIncomingDefense({client,sceneStore,actionStore,authorities,coordinator,knowledgeStore,decisionStore,interactionReceipts,wasObserved,sceneQueue,readGmRoleId,rng,clock=()=>Date.now(),onError=()=>{},presentDeath=null,onPeerSettled=null,onNpcHitSettled=null,turnStore=null}){
  const fear=actionStore.fear,rolls=actionStore.rolls,{sourceAuthority,gmSourceAuthority,readActor}=authorities;
  const audiences=createDiscordAudienceReader({client}),intake=createDiscordIntake({sceneStore,messageReader:createDiscordMessageReader({client})});
  let closed=false;
@@ -51,6 +52,58 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
  // No payment, dice, consent to attack, or attacker roll activation occurs here.
  const preAttackKey=r=>'peer-pre-attack:'+hash([r.campaignId,r.sourceRef]);
  const isPreAttack=q=>typeof q==='string'&&/^peer-pre-attack:[a-f0-9]{64}$/.test(q);
+ // The originating private conversation sees only an unresolved action
+ // receipt. The raw defender offer and resource frame never leave this port.
+ const offerRef=s=>'pc-no-roll:peer-preattack:'+hash([s.campaign,s.id]);
+ function offerProjection(s,saved){
+  const value={receipt_ref:offerRef(s),operation:'owner_attack_preparation_pending',status:'awaiting_defense',source_ref:s.id,source_revision:s.revision,actor_ref:s.actors[0],offer_hash:hash(saved),effects_committed:false,activation_authorized:false,disclosure:{recipient_ids:[s.principal],npc_knowledge:false}};
+  return Object.freeze({...value,receipt_hash:hash(value)});
+ }
+ function readStagedOffer(s){
+  check();
+  const q=preAttackKey({campaignId:s.campaign,sourceRef:s.id}),saved=knowledgeStore.proposal(s.campaign,q);
+  if(!saved?.planInput)return null;
+  if(!sourceAuthority.revalidate(s)||s.actors.length!==1||s.recipients.length!==1||s.recipients[0]!==s.principal||saved.request.sourceRevision!==s.revision||saved.request.actorId!==s.actors[0]||saved.planInputHash!==hash(saved.planInput)||hash(saved.planInput.effect.request)!==hash(saved.request))throw Error('Exact private original peer attack offer required');
+  return saved;
+ }
+ function inspectStagedOffer(s,ref){
+  const saved=readStagedOffer(s);
+  if(!saved||ref!==offerRef(s))throw Error('Exact pending peer attack preparation required');
+  peerPreAttackScope(s.campaign,saved.id);
+  return offerProjection(s,saved);
+ }
+ function stagePeerPreAttackOffer(s,input){
+  check();const request=input?.effect?.request;
+  if(!turnStore||!sourceAuthority.revalidate(s)||request?.sourceRef!==s.id||request.sourceRevision!==s.revision||request.campaignId!==s.campaign||request.sceneId!==s.scene||s.actors.length!==1||request.actorId!==s.actors[0]||s.recipients.length!==1||s.recipients[0]!==s.principal||input.effect.kind!=='attack'||Object.keys(input.effect).sort().join(',')!=='kind,request'||Object.keys(input).sort().join(',')!=='declaration,difficulty,effect,stakes,trait'||input.trait!==request.weapon.trait||typeof input.declaration!=='string'||!input.declaration.trim()||s.text.indexOf(input.declaration)<0||s.text.indexOf(input.declaration)!==s.text.lastIndexOf(input.declaration)||typeof input.stakes!=='string'||!input.stakes.trim()||input.stakes.length>2000)throw Error('Exact original peer attack preparation required');
+  unpreparedPeerAttack(request);
+  const review=actionStore.inspectPeerPreAttackDefense(request,authorities);
+  if(!review)return null;
+  if(input.difficulty!==review.terms.evasion)throw Error('Exact original base Evasion required');
+  const q=preAttackKey(request),saved={id:q,campaignId:s.campaign,kind:'native_peer_preattack_offer',request:structuredClone(request),review,reviewHash:hash(review),planInput:structuredClone(input),planInputHash:hash(input),executionAuthority:false,effectsCommitted:false,publicationAuthority:false};
+  const current=()=>{unpreparedPeerAttack(request);if(!sourceAuthority.revalidate(s)||hash(actionStore.inspectPeerPreAttackDefense(request,authorities))!==saved.reviewHash)throw Error('Peer pre-attack review changed');};
+  save(saved,{check:current});current();
+  return inspectStagedOffer(s,offerRef(s));
+ }
+ function deliveredStagedOffer(saved){
+  if(!saved.planInput)return null;
+  const r=saved.request,s=sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision),projection=inspectStagedOffer(s,offerRef(s));
+  const proof=readDeliveredNarrative(turnStore,r.campaignId,r.sourceRef),row=turnStore.inspectNative(r.campaignId,r.sourceRef),ch=sceneStore.ownerPrivateChannel(r.campaignId,r.sceneId,s.principal);
+  if(!turnStore.isLatestTurn(r.campaignId,r.sourceRef,r.sceneId)||proof.revision!==s.revision||proof.audience.source_ref!==s.id||proof.audience.campaign!==s.campaign||proof.audience.scene!==s.scene||hash(proof.audience.recipients)!==hash([s.principal])||proof.delivery.mode!=='private'||ch?.kind!=='private'||ch.permissionsVerified!==true||proof.delivery.channelId!==ch.id||hash(ch.recipientIds)!==hash([s.principal])||!ch.writerIds.includes(s.principal)||!row.data.draft.receiptDependencies.some(d=>d.receiptRef===projection.receipt_ref&&d.receiptHash===projection.receipt_hash))throw Error('Current delivered original peer preparation required');
+  return {s,projection,proof,route:{guildId:s.campaign,sceneId:s.scene,channelId:ch.id,ownerUserId:s.principal,gmRoleId:readGmRoleId(s.campaign),mode:'private'}};
+ }
+ async function refreshStagedOffer(saved,signal){
+  if(!saved?.planInput)return;
+  const first=deliveredStagedOffer(saved),event=sourceAuthority.eventForReference(first.s.id);
+  await intake.ingest({...first.route,messageId:event.messageId,userId:event.userId,actorId:event.actorId},{signal});
+  signal?.throwIfAborted();
+  if(hash(deliveredStagedOffer(saved))!==hash(first))throw Error('Original peer preparation changed');
+ }
+ async function publishStagedOffer(s,dep,{signal}={}){
+  const saved=readStagedOffer(s),projection=saved&&inspectStagedOffer(s,offerRef(s));
+  if(!projection||dep.receiptRef!==projection.receipt_ref||dep.receiptHash!==projection.receipt_hash)throw Error('Exact published peer preparation dependency required');
+  await refreshStagedOffer(saved,signal);
+  return present(s.campaign,saved.id,{signal});
+ }
  function unpreparedPeerAttack(request){
   check();
   if(actionStore.readNativeOwnerActionRollPlan(request.campaignId,request.sourceRef)||actionStore.readNativePcNoRoll(request.campaignId,request.sourceRef))throw Error('Original peer declaration already has a native action');
@@ -78,14 +131,14 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   return {requestRef:q,...result};
  }
  function scope(c,q){
-  check();if(isPreAttack(q))return peerPreAttackScope(c,q);const hit=actionStore.readPeerHit?.(c,q);if(hit)return peerScope(c,q,hit);
+  check();if(isPreAttack(q)){const state=peerPreAttackScope(c,q);deliveredStagedOffer(state.preAttack);return state;}const hit=actionStore.readPeerHit?.(c,q);if(hit)return peerScope(c,q,hit);
   const spot=actionStore.readNpcSpotlightAnchor?.(c,q)??null,r=spot??rolls.readRequest(c,q),row=fear.read(c,q),actor=r&&readActor(c,r.actorId),source=r&&sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision),channel=r&&sceneStore.ownerPrivateChannel(c,r.sceneId,r.ownerUserId);
   if(!r||!row||!source||source.campaign!==c||source.scene!==r.sceneId||source.principal!==r.ownerUserId||source.recipients.length!==1||source.recipients[0]!==r.ownerUserId||!source.actors.includes(r.actorId)||actor?.kind!=='pc'||actor.status!=='active'||actor.ownerUserId!==r.ownerUserId||actor.controllerUserId!==r.ownerUserId||actor.controlRole!=='owner'||actor.controlRevision!==r.controlRevision||!channel||channel.permissionsVerified!==true||channel.recipientIds.length!==1||channel.recipientIds[0]!==r.ownerUserId||!channel.writerIds.includes(r.ownerUserId)||!spot&&rolls.readDelivery(c,r.noticeRef)?.channelId!==channel.id)throw new Error('Current private affected owner and interrupted action required');
   const route={guildId:c,sceneId:r.sceneId,channelId:channel.id,ownerUserId:r.ownerUserId,gmRoleId:readGmRoleId(c),mode:'private'};
   return {r,row,source,route,actor};
  }
  async function refresh(state,signal){
-  if(state.peer||state.preAttack){await audiences.read(state.route,{signal});signal?.throwIfAborted();return scope(state.r.campaignId,state.r.id);}
+  if(state.peer||state.preAttack){await refreshStagedOffer(state.preAttack,signal);await audiences.read(state.route,{signal});signal?.throwIfAborted();return scope(state.r.campaignId,state.r.id);}
   const event=sourceAuthority.eventForReference(state.source.id);
   await intake.ingest({...state.route,messageId:event.messageId,userId:event.userId,actorId:event.actorId},{signal});
   signal?.throwIfAborted();return scope(state.r.campaignId,state.r.id);
@@ -167,6 +220,7 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   return {p,response,delivery};
  }
  async function verify(p,response,state,signal){
+  await refreshStagedOffer(state.preAttack,signal);
   const channel=await channelFor(state.route),m=await channel.messages.fetch({message:response.messageId,force:true}),audience=await audiences.read(state.route,{signal});
   if(audience.fingerprint!==p.audienceFingerprint||!matchesDeliveredBotMessage(m,{guildId:p.campaignId,channelId:p.channelId},response.messageId,client.user?.id)||
    hash(deathPromptPayload(m))!==p.payloadHash)throw new Error('Exact native incoming prompt readback required');
@@ -264,7 +318,8 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
  // Read the exact committed transport choice for later atomic payment and
  // roll binding. A pending/uncertain decision is not permission to retry.
  async function readPeerPreAttackChoice(c,q,{signal}={}){
-  const state=peerPreAttackScope(c,q),expected=promptFor(state,'peer_pre_attack'),refs=decisionStore.incomingChoiceRefs(c,q,expected.id);
+  const state=scope(c,q);await refreshStagedOffer(state.preAttack,signal);
+  const expected=promptFor(scope(c,q),'peer_pre_attack'),refs=decisionStore.incomingChoiceRefs(c,q,expected.id);
   if(!refs.length)return null;
   if(refs.length!==1)throw Error('Peer pre-attack choice requires reconciliation');
   const ref=refs[0],{p,response}=readDelivered(c,expected.key),t=interactionReceipts.read(ref),b=t?.binding;
@@ -611,7 +666,7 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   const refs=[completion.hitRef,completion.attackerDeathRef].filter(Boolean);
   for(const ref of refs)if(actionStore.readIncomingDeath(c,ref)&&actionStore.readIncomingDeathOutcome(c,ref)?.status!=='resolved')await presentDeath?.(c,ref,{check,signal});
  }
- return Object.freeze({begin,present,presentPeerPreAttack,readPeerPreAttackChoice,preparePeerPreAttackPlan,resumePostHit,presentPeer:async(c,q,opts)=>{
+ return Object.freeze({begin,present,presentPeerPreAttack,stagePeerPreAttackOffer,readStagedOffer,inspectStagedOffer,publishStagedOffer,readPeerPreAttackChoice,preparePeerPreAttackPlan,resumePostHit,presentPeer:async(c,q,opts)=>{
   const children=actionStore.readPeerHits?.(c,q)??[];
   if(children.length){
    // Each prompt is independently private and bound to its child reference.
