@@ -22,7 +22,7 @@ snapshots; the current source and latest ledger outrank their older status claim
 
 ## Current native deployment
 
-Veilkeeper runs directly on the host. Docker and container qualification are out of scope (owner ruling 2026-12-06). Use the [current native runtime guide](docs/veilkeeper2/DEFAULT_RUNTIME.md) and [scope contracts](docs/veilkeeper2/NC_CONTRACTS.md) for supported setup, isolation, credentials, guild leases, persistence and recovery. Historical release inventories describe earlier snapshots, not current supported deployment files.
+Veilkeeper runs directly on the host. ChatGPT OAuth is the owner-selected default inference provider; Ollama is optional, not a deployment or qualification requirement. Docker and container qualification are out of scope (owner ruling 2026-12-06). Use the [current native runtime guide](docs/veilkeeper2/DEFAULT_RUNTIME.md) and [scope contracts](docs/veilkeeper2/NC_CONTRACTS.md) for supported setup, isolation, credentials, guild leases, persistence and recovery. Historical release inventories describe earlier snapshots, not current supported deployment files.
 
 ## Concept and authority
 
