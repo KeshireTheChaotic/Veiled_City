@@ -56,7 +56,16 @@ export function installRestrictedDiscordQualification({client,scope,onError=()=>
  // listeners and observed-event WeakSets), not only the main router.
  client.emit=function(name,...args){
   if(name!=='messageCreate'&&name!=='interactionCreate'){
-   if((name==='guildMemberUpdate'||name==='guildMemberRemove')&&args[0]?.guild?.id!==g)return false;
+   // Relevant gateway changes invalidate even a previously valid REST snapshot
+   // which is still in flight. Do not attempt to reconcile contradictory views.
+   const memberChange=['guildMemberAdd','guildMemberRemove','guildMemberUpdate'].includes(name);
+   const roleChange=['roleCreate','roleDelete','roleUpdate'].includes(name);
+   const guildChange=['guildUpdate','guildDelete','guildUnavailable'].includes(name);
+   const channelChange=['channelUpdate','channelDelete'].includes(name);
+   const guildRelevant=args.some(v=>v?.guild?.id===g||v?.guildId===g);
+   const channelRelevant=args.some(v=>v?.id===c);
+   if((memberChange||roleChange)&&guildRelevant||guildChange&&args.some(v=>v?.id===g)||channelChange&&(channelRelevant||guildRelevant)||name==='userUpdate'&&args.some(v=>v?.id===botId)||['shardDisconnect','shardReconnecting','invalidated'].includes(name))stop();
+   if((memberChange||roleChange)&&!guildRelevant)return false;
    return emit(name,...args);
   }
   if(stopped||!active)return false;
@@ -106,6 +115,7 @@ export function installRestrictedDiscordQualification({client,scope,onError=()=>
   checkActive();request.signal?.throwIfAborted();
   try{
    const response=await raw(url,request);
+   checkActive();
    if(write&&(!response||response.status<200||response.status>=300))throw stop();
    if(ack)x.ack=true;
    return response;
