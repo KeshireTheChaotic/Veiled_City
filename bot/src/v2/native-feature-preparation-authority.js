@@ -5,6 +5,7 @@
 // CARDS/DOMAIN_ACCESS.md. Only source-pinned implemented effects are supported.
 import {createHash} from 'node:crypto';
 import {ownerRollPlanProjection} from './native-no-roll-authority.js';
+import {readDeliveredNarrative} from './publication-memory.js';
 const kind='feature.prepare',prefix='feature-preparation:';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 /** Internal family behind action_propose. No additional AI capability or
@@ -18,7 +19,22 @@ export function createNativeFeaturePreparationAuthority({sourceAuthority,compile
  return Object.freeze({supports:name=>name===kind,describe:()=>[{kind,version:'1'}],propose,inspect,context(source){current(source);const operations=discover(source);current(source);return {status:'available',operations,effects_committed:false};}});
 }
 
-// Replacement notices inherit the original delivered proposal, never a new
+// Exact prior pending-defense receipt plus atomically committed payment.
+ // Historical verification deliberately does not re-read spent live defenses.
+ export function deliveredPeerPreparation(actionStore,turnStore,c,plan){
+  try{
+   const r=plan?.input?.effect?.request,t=plan?.prospectiveRequest;
+   if(plan?.input?.effect?.kind!=='attack'||r?.campaignId!==c||!r.peerTargetRef||plan.inputHash!==hash(plan.input))return false;
+   const paid=actionStore.readPeerPreAttackPayment(r),lineage=paid?.preparation;
+   if(!lineage)return false;
+   const input={...plan.input,difficulty:paid.review.terms.evasion},offer={id:'peer-pre-attack:'+hash([c,r.sourceRef]),campaignId:c,kind:'native_peer_preattack_offer',request:r,review:paid.review,reviewHash:paid.reviewHash,planInput:input,planInputHash:hash(input),executionAuthority:false,effectsCommitted:false,publicationAuthority:false};
+   const value={receipt_ref:'pc-no-roll:peer-preattack:'+hash([c,r.sourceRef]),operation:'owner_attack_preparation_pending',status:'awaiting_defense',source_ref:r.sourceRef,source_revision:r.sourceRevision,actor_ref:r.actorId,offer_hash:hash(offer),effects_committed:false,activation_authorized:false,disclosure:{recipient_ids:[plan.ownerUserId],npc_knowledge:false}};
+   const proof=readDeliveredNarrative(turnStore,c,r.sourceRef),turn=turnStore.inspectNative(c,r.sourceRef);
+   return t.sourceRef===r.sourceRef&&t.sourceRevision===r.sourceRevision&&t.actorId===r.actorId&&t.ownerUserId===plan.ownerUserId&&t.difficulty===paid.modifier.difficulty&&plan.input.difficulty===t.difficulty&&lineage.offerHash===hash(offer)&&lineage.receiptRef===value.receipt_ref&&lineage.receiptHash===hash(value)&&lineage.deliveryHash===proof.receiptHash&&proof.revision===r.sourceRevision&&proof.audience.campaign===c&&proof.audience.scene===r.sceneId&&proof.audience.source_ref===r.sourceRef&&hash(proof.audience.recipients)===hash([plan.ownerUserId])&&proof.delivery.mode==='private'&&turn.data.draft.receiptDependencies.some(d=>d.receiptRef===lineage.receiptRef&&d.receiptHash===lineage.receiptHash);
+  }catch{return false;}
+ }
+
+ // Replacement notices inherit the original delivered proposal, never a new
 // model action. Verify the bounded immutable native replacement chain.
 export function deliveredFeaturePreparation(actionStore,turnStore,c,q){
  const request=actionStore.rolls.readRequest(c,q),turn=request&&turnStore.inspectNative(c,request.sourceRef);
@@ -28,7 +44,7 @@ export function deliveredFeaturePreparation(actionStore,turnStore,c,q){
   const plan=actionStore.readNativeOwnerActionRollPlan(c,request.sourceRef);if(!plan)return false;
   const root=plan.prospectiveRequest.id;let ref=q,depth=0;
   while(ref!==root&&depth++<16){const prior=actionStore.readNativeOwnerActionPredecessor(c,ref);if(!prior||prior.rootRequestRef!==root||prior.sourceRef!==request.sourceRef||prior.sourceRevision!==request.sourceRevision)return false;ref=prior.oldRequestRef;}
-  return ref===root&&dependencies.some(d=>d.receiptRef==='pc-no-roll:roll-plan:'+root&&d.receiptHash===ownerRollPlanProjection(plan).receipt_hash);
+  return ref===root&&(dependencies.some(d=>d.receiptRef==='pc-no-roll:roll-plan:'+root&&d.receiptHash===ownerRollPlanProjection(plan).receipt_hash)||deliveredPeerPreparation(actionStore,turnStore,c,plan));
  }
  let ref=q,depth=0,expectedRoot=null;
  while(depth<=16){

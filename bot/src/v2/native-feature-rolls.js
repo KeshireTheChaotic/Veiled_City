@@ -36,7 +36,7 @@ import {createOrdinaryRollPreparation} from './rules/ordinary-roll-preparation.j
 import {createOwnerRollEvidence} from './rules/owner-roll-evidence.js';
 import {createRollActionLifecycle} from './rules/roll-action-lifecycle.js';
 import {createFeaturePreparation} from './rules/feature-preparation.js';
-import {createNativeFeaturePreparationAuthority,deliveredFeaturePreparation} from './native-feature-preparation-authority.js';
+import {createNativeFeaturePreparationAuthority,deliveredFeaturePreparation,deliveredPeerPreparation} from './native-feature-preparation-authority.js';
 import {createDiscordRollNotices,ownerRollNoticeContent} from './discord-roll-notices.js';
 import {hasOwnerRollControl,rollInteractionRoute} from './discord-roll-control.js';
 import {createDiscordOwnerRollChoices} from './discord-owner-roll-choices.js';
@@ -102,7 +102,13 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
   function bind({wasObserved,interactionReceipts,sceneQueue,onError,presentDeath}){
    check();if(bound)throw new Error('Native roll service already bound');bound=true;incomingInteractionReader=interactionReceipts.read;
    // Client.user is unavailable until login. Build transport lazily on use.
-   defense=createDiscordIncomingDefense({client,sceneStore,actionStore,authorities:options,coordinator:fearInterruption,knowledgeStore,decisionStore,interactionReceipts,wasObserved,sceneQueue,readGmRoleId,rng,clock,onError,presentDeath,turnStore,onPeerSettled:resumePeer,onNpcHitSettled:(...args)=>postHitDispatch(...args)});
+   defense=createDiscordIncomingDefense({client,sceneStore,actionStore,authorities:options,coordinator:fearInterruption,knowledgeStore,decisionStore,interactionReceipts,wasObserved,sceneQueue,readGmRoleId,rng,clock,onError,presentDeath,turnStore,onPeerPrepared:async(s,plan,{signal,refreshSource})=>{
+    const c=s.campaign,q=plan.prospectiveRequest.id;
+    if(!deliveredPeerPreparation(actionStore,turnStore,c,plan)||!sourceAuthority.revalidate(s)||!turnStore.isLatestTurn(c,s.id,s.scene))throw Error('Exact delivered peer preparation required before activation');
+    actionStore.activateNativeOwnerActionRoll(c,s.id,options);
+    if(!deliveredFeaturePreparation(actionStore,turnStore,c,q))throw Error('Exact bound peer preparation required');
+    await service().publish(c,q,{signal});await arbitrate(c,q,s,{signal,refreshSource});
+   },onPeerSettled:resumePeer,onNpcHitSettled:(...args)=>postHitDispatch(...args)});
    const reactions=createNativeGroupReactionWorkflow({client,sceneStore,actionStore,authorities:options,readGmRoleId,clock,rng,wasObserved,sceneQueue,interactionReceipts,knowledgeStore,provider,inferenceDeadlineMs,followup,onError,presentDeath,narrateReaction:(...args)=>narration.narrateReaction(...args),onPostHitComplete:(c,q,o)=>postHitDispatch(c,q,{...o,settleOnly:true})});
    const dispatchPostHit=createPostHitReactionDispatch({actionStore,authorities:options,turnStore,knowledgeStore,provider,inferenceDeadlineMs,interactionReceipts,reactions});
    async function postHitDispatch(c,q,o){
