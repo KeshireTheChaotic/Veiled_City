@@ -12,6 +12,7 @@ export function buildNativeCommands({featureRollsEnabled=true}={}){
     if(!row||row.options.some(o=>o.name==='character'))throw new Error('Unexpected baseline attendance schema');
     row.options.push(string('character','Owned character name; defaults to your only active character',false));
   }
+  command('vc-character').options.push(sub('import-reconcile','Check a saved character admission without importing again',string('interaction','Original character import interaction ID')));
   command('vc-player').options.push(sub('canon-propose','Privately suggest character canon; does not establish world truth',string('key','Canonical proposition key'),{...string('value','Your exact proposed value'),max_length:4000},string('character','Owned character; defaults to your only active character',false)));
   const player=command('vc-player'),privateIndex=player.options.findIndex(s=>s.name==='private-channel');
   if(privateIndex<0)throw new Error('Missing baseline owner private-channel command');

@@ -3,6 +3,15 @@ const snowflake=v=>typeof v==='string'&&/^\d{5,25}$/.test(v);
 export function characterSheetImportRoute(e){
  try{return e?.isChatInputCommand?.()===true&&(e.commandName==='vc-character'||e.commandName==='vc'&&e.options.getSubcommandGroup(false)==='character')&&e.options.getSubcommand()==='import';}catch{return false;}
 }
+export function characterSheetReconcileRoute(e){
+ try{return e?.isChatInputCommand?.()===true&&(e.commandName==='vc-character'||e.commandName==='vc'&&e.options.getSubcommandGroup(false)==='character')&&e.options.getSubcommand()==='import-reconcile';}catch{return false;}
+}
+export function characterSheetReconcileInput(e){
+ if(!characterSheetReconcileRoute(e))return null;
+ const interaction=e.options.getString('interaction',true);
+ if(!snowflake(interaction)||interaction===e.id)throw Error('Exact original native admission interaction required');
+ return {interaction};
+}
 // Existing administrative import option, not a grant from the uploaded packet.
 export function characterSheetImportInput(e){
  if(!characterSheetImportRoute(e))return null;

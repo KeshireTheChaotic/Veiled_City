@@ -95,6 +95,8 @@ export function prepareNativeCharacterSheet(input){
  return Object.freeze({sheet:d,sheetHash:hash(d),cards,startingSources:{rules:starting.sources,inventory:inventorySources}});
 }
 const readJson=row=>row?JSON.parse(row.data):null;
+const validAdmissionInteraction=v=>exact(v,'bindingHash,id')&&id(v.id)&&/^[a-f0-9]{64}$/.test(v.bindingHash);
+const admissionFingerprint=r=>hash([r.campaignId,r.actorId,r.ownerUserId,r.principal,r.sourceRef,r.sourceRevision,r.sheetHash,r.cardSources,r.startingSources,...(r.interaction?[r.interaction]:[])]);
 const configValid=c=>exact(c,'campaignId,gmRoleId,veilExposure')&&id(c.campaignId)&&(c.gmRoleId===null||id(c.gmRoleId))&&Number.isSafeInteger(c.veilExposure)&&c.veilExposure>=0&&c.veilExposure<=6;
 export function openNativeCampaignRepository(filename,{campaignId}={}){
  if(typeof filename!=='string'||!filename||!id(campaignId))throw TypeError('Explicit native campaign source file and guild required');
@@ -128,10 +130,20 @@ export function openNativeCampaignRepository(filename,{campaignId}={}){
  function verify(row){
   if(!row)return null;
   const v=readJson(row),r=v.receipt,s=v.sheet,expected='pc:'+hash([campaignId,row.source]);
-  if(row.campaign!==campaignId||row.id!==expected||!exact(r,'actorId,campaignId,cardSources,fingerprint,kind,ownerUserId,principal,sheetHash,sourceRef,sourceRevision,startingSources')||!id(row.owner)||r.kind!=='native_character_sheet_admission'||r.campaignId!==campaignId||r.actorId!==row.id||r.ownerUserId!==row.owner||r.sourceRef!==row.source||r.sheetHash!==hash(s)||r.fingerprint!==hash([r.campaignId,r.actorId,r.ownerUserId,r.principal,r.sourceRef,r.sourceRevision,r.sheetHash,r.cardSources,r.startingSources])||!id(r.principal)||!id(r.sourceRevision))throw Error('Exact native permanent sheet receipt required');
+  if(row.campaign!==campaignId||row.id!==expected||!(exact(r,'actorId,campaignId,cardSources,fingerprint,kind,ownerUserId,principal,sheetHash,sourceRef,sourceRevision,startingSources')||exact(r,'actorId,campaignId,cardSources,fingerprint,interaction,kind,ownerUserId,principal,sheetHash,sourceRef,sourceRevision,startingSources')&&validAdmissionInteraction(r.interaction))||!id(row.owner)||r.kind!=='native_character_sheet_admission'||r.campaignId!==campaignId||r.actorId!==row.id||r.ownerUserId!==row.owner||r.sourceRef!==row.source||r.sheetHash!==hash(s)||r.fingerprint!==admissionFingerprint(r)||!id(r.principal)||!id(r.sourceRevision))throw Error('Exact native permanent sheet receipt required');
   return {id:row.id,guild_id:campaignId,owner_user_id:row.owner,name:s.name,status:'active',is_guest:0,data:s,revision:r.fingerprint};
  }
  function getCharacter(actor){if(closed||!id(actor))throw Error('Native character identity required');return verify(db.prepare('SELECT * FROM vk2_character_source WHERE campaign=? AND id=?').get(campaignId,actor));}
+ // Read only a committed sheet with exact original transport ancestry.
+ function readAdmissionForInteraction(c,interactionId,bindingHash){
+  scope(c);if(!validAdmissionInteraction({id:interactionId,bindingHash}))throw Error('Exact admission interaction required');
+  const rows=db.prepare("SELECT * FROM vk2_character_source WHERE campaign=? AND json_extract(data,'$.receipt.interaction.id')=? LIMIT 2").all(c,interactionId);
+  if(!rows.length)return null;
+  if(rows.length!==1)throw Error('Ambiguous native admission interaction');
+  verify(rows[0]);const receipt=readJson(rows[0]).receipt;
+  if(receipt.interaction.bindingHash!==bindingHash)throw Error('Admission interaction binding changed');
+  return receipt;
+ }
  function readRows(sql,...args){const rows=db.prepare(sql+' LIMIT 257').all(campaignId,...args);if(rows.length>256)throw Error('Complete native character window requires curation');return rows.map(verify);}
  function listCharacters(c,owner,{includeClosed=true}={}){scope(c);if(!id(owner)||typeof includeClosed!=='boolean')throw Error('Exact native character owner required');return readRows('SELECT * FROM vk2_character_source WHERE campaign=? AND owner=? ORDER BY id',owner);}
  function listCampaignPartyCharacters(c){scope(c);return readRows('SELECT * FROM vk2_character_source WHERE campaign=? ORDER BY id');}
@@ -142,16 +154,17 @@ export function openNativeCampaignRepository(filename,{campaignId}={}){
  // fields from the uploaded JSON. A committed source cannot be edited.
  function admitReviewedCharacter(input,{check,readReview}={}){
   const declaration=boundedClone(input);
-  if(!exact(declaration,'campaignId,ownerUserId,principal,sheet,sourceRef,sourceRevision')||declaration.campaignId!==campaignId||![declaration.ownerUserId,declaration.principal,declaration.sourceRef,declaration.sourceRevision].every(id)||typeof readReview!=='function'||typeof check!=='function')throw Error('Authenticated native sheet declaration required');
+  if(!(exact(declaration,'campaignId,ownerUserId,principal,sheet,sourceRef,sourceRevision')||exact(declaration,'campaignId,interaction,ownerUserId,principal,sheet,sourceRef,sourceRevision')&&validAdmissionInteraction(declaration.interaction))||declaration.campaignId!==campaignId||![declaration.ownerUserId,declaration.principal,declaration.sourceRef,declaration.sourceRevision].every(id)||typeof readReview!=='function'||typeof check!=='function')throw Error('Authenticated native sheet declaration required');
   const {sheet,sheetHash,cards,startingSources}=prepareNativeCharacterSheet(declaration.sheet),{ownerUserId,principal,sourceRef,sourceRevision}=declaration,actorId='pc:'+hash([campaignId,sourceRef]);
-  const review={campaignId,ownerUserId,principal,sourceRef,sourceRevision,sheetHash};
-  const fingerprint=hash([campaignId,actorId,ownerUserId,principal,sourceRef,sourceRevision,sheetHash,cards,startingSources]);
-  const receipt={kind:'native_character_sheet_admission',campaignId,actorId,ownerUserId,principal,sourceRef,sourceRevision,sheetHash,cardSources:cards,startingSources,fingerprint};
+  const interaction=declaration.interaction?{interaction:declaration.interaction}:{};
+  const review={campaignId,ownerUserId,principal,sourceRef,sourceRevision,sheetHash,...interaction};
+  const receipt={kind:'native_character_sheet_admission',campaignId,actorId,ownerUserId,principal,sourceRef,sourceRevision,sheetHash,cardSources:cards,startingSources,...interaction};receipt.fingerprint=admissionFingerprint(receipt);
   const guard=()=>{synchronous(check);if(hash(synchronous(readReview))!==hash(review)||hash(prepareNativeCharacterSheet(sheet))!==hash({sheet,sheetHash,cards,startingSources}))throw Error('Native sheet review or source changed');};
   return transaction(guard,()=>{
    if(!currentConfig())throw Error('Native campaign configuration required before sheet admission');
    const old=db.prepare('SELECT * FROM vk2_character_source WHERE campaign=? AND source=?').get(campaignId,sourceRef);
    if(old){verify(old);if(hash(readJson(old))!==hash({sheet,receipt}))throw Error('Native sheet source replay conflict');return receipt;}
+   if(declaration.interaction&&db.prepare("SELECT 1 FROM vk2_character_source WHERE campaign=? AND json_extract(data,'$.receipt.interaction.id')=?").get(campaignId,declaration.interaction.id))throw Error('Native admission interaction already bound');
    db.prepare('INSERT INTO vk2_character_source VALUES(?,?,?,?,?)').run(campaignId,actorId,ownerUserId,sourceRef,JSON.stringify({sheet,receipt}));
    return receipt;
   });
@@ -176,6 +189,6 @@ export function openNativeCampaignRepository(filename,{campaignId}={}){
    return [{key:keys[i],name:r.name,stages:r.clock,initial:0,sourcePath:factionSource,sourceHash,entryKey:String(i)}];
   });
  }
- const repository=Object.freeze({initializeCampaign,getCampaign,admitReviewedCharacter,getCharacter,listCharacters,listCampaignPartyCharacters,findExportCharacter,withValidationSnapshot,readWorldIdentityReservations,hasProtectedWorldName,readWorldPressureTracks,close(){if(closed)return;if(reading)throw Error('Native validation snapshot in progress');closed=true;db.close();}});
+ const repository=Object.freeze({initializeCampaign,getCampaign,admitReviewedCharacter,readAdmissionForInteraction,getCharacter,listCharacters,listCampaignPartyCharacters,findExportCharacter,withValidationSnapshot,readWorldIdentityReservations,hasProtectedWorldName,readWorldPressureTracks,close(){if(closed)return;if(reading)throw Error('Native validation snapshot in progress');closed=true;db.close();}});
  nativeRepositories.add(repository);return repository;
 }
