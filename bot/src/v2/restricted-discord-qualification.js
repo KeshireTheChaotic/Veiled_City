@@ -1,6 +1,9 @@
 // Veiled City AUDIENCE_FIRST_SPEC section 1; current LIVE_QUALIFICATION_RUNBOOK.
 // Qualification-only transport boundary. No gameplay or recipient authority.
 import {AsyncLocalStorage} from 'node:async_hooks';
+import {createHash} from 'node:crypto';
+import {readCommandAttachment} from './gm-hook-attachment-reader.js';
+import {characterSheetImportInput} from './character-sheet-import-input.js';
 import {ChannelType} from 'discord.js';
 import {createDiscordAudienceReader} from './discord-audience-reader.js';
 
@@ -11,18 +14,24 @@ const tokenOk=v=>typeof v==='string'&&/^[A-Za-z0-9_.-]{1,512}$/.test(v);
 const unavailable=()=>new Error('Restricted Discord qualification scope unavailable');
 export function restrictedQualificationOptions(env,guildId){
  const fields=['VK2_QUALIFICATION_CHANNEL_ID','VK2_QUALIFICATION_BOT_ID','VK2_QUALIFICATION_READER_IDS','VK2_QUALIFICATION_ACTOR_IDS'];
- if(!fields.some(k=>Object.hasOwn(env,k)&&env[k]!==undefined))return null;
+ const importFields=['VK2_QUALIFICATION_SYNTHETIC_IMPORT','VK2_QUALIFICATION_IMPORT_NAME','VK2_QUALIFICATION_IMPORT_SIZE','VK2_QUALIFICATION_IMPORT_SHA256'];
+ const setup=importFields.some(k=>env[k]!==undefined);
+ if(!fields.some(k=>Object.hasOwn(env,k)&&env[k]!==undefined)){if(setup)throw unavailable();return null;}
  const list=k=>{const a=String(env[k]??'').split(',').map(v=>v.trim());if(!a.length||a.length>128||a.some(v=>!id(v))||new Set(a).size!==a.length)throw unavailable();return sorted(a);};
  const channelId=env[fields[0]],botId=env[fields[1]],readers=list(fields[2]),actors=list(fields[3]);
  if(![guildId,channelId,botId].every(id)||readers.includes(botId)||actors.some(v=>!readers.includes(v)))throw unavailable();
- return Object.freeze({guildId,channelId,botId,readers:Object.freeze(readers),actors:Object.freeze(actors)});
+ const size=Number(env[importFields[2]]);
+ if(setup&&(env[importFields[0]]!=='1'||actors.length!==1||!(/^[A-Za-z0-9_-]{1,80}\.json$/).test(env[importFields[1]]??'')||!Number.isSafeInteger(size)||size<1||size>65536||!(/^[a-f0-9]{64}$/).test(env[importFields[3]]??'')))throw unavailable();
+ const reviewedImport=setup?Object.freeze({name:env[importFields[1]],size,sha256:env[importFields[3]],ownerUserId:actors[0]}):null;
+ return Object.freeze({guildId,channelId,botId,readers:Object.freeze(readers),actors:Object.freeze(actors),...(reviewedImport?{reviewedImport}:{})});
 }
 
-export function installRestrictedDiscordQualification({client,scope,onError=()=>{}}){
+export function installRestrictedDiscordQualification({client,scope,attachmentFetch=fetch,onError=()=>{}}){
  if(!scope||typeof client?.emit!=='function'||typeof client?.rest?.options?.makeRequest!=='function'||typeof client?.guilds?.fetch!=='function'||client.listenerCount('messageCreate')||client.listenerCount('interactionCreate'))throw unavailable();
  const {guildId:g,channelId:c,botId,readers,actors}=scope;
  const context=new AsyncLocalStorage(),jobs=new Set(),options=client.rest.options,raw=options.makeRequest.bind(options),emit=client.emit.bind(client),audiences=createDiscordAudienceReader({client});
- let active=false,stopped=false,pinned=null,pinnedWriters=null,sceneStore=null;
+ const partyBindings=new WeakSet();
+ let active=false,stopped=false,pinned=null,pinnedWriters=null,sceneStore=null,importAttempted=false;
  const stop=()=>{stopped=true;active=false;return unavailable();};
  const checkActive=()=>{if(stopped||!active||client.user?.id!==botId||client.user?.bot!==true)throw stop();};
  const report=()=>{try{onError(unavailable(),{stage:'restricted_discord_qualification'});}catch{}};
@@ -35,7 +44,7 @@ export function installRestrictedDiscordQualification({client,scope,onError=()=>
    const a=await audiences.read({guildId:g,channelId:c,sceneId:'qualification',mode:'party',participantIds:readers,expectedChannelName:'gm-log'});
    if(stopped||client.user?.id!==botId||client.user?.bot!==true||!equal(a.channelRecord.recipientIds,readers)||a.privilegedObserverIds.length||actors.some(v=>!a.channelRecord.writerIds.includes(v))||(!initial&&a.fingerprint!==pinned))throw stop();
    if(initial){if(pinned!==null)throw stop();pinned=a.fingerprint;pinnedWriters=[...a.channelRecord.writerIds];}
-   return true;
+   return a;
   }catch{throw stop();}
  }
  function eventIdentity(name,e){
@@ -126,6 +135,26 @@ export function installRestrictedDiscordQualification({client,scope,onError=()=>
   async activate(){if(active||!sceneStore)throw stop();await verify(true);active=true;},
   inDispatch,
   checkDispatch(event){const x=dispatch();if(event!==undefined&&x.event!==event)throw stop();return true;},
+  // Setup is explicit and qualification-only. No ordinary private-channel or
+  // campaign-wide binding is inferred from a permitted Discord destination.
+  async preparePartyBinding(event,sceneId){
+   if(!scope.reviewedImport)return null;
+   const x=await freshDispatch();if(x.event!==event||x.identity.name!=='interactionCreate'||typeof sceneId!=='string'||!sceneId||sceneId.length>256)throw stop();
+   const audience=await verify();const check=()=>{if(dispatch()!==x||x.event!==event)throw stop();};check();
+   const binding=Object.freeze({channelRecord:Object.freeze({...audience.channelRecord,sceneId}),check});partyBindings.add(binding);return binding;
+  },
+  checkPartyBinding(binding,proof){
+   const x=dispatch();if(!partyBindings.has(binding)||proof?.operation!=='session_start'||proof.interactionId!==x.identity.id||proof.principal!==x.identity.principal||proof.campaignId!==g||proof.channelId!==c||binding.channelRecord.sceneId!==`${proof.targetRef}:opening`)throw stop();binding.check();return true;
+  },
+  async readReviewedCharacterAttachment(event,input,{check,signal}){
+   const approved=scope.reviewedImport,x=await freshDispatch();
+   if(!approved||importAttempted||x.event!==event||x.identity.name!=='interactionCreate'||x.identity.principal!==approved.ownerUserId||!equal(characterSheetImportInput(event),input)||input.ownerUserId!==approved.ownerUserId||input.file.name!==approved.name||input.file.size!==approved.size||new URL(input.file.url).hostname!=='cdn.discordapp.com'||new URL(input.file.url).pathname!==`/attachments/${c}/${input.file.id}/${approved.name}`)throw stop();
+   importAttempted=true;
+   const current=()=>{check();if(dispatch()!==x||!equal(characterSheetImportInput(event),input))throw stop();};
+   try{const raw=await readCommandAttachment(input.file,{check:current,fetchImpl:attachmentFetch,signal,timeoutMs:10000});current();
+    if(createHash('sha256').update(raw).digest('hex')!==approved.sha256)throw stop();await freshDispatch();current();return raw;
+   }catch{throw stop();}
+  },
   provider(provider){if(!provider)return null;return Object.freeze({get used(){return provider.used;},get remaining(){return provider.remaining;},async generate(input){await freshDispatch();const output=await provider.generate(input);await freshDispatch();return output;}});},
   async drain(){while(jobs.size)await Promise.allSettled([...jobs]);},
   close(){stopped=true;active=false;},

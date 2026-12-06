@@ -83,7 +83,7 @@ export function gmPolicyFromEnv(env){
  * Private imports, Director, integrated rules and supported feature rolls default on.
  * Only complete current-version stores are admitted. Restore needs the exact reviewed snapshot hash.
  */
-export async function startNative({env=process.env,createClient=()=>new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.GuildMembers,GatewayIntentBits.GuildMessages,GatewayIntentBits.MessageContent]}),openRepository=openNativeCampaignRepository,createRoot=createNativeRoot,createProvider=createProviderFromEnv,loadEnvFile=process.loadEnvFile.bind(process),rng=sides=>randomInt(1,sides+1),onError=error=>console.error('native-error',error?.message)}={}){
+export async function startNative({env=process.env,createClient=()=>new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.GuildMembers,GatewayIntentBits.GuildMessages,GatewayIntentBits.MessageContent]}),openRepository=openNativeCampaignRepository,createRoot=createNativeRoot,createProvider=createProviderFromEnv,qualificationAttachmentFetch=fetch,loadEnvFile=process.loadEnvFile.bind(process),rng=sides=>randomInt(1,sides+1),onError=error=>console.error('native-error',error?.message)}={}){
   if(!enabled(env,'VK2_NATIVE'))throw new Error('VK2_NATIVE=0 disables native startup; use npm run start:legacy explicitly if needed');
   // Optional environment file: loaded by path; existing environment values win.
   if(env.VK2_ENV_FILE)loadEnvFile(env.VK2_ENV_FILE);
@@ -112,7 +112,7 @@ export async function startNative({env=process.env,createClient=()=>new Client({
     else repository.initializeCampaign({campaignId:guildId,gmRoleId:gmPolicy.gmRoleId,veilExposure:0},{check(){}});
     repository.withValidationSnapshot(()=>repository.listCampaignPartyCharacters(guildId));
     client=createClient();
-    if(qualificationScope)qualification=installRestrictedDiscordQualification({client,scope:qualificationScope,onError});
+    if(qualificationScope)qualification=installRestrictedDiscordQualification({client,scope:qualificationScope,attachmentFetch:qualificationAttachmentFetch,onError});
     root=createRoot({client,directory:runtime.directory,characterRepository:repository,campaignRepository:repository,rng,provider:qualification?qualification.provider(provider):provider,...(qualification?{qualificationScope:qualification,gmImportFetch:async()=>{throw Error('Remote attachment import is not enabled in restricted qualification');}}:{}),inferenceDeadlineMs,directorEnabled:settings.director,publicationEnabled:settings.publication,privateImportsEnabled,nativeRulesStoreEnabled:settings.rules,nativeFeatureRollsEnabled:settings.featureRolls,allowedGuildIds:new Set([guildId]),gmPolicy,onDraft:(turn,request)=>console.log('native-turn',request.messageId,turn.delivery?.status??'shadow_no_send'),onError,handleOtherCommand:async()=>false,handleOtherComponent:async()=>false});
     if(qualification)qualification.bindSceneStore(root.sceneStore);
     runtime.seal();await client.login(token);
