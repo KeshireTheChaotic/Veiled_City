@@ -1111,6 +1111,9 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
    if(!forcedMovementHash||hash(moveTerms)!==hash(conditionTerms))throw Error('Alternative hit effects must share the original attack terms');
    return {...moved,successCondition:qualified};
   }
+  // SRD p. 56 / Option A: reuse the exact native mixed cohort qualifier.
+  const mixed=previewMixedCohort(r,o,requestRef);
+  if(mixed){if(projectedRanges?.length)throw Error('Mixed attack movement requires native qualification');return mixed;}
   return previewQualified(r,o,requestRef,projectedRanges,qualify(r,o,requestRef,false,projectedRanges));
  }
  function previewQualified(r,o,requestRef,projectedRanges,q,hostileCohort=null){

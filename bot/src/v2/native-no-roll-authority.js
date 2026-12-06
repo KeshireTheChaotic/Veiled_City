@@ -185,7 +185,11 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
     exact(p,'additional_targets,target_ref,weapon')&&Array.isArray(p.additional_targets)&&p.additional_targets.length<=12))throw Error('Closed attack terms required');
    const targets=[...ranges(s,a,{complete:false}),...peerAttackRanges(s,a)],row=targets.find(v=>v.targetRef===p.target_ref),weapon=sheetWeapons(o.readActorSnapshot(s.campaign,a.id)?.data).find(w=>w.name===p.weapon);
    if(!row||!weapon)throw Error('Current visible target and sheet weapon required');
-   if(row.peer&&(!(exact(p,'target_ref,weapon')||exact(p,'target_ref,trait_boost,weapon')&&typeof p.trait_boost==='string'||exact(p,'attack_activation,target_ref,trait_boost,weapon')&&typeof p.trait_boost==='string'&&typeof p.attack_activation==='string'||exact(p,'attack_activations,target_ref,trait_boost,weapon')&&typeof p.trait_boost==='string'&&Array.isArray(p.attack_activations)&&p.attack_activations.length===2||exact(p,'attack_activation,target_ref,weapon')&&typeof p.attack_activation==='string'||exact(p,'attack_activations,target_ref,weapon')&&Array.isArray(p.attack_activations)&&p.attack_activations.length===2||exact(p,'forced_updates,target_ref,weapon')||exact(p,'forced_context,forced_updates,target_ref,weapon')||exact(p,'forced_updates,success_condition,target_ref,weapon')||exact(p,'forced_context,forced_updates,success_condition,target_ref,weapon')||exact(p,'forced_updates,success_proficiency,target_ref,weapon')||exact(p,'forced_context,forced_updates,success_proficiency,target_ref,weapon')||exact(p,'success_proficiency,target_ref,weapon')||exact(p,'success_condition,target_ref,weapon')||exact(p,'success_drain,target_ref,weapon')||exact(p,'devastating,target_ref,weapon')&&p.devastating===true||exact(p,'ignore_aimed,target_ref,weapon')&&p.ignore_aimed===true||exact(p,'target_ref,thrown,weapon')&&p.thrown===true||exact(p,'alternate,target_ref,weapon')&&p.alternate===true)||!peerWeaponSupported(weapon)))throw Error('Exact supported peer attack required');
+   const extra=targets.find(v=>v.targetRef===p.additional_target),mixed=Object.hasOwn(p,'additional_target')&&!!(row.peer||extra?.peer);
+   // SRD p. 56: bounded stationary Quick, one NPC and one PC, both current
+   // opaque contacts. Other mixed modes remain held.
+   if(mixed&&(!exact(p,'additional_target,target_ref,weapon')||movement!==undefined||!extra||!!row.peer===!!extra.peer||pairedWeaponRule(weapon,o.readActorSnapshot(s.campaign,a.id)?.data)?.feature!=='Quick'))throw Error('Exact stationary mixed Quick attack required');
+   if(row.peer&&!mixed&&(!(exact(p,'target_ref,weapon')||exact(p,'target_ref,trait_boost,weapon')&&typeof p.trait_boost==='string'||exact(p,'attack_activation,target_ref,trait_boost,weapon')&&typeof p.trait_boost==='string'&&typeof p.attack_activation==='string'||exact(p,'attack_activations,target_ref,trait_boost,weapon')&&typeof p.trait_boost==='string'&&Array.isArray(p.attack_activations)&&p.attack_activations.length===2||exact(p,'attack_activation,target_ref,weapon')&&typeof p.attack_activation==='string'||exact(p,'attack_activations,target_ref,weapon')&&Array.isArray(p.attack_activations)&&p.attack_activations.length===2||exact(p,'forced_updates,target_ref,weapon')||exact(p,'forced_context,forced_updates,target_ref,weapon')||exact(p,'forced_updates,success_condition,target_ref,weapon')||exact(p,'forced_context,forced_updates,success_condition,target_ref,weapon')||exact(p,'forced_updates,success_proficiency,target_ref,weapon')||exact(p,'forced_context,forced_updates,success_proficiency,target_ref,weapon')||exact(p,'success_proficiency,target_ref,weapon')||exact(p,'success_condition,target_ref,weapon')||exact(p,'success_drain,target_ref,weapon')||exact(p,'devastating,target_ref,weapon')&&p.devastating===true||exact(p,'ignore_aimed,target_ref,weapon')&&p.ignore_aimed===true||exact(p,'target_ref,thrown,weapon')&&p.thrown===true||exact(p,'alternate,target_ref,weapon')&&p.alternate===true)||!peerWeaponSupported(weapon)))throw Error('Exact supported peer attack required');
    const {bundledMove,destination,movementAfter,movementHitBands}=compileBundledMovement(s,a,base,movement);
    const projected=movementAfter?undefined:destination;
    // SRD pp. 51,66-69: qualify optional hit riders at the actual attack
@@ -211,7 +215,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
    const attackRange=target=>projected?.find(range=>[range.first,range.second].includes(target.npcId))??target.range;
    const describeTarget=ref=>{
     const target=targets.find(v=>v.targetRef===ref);
-    if(!target||target.peer||target.npcId===row.npcId)throw Error('Distinct visible paid attack target required');
+    if(!target||target.peer&&!mixed||target.npcId===row.npcId)throw Error('Distinct visible paid attack target required');
     return {npcId:target.npcId,expectedRangeHash:hash(attackRange(target)),primaryRef:row.targetRef,targetRef:target.targetRef};
    };
    let additionalTarget,additionalTargets,paidTargetFeature,primaryTargetRef;
@@ -307,6 +311,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
    if(preview.rangeOdds==='disadvantage')decision.stakes+=preview.aimed?' Aimed: this attack has disadvantage because of target proximity (SRD pp. 57, 59, 62, 65; Veiled City Hunting Rifle).':' Omnipresent: the extended attack has disadvantage (SRD p. 59).';
    if(preview.isolation?.advantage)decision.stakes+=' Dueling grants advantage against the isolated target (SRD p. 61).';
    if(preview.vulnerableTargetHash)decision.stakes+=' A Vulnerable target grants advantage on this attack (SRD p. 52).';
+   if(mixed)decision.stakes+=' This hostile action grants no player resource gains, even if the PC is missed. Affected PC defenses are resolved privately.';
    if(paidTargetFeature){const payment=attackPreRollPayment(request);decision.stakes+=' Rolling '+(payment.resource==='hope'?'spends '+payment.amount+' Hope':'marks '+payment.amount+' Stress')+' ('+paidTargetFeature.feature+'). One attack roll is compared separately for '+preview.targets.map(target=>target.label+' (Difficulty '+target.difficulty+')').join(' and ')+'.'+(preview.groupDamageMode==='half'?' Each hit deals half damage, rounded up.':'');}
    if(preview.minionOverflow?.eligibleCount)decision.stakes+=' Enough damage to a Minion can defeat additional Minions within the same effective reach that this roll would also hit.';
    if(p.thrown)decision.stakes+=preview.weaponRetention==='returned'?' The weapon returns to your hand on a hit or miss.':
@@ -515,9 +520,20 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
      }
     }
    }
-   // Peer attacks are ordinary single-target rolls with the exact same owner
-   // plan and defense transport. Do not mix a peer into NPC multi-target modes.
+   // Peer attacks share the owner plan and private defense transport.
+   // Only the qualified stationary Quick pair may mix NPC and peer targets.
    const peers=peerAttackRanges(s,a);
+   if(stress&&stress.current<stress.max&&peers.length&&visible.length){
+    const attackBase={...terms(s,a),resolution:'requires_roll'};
+    for(const w of weapons){
+     if(!weaponUseEligible(sheet,w)||pairedWeaponRule(w,sheet)?.feature!=='Quick')continue;
+     for(const npc of visible)for(const peer of peers)for(const [first,second] of [[npc,peer],[peer,npc]]){
+      const request={...attackBase,npcId:first.npcId,weapon:w,expectedRangeHash:hash(first.range),...(first.peer?{peerTargetRef:first.targetRef}:{}),additionalTarget:{npcId:second.npcId,expectedRangeHash:hash(second.range),primaryRef:first.targetRef,targetRef:second.targetRef}};
+      try{if(!actionStore.previewPcAttack(request,o)?.hostileCohort)continue;}catch{continue;}
+      paired.push({...base,action:{kind:attackKind,parameters:{target_ref:first.targetRef,additional_target:second.targetRef,weapon:w.name}},reason:'Only for the owner-declared stationary Quick attack on '+first.label+' and '+second.label+' with '+w.name+'. Mark 1 Stress for one attack roll, compare each target separately; no player resource gains from this hostile action. Affected PC defenses are private.'});
+     }
+    }
+   }
    for(const v of peers)for(const w of weapons){
     if(!weaponUseEligible(sheet,w)||!peerWeaponSupported(w))continue;
     // SRD pp. 51, 55-69, 92: same printed throw, reroll and pre-roll cost
