@@ -69,18 +69,38 @@ export function armorScoreEvasionBonus(source){
  if(!validArmorAttackDefense(source)||source.kind!=='evasion_armor_score')throw Error('Exact Armor Score defense source required');
  return source.basis==='total'?source.slots.max:source.slots.max-source.slots.current-source.cost;
 }
-export function incomingAttackRollTerms(terms,choice,face){
- const base={kind:'attack',modifier:terms.attackBonus,difficulty:terms.evasion,advantage:terms.advantage,disadvantage:terms.disadvantage};
- if(choice!==armorAttackDefenseDecision){if(choice!=='confirm_base_defenses'||face!==undefined)throw Error('Exact base defense choice required');return base;}
- const source=terms.preAttackDefense;
+// SRD pp. 47-49,67-68,73-74,90: one source-qualified optional
+// pre-attack contribution, independent of the attacker's dice family.
+// Pure arithmetic: the caller owns source/choice/payment/entropy receipts.
+export function armorAttackDefenseContribution(source,choice,face){
+ if(choice!==armorAttackDefenseDecision){
+  if(choice!=='confirm_base_defenses'||face!==undefined)throw Error('Exact base defense choice required');
+  return {evasionBonus:0,disadvantage:0};
+ }
  if(!validArmorAttackDefense(source))throw Error('Exact printed pre-attack Armor defense required');
  if(source.kind==='evasion_die'){
   if(!Number.isSafeInteger(face)||face<1||face>source.sides)throw Error('Exact pre-attack Evasion die required');
-  return {...base,difficulty:base.difficulty+face};
+  return {evasionBonus:face,disadvantage:0};
  }
  if(face!==undefined)throw Error('Unexpected pre-attack defense die');
- if(source.kind==='evasion_armor_score')return {...base,difficulty:base.difficulty+armorScoreEvasionBonus(source)};
- // SRD p. 53: advantage and disadvantage cancel. Existing disadvantage
- // does not stack into another GM d20; the GM uses the lower of two.
- return {...base,advantage:false,disadvantage:!base.advantage};
+ if(source.kind==='evasion_armor_score')return {evasionBonus:armorScoreEvasionBonus(source),disadvantage:0};
+ return {evasionBonus:0,disadvantage:1};
+}
+export function incomingAttackRollTerms(terms,choice,face){
+ const base={kind:'attack',modifier:terms.attackBonus,difficulty:terms.evasion,advantage:terms.advantage,disadvantage:terms.disadvantage};
+ const effect=armorAttackDefenseContribution(terms.preAttackDefense,choice,face);
+ // SRD p. 90: the GM rolls two d20s and selects the lower face.
+ if(effect.disadvantage)return {...base,advantage:false,disadvantage:!base.advantage};
+ return {...base,difficulty:base.difficulty+effect.evasionBonus};
+}
+// SRD pp. 47-49: PC odds are source counts, not the GM boolean pair.
+// Return only the projected terms; never spend Armor or draw dice here.
+export function peerAttackDefenseRollTerms(terms,choice,face){
+ if(!terms||!Number.isSafeInteger(terms.evasion)||terms.evasion<1||
+    ![terms.advantage,terms.disadvantage].every(v=>Number.isSafeInteger(v)&&v>=0))
+  throw Error('Exact PC attack Evasion and source counts required');
+ const effect=armorAttackDefenseContribution(terms.preAttackDefense,choice,face);
+ const difficulty=terms.evasion+effect.evasionBonus,disadvantage=terms.disadvantage+effect.disadvantage;
+ if(!Number.isSafeInteger(difficulty)||!Number.isSafeInteger(disadvantage))throw Error('PC defense modifier exceeds safe integer arithmetic');
+ return {difficulty,advantage:terms.advantage,disadvantage};
 }
