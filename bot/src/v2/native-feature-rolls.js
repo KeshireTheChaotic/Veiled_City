@@ -155,7 +155,20 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
    }
    async function resumePeerDeath(c,ref,o){
     const hit=actionStore.readPeerHitByAttackRef(c,ref)??(ref.endsWith(':retaliation')?actionStore.readPeerHitByAttackRef(c,ref.slice(0,-12)):null)??actionStore.readPeerHitForDeathCause(c,ref);
-    if(hit){const completion=actionStore.readPeerHitCompletion(c,hit.parentRef?hit.id:hit.requestRef);if(ref!==hit.id&&completion?.attackerDeathRef!==ref)throw Error('Exact peer retaliation death ancestry required');return resumePeer(c,hit.requestRef,o);}
+    if(hit){
+     const completion=actionStore.readPeerHitCompletion(c,hit.parentRef?hit.id:hit.requestRef);
+     if(ref!==hit.id&&completion?.attackerDeathRef!==ref)throw Error('Exact peer retaliation death ancestry required');
+     const result=await resumePeer(c,hit.requestRef,o);
+     // Only the affected attacker can receive feedback on their original attack.
+     // Do not expose the attacker's continuation or sibling state to a defender.
+     const death=actionStore.readIncomingDeath(c,ref);
+     const request=rollStore.readRequest(c,hit.requestRef);
+     if(completion?.attackerDeathRef!==ref||request?.actorId!==hit.actorId||death?.actorId!==hit.actorId||death.ownerUserId!==request.ownerUserId||death.sceneId!==request.sceneId)return null;
+     const dice=rollStore.readResultForRequest(c,hit.requestRef);
+     const turn=dice&&turnStore.inspectNative(c,'source:'+hash([c,dice.interactionId,hit.actorId]));
+     const confirmed=['published','fiction_reconciled'].includes(result?.status)&&actionStore.read(c,hit.requestRef)?.status==='resolved'&&turn?.status==='published'&&turn.data.authorization.kind==='narrative';
+     return {peerContinuation:confirmed?'confirmed':'pending'};
+    }
     return null;
    }
    // SRD pp. 50,53,65,86-87: exact already-settled self-caused death.

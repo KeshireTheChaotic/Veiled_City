@@ -32,8 +32,10 @@ export function createNativeDeathWorkflow({client,actionStore,sceneStore,sourceA
     if(!outcome&&actionStore.readIncomingDeathChoice(campaignId,attackRef))outcome=actionStore.resolveIncomingDeath(campaignId,attackRef,{check:current,sourceAuthority,readActorSnapshot,...(rng?{rng}:{})});
     if(outcome&&outcome.status!=='awaiting_allocation'){
       const closure=outcome.status==='resolved'&&actionStore.closeDeathInterruptedAction? actionStore.closeDeathInterruptedAction(campaignId,attackRef,{check:current}):null;
-      const gmRecovery=outcome.status==='resolved'&&onResolved?await onResolved(campaignId,attackRef,{signal:workSignal,check:current}):null;
-      return {status:outcome.status,requestRef:outcome.requestRef,...(gmRecovery?{gmRecovery}:{}),...(closure?{closure:{requestRef:closure.requestRef,deathStatus:closure.deathStatus,requiresFreshDeclaration:closure.requiresFreshDeclaration}}:{})};
+      const recovery=outcome.status==='resolved'&&onResolved?await onResolved(campaignId,attackRef,{signal:workSignal,check:current}):null;
+      const peerContinuation=['confirmed','pending'].includes(recovery?.peerContinuation)?recovery.peerContinuation:null;
+      const gmRecovery=peerContinuation?null:recovery;
+      return {status:outcome.status,requestRef:outcome.requestRef,...(peerContinuation?{peerContinuation}:{}),...(gmRecovery?{gmRecovery}:{}),...(closure?{closure:{requestRef:closure.requestRef,deathStatus:closure.deathStatus,requiresFreshDeclaration:closure.requiresFreshDeclaration}}:{})};
     }
     const purpose=outcome?'death_allocation':actionStore.readIncomingDeathReview(campaignId,attackRef)?'death_choice':'death_review';
     const terms=ingress.readTerms(campaignId,`incoming-death:${attackRef}`,purpose),route=structuredClone(readRoute(campaignId,attackRef));
@@ -63,6 +65,7 @@ export function createNativeDeathWorkflow({client,actionStore,sceneStore,sourceA
     const check=()=>{controller.signal.throwIfAborted();signal.throwIfAborted();inspectOwnerReceiptSource(sourceAuthority,{sourceRef:source.id,sourceRevision:source.revision},scope,{privateAudience:true});};check();
     const next=await present(decision.campaignId,attackRef,{check,signal});if(next.status==='native_review_required')throw new Error('Native death prompt progression requires reconciliation');
     if(next.status==='awaiting_final_action')return 'You chose Blaze of Glory. Describe your final action here when ready: it automatically critically succeeds, and then your character crosses through the veil.';
+    if(next.peerContinuation)return next.peerContinuation==='confirmed'?'Your death move is resolved. Your original attack and its private consequence are recorded.':'Your death move is resolved. Continuation of your original attack is not yet confirmed; saved choices remain authoritative.';
     if(next.gmRecovery)return 'Your death move is resolved. The deferred GM consequence is recorded: '+(next.gmRecovery.hpMarked?'mark '+next.gmRecovery.hpMarked+' HP (Stress overflow).':'mark '+next.gmRecovery.stressMarked+' Stress.');
     return next.closure? (next.closure.requiresFreshDeclaration?'Your death move is resolved. The original roll is no longer valid. Declare your next action when ready.':'Your death move is resolved. The interrupted action is closed without a roll.'):null;
   }});
