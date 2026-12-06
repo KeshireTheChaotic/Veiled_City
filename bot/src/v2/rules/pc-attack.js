@@ -853,12 +853,18 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
   const {review,choice,before,after,payment,modifier}=row,t=review?.terms;
   if(row.kind!=='native_peer_preattack_payment'||row.id!==preAttackPaymentKey(r)||row.campaignId!==r.campaignId||row.requestHash!==hash(r)||review?.requestHash!==row.requestHash||row.reviewHash!==hash(review)||review.termsHash!==hash(t)||review.frameHash!==hash(before)||choice?.reviewHash!==row.reviewHash||choice.termsHash!==review.termsHash||choice.kind!=='native_peer_preattack_choice'||choice.campaignId!==r.campaignId||choice.sceneId!==r.sceneId||choice.actorId!==r.npcId||choice.ownerUserId!==t.ownerUserId||choice.controlRevision!==t.controlRevision||choice.effectsCommitted!==false||choice.executionAuthority!==false||row.effectsCommitted!==true||row.publicationAuthority!==false)throw Error('Exact peer pre-attack payment ancestry required');
   const paid=choice.decision===armorAttackDefenseDecision;
-  if(!paid&&choice.decision!=='confirm_base_defenses'||paid&&(review.paymentHold||t.preAttackDefense.kind==='evasion_die'))throw Error('Exact deterministic peer defense required');
+  if(!paid&&choice.decision!=='confirm_base_defenses'||paid&&review.paymentHold)throw Error('Exact peer defense required');
   if(paid){
    verifyPeerArmorAttackPayment(t,before,payment);
    if(hash(payment)!==review.paymentHash||hash(after)!==hash(payment.markEffects?.after??{...before,defenses:payment.after}))throw Error('Exact committed peer Armor frame required');
   }else if(payment!==null||hash(after)!==hash(before))throw Error('Declined peer defense cannot spend resources');
-  if(hash(modifier)!==hash(peerAttackDefenseRollTerms({evasion:t.evasion,advantage:0,disadvantage:0,preAttackDefense:t.preAttackDefense},choice.decision)))throw Error('Exact peer defense modifier required');
+  let face;
+  const drawKey='peer-pre-attack-draw:'+hash([r.campaignId,r.sourceRef]),draw=read(r.campaignId,drawKey);
+  if(paid&&t.preAttackDefense.kind==='evasion_die'){
+   if(row.drawRef!==drawKey||!draw||row.drawHash!==hash(draw)||draw.id!==drawKey||draw.kind!=='native_peer_preattack_draw'||draw.campaignId!==r.campaignId||draw.requestHash!==hash(r)||draw.reviewHash!==row.reviewHash||draw.choiceHash!==hash(choice)||draw.paymentHash!==hash(payment)||draw.sides!==4||draw.status!=='recorded'||draw.effectsCommitted!==true||row.drawInputHash!==draw.inputHash||!/^[a-f0-9]{64}$/.test(draw.inputHash))throw Error('Exact recorded peer pre-attack die required');
+   face=draw.face;
+  }else if(draw||Object.hasOwn(row,'drawRef')||Object.hasOwn(row,'drawHash')||Object.hasOwn(row,'drawInputHash'))throw Error('Unexpected peer pre-attack entropy');
+  if(hash(modifier)!==hash(peerAttackDefenseRollTerms({evasion:t.evasion,advantage:0,disadvantage:0,preAttackDefense:t.preAttackDefense},choice.decision,face)))throw Error('Exact peer defense modifier required');
   return row;
  }
  function currentPeerPreAttackPayment(r,o,context){
@@ -879,6 +885,8 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
   return first;
  }
  function qualify(r,o,q=null,reachFromFirstTarget=false,projectedRanges=[],rangeActivation=null,review=null){
+  // A lost/failed defender draw cannot be bypassed by changing the target or weapon.
+  if(review!==preAttackReview&&id(r?.campaignId)&&id(r?.sourceRef)&&read(r.campaignId,'peer-pre-attack-draw:'+hash([r.campaignId,r.sourceRef]))&&!read(r.campaignId,preAttackPaymentKey(r)))throw Error('Peer pre-attack entropy requires reconciliation; no redraw');
   // SRD p. 64: Grappling costs one Hope for restraint OR relocation.
   // Only preview can represent both alternatives; execution must choose one.
   if(r?.forcedMovement&&r?.successCondition&&weaponForcedMovementRule(r.weapon)?.feature===r.successCondition.feature)throw Error('Mutually exclusive post-hit effects require an owner election');

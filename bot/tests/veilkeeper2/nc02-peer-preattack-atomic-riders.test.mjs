@@ -15,8 +15,7 @@ import {openComponentDecisionStore} from '../../src/v2/component-decision-store.
 import {openInteractionReceipts} from '../../src/v2/interaction-receipts.js';
 for(const entry of [
  {name:'Painful Buckler',armor:'Runes of Fortification',level:5,major:22,severe:48,max:6,marked:2,stress:5,difficulty:15,advantage:1,weapon:true},
- {name:'Divine Buckler last slot',armor:'Godbound Laminar',level:8,major:21,severe:44,max:6,marked:5,stress:0,difficulty:12,advantage:0,weapon:true},
- {name:'Timeslowing entropy hold',armor:'Dunamis Silkchain',level:8,major:21,severe:44,max:7,marked:2,stress:0,hold:true}
+ {name:'Divine Buckler last slot',armor:'Godbound Laminar',level:8,major:21,severe:44,max:6,marked:5,stress:0,difficulty:12,advantage:0,weapon:true}
 ])test('NC2 singular peer atomic '+entry.name,async t=>{
  const decision='prearmor';
  const pc={id:'pc2',guild_id:'c',owner_user_id:'u2',status:'active',name:'Defender',data:{level:entry.level,proficiency:1,resources:{hp:{current:0,max:6},armor:{current:entry.marked,max:entry.max},stress:{current:entry.stress,max:6},hope:3,hope_max:6},evasion:12,thresholds:{major:entry.major,severe:entry.severe},inventory:[{...inventoryExchangeCatalog(entry.armor),id:'canonical-armor',equipped:true},...(entry.weapon?[{...inventoryExchangeCatalog('Buckler'),id:'canonical-buckler',equipped:true}]:[])]}};
@@ -74,12 +73,6 @@ for(const entry of [
  assert.throws(()=>f.rules.previewPcAttack(request,f.options),/Peer pre-attack Armor defense review requires native qualification/);
 
  const input={declaration:source.text,trait:'Presence',difficulty:12,stakes:'Strike the figure.',effect:{kind:'attack',request}};
- if(entry.hold){
-  await assert.rejects(()=>defense().preparePeerPreAttackPlan(input),/separate entropy or death qualification/);
-  assert.deepEqual(before(),initial);assert.equal(f.rules.readPeerPreAttackPayment(request),null);
-  assert.deepEqual(await defense().readPeerPreAttackChoice('c',q),saved);assert.deepEqual(draws,[]);
-  return;
- }
  const db=new DatabaseSync(join(root.directory,'actions.sqlite'));
  try{
   db.exec("CREATE TRIGGER nc2_peer_plan_abort BEFORE INSERT ON vk3_action_events WHEN NEW.source LIKE 'owner-action-plan:%' BEGIN SELECT RAISE(ABORT,'nc2 plan insertion fault'); END");
