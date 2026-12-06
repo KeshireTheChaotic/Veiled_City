@@ -11,7 +11,7 @@ const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 /** Native GM adjudication and no-dice Critical only. No effect/consent grant and
  * no final death without a separately verified terminal action.
  */
-export function createBlazeOfGlory({db,tx,readPcLife,rawOutcome,deathEvent,damageEvent}){
+export function createBlazeOfGlory({db,tx,readPcLife,rawOutcome,deathEvent,damageEvent,afterDeathResolved=()=>{}}){
   function ownerBinding(c,a,{sourceAuthority,readActorSnapshot,readOwnerAction,actionRef},terminal=false){
     if(typeof sourceAuthority?.inspectReference!=='function'||[readActorSnapshot,readOwnerAction].some(f=>typeof f!=='function')||!id(actionRef))throw new Error('Native owner action and current source readers required');
     const initial=rawOutcome(c,a),choice=deathEvent(c,a,'choice'),review=deathEvent(c,a,'review'),cause=damageEvent(c,a),e=choice?.evidence;
@@ -86,7 +86,7 @@ export function createBlazeOfGlory({db,tx,readPcLife,rawOutcome,deathEvent,damag
     const life={...before.life,status:'dead',deathState:{...before.life.deathState,status:'dead'},revision:before.life.revision+1},after={...before,life},actorAfter={...actor,status:'dead',data:{...actor.data,death_state:life.deathState}};
     const receipt={id:`incoming-death-blaze-final:${a}`,outcomeHash:hash(initial),approvalRef:approved.id,approvalHash:hash(approved),proof,before,after,actorAfter,effectsCommitted:true};
     if(hash(options.inspectTerminalAction(c,b.action.id))!==hash(proof)||hash(options.readActorSnapshot(c,b.actorId))!==hash(actor)||hash(binding(c,a,{...options,actionRef:b.action.id,approvalRef:b.gmApproval.id},true))!==hash(b))throw new Error('Blaze terminal authority changed');
-    db.prepare('UPDATE vk3_pc_life SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(life),c,b.actorId);db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,receipt.id,JSON.stringify(receipt));return receipt;
+    db.prepare('UPDATE vk3_pc_life SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(life),c,b.actorId);db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,receipt.id,JSON.stringify(receipt));afterDeathResolved(c,a);return receipt;
   });}
   function approvalView(c,a){const approved=deathEvent(c,a,'blaze-approval'),final=deathEvent(c,a,'blaze-final');if(!final)return approved;if(!approved||final.approvalHash!==hash(approved)||final.effectsCommitted!==true)throw new Error('Exact consumed native Blaze approval required');return {...approved,status:'consumed',completionRef:final.id};}
   const costs=createBlazeCosts({db,tx,readPcLife,rawOutcome,deathEvent,binding});

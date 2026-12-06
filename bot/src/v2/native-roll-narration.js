@@ -57,6 +57,12 @@ export function createNativeRollNarration({client,sceneStore,actionStore,sourceA
    // Veiled City MODERN_EQUIPMENT.md: report the committed narrative material, not a new damage type.
    if(hit.attackMaterial)disposition.attackMaterial=hit.attackMaterial.material;
    // SRD 2.0 pp. 50, 72, 92: an attack roll establishes the hit, not the other owner's choice or HP outcome.
+   if(hit.hostileCohort){
+    const completion=hit.peerTarget?actionStore.readPeerHitCompletion(c,q):null,retaliation=completion?.attackerRetaliation;
+    return {...disposition,...(retaliation?.stressMarked?{retaliationStressMarked:retaliation.stressMarked}:{}),...(retaliation?.hpMarked?{retaliationHpMarked:retaliation.hpMarked}:{}),
+     ...(hit.minionOverflow?{minionOverflow:hit.minionOverflow.map(t=>({label:t.label,hpMarked:t.marks}))}:{}),
+     attacks:hit.targets.map(t=>t.peer?{label:t.label,hit:t.hit,peer:true,...(t.hit?{damage:hit.damage.total,damageType:hit.damageType,pendingDefender:!completion||completion.deathPending}:{})}:{label:t.label,hit:t.hit,damage:t.appliedDamage,damageType:hit.damageType,hpMarked:t.marks,defeated:t.defeated})};
+   }
    if(hit.peerTarget){const retaliation=actionStore.readPeerHitCompletion(c,q)?.attackerRetaliation;return {...disposition,...(retaliation?.stressMarked?{retaliationStressMarked:retaliation.stressMarked}:{}),...(retaliation?.hpMarked?{retaliationHpMarked:retaliation.hpMarked}:{}),...(hit.goldCost?{goldSpent:hit.goldCost.amount}:{}),attack:{damage:hit.damage.total,damageType:hit.damageType,peer:true,pendingDefender:!actionStore.readPeerHitCompletion(c,q),...(hit.forcedMovement?{forcedMovement:hit.forcedMovement.prevented?'prevented':hit.forcedMovement.rule.anchorBand}:{})}};}
    // SRD 2.0 p. 60: report the saved Invigorating die to this owner only.
    const settlement=actionStore.readActionRollSettlement(c,q);
