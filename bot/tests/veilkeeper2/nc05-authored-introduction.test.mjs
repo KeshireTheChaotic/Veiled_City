@@ -27,7 +27,7 @@ function fixture(t){
  const entry=kind=>repo.readWorldIdentityReservations('c').filter(r=>r.kind===kind).map(r=>repo.readAuthoredIdentity('c',r.key)).find(e=>!readScope.authoredCollision({campaign:'c'},e));
  const source=()=>authority.authenticate(authority.issueWorldFrame({campaignId:'c',sceneId:'s'}));
  const request=(s,e)=>({source_ref:s.id,kind:'identity',subject_ref:e.ref,claim:e.description,record:{key:e.ref,attributes:{type:e.type,name:e.name,parent_ref:'s',authored_ref:e.ref}}});
- return {get repo(){return repo;},get sceneStore(){return sceneStore;},get store(){return store;},get sourceRegistry(){return sourceRegistry;},get world(){return world;},get readScope(){return readScope;},source,entry,request,restart(){close();open();}};
+ return {get repo(){return repo;},get sceneStore(){return sceneStore;},get store(){return store;},get sourceRegistry(){return sourceRegistry;},get world(){return world;},get readScope(){return readScope;},get authority(){return authority;},source,entry,request,restart(){close();open();}};
 }
 test('private world author introduces existing authored identities through the existing four-tool path, with no disclosure or mechanical access',async t=>{
  const f=fixture(t),npc=f.entry('npc'),place=f.entry('location'),packets=[],errors=[];
@@ -77,4 +77,30 @@ test('forged or conflicting authored introductions cannot bypass ordinary identi
  f.sceneStore.commitSnapshot({campaignId:'c',principal:'fixture',sourceRef:'existing-actor',records:[{kind:'actor',expectedRevision:null,data:{id:'existing',name:e.name,campaignId:'c',sceneId:'s',kind:'npc',status:'active',controllerUserId:null}}]},{check(){}});
  const fresh=f.source();assert.throws(()=>f.world.propose(fresh,f.request(fresh,e)),/nonconflicting identity/);
  assert.deepEqual(f.store.worldRecordRefs('c'),[]);assert.equal(f.sceneStore.readers.readActor('c',e.ref),null);assert.deepEqual(f.sceneStore.sceneNpcRefs('c','s'),['existing']);
+});
+
+test('authored source drift denies commit and registration until exact source ancestry is available',t=>{
+ const f=fixture(t),entry=f.entry('npc'),source=f.source(),req=f.request(source,entry),original=f.readScope;
+ let reads=0;
+ const drift=Object.assign(s=>original(s),original,{authoredIdentity(s,ref){const e=original.authoredIdentity(s,ref);return ++reads===1?e:{...e,sourceHash:'0'.repeat(64)};}});
+ const world=scope=>createWorldKnowledgeAuthority({store:f.store,sourceAuthority:f.authority,readScope:scope});
+ assert.throws(()=>world(drift).propose(source,req),/World source, identity reservations or actor control changed/);
+ assert.deepEqual(f.store.worldRecordRefs('c'),[]);assert.deepEqual(f.sceneStore.sceneNpcRefs('c','s'),[]);
+ const valid=f.world.propose(source,req),row=f.store.metadata('c',valid.knowledge_ref);
+ assert.equal(f.world.validate(row),true);assert.equal(world(drift).validate(row),false);
+ assert.throws(()=>world(drift).registerSceneNpcs(source,f.sceneStore),/World history ancestry requires reconciliation/);
+ assert.equal(f.sceneStore.readers.readActor('c',entry.ref),null);
+ assert.equal(f.world.registerSceneNpcs(f.source(),f.sceneStore).length,1);
+ assert.deepEqual(f.world.registerSceneNpcs(f.source(),f.sceneStore),[]);
+});
+test('a separate structured private reservation cannot be absorbed into an authored identity or a late registration',t=>{
+ const f=fixture(t),entry=f.entry('npc'),source=f.source(),req=f.request(source,entry);
+ let reserved=true;
+ const scope=createWorldIdentityScope({sceneStore:f.sceneStore,repository:f.repo,privateHookStore:{worldIdentityReservations:()=>reserved?[{kind:'private-reservation',key:'private:independent',name:entry.name}]:[],hasProtectedWorldName:()=>false}});
+ const world=createWorldKnowledgeAuthority({store:f.store,sourceAuthority:f.authority,readScope:scope});
+ assert.equal(scope.authoredCollision(source,entry),true);assert.throws(()=>world.propose(source,req),/nonconflicting identity/);
+ reserved=false;const accepted=world.propose(source,req);assert.equal(accepted.status,'established');
+ reserved=true;assert.throws(()=>world.registerSceneNpcs(source,f.sceneStore),/conflicts with current identity reservation/);
+ assert.equal(f.sceneStore.readers.readActor('c',entry.ref),null);
+ reserved=false;assert.equal(world.registerSceneNpcs(f.source(),f.sceneStore).length,1);
 });
