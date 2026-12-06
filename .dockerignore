@@ -13,6 +13,7 @@
 !content/**
 # Do not include campaign state, player imports or local runtime material.
 content/STATE/**
+content/PLAYER/PLAYERS/**
 content/GM_PRIVATE/PLAYERS/**
 **/.env*
 **/node_modules/**
