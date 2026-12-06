@@ -212,7 +212,6 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
   function peerRetaliationPlan(c,hit,before,hpMarks,face){
     const source=hit.peerTarget.hpMarkStress;
     if(!source||Object.keys(source).sort().join(',')!=='amount,itemHash,itemId'||source.amount!==true||!id(source.itemId)||!/^[a-f0-9]{64}$/.test(source.itemHash)||!Number.isSafeInteger(hpMarks)||hpMarks<1||hpMarks>12||!Number.isSafeInteger(face)||face<1||face>4||before?.life.actorId!==hit.actorId||before.defenses.actorId!==hit.actorId||!ordinaryPcLifeReady(before.life))throw Error('Exact living peer retaliation source required');
-    if(hit.parentRef&&before.defenses.hp.max-before.defenses.hp.current<2)throw Error('Aggregate attacker final HP retaliation requires native qualification');
     const existingDeathRef=peerOriginalDeathRef(c,hit,before);
     const capped=existingDeathRef&&face===4?imposedStressPlan(before.life.stress,hpMarks):null;
     const plan=face!==4?null:capped?{stress:{...before.life.stress,current:capped.after},hp:before.defenses.hp,stressMarked:capped.delta,hpMarked:0,deathChoiceRequired:false}:imposedStressOutcome({stress:before.life.stress,hp:before.defenses.hp},hpMarks);
@@ -831,11 +830,11 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
     const completions=hits.map(hit=>inspectPeerHitCompletion(c,hit.id));
     if(completions.some(v=>!v))return null;
     const retaliations=completions.filter(v=>v.attackerRetaliation);
-    if(hits.filter(v=>v.peerTarget.hpMarkStress).length>1||retaliations.length>1||completions.some(v=>v.attackerDeathRef))throw Error('Aggregate retaliation requires native ordering');
+    if(hits.filter(v=>v.peerTarget.hpMarkStress).length>1||retaliations.length>1||completions.some(v=>v.attackerDeathRef&&(!v.attackerRetaliation||v.attackerDeathRef!==v.attackerRetaliation.deathRef)))throw Error('Aggregate retaliation requires native ordering');
     const retaliation=retaliations[0];
     const intrinsic=ownerActionPlans.readNativeOwnerActionIntrinsic(c,q),deathPending=completions.some(v=>v.deathPending);
     const actionAfter=deathPending||intrinsic.result.duality==='Fear'?intrinsic.actionAfter:{...intrinsic.actionAfter,status:'resolved',revision:intrinsic.actionAfter.revision+1};
-    return {hitRef:hits[0].parentRef,children:completions.map((v,i)=>({hitRef:v.hitRef,receiptRef:v.receiptRef,receiptHash:v.receiptHash,deathPending:v.deathPending,...(pcLife.readIncomingDeathOutcome(c,hits[i].id)?{deathHash:hash(pcLife.readIncomingDeathOutcome(c,hits[i].id))}:{})})),actionAfter,deathPending,...(retaliation?{attackerRetaliation:retaliation.attackerRetaliation,attackerAfter:retaliation.attackerAfter}:{})};
+    return {hitRef:hits[0].parentRef,children:completions.map((v,i)=>({hitRef:v.hitRef,receiptRef:v.receiptRef,receiptHash:v.receiptHash,deathPending:v.deathPending,...(pcLife.readIncomingDeathOutcome(c,hits[i].id)?{deathHash:hash(pcLife.readIncomingDeathOutcome(c,hits[i].id))}:{})})),actionAfter,deathPending,...(retaliation?{attackerRetaliation:retaliation.attackerRetaliation,attackerAfter:retaliation.attackerAfter,...(retaliation.attackerDeathRef?{attackerDeathRef:retaliation.attackerDeathRef}:{})}:{})};
   }
   function readPeerHitCompletion(c,q){
     const aggregate=readPeerHits(c,q);

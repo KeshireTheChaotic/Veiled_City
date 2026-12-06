@@ -7,7 +7,6 @@ import {inventoryExchangeCatalog} from '../../src/v2/rules/inventory-catalog.js'
 import {createNativeNoRollAuthority} from '../../src/v2/native-no-roll-authority.js';
 for(const entry of [
  {name:'two Accursed sources held',reject:/Multiple aggregate retaliators require native ordering/,secondAccursed:true,hp:0},
- {name:'potential final HP held',reject:/Aggregate attacker final HP retaliation requires native qualification/,hp:5},
  {name:'one Accursed defender overflow then sibling Fear continuation',hp:0}
 ])test('NC2 '+entry.name,async t=>{
  Object.assign(entry,{weapon:'Arc Wand',trait:'Presence',cost:2,order:['pc2','npc','pc3'],defend:['pc2','pc3'],faces:[[12,6],[12,12],[8,8],[4,4]],fear:true});

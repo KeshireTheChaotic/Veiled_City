@@ -155,7 +155,7 @@ export function createOwnerRollController({actionStore,sourceAuthority,preparati
   function peerHistory(){
    if(!peerDeathRef)return null;
    if(recoveryDeathRef||typeof readCommittedInteraction!=='function')throw Error('Exact historical mixed peer death required');
-   const hit=actionStore.readPeerHit?.(c,q),completion=actionStore.readPeerHitCompletion?.(c,q),death=actionStore.readIncomingDeathOutcome(c,peerDeathRef),transport=readCommittedInteraction(b.id);
+   const hit=actionStore.readPcAttack?.(c,q),completion=actionStore.readPeerHitCompletion?.(c,q),death=actionStore.readIncomingDeathOutcome(c,peerDeathRef),transport=readCommittedInteraction(b.id);
    // SRD pp. 47-50,53: a successful Hope/Critical mixed attack becomes
    // terminal on the last exact defense/death receipt, not a GM move.
    const terminalHope=consequence.result?.success===true&&['Hope','Critical'].includes(consequence.result.duality);
