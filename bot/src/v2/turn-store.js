@@ -112,7 +112,7 @@ export function openTurnStore(filename=':memory:'){
   // or a failed/system-notice turn. Exact audience is checked by the reader.
   function recentPartySources(campaignId,sceneId,channelId,limit=24){
     if(![campaignId,sceneId,channelId].every(id)||!Number.isSafeInteger(limit)||limit<1||limit>64)throw new Error('Bounded party spotlight scope required');
-    return db.prepare("SELECT source FROM vk2_turns WHERE campaign=? AND status='published' AND json_extract(data,'$.authorization.kind')='narrative' AND json_extract(data,'$.draft.audience.scene')=? AND json_extract(data,'$.draft.delivery.channelId')=? AND json_extract(data,'$.draft.delivery.mode')='party' ORDER BY rowid DESC LIMIT ?").all(campaignId,sceneId,channelId,limit).map(r=>r.source);
+    return db.prepare("SELECT source FROM vk2_turns WHERE campaign=? AND status='published' AND json_extract(data,'$.authorization.kind')='narrative' AND json_extract(data,'$.draft.audience.scene')=? AND json_extract(data,'$.draft.delivery.channelId')=? AND json_extract(data,'$.draft.delivery.mode')='party' AND json_type(data,'$.draft.nativeReactionReceipt') IS NULL ORDER BY rowid DESC LIMIT ?").all(campaignId,sceneId,channelId,limit).map(r=>r.source);
   }
   function isLatestTurn(campaignId,source,sceneId=null){
     if(![campaignId,source].every(id)||sceneId!==null&&!id(sceneId))throw new Error('Native turn references required');
