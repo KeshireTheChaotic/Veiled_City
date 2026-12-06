@@ -11,7 +11,7 @@ import {createRecallPlanner} from './recall-planner.js';
 import {createPrivatePlanner} from './private-planner.js';
 
 /** Explicit no-send composition. Providers/readers are native dependencies, never model-supplied. */
-export function createRehearsal({readers,records,provider,selectContext=()=>[],onContextError=()=>{},rules=[],knowledge:knowledgeConfig=null,recall:recallConfig=null,planning=null,proseReview=null,actionAuthority=null,adjudicateIntent=null}){
+export function createRehearsal({readers,records,provider,selectContext=()=>[],onContextError=()=>{},rules=[],knowledge:knowledgeConfig=null,recall:recallConfig=null,planning=null,proseReview=null,actionAuthority=null,adjudicateIntent=null,commitTerminal=null}){
   if(typeof selectContext!=='function'||typeof onContextError!=='function')throw new TypeError('Native context selector required');
   const authority=createSourceAuthority(readers),journal=createMemoryJournal();
   const context=createContextAuthority({sourceAuthority:authority,records:records??knowledgeConfig?.store,readActor:readers.readActor});
@@ -80,10 +80,12 @@ export function createRehearsal({readers,records,provider,selectContext=()=>[],o
       if(!noRollKind(proposal.action?.kind))throw Error('Native intent operation required');
       // The code-owned dispatcher checks the exact source and actor binding;
       // the existing operation revalidates authority and commits atomically.
+      if(proposal.action.kind==='blaze.final_action'&&commitTerminal){if(decision?.decision!=='resolve')throw Error('Exact terminal intent required');return rememberReceipt(source,commitTerminal(source,proposal));}
       let result;try{result=decision?.decision==="roll"?actionAuthority.prepareRolled(source,proposal,decision):actionAuthority.propose(source,proposal);}catch(error){if(actionAuthority.readRollPlan?.(source)||actionAuthority.readNoRollReceipt?.(source))throw error;return {status:'blocked'};}
       return rememberReceipt(source,result);
     }}):null;
     const intentElapsed=performance.now()-intentStart;
+    if(commitTerminal&&intent?.status==='committed'&&intent.receipt?.operation==='blaze_final_action')return Object.freeze({terminalReceipt:intent.receipt,metrics:Object.freeze({modelCalls:1,toolCalls:0,elapsedMs:intentElapsed})});
     // Read after adjudication so a committed clear cannot invalidate its own snapshot.
     const conditionState=adjudicateIntent?rememberReceipt(source,actionAuthority.readNoRollConditionState?.(source)??null):null;
     const draft=await gateway.generate(grant,{signal,capabilities,validateContext,intent,conditionState});
