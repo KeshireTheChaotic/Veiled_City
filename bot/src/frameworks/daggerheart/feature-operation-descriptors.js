@@ -49,9 +49,23 @@ export function equipmentOperationSource(row,kind,feature){
  const matching=equipmentDefinitions.filter(([,def])=>def.name===row.name&&def.category===row.category);
  if(matching.length!==1)return null;
  const [id,def]=matching[0];
- if(def.itemHash!==equipmentHash(row)||!equipmentSourceMatches(def,row)||!Array.isArray(def.descriptors))return null;
- const specs=def.descriptors.filter(spec=>spec.kind===kind&&spec.feature===feature);
- return specs.length===1?{id,itemHash:def.itemHash,sourceRevision:equipmentHash([def.source,specs[0]]),descriptor:specs[0]}:null;
+ if(def.itemHash!==equipmentHash(row))return null;
+ // A separately packaged identity may reuse an exact printed source, not
+ // redefine its terms. The origin comes only from the trusted registry,
+ // never from an imported item, declaration or model-supplied alias.
+ let origin=def,originRow=row;
+ if(Object.hasOwn(def,'origin')){
+  if(Object.keys(def).sort().join()!=='category,itemHash,name,origin'||typeof def.origin!=='string'||def.origin===id)return null;
+  const match=equipmentDefinitions.find(([key])=>key===def.origin);
+  origin=match?.[1];
+  if(!origin||Object.hasOwn(origin,'origin')||origin.category!==def.category||origin.name===def.name||equipmentDefinitions.filter(([,entry])=>entry.name===origin.name&&entry.category===origin.category).length!==1)return null;
+  originRow={...row,name:origin.name};
+ }
+ if(origin.itemHash!==equipmentHash(originRow)||!equipmentSourceMatches(origin,originRow)||!Array.isArray(origin.descriptors))return null;
+ const specs=origin.descriptors.filter(spec=>spec.kind===kind&&spec.feature===feature);
+ if(specs.length!==1)return null;
+ const sourceRevision=equipmentHash(origin===def?[def.source,specs[0]]:[def.origin,origin.source,specs[0],id,def.itemHash]);
+ return {id,itemHash:def.itemHash,sourceRevision,descriptor:specs[0]};
 }
 export function equipmentOperationDescriptor(row,kind,feature){
  return equipmentOperationSource(row,kind,feature)?.descriptor??null;
