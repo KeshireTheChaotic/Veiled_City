@@ -4,6 +4,8 @@ Updated 2026-11-27. Read [PRIORITY_ITEMS.md](PRIORITY_ITEMS.md) for the parent b
 
 ## Current NC consolidation handoff (2026-12-06)
 
+- NC6 90cfefd9 independent current-native two-owner offline setup accepted on b81cda47:55/55 named assertions, both approved packet hashes/owner and resource authority, all13 setup receipts unchanged across restart, no remote/provider/dice. Exact harness/result archived and hash-verified; populated mechanical/private consequence gameplay and snapshot restoration remain open. Qualify the current successor candidates07f3b83e/f89fde0a rather than superseded predecessors.
+
 - NC5 exact07f3b83e terminal Fear successor (current-base14/14 focused) and f89fde0a singular peer capture/payment (7/7) reconciled, independent registered acceptance pending. Combined merge prediction clean, not run. NC7 finalf69be4214 pinned adapter12/12 simulated, protected operator journal/real audience/trusted release held. Docker engine unavailable. Removed2 superseded candidate checkouts, verified refs. See [NC05 terminal Fear and peer capture reconciliation](NC05_TERMINAL_FEAR_AND_PEER_CAPTURE_RECONCILIATION_20261206.md).
 
 - NC5 exact bridge507b17a0 and peer payment c719bc58 reconciled; current incremental predictions15/2 exact files, independent pending. Index write/storage measured ~5% median lifecycle overhead/+13% initial bytes,3 clean predecessor/integrated worktrees removed with verified refs. NC0 28a7c1b5 already updated current acceptance/ledger dependencies; see [NC05 terminal bridge, peer payment and index adoption](NC05_TERMINAL_BRIDGE_PEER_PAYMENT_AND_INDEX_ADOPTION_20261206.md).
