@@ -1,6 +1,7 @@
 import {existsSync} from 'node:fs'; import {DatabaseSync} from 'node:sqlite';
 import {createHash} from 'node:crypto';
 import {protectedIdentityCollision} from './world-identity-scope.js';
+import {readPrivateExportProvenance} from './private-export-provenance.js';
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const decode=row=>row?JSON.parse(row.data):null;
 const key=(h,i)=>String(h.key||h.title||`imported-${i}`).trim().toLowerCase().replace(/[^a-z0-9._-]+/g,'-').replace(/^-+|-+$/g,'')||`imported-${i}`;
@@ -149,7 +150,10 @@ export function openPrivateHookStore(filename=':memory:'){
       check();db.exec('COMMIT');return receipt;
     }catch(error){db.exec('ROLLBACK');throw error;}
   }
-  return Object.freeze({worldIdentityReservations:campaign=>worldIdentityReservations(db,campaign),hasProtectedWorldName:(campaign,name)=>hasProtectedWorldName(db,campaign,name),commitImport,proposeCanon,listCharacterGmHooks,reviewCanon,currentCanon,readNarrative,narrativeHistory:(campaign,character)=>db.prepare('SELECT data FROM vk2_private_narratives WHERE campaign=? AND character=? ORDER BY revision').all(campaign,character).map(decode),
+  function readExportSnapshot(campaign,character,verify){
+    db.exec('BEGIN');try{const snapshot=readPrivateExportProvenance(db,campaign,character,verify);db.exec('COMMIT');return snapshot;}catch(error){db.exec('ROLLBACK');throw new Error('Complete private export provenance required',{cause:error});}
+  }
+  return Object.freeze({readExportSnapshot,worldIdentityReservations:campaign=>worldIdentityReservations(db,campaign),hasProtectedWorldName:(campaign,name)=>hasProtectedWorldName(db,campaign,name),commitImport,proposeCanon,listCharacterGmHooks,reviewCanon,currentCanon,readNarrative,narrativeHistory:(campaign,character)=>db.prepare('SELECT data FROM vk2_private_narratives WHERE campaign=? AND character=? ORDER BY revision').all(campaign,character).map(decode),
     readPlanningRecord(campaign,ref){
       // Only current committed rows. Proposals and historical versions are excluded.
       const hook=decode(db.prepare("SELECT r.data FROM vk2_hook_history r JOIN vk2_hook_heads h USING(campaign,character,key,revision) WHERE r.campaign=? AND json_extract(r.data,'$.id')=?").get(campaign,ref));
