@@ -22,7 +22,7 @@ export function createTargetingState({db,tx,encounter}){
   const origin=options.narrativeSourceAuthority.inspectReference(d.sourceRef,d.sourceRevision);
   if(origin.campaign!==c||origin.scene!==s||!origin.recipients.includes(controller))throw new Error('Target description audience is not entitled');
   const proof=readDeliveredNarrative(options.narrativeStore,c,d.sourceRef);
-  if(proof.revision!==d.sourceRevision||!proof.audience.recipients.includes(controller)||JSON.stringify([...origin.recipients].sort())!==JSON.stringify([...proof.audience.recipients].sort())||d.end>proof.text.length)throw new Error('Exact current delivered target description required');
+  if(options.requireFullNarrative===true&&proof.readOnlyFallback===true||proof.revision!==d.sourceRevision||!proof.audience.recipients.includes(controller)||JSON.stringify([...origin.recipients].sort())!==JSON.stringify([...proof.audience.recipients].sort())||d.end>proof.text.length)throw new Error('Exact current delivered target description required');
   if(d.start>0&&/[\uDC00-\uDFFF]/.test(proof.text[d.start])||d.end<proof.text.length&&/[\uD800-\uDBFF]/.test(proof.text[d.end-1]))throw new Error('Complete target description characters required');
   const text=proof.text.slice(d.start,d.end);if(!text.trim())throw new Error('Nonempty delivered target description required');
   return {text,receiptHash:proof.receiptHash,reference:structuredClone(d)};
@@ -76,7 +76,11 @@ export function createTargetingState({db,tx,encounter}){
   return {actor,scene,opening:scene.authorityRevision??scene.revision};
  }
  function inspectTarget(source,ref,options,pc=false,move=null){
-  const first=owner(source,options);if(!id(ref)||!ref.startsWith('target:'))throw new Error('Opaque native target reference required');
+  return inspectContact(source,ref,options,pc,move,()=>owner(source,options));
+ }
+ // Internal scope only; callers independently authenticate the observer view.
+ function inspectContact(source,ref,options,pc,move,readView){
+  const first=readView();if(!id(ref)||!ref.startsWith('target:'))throw new Error('Opaque native target reference required');
   // SQL filters recipient and observer before returning any native target body.
   const row=decode(db.prepare("SELECT data FROM vk3_action_events WHERE campaign=? AND source LIKE 'target-head:%' AND json_extract(data,'$.kind')='native_targeting_adjudication' AND json_extract(data,'$.targetRef')=? AND json_extract(data,'$.observerActorId')=? AND json_extract(data,'$.controllerUserId')=? AND json_extract(data,'$.openingRevision')=? AND json_extract(data,'$.sceneId')=? AND json_extract(data,'$.availability')='available' AND COALESCE(json_extract(data,'$.targetKind'),'npc')=? LIMIT 1").get(source.campaign,ref,first.actor.id,source.principal,first.opening,source.scene,pc?'pc':'npc'));
   if(!row||row.sceneId!==source.scene||row.sense!=='sight'||row.observerControlRevision!==first.actor.controlRevision||row.observerAttendanceRevision!==(first.scene.participantRevisions?.[first.actor.id]??first.scene.revision)||hash(event(source.campaign,row.id))!==hash(row))throw new Error('Current entitled target adjudication required');
@@ -103,7 +107,7 @@ export function createTargetingState({db,tx,encounter}){
    }else if(hash(current)!==hash(old))throw Error('Current PC sight range or attendance changed');
   }
   const label=description(source.campaign,source.scene,source.principal,row.label?.reference,options);
-  if(hash(label)!==hash(row.label)||hash(owner(source,options))!==hash(first))throw new Error('Target description or observer changed');
+  if(hash(label)!==hash(row.label)||hash(readView())!==hash(first))throw new Error('Target description or observer changed');
   return Object.freeze({targetRef:ref,targetActorId:target.id,observerActorId:first.actor.id,sceneId:source.scene,campaignId:source.campaign,openingRevision:first.opening,revision:row.revision,receiptRef:row.id,label:label.text,perceptionAuthority:'native_gm_adjudication',effectsCommitted:false,actionOpportunity:false});
  }
  function describeTargets(source,options,pc=false,requireComplete=false){
@@ -139,5 +143,76 @@ export function createTargetingState({db,tx,encounter}){
   if(row&&(row.kind!=='native_targeting_adjudication'||row.campaignId!==c||row.sceneId!==s||row.openingRevision!==opening||row.observerActorId!==observer||row.targetActorId!==target||!Number.isSafeInteger(row.revision)||row.revision<1||hash(event(c,row.id))!==hash(row)))throw new Error('Native targeting history requires reconciliation');
   return row;
  }
- return Object.freeze({readTargetingHead,recordTargeting:(input,options)=>execute(input,options),previewTargeting:(input,options)=>execute(input,options,true),inspectTarget:(s,r,o)=>inspectTarget(s,r,o),describeTargets:(s,o)=>describeTargets(s,o),describeImmediateReactionTargets:(s,o)=>describeTargets(s,o,false,true),inspectPcTarget:(s,r,o)=>inspectTarget(s,r,o,true),inspectPcTargetAfterApproach:(s,r,o,move)=>inspectTarget(s,r,o,true,move),describePcTargets:(s,o)=>describeTargets(s,o,true),readTargetingAdjudication(c,ref){if(!id(ref)||!ref.startsWith('target-adjudication:'))throw new Error('Native targeting receipt namespace required');return event(c,ref);}});
+
+ // SRD 2.0 pp. 51-52; Audience-First and MULTIPLAYER_GM_RULES sec. 11.
+ // Current directional sight is necessary, NOT sufficient, for shared depiction.
+ function pcSightView(c,scene,opening,recipient,options,denied){
+    const assignments=scene.participants.filter(a=>a.userId===recipient&&a.presence==='present');
+    if(assignments.length!==1)denied();
+    const actor=options.readActor(c,assignments[0].actorId);
+    if(!actor||actor.campaignId!==c||actor.sceneId!==scene.id||actor.id!==assignments[0].actorId||actor.kind!=='pc'||actor.status!=='active'||actor.controlRole!=='owner'||actor.ownerUserId!==recipient||actor.controllerUserId!==recipient||!id(actor.controlRevision))denied();
+    return {actor,scene,opening};
+   }
+ function sightHead(c,scene,opening,v,subjectActorId,denied){
+    const head=readTargetingHead(c,scene.id,opening,v.view.actor.id,subjectActorId);
+    if(!head||head.targetKind!=='pc'||head.availability!=='available'||head.controllerUserId!==v.recipient||head.request?.observerActorId!==v.view.actor.id||head.request?.targetActorId!==subjectActorId||head.request?.availability!=='available'||head.request?.sense!=='sight'||hash(head.request?.description)!==hash(head.label?.reference))denied();
+  return head;
+ }
+ function sightEvidence(c,scene,{recipient,view,head},subjectActorId,options,currentView,denied){
+    const observerScope={campaign:c,scene:scene.id,principal:recipient};
+    const contact=inspectContact(observerScope,head.targetRef,options,true,null,currentView);
+    if(contact.targetActorId!==subjectActorId||contact.observerActorId!==view.actor.id||contact.receiptRef!==head.id||hash(readTargetingHead(c,scene.id,view.opening,view.actor.id,subjectActorId))!==hash(head))denied();
+    return {observerActorId:view.actor.id,recipientId:recipient,receiptRef:head.id,receiptHash:hash(head)};
+ }
+
+ // Internal event-time candidate, not a witnessed manifestation or audience grant.
+ function captureReactionSight(r,options){
+  const denied=()=>{throw Error('Current reaction observer evidence required');};
+  const c=r.campaignId,s=r.sceneId,subjectActorId=r.actorId,scene=options.readScene(c,s),opening=scene?.authorityRevision??scene?.revision;
+  if(!scene||scene.status!=='active'||scene.campaignId!==c||scene.id!==s||!id(opening)||!Array.isArray(scene.participants)||scene.participants.length>32)denied();
+  const subject=pcSightView(c,scene,opening,r.ownerUserId,options,denied);
+  if(subject.actor.id!==subjectActorId||subject.actor.controlRevision!==r.controlRevision)denied();
+  const contacts=[];
+  for(const recipient of [...new Set(scene.participants.filter(p=>p.presence==='present').map(p=>p.userId))].sort()){
+   if(recipient===r.ownerUserId)continue;
+   try{
+    const view=pcSightView(c,scene,opening,recipient,options,denied),head=sightHead(c,scene,opening,{recipient,view},subjectActorId,denied);
+    const currentView=()=>{if(hash(options.readScene(c,s))!==hash(scene))denied();return pcSightView(c,scene,opening,recipient,options,denied);};
+    const evidence=sightEvidence(c,scene,{recipient,view,head},subjectActorId,{...options,requireFullNarrative:true},currentView,denied);
+    contacts.push({...evidence,observerControlRevision:head.observerControlRevision,observerAttendanceRevision:head.observerAttendanceRevision,targetAttendanceRevision:head.targetAttendanceRevision,rangeHash:head.rangeHash});
+   }catch{ /* unqualified observers do not prevent private resolution */ }
+  }
+  if(hash(options.readScene(c,s))!==hash(scene)||hash(pcSightView(c,scene,opening,r.ownerUserId,options,denied))!==hash(subject))denied();
+  return contacts.length?{campaignId:c,sceneId:s,openingRevision:opening,sceneHash:hash(scene),subjectActorId,subjectControlRevision:r.controlRevision,contacts,reactionWitnessed:false,publicationAuthority:false}:null;
+ }
+ function captureSharedPcSight(source,subjectActorId,options){
+  const auth=options.sourceAuthority;
+  const denied=()=>{throw Error('Complete current shared PC sight required');};
+  if(!id(subjectActorId)||!auth?.revalidate(source)||!Array.isArray(source.recipients)||source.recipients.length<2||source.recipients.length>32||new Set(source.recipients).size!==source.recipients.length)denied();
+  const control=auth.inspectControl(source),event=auth.eventForReference(source.id);
+  if(control.kind!=='pc'||control.role!=='owner'||source.actors.length!==1||source.actors[0]!==control.actorId||event.actorId!==control.actorId||event.userId!==source.principal||event.campaignId!==source.campaign)denied();
+  function capture(){
+   if(!auth.revalidate(source))denied();
+   const c=source.campaign,scene=options.readScene(c,source.scene),message=options.readMessage(c,event.messageId),channel=message&&options.readChannel(c,message.channelId);
+   if(scene?.status!=='active'||scene.campaignId!==c||scene.id!==source.scene||channel?.kind!=='party'||channel.permissionsVerified!==true||channel.sceneId!==scene.id||channel.campaignId!==c||hash([...channel.recipientIds].sort())!==hash([...source.recipients].sort()))denied();
+   const opening=scene.authorityRevision??scene.revision;
+   const viewFor=recipient=>pcSightView(c,scene,opening,recipient,options,denied);
+   const views=source.recipients.map(recipient=>({recipient,view:viewFor(recipient)}));
+   const subject=views.find(v=>v.view.actor.id===subjectActorId);
+   if(!subject||!views.some(v=>v.recipient===source.principal&&v.view.actor.id===control.actorId)||new Set(views.map(v=>v.view.actor.id)).size!==views.length)denied();
+   const contacts=views.filter(v=>v!==subject).map(v=>{
+    const head=sightHead(c,scene,opening,v,subjectActorId,denied);
+    return {...v,head};
+   });
+   const evidence=contacts.map(({recipient,view,head})=>{
+    return sightEvidence(c,scene,{recipient,view,head},subjectActorId,options,()=>{if(!auth.revalidate(source)||hash(options.readScene(c,scene.id))!==hash(scene))denied();return viewFor(recipient);},denied);
+   });
+   if(!auth.revalidate(source)||hash(options.readScene(c,scene.id))!==hash(scene)||hash(options.readChannel(c,channel.id))!==hash(channel))denied();
+   return {kind:'native_shared_pc_sight_frame',campaignId:c,sceneId:scene.id,openingRevision:opening,sourceRef:source.id,sourceRevision:source.revision,subjectActorId,subjectControlRevision:subject.view.actor.controlRevision,audienceHash:hash([channel,source.recipients]),recipientIds:[...source.recipients],contacts:evidence,effectsCommitted:false,actionOpportunity:false,publicationAuthority:false,reactionWitnessed:false};
+  }
+  const first=capture();
+  if(hash(capture())!==hash(first))denied();
+  return first;
+ }
+ return Object.freeze({captureSharedPcSight,captureReactionSight,readTargetingHead,recordTargeting:(input,options)=>execute(input,options),previewTargeting:(input,options)=>execute(input,options,true),inspectTarget:(s,r,o)=>inspectTarget(s,r,o),describeTargets:(s,o)=>describeTargets(s,o),describeImmediateReactionTargets:(s,o)=>describeTargets(s,o,false,true),inspectPcTarget:(s,r,o)=>inspectTarget(s,r,o,true),inspectPcTargetAfterApproach:(s,r,o,move)=>inspectTarget(s,r,o,true,move),describePcTargets:(s,o)=>describeTargets(s,o,true),readTargetingAdjudication(c,ref){if(!id(ref)||!ref.startsWith('target-adjudication:'))throw new Error('Native targeting receipt namespace required');return event(c,ref);}});
 }
