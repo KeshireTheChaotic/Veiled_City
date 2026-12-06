@@ -288,7 +288,7 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
    if(!choice)throw Error('Observed affected owner choice required before peer roll preparation');
    const saved=interactionReceipts.read(choice.id);
    const readChoice=()=>{signal?.throwIfAborted();if(hash(interactionReceipts.read(choice.id))!==hash(saved)||hash(evidence(choice.id))!==hash(choice))throw Error('Recorded peer pre-attack choice changed');return choice;};
-   return actionStore.preparePeerPreAttackPlan(input,{...authorities,check:()=>{check();signal?.throwIfAborted();},readPeerPreAttackChoice:readChoice});
+   return actionStore.preparePeerPreAttackPlan(input,{...authorities,check:()=>{check();signal?.throwIfAborted();},readPeerPreAttackChoice:readChoice,rng});
   });
  }
  function finish(c,q,current){
