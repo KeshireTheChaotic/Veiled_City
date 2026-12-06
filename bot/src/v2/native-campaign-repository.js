@@ -15,6 +15,7 @@ import {passiveSpellcastTraitSource} from './rules/feature-roll-source.js';
 import {armorProfile,armorStats} from './rules/srd-armor-profiles.js';
 import {inventoryExchangeCatalog,printedWeaponFeatureDeclarationsMatch} from './rules/inventory-catalog.js';
 import {weaponStaticAttributes} from './rules/weapon-static-attributes.js';
+import {startingCharacterTerms,validateStartingInventory} from './starting-character-terms.js';
 
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const id=v=>typeof v==='string'&&v.trim()===v&&v.length>0&&v.length<=256;
@@ -39,26 +40,28 @@ export function prepareNativeCharacterSheet(input){
  if(!object(d)||Object.keys(d).some(k=>!fields.has(k))||hash(playerCharacterProjection(d))!==hash(d)||textFields.some(k=>!id(d[k]))||d.level!==1||d.subclass_rank!==undefined&&d.subclass_rank!=='foundation'||d.multiclass!=null||d.advancement_state!==undefined&&hash(d.advancement_state)!==hash({trait_marks:[],slot_usage:{},history:[]}))throw Error('Closed level-one player-safe sheet required');
  if(!Array.isArray(d.domains)||d.domains.length!==2||new Set(d.domains).size!==2||!rules.validateDomainAccess(d.class,d.domains).ok||normalizeClassName(d.class)!==d.class)throw Error('Exact class domain access required');
  passiveSpellcastTraitSource(d); // Exact class/subclass foundation, including non-Spellcast classes.
+ const starting=startingCharacterTerms(d);
  if(!object(d.traits)||Object.keys(d.traits).length!==6||new Set(Object.keys(d.traits).map(k=>k.toLowerCase())).size!==6||Object.values(d.traits).some(v=>!Number.isSafeInteger(v)))throw Error('Exact six starting traits required');
- if(!Array.isArray(d.experiences)||!Array.isArray(d.domain_cards)||rules.validateStartingLoadout(d).length)throw Error('Exact starting Experiences and domain loadout required');
- if(d.experiences.some(x=>!exact(x,'modifier,name')||!id(x.name)||x.modifier!==2)||new Set(d.experiences.map(x=>x.name.toLowerCase())).size!==2)throw Error('Exact starting Experiences required');
+ if(!Array.isArray(d.experiences)||!Array.isArray(d.domain_cards)||d.experiences.length!==2||d.domain_cards.length!==starting.cards)throw Error('Exact starting Experiences and domain loadout required');
+ if(d.experiences.some(x=>!exact(x,'modifier,name')||!id(x.name)||![2,3].includes(x.modifier))||new Set(d.experiences.map(x=>x.name.toLowerCase())).size!==2||d.experiences.reduce((sum,x)=>sum+x.modifier,0)!==4+starting.experienceBonus)throw Error('Exact starting Experiences required');
  const cards=catalog.withDomainSnapshot(()=>d.domain_cards.map(x=>{
   if(!exact(x,'active,domain,name')||x.active!==true||!id(x.name)||!d.domains.includes(x.domain))throw Error('Exact active starting domain card required');
   const source=catalog.findRecallCard(x.domain,x.name);
   if(!source||source.level!==1)throw Error('Printed level-one domain card required');
   return {feature:source.feature,sourceHash:source.sourceHash};
  }));
- if(new Set(cards.map(x=>x.feature)).size!==2)throw Error('Distinct starting cards required');
+ if(new Set(cards.map(x=>x.feature)).size!==starting.cards)throw Error('Distinct starting cards required');
  const r=d.resources;
- if(!exact(r,'armor,gold,hope,hope_max,hp,stress')||r.hope!==2||r.hope_max!==6||!Number.isSafeInteger(r.stress?.max)||r.stress.max<6||r.hp?.max<1||r.hp?.current!==0||r.stress?.current!==0||r.armor?.current!==0||d.proficiency!==1||!Number.isSafeInteger(d.evasion)||d.evasion<0||!exact(d.thresholds,'major,severe')||!Number.isSafeInteger(d.thresholds.major)||!Number.isSafeInteger(d.thresholds.severe)||d.thresholds.major<1||d.thresholds.severe<=d.thresholds.major)throw Error('Explicit starting resources and defense terms required');
+ if(!exact(r,'armor,gold,hope,hope_max,hp,stress')||r.hope!==2||r.hope_max!==6||r.stress?.max!==starting.stress||r.hp?.max!==starting.hp||r.hp?.current!==0||r.stress?.current!==0||r.armor?.current!==0||d.proficiency!==1||!Number.isSafeInteger(d.evasion)||d.evasion<0||!exact(d.thresholds,'major,severe')||!Number.isSafeInteger(d.thresholds.major)||!Number.isSafeInteger(d.thresholds.severe)||d.thresholds.major<1||d.thresholds.severe<=d.thresholds.major)throw Error('Explicit starting resources and defense terms required');
  for(const pool of [r.hp,r.stress,r.armor])nativeResourcePlan(pool,0);
- goldHandfuls(r.gold);
+ if(goldHandfuls(r.gold)!==1)throw Error('Exact fresh starting gold required');
  if(!Array.isArray(d.inventory)||d.inventory.length>256||d.inventory.some(x=>!object(x)||!id(x.id)||!id(x.name)||!id(x.category)||!Number.isSafeInteger(x.quantity)||x.quantity<1)||new Set(d.inventory.map(x=>x.id)).size!==d.inventory.length)throw Error('Distinct owned starting inventory identities required');
  // Source-derived effects must not be smuggled through arbitrary nested
  // sheet fields. Reviewed ordinary equipment data remains documentary;
  // actual activation still uses existing source catalog checks.
  const scan=value=>{if(!value||typeof value!=='object')return;for(const [k,v] of Object.entries(value)){if(/^native/i.test(k)||['equipment_effects','death_state','stored_inventory','stored_gold','gm_private','canon_proposals','sourceRevision','sourceRef'].includes(k))throw Error('Runtime effect or private authority is not a starting sheet');scan(v);}};
  scan(d);
+ const inventorySources=validateStartingInventory(d.inventory);
  // SRD pp. 5,55-74: reuse the existing printed equipment sources and
  // calculators. No content-specific execution or inferred equipment grant.
  const equipped=d.inventory.filter(x=>x.equipped===true);
@@ -75,8 +78,8 @@ export function prepareNativeCharacterSheet(input){
  const mods=weaponStaticAttributes(d.inventory,d.level),baseTraits=Object.fromEntries(Object.entries(d.traits).map(([k,v])=>{const trait=TRAITS.find(x=>x.toLowerCase()===k.toLowerCase());return [k,v-(profile.traits?.[trait]??0)-(mods.traits[trait]??0)];}));
  if(!rules.validateTraitSpread(baseTraits).ok)throw Error('Exact starting trait spread before equipment adjustments required');
  const defense=armorStats(profile,d.level,d);
- if(defense.thresholds.major!==d.thresholds.major||defense.thresholds.severe!==d.thresholds.severe||defense.slots!==r.armor.max)throw Error('Exact starting Armor thresholds and slots required');
- return Object.freeze({sheet:d,sheetHash:hash(d),cards});
+ if(d.evasion!==starting.evasion+profile.evasion+mods.evasion||defense.thresholds.major!==d.thresholds.major||defense.thresholds.severe!==d.thresholds.severe||defense.slots!==r.armor.max)throw Error('Exact starting Armor thresholds and slots required');
+ return Object.freeze({sheet:d,sheetHash:hash(d),cards,startingSources:{rules:starting.sources,inventory:inventorySources}});
 }
 const readJson=row=>row?JSON.parse(row.data):null;
 const configValid=c=>exact(c,'campaignId,gmRoleId,veilExposure')&&id(c.campaignId)&&(c.gmRoleId===null||id(c.gmRoleId))&&Number.isSafeInteger(c.veilExposure)&&c.veilExposure>=0&&c.veilExposure<=6;
@@ -112,7 +115,7 @@ export function openNativeCampaignRepository(filename,{campaignId}={}){
  function verify(row){
   if(!row)return null;
   const v=readJson(row),r=v.receipt,s=v.sheet,expected='pc:'+hash([campaignId,row.source]);
-  if(row.campaign!==campaignId||row.id!==expected||!exact(r,'actorId,campaignId,cardSources,fingerprint,kind,ownerUserId,principal,sheetHash,sourceRef,sourceRevision')||!id(row.owner)||r.kind!=='native_character_sheet_admission'||r.campaignId!==campaignId||r.actorId!==row.id||r.ownerUserId!==row.owner||r.sourceRef!==row.source||r.sheetHash!==hash(s)||r.fingerprint!==hash([r.campaignId,r.actorId,r.ownerUserId,r.principal,r.sourceRef,r.sourceRevision,r.sheetHash,r.cardSources])||!id(r.principal)||!id(r.sourceRevision))throw Error('Exact native permanent sheet receipt required');
+  if(row.campaign!==campaignId||row.id!==expected||!exact(r,'actorId,campaignId,cardSources,fingerprint,kind,ownerUserId,principal,sheetHash,sourceRef,sourceRevision,startingSources')||!id(row.owner)||r.kind!=='native_character_sheet_admission'||r.campaignId!==campaignId||r.actorId!==row.id||r.ownerUserId!==row.owner||r.sourceRef!==row.source||r.sheetHash!==hash(s)||r.fingerprint!==hash([r.campaignId,r.actorId,r.ownerUserId,r.principal,r.sourceRef,r.sourceRevision,r.sheetHash,r.cardSources,r.startingSources])||!id(r.principal)||!id(r.sourceRevision))throw Error('Exact native permanent sheet receipt required');
   return {id:row.id,guild_id:campaignId,owner_user_id:row.owner,name:s.name,status:'active',is_guest:0,data:s,revision:r.fingerprint};
  }
  function getCharacter(actor){if(closed||!id(actor))throw Error('Native character identity required');return verify(db.prepare('SELECT * FROM vk2_character_source WHERE campaign=? AND id=?').get(campaignId,actor));}
@@ -127,11 +130,11 @@ export function openNativeCampaignRepository(filename,{campaignId}={}){
  function admitReviewedCharacter(input,{check,readReview}={}){
   const declaration=boundedClone(input);
   if(!exact(declaration,'campaignId,ownerUserId,principal,sheet,sourceRef,sourceRevision')||declaration.campaignId!==campaignId||![declaration.ownerUserId,declaration.principal,declaration.sourceRef,declaration.sourceRevision].every(id)||typeof readReview!=='function'||typeof check!=='function')throw Error('Authenticated native sheet declaration required');
-  const {sheet,sheetHash,cards}=prepareNativeCharacterSheet(declaration.sheet),{ownerUserId,principal,sourceRef,sourceRevision}=declaration,actorId='pc:'+hash([campaignId,sourceRef]);
+  const {sheet,sheetHash,cards,startingSources}=prepareNativeCharacterSheet(declaration.sheet),{ownerUserId,principal,sourceRef,sourceRevision}=declaration,actorId='pc:'+hash([campaignId,sourceRef]);
   const review={campaignId,ownerUserId,principal,sourceRef,sourceRevision,sheetHash};
-  const fingerprint=hash([campaignId,actorId,ownerUserId,principal,sourceRef,sourceRevision,sheetHash,cards]);
-  const receipt={kind:'native_character_sheet_admission',campaignId,actorId,ownerUserId,principal,sourceRef,sourceRevision,sheetHash,cardSources:cards,fingerprint};
-  const guard=()=>{synchronous(check);if(hash(synchronous(readReview))!==hash(review)||hash(prepareNativeCharacterSheet(sheet).cards)!==hash(cards))throw Error('Native sheet review or source changed');};
+  const fingerprint=hash([campaignId,actorId,ownerUserId,principal,sourceRef,sourceRevision,sheetHash,cards,startingSources]);
+  const receipt={kind:'native_character_sheet_admission',campaignId,actorId,ownerUserId,principal,sourceRef,sourceRevision,sheetHash,cardSources:cards,startingSources,fingerprint};
+  const guard=()=>{synchronous(check);if(hash(synchronous(readReview))!==hash(review)||hash(prepareNativeCharacterSheet(sheet))!==hash({sheet,sheetHash,cards,startingSources}))throw Error('Native sheet review or source changed');};
   return transaction(guard,()=>{
    if(!currentConfig())throw Error('Native campaign configuration required before sheet admission');
    const old=db.prepare('SELECT * FROM vk2_character_source WHERE campaign=? AND source=?').get(campaignId,sourceRef);

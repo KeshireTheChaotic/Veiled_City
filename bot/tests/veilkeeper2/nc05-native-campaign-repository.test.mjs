@@ -30,7 +30,7 @@ test('fresh native campaign and permanent sheet survive restart, immutable sourc
  const f=fixture(t);assert.equal(f.repo.getCampaign('c'),null);
  assert.throws(()=>f.repo.admitReviewedCharacter(f.input,f.options),/configuration required/);
  const c=f.repo.initializeCampaign(config,{check(){}}),r=f.repo.admitReviewedCharacter(f.input,f.options);
- assert.equal(f.repo.getCharacter(r.actorId).owner_user_id,'u');assert.deepEqual(f.repo.getCharacter(r.actorId).data,f.input.sheet);
+ assert.equal(r.startingSources.rules.length,7);assert.equal(r.startingSources.inventory.length,3);assert.equal(f.repo.getCharacter(r.actorId).owner_user_id,'u');assert.deepEqual(f.repo.getCharacter(r.actorId).data,f.input.sheet);
  assert.deepEqual(f.repo.listCharacters('c','other'),[]);assert.throws(()=>f.repo.listCharacters('other','u'),/scope/);
  assert.equal(f.repo.findExportCharacter('c','Mira').id,r.actorId);assert.equal(f.repo.listCampaignPartyCharacters('c').length,1);
  f.reopen();assert.deepEqual(f.repo.initializeCampaign(config,{check(){}}),c);assert.deepEqual(f.repo.admitReviewedCharacter(f.input,f.options),r);assert.equal(f.repo.listCampaignPartyCharacters('c').length,1);

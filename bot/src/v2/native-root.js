@@ -151,6 +151,7 @@ export function createNativeRoot({client,directory,characterRepository,campaignR
     }}):null;
     router=createDiscordInteractionRouter({client,
       nativeRoll:featureRolls?{rollStore:actionStore.rolls,sceneQueue,build:featureRolls.bind}:nativeRollFactory?{rollStore:actionStore.rolls,sceneQueue,build:({wasObserved})=>nativeRollFactory(Object.freeze({client,sceneStore,actionStore,sourceAuthority,conversationAuthority,canonical,registry,decisionStore,turnStore,readGmRoleId:c=>readPolicy(c).gmRoleId,rng,clock,wasObserved}))}:null,
+      nativeCharacterImports:typeof characterRepository.admitReviewedCharacter==='function'?{repository:characterRepository,fetchImpl:gmImportFetch}:null,
       nativeGmHookImports:privateHookStore?{repository:characterRepository,readCharacter:canonical.readCharacterExport,hookStore:privateHookStore,fetchImpl:gmImportFetch}:null,
       nativeGmCharacterExports:['withValidationSnapshot','findExportCharacter','readGmCharacterExportFacets'].every(key=>typeof characterRepository[key]==='function')?{repository:characterRepository,readCharacter:canonical.readCharacterExport,hookStore:privateHookStore}:null,
       nativeCharacterExports:['withValidationSnapshot','playerFactsFor','playerExportRelationships'].every(key=>typeof characterRepository[key]==='function')?{repository:characterRepository,readCharacter:canonical.readCharacterExport}:null,
