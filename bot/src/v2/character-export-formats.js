@@ -97,9 +97,11 @@ export function gmHooksMarkdown(payload){
 }
 
 export function gmPrivateMarkdown(payload){
+  const native=payload.export_meta?.source_scope==='character_testimony_and_private_imports';
   return [
     `# GM PRIVATE — ${payload.export_meta?.name||"Character"}`,
     `**GM PRIVATE — do not share with the player unless revealed in play.**`,"",
+    ...(native?[`Character-scoped delivered testimony and private imports only. Campaign pressure clocks, threads and reference records are not included in this export scope.`,""]:[]),
     ...(payload.private_narrative?[`## Private Narrative`,payload.private_narrative.text,""]:[]),
     section("Private Facts",(payload.private_facts||[]).map(x=>`[${x.visibility}${payload.export_meta?.source_scope&&x.category==='testimony'?'; delivered testimony':''}] ${x.key}: ${x.content}`)),
     section("Private Clocks",(payload.private_clocks||[]).map(x=>`${x.label}: ${x.value}/${x.max_value} [${x.visibility}]`)),
@@ -110,13 +112,15 @@ export function gmPrivateMarkdown(payload){
 }
 
 export function gmCanonMarkdown(payload){
+  const native=payload.export_meta?.source_scope==='character_testimony_and_private_imports';
+  // The conflict value is historical review evidence, not a fresh canon grant.
   return [
     `# GM CANON — ${payload.export_meta?.name||"Character"}`,
-    `**GM PRIVATE — authoritative canon associated with this character.**`,"",
+    native?`**GM PRIVATE — reviewed canon and proposal history associated with this character. Proposals are not canon.**`:`**GM PRIVATE — authoritative canon associated with this character.**`,"",
     ...(payload.native_canon?.length?[section("Native Reviewed Canon",payload.native_canon.map(x=>`[${x.visibility}] ${x.canon_key}: ${x.value} (review ${x.source_ref})`))]:[]),
-    section("Current Canon",(payload.canon||[]).map(x=>`\`${x.key}\` = ${x.value} [${x.visibility}]`)),
-    section("Imported Canon Proposals",(payload.canon_proposals||[]).map(x=>`\`${x.id.slice(0,8)}\` ${x.status.toUpperCase()} ${x.key}: proposed=${x.proposed_value}${x.resolution_value?`; resolution=${x.resolution_value}`:""}`)),
-    section("Pending Canon Conflicts",(payload.pending_conflicts||[]).map(x=>`\`${x.id.slice(0,8)}\` ${x.key}: existing=${x.existing_value}; proposed=${x.proposed_value}`))
+    ...(!native||payload.canon?.length?[section("Current Canon",(payload.canon||[]).map(x=>`\`${x.key}\` = ${x.value} [${x.visibility}]`))]:[]),
+    section(native?"Canon Proposals (including native conflicts)":"Imported Canon Proposals",(payload.canon_proposals||[]).map(x=>`\`${x.id.slice(0,8)}\` ${x.status.toUpperCase()} ${x.key}: proposed=${x.proposed_value}${native?`; proposed visibility=${mdValue(x.proposed_visibility)}`:""}${native&&x.status==="conflict"&&x.current_value!=null?`; existing=${x.current_value} (at conflict review)`:""}${native&&x.resolution_note?`; review note=${x.resolution_note}`:""}${x.resolution_value?`; resolution=${x.resolution_value}`:""}`)),
+    ...(!native||payload.pending_conflicts?.length?[section(native?"Additional Canon Conflict Records":"Pending Canon Conflicts",(payload.pending_conflicts||[]).map(x=>`\`${x.id.slice(0,8)}\` ${x.key}: existing=${x.existing_value}; proposed=${x.proposed_value}`))]:[])
   ].join("\n");
 }
 
