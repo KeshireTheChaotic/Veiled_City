@@ -7,6 +7,7 @@ import {readFileSync,existsSync} from 'node:fs';
 import {join} from 'node:path';
 import {parseEnv} from 'node:util';
 import {enabled,nativeOptions} from './runtime-options.js';
+import {restrictedQualificationOptions,installRestrictedDiscordQualification} from './restricted-discord-qualification.js';
 import {prepareRuntimeDirectory} from './runtime-directory.js';
 import {acquireGuildRuntimeLease,defaultGuildLeaseDirectory} from './guild-runtime-lease.js';
 import {randomInt} from 'node:crypto';
@@ -94,11 +95,14 @@ export async function startNative({env=process.env,createClient=()=>new Client({
   if(!Number.isSafeInteger(inferenceDeadlineMs)||inferenceDeadlineMs<1000||inferenceDeadlineMs>600000)throw new Error('VK2_TURN_INFERENCE_DEADLINE_MS must be 1000-600000');
   if(!directory||!token)throw new Error('VK2_NATIVE_DIR and DISCORD_TOKEN are required');
   if(!/^\d{5,25}$/.test(guildId??''))throw new Error('VK2_ALLOWED_GUILD_ID (the single guild to serve) is required');
+  const qualificationScope=restrictedQualificationOptions(env,guildId);
+  if(qualificationScope&&(env.VK2_RESUME!=='0'||existsSync(join(directory,'runtime.sqlite'))))throw Error('Restricted online qualification requires a fresh isolated native directory');
+  if(qualificationScope&&settings.inference&&(!/^(?:[1-9]|10)$/.test(env.VK2_MAX_TURNS??'')||env.VK2_CONTINUOUS_LOCAL==='1'))throw Error('Restricted online qualification requires an explicit bounded inference budget of 1-10 calls');
   const gmPolicy=gmPolicyFromEnv(env);if(!gmPolicy.gmRoleId&&!gmPolicy.gmUserIds.length&&!gmPolicy.allowAdministrators)throw Error('Explicit native GM policy required');
   const guildLease=acquireGuildRuntimeLease({guildId,directory:env.VK2_GUILD_LEASE_DIR??defaultGuildLeaseDirectory()});let runtime,privateImportsEnabled=false,ready=false;
   try{runtime=prepareRuntimeDirectory({directory,guildId,resume:enabled(env,'VK2_RESUME',existsSync(join(directory,'runtime.sqlite')))});const manifest=runtime.inspectManifest(),restored=manifest.restoration;ready=manifest.phase==='ready';privateImportsEnabled=settings.privateImports;if(manifest.phase==='ready'&&privateImportsEnabled&&!manifest.stores.some(s=>s.name==='private-hooks.sqlite'))throw new Error('Existing runtime lacks its required private import store');if(restored&&env.VK2_RESTORED_SNAPSHOT_HASH!==restored.snapshotHash)throw new Error('Restored runtime requires explicit VK2_RESTORED_SNAPSHOT_HASH review before login');}catch(error){try{runtime?.close();}finally{guildLease.close();}throw error;}
-  let repository,client,root;
-  async function closeResources(){try{root?.close();}finally{try{repository?.close();}finally{try{await client?.destroy?.();}finally{try{runtime.close();}finally{guildLease.close();}}}}}
+  let repository,client,root,qualification;
+  async function closeResources(){qualification?.close();try{root?.close();}finally{try{repository?.close();}finally{try{await client?.destroy?.();}finally{try{runtime.close();}finally{guildLease.close();}}}}}
   try{
     const provider=settings.inference?await createProvider(env):null;
     repository=openRepository(join(runtime.directory,'campaign.sqlite'),{campaignId:guildId});
@@ -108,11 +112,14 @@ export async function startNative({env=process.env,createClient=()=>new Client({
     else repository.initializeCampaign({campaignId:guildId,gmRoleId:gmPolicy.gmRoleId,veilExposure:0},{check(){}});
     repository.withValidationSnapshot(()=>repository.listCampaignPartyCharacters(guildId));
     client=createClient();
-    root=createRoot({client,directory:runtime.directory,characterRepository:repository,campaignRepository:repository,rng,provider,inferenceDeadlineMs,directorEnabled:settings.director,publicationEnabled:settings.publication,privateImportsEnabled,nativeRulesStoreEnabled:settings.rules,nativeFeatureRollsEnabled:settings.featureRolls,allowedGuildIds:new Set([guildId]),gmPolicy,onDraft:(turn,request)=>console.log('native-turn',request.messageId,turn.delivery?.status??'shadow_no_send'),onError,handleOtherCommand:async()=>false,handleOtherComponent:async()=>false});
+    if(qualificationScope)qualification=installRestrictedDiscordQualification({client,scope:qualificationScope,onError});
+    root=createRoot({client,directory:runtime.directory,characterRepository:repository,campaignRepository:repository,rng,provider:qualification?qualification.provider(provider):provider,...(qualification?{qualificationScope:qualification,gmImportFetch:async()=>{throw Error('Remote attachment import is not enabled in restricted qualification');}}:{}),inferenceDeadlineMs,directorEnabled:settings.director,publicationEnabled:settings.publication,privateImportsEnabled,nativeRulesStoreEnabled:settings.rules,nativeFeatureRollsEnabled:settings.featureRolls,allowedGuildIds:new Set([guildId]),gmPolicy,onDraft:(turn,request)=>console.log('native-turn',request.messageId,turn.delivery?.status??'shadow_no_send'),onError,handleOtherCommand:async()=>false,handleOtherComponent:async()=>false});
+    if(qualification)qualification.bindSceneStore(root.sceneStore);
     runtime.seal();await client.login(token);
+    if(qualification)await qualification.activate();
   }catch(error){await closeResources();throw error;}
   let closed=false;
-  return Object.freeze({client,root,runId:runtime.runId,async close(){if(closed)return;closed=true;await closeResources();}});
+  return Object.freeze({client,root,runId:runtime.runId,...(qualification?{qualification}:{}),async close(){if(closed)return;closed=true;await closeResources();}});
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const app=await startNative();
