@@ -10,7 +10,7 @@ import {validHpMarkStress,hpMarkStressPlan,settleHpMarkStress,readNpcAttackStres
 import {ACTION_BASE_SCHEMA,ACTION_RULES_SCHEMA,actionTableSql} from './action-schema.js';
 import {DatabaseSync} from 'node:sqlite';
 import {pcEffectResource,imposedStressOutcome,ordinaryPcLifeReady} from './pc-resources.js';
-import {verifyOwnerRolledEffect,postHitCostOption,postHitAttackRequest,postHitCostSelected,selectedHitResourceCost,paidOwnerModifierRefs,verifyPaidModifierTransition} from './owner-rolled-effect.js';
+import {hostileAttackPlan,verifyOwnerRolledEffect,postHitCostOption,postHitAttackRequest,postHitCostSelected,selectedHitResourceCost,paidOwnerModifierRefs,verifyPaidModifierTransition} from './owner-rolled-effect.js';
 import {inspectOwnerReceiptSource} from './owner-receipt-source.js';
 import {incomingDamageOutcome,lastSlotArmorRollRequired,lastSlotWaiverSource,minorStressSource,severeStressSource,armorMarkStressSource,armorMarkHopeSource} from './incoming-damage.js';
 import {parseDice,d} from './dice.js';
@@ -412,7 +412,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
       const claim=pcAttack.readPcAttackDamageClaim(c,q);
       return {rule:p.criticalHpRecovery,claimed:claim?.status==='claimed'&&claim.requestHash===hash(request)&&hash(claim.criticalHpRecovery)===hash(p.criticalHpRecovery),claimRef:claim?.id??null};
     };
-    const actionRolls=rulesEnabled?createActionRollSettlement({db,tx,readPcLife:pcLife.readPcLife,standingFullHpReady,rollStore:nativeRolls,readSuccessRecovery,readCriticalHpRecovery,readFearHope,readSuccessHopeCost,readSuccessStressCost,readSuppressPlayerGains:(c,q)=>Boolean(ownerActionPlans?.readNativeOwnerActionPlanForRequest(c,q)?.input?.effect?.kind==='attack'&&ownerActionPlans.readNativeOwnerActionPlanForRequest(c,q).input.effect.request.peerTargetRef),plannedAuthority}):null;
+    const actionRolls=rulesEnabled?createActionRollSettlement({db,tx,readPcLife:pcLife.readPcLife,standingFullHpReady,rollStore:nativeRolls,readSuccessRecovery,readCriticalHpRecovery,readFearHope,readSuccessHopeCost,readSuccessStressCost,readSuppressPlayerGains:(c,q)=>hostileAttackPlan(ownerActionPlans?.readNativeOwnerActionPlanForRequest(c,q)),plannedAuthority}):null;
   const featureConditions=rulesEnabled?createFeatureConditions({db,tx,featureUsage,rollStore:nativeRolls,actionRolls,readAction:read,domainDamage,commitMovement:(r,o,ctx)=>internalMovement(r,moveOptions(o),false,{...ctx,replacedRequests:featureMovementPredecessors(r.campaignId,ctx.requestRef)})}):null;
   const nativeFear=rulesEnabled?createFearReservations({db,tx,...featureConditions.hooks,readFeatureReserved:c=>groupReactionReservedFear(db,c)}):null;
   // Import the actual saved campaign balance only once. Never replace an
