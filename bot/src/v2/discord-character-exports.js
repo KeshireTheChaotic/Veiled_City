@@ -6,9 +6,9 @@ const id=value=>typeof value==='string'&&value.length>0&&value.length<=256;
 /** Owner-only branch of the existing character export command. No inference,
  * imports, GM export, resource changes, automatic retries or channel publication.
  */
-export function createDiscordCharacterExports({client,repository,readCharacter,interactionReceipts,wasObserved,clock=()=>Date.now(),onError=()=>{}}){
+export function createDiscordCharacterExports({client,repository,readCharacter,readFacets=null,interactionReceipts,wasObserved,clock=()=>Date.now(),onError=()=>{}}){
  if(typeof wasObserved!=='function'||typeof repository?.listCharacters!=='function'||typeof interactionReceipts?.claim!=='function')throw new TypeError('Native character export dependencies required');
- const exports=createOwnerCharacterExport({repository,...(readCharacter?{readCharacter}:{})}),pending=new Map(),controller=new AbortController();let closed=false;
+ const exports=createOwnerCharacterExport({repository,readFacets,...(readCharacter?{readCharacter}:{})}),pending=new Map(),controller=new AbortController();let closed=false;
  const report=(error,e,stage)=>{try{onError(error,{interactionId:e.id,stage});}catch{}};
  function parse(e){try{
   if(e?.isChatInputCommand?.()!==true||!(e.commandName==='vc-character'||e.commandName==='vc'&&e.options.getSubcommandGroup(false)==='character')||e.options.getSubcommand()!=='export')return null;
