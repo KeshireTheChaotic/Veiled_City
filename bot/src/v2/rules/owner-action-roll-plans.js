@@ -2,6 +2,8 @@
 // SRD 2.0 pp. 47-49: action/reaction roll procedure, Duality, modifiers, Hope/Fear
 // pp. 86-90: GM rolls and Difficulty. Veiled City content/ENGINE/MULTIPLAYER_GM_RULES.md sections 1, 7: owner control and dice integrity.
 import {inspectOwnerNoRoll} from './owner-no-roll-adjudication.js';
+import {readDeliveredNarrative} from '../publication-memory.js';
+import {createOwnerClearanceHistory} from './owner-clearance-continuation.js';
 import {equipmentContextualRollOptions} from './narrative-equipment-use.js';
 import {helpCostKey,helpDrawKey,helperDiceFromTerms,captureHelpAuthorization,verifyPaidHelp} from './owner-help-terms.js';
 import {secondaryWeaponBonus} from './srd-secondary-weapon-profiles.js';
@@ -41,7 +43,7 @@ function validEffect(effect){
 /** Non-executable, immutable GM intent and prospective success effect.
  * Reuse native no-effect previews and the ordinary sheet/terms compiler.
  * Activation is a separate native operation; no model-callable permission. */
-export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,inspectPostHitInterruption=()=>null,readNativeWindow,inspectDeliveredCondition,previewMovement,previewClear,commitMovement,commitClear,pcAttack=null,projectRolls,successStress,settleThrow,readThrow,prepareRequest,withdrawOwnerRoll,readAction,transition,commitActionRoll,readEncounter,inspectPass,readTraitConsumableModifier}){
+export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,standingFullHpReady=()=>false,inspectPostHitInterruption=()=>null,readNativeWindow,inspectDeliveredCondition,previewMovement,previewClear,commitMovement,commitClear,pcAttack=null,projectRolls,successStress,settleThrow,readThrow,prepareRequest,withdrawOwnerRoll,readAction,transition,commitActionRoll,readEncounter,inspectPass,readTraitConsumableModifier}){
  const read=(c,key)=>{const row=db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,key);return row?JSON.parse(row.data):null;};
  const key=(c,s)=>'owner-action-plan:'+hash([c,s]);
  function inheritedCost(c,v,prefix){if(!exact(v,'hash,id')||!id(v.id)||!v.id.startsWith(prefix))throw Error('Exact inherited paid modifier reference required');const row=read(c,v.id);if(!row||hash(row)!==v.hash)throw Error('Exact inherited paid modifier receipt required');return row;}
@@ -317,7 +319,7 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,inspectPo
    const {a}=currentBinding(c,q,o),notice=rollStore.readDelivery(c,r.noticeRef),pub=rollStore.readNoticePublication(c,q);
    if(a.status!=='awaiting_player_roll'||a.effectsCommitted!==false||r.status!=='awaiting_player_roll'||notice?.status!=='delivered'||pub?.status!=='delivered'||notice.termHash!==r.termProof.hash||pub.response?.messageId!==notice.messageId||hash(notice.recipientIds)!==hash([b.ownerUserId])||rollStore.readDiceAttempt(c,q)||rollStore.readResultForRequest(c,q)||rollStore.readFearHold(c,q))throw Error('One eligible uninterrupted Help target required');
    inspectPass(c,q,o);
-   const authorization=captureHelpAuthorization(c,r,b,owner,offerRef,o,readPcLife),priorHelps=readHelps(c,q);if(priorHelps.some(v=>v.authorization.approval.helperActorId===authorization.approval.helperActorId||v.authorization.approval.helperOwnerUserId===authorization.approval.helperOwnerUserId))throw Error('Distinct independent Help owner required');if(authorization.approval.noticeHash!==hash(notice)||authorization.approval.publicationHash!==hash(pub))throw Error('Exact delivered Help target evidence required');return authorization;
+   const authorization=captureHelpAuthorization(c,r,b,owner,offerRef,o,readPcLife,standingFullHpReady),priorHelps=readHelps(c,q);if(priorHelps.some(v=>v.authorization.approval.helperActorId===authorization.approval.helperActorId||v.authorization.approval.helperOwnerUserId===authorization.approval.helperOwnerUserId))throw Error('Distinct independent Help owner required');if(authorization.approval.noticeHash!==hash(notice)||authorization.approval.publicationHash!==hash(pub))throw Error('Exact delivered Help target evidence required');return authorization;
   }
   if((readPredecessor(c,q)?.depth??0)>=16)throw Error('Native owner Action Roll replacement history requires curation');
   const authorization=capture(),signature=hash(authorization),current=()=>{if(hash(capture())!==signature)throw Error('Native Help authorization changed');};
@@ -469,6 +471,44 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,inspectPo
   finally{reviewing.delete(k);}
  }
  const authorizeReview=(c,q,choice)=>reviewing.get(hash([c,q]))===hash(choice);
+ // SRD pp. 51-52,94; House ADVERSARY_COMPENDIUM: a completed
+ // recovery opens immediate source-owned reactions before dependent travel.
+ const {clearPlanKey,pos,clearPlan,terminalReceipt,readClearTerminal}=createOwnerClearanceHistory(db,planForRequest);
+ function settleClearMovement(c,q,interactionId,o){
+  const check=()=>{o.check();};
+  return tx(check,()=>{
+   const row=readIntrinsic(c,q),p=clearPlan(c,q,row);
+   if(!p)throw Error('Exact staged owner clearance required');
+   const prior=readClearTerminal(c,q,row,p);if(prior)return prior;
+   const clear=read(c,p.clearRef),source=o.sourceAuthority.inspectReference(row.sourceRef,row.sourceRevision),proof=readDeliveredNarrative(o.narrativeStore,c,source.id),transport=o.readIncomingInteraction?.(interactionId),settlement=read(c,'action-roll:'+q),result=settlement.evidence.result,dice=rollStore.readResultForRequest(c,q);
+   const projection={status:row.allActionConsequencesCommitted?'resolved':'awaiting_consequence',requestRef:q,rollRef:dice.id,roll:{hope:result.hope,fear:result.fear,total:result.total,duality:result.duality,difficulty:result.difficulty,success:result.success},resources:settlement.effects,consequenceRef:row.id,...(row.deathRequestRef?{deathRequestRef:row.deathRequestRef}:{}),publicationAuthority:false};
+   const binding=transport?.binding;
+   if(!o.sourceAuthority.revalidate(source)||!o.narrativeStore.isLatestTurn(c,source.id,source.scene)||proof.revision!==source.revision||source.campaign!==c||source.scene!==clear.sceneId||source.principal!==clear.ownerUserId||hash(source.actors)!==hash([row.actorId])||hash(source.recipients)!==hash([clear.ownerUserId])||proof.delivery.mode!=='private'||proof.audience.scene!==source.scene||hash(proof.audience.recipients)!==hash([clear.ownerUserId])||hash(readAction(c,q))!==hash(row.actionAfter)||dice.interactionId!==interactionId||transport?.processing!=='committed'||transport.bindingHash!==hash(binding)||binding.id!==interactionId||binding.requestRef!==q||binding.actorId!==row.actorId||binding.principal!==clear.ownerUserId||binding.sceneId!==source.scene||binding.campaignId!==c||transport.receipt?.id!==row.id||transport.receipt.hash!==hash(projection))throw Error('Exact current delivered owner clearance required');
+   const attempt='npc-spotlight:'+hash([c,source.id,source.revision,interactionId]),store=o.knowledgeStore,op=store?.proposal(c,attempt),choice=store?.proposal(c,attempt+':decision');
+   if(op?.id!==attempt||op.kind!=='native_npc_spotlight_opportunity'||op.campaignId!==c||op.executionAuthority!==false||op.sourceRef!==source.id||op.sourceRevision!==source.revision||!/^[a-f0-9]{64}$/.test(op.evidenceHash??'')||choice?.id!==attempt+':decision'||choice.kind!=='native_npc_spotlight_selection'||choice.campaignId!==c||choice.executionAuthority!==false||choice.sourceRef!==source.id||typeof choice.move!=='string'||choice.move==='pass'&&!exact(choice,'campaignId,executionAuthority,id,kind,move,sourceRef'))throw Error('Exact immediate clearance reaction decision required');
+   let reaction=null;
+   if(choice.move==='pass'){
+    if(typeof o.verifyClearancePass!=='function')throw Error('Current immediate reaction discovery proof required');
+    o.verifyClearancePass();
+   }else{
+    reaction=read(c,'npc-spotlight-move:'+hash([c,choice.input?.id]));
+    const n=store.proposal(c,attempt+':notice'),d=store.proposal(c,attempt+':notice:response');
+    if(!choice.move.startsWith('condition_reaction:')||reaction?.reactionProof?.clearRef!==clear.id||reaction.reactionProof.clearHash!==hash(clear)||reaction.reactionProof.intrinsicHash!==hash(row)||reaction.requestHash!==hash(choice.input)||hash(reaction.request)!==reaction.requestHash||n?.receiptRef!==reaction.id||n.receiptHash!==hash(reaction)||!d?.messageId||d.audienceFingerprint!==n.audienceFingerprint||!(pos(c,row.id)<pos(c,reaction.id)))throw Error('Exact delivered immediate owner clearance reaction required');
+   }
+   const decision={id:'pc-post-clear-resolution:'+hash(q),kind:'native_pc_post_clear_resolution',campaignId:c,requestRef:q,planHash:hash(p),selectionHash:hash(choice),move:choice.move,reactionRef:reaction?.id??null,reactionHash:reaction?hash(reaction):null};
+   db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,decision.id,JSON.stringify(decision));
+   // A chosen reaction changes the anchor pair, so do not rebase the
+   // original owner's movement on altered geometry. A pass retains the
+   // original complete native range and condition checks.
+   const finish=movement=>{
+    const terminal=terminalReceipt(c,q,p,row,decision,movement,reaction);
+    db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,terminal.id,JSON.stringify(terminal));
+   };
+   if(reaction)finish(null);
+   else commitMovement(p.request,o,{requestRef:q,proof:p.proof,sideEffect:true,completeClearanceMovement:finish});
+   return readClearTerminal(c,q,row,p);
+  });
+ }
  function readIntrinsic(c,q){
   const row=read(c,resultKey(q));if(!row)return null;
   const b=readBinding(c,q),settlement=read(c,'action-roll:'+q),dice=rollStore.readResultForRequest(c,q),effect=row.effectRef?read(c,row.effectRef):null;
@@ -505,7 +545,9 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,inspectPo
    if(!receipt||hash(receipt.rule)!==hash(recovery.rule)||receipt.face!==recovery.trigger.face||hash(receipt.trigger)!==hash(recovery.trigger)||hash(receipt.review??null)!==hash(recovery.review??null)||receipt.claimRef!==claim?.id||hash(claim.recoveryTrigger)!==hash(recovery.trigger)||hash(claim.recoveryReview??null)!==hash(recovery.review??null)||receipt.cleared!==cleared||settlement.after.defenses.hp.current!==settlement.before.defenses.hp.current-criticalBase-(receipt.rule.resource==='hp'?cleared:0)-extraHpClear||settlement.after.life.stress.current!==settlement.before.life.stress.current-(row.result.duality==='Critical'?Math.min(1,settlement.before.life.stress.current):0)-(receipt.rule.resource==='stress'?cleared:0)+(settlement.effects.stressSpent??0))throw Error('Exact chosen recovery ancestry required');
   }
   if(plannedEffect?.kind==='project'&&(effect?.kind!=='native_project_roll'||hash(effect)!==hash(projectRolls.read(c,q))))throw Error('Exact project result required');
-  if(plannedEffect?.movement&&(!plannedEffect.movementOnSuccess||row.result.success)){
+  const staged=clearPlan(c,q,row);
+  if(staged){readClearTerminal(c,q,row,staged);}
+  else if(plannedEffect?.movement&&(!plannedEffect.movementOnSuccess||row.result.success)){
    const move=read(c,row.movementRef);
    if(!move||hash(move)!==row.movementHash||hash(move.request)!==hash(movementAfterForcedEffect(plannedEffect,effect?.forcedMovement))||!verifyOwnerRolledEffect(db,move))
     throw Error('Exact bundled movement ancestry required');
@@ -574,17 +616,21 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,inspectPo
    const movementContext={requestRef:q,proof,sideEffect:!attack};
    let move=movement&&!movementAfter?commitMovement(movement,o,movementContext):null;
    const effect=p.input.effect.kind==='equipment_context'?null:project?projectRolls.commit(p.input.effect.request,o,proof,projectPreview):!result.success&&!incidental?null:attack?pcAttack.commitPcAttack(attackRequest,{...o,readPcLife},{requestRef:q,proof,critical:result.duality==='Critical',total:result.total,duality:result.duality,movementReceipt:move}):(p.input.effect.kind==='movement'?commitMovement:commitClear)(p.input.effect.request,o,{requestRef:q,proof});
-   if(movementAfter&&(!movementOnSuccess||result.success))move=commitMovement(movementAfterForcedEffect(p.input.effect,effect?.forcedMovement),o,movementContext);
+   let staged=null;
+   if(movementOnSuccess&&result.success){
+    staged={id:clearPlanKey(q),kind:'native_pc_post_clear_plan',campaignId:c,requestRef:q,planHash:hash(p),clearRef:effect.id,clearHash:hash(effect),request:p.input.effect.movement,requestHash:hash(p.input.effect.movement),proof};
+    db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,staged.id,JSON.stringify(staged));
+   }else if(movementAfter&&!movementOnSuccess)move=commitMovement(movementAfterForcedEffect(p.input.effect,effect?.forcedMovement),o,movementContext);
    const thrown=attack&&p.input.effect.request.thrown?settleThrow(p.input.effect.request,proof,o):null;
    // SRD pp. 50, 65: mandatory post-success Stress follows the completed attack and legal movement.
    const rule=attack&&result.success?sourceWeaponDamageRule(p.input.effect.request.weapon):null;
    const rider=rule?.successStress||effect?.resourceTransfer||effect?.selfDirectHp?successStress.commit(c,q,rule,settlement,effect):null;
    if(rider&&thrown?.weaponArmorChange)throw Error('Concurrent post-hit resource changes require shared ordering');
    const complete=result.success&&['Hope','Critical'].includes(result.duality)&&!effect?.peerTarget,a=readAction(c,q),after={...a,revision:a.revision+1,ownerActionConsequenceRef:resultKey(q),...(complete?{status:'resolved'}:{})};
-   saved={id:resultKey(q),kind:'native_owner_action_intrinsic',campaignId:c,requestRef:q,sourceRef:b.sourceRef,sourceRevision:b.sourceRevision,actorId:b.actorId,request:{campaignId:c,requestRef:q,rollRef:dice.id},bindingHash:hash(b),settlementHash:hash(settlement),effectRef:effect?.id??null,effectHash:effect?hash(effect):null,...(move?{movementRef:move.id,movementHash:hash(move)}:{}),...(thrown?{weaponDispositionRef:thrown.id,weaponDispositionHash:hash(thrown),...(thrown.weaponArmorChange?{resourceAfter:thrown.weaponArmorChange.resourceAfter}:{})}:{}),...(cost?{weaponCostRef:cost.id,weaponCostHash:hash(cost)}:{}),...(rider?{successStressRef:rider.id,successStressHash:hash(rider),resourceAfter:rider.after,...(rider.deathRequestRef?{deathRequestRef:rider.deathRequestRef}:{})}:{}),result:{success:result.success,duality:result.duality},actionAfter:after,effectsCommitted:true,allActionConsequencesCommitted:complete,publicationAuthority:false};
+   saved={id:resultKey(q),kind:'native_owner_action_intrinsic',campaignId:c,requestRef:q,sourceRef:b.sourceRef,sourceRevision:b.sourceRevision,actorId:b.actorId,request:{campaignId:c,requestRef:q,rollRef:dice.id},bindingHash:hash(b),settlementHash:hash(settlement),effectRef:effect?.id??null,effectHash:effect?hash(effect):null,...(move?{movementRef:move.id,movementHash:hash(move)}:{}),...(staged?{stagedMovementRef:staged.id,stagedMovementHash:hash(staged)}:{}),...(thrown?{weaponDispositionRef:thrown.id,weaponDispositionHash:hash(thrown),...(thrown.weaponArmorChange?{resourceAfter:thrown.weaponArmorChange.resourceAfter}:{})}:{}),...(cost?{weaponCostRef:cost.id,weaponCostHash:hash(cost)}:{}),...(rider?{successStressRef:rider.id,successStressHash:hash(rider),resourceAfter:rider.after,...(rider.deathRequestRef?{deathRequestRef:rider.deathRequestRef}:{})}:{}),result:{success:result.success,duality:result.duality},actionAfter:after,effectsCommitted:true,allActionConsequencesCommitted:complete,publicationAuthority:false};
    db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,saved.id,JSON.stringify(saved));db.prepare('UPDATE vk3_actions SET data=? WHERE campaign=? AND id=?').run(JSON.stringify(after),c,q);return saved;
   });
  }
  function readHelps(c,q){const p=planForRequest(c,q);if(!p)return [];const refs=paidRefs(p.prospectiveRequest,'helper'),faces=helperDiceFromTerms(p.prospectiveRequest);if(refs.length!==faces.length)throw Error('Exact historical paid Help required');if(!refs.length)return [];checkReplacementChain(c,q,readBinding(c,q));return refs.map((ref,i)=>{const cost=inheritedCost(c,ref,'owner-action-help:');if(!verifyPaidHelp(read,c,cost.planRef,cost)||faces[i]!==cost.face)throw Error('Exact historical paid Help required');return cost;});}
- return Object.freeze({allowRequest,validateCurrent,beforeDraw,authorizeReview,readBinding,activateNativeOwnerActionRoll:activate,inspectNativeOwnerActionRollBinding:arm,nativeOwnerActionRollPorts:ports,drawNativeOwnerActionRoll:draw,settleNativeOwnerActionRoll:settle,inspectNativeOwnerRollReview:inspectReview,prepareNativeOwnerRollReviewTrigger:prepareReviewTrigger,chooseNativeOwnerRollReview:chooseReview,readNativeOwnerActionIntrinsic:readIntrinsic,previewNativeOwnerActionRollPlan:(r,o)=>execute(r,o,true),prepareNativeOwnerActionRollPlan:(r,o)=>execute(r,o),readNativeOwnerActionRollPlan:readPlan,readNativeOwnerActionPlanForRequest:planForRequest,inspectNativeOwnerActionInterruptedRenewal:(c,q,o)=>interruptedSnapshot(c,q,o),readNativeOwnerActionReplacement:readReplacement,readNativeOwnerActionPredecessor:readPredecessor,replaceNativeOwnerActionRoll:(c,q,owner,o,experience)=>replace(c,q,owner,o,experience),replaceNativeOwnerActionAfterInterruption:(c,q,owner,o,renewal)=>replace(c,q,owner,o,null,null,renewal),replaceNativeOwnerActionWithHelp:replaceWithHelp,readNativeOwnerActionHelps:readHelps,readNativeOwnerActionHelp(c,q,ref=null){const rows=readHelps(c,q);return ref?rows.find(v=>v.id===ref)??null:rows.at(-1)??null;},readNativeOwnerHelpDraw:(c,q)=>read(c,helpDrawKey(q)),readNativeOwnerActionExperience(c,q){const p=planForRequest(c,q);return p?read(c,costKey(p.id)):null;},inspectNativeOwnerActionRollPlan(c,source,o){const row=readPlan(c,source);if(!row||hash(inspect(row.input,o))!==hash(row))throw Error('Current native owner Action Roll plan required');return row;}});
+ return Object.freeze({readPcClearMovementPlan:clearPlan,readPcClearMovementTerminal:readClearTerminal,settlePcClearMovement:settleClearMovement,allowRequest,validateCurrent,beforeDraw,authorizeReview,readBinding,activateNativeOwnerActionRoll:activate,inspectNativeOwnerActionRollBinding:arm,nativeOwnerActionRollPorts:ports,drawNativeOwnerActionRoll:draw,settleNativeOwnerActionRoll:settle,inspectNativeOwnerRollReview:inspectReview,prepareNativeOwnerRollReviewTrigger:prepareReviewTrigger,chooseNativeOwnerRollReview:chooseReview,readNativeOwnerActionIntrinsic:readIntrinsic,previewNativeOwnerActionRollPlan:(r,o)=>execute(r,o,true),prepareNativeOwnerActionRollPlan:(r,o)=>execute(r,o),readNativeOwnerActionRollPlan:readPlan,readNativeOwnerActionPlanForRequest:planForRequest,inspectNativeOwnerActionInterruptedRenewal:(c,q,o)=>interruptedSnapshot(c,q,o),readNativeOwnerActionReplacement:readReplacement,readNativeOwnerActionPredecessor:readPredecessor,replaceNativeOwnerActionRoll:(c,q,owner,o,experience)=>replace(c,q,owner,o,experience),replaceNativeOwnerActionAfterInterruption:(c,q,owner,o,renewal)=>replace(c,q,owner,o,null,null,renewal),replaceNativeOwnerActionWithHelp:replaceWithHelp,readNativeOwnerActionHelps:readHelps,readNativeOwnerActionHelp(c,q,ref=null){const rows=readHelps(c,q);return ref?rows.find(v=>v.id===ref)??null:rows.at(-1)??null;},readNativeOwnerHelpDraw:(c,q)=>read(c,helpDrawKey(q)),readNativeOwnerActionExperience(c,q){const p=planForRequest(c,q);return p?read(c,costKey(p.id)):null;},inspectNativeOwnerActionRollPlan(c,source,o){const row=readPlan(c,source);if(!row||hash(inspect(row.input,o))!==hash(row))throw Error('Current native owner Action Roll plan required');return row;}});
 }

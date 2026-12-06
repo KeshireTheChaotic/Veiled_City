@@ -19,7 +19,7 @@ export function helperDiceFromTerms(terms){
 export function helperRollOptions(terms){const helperDice=helperDiceFromTerms(terms);return {helperDice,...(helperDice.length&&terms.disadvantage>terms.advantage?{helpDisadvantagePolicy}:{})};}
 /** Both choices are independently observed by the native transport.
  * Approval is not consent. This is a native port, not a model tool. */
-export function captureHelpAuthorization(c,r,b,owner,offerRef,o,readPcLife){
+export function captureHelpAuthorization(c,r,b,owner,offerRef,o,readPcLife,standingFullHpReady=()=>false){
  o.check();
  const approval=o.readHelpApproval?.(c,offerRef);
  if(!approval||approval.id!==offerRef||approval.kind!=='native_owner_help_approval'||approval.status!=='approved'||approval.effectsCommitted!==false||approval.executionAuthority!==false||approval.campaignId!==c||approval.sceneId!==r.sceneId||approval.requestRef!==r.id||approval.requestHash!==hash(r)||approval.bindingHash!==hash(b)||approval.recipientActorId!==r.actorId||approval.recipientOwnerUserId!==r.ownerUserId||approval.hopeCost!==1||approval.helperActorId===r.actorId||approval.helperOwnerUserId===r.ownerUserId||![approval.helperActorId,approval.helperOwnerUserId,approval.helperControlRevision,approval.helperSourceRef,approval.helperSourceRevision,approval.helperChoiceRef].every(id))throw Error('Exact approved independent Help offer required');
@@ -40,7 +40,7 @@ export function captureHelpAuthorization(c,r,b,owner,offerRef,o,readPcLife){
  });
  if(choices[0].choice.interactionId===choices[1].choice.interactionId)throw Error('Distinct helper and recipient decisions required');
  const life=readPcLife(c,helper.id),recipientLife=readPcLife(c,recipient.id);
- if(!ordinaryPcLifeReady(life?.life)||!ordinaryPcLifeReady(recipientLife?.life)||life.defenses.hp.current>=life.defenses.hp.max||recipientLife.defenses.hp.current>=recipientLife.defenses.hp.max||life.hope.ownerUserId!==helper.ownerUserId||life.life.controlRevision!==helper.controlRevision||life.hope.hope<1)throw Error('Living helper with one available Hope required');
+ if(!ordinaryPcLifeReady(life?.life)||!ordinaryPcLifeReady(recipientLife?.life)||(life.defenses.hp.current>life.defenses.hp.max||life.defenses.hp.current===life.defenses.hp.max&&!standingFullHpReady(c,helper.id))||(recipientLife.defenses.hp.current>recipientLife.defenses.hp.max||recipientLife.defenses.hp.current===recipientLife.defenses.hp.max&&!standingFullHpReady(c,recipient.id))||life.hope.ownerUserId!==helper.ownerUserId||life.life.controlRevision!==helper.controlRevision||life.hope.hope<1)throw Error('Living helper with one available Hope required');
  const beforeHope=life.hope,change=pcEffectResource({resources:{hope:beforeHope.hope,hope_max:beforeHope.cap}},'hope',-1),afterHope={...beforeHope,hope:change.after,revision:beforeHope.revision+1};
  return {approval,invitation,choices,helperLifeHash:hash(life),beforeHope,afterHope};
 }

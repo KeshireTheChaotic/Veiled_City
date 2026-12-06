@@ -66,7 +66,7 @@ const isWeapon=item=>item&&weaponSlots.includes(item.weapon_slot)&&id(item.id)&&
  sheetWeapons({inventory:[{...item,equipped:true}]}).some(weapon=>weapon.itemHash);
 
 /** Typed native effects on owned equipment and existing native PC pools. */
-export function createWeaponInventory({db,tx,readPcLife,ownerBusy,traitConsumables,weaponCoatings,goldWallet,domainLoadout}){
+export function createWeaponInventory({db,tx,readPcLife,standingFullHpReady=()=>false,ownerBusy,traitConsumables,weaponCoatings,goldWallet,domainLoadout}){
  const select=db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?');
  const read=(c,key)=>{const row=select.get(c,key);return row?JSON.parse(row.data):null;};
  const insert=db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)');
@@ -155,6 +155,11 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy,traitConsumabl
   const stacks=inventory.filter(candidate=>(typeof candidate==='string'?candidate:candidate?.name)===item.name&&!candidate?.storage&&!candidate?.disposition);
   if(stacks.some(stack=>stack?.category!=='consumable'||!id(stack.id)||!Number.isSafeInteger(stack.quantity)||stack.quantity<1)||
    stacks.reduce((sum,stack)=>sum+stack.quantity,0)>5)throw Error('Verified carried consumable quantity required');
+  // SRD p. 53: standing after Avoid Death is not permission to bypass a
+  // later unresolved final-HP decision. Reuse canonical native ancestry
+  // before preview, confirmation and any new consumable dice claim.
+  if(pc.defenses.hp.current===pc.defenses.hp.max&&!standingFullHpReady(input.campaignId,input.actorId))
+   throw Error('Current consumable lifecycle requires native recovery');
   const effect=planConsumable(item.name,input.amount,pc);
   if(effect.recoverySource){
    const source=inventoryExchangeCatalog(item.name);
