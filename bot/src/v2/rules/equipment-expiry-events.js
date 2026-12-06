@@ -17,9 +17,24 @@ function verifyPeerRetaliationMark(db,c,a,u,event,r){
  const parentRow=read.get(c,attack.id),parent=parentRow&&JSON.parse(parentRow.data);
  const claimKey='incoming-armor-draw:'+hash(attack.id),claimRow=read.get(c,claimKey);
  const claim=claimRow&&JSON.parse(claimRow.data);
+ // An aggregate child is not a second attack. Authenticate it against the
+ // original parent, immutable cohort, recorded damage claim and intrinsic.
+ if(parent?.kind==='native_pc_attack_peer_child'){
+  const q=parent.requestRef,rootRow=read.get(c,parent.parentRef),root=rootRow&&JSON.parse(rootRow.data),
+   intrinsicRow=read.get(c,'owner-action-intrinsic:'+hash(q)),intrinsic=intrinsicRow&&JSON.parse(intrinsicRow.data),
+   damageRow=read.get(c,'pc-attack-damage-claim:'+hash(q)),damage=damageRow&&JSON.parse(damageRow.data);
+  const refs=root?.peerChildRefs?.filter(v=>v.id===parent.id)??[],ref=refs[0],capture=root?.hostileCohort?.peerDefenders?.find(v=>v.targetIndex===parent.targetIndex),target=root?.targets?.[parent.targetIndex];
+  if(root?.kind!=='native_pc_attack'||root.id!=='pc-attack:'+hash(q)||root.id!==parent.parentRef||root.campaignId!==c||root.sceneId!==parent.sceneId||root.actorId!==a||root.requestRef!==q||root.effectsCommitted!==true||
+   rootRow.rowid<=parentRow.rowid||rootRow.rowid>=event.rowid||refs.length!==1||parent.id!==root.id+':peer:'+hash(parent.npcId)||ref.childHash!==hash(parent)||ref.actorId!==parent.npcId||ref.targetIndex!==parent.targetIndex||ref.evidenceHash!==parent.evidenceHash||ref.termsHash!==parent.termsHash||parent.termsHash!==hash(parent.peerTarget)||
+   capture?.actorId!==parent.npcId||capture.evidenceHash!==parent.evidenceHash||capture.termsHash!==parent.termsHash||target?.npcId!==parent.npcId||target.peer!==true||target.hit!==true||
+   hash(root.request)!==hash(parent.request)||root.requestHash!==parent.requestHash||hash(root.rollProof)!==hash(parent.rollProof)||hash(root.weapon)!==hash(parent.weapon)||hash(root.damage)!==hash(parent.damage)||root.damageType!==parent.damageType||
+   damage?.status!=='recorded'||damage.effectRef!==root.id||damage.hostileCohortHash!==hash(root.hostileCohort)||damage.requestHash!==root.requestHash||!damage.childPlan?.some(v=>hash({...v,childHash:ref.childHash})===hash(ref))||
+   intrinsic?.kind!=='native_owner_action_intrinsic'||intrinsic.campaignId!==c||intrinsic.actorId!==a||intrinsic.requestRef!==q||intrinsic.effectRef!==root.id||intrinsic.effectHash!==hash(root)||intrinsic.effectsCommitted!==true||intrinsic.result?.success!==true||intrinsicRow.rowid<=rootRow.rowid||intrinsicRow.rowid>=event.rowid||
+   claimRow?.rowid<=intrinsicRow.rowid)throw hpMarkError();
+ }
  if(r.id!==event.source||r.id!=='incoming-damage:'+attack.id||r.request?.attackRef!==attack.id||
   r.request.campaignId!==c||attack.campaignId!==c||attack.actorId===a||attack.resultRef!==attack.id||
-  parent?.kind!=='native_pc_attack'||parent.id!==attack.id||parent.campaignId!==c||parent.actorId!==a||
+  !['native_pc_attack','native_pc_attack_peer_child'].includes(parent?.kind)||parent.id!==attack.id||parent.campaignId!==c||parent.actorId!==a||
   parent.requestRef!==attack.retaliation?.requestRef||parent.effectsCommitted!==true||parentRow.rowid>=event.rowid||
   !parent.peerTarget||parent.peerTarget.actorId!==attack.actorId||parent.peerTarget.ownerUserId!==attack.ownerUserId||
   hash(parent)!==attack.resultHash||hash(parent.peerTarget)!==attack.termsHash||
