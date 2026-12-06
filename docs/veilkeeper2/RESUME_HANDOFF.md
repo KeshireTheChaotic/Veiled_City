@@ -4,6 +4,8 @@ Updated 2026-11-27. Read [PRIORITY_ITEMS.md](PRIORITY_ITEMS.md) for the parent b
 
 ## Current NC consolidation handoff (2026-12-06)
 
+- NC5-01 92f07cd4 (parent1403bdc1, base e54824b1): registered native owner/GM exports3/3 and exact condition proof correction3/3 including retained NC6 fdd918cb failing regression; no broad facet or live qualification. Independent exact successor and affected consumers pending; remaining world/audience/export facets, explicit test sheets, held import recovery, topology/performance and combined candidate reconciliation next. See [NC05_NATIVE_EXPORTS_CONDITION_AUTHORITY_20261206.md](NC05_NATIVE_EXPORTS_CONDITION_AUTHORITY_20261206.md).
+
 - NC0 d8077719 reconciliation: NC6 730018f3 stale owner admission defect on553d85ae; exact e54824b1 startup/snapshot/owner correction19 focused passes awaits independent acceptance. NC6 1e070536 e7175ffd bounded PC-only aggregate9/9 incl second-choice retry; next post-effect receipt interruption and wider cohorts. NC4-01 ad5fc50b private exact shared candidate/route still needs source/grant and publisher/recovery. NC7 cb767e14 observed setup/privacy sequence, not execution. Eight transfer rows reconciled, no new owner rule decision or disposition change.
 
 - NC5-01 e54824b1 (parent553d85ae): actual fresh native startup, current manifest/snapshot v2, faction source and native condition connection, NC6 owner-admission correction; 19/19 focused incl retained exact independent regressions. Independent exact candidate acceptance pending. Owner/GM exports, remaining condition/world/audience consumers, explicit test choices, held receipt recovery, topology/performance next. See [NC05_FRESH_NATIVE_STARTUP_20261206.md](NC05_FRESH_NATIVE_STARTUP_20261206.md).
