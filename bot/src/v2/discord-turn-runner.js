@@ -20,11 +20,25 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
   const manifestRefs=p=>(p.contextDependencies??[]).flatMap(m=>m.records.map(r=>r.ref));
   const inputRefs=input=>[...new Set([...(input.context.records??[]).map(r=>r.ref),...(input.history??[]).flatMap(h=>(h.toolResults??[]).filter(t=>t.result?.source_ref===input.context.source_ref).flatMap(t=>(t.result.records??[]).map(r=>r.ref)))])];
   async function refreshPending(entry,signal){if(entry.source.id.startsWith('reaction-shared-source:')){const status=turnStore.inspectNative(entry.source.campaign,entry.source.id)?.status;await savedReceipt(entry.source.campaign,entry.source.id,{signal,recovery:status==='publishing'});entry.validate();return;}await intake.ingest(entry.request,{signal});entry.validate();if(refreshContext){const publication=entry.app.inspectPublication(entry.id);await refreshContext(entry.source,manifestRefs(publication),{signal});entry.validate();}}
+  function captureReviewDependency(source,authority,intent){
+    const readers=applicationOptions.readers,scene=readers.readScene(source.campaign,source.scene),control=authority.inspectControl(source);
+    if(!['unresolved','awaiting_roll'].includes(intent)||!scene||!Array.isArray(scene.participants)||scene.participants.length>256||typeof readers.sceneNpcRefs!=='function'||typeof applicationOptions.actionAuthority?.readNoRollConditionState!=='function')throw Error('Current pending review dependency readers required');
+    const npcs=readers.sceneNpcRefs(source.campaign,source.scene);
+    if(!Array.isArray(npcs)||npcs.length>256)throw Error('Bounded review roster required');
+    const ids=[...new Set([control.actorId,...scene.participants.map(v=>v.actorId),...npcs])].sort();
+    if(ids.length>512||ids.some(v=>typeof v!=='string'||!v))throw Error('Bounded review roster required');
+    const actors=ids.map(id=>{const actor=readers.readActor(source.campaign,id);if(!actor||actor.id!==id||actor.campaignId!==source.campaign||actor.sceneId!==source.scene)throw Error('Current review roster identity required');return [id,actor,typeof readers.readActorName==='function'?readers.readActorName(source.campaign,id):actor.name??null];});
+    const condition=applicationOptions.actionAuthority.readNoRollConditionState(source)??null;
+    return {manifest:{kind:'pending_action_review_v1',sourceRef:source.id,sourceRevision:source.revision,intent,rosterHash:hash([control,scene.participants,npcs,actors]),conditionHash:hash(condition)},conditions:condition?.conditions??null};
+  }
+  function verifyReviewDependency(source,authority,manifest){
+    if(!manifest||hash(captureReviewDependency(source,authority,manifest.intent).manifest)!==hash(manifest))throw Error('Native pending review dependency changed');
+  }
   async function respond(request,{signal,relatedRequests=[]}={}){
     const nativeRequest=structuredClone(request),event=await intake.ingest(nativeRequest,{signal});
     const authority=createAuthority(applicationOptions?.readers),source=authority.authenticate(event);
-    let portrayal=null,portrayalSelected=false;
-    const validate=()=>{if(!authority.revalidate(source))throw new Error('Native turn source authority revoked');if(portrayal)npcPortrayal.verify(source,portrayal.manifest);};
+    let portrayal=null,portrayalSelected=false,pendingReviewDependency=null;
+    const validate=()=>{if(!authority.revalidate(source))throw new Error('Native turn source authority revoked');if(portrayal)npcPortrayal.verify(source,portrayal.manifest);if(pendingReviewDependency)verifyReviewDependency(source,authority,pendingReviewDependency);};
     const claim=turnStore?.claim({campaignId:source.campaign,sourceRef:source.id,sourceRevision:source.revision,sceneId:source.scene});
     if(claim&&claim.status!=='claimed'){if(turnStore.inspectNative(source.campaign,source.id)?.status==='draft_saved')return resumePublication(source.campaign,source.id,{signal});return Object.freeze(claim);}
     if(onSource){await onSource(source,{signal});signal?.throwIfAborted();validate();}
@@ -49,7 +63,7 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
     }:applicationOptions?.selectContext;
     let spotlight=null;
     if(readSpotlight)try{spotlight=readSpotlight(source,nativeRequest);}catch(error){onRelatedError(error);}
-    let generationFailed=false,deadline=null,pendingReviewFacts=null;
+    let generationFailed=false,readOnlyFallback=false,deadline=null,pendingReviewFacts=null;
     const reviewControl=draftText=>{
       const control=authority.inspectControl(source),readers=applicationOptions?.readers;
       const readActor=typeof readers?.readActor==='function'?actorId=>readers.readActor(source.campaign,actorId):()=>null;
@@ -66,7 +80,9 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
           if(typeof actorId!=='string'||!actorId||seen.has(actorId)){if(typeof actorId!=='string'||!actorId)rosterComplete=false;continue;}seen.add(actorId);
           const actor=readActor(actorId);if(!actor||actor.id!==actorId||actor.campaignId!==source.campaign||actor.sceneId!==source.scene){rosterComplete=false;continue;}
           const owner=actor.kind==='pc'&&actor.controlRole==='owner',proxy=actor.kind==='npc'&&actor.controlRole==='proxy'&&actor.proxyAuthorized===true;
-          const gmNpc=actor.kind==='npc'&&(actor.controlRole===undefined||actor.controlRole===null||actor.controlRole==='gm');
+          const gmNpc=actor.kind==='npc'&&actor.status==='active'&&actor.controllerUserId===null&&actor.ownerUserId==null&&actor.controlRole==null&&actor.delegationRef==null&&actor.proxyAuthorized!==true;
+          // Nonparticipant proxy identities are not automatically disclosed by the GM roster.
+          if(proxy&&!participantIds.includes(actorId)){const displayName=nameOf(actor);if(!displayName||typeof draftText!=='string'||!draftText.toLocaleLowerCase().includes(displayName.toLocaleLowerCase())){rosterComplete=false;continue;}}
           if(owner||proxy){const displayName=nameOf(actor);if(!displayName)rosterComplete=false;const entry=describe(actor),prior=controlledActors.find(v=>v.actor_ref===entry.actor_ref);if(prior){if(JSON.stringify(prior)!==JSON.stringify(entry))rosterComplete=false;}else controlledActors.push(entry);}
           else if(gmNpc){const displayName=nameOf(actor),publicInDraft=!!displayName&&typeof draftText==='string'&&draftText.toLocaleLowerCase().includes(displayName.toLocaleLowerCase());if(!publicInDraft){rosterComplete=false;continue;}const entry=describe(actor,'gm'),prior=gmControlledNpcs.find(v=>v.actor_ref===entry.actor_ref);if(prior){if(JSON.stringify(prior)!==JSON.stringify(entry))rosterComplete=false;}else gmControlledNpcs.push(entry);}
           else rosterComplete=false;
@@ -84,18 +100,19 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
       return result;
     };
     const refresh=()=>intake.ingest(nativeRequest,{signal});
-    const app=createApplication({...applicationOptions,...(noRollAuthority?{adjudicateIntent:async args=>{const result=await adjudicateNativeIntent({...args,authority:noRollAuthority,refresh:async()=>{await refresh();validate();const refs=app.contextReferences();await refreshContext?.(source,refs,{signal});validate();deadline?.throwIfAborted();},generate:async input=>{if(inferenceDeadlineMs!==null){deadline??=AbortSignal.timeout(inferenceDeadlineMs);deadline.throwIfAborted();input={...input,signal:input.signal?AbortSignal.any([input.signal,deadline]):deadline};}const output=await invoke("intent",input);input.signal?.throwIfAborted();return output;}});if(['adjudication_unavailable','invalid_terms','unsupported'].includes(result?.reason))generationFailed=true;return result;}}:{}),...(relatedRefs.length?{selectContext}:{}),provider:{async generate(input){
+    const app=createApplication({...applicationOptions,...(noRollAuthority?{adjudicateIntent:async args=>{const result=await adjudicateNativeIntent({...args,authority:noRollAuthority,refresh:async()=>{await refresh();validate();const refs=app.contextReferences();await refreshContext?.(source,refs,{signal});validate();deadline?.throwIfAborted();},generate:async input=>{if(inferenceDeadlineMs!==null){deadline??=AbortSignal.timeout(inferenceDeadlineMs);deadline.throwIfAborted();input={...input,signal:input.signal?AbortSignal.any([input.signal,deadline]):deadline};}const output=await invoke("intent",input);input.signal?.throwIfAborted();return output;}});if(result?.status==='unresolved'&&result.receipt===undefined&&['adjudication_unavailable','invalid_terms','unsupported'].includes(result.reason))readOnlyFallback=true;return result;}}:{}),...(relatedRefs.length?{selectContext}:{}),provider:{async generate(input){
       const refs=refreshContext?(typeof app.contextReferences==='function'?app.contextReferences():inputRefs(input)):[];await refresh();validate();await refreshContext?.(source,refs,{signal});validate();let result;
       // Authenticated pending declarations remain causal dependencies of the
       // draft, but must not appear as already-recalled conversation history.
       const records=input.context?.records??[],pendingRefs=relatedRefs.filter(ref=>records.some(row=>row.ref===ref)),pendingSet=new Set(pendingRefs),historyRecords=records.filter(row=>!pendingSet.has(row.ref));
       const queuedDeclarations=pendingRefs.map(ref=>({statement_ref:ref,actor_ref:relatedActors.get(ref),status:'pending',text:records.find(row=>row.ref===ref).text}));
-      if(npcPortrayal&&!portrayalSelected){
+      if(npcPortrayal&&!portrayalSelected&&!readOnlyFallback){
         portrayalSelected=true;
         try{portrayal=npcPortrayal.select(source,historyRecords);}catch(error){onRelatedError(error);}
       }
       validate();
-      if(input.context?.native_intent_resolution?.status==='awaiting_roll')input={...input,instructions:input.instructions+' A native owner action roll is prepared but has not been rolled. The player has declared an attempt, but the attempt has not happened in the fiction yet. Do not narrate any PC movement, posture, preparation, gesture, speech, action execution, success or failure. Do not write that the PC crouches, jumps, crosses, lands, falls or otherwise begins the attempt. The PC remains at the current position and no range, resource, condition or outcome changes are committed. Do not mention the PC by name, use second-person address, or describe the PC through pronouns. Describe only the obstacle, atmosphere, independent NPC reactions and the concrete success/failure stakes. Stop before the PC acts and leave the roll to the player. The pending plan is not an outcome or permission to narrate the attempt.'};
+      if(input.context?.repair&&pendingReviewFacts)input={...input,context:{...input.context,pending_action_review:{intent:pendingReviewFacts.intent,...(pendingReviewFacts.conditions!==undefined?{conditions:pendingReviewFacts.conditions}:{})}},instructions:input.instructions+' The pending_action_review is the verified status and condition snapshot of the original draft, not a receipt or permission to resolve anything. Preserve that unresolved status and the supplied exact prospective stakes. Retain actual NPC dialogue or compatible environmental detail; express hypothetical consequences and choices as possibilities, not events. Never treat a quoted disputed excerpt as an established fact.'};
+      if((input.context?.native_intent_resolution?.status??input.context?.pending_action_review?.intent)==='awaiting_roll')input={...input,instructions:input.instructions+' A native owner action roll is prepared but has not been rolled. The player has declared an attempt, but the attempt has not happened in the fiction yet. Do not narrate any PC movement, posture, preparation, gesture, speech, action execution, success or failure. Do not write that the PC crouches, jumps, crosses, lands, falls or otherwise begins the attempt. The PC remains at the current position and no range, resource, condition or outcome changes are committed. Names and second-person address may identify the listener, observable surroundings, and genuinely prospective stakes; they do not authorize any new PC action, perception beyond established access, internal state, speech, or achieved outcome. Describe only the obstacle, atmosphere, independent NPC reactions and the concrete success/failure stakes. Stop before the PC acts and leave the roll to the player. The pending plan is not an outcome or permission to narrate the attempt.'};
       if(portrayal)input={...input,context:{...input.context,npc_speech_opportunity:portrayal.cue},instructions:input.instructions+' The native NPC speech opportunity is an independent conversational inclination, not a command or established event. If fiction permits, let that NPC initiate, question or decline as indicated, using only audience-entitled facts. Do not mention the cue or infer hidden motives. Use the existing NPC testimony proposal for actual spoken words. Do not force a PC response, introduce hidden facts, or invent mechanical effects.'};
       if(source.actors?.length===1)input={...input,context:{...input.context,current_speaker_actor_ref:source.actors[0]},instructions:input.instructions+' The current_speaker_actor_ref is the human-controlled character whose message you are answering. In an in-character reply, second-person address refers to that character, not a queued peer. Never portray that character as another person looking at or waiting for the speaker. If a character name cannot be confidently bound to its actor reference, avoid guessing. For a PC-directed question, leave a quiet beat for the other player; an NPC may interrupt only for a material immediate fictional reason, not merely because an NPC is present. For a recap, use recorded_order on attributed testimony when present (ascending means earlier recorded). Record array order is relevance, not chronology. Recording order is not proof of fictional event time or truth, and duplicate accounts of one delivery are not new events. Report delivered testimony without inventing a new action or reversing its established chronology.'};
       if(spotlight){
@@ -106,32 +123,42 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
       if(pendingRefs.length)input={...input,context:{...input.context,records:historyRecords,queued_player_statement_refs:pendingRefs,queued_player_declarations:queuedDeclarations},instructions:input.instructions+' The queued_player_declarations contain pending future turns for dependency awareness only, not the question you are answering and not past conversation. Their actor attribution is authenticated, not inferred from the statement. Do not answer a question addressed to an NPC in a queued declaration; that question gets its own turn. If the current speaker asks another PC a question, leave room for that PC rather than supplying the queued NPC answer early. Respond to the current utterance; acknowledge relevant shared circumstances without resolving, spending for, speaking for, or skipping the other players. Preserve their opportunity to respond. Do not ask them to declare the same intention again or advance a dependent event past their unresolved declaration.'};
       try{
         if(generationFailed&&!input.context?.repair)return {text:failureNotice,materialClaims:[]};
+        // One bounded read-only narrative path, within the original turn deadline. A failed adjudication is not an outcome.
+        if(readOnlyFallback){const {tools,history,continuation,...readOnly}=input;input={...readOnly,instructions:input.instructions+' The current action remains unresolved because adjudication could not establish supported terms. Describe only compatible external circumstances and independent NPC responses that leave the attempt open. No tools, new mechanical results, roll terms, PC actions, or persistent world changes. Do not turn the failed decision into fiction or imply a retry or future resolution.'};}
         if(inferenceDeadlineMs!==null){
           // One deadline covers all provider rounds and repairs, not each call.
           deadline??=AbortSignal.timeout(inferenceDeadlineMs);deadline.throwIfAborted();
           const callSignal=input.signal?AbortSignal.any([input.signal,deadline]):deadline;
           result=await invoke(input.context?.repair?"repair":"narration",{...input,signal:callSignal});deadline.throwIfAborted();
         }else result=await invoke(input.context?.repair?"repair":"narration",input);
+        if(readOnlyFallback&&result?.toolCalls!==undefined&&(!Array.isArray(result.toolCalls)||result.toolCalls.length))throw Error('Read-only fallback cannot dispatch tools');
         if(input.materialProtocol&&!result?.toolCalls?.length){
           const parsed=parseMaterialOutput(result);
-          if(!input.context?.repair)pendingReviewFacts=pendingActionReviewFacts(input.context,reviewControl(parsed.text));
+          if(!input.context?.repair)pendingReviewFacts=pendingActionReviewFacts(input.context);
           if(pendingReviewFacts){
             await refresh();validate();await refreshContext?.(source,refs,{signal});validate();
             const reviewSignal=deadline?(input.signal?AbortSignal.any([input.signal,deadline]):deadline):input.signal;
             reviewSignal?.throwIfAborted();
-            result=await reviewPendingAction({provider:{generate:input=>invoke("review",input)},facts:pendingReviewFacts,parsed:{...parsed,usage:result.usage},signal:reviewSignal,validate,thinking:false});
+            // Re-project current control identities for the exact draft, not the discarded paragraph.
+            if(!pendingReviewDependency){const captured=captureReviewDependency(source,authority,pendingReviewFacts.intent);if(hash(captured.conditions)!==hash(pendingReviewFacts.conditions??null))throw Error('Pending review condition window changed');pendingReviewDependency=captured.manifest;}
+            validate();
+            const control=reviewControl(parsed.text),controlHash=hash(control);
+            const reviewPacket={utterance:pendingReviewFacts.declaration,native_intent_resolution:{status:pendingReviewFacts.intent},...(pendingReviewFacts.conditions!==undefined?{native_condition_state:{conditions:pendingReviewFacts.conditions}}:{})};
+            const facts=pendingActionReviewFacts(reviewPacket,control);
+            const validateReview=()=>{validate();if(hash(reviewControl(parsed.text))!==controlHash)throw Error("Native review control projection changed");};
+            result=await reviewPendingAction({provider:{generate:input=>invoke("review",input)},facts,parsed:{...parsed,usage:result.usage},signal:reviewSignal,validate:validateReview,thinking:false});
           }
         }
       }catch(error){
         if(!operationalNotices||!claim||input.context?.repair||signal?.aborted||input.signal?.aborted)throw error;
-        generationFailed=true;result={text:failureNotice,materialClaims:[]};
+        generationFailed=true;pendingReviewDependency=null;result={text:failureNotice,materialClaims:[]};
       }
       await refresh();validate();await refreshContext?.(source,refs,{signal});validate();return result;
     }}});
     const result=await app.respond(event,{signal});
     await refresh();const publication=app.inspectPublication(result.publication.id);
     if(generationFailed&&publication.text!==failureNotice)throw new Error('Exact native operational notice required');
-    if(claim)turnStore.saveDraft(claim,{...publication,...(portrayal?{npcPortrayalDependency:portrayal.manifest}:{}),...(generationFailed?{operationalNotice:true}:{}),delivery:{channelId:nativeRequest.channelId,messageId:nativeRequest.messageId,mode:nativeRequest.mode}},{check:()=>{validate();app.inspectPublication(result.publication.id);}});
+    if(claim)turnStore.saveDraft(claim,{...publication,...(pendingReviewDependency?{pendingReviewDependency}:{}),...(portrayal?{npcPortrayalDependency:portrayal.manifest}:{}),...(generationFailed?{operationalNotice:true}:readOnlyFallback?{readOnlyFallback:true}:{}),delivery:{channelId:nativeRequest.channelId,messageId:nativeRequest.messageId,mode:nativeRequest.mode}},{check:()=>{validate();app.inspectPublication(result.publication.id);}});
     pending.set(result.publication.id,{app,id:result.publication.id,source,request:nativeRequest,claim,validate,reviewSequence:0});return Object.freeze({...result,metrics:Object.freeze({...result.metrics,modelCalls:Object.values(invocations).reduce((n,v)=>n+v,0),providerCalls:Object.freeze({...invocations}),usage:Object.freeze({...providerUsage})})});
   }
   async function inspectPublication(id,{signal}={}){
@@ -212,7 +239,7 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
     if(event.campaignId!==campaignId||!channel||channel.sceneId!==draft.audience.scene||draft.audience.campaign!==campaignId||draft.audience.source_ref!==sourceRef)throw new Error('Saved narrative source scope changed');
     const request={guildId:campaignId,channelId:channel.id,messageId:event.messageId,userId:event.userId,actorId:event.actorId,sceneId:channel.sceneId,mode:channel.kind,ownerUserId:channel.ownerUserId??null,gmRoleId:readGmRoleId(campaignId),participantIds:channel.kind==='party'?channel.recipientIds:[]};
     await intake.ingest(request,{signal});const source=authority.inspectReference(sourceRef,row.revision),context=createContextAuthority({sourceAuthority:authority,records:applicationOptions.records??applicationOptions.knowledge?.store,readActor:applicationOptions.readers.readActor});
-    const validate=()=>{if(!authority.revalidate(source)||source.revision!==draft.audience.revision||JSON.stringify(source.recipients)!==JSON.stringify(draft.audience.recipients))throw new Error('Saved narrative source authority revoked');for(const manifest of draft.contextDependencies)context.verifyDependencies(source,manifest);if(draft.npcPortrayalDependency){if(!npcPortrayal)throw new Error("Saved NPC portrayal verifier unavailable");npcPortrayal.verify(source,draft.npcPortrayalDependency);}if(draft.receiptDependencies.length){if(typeof applicationOptions.actionAuthority?.verifyDependencies!=='function')throw new Error('Saved native receipt verifier unavailable');applicationOptions.actionAuthority.verifyDependencies(source,draft.receiptDependencies);}};
+    const validate=()=>{if(!authority.revalidate(source)||source.revision!==draft.audience.revision||JSON.stringify(source.recipients)!==JSON.stringify(draft.audience.recipients))throw new Error('Saved narrative source authority revoked');if(Object.hasOwn(draft,'pendingReviewDependency'))verifyReviewDependency(source,authority,draft.pendingReviewDependency);for(const manifest of draft.contextDependencies)context.verifyDependencies(source,manifest);if(draft.npcPortrayalDependency){if(!npcPortrayal)throw new Error("Saved NPC portrayal verifier unavailable");npcPortrayal.verify(source,draft.npcPortrayalDependency);}if(draft.receiptDependencies.length){if(typeof applicationOptions.actionAuthority?.verifyDependencies!=='function')throw new Error('Saved native receipt verifier unavailable');applicationOptions.actionAuthority.verifyDependencies(source,draft.receiptDependencies);}};
     await refreshContext?.(source,draft.contextDependencies.flatMap(m=>m.records.map(r=>r.ref)),{signal});signal?.throwIfAborted();validate();
     return {row,draft,request,source,validate};
   }
