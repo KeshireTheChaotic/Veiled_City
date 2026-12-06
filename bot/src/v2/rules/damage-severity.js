@@ -52,3 +52,20 @@ export function attackCohortHitPlan(total,critical,difficulties){
  }
  return Object.freeze({hits:Object.freeze(hits),anyHit:hits.some(Boolean)});
 }
+
+// SRD 2.0 pp. 47,50,56,92 and multiplayer rules section 7:
+// the single verified attack result determines exactly which affected PC
+// owners require independent defense. The caller must verify the native
+// roster/roll and commit its damage claim; this pure projection grants no
+// entropy, disclosure, settlement or action authority.
+export function attackCohortDefenderPlan(total,critical,targets){
+ if(!Array.isArray(targets)||!targets.length||targets.length>13)throw Error('Exact ordered attack cohort required');
+ const ids=new Set();
+ for(const t of targets){
+  if(!t||typeof t.actorId!=='string'||!t.actorId||t.actorId.length>256||ids.has(t.actorId)||!['pc','npc'].includes(t.kind))throw Error('Exact distinct attack cohort targets required');
+  ids.add(t.actorId);
+ }
+ const hitPlan=attackCohortHitPlan(total,critical,targets.map(t=>t.difficulty));
+ const requiredDefenders=targets.flatMap((t,targetIndex)=>t.kind==='pc'&&hitPlan.hits[targetIndex]?[Object.freeze({actorId:t.actorId,targetIndex})]:[]);
+ return Object.freeze({...hitPlan,requiredDefenders:Object.freeze(requiredDefenders)});
+}
