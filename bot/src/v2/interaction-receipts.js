@@ -5,7 +5,7 @@ const id=value=>typeof value==='string'&&value.length>0&&value.length<=256;
 /** Native transport receipts only. These operations grant no gameplay effects. */
 export function openInteractionReceipts(filename=':memory:'){
   const db=new DatabaseSync(filename);
-  try{db.exec('PRAGMA busy_timeout=5000');if(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().some(row=>row.name!=='vk3_native_interactions'))throw new Error('Dedicated native interaction database required');db.exec('CREATE TABLE IF NOT EXISTS vk3_native_interactions(id TEXT PRIMARY KEY,data TEXT NOT NULL)');}catch(error){db.close();throw error;}
+  try{db.exec('PRAGMA busy_timeout=5000');if(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().some(row=>row.name!=='vk3_native_interactions'))throw new Error('Dedicated native interaction database required');db.exec('CREATE TABLE IF NOT EXISTS vk3_native_interactions(id TEXT PRIMARY KEY,data TEXT NOT NULL)');db.exec("CREATE INDEX IF NOT EXISTS vk3_native_interaction_receipt_lookup ON vk3_native_interactions(json_extract(data,'$.receipt.id'))");}catch(error){db.close();throw error;}
   const read=ref=>{const row=db.prepare('SELECT data FROM vk3_native_interactions WHERE id=?').get(ref);return row?JSON.parse(row.data):null;};
   const save=row=>{db.prepare('UPDATE vk3_native_interactions SET data=? WHERE id=?').run(JSON.stringify(row),row.binding.id);return row;};
   function tx(check,operation){if(typeof check!=='function')throw new Error('Native interaction authority required');db.exec('BEGIN IMMEDIATE');try{check();const result=operation();check();db.exec('COMMIT');return result;}catch(error){db.exec('ROLLBACK');throw error;}}
