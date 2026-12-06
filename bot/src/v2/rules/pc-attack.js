@@ -805,15 +805,21 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
  // mixed target type is native contact authority, not a primary-target flag.
  // The first bounded parent uses one existing incoming defender receipt.
  function qualifyMixedCohort(r,o,q=null){
-  if(!Object.hasOwn(r??{},'additionalTarget')||Object.hasOwn(r,'additionalTargets')||
-     ![r.npcId,r.additionalTarget?.npcId].some(a=>o.readActor(r.campaignId,a)?.kind==='pc'))return null;
-  if(pairedWeaponRule(r.weapon)?.feature!=='Quick'||r.thrown)throw Error('Mixed cohort awaits its native settlement family');
+  const variable=Object.hasOwn(r??{},'additionalTargets'),paired=Object.hasOwn(r??{},'additionalTarget');
+  if(!variable&&!paired)return null;
+  const additional=variable?r.additionalTargets:[r.additionalTarget];
+  if(!Array.isArray(additional)||!additional.every(t=>id(t?.npcId)))throw Error('Exact paid cohort targets required');
+  if(![r.npcId,...additional.map(t=>t.npcId)].some(a=>o.readActor(r.campaignId,a)?.kind==='pc'))return null;
+  // SRD pp. 56,62,64-65: Quick and Bouncing share the native attack,
+  // but the printed Bouncing profile determines the exact Stress count.
+  const rule=variable?extraTargetWeaponRule(r.weapon):pairedWeaponRule(r.weapon);
+  if(r.thrown||variable&&paired||rule?.feature!==(variable?'Bouncing':'Quick'))throw Error('Mixed cohort awaits its native settlement family');
   const frame=qualifyCohort(r,o,q,[],true),captured=inspectAttackCohort(r,o,frame),{settlementHold,peerDefenders,...base}=captured;
   // Two-PC Quick uses the same immutable roster but never forwards private
   // defense terms in preview. Aggregate retaliation has no qualified ordering.
-  const aggregate=peerDefenders?.length===2;
-  if(!captured.containsPeer||captured.targets.length!==2||!aggregate&&!captured.targets.some(t=>t.kind==='npc'))throw Error('Exact mixed NPC and peer cohort required');
-  if(aggregate&&(new Set(peerDefenders.map(d=>d.terms.ownerUserId)).size!==2||peerDefenders.some(d=>d.terms.hpMarkStress)))throw Error('Independent aggregate owners and nonretaliating defenses required');
+  const aggregate=!!peerDefenders;
+  if(!captured.containsPeer||captured.targets.length!==(variable?additional.length+1:2))throw Error('Exact hostile attack cohort required');
+  if(aggregate&&(new Set(peerDefenders.map(d=>d.terms.ownerUserId)).size!==peerDefenders.length||peerDefenders.some(d=>d.terms.hpMarkStress)))throw Error('Independent aggregate owners and nonretaliating defenses required');
   const proof={...base,status:'qualified',...(aggregate?{peerDefenders:peerDefenders.map(({terms,...d})=>d)}:{})};
   // Other damage compositions remain held rather than silently dropping a
   // per-target rider, conversion, or damage contribution.
@@ -1222,9 +1228,11 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
  // These are bound defense receipts, not additional actions or entropy.
  function aggregateChildPlan(q,cohort,total,critical){
   const {requiredDefenders}=attackCohortDefenderPlan(total,critical,cohort.targets);
-  if(cohort.targets.length!==2||cohort.targets.some(t=>t.kind!=='pc')||cohort.peerDefenders?.length!==2)throw Error('Exact aggregate peer roster required');
+  const peers=cohort.targets.flatMap((t,targetIndex)=>t.kind==='pc'?[{...t,targetIndex}]:[]);
+  if(peers.length<2||!Array.isArray(cohort.peerDefenders)||cohort.peerDefenders.length!==peers.length||
+     cohort.peerDefenders.some((d,i)=>d.targetIndex!==peers[i].targetIndex||d.actorId!==peers[i].actorId||d.evidenceHash!==peers[i].evidenceHash))throw Error('Exact aggregate peer roster required');
   return requiredDefenders.map(d=>{
-   const capture=cohort.peerDefenders[d.targetIndex],target=cohort.targets[d.targetIndex];
+   const capture=cohort.peerDefenders.find(v=>v.targetIndex===d.targetIndex),target=cohort.targets[d.targetIndex];
    if(capture?.actorId!==d.actorId||capture.targetIndex!==d.targetIndex||capture.evidenceHash!==target.evidenceHash||!/^[a-f0-9]{64}$/.test(capture.termsHash))throw Error('Exact aggregate defender terms required');
    return {id:effectKey(q)+':peer:'+hash(d.actorId),...d,evidenceHash:capture.evidenceHash,termsHash:capture.termsHash};
   });
