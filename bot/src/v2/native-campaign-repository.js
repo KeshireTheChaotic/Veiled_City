@@ -41,7 +41,7 @@ function authoredCatalog(kind,path){
  if(!Array.isArray(rows)||!rows.length||rows.length>256||rows.some(r=>!object(r)||!id(r.name)||!normalizeEntityKey(r.name)))throw Error('Complete authored '+kind+' source required');
  const keys=rows.map(r=>kind+':'+normalizeEntityKey(r.name));
  if(new Set(keys).size!==keys.length)throw Error('Ambiguous authored '+kind+' identity');
- return {kind,text,rows,keys,sourceHash:createHash('sha256').update(text,'utf8').digest('hex')};
+ return {kind,path,text,rows,keys,sourceHash:createHash('sha256').update(text,'utf8').digest('hex')};
 }
 const factionCatalog=()=>authoredCatalog('faction',factionSource);
 const identityCatalogs=()=>authoredIdentitySources.map(([kind,path])=>authoredCatalog(kind,path));
@@ -184,6 +184,17 @@ export function openNativeCampaignRepository(filename,{campaignId}={}){
   db.exec('BEGIN');reading=true;
   try{const result=structuredClone(synchronous(inspect));db.exec('COMMIT');return result;}catch(error){db.exec('ROLLBACK');throw error;}finally{reading=false;}
  }
+ // Weighted Lore sections 4,7-9: use existing authored identity, not a
+ // second canon writer. Expose only the exact public-facing source excerpt
+ // to the private world author, never wants, secrets or cognition.
+ function readAuthoredIdentity(c,ref){
+  scope(c);if(!id(ref))throw Error('Exact authored identity reference required');
+  const found=identityCatalogs().flatMap(s=>s.keys.flatMap((key,i)=>key===ref&&s.kind!=='faction'?[{s,row:s.rows[i]}]:[]));
+  if(found.length!==1)throw Error('Exact authored NPC or location required');
+  const {s,row}=found[0];
+  if(typeof row.public!=='string'||!row.public.trim()||row.public.length>8000)throw Error('Bounded authored identity description required');
+  return {ref,type:s.kind,name:row.name,description:row.public,sourcePath:s.path,sourceHash:s.sourceHash,entryHash:hash(row)};
+ }
  function readWorldIdentityReservations(c){
   scope(c);const rows=listCampaignPartyCharacters(c).flatMap(v=>[v.name,...(Array.isArray(v.data.aliases)?v.data.aliases:[]),...(Array.isArray(v.data.nicknames)?v.data.nicknames:[])].map(name=>({kind:'pc',key:v.id,name})));
   for(const source of identityCatalogs())rows.push(...source.rows.map((r,i)=>({kind:source.kind,key:source.keys[i],name:r.name})));
@@ -199,6 +210,6 @@ export function openNativeCampaignRepository(filename,{campaignId}={}){
    return [{key:keys[i],name:r.name,stages:r.clock,initial:0,sourcePath:factionSource,sourceHash,entryKey:String(i)}];
   });
  }
- const repository=Object.freeze({initializeCampaign,getCampaign,admitReviewedCharacter,readAdmissionForInteraction,getCharacter,listCharacters,listCampaignPartyCharacters,findExportCharacter,withValidationSnapshot,readWorldIdentityReservations,hasProtectedWorldName,readWorldPressureTracks,close(){if(closed)return;if(reading)throw Error('Native validation snapshot in progress');closed=true;db.close();}});
+ const repository=Object.freeze({initializeCampaign,getCampaign,admitReviewedCharacter,readAdmissionForInteraction,getCharacter,listCharacters,listCampaignPartyCharacters,findExportCharacter,withValidationSnapshot,readWorldIdentityReservations,readAuthoredIdentity,hasProtectedWorldName,readWorldPressureTracks,close(){if(closed)return;if(reading)throw Error('Native validation snapshot in progress');closed=true;db.close();}});
  nativeRepositories.add(repository);return repository;
 }

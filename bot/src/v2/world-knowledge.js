@@ -26,11 +26,19 @@ export function createWorldKnowledgeAuthority({store,sourceAuthority,readScope,r
   const world=store.worldRecordRefs(source.campaign).filter(ref=>ref!==skip).map(ref=>{const row=store.metadata(source.campaign,ref);if(!validate(row))throw new Error('World history ancestry requires reconciliation');return row;});
   return {native,world};
  }
+ // The authored reservation and its introduced identity share one stable
+ // reference. Do not expose two entities or waive another reservation.
+ const ownAuthoredReservation=(entity,row)=>entity.type==='protected'&&!!row.attributes.authored_source&&entity.reservationKey===row.attributes.authored_source.ref;
+ function authoredEntry(source,ref){
+  if(typeof readScope.authoredIdentity!=='function')throw Error('Current authored identity source required');
+  return readScope.authoredIdentity(source,ref);
+ }
+ const authoredProvenance=entry=>({ref:entry.ref,source_path:entry.sourcePath,source_hash:entry.sourceHash,entry_hash:entry.entryHash});
  function entities(frame){
   const projections=new Map(frame.native.entities.filter(e=>e.worldIdentityRef).map(e=>[e.id,e]));
   const identities=frame.world.filter(r=>r.kind==='identity');
   for(const [ref,e] of projections){const row=identities.find(r=>r.subjectRef===ref);if(row&&(row.id!==e.worldIdentityRef||row.attributes.name!==e.name||row.attributes.type!=='npc'||!['npc','proxy'].includes(e.type)))throw new Error('World identity projection requires reconciliation');}
-  return [...frame.native.entities.map(e=>{const r=identities.find(r=>r.id===e.worldIdentityRef);return r?.attributes.aliases?{...e,aliases:r.attributes.aliases}:e;}),...identities.filter(r=>!projections.has(r.subjectRef)).map(r=>({id:r.subjectRef,type:r.attributes.type,name:r.attributes.name,aliases:r.attributes.aliases??[],parentRef:r.attributes.parent_ref,status:r.status==='active'?'active':'reserved',sceneId:r.authoredSceneId,recordRef:r.id,recordRevision:r.revision,persistence:r.persistence??'provisional',controllerUserId:null,ownerUserId:null,proxyAuthorized:false}))];}
+  return [...frame.native.entities.filter(e=>!identities.some(r=>ownAuthoredReservation(e,r))).map(e=>{const r=identities.find(r=>r.id===e.worldIdentityRef);return r?.attributes.aliases?{...e,aliases:r.attributes.aliases}:e;}),...identities.filter(r=>!projections.has(r.subjectRef)).map(r=>({id:r.subjectRef,type:r.attributes.type,name:r.attributes.name,aliases:r.attributes.aliases??[],parentRef:r.attributes.parent_ref,status:r.status==='active'?'active':'reserved',sceneId:r.authoredSceneId,recordRef:r.id,recordRevision:r.revision,persistence:r.persistence??'provisional',controllerUserId:null,ownerUserId:null,proxyAuthorized:false}))];}
  // Veiled City Creative-First section 3; Weighted Lore section 7;
  // MULTIPLAYER_GM_RULES sections 1-3. The existing actor snapshot is the
  // placement authority; an observation records independent GM intent and
@@ -86,8 +94,16 @@ export function createWorldKnowledgeAuthority({store,sourceAuthority,readScope,r
  function compile(source,input,opportunity=null){
   current(source);
   if(!exact(input,['source_ref','kind','claim','subject_ref','record'],['evidence_refs'])||input.source_ref!==source.id||!['identity','relationship','observation','goal'].includes(input.kind)||typeof input.claim!=='string'||!input.claim.trim()||input.claim.length>8000||!id(input.subject_ref)||input.evidence_refs!==undefined&&(!Array.isArray(input.evidence_refs)||input.evidence_refs.length)||!exact(input.record,['key','attributes'],['expected_revision','status'])||!id(input.record.key)||input.record.expected_revision!==undefined&&!/^[1-9][0-9]*$/.test(input.record.expected_revision)||input.record.status!==undefined&&!['active','retracted'].includes(input.record.status))throw new Error('Closed ordinary world record required; beliefs/facts/canon need their separate evidence');
-  const r=input.record,a=r.attributes,ref='world-record:'+hash([source.campaign,a?.actor_observed===true||a?.scene_departure===true?[a.actor_observed===true?'npc-observation':'npc-departure',opportunity?.attemptRef,input.subject_ref,a.candidate_ref]:r.key]),prior=store.metadata(source.campaign,ref),frame=scope(source,ref),all=entities(frame),subject=all.filter(e=>e.id===input.subject_ref),status=r.status??'active',humans=new Set(sourceAuthority.humanControlledActors(source)),allowedNpc=e=>independent(e)&&!humans.has(e.id);let attributes,knownBy=[],protectedNames=[],observationBasis=null,placementBasis=null;
+  const r=input.record,a=r.attributes,ref='world-record:'+hash([source.campaign,a?.actor_observed===true||a?.scene_departure===true?[a.actor_observed===true?'npc-observation':'npc-departure',opportunity?.attemptRef,input.subject_ref,a.candidate_ref]:r.key]),prior=store.metadata(source.campaign,ref),frame=scope(source,ref),all=entities(frame),subject=all.filter(e=>e.id===input.subject_ref),status=r.status??'active',humans=new Set(sourceAuthority.humanControlledActors(source)),allowedNpc=e=>independent(e)&&!humans.has(e.id);let attributes,knownBy=[],protectedNames=[],observationBasis=null,placementBasis=null,authoredBasis=null;
   if(input.kind==='identity'){
+   if(Object.hasOwn(a??{},'authored_ref')||prior?.attributes?.authored_source){
+    // Introduce an existing authored NPC or location once; movement and
+    // reintroduction of registered NPCs use the existing placement path.
+    if(prior||r.expected_revision!==undefined||status!=='active'||!exact(a,['type','name','parent_ref','authored_ref'])||input.subject_ref!==a.authored_ref||r.key!==a.authored_ref||a.parent_ref!==source.scene)throw Error('Fresh exact authored identity introduction required');
+    const entry=authoredEntry(source,a.authored_ref),attrs={type:entry.type,name:entry.name,parent_ref:source.scene,authored_source:authoredProvenance(entry)};
+    if(a.type!==entry.type||a.name!==entry.name||input.claim!==entry.description||humans.has(entry.ref)||!frame.native.entities.some(e=>e.id===entry.ref&&ownAuthoredReservation(e,{attributes:attrs}))||all.some(e=>(e.id===entry.ref||identityLabelsCollide(e,attrs))&&!ownAuthoredReservation(e,{attributes:attrs}))||readScope.authoredCollision?.(source,entry)!==false)throw Error('Exact authored source and nonconflicting identity required');
+    authoredBasis=entry;attributes=attrs;
+   }else{
    // Veiled City Weighted Lore Framework §§4,7,8: correction is versioned
    // continuity, not an actor-control or canon operation. An exact existing
    // projection reserves its own name; it is not a competing identity.
@@ -105,6 +121,7 @@ export function createWorldKnowledgeAuthority({store,sourceAuthority,readScope,r
    protectedNames=identityLabels(attributes).filter(label=>!prior||!identityLabels(prior.attributes).includes(label));
    if(protectedNames.some(label=>readScope.hasProtectedName?.(source,label)))throw Error('Ordinary identity requires protected-source reconciliation');
    if(prior&&(prior.attributes.type!==a.type||prior.attributes.parent_ref!==a.parent_ref))throw new Error('Identity correction cannot move an actor or change entity kind');
+   }
   }else{
    if(subject.length!==1||subject[0].status!=='active'&&!(input.kind==='observation'&&a?.scene_arrival===true&&id(a.departure_ref)&&subject[0].status==='closed'))throw new Error('Existing unambiguous world subject required');
    if(input.kind==='relationship'){
@@ -168,13 +185,13 @@ export function createWorldKnowledgeAuthority({store,sourceAuthority,readScope,r
   if(prior&&(prior.worldAuthority!=='independent_gm'||prior.kind!==input.kind||prior.subjectRef!==input.subject_ref||prior.kind==='relationship'&&prior.attributes.target_ref!==attributes.target_ref))throw new Error('World correction cannot replace another record or epistemic kind');
   if(!prior&&status==='retracted'||prior?.status==='retracted'&&status!=='retracted')throw new Error('Retraction preserves history; a new claim needs a new key');
   const expectedRevision=r.expected_revision??null,metadata={kind:input.kind,status,scope:'campaign',sceneId:null,authoredSceneId:source.scene,visibility:'gm',disclosure:'private',recipientIds:[],knownBy,sourceRefs:[],worldAuthority:'independent_gm',...(input.kind==='identity'?{persistence:'provisional'}:{}),promotionAuthority:false,subjectRef:input.subject_ref,attributes,actorKnowledgeAuthority:false,mechanicalAuthority:false,consentAuthority:false,canonAuthority:false,publicationAuthority:false};
-  return {ref,expectedRevision,metadata,body:input.claim,frame,protectedNames,observationBasis,placementBasis};
+  return {ref,expectedRevision,metadata,body:input.claim,frame,protectedNames,observationBasis,placementBasis,authoredBasis};
  }
  function propose(source,input,opportunity=null){
   const p=compile(source,input,opportunity),basis=hash(p.frame),request={id:p.ref,expectedRevision:p.expectedRevision,metadata:p.metadata,body:p.body},evidenceRef='world-authorship:'+hash([source.id,source.revision,request]);
   request.metadata.origin={kind:'native_world_authorship',evidenceRef};
   const event={id:evidenceRef,campaignId:source.campaign,kind:'native_world_authorship',sourceRef:source.id,sourceRevision:source.revision,record:request};
-  const signature=hash(input),check=()=>{current(source);if(hash(input)!==signature||hash(scope(source,p.ref))!==basis||p.protectedNames.some(label=>readScope.hasProtectedName?.(source,label))||p.observationBasis&&(hash(sceneStore.readers.readActor(source.campaign,input.subject_ref))!==hash(p.observationBasis.actor)||hash(observedBasis(source.campaign,source.scene,input.subject_ref,p.metadata.attributes,input.claim))!==hash(p.observationBasis))||p.placementBasis&&hash(p.metadata.attributes.scene_departure?departureBasis(source,input.subject_ref,store.metadata(source.campaign,p.metadata.attributes.identity_ref)):arrivalBasis(source,input.subject_ref,store.metadata(source.campaign,p.metadata.attributes.identity_ref),p.metadata.attributes.departure_ref??null))!==hash(p.placementBasis))throw new Error('World source, identity reservations or actor control changed');};
+  const signature=hash(input),check=()=>{current(source);if(hash(input)!==signature||hash(scope(source,p.ref))!==basis||p.authoredBasis&&(hash(authoredEntry(source,p.authoredBasis.ref))!==hash(p.authoredBasis)||readScope.authoredCollision?.(source,p.authoredBasis)!==false)||p.protectedNames.some(label=>readScope.hasProtectedName?.(source,label))||p.observationBasis&&(hash(sceneStore.readers.readActor(source.campaign,input.subject_ref))!==hash(p.observationBasis.actor)||hash(observedBasis(source.campaign,source.scene,input.subject_ref,p.metadata.attributes,input.claim))!==hash(p.observationBasis))||p.placementBasis&&hash(p.metadata.attributes.scene_departure?departureBasis(source,input.subject_ref,store.metadata(source.campaign,p.metadata.attributes.identity_ref)):arrivalBasis(source,input.subject_ref,store.metadata(source.campaign,p.metadata.attributes.identity_ref),p.metadata.attributes.departure_ref??null))!==hash(p.placementBasis))throw new Error('World source, identity reservations or actor control changed');};
   store.propose(event,{check});
   const row=store.append({campaignId:source.campaign,id:p.ref,expectedRevision:p.expectedRevision,evidenceRef,metadata:request.metadata,body:p.body},{check});
   return Object.freeze({status:row.status==='retracted'?'retracted':'established',knowledge_ref:row.id,revision:row.revision,visibility:'gm_private',effects_committed:false,publication_authority:false});
@@ -183,6 +200,10 @@ export function createWorldKnowledgeAuthority({store,sourceAuthority,readScope,r
   if(row?.origin?.kind!=='native_world_authorship'||row.worldAuthority!=='independent_gm')return false;
   const e=store.proposal(row.campaignId,row.origin.evidenceRef),r=e?.record,o=e&&sourceAuthority.inspectRecordedOrigin(e.sourceRef,e.sourceRevision);
   if(e?.kind!=='native_world_authorship'||e.id!==row.evidenceRef||e.campaignId!==row.campaignId||o?.role!=='ai_gm'||o.actorIds.length!==0||o.campaignId!==row.campaignId||o.sceneId!==row.authoredSceneId||r?.id!==row.id||r.expectedRevision!==row.previousRevision||String(Number(r.expectedRevision??0)+1)!==row.revision||hash(r.metadata)!==hash(Object.fromEntries(Object.keys(r.metadata).map(k=>[k,row[k]])))||createHash('sha256').update(r.body).digest('hex')!==row.contentHash)return false;
+  if(row.attributes?.authored_source){
+   const a=row.attributes,entry=authoredEntry({campaign:row.campaignId,scene:row.authoredSceneId},a.authored_source.ref);
+   if(row.kind!=='identity'||row.status!=='active'||row.revision!=='1'||row.previousRevision!==null||row.subjectRef!==entry.ref||row.id!=='world-record:'+hash([row.campaignId,entry.ref])||!exact(a,['type','name','parent_ref','authored_source'])||a.type!==entry.type||a.name!==entry.name||a.parent_ref!==row.authoredSceneId||hash(a.authored_source)!==hash(authoredProvenance(entry))||r.body!==entry.description)return false;
+  }
   if(row.attributes?.actor_observed===true||row.attributes?.scene_departure===true){
    const basis=observedBasis(row.campaignId,row.authoredSceneId,row.subjectRef,row.attributes,r.body);
    if(!basis||row.kind!=='observation'||row.status!=='active'||row.id!=='world-record:'+hash([row.campaignId,[row.attributes.scene_departure===true?'npc-departure':'npc-observation',row.attributes.attempt_ref,row.subjectRef,row.attributes.candidate_ref]])||basis.attempt.sourceRef!==e.sourceRef||basis.attempt.sourceRevision!==e.sourceRevision||hash(row.knownBy)!==hash(row.attributes.scene_departure===true?[]:[row.subjectRef]))return false;
@@ -201,7 +222,7 @@ export function createWorldKnowledgeAuthority({store,sourceAuthority,readScope,r
   if(offset+selected.length<listing.length){next_cursor='world-page:'+randomUUID();cursors.set(next_cursor,{sourceRef:source.id,sourceRevision:source.revision,snapshotHash,offset:offset+selected.length});if(cursors.size>256)cursors.delete(cursors.keys().next().value);}
   return Object.freeze({visibility:'gm_private',entities:selected.filter(e=>e.entry==='entity').map(e=>e.value),records:selected.filter(e=>e.entry==='record').map(e=>e.value),total:listing.length,next_cursor,effects_committed:false,publication_authority:false});
  }
- function inspect(source,ref){current(source);if(ref==='world:index')return page(source,{focus:ref});const row=store.metadata(source.campaign,ref);if(!validate(row))throw new Error('Verified native world record required');const body=store.readText(source.campaign,ref,row.revision);if(!body||body.revision!==row.revision||createHash('sha256').update(body.text).digest('hex')!==row.contentHash)throw new Error('World record changed');current(source);return Object.freeze({ref,revision:row.revision,kind:row.kind,status:row.status,subject_ref:row.subjectRef,attributes:structuredClone(row.attributes),...(row.persistence?{persistence:readPersistence(row)}:{}),promotion_authority:false,text:body.text,visibility:'gm_private',effects_committed:false,publication_authority:false});}
+ function inspect(source,ref){current(source);if(ref==='world:index')return page(source,{focus:ref});if(typeof ref==='string'&&ref.startsWith('world:authored:')){const entry=authoredEntry(source,ref.slice('world:authored:'.length));current(source);return Object.freeze({ref:entry.ref,type:entry.type,name:entry.name,description:entry.description,source:authoredProvenance(entry),visibility:'gm_private',effects_committed:false,publication_authority:false});}const row=store.metadata(source.campaign,ref);if(!validate(row))throw new Error('Verified native world record required');const body=store.readText(source.campaign,ref,row.revision);if(!body||body.revision!==row.revision||createHash('sha256').update(body.text).digest('hex')!==row.contentHash)throw new Error('World record changed');current(source);return Object.freeze({ref,revision:row.revision,kind:row.kind,status:row.status,subject_ref:row.subjectRef,attributes:structuredClone(row.attributes),...(row.persistence?{persistence:readPersistence(row)}:{}),promotion_authority:false,text:body.text,visibility:'gm_private',effects_committed:false,publication_authority:false});}
  // Native consumers only: no bodies and no actor knowledge/publication grant.
  // Unlike model discovery this is a complete metadata snapshot, not a page.
  function snapshot(source){
@@ -273,9 +294,9 @@ export function createWorldKnowledgeAuthority({store,sourceAuthority,readScope,r
    const check=()=>{
     current(source);if(hash(store.metadata(source.campaign,row.id))!==hash(row)||!validate(row))throw new Error('Provisional world identity changed');
     const latest=scope(source,null);
-    if(latest.native.entities.some(e=>(e.id===data.id||identityLabelsCollide(e,row.attributes))&&!(e.id===data.id&&e.worldIdentityRef===row.id&&e.name===data.name)))throw new Error('Provisional NPC conflicts with current identity reservation');
+    if(row.attributes.authored_source&&readScope.authoredCollision?.(source,authoredEntry(source,row.subjectRef))!==false||latest.native.entities.some(e=>(e.id===data.id||identityLabelsCollide(e,row.attributes))&&!ownAuthoredReservation(e,row)&&!(e.id===data.id&&e.worldIdentityRef===row.id&&e.name===data.name)))throw new Error('Provisional NPC conflicts with current identity reservation');
    };
-   const reservation=frame.native.entities.find(e=>e.id===data.id||identityLabelsCollide(e,row.attributes));
+   const reservation=frame.native.entities.find(e=>(e.id===data.id||identityLabelsCollide(e,row.attributes))&&!ownAuthoredReservation(e,row));
    if(reservation)throw new Error('Provisional NPC conflicts with current identity reservation');
    receipts.push(sceneStore.commitSnapshot({campaignId:source.campaign,principal:source.principal,sourceRef:'world-npc-registration:'+hash([source.campaign,row.id,row.revision]),records:[{kind:'actor',expectedRevision:null,data}]},{check}));
   }
