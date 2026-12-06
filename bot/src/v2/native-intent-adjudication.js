@@ -163,6 +163,7 @@ export async function adjudicateNativeIntent({source,packet,authority,generate,r
  }else if(proposal.action.kind==='blaze.final_action'){
   // Blaze of Glory automatically critically succeeds; it never rolls.
   if(decision.decision!=='resolve'||decision.distance!==null||decision.bands.length)return {status:'unresolved',reason:'invalid_terms'};
+  p.declaration=decision.declaration;
  }else return {status:'unresolved',reason:'unsupported'};
  current();
  // Do not swallow authority changes or uncertain post-write failures as a

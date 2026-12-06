@@ -33,7 +33,14 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
  function owner(source,allowDead=false){
   if(allowDead){
    o.check();const a=source.actors?.length===1&&o.readActor(source.campaign,source.actors[0]);
-   if(a?.kind==='pc'&&actionStore.readPcLife(source.campaign,a.id)?.life?.status==='dead'&&a.ownerUserId===source.principal&&source.recipients?.length===1&&source.recipients[0]===source.principal)return a;
+   if(a?.kind==='pc'&&actionStore.readPcLife(source.campaign,a.id)?.life?.status==='dead'&&a.ownerUserId===source.principal&&source.recipients?.length===1&&source.recipients[0]===source.principal){
+    // Historical readback is not live control. Reuse the exact issued owner
+    // source proof, including current scene, attendance and private audience.
+    const scope={campaignId:source.campaign,sceneId:source.scene,actorId:a.id,ownerUserId:source.principal};
+    const proof=sa.inspectReceiptSource(source.id,source.revision,scope);
+    if(proof?.purpose!=='owner_receipt_read'||proof.recipientIds?.length!==1||proof.recipientIds[0]!==source.principal)return null;
+    return a;
+   }
   }
   o.check();if(!sa.revalidate(source)||source.recipients?.length!==1||source.recipients[0]!==source.principal)return null;
   const control=sa.inspectControl(source);if(control.role!=='owner'||control.kind!=='pc')return null;
@@ -401,8 +408,9 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   if(kind===blazeKind){
    // A completed Blaze is replayed for its dead owner; otherwise the owner must be current.
    const b=owner(s,true);if(!b||input.source_ref!==s.id||input.actor_ref!==b.id)throw Error('Current private declared action required');
-   if(!exact(p,''))throw Error('Closed Blaze final action required');
-   if(!blazeReceipt(s,b)){if(!owner(s))throw Error('Current private declared action required');const pending=pendingBlaze(actionStore,s.campaign,b.id);if(!pending)throw Error('Pending Blaze of Glory final action required');blaze.execute(s,b.id,pending.attackRef,{check:o.check});}
+   if(!exact(p,'declaration')||typeof p.declaration!=='string'||!p.declaration.trim()||typeof s.text!=='string'||!s.text.includes(p.declaration)||s.text.indexOf(p.declaration)!==s.text.lastIndexOf(p.declaration))throw Error('Exact selected Blaze declaration required');
+   if(!blazeReceipt(s,b)){if(!owner(s))throw Error('Current private declared action required');const pending=pendingBlaze(actionStore,s.campaign,b.id);if(!pending)throw Error('Pending Blaze of Glory final action required');blaze.execute(s,b.id,pending.attackRef,{check:o.check,declaration:p.declaration});}
+   else{const attackRef=actionStore.readPcLife(s.campaign,b.id).life.deathState.request.slice('incoming-death:'.length);if(actionStore.readIncomingBlazeApproval(s.campaign,attackRef)?.binding?.action?.declaration!==p.declaration)throw Error('Exact saved Blaze declaration required');}
    return inspect(s,blazeRef(s));
   }
   if(!a||input.source_ref!==s.id||input.actor_ref!==a.id||actionStore.readNativeOwnerActionRollPlan?.(s.campaign,s.id))throw Error('Current private declared action required');

@@ -6,13 +6,14 @@ import {createSourceAuthority} from './source-authority.js';
 import {createHash} from 'node:crypto';
 import {createContextAuthority} from './context-authority.js';
 import {createProseMaterialReview} from './prose-material-review.js';
-import {parseMaterialOutput,validateMaterialClaims} from './semantic-material.js';
+import {parseMaterialOutput,validateMaterialClaims,MATERIAL_INSTRUCTIONS} from './semantic-material.js';
+import {terminalNarrationInstructions} from './conversation-instructions.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const failureNotice="I couldn't finish that narration. Any confirmed dice or resource results still stand.";
 /** Every turn owns its audience application. Durable publication grants are
  * native-only, refreshed and independent of Human-GM narrative approval.
  */
-export function createDiscordTurnRunner({intake,provider,applicationOptions,createApplication=createRehearsal,createAuthority=createSourceAuthority,turnStore=null,refreshContext=null,onSource=null,onRelatedError=()=>{},readSpotlight=null,noRollAuthority=null,npcPortrayal=null,readGmRoleId=()=>null,operationalNotices=false,inferenceDeadlineMs=null,nativeReceiptPublication=null}){
+export function createDiscordTurnRunner({intake,provider,applicationOptions,createApplication=createRehearsal,createAuthority=createSourceAuthority,turnStore=null,refreshContext=null,onSource=null,onRelatedError=()=>{},readSpotlight=null,noRollAuthority=null,npcPortrayal=null,readGmRoleId=()=>null,operationalNotices=false,inferenceDeadlineMs=null,nativeReceiptPublication=null,terminalReceiptPublication=null}){
   if(typeof intake?.ingest!=='function'||typeof provider?.generate!=='function'||typeof createApplication!=='function')throw new TypeError('Native intake, provider and application required');
   if(refreshContext!==null&&typeof refreshContext!=='function')throw new TypeError('Native context refresh required');
   if(onSource!==null&&typeof onSource!=='function')throw new TypeError('Native source observer required');
@@ -20,7 +21,7 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
   const pending=new Map(),publicationGrants=new WeakMap();
   const manifestRefs=p=>(p.contextDependencies??[]).flatMap(m=>m.records.map(r=>r.ref));
   const inputRefs=input=>[...new Set([...(input.context.records??[]).map(r=>r.ref),...(input.history??[]).flatMap(h=>(h.toolResults??[]).filter(t=>t.result?.source_ref===input.context.source_ref).flatMap(t=>(t.result.records??[]).map(r=>r.ref)))])];
-  async function refreshPending(entry,signal){if(entry.source.id.startsWith('reaction-shared-source:')){const status=turnStore.inspectNative(entry.source.campaign,entry.source.id)?.status;await savedReceipt(entry.source.campaign,entry.source.id,{signal,recovery:status==='publishing'});entry.validate();return;}await intake.ingest(entry.request,{signal});entry.validate();if(refreshContext){const publication=entry.app.inspectPublication(entry.id);await refreshContext(entry.source,manifestRefs(publication),{signal});entry.validate();}}
+  async function refreshPending(entry,signal){if(entry.terminal){await loadTerminal(entry.request,{signal,expected:entry.terminal});entry.validate();return;}if(entry.source.id.startsWith('reaction-shared-source:')){const status=turnStore.inspectNative(entry.source.campaign,entry.source.id)?.status;await savedReceipt(entry.source.campaign,entry.source.id,{signal,recovery:status==='publishing'});entry.validate();return;}await intake.ingest(entry.request,{signal});entry.validate();if(refreshContext){const publication=entry.app.inspectPublication(entry.id);await refreshContext(entry.source,manifestRefs(publication),{signal});entry.validate();}}
   function captureReviewDependency(source,authority,intent){
     const readers=applicationOptions.readers,scene=readers.readScene(source.campaign,source.scene),control=authority.inspectControl(source);
     if(!['unresolved','awaiting_roll'].includes(intent)||!scene||!Array.isArray(scene.participants)||scene.participants.length>256||typeof readers.sceneNpcRefs!=='function'||typeof applicationOptions.actionAuthority?.readNoRollConditionState!=='function')throw Error('Current pending review dependency readers required');
@@ -36,7 +37,17 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
     if(!manifest||hash(captureReviewDependency(source,authority,manifest.intent).manifest)!==hash(manifest))throw Error('Native pending review dependency changed');
   }
   async function respond(request,{signal,relatedRequests=[]}={}){
-    const nativeRequest=structuredClone(request),event=await intake.ingest(nativeRequest,{signal});
+    const nativeRequest=structuredClone(request);
+    if(terminalReceiptPublication&&turnStore){
+      const ref='source:'+hash([nativeRequest.guildId,nativeRequest.messageId,nativeRequest.actorId]),old=turnStore.inspectNative(nativeRequest.guildId,ref);
+      if(old?.data?.draft?.nativeTerminalReceipt){
+        const loaded=await loadTerminal(nativeRequest,{signal,expected:old.data.draft.nativeTerminalReceipt});
+        if(loaded.source.id!==ref)throw Error('Exact terminal replay source required');
+        if(old.status==='draft_saved')return resumePublication(nativeRequest.guildId,ref,{signal});
+        return Object.freeze({status:['publishing','publication_uncertain'].includes(old.status)?'awaiting_revalidation':old.status,sourceRef:ref,terminalReceiptOnly:true});
+      }
+    }
+    const event=await intake.ingest(nativeRequest,{signal});
     const authority=createAuthority(applicationOptions?.readers),source=authority.authenticate(event);
     let portrayal=null,portrayalSelected=false,pendingReviewDependency=null;
     const validate=()=>{if(!authority.revalidate(source))throw new Error('Native turn source authority revoked');if(portrayal)npcPortrayal.verify(source,portrayal.manifest);if(pendingReviewDependency)verifyReviewDependency(source,authority,pendingReviewDependency);};
@@ -101,7 +112,7 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
       return result;
     };
     const refresh=()=>intake.ingest(nativeRequest,{signal});
-    const app=createApplication({...applicationOptions,...(noRollAuthority?{adjudicateIntent:async args=>{const result=await adjudicateNativeIntent({...args,authority:noRollAuthority,refresh:async()=>{await refresh();validate();const refs=app.contextReferences();await refreshContext?.(source,refs,{signal});validate();deadline?.throwIfAborted();},generate:async input=>{if(inferenceDeadlineMs!==null){deadline??=AbortSignal.timeout(inferenceDeadlineMs);deadline.throwIfAborted();input={...input,signal:input.signal?AbortSignal.any([input.signal,deadline]):deadline};}const output=await invoke("intent",input);input.signal?.throwIfAborted();return output;}});if(result?.status==='unresolved'&&result.receipt===undefined&&['adjudication_unavailable','invalid_terms','unsupported'].includes(result.reason))readOnlyFallback=true;return result;}}:{}),...(relatedRefs.length?{selectContext}:{}),provider:{async generate(input){
+    const app=createApplication({...applicationOptions,...(terminalReceiptPublication&&claim&&typeof applicationOptions.actionAuthority?.commitTerminal==='function'?{commitTerminal:(s,p)=>applicationOptions.actionAuthority.commitTerminal(s,p)}:{}),...(noRollAuthority?{adjudicateIntent:async args=>{const result=await adjudicateNativeIntent({...args,authority:noRollAuthority,refresh:async()=>{await refresh();validate();const refs=app.contextReferences();await refreshContext?.(source,refs,{signal});validate();deadline?.throwIfAborted();},generate:async input=>{if(inferenceDeadlineMs!==null){deadline??=AbortSignal.timeout(inferenceDeadlineMs);deadline.throwIfAborted();input={...input,signal:input.signal?AbortSignal.any([input.signal,deadline]):deadline};}const output=await invoke("intent",input);input.signal?.throwIfAborted();return output;}});if(result?.status==='unresolved'&&result.receipt===undefined&&['adjudication_unavailable','invalid_terms','unsupported'].includes(result.reason))readOnlyFallback=true;return result;}}:{}),...(relatedRefs.length?{selectContext}:{}),provider:{async generate(input){
       const refs=refreshContext?(typeof app.contextReferences==='function'?app.contextReferences():inputRefs(input)):[];await refresh();validate();await refreshContext?.(source,refs,{signal});validate();let result;
       // Authenticated pending declarations remain causal dependencies of the
       // draft, but must not appear as already-recalled conversation history.
@@ -159,6 +170,7 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
       await refresh();validate();await refreshContext?.(source,refs,{signal});validate();return result;
     }}});
     const result=await app.respond(event,{signal});
+    if(result.terminalReceipt){if(!claim||!terminalReceiptPublication)throw Error('Native terminal publication unavailable');return draftTerminal(nativeRequest,source,claim,result.terminalReceipt,{signal,deadline,invoke,invocations});}
     await refresh();const publication=app.inspectPublication(result.publication.id);
     if(generationFailed&&publication.text!==failureNotice)throw new Error('Exact native operational notice required');
     if(claim)turnStore.saveDraft(claim,{...publication,...(pendingReviewDependency?{pendingReviewDependency}:{}),...(portrayal?{npcPortrayalDependency:portrayal.manifest}:{}),...(generationFailed?{operationalNotice:true}:readOnlyFallback?{readOnlyFallback:true}:{}),delivery:{channelId:nativeRequest.channelId,messageId:nativeRequest.messageId,mode:nativeRequest.mode}},{check:()=>{validate();app.inspectPublication(result.publication.id);}});
@@ -234,9 +246,53 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
     turnStore.saveDraft(claim,draft,{check:latest});
     return resumePublication(c,sourceRef,{signal});
   }
+  // Private receipt-only publication. No player source or action capability
+  // is reconstructed after the terminal mechanical commit.
+  const terminalEffects=dependency=>[
+    {ref:'terminal-effect:'+hash(dependency),effect:'critical_success',resource:'final_action',amount:1},
+    {ref:'terminal-effect:'+hash(dependency),effect:'death',resource:'life',amount:1}
+  ];
+  const terminalReview=draft=>createProseMaterialReview({authorizeMaterial:c=>c.kind==='mechanical_result'&&terminalEffects(draft.receiptDependencies[0]).some(r=>hash(r)===hash(c.receipt))});
+  async function loadTerminal(request,{signal,expected=null}={}){
+    if(typeof terminalReceiptPublication!=='function')throw Error('Native terminal receipt verifier required');
+    const verified=await terminalReceiptPublication(request,{signal}),p=verified?.projection;
+    if(!p||typeof verified.validate!=='function'||p.sourceRef!=='source:'+hash([request.guildId,request.messageId,request.actorId])||p.channelId!==request.channelId||request.mode!=='private'||request.ownerUserId!==request.userId||hash(p.recipientIds)!==hash([request.userId])||!/^([a-f0-9]{64})$/.test(verified.messageFingerprint)||!/^([a-f0-9]{64})$/.test(verified.audienceFingerprint))throw Error('Exact private terminal publication proof required');
+    const terminal={actorId:request.actorId,receiptHash:p.dependency.receiptHash,messageFingerprint:verified.messageFingerprint,audienceFingerprint:verified.audienceFingerprint};
+    if(expected&&hash(terminal)!==hash(expected))throw Error('Terminal publication evidence changed');
+    const source={id:p.sourceRef,campaign:request.guildId,scene:request.sceneId,revision:p.sourceRevision,recipients:[...p.recipientIds],nativeAudienceFingerprint:terminal.audienceFingerprint};
+    const validate=()=>{signal?.throwIfAborted();verified.validate();};
+    validate();return {source,terminal,request,projection:p,validate};
+  }
+  async function draftTerminal(request,original,claim,receipt,{signal,deadline,invoke,invocations}){
+    const initial=await loadTerminal(request,{signal}),{source,terminal,projection,validate}=initial;
+    if(source.id!==original.id||source.revision!==original.revision||receipt.source_ref!==source.id||receipt.source_revision!==source.revision||receipt.actor_ref!==request.actorId||receipt.effects_committed!==true||turnStore.inspectNative(source.campaign,source.id)?.token!==claim.token||turnStore.inspectNative(source.campaign,source.id)?.status!=='in_progress')throw Error('Fresh committed terminal turn required');
+    let material,failed=false;
+    try{
+      const workSignal=deadline?(signal?AbortSignal.any([signal,deadline]):deadline):signal;
+      workSignal?.throwIfAborted();
+      const response=await invoke('narration',{instructions:terminalNarrationInstructions+'\n'+MATERIAL_INSTRUCTIONS,context:{...projection.facts,committedReceipts:terminalEffects(projection.dependency)},materialProtocol:true,signal:workSignal});
+      workSignal?.throwIfAborted();material=parseMaterialOutput(response);
+    }catch(error){signal?.throwIfAborted();if(!operationalNotices)throw error;failed=true;material={text:failureNotice,materialClaims:[]};}
+    await loadTerminal(request,{signal,expected:terminal});validate();
+    const audience={campaign:source.campaign,scene:source.scene,source_ref:source.id,revision:source.revision,recipients:source.recipients};
+    const draft={id:'publication:'+hash([source.id,source.revision]),status:'awaiting_review',sent:false,knowledgeAcknowledged:false,...material,audience,traceId:source.id,contextDependencies:[],receiptDependencies:[projection.dependency],delivery:{channelId:request.channelId,messageId:request.messageId,mode:'private'},nativeTerminalReceipt:terminal,...(failed?{operationalNotice:true}:{})};
+    turnStore.saveDraft(claim,draft,{check:validate});
+    const result=await resumePublication(source.campaign,source.id,{signal});
+    return Object.freeze({...result,status:'awaiting_revalidation',sourceRef:source.id,metrics:{modelCalls:Object.values(invocations).reduce((n,v)=>n+v,0),providerCalls:{...invocations},traceId:source.id}});
+  }
+  async function savedTerminal(c,ref,{signal,recovery=false}={}){
+    const row=turnStore.inspectNative(c,ref),draft=row?.data?.draft,terminal=draft?.nativeTerminalReceipt;
+    if(!terminal||Object.keys(terminal).sort().join(',')!=='actorId,audienceFingerprint,messageFingerprint,receiptHash'||!(recovery?['publishing','publication_uncertain'].includes(row.status):row.status==='draft_saved')||hash(draft)!==row.data.fingerprint||draft.audience?.recipients?.length!==1)throw Error('Current native terminal journal required');
+    const owner=draft.audience.recipients[0],request={guildId:c,sceneId:draft.audience.scene,channelId:draft.delivery.channelId,messageId:draft.delivery.messageId,userId:owner,actorId:terminal.actorId,mode:'private',ownerUserId:owner,gmRoleId:readGmRoleId(c),participantIds:[]};
+    const loaded=await loadTerminal(request,{signal,expected:terminal});
+    if(loaded.source.id!==ref||loaded.source.revision!==row.revision)throw Error('Exact saved terminal source required');
+    const validate=()=>{loaded.validate();const current=turnStore.inspectNative(c,ref);if(current?.data?.fingerprint!==row.data.fingerprint||hash(current.data.draft)!==row.data.fingerprint)throw Error('Terminal draft changed');};
+    validate();return {...loaded,row,draft,validate};
+  }
   async function savedPublication(campaignId,sourceRef,{signal,recovery=false}={}){
     if(sourceRef.startsWith('reaction-shared-source:'))return savedReceipt(campaignId,sourceRef,{signal,recovery});
     const row=turnStore?.inspectNative(campaignId,sourceRef),draft=row?.data?.draft;
+    if(draft?.nativeTerminalReceipt)return savedTerminal(campaignId,sourceRef,{signal,recovery});
     if(!(recovery?['publishing','publication_uncertain'].includes(row?.status):row?.status==='draft_saved')||!draft||hash(draft)!==row.data.fingerprint||!Array.isArray(draft.contextDependencies)||!draft.contextDependencies.length||draft.contextDependencies.length>17||!Array.isArray(draft.receiptDependencies))throw new Error('Complete native never-sent publication lineage required');
     const authority=createAuthority(applicationOptions.readers),event=authority.eventForReference(sourceRef),channel=applicationOptions.readers.readChannel(campaignId,draft.delivery.channelId);
     if(event.campaignId!==campaignId||!channel||channel.sceneId!==draft.audience.scene||draft.audience.campaign!==campaignId||draft.audience.source_ref!==sourceRef)throw new Error('Saved narrative source scope changed');
@@ -247,8 +303,8 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
     return {row,draft,request,source,validate};
   }
   async function resumePublication(campaignId,sourceRef,{signal}={}){
-    const {row,draft,request,source,validate}=await savedPublication(campaignId,sourceRef,{signal});
-    const material=applicationOptions.proseReview??createProseMaterialReview(),savedReview=row.data.review;
+    const {row,draft,request,source,validate,terminal}=await savedPublication(campaignId,sourceRef,{signal});
+    const material=terminal?terminalReview(draft):applicationOptions.proseReview??createProseMaterialReview(),savedReview=row.data.review;
     validateMaterialClaims(draft.text,draft.materialClaims);
     if(savedReview&&hash(savedReview.value)!==savedReview.fingerprint)throw new Error('Saved semantic review fingerprint mismatch');
     const app={inspectPublication(){validate();return structuredClone(draft);},reviewPublication(){
@@ -256,7 +312,7 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
       const segments=material.review(draft.text,draft.audience,{receiptDependencies:draft.receiptDependencies,materialClaims:draft.materialClaims});
       validate();return {id:draft.id,status:'requires_semantic_review',sent:false,knowledgeAcknowledged:false,candidateText:segments.filter(s=>s.status==='screened').map(s=>s.text).join('\n\n'),segments,heldCount:segments.filter(s=>s.status==='withheld').length,retiredCount:0};
     }};
-    const claim={status:'claimed',campaignId,sourceRef,sourceRevision:row.revision,token:row.token};pending.set(draft.id,{app,id:draft.id,source,request,claim,validate,reviewSequence:row.data.review?.sequence??0});return Object.freeze({status:'resumed_never_sent',publication:{id:draft.id,sent:false},metrics:{modelCalls:0,traceId:draft.traceId}});
+    const claim={status:'claimed',campaignId,sourceRef,sourceRevision:row.revision,token:row.token};pending.set(draft.id,{app,id:draft.id,source,request,claim,validate,...(terminal?{terminal}:{}),reviewSequence:row.data.review?.sequence??0});return Object.freeze({status:'resumed_never_sent',publication:{id:draft.id,sent:false},...(terminal?{terminalReceiptOnly:true,sourceRef}:{}),metrics:{modelCalls:0,traceId:draft.traceId}});
   }
   // Read-only recovery of a started publication. Never prepare a send grant.
   async function inspectRecovery(campaignId,sourceRef,{signal}={}){
@@ -283,7 +339,7 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
     const draft=entry.app.inspectPublication(id),row=turnStore.inspectNative(entry.source.campaign,entry.source.id);
     if(row?.status!=='draft_saved'||!entry.claim||draft.audience.source_ref!==entry.source.id)throw new Error('Fresh saved native publication required');
     if(draft.nativeReactionReceipt&&(kind!=='narrative'||review.candidateText!==draft.text))throw Error('Exact shared reaction prose required');
-    const payload={...(draft.nativeReactionReceipt?{nativeReactionReceipt:true,nativeAudienceFingerprint:entry.source.nativeAudienceFingerprint}:{}),kind,repairCalls,campaignId:entry.source.campaign,sceneId:entry.source.scene,sourceRef:entry.source.id,sourceRevision:entry.source.revision,traceId:draft.traceId,text:kind==='system_notice'?failureNotice:review.candidateText,audience:draft.audience,delivery:draft.delivery??row.data.draft.delivery,draftFingerprint:row.data.fingerprint,reviewHash:hash(review)},grant=Object.freeze(Object.create(null));publicationGrants.set(grant,{entry,reviewHash:hash(review),payload});inspectSend(grant);return {status:'ready',grant};
+    const payload={...(draft.nativeReactionReceipt?{nativeReactionReceipt:true,nativeAudienceFingerprint:entry.source.nativeAudienceFingerprint}:draft.nativeTerminalReceipt?{nativeTerminalReceipt:true,nativeAudienceFingerprint:entry.source.nativeAudienceFingerprint}:{}),kind,repairCalls,campaignId:entry.source.campaign,sceneId:entry.source.scene,sourceRef:entry.source.id,sourceRevision:entry.source.revision,traceId:draft.traceId,text:kind==='system_notice'?failureNotice:review.candidateText,audience:draft.audience,delivery:draft.delivery??row.data.draft.delivery,draftFingerprint:row.data.fingerprint,reviewHash:hash(review)},grant=Object.freeze(Object.create(null));publicationGrants.set(grant,{entry,reviewHash:hash(review),payload});inspectSend(grant);return {status:'ready',grant};
   }
   async function refreshPublication(grant,{signal}={}){const state=grant&&publicationGrants.get(grant);if(!state)throw new Error('Issued autonomous publication grant required');await refreshPending(state.entry,signal);return inspectSend(grant);}
   function beginPublication(grant,parts){const p=inspectSend(grant);if(!Array.isArray(parts)||parts.join('')!==p.text)throw new Error('Exact native publication text required');publicationGrants.get(grant).parts=structuredClone(parts);return turnStore.beginPublication(p.campaignId,p.sourceRef,{expectedFingerprint:p.draftFingerprint,authorization:{authority:'native_ai_gm',kind:p.kind,sourceRef:p.sourceRef,sourceRevision:p.sourceRevision,traceId:p.traceId,reviewHash:p.reviewHash,textHash:hash(p.text),parts},check:()=>inspectSend(grant)});}
