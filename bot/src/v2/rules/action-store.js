@@ -4,6 +4,7 @@
 // no independent SRD rule asserted.
 import {createOwnerActionRollPlans} from './owner-action-roll-plans.js';
 import {verifyCompletedOwnerMovement} from './owner-clearance-continuation.js';
+import {readDeliveredNarrative} from '../publication-memory.js';
 import {armorSlotMarkPlan,imposedStressPlan} from './native-resource-plan.js';
 import {validHpMarkStress,hpMarkStressPlan,settleHpMarkStress,readNpcAttackStressPool} from './npc-attack-stress.js';
 import {ACTION_BASE_SCHEMA,ACTION_RULES_SCHEMA,actionTableSql} from './action-schema.js';
@@ -543,7 +544,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
   function postAttackTravelTerminalReceipt(c,q,plan,completion,resolution,move){
     return {id:'npc-post-attack-terminal:'+hash(q),kind:'native_npc_post_attack_terminal',campaignId:c,requestRef:q,planHash:hash(plan),completionHash:hash(completion),...(resolution?{reactionResolutionRef:resolution.id,reactionResolutionHash:hash(resolution)}:{}),movementRef:move?.id??null,movementHash:move?hash(move):null,band:move?plan.request.band:null,reason:move?null:completion.deathOutcomeRef?'death_outcome_requires_fresh_adjudication':'current_movement_authority_changed',effectsCommitted:!!move};
   }
-  function settleNpcPostAttackMovement(c,q,o){
+  function settleNpcPostAttackMovement(c,q,o,staleNarrative=false){
     const plan=readPostAttackPlan(c,q);
     if(!plan)return null;
     const check=o.check,terminalKey='npc-post-attack-terminal:'+hash(q);
@@ -564,6 +565,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
       }
       let move=null,reason=null;
       if(completion.deathOutcomeRef)reason='death_outcome_requires_fresh_adjudication';
+      else if(staleNarrative)reason='current_movement_authority_changed';
       else{
         try{resolveNpcAttackMovement(plan.request,npcMoveOptions(o),q,'after',true);}
         catch{reason='current_movement_authority_changed';}
@@ -612,13 +614,24 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
       const resolution=capturePostHitResolution(c,q,hold,hit,o.knowledgeStore);if(!resolution)return null;
       const prior=attackEvent(c,resolution.id);
       if(prior&&hash(prior)!==hash(resolution))throw Error('Post-hit reaction resolution changed');
+      let staleNarrative=false;
       if(!prior){
         const source=o.sourceAuthority.inspectReference(t.sourceRef,t.sourceRevision),transport=o.readIncomingInteraction?.(hit.damage.ownerChoice.id);
-        if(!o.sourceAuthority.revalidate(source)||!o.narrativeStore?.isLatestTurn(c,t.sourceRef,t.sceneId)||source.campaign!==c||source.scene!==t.sceneId||source.principal!==t.ownerUserId||hash(source.actors)!==hash([t.actorId])||hash(source.recipients)!==hash([t.ownerUserId])||transport?.processing!=='committed'||transport.receipt?.hash!==hash(hit.damage))throw Error('Current private post-hit continuation source required');
+        const latest=o.narrativeStore?.isLatestTurn(c,t.sourceRef,t.sceneId);
+        // A later conversation cannot undo an exact completed reaction.
+        // It also cannot authorize travel from obsolete fictional terms.
+        // Only close a fully settled staged-travel parent without travel;
+        // a stale unactivated/pass or ordinary interrupted action stays held.
+        staleNarrative=latest===false&&!!plan&&hold.interruptedOwnerRoll!==true&&resolution.decisions.length>0&&resolution.decisions.every(v=>v.terminalRef&&v.terminalHash);
+        if(!o.sourceAuthority.revalidate(source)||latest!==true&&!staleNarrative||source.campaign!==c||source.scene!==t.sceneId||source.principal!==t.ownerUserId||hash(source.actors)!==hash([t.actorId])||hash(source.recipients)!==hash([t.ownerUserId])||transport?.processing!=='committed'||transport.receipt?.hash!==hash(hit.damage))throw Error('Current private post-hit continuation source required');
+        if(staleNarrative){
+          const proof=readDeliveredNarrative(o.narrativeStore,c,t.sourceRef);
+          if(proof.revision!==t.sourceRevision||proof.delivery.mode!=='private'||proof.audience.scene!==t.sceneId||hash(proof.audience.recipients)!==hash([t.ownerUserId]))throw Error('Exact delivered post-hit continuation source required');
+        }
         db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,resolution.id,JSON.stringify(resolution));
       }
       if(hold.interruptedOwnerRoll===true){if(plan)throw Error('Ordinary interruption cannot own NPC travel');inspectPostHitInterruption(c,q,o.knowledgeStore);return {interruptionReactionResolved:true};}
-      return settleNpcPostAttackMovement(c,q,o);
+      return settleNpcPostAttackMovement(c,q,o,staleNarrative);
     });
   }
   // SRD 2.0 pp. 51-52, 94; Veiled City ADVERSARY_COMPENDIUM.md:

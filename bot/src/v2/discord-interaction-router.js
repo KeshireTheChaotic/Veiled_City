@@ -58,7 +58,7 @@ export function createDiscordInteractionRouter({client,nativeDeath,nativeRoll=nu
     try{
       if(event.isChatInputCommand?.()===true){
         if(allyRoster?.claimsRoute(event)){await allyRoster.handle(event);return;}
-        if(rollService?.reactions?.claimsRecovery(event)){await rollService.reactions.handle(event,{signal:controller.signal});return;}
+        if(rollService?.reactions?.claimsRoute(event)){await rollService.reactions.handle(event,{signal:controller.signal});return;}
         if(rollCommands?.claimsRoute(event)){await rollCommands.handle(event,{signal:controller.signal});return;}
         if(canonRequests?.claimsRoute(event)){await canonRequests.handle(event);return;}
         if(gmHookImports?.claimsRoute(event)){await gmHookImports.handle(event);return;}
@@ -79,6 +79,7 @@ export function createDiscordInteractionRouter({client,nativeDeath,nativeRoll=nu
         if(event.customId.startsWith(helpControlPrefix)){if(rollService?.help)await rollService.help.handle(event,{signal:controller.signal});else await deny(event);return;}
         if(event.customId.startsWith('vk2react:')||event.customId.startsWith('vk2rc:')){if(rollService?.reactions)await rollService.reactions.handle(event,{signal:controller.signal});else await deny(event);return;}
         if(event.customId.startsWith(incomingDefensePrefix)){if(rollService?.defense?.claimsRoute(event))await rollService.defense.handle(event,{signal:controller.signal});else await deny(event);return;}
+        if(rollService?.reactions?.claimsRoute(event)){await rollService.reactions.handle(event,{signal:controller.signal});return;}
         if((event.customId.startsWith(rollControlPrefix)||event.customId.startsWith(experienceControlPrefix)||event.customId.startsWith(followupExperienceControlPrefix)||event.customId.startsWith(rollReviewControlPrefix))){if(rollCommands?.claimsRoute(event))await rollCommands.handle(event,{signal:controller.signal});else await deny(event);return;}
         if(event.customId.startsWith('vk2cost:')&&nativeCost){if(!nativeCost.promptStore.readPrompt(event.customId))await deny(event);return;}
         if(event.customId.startsWith('vk2death:')){if(!nativeDeath.promptStore.readPrompt(event.customId))await deny(event);return;}

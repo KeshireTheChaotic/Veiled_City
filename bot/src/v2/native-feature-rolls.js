@@ -103,7 +103,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
    check();if(bound)throw new Error('Native roll service already bound');bound=true;incomingInteractionReader=interactionReceipts.read;
    // Client.user is unavailable until login. Build transport lazily on use.
    defense=createDiscordIncomingDefense({client,sceneStore,actionStore,authorities:options,coordinator:fearInterruption,knowledgeStore,decisionStore,interactionReceipts,wasObserved,sceneQueue,readGmRoleId,rng,clock,onError,presentDeath,onPeerSettled:resumePeer,onNpcHitSettled:(...args)=>postHitDispatch(...args)});
-   const reactions=createNativeGroupReactionWorkflow({client,sceneStore,actionStore,authorities:options,readGmRoleId,clock,rng,wasObserved,sceneQueue,interactionReceipts,onError,presentDeath,narrateReaction:(...args)=>narration.narrateReaction(...args),onPostHitComplete:(c,q,o)=>postHitDispatch(c,q,{...o,settleOnly:true})});
+   const reactions=createNativeGroupReactionWorkflow({client,sceneStore,actionStore,authorities:options,readGmRoleId,clock,rng,wasObserved,sceneQueue,interactionReceipts,knowledgeStore,provider,inferenceDeadlineMs,followup,onError,presentDeath,narrateReaction:(...args)=>narration.narrateReaction(...args),onPostHitComplete:(c,q,o)=>postHitDispatch(c,q,{...o,settleOnly:true})});
    const dispatchPostHit=createPostHitReactionDispatch({actionStore,authorities:options,turnStore,knowledgeStore,provider,inferenceDeadlineMs,interactionReceipts,reactions});
    async function postHitDispatch(c,q,o){
     const follow=await dispatchPostHit(c,q,o);
