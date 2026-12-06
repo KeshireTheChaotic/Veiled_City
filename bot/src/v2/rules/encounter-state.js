@@ -29,7 +29,7 @@ const resourceKey=actor=>'npc-resources:'+hash(actor);
 /** Initial NPC mechanics only. GM range adjudication is recorded as such, never
  * inferred from NPC beliefs, membership, hearing, names or player prose. No PC
  * movement, attack, spotlight, Fear, perception or publication follows from setup. */
-export function createEncounterState({db,tx,readReactionEffect=()=>null}){
+export function createEncounterState({db,tx,standingFullHpReady=()=>false,readReactionEffect=()=>null}){
  const read=(campaign,scene,opening)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(campaign,key(scene,opening)));
  const resources=(campaign,actor)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(campaign,resourceKey(actor)));
  function currentResources(campaign,binding){
@@ -305,7 +305,7 @@ export function createEncounterState({db,tx,readReactionEffect=()=>null}){
    sideEffect=rollContext?.sideEffect===true,ref=moveKey(c,r.sourceRef,sideEffect);
   let before,saved,authorization;
   function qualify(){
-   const auth=inspectOwnerNoRoll(r,o,o.readPcLife,{preview,rolled:!!rollContext?.proof});
+   const auth=inspectOwnerNoRoll(r,o,o.readPcLife,{preview,rolled:!!rollContext?.proof,standingFullHpReady});
    if(hash(input)!==signature)throw new Error('Native movement request changed');
    const frame=currentScope(c,s,o);
    if(!frame||!frame.row.humans.some(v=>v.actorId===a&&v.controlRevision===auth.actor.controlRevision)||!frame.actors.some(v=>v.id===a))throw new Error('Current native movement encounter required');

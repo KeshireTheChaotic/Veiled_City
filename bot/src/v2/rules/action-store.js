@@ -353,7 +353,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
     }
     return recovered;
   }
-  const encounters=rulesEnabled?createEncounterState({db,tx,readReactionEffect:(c,ref)=>groupReactions.readGroupReactionEffect(c,ref)}):null;
+  const encounters=rulesEnabled?createEncounterState({db,tx,standingFullHpReady,readReactionEffect:(c,ref)=>groupReactions.readGroupReactionEffect(c,ref)}):null;
   const targeting=rulesEnabled?createTargetingState({db,tx,encounter:encounters}):null;
   const domainDamage=rulesEnabled?createDomainDamage({db,tx,encounter:encounters,targeting}):null;
   const featureUsage=rulesEnabled?createFeatureUsage({db,tx,encounter:encounters,targeting,readPcLife:pcLife.readPcLife,standingFullHpReady,readAction:read,previewDamage:domainDamage.capture,previewMovement:(r,o,q,projectedRanges)=>internalMovement(r,moveOptions(o),true,{requestRef:q,sideEffect:true,projectedRanges,replacedRequests:featureMovementPredecessors(r.campaignId,q)})}):null;
