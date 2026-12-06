@@ -13,6 +13,7 @@ test('native overlay retains every baseline declaration except its explicitly ad
     if(command.name==='vc-session')for(const sub of command.options)if(['absent','leave'].includes(sub.name))sub.options=sub.options.filter(o=>o.name!=='character');
     if(command.name==='vc-gm')command.options=command.options.filter(s=>!gm.has(s.name));
     if(command.name==='vc-player')command.options=command.options.filter(s=>!player.has(s.name));
+    if(command.name==='vc-character')command.options=command.options.filter(s=>s.name!=='import-reconcile');
   }
   assert.deepEqual(native,base);assert.deepEqual(legacy(),base);
 });

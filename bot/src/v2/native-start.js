@@ -3,14 +3,15 @@
 // ENGINE/PERSISTENCE_SCHEMA.md: Save rule and Never cross the firewall. Infrastructure delegates specific mechanics
 // no independent SRD rule asserted.
 import {pathToFileURL} from 'node:url';
-import {readFileSync,existsSync} from 'node:fs';
-import {join} from 'node:path';
+import {readFileSync,existsSync,lstatSync} from 'node:fs';
+import {join,isAbsolute} from 'node:path';
 import {parseEnv} from 'node:util';
 import {enabled,nativeOptions} from './runtime-options.js';
 import {restrictedQualificationOptions,installRestrictedDiscordQualification} from './restricted-discord-qualification.js';
 import {prepareRuntimeDirectory} from './runtime-directory.js';
 import {acquireGuildRuntimeLease,defaultGuildLeaseDirectory} from './guild-runtime-lease.js';
-import {randomInt} from 'node:crypto';
+import {randomInt,createHash} from 'node:crypto';
+import {prepareStartingCharacter} from './starting-character-preparation.js';
 import {Client,GatewayIntentBits} from 'discord.js';
 import {openNativeCampaignRepository} from './native-campaign-repository.js';
 import {createNativeRoot} from './native-root.js';
@@ -98,6 +99,12 @@ export async function startNative({env=process.env,createClient=()=>new Client({
   const qualificationScope=restrictedQualificationOptions(env,guildId);
   if(qualificationScope&&(env.VK2_RESUME!=='0'||existsSync(join(directory,'runtime.sqlite'))))throw Error('Restricted online qualification requires a fresh isolated native directory');
   if(qualificationScope&&settings.inference&&(!/^(?:[1-9]|10)$/.test(env.VK2_MAX_TURNS??'')||env.VK2_CONTINUOUS_LOCAL==='1'))throw Error('Restricted online qualification requires an explicit bounded inference budget of 1-10 calls');
+  let reviewedPacket=null;
+  if(qualificationScope?.reviewedImport){
+    const {path,sha256}=qualificationScope.reviewedImport;
+    if(!isAbsolute(path)||/^[/\\]{2}/.test(path))throw Error('Exact reviewed local synthetic packet required');
+    try{const stat=lstatSync(path);if(!stat.isFile()||stat.size<1||stat.size>65536)throw Error();reviewedPacket=readFileSync(path);if(reviewedPacket.length!==stat.size||createHash('sha256').update(reviewedPacket).digest('hex')!==sha256)throw Error();prepareStartingCharacter(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(reviewedPacket)));}catch{throw Error('Exact reviewed local synthetic packet required');}
+  }
   const gmPolicy=gmPolicyFromEnv(env);if(!gmPolicy.gmRoleId&&!gmPolicy.gmUserIds.length&&!gmPolicy.allowAdministrators)throw Error('Explicit native GM policy required');
   const guildLease=acquireGuildRuntimeLease({guildId,directory:env.VK2_GUILD_LEASE_DIR??defaultGuildLeaseDirectory()});let runtime,privateImportsEnabled=false,ready=false;
   try{runtime=prepareRuntimeDirectory({directory,guildId,resume:enabled(env,'VK2_RESUME',existsSync(join(directory,'runtime.sqlite')))});const manifest=runtime.inspectManifest(),restored=manifest.restoration;ready=manifest.phase==='ready';privateImportsEnabled=settings.privateImports;if(manifest.phase==='ready'&&privateImportsEnabled&&!manifest.stores.some(s=>s.name==='private-hooks.sqlite'))throw new Error('Existing runtime lacks its required private import store');if(restored&&env.VK2_RESTORED_SNAPSHOT_HASH!==restored.snapshotHash)throw new Error('Restored runtime requires explicit VK2_RESTORED_SNAPSHOT_HASH review before login');}catch(error){try{runtime?.close();}finally{guildLease.close();}throw error;}
@@ -112,7 +119,7 @@ export async function startNative({env=process.env,createClient=()=>new Client({
     else repository.initializeCampaign({campaignId:guildId,gmRoleId:gmPolicy.gmRoleId,veilExposure:0},{check(){}});
     repository.withValidationSnapshot(()=>repository.listCampaignPartyCharacters(guildId));
     client=createClient();
-    if(qualificationScope)qualification=installRestrictedDiscordQualification({client,scope:qualificationScope,onError});
+    if(qualificationScope)qualification=installRestrictedDiscordQualification({client,scope:qualificationScope,reviewedPacket,onError});
     root=createRoot({client,directory:runtime.directory,characterRepository:repository,campaignRepository:repository,rng,provider:qualification?qualification.provider(provider):provider,...(qualification?{qualificationScope:qualification,gmImportFetch:async()=>{throw Error('Remote attachment import is not enabled in restricted qualification');}}:{}),inferenceDeadlineMs,directorEnabled:settings.director,publicationEnabled:settings.publication,privateImportsEnabled,nativeRulesStoreEnabled:settings.rules,nativeFeatureRollsEnabled:settings.featureRolls,allowedGuildIds:new Set([guildId]),gmPolicy,onDraft:(turn,request)=>console.log('native-turn',request.messageId,turn.delivery?.status??'shadow_no_send'),onError,handleOtherCommand:async()=>false,handleOtherComponent:async()=>false});
     if(qualification)qualification.bindSceneStore(root.sceneStore);
     runtime.seal();await client.login(token);
