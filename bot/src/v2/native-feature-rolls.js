@@ -144,7 +144,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
     if(transport?.processing!=='committed')return null;
     // The original owner declaration cannot be revived by a death move.
     // Use the exact historical receipt; only Fear requires a new GM decision.
-    const peerDeathRef=actionStore.readPeerHit(c,q)?.hostileCohort&&completion.attackerDeathRef?completion.attackerDeathRef:null;
+    const peerDeathRef=actionStore.readPcAttack(c,q)?.hostileCohort&&completion.attackerDeathRef?completion.attackerDeathRef:null;
     const readHistoricalPeerRoll=peerDeathRef?()=>service().recoverCommitted(transport.binding,{peerDeathRef}):null;
     const proof=readHistoricalPeerRoll?readHistoricalPeerRoll():service().recoverCommitted(transport.binding);
     if(!proof)return null;
@@ -155,7 +155,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
    }
    async function resumePeerDeath(c,ref,o){
     const hit=actionStore.readPeerHitByAttackRef(c,ref)??(ref.endsWith(':retaliation')?actionStore.readPeerHitByAttackRef(c,ref.slice(0,-12)):null)??actionStore.readPeerHitForDeathCause(c,ref);
-    if(hit){const completion=actionStore.readPeerHitCompletion(c,hit.requestRef);if(ref!==hit.id&&completion?.attackerDeathRef!==ref)throw Error('Exact peer retaliation death ancestry required');return resumePeer(c,hit.requestRef,o);}
+    if(hit){const completion=actionStore.readPeerHitCompletion(c,hit.parentRef?hit.id:hit.requestRef);if(ref!==hit.id&&completion?.attackerDeathRef!==ref)throw Error('Exact peer retaliation death ancestry required');return resumePeer(c,hit.requestRef,o);}
     return null;
    }
    // SRD pp. 50,53,65,86-87: exact already-settled self-caused death.

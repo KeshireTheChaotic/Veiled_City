@@ -818,19 +818,13 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
   const frame=qualifyCohort(r,o,q,[],true),captured=inspectAttackCohort(r,o,frame),{settlementHold,peerDefenders,...base}=captured;
   // Two-PC Quick uses the same immutable roster but never forwards private
   // defense terms in preview. One possible retaliator has no attacker-side ordering conflict;
-  // multiple retaliators or possible attacker final HP await explicit ordering/death authority.
+  // multiple retaliators await explicit ordering authority.
   const aggregate=!!peerDefenders;
   if(!captured.containsPeer||captured.targets.length!==(variable?additional.length+1:2))throw Error('Exact hostile attack cohort required');
   if(aggregate){
    if(new Set(peerDefenders.map(d=>d.terms.ownerUserId)).size!==peerDefenders.length)throw Error('Independent aggregate owners required');
    const retaliators=peerDefenders.filter(d=>d.terms.hpMarkStress);
    if(retaliators.length>1)throw Error('Multiple aggregate retaliators require native ordering');
-   // SRD pp. 50,53,74: one unaffordable mandatory Stress batch marks one HP.
-   // Until aggregate attacker death continuation is qualified, admit only an
-   // attacker who can survive that compulsory overflow. This is an execution hold,
-   // not immunity or a change to Accursed.
-   if(retaliators.length){const hp=readPcLife(r.campaignId,r.actorId)?.defenses?.hp;
-    if(!hp||hp.max-hp.current<2)throw Error('Aggregate attacker final HP retaliation requires native qualification');}
   }
   const proof={...base,status:'qualified',...(aggregate?{peerDefenders:peerDefenders.map(({terms,...d})=>d)}:{})};
   // Other damage compositions remain held rather than silently dropping a
