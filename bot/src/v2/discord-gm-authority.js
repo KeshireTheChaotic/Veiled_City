@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto';
 import {ChannelType,PermissionFlagsBits as P} from 'discord.js';
 import {SESSION_ASSEMBLIES} from './session-occasions.js';
+import {parseStartingParty} from './starting-party.js';
 import {gmCommandInput} from './discord-gm-input.js';
 import {gmHookImportInput} from './gm-hook-import-input.js';
 import {characterSheetImportInput,characterSheetReconcileInput} from './character-sheet-import-input.js';
@@ -20,7 +21,7 @@ export function createDiscordGmAuthority({client,readPolicy,clock=()=>Date.now()
     if(closed||!observed.has(e)||e.client!==client||e.isChatInputCommand?.()!==true||e.user?.bot!==false||![e.id,e.guildId,e.channelId,e.user.id].every(id)||!Number.isSafeInteger(e.createdTimestamp)||clock()-e.createdTimestamp>300000||e.createdTimestamp>clock()+5000)throw new Error('Recent observed human GM command required');
     const sub=e.options.getSubcommand(),group=e.commandName==='vc'?e.options.getSubcommandGroup(false):null;
     if((e.commandName==='vc-session'||e.commandName==='vc'&&group==='session')&&sub==='start'){
-      const title=e.options.getString('title')??'',assembly=e.options.getString('assembly')??'auto';if(typeof title!=='string'||title.length>256||!assemblies.has(assembly))throw new Error('Native session title and assembly required');const payload={title,assembly};return {operation:'session_start',targetRef:`session:${hash([e.guildId,e.id])}`,snapshotHash:hash(payload),payload};
+      const title=e.options.getString('title')??'',assembly=e.options.getString('assembly')??'auto';if(typeof title!=='string'||title.length>256||!assemblies.has(assembly))throw new Error('Native session title and assembly required');const startingParty=parseStartingParty(e.options.getString('starting-party'));const payload={title,assembly,...(startingParty?{startingParty}:{})};return {operation:'session_start',targetRef:`session:${hash([e.guildId,e.id])}`,snapshotHash:hash(payload),payload};
     }
     if((e.commandName==='vc-session'||e.commandName==='vc'&&group==='session')&&sub==='end'){const payload={};return {operation:'session_end',targetRef:`session-end:${hash([e.guildId,e.id])}`,snapshotHash:hash(payload),payload};}
     if((e.commandName==='vc-character'||e.commandName==='vc'&&group==='character')&&sub==='export-gm'){
