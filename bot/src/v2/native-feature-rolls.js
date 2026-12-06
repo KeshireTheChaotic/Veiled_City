@@ -142,10 +142,16 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
     if(!completion||completion.deathPending)return null;
     const dice=rollStore.readResultForRequest(c,q),transport=dice&&interactionReceipts.read(dice.interactionId);
     if(transport?.processing!=='committed')return null;
-    const proof=service().recoverCommitted(transport.binding);
+    // The original owner declaration cannot be revived by a death move.
+    // Use its exact historical receipt and a new independent GM decision.
+    const peerDeathRef=actionStore.readPeerHit(c,q)?.hostileCohort&&completion.attackerDeathRef&&actionStore.readNativeOwnerActionIntrinsic(c,q)?.result.duality==='Fear'?completion.attackerDeathRef:null;
+    const readHistoricalPeerRoll=peerDeathRef?()=>service().recoverCommitted(transport.binding,{peerDeathRef}):null;
+    const proof=readHistoricalPeerRoll?readHistoricalPeerRoll():service().recoverCommitted(transport.binding);
     if(!proof)return null;
-    await gmConsequences.settle(c,q,dice.interactionId,proof.result,{signal});
-    return narration.narrate(c,q,dice.interactionId,{signal,recoverOnly:true});
+    const peerOrigin=peerDeathRef?registry.get(proof.sourceRef)?.event:null;
+    const historical=peerDeathRef?{peerDeathRef,peerOrigin,readHistoricalPeerRoll}: {};
+    await gmConsequences.settle(c,q,dice.interactionId,proof.result,{signal,...historical});
+    return narration.narrate(c,q,dice.interactionId,{signal,recoverOnly:true,...historical});
    }
    async function resumePeerDeath(c,ref,o){
     const hit=actionStore.readPeerHitByAttackRef(c,ref)??(ref.endsWith(':retaliation')?actionStore.readPeerHitByAttackRef(c,ref.slice(0,-12)):null)??actionStore.readPeerHitForDeathCause(c,ref);
@@ -179,7 +185,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
    function service(){check();if(!controller){
     const notices=createDiscordRollNotices({client,sceneStore,sourceAuthority,rollStore,preparation:routedPreparation,readGmRoleId,readOffer});
     choices=createDiscordOwnerRollChoices({client,sceneStore,sourceAuthority,rollStore,preparation:routedPreparation,notices,decisionStore,clock,wasObserved,readOffer,rebindRequest:(source,request)=>planned(source.campaign,request.id)?actionStore.inspectNativeOwnerActionRollBinding(source.campaign,request.id,options):actionStore.inspectFeatureUseBinding(source.campaign,request.id,options)});
-    controller=createOwnerRollController({actionStore,sourceAuthority,preparation,lifecycle,ownerInspector,notices,choices,featureOptions:{...options,readRollReviewInteraction:interactionReceipts.read},readContinuation:fearInterruption.inspectContinuation,rng});
+    controller=createOwnerRollController({actionStore,sourceAuthority,preparation,lifecycle,ownerInspector,notices,choices,featureOptions:{...options,readRollReviewInteraction:interactionReceipts.read},readContinuation:fearInterruption.inspectContinuation,readCommittedInteraction:interactionReceipts.read,rng});
    }return controller;}
    const recoveryIntake=createDiscordIntake({sceneStore,messageReader:createDiscordMessageReader({client})});
    async function refreshRecovery(b,{signal}={}){
