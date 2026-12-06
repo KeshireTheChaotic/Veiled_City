@@ -54,8 +54,8 @@ export function createWorldIdentityScope({sceneStore,repository,privateHookStore
    for(const name of new Set([row.key,row.name,row.key.replace(/[-_]/g,' ')])){
     const key=hash([row.key,name]);
     if(seen.has(key))continue;seen.add(key);
-    if(!entities.has(row.key))put({id:row.key,name,type:'protected',status:'reserved'});
-    if(!names.has(name))put({id:'reservation:'+key,name,type:'protected',status:'reserved'});
+    if(!entities.has(row.key))put({id:row.key,name,type:'protected',status:'reserved',reservationKey:row.key});
+    if(!names.has(name))put({id:'reservation:'+key,name,type:'protected',status:'reserved',reservationKey:row.key});
    }
   }
   const rows=[...entities.values()].sort((a,b)=>a.id.localeCompare(b.id));
@@ -65,5 +65,11 @@ export function createWorldIdentityScope({sceneStore,repository,privateHookStore
  // This method is not part of the world-index packet. The native compile
  // path rechecks it inside each identity write and returns a generic hold.
  read.hasProtectedName=(source,name)=>repository.withValidationSnapshot(()=>repository.hasProtectedWorldName?.(source.campaign,name)===true)||privateHookStore?.hasProtectedWorldName?.(source.campaign,name)===true;
+ // Both private inspection and introduction use the current packaged source.
+ // A different structured reservation may not be absorbed into that identity.
+ if(typeof repository.readAuthoredIdentity==='function'){
+  read.authoredIdentity=(source,ref)=>repository.withValidationSnapshot(()=>repository.readAuthoredIdentity(source.campaign,ref));
+  read.authoredCollision=(source,entry)=>repository.withValidationSnapshot(()=>repository.readWorldIdentityReservations(source.campaign).some(r=>!(r.key===entry.ref&&r.kind===entry.type&&r.name===entry.name)&&(r.key===entry.ref||identityLabelKey(r.name)===identityLabelKey(entry.name)||identityLabelKey(r.key)===identityLabelKey(entry.name))))||Boolean(privateHookStore?.worldIdentityReservations(source.campaign).some(r=>r.key===entry.ref||identityLabelKey(r.name)===identityLabelKey(entry.name)||identityLabelKey(r.key)===identityLabelKey(entry.name)));
+ }
  return Object.freeze(read);
 }
