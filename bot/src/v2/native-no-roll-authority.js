@@ -185,10 +185,10 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
     exact(p,'additional_targets,target_ref,weapon')&&Array.isArray(p.additional_targets)&&p.additional_targets.length<=12))throw Error('Closed attack terms required');
    const targets=[...ranges(s,a,{complete:false}),...peerAttackRanges(s,a)],row=targets.find(v=>v.targetRef===p.target_ref),weapon=sheetWeapons(o.readActorSnapshot(s.campaign,a.id)?.data).find(w=>w.name===p.weapon);
    if(!row||!weapon)throw Error('Current visible target and sheet weapon required');
-   const extra=targets.find(v=>v.targetRef===p.additional_target),mixed=Object.hasOwn(p,'additional_target')&&!!(row.peer||extra?.peer);
-   // SRD p. 56: bounded stationary Quick, one NPC and one PC, both current
-   // opaque contacts. Other mixed modes remain held.
-   if(mixed&&(!exact(p,'additional_target,target_ref,weapon')||movement!==undefined||!extra||pairedWeaponRule(weapon,o.readActorSnapshot(s.campaign,a.id)?.data)?.feature!=='Quick'))throw Error('Exact stationary mixed Quick attack required');
+   const extra=targets.find(v=>v.targetRef===p.additional_target),variable=Array.isArray(p.additional_targets);
+   const mixed=variable?!!(row.peer||p.additional_targets.some(ref=>targets.find(v=>v.targetRef===ref)?.peer)):Object.hasOwn(p,'additional_target')&&!!(row.peer||extra?.peer);
+   // SRD pp. 56,62,64-65: exact stationary Quick or Bouncing only.
+   if(mixed&&(movement!==undefined||(variable?extraTargetWeaponRule(weapon)?.feature!=='Bouncing':!exact(p,'additional_target,target_ref,weapon')||!extra||pairedWeaponRule(weapon,o.readActorSnapshot(s.campaign,a.id)?.data)?.feature!=='Quick')))throw Error(variable?'Exact stationary hostile paid attack required':'Exact stationary mixed Quick attack required');
    if(row.peer&&!mixed&&(!(exact(p,'target_ref,weapon')||exact(p,'target_ref,trait_boost,weapon')&&typeof p.trait_boost==='string'||exact(p,'attack_activation,target_ref,trait_boost,weapon')&&typeof p.trait_boost==='string'&&typeof p.attack_activation==='string'||exact(p,'attack_activations,target_ref,trait_boost,weapon')&&typeof p.trait_boost==='string'&&Array.isArray(p.attack_activations)&&p.attack_activations.length===2||exact(p,'attack_activation,target_ref,weapon')&&typeof p.attack_activation==='string'||exact(p,'attack_activations,target_ref,weapon')&&Array.isArray(p.attack_activations)&&p.attack_activations.length===2||exact(p,'forced_updates,target_ref,weapon')||exact(p,'forced_context,forced_updates,target_ref,weapon')||exact(p,'forced_updates,success_condition,target_ref,weapon')||exact(p,'forced_context,forced_updates,success_condition,target_ref,weapon')||exact(p,'forced_updates,success_proficiency,target_ref,weapon')||exact(p,'forced_context,forced_updates,success_proficiency,target_ref,weapon')||exact(p,'success_proficiency,target_ref,weapon')||exact(p,'success_condition,target_ref,weapon')||exact(p,'success_drain,target_ref,weapon')||exact(p,'devastating,target_ref,weapon')&&p.devastating===true||exact(p,'ignore_aimed,target_ref,weapon')&&p.ignore_aimed===true||exact(p,'target_ref,thrown,weapon')&&p.thrown===true||exact(p,'alternate,target_ref,weapon')&&p.alternate===true)||!peerWeaponSupported(weapon)))throw Error('Exact supported peer attack required');
    const {bundledMove,destination,movementAfter,movementHitBands}=compileBundledMovement(s,a,base,movement);
    const projected=movementAfter?undefined:destination;
@@ -532,6 +532,31 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
       const request={...attackBase,npcId:first.npcId,weapon:w,expectedRangeHash:hash(first.range),...(first.peer?{peerTargetRef:first.targetRef}:{}),additionalTarget:{npcId:second.npcId,expectedRangeHash:hash(second.range),primaryRef:first.targetRef,targetRef:second.targetRef}};
       try{if(!actionStore.previewPcAttack(request,o)?.hostileCohort)continue;}catch{continue;}
       paired.push({...base,action:{kind:attackKind,parameters:{target_ref:first.targetRef,additional_target:second.targetRef,weapon:w.name}},reason:'Only for the owner-declared stationary Quick attack on '+first.label+' and '+second.label+' with '+w.name+'. Mark 1 Stress for one attack roll, compare each target separately; no player resource gains from this hostile action. Affected PC defenses are private.'});
+     }
+    }
+   }
+   // SRD pp. 62,64-65: expand the existing Bouncing subset offer to
+   // entitled peers. The owner's actual subset is independently qualified.
+   if(stress&&stress.current<stress.max&&peers.length){
+    const attackBase={...terms(s,a),resolution:'requires_roll'},all=[...visible,...peers];
+    for(const w of weapons){
+     const rule=extraTargetWeaponRule(w);
+     if(!weaponUseEligible(sheet,w)||rule?.feature!=='Bouncing')continue;
+     const capacity=stress.max-stress.current-Number(rule.includesPrimary);
+     for(const first of all){
+      const req={...attackBase,npcId:first.npcId,weapon:w,expectedRangeHash:hash(first.range),...(first.peer?{peerTargetRef:first.targetRef}:{})};
+      const existing=paired.find(v=>v.action.parameters.weapon===w.name&&v.action.parameters.target_ref===first.targetRef&&Array.isArray(v.action.parameters.additional_targets));
+      const eligible=all.filter(second=>{
+       if(second.npcId===first.npcId||capacity<1||!first.peer&&!second.peer)return false;
+       try{return !!actionStore.previewPcAttack({...req,additionalTargets:[{npcId:second.npcId,expectedRangeHash:hash(second.range),primaryRef:first.targetRef,targetRef:second.targetRef}]},o)?.hostileCohort;}catch{return false;}
+      }).map(v=>v.targetRef);
+      let solo=false;
+      if(first.peer&&rule.includesPrimary)try{solo=!!actionStore.previewPcAttack({...req,additionalTargets:[],primaryTargetRef:first.targetRef},o)?.hostileCohort;}catch{}
+      if(!eligible.length&&!solo)continue;
+      const refs=[...new Set([...(existing?.action.parameters.additional_targets??[]),...eligible])],max=Math.min(12,capacity,refs.length);
+      const offer={...base,action:{kind:attackKind,parameters:{target_ref:first.targetRef,additional_targets:refs,...(rule.includesPrimary?{includes_primary:true}:{}),weapon:w.name}},
+       reason:'Only for the owner-declared Bouncing attack with '+w.name+' against '+first.label+' and their chosen additional targets. Select only declared refs, at most '+max+'. '+(rule.includesPrimary?'Each chosen target including the primary costs 1 Stress.':'Each additional target costs 1 Stress.')+' A hostile PC cohort grants no player resource gains; affected PC defenses are private.'};
+      if(existing)paired[paired.indexOf(existing)]=offer;else paired.push(offer);
      }
     }
    }
