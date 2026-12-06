@@ -47,8 +47,9 @@ export function createFeatureConditions({db,tx,featureUsage,rollStore,actionRoll
   // SRD pp. 64,67: reuse the exact paid attack condition source and cost.
   const selected=r.request.successCondition;
   if(selected&&(!paidConditionSourceValid(r.request,selected)||hash(claim.successCondition)!==hash(selected)||claim.requestHash!==hash(r.request)||settlement.successHopeCost?.claimRef!==claim.id||hash(settlement.successHopeCost.rule)!==hash(claim.successHopeCost)||!hitPaymentIncludes(claim.successHopeCost,'successCondition',selected.feature,selected.amount,settlement.effects.hopeSpent)))throw Error('Exact paid attack condition ancestry required');
+  if(selected&&r.targets&&r.targets.find(t=>t.npcId===r.npcId)?.hit!==true)throw Error('Exact successful selected condition target required');
   return (r.targets??[{...r,hit:true}]).flatMap(t=>{
-   const expected=t.hit?weaponTargetCondition(r.weapon,{...t,appliedDamage:t.appliedDamage??r.damage.total},selected):null;
+   const expected=t.hit?weaponTargetCondition(r.weapon,{...t,appliedDamage:t.appliedDamage??r.damage.total},t.npcId===r.npcId?selected:null):null;
    if((t.appliedCondition??t.conditionAlreadyPresent??null)!==expected||t.appliedCondition&&t.conditionAlreadyPresent)throw Error('Exact source-owned damage condition required');
    if(!t.appliedCondition)return [];
    return [{id:attackConditionRef(r,t.npcId,t.appliedCondition),kind:'native_npc_condition',campaignId:c,originSceneId:r.sceneId,targetActorId:t.npcId,casterActorId:r.actorId,condition:t.appliedCondition,duration:{until:'temporary'},status:'active',revision:1,consequenceRef:r.id,attackHash:hash(r)}];
