@@ -676,7 +676,12 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
       const opening=store?.proposal(c,origin),original=store?.proposal(c,origin+':decision'),notice=store?.proposal(c,origin+':notice'),delivered=store?.proposal(c,origin+':notice:response'),op=store?.proposal(c,attempt),choice=store?.proposal(c,attempt+':decision');
       if(opening?.sourceRef!==source.id||opening.sourceRevision!==source.revision||opening.gmSourceRef!==clear.request.gmSourceRef||opening.gmSourceRevision!==clear.request.gmSourceRevision||original?.move!=='after_clear:'+clear.npcId+':'+clear.conditionRef+':'+plan.request.band||hash(original.input?.clearance)!==clear.requestHash||hash(Object.fromEntries(Object.entries(original.input).filter(([k])=>k!=='clearance')))!==plan.requestHash||notice?.receiptRef!==clear.id||notice.receiptHash!==hash(clear)||notice.planRef!==plan.id||notice.planHash!==hash(plan)||!delivered?.messageId||delivered.audienceFingerprint!==notice.audienceFingerprint||op?.sourceRef!==source.id||op.sourceRevision!==source.revision||choice?.sourceRef!==source.id)throw Error('Exact delivered clearance and reaction decision required');
       let reaction=null;
-      if(choice.move!=='pass'){
+      if(choice.move==='pass'){
+        // SRD pp. 51-52, 94: prove the current immediate-reaction opportunity
+        // inside the dependent movement transaction, as for owner clearance.
+        if(typeof o.verifyClearancePass!=='function')throw Error('Current immediate reaction discovery proof required');
+        o.verifyClearancePass();
+      }else{
         reaction=encounters.readNpcSpotlightMovement(c,choice.input?.id);
         const n=store.proposal(c,attempt+':notice'),d=store.proposal(c,attempt+':notice:response');
         if(!choice.move.startsWith('condition_reaction:')||reaction?.reactionProof?.clearRef!==clear.id||reaction.requestHash!==hash(choice.input)||n?.receiptRef!==reaction.id||n.receiptHash!==hash(reaction)||!d?.messageId||d.audienceFingerprint!==n.audienceFingerprint)throw Error('Exact completed immediate reaction required');
