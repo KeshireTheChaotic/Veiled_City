@@ -70,6 +70,10 @@ export function readPrivateExportProvenance(db,c,actor,verify){
   requireProof(exact(h,{id:h.id,guild_id:c,character_id:actor,hook_key:raw.key,title:String(source.title||raw.key),hook_type:String(source.type||'other'),premise:String(source.premise||''),permission:String(source.permission||'open_question'),suggested_entry:String(source.suggested_entry||''),status:source.status||'active',visibility:'gm',payload:source,source:'external_character_creator',source_ref:p.sourceRef,source_revision:p.sourceRevision,imported_by:p.importedBy,revision:raw.revision,execution_authority:false,publication_authority:false}));
   return h;
  });
+ // A committed history without any head must not disappear from a relevant
+ // export. Older revisions with an existing head remain normal history.
+ // Scope from the retained history, not the opaque relationship identifier.
+ requireProof(!db.prepare("SELECT 1 FROM vk2_relationship_history r LEFT JOIN vk2_relationship_heads h USING(campaign,id) WHERE r.campaign=? AND h.id IS NULL AND (json_extract(r.data,'$.from_key')=? OR json_extract(r.data,'$.to_key')=? OR json_extract(r.data,'$.source_character_id')=?) LIMIT 1").get(c,actor,actor,actor));
  // A dangling head has no trustworthy actor scope. Include it in the
  // bounded read so the existing proof check holds the private export.
  // Never infer the missing endpoint from the opaque relationship id.

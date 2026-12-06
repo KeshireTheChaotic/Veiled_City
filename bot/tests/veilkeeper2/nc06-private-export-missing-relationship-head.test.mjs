@@ -115,6 +115,17 @@ test('NC6 private export must hold when committed relationship head is missing',
     assert.ok(f.errors.some(v=>/private export provenance/i.test(v)),f.errors.join('|'));
     const reply=f.replies.find(r=>r[0]===id)?.[1]??'';assert.match(reply,/No file was sent/);assert.doesNotMatch(reply,/FORGED-PRIVATE-CANARY|FACET-/);
     assert.deepEqual(select(x),bad);
+    // The surviving history identifies both endpoints; only related exports hold.
+    const relatedAttempt=id+'-related';
+    await f.issue(relatedAttempt,{sub:'export-gm',values:{character:related.id,format:'all'}});
+    assert.equal(allFiles(f,relatedAttempt).length,0);
+    assert.equal(JSON.parse(journal.prepare('SELECT data FROM vk3_native_interactions WHERE id=?').get(relatedAttempt).data).hold,'source');
+    assert.match(f.replies.find(r=>r[0]===relatedAttempt)?.[1]??'',/No file was sent/);
+    const unrelatedAttempt=id+'-unrelated';
+    await f.issue(unrelatedAttempt,{sub:'export-gm',values:{character:other.id,format:'all'}});
+    assert.equal(allFiles(f,unrelatedAttempt).length,9,f.errors.join('|'));
+    assert.deepEqual(payload(f,unrelatedAttempt,'GM_PRIVATE_').relationships,[]);
+    assert.equal(payload(f,unrelatedAttempt,'GM_HOOKS_').imported_gm_hooks[0].premise,markers.other);
     await f.close();await f.start({...configuration,VK2_INFERENCE:'0',VK2_PRIVATE_IMPORTS:'0'});
     await f.issue(id,{sub:'export-gm',values:{character:actor.id,format:'all'}});
     assert.equal(allFiles(f,id).length,0);assert.deepEqual(readReceipt(),receipt);assert.deepEqual(select(x),bad);
