@@ -4,6 +4,7 @@
 import {createHash} from 'node:crypto';
 import {inspectOwnerReceiptSource} from './rules/owner-receipt-source.js';
 import {readDeliveredNarrative} from './publication-memory.js';
+import {nativeNarrationFailureNotice} from './conversation-instructions.js';
 import {createDiscordMessageReader,matchesDeliveredBotMessage} from './discord-message-reader.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 
@@ -83,7 +84,9 @@ export function inspectCommittedBlazeNarrative({actionStore,sourceAuthority,scen
  const message=sceneStore.readers.readMessage(c,messageId),channel=sceneStore.ownerPrivateChannel(c,scene,owner),turn=turnStore.inspectNative(c,sourceRef);
  require(message?.id===messageId&&message.campaignId===c&&message.userId===owner&&message.deleted===false&&message.origin!=='discord_component'&&typeof message.text==='string'&&message.text.trim()&&typeof action.declaration==='string'&&action.declaration.trim()&&message.text.includes(action.declaration)&&message.text.indexOf(action.declaration)===message.text.lastIndexOf(action.declaration)&&channel?.id===message.channelId&&channel.permissionsVerified===true&&hash(channel.recipientIds)===hash(historical.recipientIds));
  const latest=turnStore.isLatestTurn(c,sourceRef,scene);
- const parent=!latest&&turn?.status==='published'&&turn.data.authorization?.kind==='narrative'?readBlazePeerParent(actionStore,scope,attackRef):null;
+ const interrupted=!!readInterruptedNotice(turn,sourceRef);
+ const parent=!latest&&turn?.status==='published'&&(turn.data.authorization?.kind==='narrative'||interrupted)?readBlazePeerParent(actionStore,scope,attackRef):null;
+ require(!parent||!interrupted||actionStore.readActionRollSettlement(c,parent.requestRef)?.evidence?.result?.duality==='Fear');
  require(turn?.revision===sourceRevision&&['in_progress','draft_saved','publishing','publication_uncertain','published'].includes(turn.status)&&(latest||parent&&turnStore.isImmediateSceneSuccessor(c,sourceRef,parent.sourceRef,scene)));
  const dependency={receiptRef:final.id,receiptHash:hash([historical,final,approval,critical,gm,message,channel])};
  // Once a draft exists it must be the same receipt-only private turn. Do
@@ -143,13 +146,25 @@ function sameRecord(a,b){
  return !!a&&!!b&&Object.keys(a).sort().join(',')===Object.keys(b).sort().join(',')&&Object.keys(a).every(k=>hash(a[k])===hash(b[k]));
 }
 
+// Only the code-owned recovered unsaved terminal claim may qualify. A
+// delivered operational notice is causal evidence, never delivered fiction.
+function readInterruptedNotice(row,sourceRef){
+ const d=row?.data,a=d?.authorization,p=d?.deliveredParts,draft=d?.draft;
+ if(row?.status!=='published'||a?.kind!=='system_notice'||draft?.terminalDraftInterrupted!==true)return null;
+ if(draft.operationalNotice!==true||!draft.nativeTerminalReceipt||draft.text!==nativeNarrationFailureNotice||hash(draft.materialClaims)!==hash([])||hash(draft)!==d.fingerprint||a.authority!=='native_ai_gm'||a.sourceRef!==sourceRef||a.sourceRevision!==row.revision||a.traceId!==draft.traceId||a.reviewHash!==d.review?.fingerprint||hash(d.review?.value)!==a.reviewHash||d.review?.value?.heldCount!==0||d.review.value.candidateText!==nativeNarrationFailureNotice||hash(a.parts)!==hash([nativeNarrationFailureNotice])||a.textHash!==hash(nativeNarrationFailureNotice)||!Array.isArray(p)||p.length!==1||p[0].index!==0||typeof p[0].messageId!=='string'||!p[0].messageId||p[0].textHash!==a.textHash||d.published?.messageId!==p[0].messageId||hash(d.published?.messageIds)!==hash([p[0].messageId]))throw Error('Exact interrupted terminal notice required');
+ return {audience:draft.audience,delivery:draft.delivery,receiptHash:hash([a,p,d.published]),terminalReceiptOnly:true};
+}
+
 export async function readTerminalPredecessor({client,sceneStore,actionStore,sourceAuthority,sourceRegistry,turnStore,readGmRoleId,check}, {c,q,request,sourceRef,peerDeathRef,channelId,signal}){
    const terminalScope={campaignId:c,sceneId:request.sceneId,actorId:request.actorId,ownerUserId:request.ownerUserId};
    const parent=readBlazePeerParent(actionStore,terminalScope,peerDeathRef),approval=actionStore.readIncomingBlazeApproval(c,peerDeathRef),action=approval?.binding?.action;
    if(!parent||parent.requestRef!==q||parent.sourceRef!==sourceRef||parent.originalSourceRef!==request.sourceRef||!action)return null;
    const origin=sourceRegistry?.get(action.sourceRef)?.event,row=turnStore.inspectNative(c,action.sourceRef);
-   if(!origin||origin.actorId!==request.actorId||origin.userId!==request.ownerUserId||origin.campaignId!==c||row?.status!=='published'||row.data.authorization?.kind!=='narrative'||!row.data.draft?.nativeTerminalReceipt||!turnStore.isLatestTurn(c,action.sourceRef,request.sceneId)&&!turnStore.isImmediateSceneSuccessor(c,action.sourceRef,sourceRef,request.sceneId))return null;
-   const delivered=readDeliveredNarrative(turnStore,c,action.sourceRef,{allowReadOnly:true}),marker=row.data.draft.nativeTerminalReceipt;
+   if(!origin||origin.actorId!==request.actorId||origin.userId!==request.ownerUserId||origin.campaignId!==c||row?.status!=='published'||!['narrative','system_notice'].includes(row.data.authorization?.kind)||!row.data.draft?.nativeTerminalReceipt||!turnStore.isLatestTurn(c,action.sourceRef,request.sceneId)&&!turnStore.isImmediateSceneSuccessor(c,action.sourceRef,sourceRef,request.sceneId))return null;
+   const interrupted=row.data.authorization.kind==='system_notice';
+   if(interrupted&&actionStore.readActionRollSettlement(c,q)?.evidence?.result?.duality!=='Fear')return null;
+   const delivered=interrupted?readInterruptedNotice(row,action.sourceRef):readDeliveredNarrative(turnStore,c,action.sourceRef,{allowReadOnly:true}),marker=row.data.draft.nativeTerminalReceipt;
+   if(!delivered)return null;
    const route={guildId:c,sceneId:request.sceneId,channelId:channelId,messageId:origin.messageId,userId:origin.userId,actorId:origin.actorId,mode:'private',ownerUserId:request.ownerUserId,gmRoleId:readGmRoleId(c),participantIds:[]};
    const verify=createTerminalNarrativeVerifier({actionStore,sourceAuthority,sceneStore,turnStore,messageReader:createDiscordMessageReader({client}),readGmRoleId,check});
    const verified=await verify(route,{signal});
@@ -164,5 +179,5 @@ export async function readTerminalPredecessor({client,sceneStore,actionStore,sou
    if(hash(after.projection)!==hash(verified.projection)||after.messageFingerprint!==verified.messageFingerprint||after.audienceFingerprint!==verified.audienceFingerprint||hash(turnStore.inspectNative(c,action.sourceRef))!==rowHash)throw Error('Terminal predecessor changed');
    const validate=()=>{after.validate();if(hash(turnStore.inspectNative(c,action.sourceRef))!==rowHash||hash(readBlazePeerParent(actionStore,terminalScope,peerDeathRef))!==hash(parent))throw Error('Terminal predecessor ancestry changed');};
    const dependency={receiptRef:'terminal-predecessor:'+hash([q,action.sourceRef]),receiptHash:hash([verified.projection.dependency,delivered.receiptHash,marker])};
-   validate();return {sourceRef:action.sourceRef,dependency,validate};
+   validate();return {sourceRef:action.sourceRef,dependency,validate,interrupted};
   }

@@ -7,9 +7,8 @@ import {createHash} from 'node:crypto';
 import {createContextAuthority} from './context-authority.js';
 import {createProseMaterialReview} from './prose-material-review.js';
 import {parseMaterialOutput,validateMaterialClaims,MATERIAL_INSTRUCTIONS} from './semantic-material.js';
-import {terminalNarrationInstructions} from './conversation-instructions.js';
+import {terminalNarrationInstructions,nativeNarrationFailureNotice as failureNotice} from './conversation-instructions.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
-const failureNotice="I couldn't finish that narration. Any confirmed dice or resource results still stand.";
 /** Every turn owns its audience application. Durable publication grants are
  * native-only, refreshed and independent of Human-GM narrative approval.
  */
@@ -58,7 +57,7 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
           if(old.data?.sceneId!==nativeRequest.sceneId||Object.keys(old.data).join(',')!=='sceneId')throw Error('Exact interrupted terminal claim required');
           if(source.id!==ref||source.revision!==old.revision||hash(turnStore.inspectNative(source.campaign,ref))!==hash(old))throw Error('Interrupted terminal claim changed');
           const claim={status:'claimed',campaignId:source.campaign,sourceRef:ref,sourceRevision:source.revision,token:old.token};
-          return saveTerminalDraft(initial,claim,{text:failureNotice,materialClaims:[]},{signal,failed:true});
+          return saveTerminalDraft(initial,claim,{text:failureNotice,materialClaims:[]},{signal,failed:true,interrupted:true});
         }
       }
     }
@@ -293,12 +292,12 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
     const result=await saveTerminalDraft(initial,claim,material,{signal,failed});
     return Object.freeze({...result,status:'awaiting_revalidation',sourceRef:source.id,metrics:{modelCalls:Object.values(invocations).reduce((n,v)=>n+v,0),providerCalls:{...invocations},traceId:source.id}});
   }
-  async function saveTerminalDraft({source,terminal,projection,request,validate},claim,material,{signal,failed}){
+  async function saveTerminalDraft({source,terminal,projection,request,validate},claim,material,{signal,failed,interrupted=false}){
     await loadTerminal(request,{signal,expected:terminal});validate();
     const current=turnStore.inspectNative(source.campaign,source.id);
     if(current?.status!=='in_progress'||current.token!==claim.token||current.revision!==claim.sourceRevision)throw Error('Current unsaved terminal claim required');
     const audience={campaign:source.campaign,scene:source.scene,source_ref:source.id,revision:source.revision,recipients:source.recipients};
-    const draft={id:'publication:'+hash([source.id,source.revision]),status:'awaiting_review',sent:false,knowledgeAcknowledged:false,...material,audience,traceId:source.id,contextDependencies:[],receiptDependencies:[projection.dependency],delivery:{channelId:request.channelId,messageId:request.messageId,mode:'private'},nativeTerminalReceipt:terminal,...(failed?{operationalNotice:true}:{})};
+    const draft={id:'publication:'+hash([source.id,source.revision]),status:'awaiting_review',sent:false,knowledgeAcknowledged:false,...material,audience,traceId:source.id,contextDependencies:[],receiptDependencies:[projection.dependency],delivery:{channelId:request.channelId,messageId:request.messageId,mode:'private'},nativeTerminalReceipt:terminal,...(failed?{operationalNotice:true}:{}),...(interrupted?{terminalDraftInterrupted:true}:{})};
     turnStore.saveDraft(claim,draft,{check:validate});
     return resumePublication(source.campaign,source.id,{signal});
   }
