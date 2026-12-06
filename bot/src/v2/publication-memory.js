@@ -1,10 +1,11 @@
 import {createHash} from 'node:crypto';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex'),bodyHash=v=>createHash('sha256').update(v).digest('hex');
 /** Shared native delivery evidence. Not a grant to disclose or execute anything. */
-export function readDeliveredNarrative(turnStore,campaign,source){
+export function readDeliveredNarrative(turnStore,campaign,source,{allowReadOnly=false}={}){
  const r=turnStore.inspectNative(campaign,source),d=r?.data,a=d?.authorization,p=d?.deliveredParts;
  if(r?.status!=='published'||hash(d?.draft)!==d?.fingerprint||d?.review?.fingerprint!==a?.reviewHash||hash(d?.review?.value)!==a?.reviewHash||d?.review?.value?.heldCount!==0||d?.review?.value?.candidateText!==a?.parts?.join('')||a?.authority!=='native_ai_gm'||a.kind!=='narrative'||!Array.isArray(a.parts)||!Array.isArray(p)||a.parts.length!==p.length||!p.length||p.some((v,i)=>v.index!==i||typeof v.messageId!=='string'||v.textHash!==hash(a.parts[i]))||a.textHash!==hash(a.parts.join(''))||a.sourceRef!==source||a.sourceRevision!==r.revision||d.published?.messageIds?.join(',')!==p.map(v=>v.messageId).join(','))throw new Error('Complete native delivered narrative required');
- return {text:a.parts.join(''),audience:d.draft.audience,delivery:d.draft.delivery,revision:r.revision,receiptHash:hash([a,p,d.published])};
+ if(d.draft.readOnlyFallback===true&&allowReadOnly!==true)throw Error('Read-only fallback is delivery history, not narrative authority');
+ return {text:a.parts.join(''),audience:d.draft.audience,delivery:d.draft.delivery,revision:r.revision,receiptHash:hash([a,p,d.published]),...(d.draft.readOnlyFallback===true?{readOnlyFallback:true}:{})};
 }
 /** Conversation remembers publication, not newly established world truth or NPC hearing. */
 export function createPublicationMemory({turnStore,store,sourceRegistry,actionStore=null}){

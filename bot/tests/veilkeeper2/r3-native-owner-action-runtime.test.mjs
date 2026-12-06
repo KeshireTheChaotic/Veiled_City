@@ -66,6 +66,7 @@ async function exercise(t,{kind='movement',faces=[12,1],gmMove='mark_stress',rej
    if(followup==='narration_failure')throw Error('Injected offer narration failure');
    return {text:alternative?'Your urban exploration experience could help with this attempt.':'Your acrobatic training could help with this attempt.',materialClaims:[]};
   }
+  if(intentFailure){assert.equal(p.context.native_intent_resolution.status,'unresolved');assert.equal(p.tools,undefined);return {text:'The beam hangs over dark water.',materialClaims:[],usage:{inputTokens:11,outputTokens:4}};}
   assert.equal(p.context.native_intent_resolution.status,'awaiting_roll');assert.match(p.instructions,/native owner action roll is prepared but has not been rolled/i);assert.match(p.instructions,/do not narrate any PC movement/i);assert.match(p.instructions,/leave the roll to the player/i);const receipt=p.context.native_intent_resolution.receipt;assert.equal(receipt.effects_committed,false);if(bundle)assert.ok(receipt.stakes.startsWith(stakes));else assert.equal(receipt.stakes,stakes);assert.equal(receipt.difficulty,14);assert.equal(receipt.modifier,silent?4:2);if(odds){assert.equal(receipt[odds],1);assert.equal(receipt[odds==="advantage"?"disadvantage":"advantage"],0);}
   assert.equal(f.rules.rolls.readRequest('c',receipt.request_ref),null);assert.equal(f.rules.readNativePcNoRoll('c',source.id),null);assert.equal(draws,0);
   if(reject)throw Error('Injected preparation narration failure');
@@ -75,9 +76,9 @@ async function exercise(t,{kind='movement',faces=[12,1],gmMove='mark_stress',rej
  const message={id:event.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:source.text,webhookId:null,system:false};
  if(metricsOnly){
   const result=await root.root.turns.respond({guildId:'c',channelId:'private',sceneId:'s',messageId:event.messageId,userId:'u',actorId:'pc',mode:'private',ownerUserId:'u',gmRoleId:'gm'});
-  assert.deepEqual(result.metrics.providerCalls,{intent:1,narration:intentFailure?0:1,review:intentFailure?0:1,repair:0});assert.equal(result.metrics.modelCalls,intentFailure?1:3);
-  assert.deepEqual(result.metrics.usage,intentFailure?{}:reviewFailure?{inputTokens:16,outputTokens:6}:{inputTokens:23,outputTokens:9});
-  assert.equal(f.turns.inspectNative('c',source.id).data.draft.operationalNotice??false,intentFailure||reviewFailure);
+  assert.deepEqual(result.metrics.providerCalls,{intent:1,narration:1,review:1,repair:0});assert.equal(result.metrics.modelCalls,3);
+  assert.deepEqual(result.metrics.usage,intentFailure?{inputTokens:18,outputTokens:7}:reviewFailure?{inputTokens:16,outputTokens:6}:{inputTokens:23,outputTokens:9});
+  assert.equal(f.turns.inspectNative('c',source.id).data.draft.operationalNotice??false,reviewFailure);assert.equal(f.turns.inspectNative('c',source.id).data.draft.readOnlyFallback??false,intentFailure);
   assert.equal(draws,0);return;
  }
  root.client.emit('messageCreate',message);await root.root.drain();
@@ -255,7 +256,7 @@ test('independent reviewer withholds a narrator-omitted agency claim and reviews
 test('unavailable independent review cannot authorize the native roll plan',t=>exercise(t,{reviewFailure:true}));
 test('turn metrics count actual intent, narration and review usage once each',t=>exercise(t,{metricsOnly:true}));
 test('turn metrics count attempted unavailable review without inventing usage',t=>exercise(t,{metricsOnly:true,reviewFailure:true}));
-test('turn metrics count failed classifier once and do not count synthetic notice as inference',t=>exercise(t,{metricsOnly:true,intentFailure:true}));
+test('turn metrics count failed classifier and healthy read-only narration/review without invented usage',t=>exercise(t,{metricsOnly:true,intentFailure:true}));
 test('contextual Advantage uses an entitled GM statement and one actual d6',t=>exercise(t,{odds:'advantage',faces:[8,3,4]}));
 test('contextual Disadvantage uses an entitled GM statement and subtracts one actual d6',t=>exercise(t,{odds:'disadvantage',faces:[8,5,4]}));
 test('revoked contextual evidence prevents old owner control from drawing',t=>exercise(t,{odds:'advantage',faces:[8,3,4],revokeOdds:true}));

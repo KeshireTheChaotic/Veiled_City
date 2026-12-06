@@ -12,7 +12,7 @@ import {validateR3Factories} from './rules/r3-family-contracts.js';
 import {createWorldAuthoring} from './world-authoring.js';
 import {createWorldIdentityScope} from './world-identity-scope.js';
 import {createHash} from 'node:crypto';
-import {createPublicationMemory} from './publication-memory.js';
+import {createPublicationMemory,readDeliveredNarrative} from './publication-memory.js';
 import {createNativeRetainedConversation} from './native-retained-conversation.js';
 import {createNativeEnvironmentalEquipment} from './native-environmental-equipment.js';
 import {createCanonKnowledgeEvidence} from './canon-knowledge-evidence.js';
@@ -99,7 +99,7 @@ export function createNativeRoot({client,directory,characterRepository,campaignR
     const allyContext=createPcAllyContext({sceneStore,readActor:canonical.readConversationActor,interactionReceipts});
     const privateHookStore=privateImportsEnabled?open(openPrivateHookStore,join(directory,'private-hooks.sqlite')):null;
     const route=(campaignId,actorId)=>{const actor=sceneStore.readers.readActor(campaignId,actorId),channel=actor?.kind==='pc'&&actor.ownerUserId?sceneStore.ownerPrivateChannel(campaignId,actor.sceneId,actor.ownerUserId):null;if(!channel)throw new Error('Verified owner private channel required');return {guildId:campaignId,channelId:channel.id,sceneId:actor.sceneId,ownerUserId:actor.ownerUserId};};
-    const conversationReaders={...canonical.readers,readActor:canonical.readConversationActor,sourceRegistry:registry},conversationAuthority=createSourceAuthority(conversationReaders);
+    const conversationReaders={...canonical.readers,readActor:canonical.readConversationActor,sceneNpcRefs:sceneStore.sceneNpcRefs,sourceRegistry:registry},conversationAuthority=createSourceAuthority(conversationReaders);
     const turnStore=provider?open(openTurnStore,join(directory,'turns.sqlite')):null,knowledgeStore=provider?open(openKnowledgeStore,join(directory,'knowledge.sqlite')):null;
     const canonEvidence=knowledgeStore&&privateHookStore?createCanonKnowledgeEvidence({hookStore:privateHookStore,knowledgeStore,sourceAuthority:conversationAuthority}):null;
     const recallStore=provider?open(openRecallStore,join(directory,'recall.sqlite')):null;
@@ -220,11 +220,12 @@ export function createNativeRoot({client,directory,characterRepository,campaignR
           const row=turnStore.inspectNative(request.guildId,result.sourceRef);
           if(['publishing','publication_uncertain'].includes(row?.status))delivery=await publisher.reconcile(request.guildId,result.sourceRef,{signal});
           else if(row?.status==='published'&&row.data.authorization.kind==='narrative'){
+          if(readDeliveredNarrative(turnStore,request.guildId,result.sourceRef,{allowReadOnly:true}).readOnlyFallback===true){await onDraft?.(result,request);return;}
           publicationMemory.capture(request.guildId,result.sourceRef);
           if(npcPortrayal)try{npcPortrayal.captureSpeech(request.guildId,result.sourceRef);}catch(error){try{onError?.(error,{stage:'native_npc_portrayal_receipt'});}catch{}}
         }
         }
-        if(delivery?.status==='published'){publicationMemory.capture(request.guildId,delivery.sourceRef);if(!delivery.reconciled)try{await retainDeliveredConversation(request.guildId,delivery.sourceRef,signal,options=>intake.ingest(request,options));}catch(error){try{onError?.(error,{stage:'native_conversation_retention',campaignId:request.guildId});}catch{}}speechRefs=delivery.reconciled?(npcSpeech.capture(request.guildId,delivery.sourceRef,{listeners:false}),[]):npcSpeech.capture(request.guildId,delivery.sourceRef);
+        if(delivery?.status==='published'){if(readDeliveredNarrative(turnStore,request.guildId,delivery.sourceRef,{allowReadOnly:true}).readOnlyFallback===true){await onDraft?.({...result,delivery},request);return;}publicationMemory.capture(request.guildId,delivery.sourceRef);if(!delivery.reconciled)try{await retainDeliveredConversation(request.guildId,delivery.sourceRef,signal,options=>intake.ingest(request,options));}catch(error){try{onError?.(error,{stage:'native_conversation_retention',campaignId:request.guildId});}catch{}}speechRefs=delivery.reconciled?(npcSpeech.capture(request.guildId,delivery.sourceRef,{listeners:false}),[]):npcSpeech.capture(request.guildId,delivery.sourceRef);
       if(npcPortrayal)try{npcPortrayal.captureSpeech(request.guildId,delivery.sourceRef);}catch(error){try{onError?.(error,{stage:'native_npc_portrayal_receipt'});}catch{}}
       // Veiled City WEIGHTED_LORE_FRAMEWORK.md sections 4-5 and 7:
       // verified owner interest in an already established ordinary identity.
