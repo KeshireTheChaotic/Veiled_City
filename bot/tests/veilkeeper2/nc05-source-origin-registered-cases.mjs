@@ -72,7 +72,7 @@ for(const [name,resource,bonus,face,hpMarked,stressMarked,number,page] of [
  assert.deepEqual(draws,[4]);assert.deepEqual(state(),after);assert.deepEqual(inventory(),afterInventory);
 });
 
-for(const [mode,label] of [['settle','settles exact owner cost, shared damage and durable replay'],['revoked','rejects changed source after private notice and restart'],['partial','preserves separate ordinary NPC difficulties and receipts'],['duplicate','rejects duplicate owned item identity after private notice']])test('NC5 renamed Quick import '+label,async t=>{
+for(const [mode,label] of [['settle','settles exact owner cost, shared damage and durable replay'],['revoked','rejects changed source after private notice and restart'],['partial','preserves separate ordinary NPC difficulties and receipts'],['duplicate','rejects duplicate owned item identity after private notice'],['provenance','rejects contradictory page after private notice']])test('NC5 renamed Quick import '+label,async t=>{
  const [quick]=fixtureDefinitions();
  const old=inventoryInstance(quick,{id:'imported:fixture-quick',renamed:true});
  const f=await nativeFeatureUseFixture(t,{initialRange:'Melee',profileRef:'adversary:pale-court-fixer',
@@ -118,7 +118,7 @@ for(const [mode,label] of [['settle','settles exact owner cost, shared damage an
  const interaction={id:'nc06-legacy-quick',client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},
   message:notice,customId:'vk2roll:'+q,isButton:()=>true,createdTimestamp:20000,
   deferReply:async()=>{},editReply:async payload=>root.replies.push(payload)};
- if(mode==='revoked'||mode==='duplicate'){
+ if(mode==='revoked'||mode==='duplicate'||mode==='provenance'){
   const state=()=>({life:f.rules.readPcLife('c','pc'),attack:f.rules.readPcAttack('c',q),cost:f.rules.readPcAttackCost('c',q),
    settlement:f.rules.readActionRollSettlement('c',q),result:f.rules.rolls.readResultForRequest('c',q),
    targets:['npc','second'].map(id=>f.rules.inspectEncounterNpc('c','s',id,f.options).hp)});
@@ -126,7 +126,7 @@ for(const [mode,label] of [['settle','settles exact owner cost, shared damage an
   root.client.emit('interactionCreate',{...interaction,id:'nc06-wrong-owner',user:{id:'other',bot:false}});
   await root.root.drain();assert.equal(root.errors.length,1);root.errors.length=0;
   assert.deepEqual(draws,[]);assert.deepEqual(state(),initial);
-  if(mode==='duplicate')items.push({...old,equipped:false});else items[0]={...old,hands:1};
+  if(mode==='duplicate')items.push({...old,equipped:false});else items[0]={...old,...(mode==='provenance'?{page:57}:{hands:1})};
   f.restart();
   root.client.emit('interactionCreate',interaction);await root.root.drain();
   assert.deepEqual(draws,[],'source revocation must precede all entropy');
