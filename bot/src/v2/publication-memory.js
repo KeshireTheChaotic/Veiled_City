@@ -18,17 +18,18 @@ export function createPublicationMemory({turnStore,store,sourceRegistry,actionSt
   if(![candidate,proposal,review,claim].every(v=>flags(v)&&v.campaignId===c)||candidate.kind!=='native_reaction_shared_candidate'||candidate.status!=='candidate'||candidate.id!==key+':shared-candidate'||candidate.requestRef!==ref||proposal.id!==key||proposal.kind!=='native_reaction_manifestation'||proposal.status!=='private_proposal'||claim.id!==key+':claim'||claim.kind!==proposal.kind||claim.status!=='claimed'||review.id!==key+':review'||review.kind!=='native_reaction_manifestation_review'||review.status!=='private_review'||review.decision!=='approve')denied();
   const b=proposal.basis,v=proposal.value,event=actionStore.readReactionEventSight(c,ref),r=actionStore.readGroupReactionRollRequest(c,ref);
   if(!b||!event||!r||b.campaignId!==c||b.requestRef!==ref||b.sceneId!==r.sceneId||b.eventRef!==event.id||b.eventHash!==hash(event)||b.effectHash!==event.effectHash||proposal.basisHash!==hash(b)||claim.basisHash!==proposal.basisHash||hash(claim.basis)!==hash(b)||review.basisHash!==proposal.basisHash||review.proposalRef!==key||review.proposalHash!==hash(proposal)||candidate.basisHash!==proposal.basisHash||candidate.proposalRef!==key||candidate.proposalHash!==hash(proposal)||candidate.reviewRef!==review.id||candidate.reviewHash!==hash(review)||candidate.depictionHash!==b.depictionHash||candidate.textHash!==hash(proof.text)||v?.decision!=='propose'||v.manifestation!==proof.text||!Array.isArray(b.eligible)||!Array.isArray(v.observers)||!Array.isArray(review.witnessed)||!review.witnessed.length||new Set(review.witnessed).size!==review.witnessed.length||hash(candidate.witnessedObserverIndices)!==hash(review.witnessed))denied();
-  const witnesses=review.witnessed.map(i=>{const contact=b.eligible[i];if(!Number.isSafeInteger(i)||!v.observers.includes(i)||!contact||!event.frame.contacts.some(e=>hash(e)===hash(contact)))denied();return contact.recipientId;});
-  const recipients=[r.ownerUserId,...witnesses].sort();
+  const witnesses=review.witnessed.map(i=>{const contact=b.eligible[i];if(!Number.isSafeInteger(i)||!v.observers.includes(i)||!contact||!event.frame.contacts.some(e=>hash(e)===hash(contact)))denied();return {actorId:contact.observerActorId,recipientId:contact.recipientId};});
+  const recipients=[r.ownerUserId,...witnesses.map(w=>w.recipientId)].sort(),actors=[r.actorId,...witnesses.map(w=>w.actorId)].sort();
+  if(actors.some(a=>typeof a!=='string'||!a.length)||new Set(actors).size!==actors.length)denied();
   if(new Set(recipients).size!==recipients.length||hash(recipients)!==hash(candidate.recipientIds)||hash(recipients)!==hash(proof.audience.recipients)||proof.audience.campaign!==c||proof.audience.scene!==r.sceneId||proof.audience.source_ref!==source||proof.audience.revision!==proof.revision||candidate.sceneId!==r.sceneId||proof.delivery.mode!=='party'||proof.delivery.channelId!==candidate.channelId||Object.hasOwn(proof.delivery,'messageId')||proof.readOnlyFallback||draft.text!==proof.text||proof.text.length>600||hash(candidate)!==proof.revision||n.receiptHash!==proof.revision||n.audienceFingerprint!==candidate.audienceFingerprint||hash(draft.receiptDependencies)!==hash([{receiptRef:candidate.id,receiptHash:proof.revision}])||hash(draft.contextDependencies)!==hash([]))denied();
   const depiction=readDeliveredNarrative(turnStore,c,b.sourceRef),origin=sourceRegistry.get(b.sourceRef)?.event;
   if(!origin||origin.campaignId!==c||origin.userId!==r.ownerUserId||origin.actorId!==r.actorId||depiction.revision!==b.sourceRevision||depiction.receiptHash!==candidate.depictionHash||depiction.readOnlyFallback||depiction.delivery.mode!=='private'||depiction.delivery.channelId!==r.channelId||depiction.audience.scene!==r.sceneId||hash(depiction.audience.recipients)!==hash([r.ownerUserId])||depiction.text.split(/\n[\t ]*\n+/).filter(p=>p===proof.text).length!==1)denied();
-  return {proof,candidate};
+  return {proof,candidate,actors};
  }
  function sharedRow(c,source){
-  const {proof,candidate}=sharedProof(c,source),id='gm-statement:'+hash([c,source,proof.revision,proof.receiptHash,0]);
+  const {proof,candidate,actors}=sharedProof(c,source),id='gm-statement:'+hash([c,source,proof.revision,proof.receiptHash,0]);
   const origin={kind:'native_shared_reaction_statement',sourceRef:source,sourceRevision:proof.revision,receiptHash:proof.receiptHash,candidateRef:candidate.id,offset:0,end:proof.text.length};
-  const metadata={status:'active',kind:'testimony',scope:'campaign',visibility:'recipients',disclosure:'observed',recipientIds:[...proof.audience.recipients],knownBy:[],sourceRefs:[],origin};
+  const metadata={status:'active',kind:'testimony',scope:'campaign',visibility:'recipients',disclosure:'observed',recipientIds:[...proof.audience.recipients],knownBy:[],sourceRefs:[],viewActorIds:actors,origin};
   return {id,metadata,text:proof.text};
  }
  function captureShared(c,source){
@@ -39,7 +40,7 @@ export function createPublicationMemory({turnStore,store,sourceRegistry,actionSt
  }
  function validateShared(row){
   try{const expected=sharedRow(row.campaignId,row.origin.sourceRef);
-   return row.id===expected.id&&row.evidenceRef===expected.id&&row.revision==='1'&&row.previousRevision===null&&Object.entries(expected.metadata).every(([k,v])=>hash(row[k])===hash(v))&&!Object.hasOwn(row,'viewActorIds')&&!Object.hasOwn(row,'worldAuthority')&&row.contentHash===bodyHash(expected.text)&&row.payloadHash===bodyHash(JSON.stringify([expected.id,null,expected.metadata,expected.text]))&&Object.keys(row).sort().join(',')===Object.keys({...expected.metadata,id:0,campaignId:0,revision:0,evidenceRef:0,previousRevision:0,contentHash:0,payloadHash:0}).sort().join(',');
+   return row.id===expected.id&&row.evidenceRef===expected.id&&row.revision==='1'&&row.previousRevision===null&&Object.entries(expected.metadata).every(([k,v])=>hash(row[k])===hash(v))&&!Object.hasOwn(row,'worldAuthority')&&row.contentHash===bodyHash(expected.text)&&row.payloadHash===bodyHash(JSON.stringify([expected.id,null,expected.metadata,expected.text]))&&Object.keys(row).sort().join(',')===Object.keys({...expected.metadata,id:0,campaignId:0,revision:0,evidenceRef:0,previousRevision:0,contentHash:0,payloadHash:0}).sort().join(',');
   }catch{return false;}
  }
  function recoverShared(source){

@@ -161,7 +161,7 @@ export function createNativeRoot({client,directory,characterRepository,campaignR
       if(hasKnowledge!==hasTurns)throw Error('Complete saved native export knowledge sources required');
       const exportKnowledge=knowledgeStore??(hasKnowledge?open(openKnowledgeStore,join(directory,'knowledge.sqlite')):null);
       const exportTurns=turnStore??(hasTurns?open(openTurnStore,join(directory,'turns.sqlite')):null);
-      const exportMemory=publicationMemory??(exportKnowledge?createPublicationMemory({turnStore:exportTurns,store:exportKnowledge,sourceRegistry:registry}):null);
+      const exportMemory=publicationMemory??(exportKnowledge?createPublicationMemory({turnStore:exportTurns,store:exportKnowledge,sourceRegistry:registry,actionStore}):null);
       const exportSpeech=npcSpeech??(exportKnowledge?createNpcSpeechLineage({turnStore:exportTurns,store:exportKnowledge,sceneStore,sourceRegistry:registry,characterRepository,sourceAuthority:conversationAuthority}):null);
       if(!exportHooks&&existsSync(join(directory,'private-hooks.sqlite')))exportHooks=open(openPrivateHookStore,join(directory,'private-hooks.sqlite'));
       exportReaders=createNativeCharacterExportReaders({repository:characterRepository,store:exportKnowledge,publicationMemory:exportMemory,npcSpeech:exportSpeech});

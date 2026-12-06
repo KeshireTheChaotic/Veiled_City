@@ -15,7 +15,7 @@ export function createNativeCharacterExportReaders({repository,store=null,public
   const audience={campaign:c,principal:owner,recipients:[owner],actors:[actor]};
   const refs=store.exportDeliveredRefs(c,owner,actor),rows=[];
   for(const ref of refs){
-   const row=store.metadata(c,ref),kind=row?.origin?.kind,reader=kind==='native_gm_statement'?publicationMemory:kind==='native_npc_speech'?npcSpeech:null;
+   const row=store.metadata(c,ref),kind=row?.origin?.kind,reader=['native_gm_statement','native_shared_reaction_statement'].includes(kind)?publicationMemory:kind==='native_npc_speech'?npcSpeech:null;
    if(!reader||row.id!==ref||row.campaignId!==c||row.status!=='active'||row.scope!=='campaign'||row.kind!=='testimony'||row.visibility!=='recipients'||row.disclosure!=='observed'||!list(row.recipientIds)||!row.recipientIds.includes(owner)||row.viewActorIds!==undefined&&(!list(row.viewActorIds)||!row.viewActorIds.includes(actor))||!Array.isArray(row.sourceRefs)||row.sourceRefs.length||!reader.entitled(row,audience))throw Error('Complete delivered export testimony required');
    const body=store.readText(c,ref,row.revision);
    if(body?.revision!==row.revision||typeof body.text!=='string'||body.text.length>16000||hash(body.text)!==row.contentHash)throw Error('Delivered export body changed');
