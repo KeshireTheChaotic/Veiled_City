@@ -319,5 +319,29 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
   knowledgeStore.propose({id:key+':response',campaignId:c,kind:'native_npc_spotlight_notice_response',messageId:sent.id,audienceFingerprint:audience.fingerprint},{check:()=>{}});
   return {status:'delivered',messageId:sent.id};
  }
- return Object.freeze({consider,verifyClearancePass:(c,ref,interactionId)=>verifyStagedPass(c,ref,interactionId)});
+ // SRD pp. 51-52,94: resume only the exact already-paid clearance with
+ // a saved pass and acknowledged private notice. A duplicate owner message
+ // is not a new spotlight or permission to reconsider a stale reaction.
+ async function resumeSavedClearance(c,ref,{signal,refreshSource}={}){
+  signal?.throwIfAborted();
+  const proof=readDeliveredNarrative(turnStore,c,ref),attempt='npc-spotlight:'+hash([c,ref,proof.revision]);
+  const op=knowledgeStore.proposal(c,attempt),saved=knowledgeStore.proposal(c,attempt+':decision');
+  if(!saved?.move?.startsWith('after_clear:'))return {status:'no_saved_clearance'};
+  const q=saved.input?.clearance?.id,stage=q&&actionStore.readNpcClearMovementPlan(c,q),clear=stage&&actionStore.readNpcTemporaryConditionClear(c,q);
+  if(!stage||!clear||actionStore.readNpcSpotlightMovement(c,q))return {status:'no_pending_clearance'};
+  const reactionAttempt='npc-spotlight:'+hash([c,ref,proof.revision,clear.id]),pass=knowledgeStore.proposal(c,reactionAttempt+':decision');
+  const notice=knowledgeStore.proposal(c,attempt+':notice'),delivery=knowledgeStore.proposal(c,attempt+':notice:response');
+  if(pass?.move!=='pass'||!delivery?.messageId||!notice||notice.receiptRef!==clear.id||notice.receiptHash!==hash(clear)||notice.planRef!==stage.id||notice.planHash!==hash(stage)||delivery.audienceFingerprint!==notice.audienceFingerprint||op?.sourceRef!==ref||op.sourceRevision!==proof.revision||typeof refreshSource!=='function')return {status:'reaction_unresolved'};
+  await refreshSource({signal});
+  const source=sourceAuthority.inspectReference(ref,proof.revision),control=sourceAuthority.inspectControl(source);
+  if(source.campaign!==c||source.recipients.length!==1||source.recipients[0]!==source.principal||control.kind!=='pc'||control.role!=='owner'||!turnStore.isLatestTurn(c,ref,source.scene))return {status:'source_not_current'};
+  const channel=sceneStore.ownerPrivateChannel(c,source.scene,source.principal);
+  if(channel?.permissionsVerified!==true||channel.recipientIds.length!==1||channel.recipientIds[0]!==source.principal||channel.id!==notice.channelId)return {status:'reaction_unresolved'};
+  const route={guildId:c,sceneId:source.scene,channelId:channel.id,ownerUserId:source.principal,gmRoleId:readGmRoleId(c),mode:'private'};
+  const audience=await audiences.read(route,{signal});
+  if(audience.fingerprint!==notice.audienceFingerprint)return {status:'reaction_unresolved'};
+  try{verifyStagedPass(c,ref,null,clear);}catch{return {status:'reaction_unresolved'};}
+  return resume(c,attempt,{signal,refreshSource});
+ }
+ return Object.freeze({consider,resumeSavedClearance,verifyClearancePass:(c,ref,interactionId)=>verifyStagedPass(c,ref,interactionId)});
 }
