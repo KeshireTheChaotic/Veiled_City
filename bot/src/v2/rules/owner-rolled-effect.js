@@ -22,13 +22,14 @@ export function hostileAttackPlan(plan){
   if(plan?.executionHold==='mixed_defender_settlement')throw Error('Exact held mixed cohort proof required');
   return e?.kind==='attack'&&!!r?.peerTargetRef;
  }
- const targets=cohort.targets,refs=[r?.npcId,r?.additionalTarget?.npcId];
+ const targets=cohort.targets,variable=Array.isArray(r?.additionalTargets),refs=[r?.npcId,...(variable?r.additionalTargets.map(t=>t?.npcId):[r?.additionalTarget?.npcId])];
+ const peers=Array.isArray(targets)?targets.flatMap((t,targetIndex)=>t?.kind==='pc'?[{...t,targetIndex}]:[]):[];
  if(e?.kind!=='attack'||plan.inputHash!==hash(plan.input)||cohort.status!=='qualified'||cohort.effectsCommitted!==false||
     cohort.executionAuthority!==false||cohort.containsPeer!==true||cohort.requestHash!==hash(r)||
-    !Array.isArray(targets)||targets.length!==2||new Set(refs).size!==2||
+    !Array.isArray(targets)||targets.length!==refs.length||targets.length<1||targets.length>13||new Set(refs).size!==refs.length||
     targets.some((t,i)=>t.actorId!==refs[i]||!['pc','npc'].includes(t.kind)||!Number.isSafeInteger(t.difficulty)||t.difficulty<0||
      !['rangeHash','contactHash','evidenceHash'].every(k=>/^[a-f0-9]{64}$/.test(t[k])))||
-    (cohort.peerDefenders?targets.some(t=>t.kind!=='pc')||!Array.isArray(cohort.peerDefenders)||cohort.peerDefenders.length!==2||cohort.peerDefenders.some((d,i)=>d.actorId!==targets[i].actorId||d.targetIndex!==i||d.evidenceHash!==targets[i].evidenceHash||Object.keys(d).sort().join(',')!=='actorId,evidenceHash,targetIndex,termsHash'||!/^[a-f0-9]{64}$/.test(d.termsHash)):targets.filter(t=>t.kind==='pc').length!==1)||Boolean(r.peerTargetRef)!==(targets[0].kind==='pc')||
+    (cohort.peerDefenders?peers.length<2||!Array.isArray(cohort.peerDefenders)||cohort.peerDefenders.length!==peers.length||cohort.peerDefenders.some((d,i)=>d.actorId!==peers[i].actorId||d.targetIndex!==peers[i].targetIndex||d.evidenceHash!==peers[i].evidenceHash||Object.keys(d).sort().join(',')!=='actorId,evidenceHash,targetIndex,termsHash'||!/^[a-f0-9]{64}$/.test(d.termsHash)):peers.length!==1)||Boolean(r.peerTargetRef)!==(targets[0].kind==='pc')||
     hash(cohort.payment)!==hash(attackPreRollPayment(r))||
     cohort.cohortHash!==hash([cohort.requestHash,targets,cohort.payment,cohort.groupDamageMode??null])||
     plan.prospectiveRequest?.difficulty!==Math.min(...targets.map(t=>t.difficulty)))throw Error('Exact native hostile cohort plan required');
