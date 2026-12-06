@@ -105,9 +105,12 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
    defense=createDiscordIncomingDefense({client,sceneStore,actionStore,authorities:options,coordinator:fearInterruption,knowledgeStore,decisionStore,interactionReceipts,wasObserved,sceneQueue,readGmRoleId,rng,clock,onError,presentDeath,turnStore,onPeerPrepared:async(s,plan,{signal,refreshSource})=>{
     const c=s.campaign,q=plan.prospectiveRequest.id;
     if(!deliveredPeerPreparation(actionStore,turnStore,c,plan)||!sourceAuthority.revalidate(s)||!turnStore.isLatestTurn(c,s.id,s.scene))throw Error('Exact delivered peer preparation required before activation');
+    const existing=actionStore.read(c,q);
+    if(existing&&!['awaiting_notice','awaiting_player_roll'].includes(existing.status)||rollStore.readDiceAttempt(c,q))throw Error('Original peer roll no longer pending');
     actionStore.activateNativeOwnerActionRoll(c,s.id,options);
     if(!deliveredFeaturePreparation(actionStore,turnStore,c,q))throw Error('Exact bound peer preparation required');
-    await service().publish(c,q,{signal});await arbitrate(c,q,s,{signal,refreshSource});
+    if(actionStore.read(c,q).status==='awaiting_notice')await service().publish(c,q,{signal});
+    await refreshSource();await arbitrate(c,q,s,{signal,refreshSource});
    },onPeerSettled:resumePeer,onNpcHitSettled:(...args)=>postHitDispatch(...args)});
    const reactions=createNativeGroupReactionWorkflow({client,sceneStore,actionStore,authorities:options,readGmRoleId,clock,rng,wasObserved,sceneQueue,interactionReceipts,knowledgeStore,provider,inferenceDeadlineMs,followup,onError,presentDeath,narrateReaction:(...args)=>narration.narrateReaction(...args),onPostHitComplete:(c,q,o)=>postHitDispatch(c,q,{...o,settleOnly:true})});
    const dispatchPostHit=createPostHitReactionDispatch({actionStore,authorities:options,turnStore,knowledgeStore,provider,inferenceDeadlineMs,interactionReceipts,reactions});
