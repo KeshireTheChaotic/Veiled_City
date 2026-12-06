@@ -21,7 +21,7 @@ export function createNativeGmRollConsequence({client,sceneStore,actionStore,aut
   if(!request||!intrinsic||!settlement||dice?.interactionId!==interactionId||dice.id!==result.rollRef||intrinsic.id!==result.consequenceRef||receipt?.processing!=='committed'||receipt.receipt?.hash!==hash(result)||receipt.binding.requestRef!==q||receipt.binding.principal!==request.ownerUserId||receipt.binding.actorId!==request.actorId)throw new Error('Exact committed owner result required for GM consequence');
   const prior=actionStore.readGmRollConsequence(c,q);if(prior)return prior;
   // SRD pp. 50, 53, 92: finish the affected owner's defense/death window first.
-  if(actionStore.readPeerHit?.(c,q)){const completion=actionStore.readPeerHitCompletion(c,q);if(!completion||completion.deathPending||action.status==='resolved')return null;}
+  if(actionStore.readPeerHit?.(c,q)||actionStore.readPeerHits?.(c,q)?.length){const completion=actionStore.readPeerHitCompletion(c,q);if(!completion||completion.deathPending||action.status==='resolved')return null;}
   // Final HP leaves only independent fictional GM consequences until the death choice.
   // SRD pp. 50,53,65,86-87: resume only an explicitly deferred
   // consequence after the exact acting owner's self-caused recovery.

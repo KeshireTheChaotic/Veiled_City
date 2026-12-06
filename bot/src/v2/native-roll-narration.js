@@ -59,7 +59,7 @@ export function createNativeRollNarration({client,sceneStore,actionStore,sourceA
    if(hit.attackMaterial)disposition.attackMaterial=hit.attackMaterial.material;
    // SRD 2.0 pp. 50, 72, 92: an attack roll establishes the hit, not the other owner's choice or HP outcome.
    if(hit.hostileCohort){
-    const completion=hit.peerTarget?actionStore.readPeerHitCompletion(c,q):null,retaliation=completion?.attackerRetaliation;
+    const completion=hit.peerTarget||hit.peerChildRefs?.length?actionStore.readPeerHitCompletion(c,q):null,retaliation=completion?.attackerRetaliation;
     return {...disposition,...(retaliation?.stressMarked?{retaliationStressMarked:retaliation.stressMarked}:{}),...(retaliation?.hpMarked?{retaliationHpMarked:retaliation.hpMarked}:{}),
      ...(hit.minionOverflow?{minionOverflow:hit.minionOverflow.map(t=>({label:t.label,hpMarked:t.marks}))}:{}),
      attacks:hit.targets.map(t=>t.peer?{label:t.label,hit:t.hit,peer:true,...(t.hit?{damage:hit.damage.total,damageType:hit.damageType,pendingDefender:!completion||completion.deathPending}:{})}:{label:t.label,hit:t.hit,damage:t.appliedDamage,damageType:hit.damageType,hpMarked:t.marks,defeated:t.defeated})};
@@ -142,7 +142,7 @@ export function createNativeRollNarration({client,sceneStore,actionStore,sourceA
   const fixed={id:interactionId,campaignId:c,channelId:choice.channelId,userId:request.ownerUserId,deleted:false,origin:'discord_component',text:'Native owner roll choice: roll'};
   const receiptRef='post-roll:'+q;
   const gmConsequence=actionStore.readGmRollConsequence(c,q),peerCompletion=actionStore.readPeerHitCompletion?.(c,q),actionAfter=gmConsequence?.actionAfter??peerCompletion?.actionAfter??consequence.actionAfter;
-  if(actionStore.readPeerHit?.(c,q)&&(!peerCompletion||peerCompletion.deathPending))return {status:'awaiting_peer_defense'};
+  if((actionStore.readPeerHit?.(c,q)||actionStore.readPeerHits?.(c,q)?.length)&&(!peerCompletion||peerCompletion.deathPending))return {status:'awaiting_peer_defense'};
   if(gmConsequence&&(gmConsequence.request.rollRef!==dice.id||gmConsequence.actorId!==request.actorId||gmConsequence.ownerUserId!==request.ownerUserId||hash(gmConsequence.actionBefore)!==hash(consequence.actionAfter)||gmConsequence.effectsCommitted!==true||gmConsequence.allActionConsequencesCommitted!==true))throw new Error('Exact committed GM consequence required');
   const sceneFrame=()=>({scene:readers.readScene(c,request.sceneId),actors:sceneStore.sceneNpcRefs(c,request.sceneId).map(ref=>readers.readActor(c,ref))});
   const sceneFingerprint=hash(sceneFrame());

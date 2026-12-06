@@ -240,8 +240,8 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
       // the committed hostile hit owns the defense route and gain policy,
       // not a caller-provided attack shape or a finalizer callback.
       const savedAttack=rulesEnabled&&decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,input.attackRef));
-      const peer=savedAttack?.kind==='native_pc_attack'&&readPeerHitByAttackRef(c,input.attackRef);
-      if(Boolean(peer)!==Boolean(finalize)||savedAttack?.kind==='native_pc_attack'&&!peer)throw Error('Native peer damage route required');
+      const nativePeer=['native_pc_attack','native_pc_attack_peer_child'].includes(savedAttack?.kind),peer=nativePeer&&readPeerHitByAttackRef(c,input.attackRef);
+      if(Boolean(peer)!==Boolean(finalize)||nativePeer&&!peer)throw Error('Native peer damage route required');
       if(attack?.id!==input.attackRef||!['actorId,campaignId,controlRevision,damage,defenses,id,major,ownerUserId,resultHash,resultRef,sceneId,severe,sourceRef,sourceRevision,termsHash','actorId,campaignId,controlRevision,damage,defenses,id,major,ownerUserId,resultHash,resultRef,riders,sceneId,severe,sourceRef,sourceRevision,termsHash'].includes(Object.keys(attack).filter(k=>k!=='retaliation').sort().join(','))||attack.campaignId!==input.campaignId||!['actorId','ownerUserId','controlRevision','sceneId','resultRef','resultHash','termsHash','sourceRef','sourceRevision'].every(k=>id(attack[k]))
         ||choice?.kind!=='incoming_armor_choice'||!['actorId,attackRef,campaignId,controlRevision,id,kind,ownerUserId,resultHash,resultRef,sceneId,sourceRef,sourceRevision,termsHash,useArmor','actorId,attackRef,campaignId,controlRevision,id,kind,ownerUserId,resultHash,resultRef,sceneId,sourceRef,sourceRevision,termsHash,useArmor,useStress','actorId,attackRef,campaignId,controlRevision,id,kind,ownerUserId,recoverArmor,resultHash,resultRef,sceneId,sourceRef,sourceRevision,termsHash,useArmor'].includes(Object.keys(choice).sort().join(','))||Object.hasOwn(choice,'useStress')&&(choice.useStress!==true||choice.useArmor)||Object.hasOwn(choice,'recoverArmor')&&(choice.recoverArmor!==true||peer)||choice.campaignId!==input.campaignId||choice.attackRef!==input.attackRef||choice.actorId!==attack.actorId||choice.ownerUserId!==attack.ownerUserId||choice.controlRevision!==attack.controlRevision||choice.sceneId!==attack.sceneId||choice.resultRef!==attack.resultRef||choice.resultHash!==attack.resultHash||choice.termsHash!==attack.termsHash||typeof choice.useArmor!=='boolean'||!['id','sourceRef','sourceRevision'].every(k=>id(choice[k])))throw new Error('Exact native hit and affected-owner Armor choice required');
       // SRD pp. 50, 58-60, 67, 69: only a committed source attack may supply weapon riders.
@@ -723,14 +723,28 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
     if(condition.origin==='incoming_weapon')return groupReactions.inspectIncomingWeaponConditionDelivery(c,condition.id,o)===true;
     return groupReactions.inspectGroupReactionOwnerPublication(c,condition.requestRef,'outcome',o)?.row?.status==='delivered';
   }
-  const rules=rulesEnabled?{...ownerActionApi,readDomainDamage:domainDamage.readDamage,inspectPcConditionDelivery,readPeerHit,readPeerHitCompletion,readPeerHitByAttackRef,readPeerHitForDeathCause,peerDeathReady,readPeerDamageDiceDefense,commitPeerDamageDiceDefense,previewPeerHitDamage:(c,q,ref,o)=>settlePeerHit(c,q,ref,o,true),commitPeerHitDamage:(c,q,ref,o)=>settlePeerHit(c,q,ref,o),readPcAttack:pcAttack.readPcAttack,readPcAttackCost:pcAttack.readPcAttackCost,previewPcAttack:pcAttack.previewPcAttack,inspectWeaponActivation:pcAttack.inspectWeaponActivation,readNativeOwnerActionRollBinding:readOwnerActionBinding,...encounterApi,previewNpcSpotlightMovement:(r,o)=>encounters.previewNpcSpotlightMovement(r,npcMoveOptions(o)),commitNpcSpotlightMovement:(r,o)=>encounters.commitNpcSpotlightMovement(r,npcMoveOptions(o)),readNativePcNoRoll,previewNativePcMovement:(r,o)=>internalMovement(r,{...o,readPcLife:pcLife.readPcLife,readNativePcReactionConditionWindow:groupReactions.readNativePcReactionConditionWindow},true),commitNativePcAreaMovement:(r,o)=>internalAreaMovement(r,{...o,readPcLife:pcLife.readPcLife,readTargetingHead:targeting.readTargetingHead}),previewNativePcAreaMovement:(r,o)=>internalAreaMovement(r,{...o,readPcLife:pcLife.readPcLife,readTargetingHead:targeting.readTargetingHead},true),commitNativePcMovement:(r,o)=>internalMovement(r,{...o,readPcLife:pcLife.readPcLife,readNativePcReactionConditionWindow:groupReactions.readNativePcReactionConditionWindow}),...targeting,...groupApi,...featureUsage.api,...featureConditions.api,previewNpcTemporaryConditionClear:(r,o)=>featureConditions.api.previewNpcTemporaryConditionClear(r,{...o,readEncounter:(c,s)=>encounters.readEncounter(c,s,o),inspectEncounterNpc:(c,s,a)=>encounters.inspectEncounterNpc(c,s,a,o),readFearPool:nativeFear.readPool}),commitNpcTemporaryConditionClear:(r,o)=>featureConditions.api.commitNpcTemporaryConditionClear(r,{...o,readEncounter:(c,s)=>encounters.readEncounter(c,s,o),inspectEncounterNpc:(c,s,a)=>encounters.inspectEncounterNpc(c,s,a,o),readFearPool:nativeFear.readPool}),rolls:nativeRolls,fear:nativeFear,ensureCampaignFear,...actionRolls,...createGmRollConsequences({db,tx,rollStore:nativeRolls,readAction:read,readPcLife:pcLife.readPcLife,actionRolls,featureConditions:featureConditions.api,recordFinalHpEligibility,readGroupReactionTrigger:groupReactions.readActiveGroupReactionTrigger,readOwnerActionIntrinsic:ownerActionApi.readNativeOwnerActionIntrinsic,readPeerHitCompletion,readDeathOutcome:pcLife.readIncomingDeathOutcome}),...createGmAttackDecisions({db,tx,rollStore:nativeRolls,readAction:read,readFeatureUseBinding:(c,q)=>featureUsage.api.readFeatureUseBinding(c,q)??readOwnerActionBinding(c,q)}),...createFearContinuationReviews({db,tx,rollStore:nativeRolls,fearStore:nativeFear,inspectPostHitInterruption})}:{};
+  const rules=rulesEnabled?{...ownerActionApi,readDomainDamage:domainDamage.readDamage,inspectPcConditionDelivery,readPeerHit,readPeerHits,readPeerHitCompletion,readPeerHitByAttackRef,readPeerHitForDeathCause,peerDeathReady,readPeerDamageDiceDefense,commitPeerDamageDiceDefense,previewPeerHitDamage:(c,q,ref,o)=>settlePeerHit(c,q,ref,o,true),commitPeerHitDamage:(c,q,ref,o)=>settlePeerHit(c,q,ref,o),readPcAttack:pcAttack.readPcAttack,readPcAttackCost:pcAttack.readPcAttackCost,previewPcAttack:pcAttack.previewPcAttack,inspectWeaponActivation:pcAttack.inspectWeaponActivation,readNativeOwnerActionRollBinding:readOwnerActionBinding,...encounterApi,previewNpcSpotlightMovement:(r,o)=>encounters.previewNpcSpotlightMovement(r,npcMoveOptions(o)),commitNpcSpotlightMovement:(r,o)=>encounters.commitNpcSpotlightMovement(r,npcMoveOptions(o)),readNativePcNoRoll,previewNativePcMovement:(r,o)=>internalMovement(r,{...o,readPcLife:pcLife.readPcLife,readNativePcReactionConditionWindow:groupReactions.readNativePcReactionConditionWindow},true),commitNativePcAreaMovement:(r,o)=>internalAreaMovement(r,{...o,readPcLife:pcLife.readPcLife,readTargetingHead:targeting.readTargetingHead}),previewNativePcAreaMovement:(r,o)=>internalAreaMovement(r,{...o,readPcLife:pcLife.readPcLife,readTargetingHead:targeting.readTargetingHead},true),commitNativePcMovement:(r,o)=>internalMovement(r,{...o,readPcLife:pcLife.readPcLife,readNativePcReactionConditionWindow:groupReactions.readNativePcReactionConditionWindow}),...targeting,...groupApi,...featureUsage.api,...featureConditions.api,previewNpcTemporaryConditionClear:(r,o)=>featureConditions.api.previewNpcTemporaryConditionClear(r,{...o,readEncounter:(c,s)=>encounters.readEncounter(c,s,o),inspectEncounterNpc:(c,s,a)=>encounters.inspectEncounterNpc(c,s,a,o),readFearPool:nativeFear.readPool}),commitNpcTemporaryConditionClear:(r,o)=>featureConditions.api.commitNpcTemporaryConditionClear(r,{...o,readEncounter:(c,s)=>encounters.readEncounter(c,s,o),inspectEncounterNpc:(c,s,a)=>encounters.inspectEncounterNpc(c,s,a,o),readFearPool:nativeFear.readPool}),rolls:nativeRolls,fear:nativeFear,ensureCampaignFear,...actionRolls,...createGmRollConsequences({db,tx,rollStore:nativeRolls,readAction:read,readPcLife:pcLife.readPcLife,actionRolls,featureConditions:featureConditions.api,recordFinalHpEligibility,readGroupReactionTrigger:groupReactions.readActiveGroupReactionTrigger,readOwnerActionIntrinsic:ownerActionApi.readNativeOwnerActionIntrinsic,readPeerHitCompletion,readDeathOutcome:pcLife.readIncomingDeathOutcome}),...createGmAttackDecisions({db,tx,rollStore:nativeRolls,readAction:read,readFeatureUseBinding:(c,q)=>featureUsage.api.readFeatureUseBinding(c,q)??readOwnerActionBinding(c,q)}),...createFearContinuationReviews({db,tx,rollStore:nativeRolls,fearStore:nativeFear,inspectPostHitInterruption})}:{};
   // A resolved death move changes the original action's fictional and native
   // lifecycle. Retire its old stakes, never roll on revoked authorization.
   // The original fear spend and damage remain committed.
   // SRD 2.0 pp. 50-53, 72, 92; Veiled City AGENTS.md 2026-12-03 PvP:
   // A committed PC weapon hit uses the same incoming damage/Armor/death
   // transaction as an NPC hit, with no GM d20, Fear debit or target consent.
+  function readPeerHits(c,q){
+    const parent=pcAttack?.readPcAttack(c,q);
+    if(!parent?.peerChildRefs)return [];
+    const intrinsic=ownerActionPlans.readNativeOwnerActionIntrinsic(c,q),settlement=actionRolls.readActionRollSettlement(c,q);
+    if(!intrinsic||intrinsic.effectRef!==parent.id||intrinsic.effectHash!==hash(parent)||intrinsic.result.success!==true||!verifyOwnerRolledEffect(db,parent)||settlement?.playerGainsSuppressed!==true||settlement.effects.hopeGain!==0||settlement.effects.stressCleared!==0)throw Error('Exact committed aggregate peer parent required');
+    return parent.peerChildRefs.map(ref=>{
+     const child=decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,ref.id));
+     if(!child||hash(child)!==ref.childHash||child.parentRef!==parent.id||child.requestRef!==q||child.peerTarget.actorId===parent.actorId||!Number.isSafeInteger(child.damage.total))throw Error('Exact committed aggregate peer child required');
+     return child;
+    });
+  }
   function readPeerHit(c,q){
+    // A child reference is not a second owner-roll request. Never pick the
+    // first child when a caller supplies an aggregate parent request.
+    if(/^pc-attack:[a-f0-9]{64}:peer:[a-f0-9]{64}$/.test(q))return readPeerHitByAttackRef(c,q);
     const hit=pcAttack?.readPcAttack(c,q);
     if(!hit?.peerTarget)return null;
     const intrinsic=ownerActionPlans.readNativeOwnerActionIntrinsic(c,q),settlement=actionRolls.readActionRollSettlement(c,q),claim=pcAttack.readPcAttackDamageClaim(c,q);
@@ -739,8 +753,35 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
   }
   // SRD pp. 50, 72, 92 and Veiled City AGENTS.md PvP: later damage settlement
   // must not rewrite the original attack interaction or expose defender pools.
-  function inspectPeerHitCompletion(c,q){
-    const hit=readPeerHit(c,q),receipt=hit&&damageEvent(c,hit.id);
+  function peerArmorDefenses(hit){
+    const {sourceRef:armorSource,...defenses}=peerHitDefenses(hit);
+    if(lastSlotWaiverSource(armorSource))defenses.lastSlotWaiver=armorSource;
+    if(minorStressSource(armorSource))defenses.minorStressNegation=armorSource;
+    if(severeStressSource(armorSource))defenses.severeStress=armorSource;
+    if(armorMarkStressSource(armorSource))defenses.armorMarkStress=armorSource;
+    if(armorMarkHopeSource(armorSource))defenses.armorMarkHope=armorSource;
+    return defenses;
+  }
+  // Reconstruct the existing native damage operation, including the
+  // saved owner dice and Armor claim, rather than trusting a child's
+  // terminal flag. SRD pp. 50,58,67,72-74,92.
+  function verifyAggregatePeerDamage(c,hit,receipt){
+    const t=hit.peerTarget,a=receipt.attack,choice=receipt.ownerChoice,before=receipt.before,defenses=peerArmorDefenses(hit);
+    const dice=t.damageDiceDefense?readPeerDamageDiceDefense(c,hit.id):null;
+    if(t.damageDiceDefense&&!dice)throw Error('Exact aggregate Parry receipt required');
+    const damage=Math.max(0,(dice?.damage??hit.damage).total);
+    const expectedAttack={id:hit.id,campaignId:c,sceneId:hit.sceneId,actorId:t.actorId,ownerUserId:t.ownerUserId,controlRevision:t.controlRevision,resultRef:hit.id,resultHash:hash(hit),termsHash:hash(t),sourceRef:choice.sourceRef,sourceRevision:choice.sourceRevision,damage,major:t.major,severe:t.severe,defenses};
+    if(hash(a)!==hash(expectedAttack)||hash(receipt.request)!==hash({campaignId:c,attackRef:hit.id,expectedRevision:t.defenseRevision})||
+       choice.kind!=='incoming_armor_choice'||choice.attackRef!==hit.id||choice.resultRef!==hit.id||choice.resultHash!==hash(hit)||choice.termsHash!==hash(t)||choice.controlRevision!==t.controlRevision||choice.campaignId!==c||choice.sceneId!==hit.sceneId||before.actorId!==t.actorId||before.ownerUserId!==t.ownerUserId||before.controlRevision!==t.controlRevision||before.campaignId!==c)throw Error('Exact aggregate incoming damage ancestry required');
+    const expected=incomingDamageOutcome({damage,major:t.major,severe:t.severe,hp:before.hp,armorSlots:before.armorSlots,defenses,useArmor:choice.useArmor,...(receipt.stressBefore?{stress:receipt.stressBefore,useStress:choice.useStress===true}:{}),...(receipt.outcome.lastSlotRoll?{lastSlotFace:receipt.outcome.lastSlotRoll.face}:{})});
+    const after={...before,hp:expected.hp,armorSlots:expected.armorSlots,revision:before.revision+1};
+    if(hash(receipt.outcome)!==hash({...expected,effectsCommitted:true})||hash(receipt.after)!==hash(after)||receipt.stressBefore&&(hash(receipt.stressAfter)!==hash(expected.stress)||receipt.lifeRevisionAfter!==receipt.lifeRevisionBefore+1))throw Error('Exact aggregate native damage result required');
+    const claim=decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,'incoming-armor-draw:'+hash(hit.id)));
+    if(expected.lastSlotRoll?claim?.status!=='recorded'||claim.sides!==6||claim.face!==expected.lastSlotRoll.face||claim.receiptHash!==hash(receipt)||claim.fingerprint!==hash([receipt.request,a,choice,before]):!!claim)throw Error('Exact aggregate Armor claim required');
+    if(!expected.deathChoiceRequired&&(pcLife.readIncomingDeathOutcome(c,hit.id)||decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,'incoming-death:'+hit.id))))throw Error('Unexpected aggregate death ancestry');
+  }
+  function inspectPeerHitCompletion(c,ref){
+    const hit=readPeerHit(c,ref),q=hit?.requestRef,receipt=hit&&damageEvent(c,hit.id);
     if(!receipt)return null;
     const t=hit.peerTarget,a=receipt.attack,intrinsic=ownerActionPlans.readNativeOwnerActionIntrinsic(c,q);
     if(receipt.kind!=='incoming_damage'||receipt.id!=='incoming-damage:'+hit.id||receipt.outcome?.effectsCommitted!==true||
@@ -748,9 +789,10 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
       a.resultRef!==hit.id||a.resultHash!==hash(hit)||a.termsHash!==hash(t)||receipt.before?.revision!==t.defenseRevision||
       receipt.after?.revision!==t.defenseRevision+1||receipt.ownerChoice?.actorId!==t.actorId||receipt.ownerChoice?.ownerUserId!==t.ownerUserId)
       throw Error('Exact committed peer damage completion required');
-    if(hit.hostileCohort&&(receipt.hopeBefore||receipt.hopeAfter||receipt.outcome.hopeGain||receipt.ownerChoice.recoverArmor||receipt.outcome.armorRecovery||receipt.after.armorSlots.current<receipt.before.armorSlots.current||receipt.after.hp.current<receipt.before.hp.current||receipt.stressBefore&&receipt.stressAfter?.current<receipt.stressBefore.current))throw Error('Exact suppressed mixed defender gain settlement required');
+    if((hit.hostileCohort||hit.parentRef)&&(receipt.hopeBefore||receipt.hopeAfter||receipt.outcome.hopeGain||receipt.ownerChoice.recoverArmor||receipt.outcome.armorRecovery||receipt.after.armorSlots.current<receipt.before.armorSlots.current||receipt.after.hp.current<receipt.before.hp.current||receipt.stressBefore&&receipt.stressAfter?.current<receipt.stressBefore.current))throw Error('Exact suppressed mixed defender gain settlement required');
     // SRD pp. 58,67: final damage must descend from the defender's saved dice.
-    if(t.damageDiceDefense&&a.damage!==readPeerDamageDiceDefense(c,q)?.damage.total)throw Error('Peer damage dice settlement ancestry changed');
+    if(t.damageDiceDefense&&a.damage!==readPeerDamageDiceDefense(c,ref)?.damage.total)throw Error('Peer damage dice settlement ancestry changed');
+    if(hit.parentRef)verifyAggregatePeerDamage(c,hit,receipt);
     const death=receipt.outcome.deathChoiceRequired?pcLife.readIncomingDeathOutcome(c,hit.id):null;
     const retaliation=receipt.outcome.retaliationRoll,settlement=actionRolls.readActionRollSettlement(c,q),original=intrinsic.resourceAfter??settlement.after;
     const originalDeathRef=peerOriginalDeathRef(c,hit,original),attackerDeathRef=retaliation?.deathRef??originalDeathRef,attackerDeath=attackerDeathRef?pcLife.readIncomingDeathOutcome(c,attackerDeathRef):null;
@@ -763,14 +805,14 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
     else if(retaliation)throw Error('Unexpected peer retaliation');
     if(originalDeathRef&&attackerDeath&&(attackerDeath.causeRef!=='incoming-damage:'+originalDeathRef||hash(attackerDeath.before)!==hash(retaliation?.after??original)))throw Error('Exact compound peer attacker death ancestry required');
     const deathPending=receipt.outcome.deathChoiceRequired&&death?.status!=='resolved'||!!attackerDeathRef&&attackerDeath?.status!=='resolved';
-    if(hit.hostileCohort){
+    if(hit.hostileCohort||hit.parentRef){
       // SRD p. 53: only the exact final-HP cause and the affected owner's
       // actual death outcome can release the mixed parent. An allocation or
       // Blaze still awaiting its final action is not terminal.
       if(receipt.outcome.deathChoiceRequired)verifyMixedDeathAncestry(c,hit.id,receipt,death);
       if(attackerDeathRef)verifyMixedDeathAncestry(c,attackerDeathRef,damageEvent(c,attackerDeathRef),attackerDeath);
     }
-    const actionAfter=intrinsic.result.duality==='Fear'||hit.hostileCohort&&deathPending?intrinsic.actionAfter:{...intrinsic.actionAfter,status:'resolved',revision:intrinsic.actionAfter.revision+1};
+    const actionAfter=hit.parentRef||intrinsic.result.duality==='Fear'||hit.hostileCohort&&deathPending?intrinsic.actionAfter:{...intrinsic.actionAfter,status:'resolved',revision:intrinsic.actionAfter.revision+1};
     return {hitRef:hit.id,receiptRef:receipt.id,receiptHash:hash(receipt),actionAfter,deathPending,...(retaliation?{attackerRetaliation:retaliation}:{}),...(attackerDeathRef?{attackerDeathRef}:{}),...(retaliation||attackerDeathRef?{attackerAfter:attackerDeath?.status==='resolved'?attackerDeath.after:retaliation?.after??original}:{})};
   }
   function verifyMixedDeathAncestry(c,ref,cause,death){
@@ -779,7 +821,24 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
        eligible?.id!=='incoming-death:'+ref||eligible.status!=='awaiting_owner'||eligible.causeRef!==cause.id||eligible.campaignId!==c||eligible.sceneId!==a.sceneId||eligible.actorId!==a.actorId||eligible.ownerUserId!==a.ownerUserId||eligible.controlRevision!==a.controlRevision||eligible.sourceRef!==a.sourceRef||eligible.sourceRevision!==a.sourceRevision||
        death&&(death.id!=='incoming-death-outcome:'+ref||death.requestRef!==eligible.id||death.causeRef!==cause.id||death.effectsCommitted!==true||death.actorBefore?.actorId!==a.actorId||death.actorBefore.ownerUserId!==a.ownerUserId||death.actorBefore.controlRevision!==a.controlRevision||hash(death.before?.defenses)!==hash(cause.after)||!['resolved','awaiting_allocation','awaiting_final_action'].includes(death.status)))throw Error('Exact mixed final-HP death ancestry required');
   }
+  function inspectAggregatePeerCompletion(c,q){
+    const hits=readPeerHits(c,q);
+    if(!hits.length)return null;
+    const completions=hits.map(hit=>inspectPeerHitCompletion(c,hit.id));
+    if(completions.some(v=>!v))return null;
+    if(completions.some(v=>v.attackerDeathRef||v.attackerRetaliation))throw Error('Aggregate retaliation requires native ordering');
+    const intrinsic=ownerActionPlans.readNativeOwnerActionIntrinsic(c,q),deathPending=completions.some(v=>v.deathPending);
+    const actionAfter=deathPending||intrinsic.result.duality==='Fear'?intrinsic.actionAfter:{...intrinsic.actionAfter,status:'resolved',revision:intrinsic.actionAfter.revision+1};
+    return {hitRef:hits[0].parentRef,children:completions.map((v,i)=>({hitRef:v.hitRef,receiptRef:v.receiptRef,receiptHash:v.receiptHash,deathPending:v.deathPending,...(pcLife.readIncomingDeathOutcome(c,hits[i].id)?{deathHash:hash(pcLife.readIncomingDeathOutcome(c,hits[i].id))}:{})})),actionAfter,deathPending};
+  }
   function readPeerHitCompletion(c,q){
+    const aggregate=readPeerHits(c,q);
+    if(aggregate.length){
+     const completion=inspectAggregatePeerCompletion(c,q);
+     if((!completion||completion.deathPending)&&read(c,q)?.status==='resolved')throw Error('Resolved aggregate parent lacks required defense completion');
+     if(completion&&ownerActionPlans.readNativeOwnerActionIntrinsic(c,q).result.duality!=='Fear'&&hash(read(c,q))!==hash(completion.actionAfter))throw Error('Aggregate peer parent terminal state requires reconciliation');
+     return completion;
+    }
     const completion=inspectPeerHitCompletion(c,q),hit=completion&&readPeerHit(c,q);
     if(hit?.hostileCohort&&ownerActionPlans.readNativeOwnerActionIntrinsic(c,q).result.duality!=='Fear'&&hash(read(c,q))!==hash(completion.actionAfter))throw Error('Mixed parent terminal state requires reconciliation');
     return completion;
@@ -789,9 +848,10 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
   // the last resolved death move owns the terminal parent transition.
   // This is not a new action or source of entropy.
   function completeMixedPeerParent(c,hit){
-    if(!hit?.hostileCohort)return;
+    if(!hit?.hostileCohort&&!hit?.parentRef)return;
     if(!transactionDepth)throw Error('Mixed parent completion requires native transaction');
-    const q=hit.requestRef,completion=inspectPeerHitCompletion(c,q),intrinsic=ownerActionPlans.readNativeOwnerActionIntrinsic(c,q);
+    const q=hit.requestRef,completion=hit.parentRef?inspectAggregatePeerCompletion(c,q):inspectPeerHitCompletion(c,q),intrinsic=ownerActionPlans.readNativeOwnerActionIntrinsic(c,q);
+    if(!completion&&hit.parentRef)return; // another exact child still owes its private defense
     if(!completion)throw Error('Exact mixed defender damage receipt required');
     const current=read(c,q);
     if(hash(current)===hash(completion.actionAfter))return;
@@ -802,8 +862,8 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
     if(!rulesEnabled)return;
     const cause=damageEvent(c,ref);
     const hit=readPeerHitByAttackRef(c,ref)??(cause?.retaliationAttackRef?readPeerHitByAttackRef(c,cause.retaliationAttackRef):null)??readPeerHitForDeathCause(c,ref);
-    if(!hit?.hostileCohort)return;
-    const completion=inspectPeerHitCompletion(c,hit.requestRef);
+    if(!hit?.hostileCohort&&!hit?.parentRef)return;
+    const completion=inspectPeerHitCompletion(c,hit.parentRef?hit.id:hit.requestRef);
     if(!completion||ref!==hit.id&&ref!==completion.attackerDeathRef||pcLife.readIncomingDeathOutcome(c,ref)?.status!=='resolved')throw Error('Exact resolved mixed death continuation required');
     completeMixedPeerParent(c,hit);
   }
@@ -819,6 +879,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
   function peerDeathReady(c,ref){const hit=readPeerHitForDeathCause(c,ref);return !hit||!!damageEvent(c,hit.id);}
   function readPeerHitByAttackRef(c,ref){
     const hit=decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,ref));
+    if(hit?.kind==='native_pc_attack_peer_child'){const exact=readPeerHits(c,hit.requestRef).find(v=>v.id===ref);if(!exact||hash(exact)!==hash(hit))throw Error('Exact aggregate child parent required');return exact;}
     return hit?.kind==='native_pc_attack'&&hit.peerTarget&&hash(readPeerHit(c,hit.requestRef))===hash(hit)?hit:null;
   }
   // SRD pp. 50,58,67,92: Parry is a separate affected-owner damage dice
@@ -830,9 +891,9 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
     const row=decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,peerDiceKey(hit.id)));
     if(!row)return null;
     const t=hit.peerTarget;
-    if(row.kind!=='native_incoming_damage_dice'||row.id!==peerDiceKey(hit.id)||row.campaignId!==c||row.requestRef!==q||row.hitHash!==hash(hit)||row.termsHash!==hash(t)||!validDamageDiceDefenseSources(t.damageDiceDefense))throw Error('Exact committed damage dice defense required');
+    if(row.kind!=='native_incoming_damage_dice'||row.id!==peerDiceKey(hit.id)||row.campaignId!==c||row.requestRef!==hit.requestRef||(hit.parentRef&&row.attackRef!==hit.id)||row.hitHash!==hash(hit)||row.termsHash!==hash(t)||!validDamageDiceDefenseSources(t.damageDiceDefense))throw Error('Exact committed damage dice defense required');
     if(row.status==='claimed')throw Error('Incoming defense entropy requires reconciliation; no redraw');
-    if(row.status!=='recorded'||row.choice?.actorId!==t.actorId||row.choice.ownerUserId!==t.ownerUserId||row.choice.resultHash!==hash(hit)||row.choice.termsHash!==hash(t)||!Array.isArray(row.faces))throw Error('Exact recorded damage dice defense required');
+    if(row.status!=='recorded'||row.choice?.actorId!==t.actorId||row.choice.ownerUserId!==t.ownerUserId||hit.parentRef&&(row.choice.attackRef!==hit.id||row.choice.resultRef!==hit.id||row.choice.controlRevision!==t.controlRevision||row.choice.campaignId!==c||row.choice.sceneId!==hit.sceneId)||row.choice.resultHash!==hash(hit)||row.choice.termsHash!==hash(t)||!Array.isArray(row.faces))throw Error('Exact recorded damage dice defense required');
     let i=0;
     const expected=applyDamageDiceDefense(hit.damage,t.damageDiceDefense,sides=>{const v=row.faces[i++];if(v?.sides!==sides)throw Error('Damage dice defense entropy mismatch');return v.value;},peerDamageContributions(hit.damage));
     if(i!==row.faces.length||hash(expected)!==hash(row.damage))throw Error('Damage dice defense receipt mismatch');
@@ -854,7 +915,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
       check();const target=o.readActorSnapshot(c,t.actorId),life=pcLife.readPcLife(c,t.actorId),source=o.sourceAuthority.inspectReference(choice.sourceRef,choice.sourceRevision),control=o.sourceAuthority.inspectControl(source),event=o.sourceAuthority.eventForReference(source.id);
       if(damageEvent(c,hit.id)||hash(target)!==t.sheetHash||hash(life)!==t.lifeHash||hash(damageDiceDefenseSources(target.data))!==hash(t.damageDiceDefense)||!o.sourceAuthority.revalidate(source)||control.kind!=='pc'||control.role!=='owner'||control.actorId!==t.actorId||o.readMessage(c,event.messageId)?.origin!=='discord_component')throw Error('Current affected owner damage dice defense required');
     }
-    const claim={id:key,kind:'native_incoming_damage_dice',campaignId:c,requestRef:q,hitHash:hash(hit),termsHash:hash(t),choice,status:'claimed'};
+    const claim={id:key,kind:'native_incoming_damage_dice',campaignId:c,requestRef:hit.requestRef,...(hit.parentRef?{attackRef:hit.id}:{}),hitHash:hash(hit),termsHash:hash(t),choice,status:'claimed'};
     tx(live,()=>{if(transactionDepth!==1||readRaw())throw Error('Independent damage dice defense claim required');db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,key,JSON.stringify(claim));});
     const faces=[],rng=o.rng??d,damage=applyDamageDiceDefense(hit.damage,t.damageDiceDefense,sides=>{const value=rng(sides);faces.push({sides,value});return value;},peerDamageContributions(hit.damage));
     return tx(live,()=>{if(hash(readRaw())!==hash(claim))throw Error('Damage dice defense claim changed');const row={...claim,status:'recorded',faces,damage};db.prepare('UPDATE vk3_action_events SET data=? WHERE campaign=? AND source=?').run(JSON.stringify(row),c,key);return row;});
@@ -873,27 +934,22 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
       }
       const diceDefense=t.damageDiceDefense?readPeerDamageDiceDefense(c,q):null;
       if(t.damageDiceDefense&&!diceDefense)throw Error('Affected owner damage dice defense must resolve first');
-      const {sourceRef:armorSource,...defenses}=peerHitDefenses(hit);
-      if(lastSlotWaiverSource(armorSource))defenses.lastSlotWaiver=armorSource;
-      if(minorStressSource(armorSource))defenses.minorStressNegation=armorSource;
-      if(severeStressSource(armorSource))defenses.severeStress=armorSource;
-      if(armorMarkStressSource(armorSource))defenses.armorMarkStress=armorSource;
-      if(armorMarkHopeSource(armorSource))defenses.armorMarkHope=armorSource;
+      const defenses=peerArmorDefenses(hit);
       // SRD pp. 50, 58-60, 67, 69, 72: derive incoming riders from the
       // committed source attack, never from the defender choice or a model.
-      const riders=weaponTargetRiders(hit.weapon,hit.damage,ownerActionPlans.readNativeOwnerActionIntrinsic(c,q).result.duality,{paidDrain:hit.request.successDrain===true});
+      const riders=weaponTargetRiders(hit.weapon,hit.damage,ownerActionPlans.readNativeOwnerActionIntrinsic(c,hit.requestRef).result.duality,{paidDrain:hit.request.successDrain===true});
       if(hash(riders)!==hash(hit.riders??null))throw Error('Exact saved peer weapon riders required');
       const attack={id:ref,campaignId:c,sceneId:hit.sceneId,actorId:t.actorId,ownerUserId:t.ownerUserId,controlRevision:t.controlRevision,resultRef:hit.id,resultHash:hash(hit),termsHash:hash(t),sourceRef:choice.sourceRef,sourceRevision:choice.sourceRevision,damage:Math.max(0,(diceDefense?.damage??hit.damage).total),major:t.major,severe:t.severe,...(t.hpMarkStress?{retaliation:{requestRef:q,source:t.hpMarkStress}}:{}),defenses,...(riders?{riders}:{})};
       return {hit,attack,choice};
     }
     const first=evidence(),fingerprint=hash(first),check=()=>{if(hash(evidence())!==fingerprint)throw Error('Peer damage evidence changed');};
-    const prior=damageEvent(c,first.attack.id),intrinsic=ownerActionPlans.readNativeOwnerActionIntrinsic(c,q);
-    const current=()=>{check();if(!damageEvent(c,first.attack.id)&&hash(read(c,q))!==hash(intrinsic.actionAfter))throw Error('Peer attack lifecycle requires settlement before GM continuation');};
+    const parent=first.hit.requestRef,prior=damageEvent(c,first.attack.id),intrinsic=ownerActionPlans.readNativeOwnerActionIntrinsic(c,parent);
+    const current=()=>{check();if(!damageEvent(c,first.attack.id)&&hash(read(c,parent))!==hash(intrinsic.actionAfter))throw Error('Peer attack lifecycle requires settlement before GM continuation');};
     return executeIncomingDamage({campaignId:c,attackRef:first.attack.id,expectedRevision:first.hit.peerTarget.defenseRevision},{check:current,readAttack:()=>evidence().attack,readArmorChoice:()=>evidence().choice,rng:o.rng??d},preview,receipt=>{
-      const action=read(c,q);
+      const action=read(c,parent);
       if(prior||hash(action)!==hash(intrinsic.actionAfter))throw Error('Peer attack lifecycle changed');
       if(sourceWeaponDamageRule(first.hit.weapon)?.targetCondition||first.hit.request.successCondition)internalWeaponCondition(c,receipt);
-      if(first.hit.hostileCohort)completeMixedPeerParent(c,first.hit);
+      if(first.hit.hostileCohort||first.hit.parentRef)completeMixedPeerParent(c,first.hit);
       else if(intrinsic.result.duality!=='Fear')db.prepare('UPDATE vk3_actions SET data=? WHERE campaign=? AND id=?').run(JSON.stringify({...action,status:'resolved',revision:action.revision+1}),c,q);
     });
   }

@@ -29,7 +29,7 @@ export function createGmRollConsequences({db,tx,rollStore,readAction,readPcLife,
    const result=settlement?.evidence?.result;
    // SRD 2.0 pp. 50, 72, 92: finish the affected owner's damage window before the GM consequence.
    const effect=intrinsic?.effectRef&&decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,intrinsic.effectRef));
-   if(effect?.peerTarget){
+   if(effect?.peerTarget||effect?.peerChildRefs?.length){
     // SRD pp. 50,53,72,92: a damage receipt alone is not terminal when
     // final HP requires the affected owner's death move. Use the same
     // verified completion reader as the private defense transport.
@@ -43,7 +43,7 @@ export function createGmRollConsequences({db,tx,rollStore,readAction,readPcLife,
    if(recoveryRef){
     const cause=decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,'incoming-damage:'+recoveryRef)),death=request&&intrinsic&&recoveredDeath({request,intrinsic,settlement}),transport=dice&&options.readIncomingInteraction?.(dice.interactionId),projection=options.recoveryRollResult;
     const ref='gm-stress-selection:'+hash([c,q]),op=options.knowledgeStore?.proposal(c,ref),choice=options.knowledgeStore?.proposal(c,ref+':decision');
-    if(move!=='mark_stress'||effect?.peerTarget||!death||intrinsic.successStressRef!==recoveryRef||intrinsic.deathRequestRef!=='incoming-death:'+recoveryRef||cause?.successStressRef!==recoveryRef||cause.requestRef!==q||death.causeRef!==cause.id||cause.outcome?.deathChoiceRequired!==true||cause.outcome.effectsCommitted!==true||
+    if(move!=='mark_stress'||effect?.peerTarget||effect?.peerChildRefs?.length||!death||intrinsic.successStressRef!==recoveryRef||intrinsic.deathRequestRef!=='incoming-death:'+recoveryRef||cause?.successStressRef!==recoveryRef||cause.requestRef!==q||death.causeRef!==cause.id||cause.outcome?.deathChoiceRequired!==true||cause.outcome.effectsCommitted!==true||
      op?.kind!=='native_gm_consequence_opportunity'||op.requestRef!==q||op.sourceRef!==request.sourceRef||op.sourceRevision!==request.sourceRevision||choice?.kind!=='native_gm_consequence_selection'||choice.requestRef!==q||choice.move!=='defer'||choice.explicitDeathDefer!==true||choice.executionAuthority!==false||
      transport?.processing!=='committed'||transport.bindingHash!==hash(transport.binding)||transport.binding.requestRef!==q||transport.binding.actorId!==scope.actorId||transport.binding.principal!==scope.ownerUserId||transport.binding.sceneId!==scope.sceneId||transport.binding.campaignId!==c||transport.receipt?.id!==intrinsic.id||transport.receipt.hash!==hash(projection)||projection?.rollRef!==dice.id||projection.consequenceRef!==intrinsic.id||projection.deathRequestRef!==intrinsic.deathRequestRef||projection.status!=='awaiting_consequence')throw Error('Exact deferred recovered self-death authority required');
     source=inspectOwnerReceiptSource(sourceAuthority,request,scope,{privateAudience:true});

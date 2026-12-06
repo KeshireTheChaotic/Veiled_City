@@ -379,7 +379,7 @@ export function createEncounterState({db,tx,standingFullHpReady=()=>false,readRe
  // range head commit together; access recorded at the old range becomes stale.
  const npcMoveKey=(c,ref)=>'npc-spotlight-move:'+hash([c,ref]);
  // SRD 2.0 pp. 50, 72, 92: preserve the affected owner damage decision window.
- function peerDefenseBusy(c,a){return !!db.prepare("SELECT 1 FROM vk3_action_events h WHERE h.campaign=? AND json_extract(h.data,'$.kind')='native_pc_attack' AND json_extract(h.data,'$.peerTarget.actorId')=? AND NOT EXISTS (SELECT 1 FROM vk3_action_events d WHERE d.campaign=h.campaign AND d.source='incoming-damage:'||h.source) LIMIT 1").get(c,a);}
+ function peerDefenseBusy(c,a){return !!db.prepare("SELECT 1 FROM vk3_action_events h WHERE h.campaign=? AND json_extract(h.data,'$.kind') IN ('native_pc_attack','native_pc_attack_peer_child') AND json_extract(h.data,'$.peerTarget.actorId')=? AND NOT EXISTS (SELECT 1 FROM vk3_action_events d WHERE d.campaign=h.campaign AND d.source='incoming-damage:'||h.source) LIMIT 1").get(c,a);}
  function postHitBusy(c,a,exceptRequest=null){
   return !!db.prepare("SELECT 1 FROM vk3_action_events e WHERE e.campaign=? AND json_extract(e.data,'$.kind')='native_group_reaction_trigger' AND json_extract(e.data,'$.postHit')=1 AND json_extract(e.data,'$.parentBefore.reservation.incoming.terms.actorId')=? AND json_extract(e.data,'$.request.requestRef')<>? AND NOT EXISTS (SELECT 1 FROM vk3_action_events t WHERE t.campaign=e.campaign AND json_extract(t.data,'$.requestRef')=json_extract(e.data,'$.request.requestRef') AND json_extract(t.data,'$.kind') IN ('native_group_reaction_terminal','native_group_reaction_retirement')) LIMIT 1").get(c,a,exceptRequest??'');
  }

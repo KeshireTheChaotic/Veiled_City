@@ -28,7 +28,7 @@ export function hostileAttackPlan(plan){
     !Array.isArray(targets)||targets.length!==2||new Set(refs).size!==2||
     targets.some((t,i)=>t.actorId!==refs[i]||!['pc','npc'].includes(t.kind)||!Number.isSafeInteger(t.difficulty)||t.difficulty<0||
      !['rangeHash','contactHash','evidenceHash'].every(k=>/^[a-f0-9]{64}$/.test(t[k])))||
-    targets.filter(t=>t.kind==='pc').length!==1||Boolean(r.peerTargetRef)!==(targets[0].kind==='pc')||
+    (cohort.peerDefenders?targets.some(t=>t.kind!=='pc')||!Array.isArray(cohort.peerDefenders)||cohort.peerDefenders.length!==2||cohort.peerDefenders.some((d,i)=>d.actorId!==targets[i].actorId||d.targetIndex!==i||d.evidenceHash!==targets[i].evidenceHash||Object.keys(d).sort().join(',')!=='actorId,evidenceHash,targetIndex,termsHash'||!/^[a-f0-9]{64}$/.test(d.termsHash)):targets.filter(t=>t.kind==='pc').length!==1)||Boolean(r.peerTargetRef)!==(targets[0].kind==='pc')||
     hash(cohort.payment)!==hash(attackPreRollPayment(r))||
     cohort.cohortHash!==hash([cohort.requestHash,targets,cohort.payment,cohort.groupDamageMode??null])||
     plan.prospectiveRequest?.difficulty!==Math.min(...targets.map(t=>t.difficulty)))throw Error('Exact native hostile cohort plan required');
