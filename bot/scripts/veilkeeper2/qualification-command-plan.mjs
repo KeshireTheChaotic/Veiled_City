@@ -9,6 +9,13 @@ const hash=v=>createHash('sha256').update(JSON.stringify(canonical(v))).digest('
 const equal=(a,b)=>isDeepStrictEqual(canonical(a),canonical(b));
 const fail=()=>{throw Error('Exact reviewed guild command metadata required');};
 const approvedSubcommand=()=>buildNativeCommands({qualificationSetupEnabled:true}).find(c=>c.name==='vc-gm').options.find(o=>o.name==='qualification-import');
+// Individual Discord command GETs include null localization fields absent from
+// list responses and authored schemas (NC7 actual metadata representation review).
+// Permit only these two null defaults, solely on the newly added subcommand.
+function matchesAddition(actual){
+ const strip=v=>{if(!v||typeof v!=='object'||Array.isArray(v))return v;const copy={...v};for(const k of ['name_localizations','description_localizations'])if(copy[k]===null)delete copy[k];if(Array.isArray(copy.options))copy.options=copy.options.map(strip);return copy;};
+ return equal(strip(actual),approvedSubcommand());
+}
 function validate(command,scope){
  if(!scope||!['guildId','applicationId','commandId'].every(k=>id(scope[k]))||
  command?.id!==scope.commandId||command.application_id!==scope.applicationId||command.guild_id!==scope.guildId||
@@ -17,7 +24,7 @@ function validate(command,scope){
  new Set(command.options.map(o=>o.name)).size!==command.options.length)fail();
  const required=['register-character','bootstrap-preview','bootstrap-review'];
  const source=buildNativeCommands().find(c=>c.name==='vc-gm');
- const shape=o=>({name:o.name,type:o.type,required:o.required===true,min_length:o.min_length??null,max_length:o.max_length??null,options:(o.options??[]).map(shape)});
+ const shape=o=>({name:o.name,type:o.type,required:o.required===true,min_length:o.min_length??null,max_length:o.max_length??null,choices:o.choices??[],autocomplete:o.autocomplete??false,min_value:o.min_value??null,max_value:o.max_value??null,channel_types:o.channel_types??[],options:(o.options??[]).map(shape)});
  if(required.some(name=>{const actual=command.options.find(o=>o.name===name),expected=source.options.find(o=>o.name===name);return !actual||!equal(shape(actual),shape(expected));}))fail();
  assertValidCommandSchema([command]);
 }
@@ -37,13 +44,14 @@ export function verifyRestrictedSetupCommandBefore(plan,current){
  if(!equal(plan,expected)||hash(current)!==plan.beforeHash||!equal(current,plan.before))fail();
  return structuredClone(expected.patch);
 }
-// Strict readback; only version and exact one added option may differ.
-// Unexpected server normalization or concurrent schema changes are held for review.
+// Exact original command metadata must survive; only version and the one
+// source-defined addition (including observed null localization defaults) may differ.
 export function planRestrictedSetupCommandRollback(plan,after){
  const patch=verifyRestrictedSetupCommandBefore(plan,plan.before);
  validate(after,plan.scope);
- const expected={...plan.before,version:after.version,options:patch.options};
- if(!equal(after,expected))throw Error('Command changed or unconfirmed registration; manual review required');
+ const added=after.options.at(-1);
+ const expected={...plan.before,version:after.version,options:[...patch.options.slice(0,-1),added]};
+ if(!matchesAddition(added)||!equal(after,expected))throw Error('Command changed or unconfirmed registration; manual review required');
  return {scope:structuredClone(plan.scope),afterHash:hash(after),after:structuredClone(after),patch:{options:structuredClone(plan.before.options)},mutationAuthority:false};
 }
 export function verifyRestrictedSetupCommandRollback(rollback,current){
@@ -52,6 +60,6 @@ export function verifyRestrictedSetupCommandRollback(rollback,current){
  // Require removal of exactly the one source-defined addition, never arbitrary replacement.
  const before=structuredClone(current);
  const addition=before.options.pop();
- if(!equal(addition,approvedSubcommand())||!equal(rollback.patch,{options:before.options}))fail();
+ if(!matchesAddition(addition)||!equal(rollback.patch,{options:before.options}))fail();
  return {options:structuredClone(before.options)};
 }

@@ -34,3 +34,17 @@ test('uncertain or changed readback cannot produce rollback; concurrent change c
  const rollback=planRestrictedSetupCommandRollback(p,after);assert.throws(()=>verifyRestrictedSetupCommandRollback(rollback,{...after,version:'10006'}),/rollback held/);
  const bad=structuredClone(rollback);bad.patch.options.pop();assert.throws(()=>verifyRestrictedSetupCommandRollback(bad,after));
 });
+
+test('execution-affecting string restrictions cannot masquerade as required administrative inputs',()=>{
+ const c=fixture();const snapshot=c=>c.options.find(o=>o.name==='bootstrap-review').options.find(o=>o.name==='snapshot');
+ for(const fields of [{autocomplete:true},{choices:[{name:'fixed',value:'0'.repeat(64)}]},{min_value:1},{channel_types:[0]}]){const bad=structuredClone(c);Object.assign(snapshot(bad),fields);assert.throws(()=>planRestrictedSetupCommand(bad,scope));}
+ const unrestricted=structuredClone(c);Object.assign(snapshot(unrestricted),{choices:[],autocomplete:false});assert.doesNotThrow(()=>planRestrictedSetupCommand(unrestricted,scope));
+});
+test('only observed null localization defaults on the added option can be accepted on detail readback',()=>{
+ const c=fixture(),p=planRestrictedSetupCommand(c,scope),after={...structuredClone(c),options:structuredClone(p.patch.options),version:'10005'};
+ const added=after.options.at(-1);for(const node of [added,...added.options])Object.assign(node,{name_localizations:null,description_localizations:null});
+ const r=planRestrictedSetupCommandRollback(p,after);assert.deepEqual(verifyRestrictedSetupCommandRollback(r,after),{options:c.options});
+ const changed=structuredClone(after);changed.options.at(-1).options[0].name_localizations={de:'different'};assert.throws(()=>planRestrictedSetupCommandRollback(p,changed),/changed/);
+ const old=structuredClone(after);old.options[0].description_localizations=null;assert.throws(()=>planRestrictedSetupCommandRollback(p,old),/changed/);
+ const other=structuredClone(after);other.options.at(-1).options[0].autocomplete=false;assert.throws(()=>planRestrictedSetupCommandRollback(p,other),/changed/);
+});
