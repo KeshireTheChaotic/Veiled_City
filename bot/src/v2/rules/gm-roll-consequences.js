@@ -53,10 +53,10 @@ export function createGmRollConsequences({db,tx,rollStore,readAction,readPcLife,
     }
    }else if(options.peerDeathRef){
     // SRD pp. 53, 86-87: resolved death does not grant another owner action.
-    // Independent fiction only, verified against the original committed
-    // transport and exact aggregate defense/death ancestry.
+    // Independent fiction, or nonlethal imposed Stress after recovery,
+    // verified against committed transport and aggregate death ancestry.
     const peer=readPeerHitCompletion(c,q),death=readDeathOutcome(c,options.peerDeathRef),proof=options.readHistoricalPeerRoll?.(),transport=dice&&options.readIncomingInteraction?.(dice.interactionId);
-    if(move!=='fiction_only'||!effect?.hostileCohort||!peer||peer.deathPending||peer.attackerDeathRef!==options.peerDeathRef||
+    if(move!=='fiction_only'&&(move!=='mark_stress'||death?.after?.life?.deathState?.status!=='recovered'||!ordinaryPcLifeReady(death.after.life))||!effect?.hostileCohort||!peer||peer.deathPending||peer.attackerDeathRef!==options.peerDeathRef||
      death?.status!=='resolved'||!['dead','unconscious','recovered'].includes(death.after?.life.deathState?.status)||death.effectsCommitted!==true||hash(peer.attackerAfter)!==hash(death.after)||death.actorBefore?.actorId!==scope.actorId||death.actorBefore.ownerUserId!==scope.ownerUserId||death.actorBefore.controlRevision!==request.controlRevision||
      result?.duality!=='Fear'||proof?.kind!=='native_roll_interaction_receipt'||proof.campaignId!==c||proof.sceneId!==scope.sceneId||proof.actorId!==scope.actorId||proof.ownerUserId!==scope.ownerUserId||proof.sourceRef!==request.sourceRef||proof.sourceRevision!==request.sourceRevision||
      transport?.processing!=='committed'||transport.ack!=='deferred'||transport.bindingHash!==hash(transport.binding)||proof.bindingHash!==transport.bindingHash||transport.binding.requestRef!==q||transport.binding.id!==dice.interactionId||transport.receipt?.id!==intrinsic.id||hash(proof.receipt)!==hash(transport.receipt)||hash(proof.result)!==transport.receipt.hash||proof.result?.rollRef!==dice.id||proof.result.consequenceRef!==intrinsic.id||proof.result.publicationAuthority!==false)throw Error('Exact historical mixed fiction authority required');
@@ -88,7 +88,7 @@ export function createGmRollConsequences({db,tx,rollStore,readAction,readPcLife,
    const historicalFiction=!!options.peerDeathRef&&move==='fiction_only'&&['dead','unconscious','recovered'].includes(life?.deathState?.status);
    if(hash(a)!==hash(base.intrinsic.actionAfter)||!actor||actor.kind!=='pc'||(!historicalFiction?actor.status!=='active':!['active','dead'].includes(actor.status))||actor.ownerUserId!==a.ownerUserId||actor.controllerUserId!==a.ownerUserId||actor.controlRole!=='owner'||actor.controlRevision!==base.request.controlRevision||actor.sceneId!==gm.scene||!historicalFiction&&!ordinaryPcLifeReady(life)||life.controlRevision!==actor.controlRevision||life.ownerUserId!==actor.ownerUserId||life.revision!==r.expectedLifeRevision||hash(state)!==hash(peer?.attackerAfter??recovery?.after??base.intrinsic.resourceAfter??base.settlement.after)||state.defenses.hp.current>=state.defenses.hp.max&&!(move==='fiction_only'&&(pendingFinalHp||historicalFiction))||scene?.status!=='active'||!scene.participants.some(p=>p.actorId===a.actorId&&p.userId===a.ownerUserId&&['present','late','guest'].includes(p.presence)))throw new Error('Current affected owner base GM consequence required');
    const plan=move==='mark_stress'?imposedStressOutcome({stress:life.stress,hp:state.defenses.hp}):null;
-   if(options.recoveryDeathRef&&plan?.deathChoiceRequired)throw Error('Further final HP requires separately qualified continuation');
+   if((options.recoveryDeathRef||options.peerDeathRef)&&plan?.deathChoiceRequired)throw Error('Further final HP requires separately qualified continuation');
 
    return {...base,a,state,actor,scene,plan,...(recovery?{recovery}: {})};
   }
@@ -119,6 +119,10 @@ export function createGmRollConsequences({db,tx,rollStore,readAction,readPcLife,
    evidence=inspect();const {a,state,plan,actor,...base}=evidence;
    if(preview)return candidate(evidence);
    if(options.recoveryDeathRef){const ref='gm-recovery-selection:'+hash([c,q,evidence.recovery.id,hash(evidence.recovery)]),saved=options.knowledgeStore.proposal(c,ref);if(saved.candidateHash!==hash(candidate(evidence)))throw Error('Exact recovered GM candidate changed');}
+   if(options.peerDeathRef&&move==='mark_stress'){
+    const ref='gm-stress-selection:'+hash([c,q]),op=options.knowledgeStore?.proposal(c,ref),selection=options.knowledgeStore?.proposal(c,ref+':decision');
+    if(!evidence.recovery||op?.kind!=='native_gm_consequence_opportunity'||selection?.kind!=='native_gm_consequence_selection'||op.requestRef!==q||selection.requestRef!==q||op.sourceRef!==evidence.source.sourceRef||op.sourceRevision!==evidence.source.sourceRevision||op.gmSourceRef!==gm.id||op.gmSourceRevision!==gm.revision||op.executionAuthority!==false||selection.executionAuthority!==false||selection.move!=='mark_stress'||selection.candidateHash!==op.candidateHash||op.candidateHash!==hash(candidate(evidence)))throw Error('Exact selected historical GM Stress candidate required');
+   }
    if(move==='fiction_only')delivery=delivered(evidence);
    const after=plan?{...state,life:plan.stressMarked?{...state.life,stress:plan.stress,revision:state.life.revision+1}:state.life,defenses:plan.hpMarked?{...state.defenses,hp:plan.hp,revision:state.defenses.revision+1}:state.defenses}:state,actionAfter={...a,status:'resolved',revision:a.revision+1,gmConsequenceRef:key(q)};
    const origin={request:evidence.request,dice:evidence.dice,settlement:evidence.settlement,intrinsic:evidence.intrinsic,source:evidence.source,result:evidence.result};

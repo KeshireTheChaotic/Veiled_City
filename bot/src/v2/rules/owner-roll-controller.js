@@ -4,6 +4,7 @@
 import {createHash} from 'node:crypto';
 import {domainFeatureCompletionPlan} from './domain-feature-rules.js';
 import {inspectOwnerReceiptSource} from './owner-receipt-source.js';
+import {imposedStressOutcome,ordinaryPcLifeReady} from './pc-resources.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 
 /** Native application controller for the existing source-owned condition family.
@@ -139,6 +140,18 @@ export function createOwnerRollController({actionStore,sourceAuthority,preparati
   // live action authority, not the already committed mixed attack.
   // Only this exact historical read is admitted. No new action or
   // publication authority is returned, and the ordinary live path stays intact.
+  // SRD pp. 50,53: a recovered PC may receive independent imposed Stress.
+  // Accept only its exact committed nonlethal transition, not arbitrary drift.
+  function currentPeerResources(death){
+   const state=actionStore.readPcLife(c,b.actorId),gm=actionStore.readGmRollConsequence?.(c,q);
+   if(gm?.kind!=='native_gm_roll_stress')return hash(state)===hash(death.after);
+   if(death.after.life.deathState.status!=='recovered'||!ordinaryPcLifeReady(death.after.life)||gm.deathRecoveryRef!==death.id||gm.deathRecoveryHash!==hash(death)||gm.id!=='gm-roll-consequence:'+hash(q)||gm.requestRef!==q||gm.campaignId!==c||gm.actorId!==b.actorId||gm.ownerUserId!==b.principal||gm.sceneId!==b.sceneId||gm.request?.rollRef!==dice.id||gm.request.expectedLifeRevision!==death.after.life.revision||gm.request.expectedActionRevision!==consequence.actionAfter.revision||gm.effectsCommitted!==true||gm.allActionConsequencesCommitted!==true||gm.publicationAuthority!==false||hash(gm.before)!==hash(death.after)||hash(gm.actionBefore)!==hash(consequence.actionAfter)||hash(gm.actionAfter)!==hash(actionStore.read(c,q)))return false;
+   const plan=imposedStressOutcome({stress:death.after.life.stress,hp:death.after.defenses.hp});
+   if(plan.deathChoiceRequired||gm.stressMarked!==plan.stressMarked||(gm.hpMarked??0)!==plan.hpMarked||gm.deathRequestRef)return false;
+   const after={...death.after,life:plan.stressMarked?{...death.after.life,stress:plan.stress,revision:death.after.life.revision+1}:death.after.life,defenses:plan.hpMarked?{...death.after.defenses,hp:plan.hp,revision:death.after.defenses.revision+1}:death.after.defenses};
+   if(plan.hpMarked){const cause=actionStore.readIncomingDamage(c,gm.id);if(cause?.kind!=='imposed_stress_overflow'||cause.gmConsequenceRef!==gm.id||cause.requestRef!==q||hash(cause.before)!==hash(death.after.defenses)||hash(cause.after)!==hash(after.defenses)||cause.outcome?.hpMarks!==1||cause.outcome.deathChoiceRequired!==false||cause.outcome.effectsCommitted!==true)return false;}
+   return hash(gm.after)===hash(after)&&hash(state)===hash(after);
+  }
   function peerHistory(){
    if(!peerDeathRef)return null;
    if(recoveryDeathRef||typeof readCommittedInteraction!=='function')throw Error('Exact historical mixed peer death required');
@@ -147,7 +160,7 @@ export function createOwnerRollController({actionStore,sourceAuthority,preparati
      consequence.result?.duality!=='Fear'||consequence.allActionConsequencesCommitted!==false||
      death?.status!=='resolved'||!['dead','unconscious','recovered'].includes(death.after?.life?.deathState?.status)||
      death.effectsCommitted!==true||death.actorBefore?.actorId!==b.actorId||death.actorBefore.ownerUserId!==b.principal||death.actorBefore.controlRevision!==request.controlRevision||
-     death.causeRef!=='incoming-damage:'+peerDeathRef||hash(completion.attackerAfter)!==hash(death.after)||hash(actionStore.readPcLife(c,b.actorId))!==hash(death.after)||
+     death.causeRef!=='incoming-damage:'+peerDeathRef||hash(completion.attackerAfter)!==hash(death.after)||!currentPeerResources(death)||
      transport?.processing!=='committed'||transport.ack!=='deferred'||transport.bindingHash!==hash(b)||hash(transport.binding)!==hash(b)||
      transport.receipt?.id!==consequence.id)throw Error('Exact historical mixed peer death required');
    return {deathRef:peerDeathRef,deathHash:hash(death),completionHash:hash(completion),transportHash:hash(transport),receiptHash:transport.receipt.hash};
@@ -161,7 +174,12 @@ export function createOwnerRollController({actionStore,sourceAuthority,preparati
   featureOptions.check();
   const result=projection(q,dice,settlement,consequence,settlement.evidence.result);
   if(peer?(hash(peerHistory())!==hash(peer)||hash(historical())!==hash(metadata)||peer.receiptHash!==hash(result)):recovery?hash(historical())!==hash(metadata)||hash(actionStore.readIncomingDeathOutcome(c,recoveryDeathRef))!==hash(recovery):!sourceAuthority.revalidate(source))throw new Error('Native recovery source changed');
-  return {kind:'native_roll_interaction_receipt',bindingHash:hash(b),campaignId:c,sceneId:b.sceneId,actorId:b.actorId,ownerUserId:b.principal,sourceRef:originRef,sourceRevision:originRevision,receipt:{id:result.consequenceRef,hash:hash(result)},result};
+  const proof={kind:'native_roll_interaction_receipt',bindingHash:hash(b),campaignId:c,sceneId:b.sceneId,actorId:b.actorId,ownerUserId:b.principal,sourceRef:originRef,sourceRevision:originRevision,receipt:{id:result.consequenceRef,hash:hash(result)},result};
+  if(peer&&gm?.kind==='native_gm_roll_stress'){
+   const scope={campaignId:c,sceneId:b.sceneId,actorId:b.actorId,ownerUserId:b.principal},origin={...inspectOwnerReceiptSource(sourceAuthority,request,scope,{privateAudience:true}),peerDeathRef,peerDeathHash:peer.deathHash,peerCompletionHash:peer.completionHash,receiptHash:hash(proof),channelId:b.channelId};
+   if(gm.originHash!==hash({request,dice,settlement,intrinsic:consequence,source:origin,result:settlement.evidence.result}))throw Error('Exact historical mixed GM transition required');
+  }
+  return proof;
  }
  async function resumeRecorded(b,{signal}={}){
   signal?.throwIfAborted();
