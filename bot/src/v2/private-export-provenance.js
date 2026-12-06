@@ -70,7 +70,10 @@ export function readPrivateExportProvenance(db,c,actor,verify){
   requireProof(exact(h,{id:h.id,guild_id:c,character_id:actor,hook_key:raw.key,title:String(source.title||raw.key),hook_type:String(source.type||'other'),premise:String(source.premise||''),permission:String(source.permission||'open_question'),suggested_entry:String(source.suggested_entry||''),status:source.status||'active',visibility:'gm',payload:source,source:'external_character_creator',source_ref:p.sourceRef,source_revision:p.sourceRevision,imported_by:p.importedBy,revision:raw.revision,execution_authority:false,publication_authority:false}));
   return h;
  });
- const relationships=all("SELECT h.id,h.revision,r.data FROM vk2_relationship_heads h JOIN vk2_relationship_history r USING(campaign,id,revision) WHERE h.campaign=? AND (json_extract(r.data,'$.from_key')=? OR json_extract(r.data,'$.to_key')=? OR json_extract(r.data,'$.source_character_id')=?) ORDER BY h.id",c,actor,actor,actor).map(raw=>{
+ // A dangling head has no trustworthy actor scope. Include it in the
+ // bounded read so the existing proof check holds the private export.
+ // Never infer the missing endpoint from the opaque relationship id.
+ const relationships=all("SELECT h.id,h.revision,r.data FROM vk2_relationship_heads h LEFT JOIN vk2_relationship_history r USING(campaign,id,revision) WHERE h.campaign=? AND (r.data IS NULL OR json_extract(r.data,'$.from_key')=? OR json_extract(r.data,'$.to_key')=? OR json_extract(r.data,'$.source_character_id')=?) ORDER BY h.id",c,actor,actor,actor).map(raw=>{
   const e=decode(raw),p=e?.provenance;
   requireProof(e?.guild_id===c&&e.id===raw.id&&e.revision===raw.revision&&e.id==='relationship:'+hash([c,e.from_type,e.from_key,e.to_type,e.to_key,e.relationship_type])&&e.from_type==='character'&&e.from_key===e.source_character_id&&e.to_type==='character'&&id(e.to_key)&&id(e.to_label)&&id(e.from_label)&&digest(p?.target_revision));
   const r=importReceipt(e.from_key,p.source_ref),prepared=r.prepared,hook=prepared.content.hooks[p.hook_index],target=hook?.targets?.[p.target_index],query=target?.key||String(target?.label||'').trim();

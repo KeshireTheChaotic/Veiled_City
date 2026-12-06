@@ -114,6 +114,15 @@ test('NC6 private export must hold when committed relationship history is missin
     assert.ok(f.errors.some(v=>/private export provenance/i.test(v)),f.errors.join('|'));
     const reply=f.replies.find(r=>r[0]===id)?.[1]??'';assert.match(reply,/No file was sent/);assert.doesNotMatch(reply,/FORGED-PRIVATE-CANARY|FACET-/);
     assert.deepEqual(select(x),bad);
+    // Without the history row, the head alone does not identify either endpoint.
+    for(const [label,character] of [['related',related],['unrelated',other]]){
+     const attempt=id+'-'+label;
+     await f.issue(attempt,{sub:'export-gm',values:{character:character.id,format:'all'}});
+     assert.equal(allFiles(f,attempt).length,0,'unprovable relationship scope must hold the private export');
+     const response=f.replies.find(r=>r[0]===attempt)?.[1]??'';
+     assert.match(response,/No file was sent/);assert.doesNotMatch(response,/FACET-|FORGED-PRIVATE-CANARY/);
+     assert.equal(JSON.parse(journal.prepare('SELECT data FROM vk3_native_interactions WHERE id=?').get(attempt).data).hold,'source');
+    }
     await f.close();await f.start({...configuration,VK2_INFERENCE:'0',VK2_PRIVATE_IMPORTS:'0'});
     await f.issue(id,{sub:'export-gm',values:{character:actor.id,format:'all'}});
     assert.equal(allFiles(f,id).length,0);assert.deepEqual(readReceipt(),receipt);assert.deepEqual(select(x),bad);
