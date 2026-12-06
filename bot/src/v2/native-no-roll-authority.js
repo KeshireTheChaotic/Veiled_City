@@ -33,7 +33,14 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
  function owner(source,allowDead=false){
   if(allowDead){
    o.check();const a=source.actors?.length===1&&o.readActor(source.campaign,source.actors[0]);
-   if(a?.kind==='pc'&&actionStore.readPcLife(source.campaign,a.id)?.life?.status==='dead'&&a.ownerUserId===source.principal&&source.recipients?.length===1&&source.recipients[0]===source.principal)return a;
+   if(a?.kind==='pc'&&actionStore.readPcLife(source.campaign,a.id)?.life?.status==='dead'&&a.ownerUserId===source.principal&&source.recipients?.length===1&&source.recipients[0]===source.principal){
+    // Historical readback is not live control. Reuse the exact issued owner
+    // source proof, including current scene, attendance and private audience.
+    const scope={campaignId:source.campaign,sceneId:source.scene,actorId:a.id,ownerUserId:source.principal};
+    const proof=sa.inspectReceiptSource(source.id,source.revision,scope);
+    if(proof?.purpose!=='owner_receipt_read'||proof.recipientIds?.length!==1||proof.recipientIds[0]!==source.principal)return null;
+    return a;
+   }
   }
   o.check();if(!sa.revalidate(source)||source.recipients?.length!==1||source.recipients[0]!==source.principal)return null;
   const control=sa.inspectControl(source);if(control.role!=='owner'||control.kind!=='pc')return null;
