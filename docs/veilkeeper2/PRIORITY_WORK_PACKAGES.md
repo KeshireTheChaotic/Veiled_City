@@ -153,7 +153,7 @@ These are a decomposition of the existing P0-02-J scope, not new requirements or
 | P2-04-A | Closed | Verified manifest-bound local resume, per-directory and shared local guild lease | R7_RUNTIME_RESUME_REPORT.md; R7_GUILD_RUNTIME_LEASE_REPORT.md; scoped local only |
 | P2-04-B | Closed | Verified offline snapshot/restore and populated synthetic native replay | R7_RUNTIME_SNAPSHOTS_REPORT.md; R2_PHASE_REPORT.md; not full legacy gameplay migration |
 | P2-04-C | Closed | Bounded authorized test-guild REST audience/command-schema verification | R7_REST_AUDIENCE_LIVE_REPORT.md; R2_PHASE_REPORT.md; not live gameplay |
-| P2-04-D | Open | Populated legacy mapping and reviewed schema/manifest adoption with full gameplay snapshot/restore | STATE_MIGRATION_MAP.md; qualify actual populated data and rollback |
+| P2-04-D | Open | Populated legacy mapping and reviewed schema/manifest adoption with full gameplay snapshot/restore | STATE_MIGRATION_MAP.md; owner authorized offline populated-save migration/rollback validation 2026-12-05 (NC_CONTRACTS.md); qualify actual populated data and rollback; no production cutover |
 | P2-04-E | Open | Global guild ownership, production isolation, Docker local-provider topology and performance | Local lease does not fence legacy launchers or other hosts; DEFAULT_RUNTIME.md |
 | P2-04-F | Open | Live command/setup/private multiplayer/late arrival/voice compatibility | COMMAND_COMPATIBILITY.md; LIVE_QUALIFICATION_RUNBOOK.md; independently qualify remaining paths |
 | P2-04-G | Open | Independent release acceptance, legacy retirement and authorized cutover | R8 remains open; no production permission inferred |
