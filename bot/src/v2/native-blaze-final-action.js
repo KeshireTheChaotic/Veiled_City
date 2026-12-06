@@ -98,9 +98,19 @@ export function inspectCommittedBlazeNarrative({actionStore,sourceAuthority,scen
 // Re-read the transport evidence without ingesting/authenticating a dead PC.
 // The only caller is the native receipt-only publication path.
 export function createTerminalNarrativeVerifier({actionStore,sourceAuthority,sceneStore,turnStore,messageReader,readGmRoleId,check=()=>{}}){
- return async function verify(request,{signal}={}){
+ return async function verify(request,{signal,allowAbsent=false}={}){
   const {guildId:c,sceneId:scene,actorId:actor,userId:owner,messageId}=request;
   const scope={campaignId:c,sceneId:scene,actorId:actor,ownerUserId:owner};
+  // Conversation ownership deliberately survives some mechanical lifecycle
+  // changes. Discover an interrupted terminal source from native life and the
+  // original approval, never from the conversation actor's status.
+  if(allowAbsent){
+   signal?.throwIfAborted();check();
+   const life=actionStore.readPcLife(c,actor)?.life,deathRequest=life?.deathState?.request;
+   if(life?.status!=='dead'||typeof deathRequest!=='string'||!deathRequest.startsWith('incoming-death:'))return null;
+   const approval=actionStore.readIncomingBlazeApproval(c,deathRequest.slice('incoming-death:'.length));
+   if(approval?.binding?.action?.sourceRef!=='source:'+hash([c,messageId,actor]))return null;
+  }
   const capture=()=>{signal?.throwIfAborted();check();if(request.mode!=='private'||request.ownerUserId!==owner||request.gmRoleId!==readGmRoleId(c)||request.participantIds?.length!==0)throw Error('Current terminal private route required');const p=inspectCommittedBlazeNarrative({actionStore,sourceAuthority,sceneStore,turnStore},scope,messageId);if(p.channelId!==request.channelId)throw Error('Terminal destination changed');return p;};
   const stable=({turnStatus,...p})=>p;
   const initial=capture(),before=hash(stable(initial));
