@@ -15,13 +15,19 @@ const headKey=(scene,opening,observer,target)=>'target-head:'+hash([scene,openin
  * hit, bypasses feature target rules, or discloses private profile information. */
 export function createTargetingState({db,tx,encounter}){
  const event=(c,ref)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,ref));
- function description(c,s,controller,d,options){
+ function description(c,s,observer,d,options){
+  const controller=observer.controllerUserId;
   if(!exact(d,'end,sourceRef,sourceRevision,start')||![d.sourceRef,d.sourceRevision].every(id)||![d.start,d.end].every(Number.isSafeInteger)||d.start<0||d.end<=d.start||d.end-d.start>200||typeof options.narrativeSourceAuthority?.inspectReference!=='function'||typeof options.narrativeStore?.inspectNative!=='function')throw new Error('Exact delivered target description reference required');
   // Verify original audience before reading narrative bodies. A private GM
   // source or another player's narration cannot become a target's public label.
   const origin=options.narrativeSourceAuthority.inspectReference(d.sourceRef,d.sourceRevision);
   if(origin.campaign!==c||origin.scene!==s||!origin.recipients.includes(controller))throw new Error('Target description audience is not entitled');
+  // A single-recipient source is not transferable between characters
+  // controlled by the same account (including a delegated NPC proxy).
+  const sameObserver=Array.isArray(origin.actors)&&origin.actors.length===1&&origin.actors[0]===observer.id;
+  if(origin.recipients.length===1&&!sameObserver)throw new Error('Target description actor is not entitled');
   const proof=readDeliveredNarrative(options.narrativeStore,c,d.sourceRef);
+  if(proof.delivery.mode==='private'&&!sameObserver)throw new Error('Target description actor is not entitled');
   if(options.requireFullNarrative===true&&proof.readOnlyFallback===true||proof.revision!==d.sourceRevision||!proof.audience.recipients.includes(controller)||JSON.stringify([...origin.recipients].sort())!==JSON.stringify([...proof.audience.recipients].sort())||d.end>proof.text.length)throw new Error('Exact current delivered target description required');
   if(d.start>0&&/[\uDC00-\uDFFF]/.test(proof.text[d.start])||d.end<proof.text.length&&/[\uD800-\uDBFF]/.test(proof.text[d.end-1]))throw new Error('Complete target description characters required');
   const text=proof.text.slice(d.start,d.end);if(!text.trim())throw new Error('Nonempty delivered target description required');
@@ -44,7 +50,7 @@ export function createTargetingState({db,tx,encounter}){
   const scope=encounter.readEncounter(input.campaignId,input.sceneId,options),scene=readScene(input.campaignId,input.sceneId),observer=readActor(input.campaignId,input.observerActorId),target=readActor(input.campaignId,input.targetActorId),attendance=scene.participants.find(p=>p.actorId===input.observerActorId);
   if(!scope||![input.observerActorId,input.targetActorId].every(a=>scope.actorIds.includes(a))||!observer||!target||observer.id!==input.observerActorId||target.id!==input.targetActorId||attendance?.presence!=='present'||attendance.userId!==observer.controllerUserId||!id(observer.controllerUserId)||!['owner','proxy'].includes(observer.controlRole)||observer.kind==='pc'&&observer.ownerUserId!==observer.controllerUserId||observer.kind==='npc'&&(observer.controlRole!=='proxy'||observer.proxyAuthorized!==true)|| (control.kind==='world'?target.kind!=='pc':target.kind!=='npc'||target.controllerUserId!==null))throw new Error('Current observer and independent encounter target required');
   const pc=control.kind==='world'?pcContactFrame(input,scene,observer,target,options):null;
-  const label=input.availability==='available'?description(input.campaignId,input.sceneId,observer.controllerUserId,input.description,options):null;
+  const label=input.availability==='available'?description(input.campaignId,input.sceneId,observer,input.description,options):null;
   // SRD p. 51 and Veiled City MULTIPLAYER_GM_RULES 6-7: after a committed
   // withdrawal and fresh encounter admission, old sight cannot become current.
   const opening=scene.authorityRevision??scene.revision,admissionRef=pc?null:encounter.readEncounterRoster(input.campaignId,input.sceneId,opening)?.npcs.find(n=>n.actorId===target.id)?.admissionRef??null;
@@ -106,7 +112,7 @@ export function createTargetingState({db,tx,encounter}){
      hash({...current,rangeHash:old.rangeHash})!==hash(old))throw Error('Exact committed approach and current PC sight required');
    }else if(hash(current)!==hash(old))throw Error('Current PC sight range or attendance changed');
   }
-  const label=description(source.campaign,source.scene,source.principal,row.label?.reference,options);
+  const label=description(source.campaign,source.scene,first.actor,row.label?.reference,options);
   if(hash(label)!==hash(row.label)||hash(readView())!==hash(first))throw new Error('Target description or observer changed');
   return Object.freeze({targetRef:ref,targetActorId:target.id,observerActorId:first.actor.id,sceneId:source.scene,campaignId:source.campaign,openingRevision:first.opening,revision:row.revision,receiptRef:row.id,label:label.text,perceptionAuthority:'native_gm_adjudication',effectsCommitted:false,actionOpportunity:false});
  }
