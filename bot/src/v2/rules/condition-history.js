@@ -3,6 +3,7 @@
 // GM_PRIVATE/ADVERSARIES/ADVERSARY_COMPENDIUM.md: Null Foam and All Lanes Stop where applicable. Historical records preserve source-specific durations.
 /** Original committed condition/effect ancestry only. Current actions and disclosure need separate authority. */
 import {createHash} from 'node:crypto';
+import {isCurrentNativeCampaignRepository} from '../native-campaign-repository.js';
 import {inspectGroupFeature} from './group-feature-history.js';
 import {inspectMixedConditionClear} from './npc-condition-clear-history.js';
 import {inspectNativeConditionClearAncestry} from './condition-clear-history.js';
@@ -15,6 +16,23 @@ const effectKey=key=>`group-effect:${hash(key)}`,keyFor=binding=>`mixed-conditio
 const recordKind=target=>target.kind==='character'?'pc_native_condition':'native_mixed_condition';
 const eventKind=target=>target.kind==='character'?'native_pc_condition':'native_mixed_condition';
 function mixedTargets(n){return n.area.targets.map(target=>target.kind==='npc'?n.npc_targets.find(t=>t.key===target.key):target);}
+// Current-native campaigns have exactly one condition writer: the action store.
+// The historical contribution is absent by construction, not a replacement
+// for current conditions. Require the real complete native window.
+// Null Foam's area-specific Spellcast rider is not a supported native effect:
+// group-reaction-plan excludes area policies.
+export function createConditionSourceReader(repository,actionStore){
+ if(!isCurrentNativeCampaignRepository(repository))return createHistoricalConditionReader(repository);
+ if(typeof actionStore?.readNativePcReactionConditionWindow!=='function'||typeof actionStore?.readNativeNpcConditionWindow!=='function')throw Error('Current native condition authority required');
+ function inspect(c,a,pc){
+  if(repository.getCampaign(c)?.guild_id!==c||typeof a!=='string'||!a||a.length>256)throw Error('Exact current native campaign condition scope required');
+  const w=pc?actionStore.readNativePcReactionConditionWindow(c,a):actionStore.readNativeNpcConditionWindow(c,a);
+  if(w?.family!==(pc?'native_pc_reaction_condition':'native_npc_condition')||w.complete!==true||!Array.isArray(w.conditions)||w.conditions.length>256||w.conditions.some(r=>r.campaignId!==c||(pc?r.actorId:r.targetActorId)!==a))throw Error('Complete current native condition source required');
+  // The shared planners independently consume the complete current window.
+  return {family:pc?'pc_native_condition':'native_mixed_condition',complete:true,sourceKind:'current_native_only',nativeWindowHash:hash(w),refs:[],conditions:[]};
+ }
+ return Object.freeze({inspectPcConditionWindow:(c,a)=>inspect(c,a,true),inspectNpcConditionWindow:(c,a)=>inspect(c,a,false)});
+}
 export function createHistoricalConditionReader(db){
   if(['getCityRecord','getWorldEvent','getMutation','getSavedRoll','ownerAuthoredSource','withValidationSnapshot'].some(k=>typeof db?.[k]!=='function'))throw new TypeError('Complete native historical source repository required');
   const path=new Set();

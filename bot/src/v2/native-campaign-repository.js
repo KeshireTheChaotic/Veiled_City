@@ -4,7 +4,9 @@
 // content/PLAYER/CHARACTER_CREATION.md; MULTIPLAYER_GM_RULES.md sections 1,4,6.
 import {DatabaseSync} from 'node:sqlite';
 import {createHash} from 'node:crypto';
-import {existsSync,lstatSync} from 'node:fs';
+import {existsSync,lstatSync,readFileSync} from 'node:fs';
+import {normalizeEntityKey} from '../kernel/entity-key.js';
+import {containsIdentityName} from './world-identity-scope.js';
 import {CLASS_DOMAINS,CUSTOM_DOMAINS,TRAITS,normalizeClassName} from '../character-system.js';
 import {createCharacterCreationRules} from '../frameworks/daggerheart/character-creation-rules.js';
 import {nativeResourcePlan} from './rules/native-resource-plan.js';
@@ -22,6 +24,17 @@ const id=v=>typeof v==='string'&&v.trim()===v&&v.length>0&&v.length<=256;
 const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const exact=(v,keys)=>object(v)&&Object.keys(v).sort().join(',')===keys;
 const schemaVersion=1;
+const nativeRepositories=new WeakSet();
+export const isCurrentNativeCampaignRepository=value=>nativeRepositories.has(value);
+// GM-private authored faction seed. Only identity reservations and
+// source-backed stage descriptions are exposed to native GM consumers.
+const factionSource='content/GM_PRIVATE/FACTIONS/factions.json';
+function factionCatalog(){
+ const text=readFileSync(new URL('../../../'+factionSource,import.meta.url),'utf8'),rows=JSON.parse(text.replace(/^\uFEFF/,''));
+ if(!Array.isArray(rows)||rows.length>256||rows.some(r=>!id(r.name)||!normalizeEntityKey(r.name)))throw Error('Complete authored faction source required');
+ const keys=rows.map(r=>'faction:'+normalizeEntityKey(r.name));if(new Set(keys).size!==keys.length)throw Error('Ambiguous authored faction identity');
+ return {text,rows,keys,sourceHash:createHash('sha256').update(text,'utf8').digest('hex')};
+}
 const tables=['vk2_campaign_source','vk2_character_source'];
 const rules=createCharacterCreationRules({classDomains:CLASS_DOMAINS,customDomains:CUSTOM_DOMAINS,traits:TRAITS,normalizeClassName});
 const catalog=createDomainCardCatalog(new URL('../../../content/CARDS/domain_cards.json',import.meta.url));
@@ -148,5 +161,21 @@ export function openNativeCampaignRepository(filename,{campaignId}={}){
   db.exec('BEGIN');reading=true;
   try{const result=structuredClone(synchronous(inspect));db.exec('COMMIT');return result;}catch(error){db.exec('ROLLBACK');throw error;}finally{reading=false;}
  }
- return Object.freeze({initializeCampaign,getCampaign,admitReviewedCharacter,getCharacter,listCharacters,listCampaignPartyCharacters,findExportCharacter,withValidationSnapshot,close(){if(closed)return;if(reading)throw Error('Native validation snapshot in progress');closed=true;db.close();}});
+ function readWorldIdentityReservations(c){
+  scope(c);const rows=listCampaignPartyCharacters(c).flatMap(v=>[v.name,...(Array.isArray(v.data.aliases)?v.data.aliases:[]),...(Array.isArray(v.data.nicknames)?v.data.nicknames:[])].map(name=>({kind:'pc',key:v.id,name})));
+  const factions=factionCatalog();rows.push(...factions.rows.map((r,i)=>({kind:'faction',key:factions.keys[i],name:r.name})));
+  if(rows.length>16384||rows.some(r=>!id(r.name)))throw Error('Complete structured native identity source required');
+  return rows;
+ }
+ function hasProtectedWorldName(c,name){scope(c);if(!id(name))throw Error('Exact protected name required');return containsIdentityName(factionCatalog().text,name);}
+ function readWorldPressureTracks(c){
+  scope(c);const {rows,keys,sourceHash}=factionCatalog();
+  return rows.flatMap((r,i)=>{
+   if(!Array.isArray(r.clock)||r.clock.length<2)return [];
+   if(r.clock.length>64||r.clock.some(v=>typeof v!=='string'||!v.trim()||v.length>512))throw Error('Bounded authored pressure stages required');
+   return [{key:keys[i],name:r.name,stages:r.clock,initial:0,sourcePath:factionSource,sourceHash,entryKey:String(i)}];
+  });
+ }
+ const repository=Object.freeze({initializeCampaign,getCampaign,admitReviewedCharacter,getCharacter,listCharacters,listCampaignPartyCharacters,findExportCharacter,withValidationSnapshot,readWorldIdentityReservations,hasProtectedWorldName,readWorldPressureTracks,close(){if(closed)return;if(reading)throw Error('Native validation snapshot in progress');closed=true;db.close();}});
+ nativeRepositories.add(repository);return repository;
 }

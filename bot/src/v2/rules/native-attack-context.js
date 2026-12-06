@@ -4,7 +4,7 @@
 // pp. 55-69: weapon features
 // pp. 93-94: adversaries/Minions. Veiled City content/PLAYER/MODERN_EQUIPMENT.md: printed weapon profiles.
 import {createHash} from 'node:crypto';
-import {createHistoricalConditionReader} from './condition-history.js';
+import {createConditionSourceReader} from './condition-history.js';
 import {nativeFeatureModifierPlan} from './native-modifier-plan.js';
 import {RANGE_BANDS} from './encounter-state.js';
 import {nativeStaticArmorDefense} from './srd-armor-profiles.js';
@@ -41,7 +41,7 @@ const baseDefense=createPvpDamageDefense({fail}).validatePvpDamageDefense;
 /** Current directional access, ancestry-qualified conditions, and packaged
  * passive arithmetic. Native-only; no decision, resource or dice authority. */
 export function createNativeAttackContext({actionStore,authorities,repository}){
- const history=createHistoricalConditionReader(repository),catalog=authorities.catalog;
+ const history=createConditionSourceReader(repository,actionStore),catalog=authorities.catalog;
  function capture({campaignId:c,sceneId:s,requestRef,attacker,target,range,damageType,opportunityStatus}){
   const npc=actionStore.inspectEncounterNpc(c,s,attacker.actorId,authorities),pc=authorities.readActorSnapshot(c,target.actorId),currentRange=actionStore.inspectEncounterRange(c,s,npc.actorId,pc.actorId,authorities);
   if(hash(npc)!==hash(attacker)||hash(pc)!==hash(target)||hash(currentRange)!==hash(range)||!['physical','magic'].includes(damageType))fail('Current native attack context inputs required');

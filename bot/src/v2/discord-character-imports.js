@@ -9,7 +9,10 @@ const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const byteHash=v=>createHash('sha256').update(v).digest('hex');
 export function createDiscordCharacterImports({client,repository,gmAuthority,interactionReceipts,fetchImpl=fetch,onError=()=>{}}){
  if(typeof repository?.admitReviewedCharacter!=='function'||!gmAuthority||typeof interactionReceipts?.claim!=='function')throw TypeError('Current native import dependencies required');
- const pending=new Map(),controller=new AbortController();let closed=false;
+ const pending=new Map(),controller=new AbortController(),membershipChecks=new Set();let closed=false;
+ const invalidate=member=>{for(const entry of membershipChecks)if(member?.guild?.id===entry.campaignId&&[entry.ownerUserId,entry.principal].includes(member.id))entry.revoked=true;};
+ const updated=(before,after)=>{invalidate(before);invalidate(after);};
+ client.on('guildMemberRemove',invalidate);client.on('guildMemberUpdate',updated);
  const report=(error,e,stage)=>{try{onError(error,{interactionId:e.id,stage});}catch{}};
  async function execute(e){
   const input=characterSheetImportInput(e),campaignId=e.guildId,principal=e.user?.id,id=e.id;
@@ -18,7 +21,7 @@ export function createDiscordCharacterImports({client,repository,gmAuthority,int
   const bookkeeping=()=>{};
   alive();
   if(!interactionReceipts.claim({id,kind:'discord_command',campaignId,sceneId:'pc-sheet-import',actorId:'human-gm:'+principal,principal,channelId:e.channelId,requestRef:'native-character-import',commandHash:original},{check:alive}).created)return {handled:true,status:'already_claimed'};
-  let stage='defer';
+  let stage='defer';const membership={campaignId,principal,ownerUserId:input.ownerUserId,revoked:false};membershipChecks.add(membership);
   try{
    if(e.deferred||e.replied||typeof e.deferReply!=='function'||typeof e.editReply!=='function')throw Error('Private native import acknowledgement required');
    await e.deferReply({flags:MessageFlags.Ephemeral});interactionReceipts.acknowledge(id,'deferred',{check:bookkeeping});
@@ -30,15 +33,19 @@ export function createDiscordCharacterImports({client,repository,gmAuthority,int
    proof=await gmAuthority.refresh(proof,{signal:controller.signal});current();
    let packet;try{packet=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw));}catch{throw Error('Readable current native starting-character JSON required');}
    const prepared=prepareStartingCharacter(packet);
-   const guild=await client.guilds.fetch({guild:campaignId,force:true}),member=guild?.id===campaignId?await guild.members.fetch({user:input.ownerUserId,force:true}):null;
+   const guild=await client.guilds.fetch({guild:campaignId,force:true});
+   const readOwner=async()=>guild?.id===campaignId?guild.members.fetch({user:input.ownerUserId,force:true}):null;
+   const ownerFingerprint=member=>{if(member?.id!==input.ownerUserId||member.guild?.id!==campaignId||member.user?.bot!==false)throw Error('Current explicit human character owner required');return hash([member.id,member.guild.id,member.user.bot,member.joinedTimestamp??null]);};
+   const originalOwner=ownerFingerprint(await readOwner());
    proof=await gmAuthority.refresh(proof,{signal:controller.signal});
-   const guard=()=>{current();if(member?.id!==input.ownerUserId||member.guild?.id!==campaignId||member.user?.bot!==false)throw Error('Current explicit human character owner required');};
+   const member=await readOwner(); // No subsequent await before admission.
+   const guard=()=>{current();if(membership.revoked||ownerFingerprint(member)!==originalOwner)throw Error('Current explicit human character owner membership changed');};
    guard();
    // Stable setup identity: reuploads or changed choices for the same named
    // owned character cannot silently create an additional source. No update
    // or correction authority is granted by import.
    const sourceRef='pc-sheet-import:'+hash([campaignId,input.ownerUserId,prepared.sheet.name.normalize('NFKC').toLowerCase()]);
-   const sourceRevision=hash([proof.sourceRef,proof.sourceRevision,byteHash(raw),prepared.sheetHash]);
+   const sourceRevision=hash([proof.sourceRef,proof.sourceRevision,originalOwner,byteHash(raw),prepared.sheetHash]);
    const declaration={campaignId,ownerUserId:input.ownerUserId,principal,sourceRef,sourceRevision,sheet:prepared.sheet};
    const readReview=()=>{guard();return {campaignId,ownerUserId:input.ownerUserId,principal,sourceRef,sourceRevision,sheetHash:prepared.sheetHash};};
    stage='effects';const receipt=repository.admitReviewedCharacter(declaration,{check:guard,readReview});
@@ -57,8 +64,8 @@ export function createDiscordCharacterImports({client,repository,gmAuthority,int
     }
    }catch(storageError){report(storageError,e,'character_import_receipt');}
    return {handled:true,status:'native_review_required'};
-  }
+  }finally{membershipChecks.delete(membership);}
  }
  async function handle(e){if(!characterSheetImportRoute(e))return false;if(pending.has(e.id))return pending.get(e.id);const job=execute(e);pending.set(e.id,job);try{return await job;}finally{pending.delete(e.id);}}
- return Object.freeze({claimsRoute:characterSheetImportRoute,handle,close(){closed=true;controller.abort();}});
+ return Object.freeze({claimsRoute:characterSheetImportRoute,handle,close(){closed=true;controller.abort();client.off('guildMemberRemove',invalidate);client.off('guildMemberUpdate',updated);membershipChecks.clear();}});
 }

@@ -8,7 +8,6 @@ services:
     environment:
       CONTENT_ROOT: /app/content
       DATABASE_PATH: /app/data/veiled_city.sqlite
-      VK2_LEGACY_DB: /app/data/veiled_city.sqlite
       VK2_NATIVE_DIR: /app/data/veilkeeper2
       VK2_GUILD_LEASE_DIR: /app/data/.vk2-runtime-leases
     volumes:
