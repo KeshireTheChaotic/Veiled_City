@@ -3,6 +3,8 @@
 // p. 50: final HP. Veiled City content/ENGINE/MULTIPLAYER_GM_RULES.md section 9: owner-private choice and lifecycle.
 import {createHash} from 'node:crypto';
 import {inspectOwnerReceiptSource} from './rules/owner-receipt-source.js';
+import {readDeliveredNarrative} from './publication-memory.js';
+import {createDiscordMessageReader,matchesDeliveredBotMessage} from './discord-message-reader.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 
 /** P0-02-L: Daggerheart Blaze of Glory. After the owner chose Blaze, their
@@ -80,7 +82,9 @@ export function inspectCommittedBlazeNarrative({actionStore,sourceAuthority,scen
  require(proof?.kind==='ordinary_action'&&proof.status==='resolved'&&proof.campaignId===c&&proof.sceneId===scene&&proof.actorId===actor&&proof.ownerUserId===owner&&proof.controlRevision===life.controlRevision&&proof.actionRef===action.id&&proof.actionRevision===action.revision&&proof.actionHash===hash(action)&&proof.approvalRef===approval.id&&proof.approvalHash===approvalHash&&proof.criticalRef===critical.id&&proof.criticalHash===criticalHash&&proof.receiptRef===critical.id&&proof.receiptHash===criticalHash&&proof.stateAfterHash===hash(final.before)&&proof.effectRef===null&&proof.effectHash===null&&proof.consentReceiptRef===null&&proof.consentReceiptHash===null);
  const message=sceneStore.readers.readMessage(c,messageId),channel=sceneStore.ownerPrivateChannel(c,scene,owner),turn=turnStore.inspectNative(c,sourceRef);
  require(message?.id===messageId&&message.campaignId===c&&message.userId===owner&&message.deleted===false&&message.origin!=='discord_component'&&typeof message.text==='string'&&message.text.trim()&&typeof action.declaration==='string'&&action.declaration.trim()&&message.text.includes(action.declaration)&&message.text.indexOf(action.declaration)===message.text.lastIndexOf(action.declaration)&&channel?.id===message.channelId&&channel.permissionsVerified===true&&hash(channel.recipientIds)===hash(historical.recipientIds));
- require(turn?.revision===sourceRevision&&['in_progress','draft_saved','publishing','publication_uncertain','published'].includes(turn.status)&&turnStore.isLatestTurn(c,sourceRef,scene));
+ const latest=turnStore.isLatestTurn(c,sourceRef,scene);
+ const parent=!latest&&turn?.status==='published'&&turn.data.authorization?.kind==='narrative'?readBlazePeerParent(actionStore,scope,attackRef):null;
+ require(turn?.revision===sourceRevision&&['in_progress','draft_saved','publishing','publication_uncertain','published'].includes(turn.status)&&(latest||parent&&turnStore.isImmediateSceneSuccessor(c,sourceRef,parent.sourceRef,scene)));
  const dependency={receiptRef:final.id,receiptHash:hash([historical,final,approval,critical,gm,message,channel])};
  // Once a draft exists it must be the same receipt-only private turn. Do
  // not accept an ordinary conversation draft as a terminal continuation.
@@ -90,3 +94,65 @@ export function inspectCommittedBlazeNarrative({actionStore,sourceAuthority,scen
  }
  return Object.freeze({sourceRef,sourceRevision,channelId:channel.id,recipientIds:Object.freeze([...historical.recipientIds]),turnStatus:turn.status,dependency:Object.freeze(dependency),facts:Object.freeze({purpose:'terminal_blaze_consequence',visibility:'recipients',originalDeclaration:action.declaration,outcome:'Critical',automatic:true,deathCommitted:true})});
 }
+
+// Re-read the transport evidence without ingesting/authenticating a dead PC.
+// The only caller is the native receipt-only publication path.
+export function createTerminalNarrativeVerifier({actionStore,sourceAuthority,sceneStore,turnStore,messageReader,readGmRoleId,check=()=>{}}){
+ return async function verify(request,{signal}={}){
+  const {guildId:c,sceneId:scene,actorId:actor,userId:owner,messageId}=request;
+  const scope={campaignId:c,sceneId:scene,actorId:actor,ownerUserId:owner};
+  const capture=()=>{signal?.throwIfAborted();check();if(request.mode!=='private'||request.ownerUserId!==owner||request.gmRoleId!==readGmRoleId(c)||request.participantIds?.length!==0)throw Error('Current terminal private route required');const p=inspectCommittedBlazeNarrative({actionStore,sourceAuthority,sceneStore,turnStore},scope,messageId);if(p.channelId!==request.channelId)throw Error('Terminal destination changed');return p;};
+  const stable=({turnStatus,...p})=>p;
+  const initial=capture(),before=hash(stable(initial));
+  const observed=await messageReader.read(request,{signal});
+  const validate=()=>{
+   const current=capture(),{revision:mr,...message}=sceneStore.readers.readMessage(c,messageId),{revision:cr,...channel}=sceneStore.readers.readChannel(c,request.channelId);
+   if(hash(stable(current))!==before||!sameRecord(message,observed.messageRecord)||!sameRecord(channel,observed.audience.channelRecord))throw Error('Terminal declaration or audience changed');
+   return current;
+  };
+  validate();
+  return {projection:stable(initial),messageFingerprint:observed.fingerprint,audienceFingerprint:observed.audience.fingerprint,validate};
+ };
+}
+
+// Derive the only possible original mixed attack successor from the committed
+// attacker death and aggregate settlement; never accept a supplied turn ID.
+export function readBlazePeerParent(actionStore,scope,deathRef){
+ const {campaignId:c,actorId:actor,ownerUserId:owner,sceneId:scene}=scope;
+ const death=actionStore.readIncomingDeathOutcome(c,deathRef),final=death?.blazeFinal;
+ if(death?.move!=='blaze_of_glory'||death.status!=='resolved'||final?.effectsCommitted!==true||final.proof.actorId!==actor||final.proof.ownerUserId!==owner||final.proof.sceneId!==scene)return null;
+ const cause=actionStore.readIncomingDamage(c,deathRef);
+ const hit=actionStore.readPeerHitByAttackRef?.(c,deathRef)??(cause?.retaliationAttackRef?actionStore.readPeerHitByAttackRef?.(c,cause.retaliationAttackRef):null)??actionStore.readPeerHitForDeathCause?.(c,deathRef);
+ if(!hit)return null;
+ const q=hit.requestRef,completion=actionStore.readPeerHitCompletion(c,q),request=actionStore.rolls.readRequest(c,q),dice=actionStore.rolls.readResultForRequest(c,q);
+ if(!completion||completion.deathPending||completion.attackerDeathRef!==deathRef||hash(completion.attackerAfter)!==hash(death.after)||!actionStore.readPcAttack(c,q)?.hostileCohort||request?.actorId!==actor||request.ownerUserId!==owner||request.sceneId!==scene||request.campaignId!==c||!dice?.interactionId)return null;
+ return {requestRef:q,sourceRef:'source:'+hash([c,dice.interactionId,actor]),originalSourceRef:request.sourceRef};
+}
+
+function sameRecord(a,b){
+ return !!a&&!!b&&Object.keys(a).sort().join(',')===Object.keys(b).sort().join(',')&&Object.keys(a).every(k=>hash(a[k])===hash(b[k]));
+}
+
+export async function readTerminalPredecessor({client,sceneStore,actionStore,sourceAuthority,sourceRegistry,turnStore,readGmRoleId,check}, {c,q,request,sourceRef,peerDeathRef,channelId,signal}){
+   const terminalScope={campaignId:c,sceneId:request.sceneId,actorId:request.actorId,ownerUserId:request.ownerUserId};
+   const parent=readBlazePeerParent(actionStore,terminalScope,peerDeathRef),approval=actionStore.readIncomingBlazeApproval(c,peerDeathRef),action=approval?.binding?.action;
+   if(!parent||parent.requestRef!==q||parent.sourceRef!==sourceRef||parent.originalSourceRef!==request.sourceRef||!action)return null;
+   const origin=sourceRegistry?.get(action.sourceRef)?.event,row=turnStore.inspectNative(c,action.sourceRef);
+   if(!origin||origin.actorId!==request.actorId||origin.userId!==request.ownerUserId||origin.campaignId!==c||row?.status!=='published'||row.data.authorization?.kind!=='narrative'||!row.data.draft?.nativeTerminalReceipt||!turnStore.isLatestTurn(c,action.sourceRef,request.sceneId)&&!turnStore.isImmediateSceneSuccessor(c,action.sourceRef,sourceRef,request.sceneId))return null;
+   const delivered=readDeliveredNarrative(turnStore,c,action.sourceRef,{allowReadOnly:true}),marker=row.data.draft.nativeTerminalReceipt;
+   const route={guildId:c,sceneId:request.sceneId,channelId:channelId,messageId:origin.messageId,userId:origin.userId,actorId:origin.actorId,mode:'private',ownerUserId:request.ownerUserId,gmRoleId:readGmRoleId(c),participantIds:[]};
+   const verify=createTerminalNarrativeVerifier({actionStore,sourceAuthority,sceneStore,turnStore,messageReader:createDiscordMessageReader({client}),readGmRoleId,check});
+   const verified=await verify(route,{signal});
+   if(verified.projection.sourceRef!==action.sourceRef||verified.projection.sourceRevision!==action.sourceRevision||!delivered.terminalReceiptOnly||delivered.delivery.channelId!==channelId||hash(delivered.audience.recipients)!==hash([request.ownerUserId])||hash(marker)!==hash({actorId:origin.actorId,receiptHash:verified.projection.dependency.receiptHash,messageFingerprint:verified.messageFingerprint,audienceFingerprint:verified.audienceFingerprint}))throw Error('Exact terminal predecessor narrative required');
+   const guild=await client.guilds.fetch({guild:c,force:true}),channel=await guild.channels.fetch(route.channelId,{force:true});
+   if(guild.id!==c||channel?.guildId!==c||channel.id!==route.channelId)throw Error('Exact terminal predecessor delivery route required');
+   for(const [i,part] of row.data.deliveredParts.entries()){
+    const m=await channel.messages.fetch({message:part.messageId,force:true});
+    if(!matchesDeliveredBotMessage(m,route,part.messageId,client.user?.id)||m.content!==row.data.authorization.parts[i].trim()||m.components?.length)throw Error('Exact terminal predecessor delivery readback required');
+   }
+   const after=await verify(route,{signal}),rowHash=hash(row);
+   if(hash(after.projection)!==hash(verified.projection)||after.messageFingerprint!==verified.messageFingerprint||after.audienceFingerprint!==verified.audienceFingerprint||hash(turnStore.inspectNative(c,action.sourceRef))!==rowHash)throw Error('Terminal predecessor changed');
+   const validate=()=>{after.validate();if(hash(turnStore.inspectNative(c,action.sourceRef))!==rowHash||hash(readBlazePeerParent(actionStore,terminalScope,peerDeathRef))!==hash(parent))throw Error('Terminal predecessor ancestry changed');};
+   const dependency={receiptRef:'terminal-predecessor:'+hash([q,action.sourceRef]),receiptHash:hash([verified.projection.dependency,delivered.receiptHash,marker])};
+   validate();return {sourceRef:action.sourceRef,dependency,validate};
+  }

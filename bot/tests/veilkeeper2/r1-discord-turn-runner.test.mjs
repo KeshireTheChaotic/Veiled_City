@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {createDiscordTurnRunner as native_createDiscordTurnRunner} from '../../src/v2/discord-turn-runner.js';
 function fixture(){
   const calls=[],state={revision:1,refreshes:0,changeAt:null};
-  const runner=createDiscordTurnRunner({createAuthority:()=>({authenticate:()=>state.revision,revalidate:revision=>revision===state.revision}),intake:{ingest:async request=>{calls.push('refresh');if(++state.refreshes===state.changeAt)state.revision++;return {id:request.id};}},
+  const runner=createDiscordTurnRunner({createAuthority:()=>({authenticate:()=>({id:'source:test',revision:state.revision}),revalidate:source=>source.revision===state.revision}),intake:{ingest:async request=>{calls.push('refresh');if(++state.refreshes===state.changeAt)state.revision++;return {id:request.id};}},
     provider:{generate:async()=>{calls.push('provider');return {text:'Draft'};}},
     createApplication:({provider})=>{const revision=state.revision;return {respond:async()=>{await provider.generate({});return {publication:{id:'p',sent:false}};},inspectPublication:id=>{calls.push('inspect');if(state.revision!==revision)throw new Error('source revoked');return {id,sent:false};}};}});
   return {runner,calls,state};

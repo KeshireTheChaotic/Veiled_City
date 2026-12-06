@@ -111,7 +111,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
     const continuation=await defense.resumePostHit(c,q,o);
     return continuation?{...follow,continuationContent:continuation.content}:follow;
    }
-   const ordinaryGmConsequences=createNativeGmRollConsequence({client,sceneStore,actionStore,authorities:options,knowledgeStore,turnStore,provider,readGmRoleId,inferenceDeadlineMs,interactionReceipts,reactions});
+   const ordinaryGmConsequences=createNativeGmRollConsequence({client,sceneStore,actionStore,authorities:options,knowledgeStore,turnStore,provider,readGmRoleId,inferenceDeadlineMs,interactionReceipts,reactions,sourceRegistry:registry});
    // SRD pp. 48, 51-52, 94: a source-triggered reaction follows the
    // intrinsic clearance, independently of Hope/Fear and BEFORE any GM move.
    const gmConsequences={async settle(c,q,interactionId,result,o={}){
