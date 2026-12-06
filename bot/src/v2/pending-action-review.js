@@ -77,6 +77,14 @@ function sentenceSpan(text,index){
  while(start<end&&/\s/.test(text[start]))start++;while(end>start&&/\s/.test(text[end-1]))end--;
  return {start,end,excerpt:text.slice(start,end)};
 }
+// Existing fallback findings must not disappear because their short excerpt
+// occurs more than once. Bind the whole bounded paragraph in that case;
+// it is exact evidence, never an inference of new agency or authority.
+function fallbackEvidence(candidate,fragment){
+ const excerpt=candidate.excerpt;
+ if(!excerpt||!fragment.includes(excerpt))throw Error("Exact fallback material evidence required");
+ return fragment.indexOf(excerpt)===fragment.lastIndexOf(excerpt)?candidate:{...candidate,excerpt:fragment};
+}
 function explicitHumanSpeechClaims(fragments,facts,existing){
  const added=[],actors=facts?.human_controlled_actors??[];
  for(let segment=0;segment<fragments.length;segment++)for(const actor of actors){
@@ -87,12 +95,13 @@ function explicitHumanSpeechClaims(fragments,facts,existing){
     const tail=fragments[segment].slice(index+needle.length);
     if(!/^\s+(?:says?|asks?|shouts?|whispers?|calls?|replies?|answers?|tells?|murmurs?|warns?|exclaims?|mutters?|states?|speaks?)\b/i.test(tail))continue;
     const span=sentenceSpan(fragments[segment],index),candidate={segment,kind:'pc_agency',excerpt:span.excerpt,receipt:null};
-    if(!span.excerpt||fragments[segment].indexOf(span.excerpt)!==fragments[segment].lastIndexOf(span.excerpt)||declaredAttemptRestatement(candidate,facts)||npcAttributedClaim(candidate,fragments,facts))continue;
+    if(!span.excerpt||declaredAttemptRestatement(candidate,facts)||npcAttributedClaim(candidate,fragments,facts))continue;
     const quoted=span.excerpt.match(/["\u201c]([^"\u201d]+)["\u201d]/);
     if(quoted&&facts?.declaration?.toLocaleLowerCase().includes(quoted[1].toLocaleLowerCase()))continue;
     const already=existing.some(v=>{if(v.segment!==segment||v.kind!=='pc_agency')return false;const at=v.excerpt.toLocaleLowerCase().indexOf(needle);return at>=0&&/^\s+(?:says?|asks?|shouts?|whispers?|calls?|replies?|answers?|tells?|murmurs?|warns?|exclaims?|mutters?|states?|speaks?)\b/i.test(v.excerpt.slice(at+needle.length));});
-    if(already||added.some(v=>v.segment===segment&&v.excerpt===span.excerpt))continue;
-    added.push(candidate);
+    const evidence=fallbackEvidence(candidate,fragments[segment]);
+    if(already||added.some(v=>v.segment===segment&&v.excerpt===evidence.excerpt))continue;
+    added.push(evidence);
    }
   }
  }
@@ -137,17 +146,19 @@ function deriveMovementClaims(fragments,facts,existing){
   const fragment=fragments[segment],pattern=/\b(?:lands?|falls?|drops?|reach(?:es)?|arrives?|cross(?:es)?|clears?)\b[^.!?;]*/gi;let match;
   while((match=pattern.exec(fragment))){const span=sentenceSpan(fragment,match.index);if(!humanReference(span.excerpt,fragment,span.start,facts))continue;
    const candidate={segment,kind:'mechanical_result',excerpt:match[0].trim(),receipt:null};
-   if(!candidate.excerpt||fragment.indexOf(candidate.excerpt)!==fragment.lastIndexOf(candidate.excerpt)||npcAttributedClaim(candidate,fragments,facts))continue;
-   if(existing.some(v=>v.segment===segment&&v.kind==='mechanical_result'&&v.excerpt.toLocaleLowerCase().includes(candidate.excerpt.toLocaleLowerCase())))continue;
-   if(!added.some(v=>v.segment===segment&&v.excerpt===candidate.excerpt))added.push(candidate);
+   if(!candidate.excerpt||npcAttributedClaim(candidate,fragments,facts))continue;
+   const evidence=fallbackEvidence(candidate,fragment);
+   if(existing.some(v=>v.segment===segment&&v.kind==='mechanical_result'&&v.excerpt.toLocaleLowerCase().includes(evidence.excerpt.toLocaleLowerCase())))continue;
+   if(!added.some(v=>v.segment===segment&&v.excerpt===evidence.excerpt))added.push(evidence);
   }
   const position=/\b(?:is|stands?|ends?\s+up)\s+(?:now\s+)?(?:behind|across|at|on|in|within)\b/i;let from=0;
   while(from<fragment.length){const relative=fragment.slice(from).search(position);if(relative<0)break;const index=from+relative,span=sentenceSpan(fragment,index);from=Math.max(index+1,span.end);
    if(!humanReference(span.excerpt,fragment,span.start,facts))continue;
    const candidate={segment,kind:'mechanical_result',excerpt:span.excerpt,receipt:null};
-   if(!candidate.excerpt||fragment.indexOf(candidate.excerpt)!==fragment.lastIndexOf(candidate.excerpt)||npcAttributedClaim(candidate,fragments,facts))continue;
-   if(existing.some(v=>v.segment===segment&&v.kind==='mechanical_result'&&v.excerpt.toLocaleLowerCase().includes(span.excerpt.toLocaleLowerCase())))continue;
-   if(!added.some(v=>v.segment===segment&&v.excerpt===candidate.excerpt))added.push(candidate);
+   if(!candidate.excerpt||npcAttributedClaim(candidate,fragments,facts))continue;
+   const evidence=fallbackEvidence(candidate,fragment);
+   if(existing.some(v=>v.segment===segment&&v.kind==='mechanical_result'&&v.excerpt.toLocaleLowerCase().includes(evidence.excerpt.toLocaleLowerCase())))continue;
+   if(!added.some(v=>v.segment===segment&&v.excerpt===evidence.excerpt))added.push(evidence);
   }
  }
  return added;
@@ -155,17 +166,20 @@ function deriveMovementClaims(fragments,facts,existing){
 function deriveConditionExpiryClaims(fragments,facts,existing){
  const added=[];
  for(const condition of facts?.conditions??[]){
-  if(condition?.status!=='active'||condition?.expiry!=='until_cleared'||typeof condition.condition!=='string')continue;
+  if(condition?.status!=='active'||condition?.expiry!=='until_cleared'||typeof condition.condition!=='string'||!condition.condition.trim())continue;
   for(let segment=0;segment<fragments.length;segment++){
-   const fragment=fragments[segment],index=fragment.toLocaleLowerCase().indexOf(condition.condition.toLocaleLowerCase());if(index<0)continue;
-   const span=sentenceSpan(fragment,index),text=span.excerpt;
-   const expiry=/\b(?:no longer|fades?|expires?|expired|clears?|cleared|removed|gone|ended|wears? off)\b/i.test(text);
-   const negated=/\b(?:not|never|isn't|is not|hasn't|has not)\b[^.!?]{0,40}\b(?:fades?|expires?|expired|clears?|cleared|removed|gone|ended|wears? off)\b/i.test(text);
-   if(!expiry||negated||text.endsWith('?'))continue;
-   const candidate={segment,kind:'mechanical_result',excerpt:text,receipt:null};
-   if(!text||fragment.indexOf(text)!==fragment.lastIndexOf(text)||npcAttributedClaim(candidate,fragments,facts))continue;
-   if(existing.some(v=>v.kind==='mechanical_result'&&v.excerpt.toLocaleLowerCase().includes(condition.condition.toLocaleLowerCase())))continue;
-   if(!added.some(v=>v.segment===segment&&v.excerpt===text))added.push(candidate);
+   const fragment=fragments[segment],lower=fragment.toLocaleLowerCase(),needle=condition.condition.toLocaleLowerCase();let from=0,index;
+   while((index=lower.indexOf(needle,from))>=0){
+    const span=sentenceSpan(fragment,index),text=span.excerpt;from=Math.max(index+needle.length,span.end);
+    const expiry=/\b(?:no longer|fades?|expires?|expired|clears?|cleared|removed|gone|ended|wears? off)\b/i.test(text);
+    const negated=/\b(?:not|never|isn't|is not|hasn't|has not)\b[^.!?]{0,40}\b(?:fades?|expires?|expired|clears?|cleared|removed|gone|ended|wears? off)\b/i.test(text);
+    if(!expiry||negated||text.endsWith('?'))continue;
+    const candidate={segment,kind:'mechanical_result',excerpt:text,receipt:null};
+    if(!text||npcAttributedClaim(candidate,fragments,facts))continue;
+    const evidence=fallbackEvidence(candidate,fragment);
+    if(existing.some(v=>v.segment===segment&&v.kind==='mechanical_result'&&v.excerpt.toLocaleLowerCase().includes(evidence.excerpt.toLocaleLowerCase())))continue;
+    if(!added.some(v=>v.segment===segment&&v.excerpt===evidence.excerpt))added.push(evidence);
+   }
   }
  }
  return added;
