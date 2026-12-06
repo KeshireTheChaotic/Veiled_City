@@ -20,6 +20,10 @@ and the [latest implementation ledger](docs/Active_Implementation/NO_DEFERRALS_L
 for historical context only. That historical package is absent here; use the [current source crosswalk](docs/Implementation_Plans/CURRENT_SOURCE_CROSSWALK.md) and clean phase/feature ledgers for work, tests and blockers. Some supporting guides are pinned older
 snapshots; the current source and latest ledger outrank their older status claims.
 
+## Current native deployment
+
+Veilkeeper runs directly on the host. Docker and container qualification are out of scope (owner ruling 2026-12-06). Use the [current native runtime guide](docs/veilkeeper2/DEFAULT_RUNTIME.md) and [scope contracts](docs/veilkeeper2/NC_CONTRACTS.md) for supported setup, isolation, credentials, guild leases, persistence and recovery. Historical release inventories describe earlier snapshots, not current supported deployment files.
+
 ## Concept and authority
 
 > Accepted typed intents are canonical adjudication inputs. Human declarations

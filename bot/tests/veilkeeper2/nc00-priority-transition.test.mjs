@@ -145,7 +145,7 @@ test('approved NC transition fails closed after legacy restore or invalid ledger
    const dest=join(fixture,p);mkdirSync(dirname(dest),{recursive:true});cpSync(join(root,p),dest);
   }
   const original=read(packageRegister);
-  for(const altered of [original.replace('| NC4-01 | Open |','| P0-02-N | Open |'),original.replace(/^\| NC5-01 \|.*\n/m,''),original.replace(/^\| NC7-01 \|.*$/m,line=>line+'\n'+line.replace('| NC7-01 |','| P2-04-F |'))]){
+  for(const altered of [original.replace('| NC4-01 | Open |','| P0-02-N | Open |'),original.replace(/^\| NC5-01 \|[^\r\n]*\r?\n/m,''),original.replace(/^\| NC7-01 \|.*$/m,line=>line+'\n'+line.replace('| NC7-01 |','| P2-04-F |'))]){
    assert.notEqual(altered,original);
    writeFileSync(join(fixture,packageRegister),altered);
    const result=run(fixture,'--runnable');assert.notEqual(result.status,0);assert.match(result.stderr,/NC package rename reverted, missing or duplicated/);assert.equal(result.stdout,'');
