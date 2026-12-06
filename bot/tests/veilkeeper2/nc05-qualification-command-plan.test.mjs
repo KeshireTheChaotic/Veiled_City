@@ -18,6 +18,7 @@ test('qualification command review adds only exact source option, preserves exis
 test('wrong command scope, global command, missing prerequisites, duplicate option and already-added command fail closed',()=>{
  const c=fixture();
  for(const bad of [{...c,id:'10009'},{...c,guild_id:null},{...c,application_id:'10009'},{...c,name:'vc-player'},{...c,options:c.options.filter(o=>o.name!=='bootstrap-review')},{...c,options:[...c.options,c.options[0]]}])assert.throws(()=>planRestrictedSetupCommand(bad,scope));
+ const malformed=structuredClone(c);malformed.options.find(o=>o.name==='bootstrap-review').options.find(o=>o.name==='snapshot').required=false;assert.throws(()=>planRestrictedSetupCommand(malformed,scope));
  const plan=planRestrictedSetupCommand(c,scope);assert.throws(()=>planRestrictedSetupCommand({...c,...plan.patch},scope),/already exists/);
 });
 test('edited version, permissions, localized description, option drift or tampered plan require fresh review',()=>{

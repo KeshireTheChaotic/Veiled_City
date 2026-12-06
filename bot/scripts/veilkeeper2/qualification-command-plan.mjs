@@ -16,7 +16,9 @@ function validate(command,scope){
  command.options.some(o=>!o||![1,2].includes(o.type)||typeof o.name!=='string')||
  new Set(command.options.map(o=>o.name)).size!==command.options.length)fail();
  const required=['register-character','bootstrap-preview','bootstrap-review'];
- if(required.some(name=>!command.options.some(o=>o.name===name&&o.type===1)))fail();
+ const source=buildNativeCommands().find(c=>c.name==='vc-gm');
+ const shape=o=>({name:o.name,type:o.type,required:o.required===true,min_length:o.min_length??null,max_length:o.max_length??null,options:(o.options??[]).map(shape)});
+ if(required.some(name=>{const actual=command.options.find(o=>o.name===name),expected=source.options.find(o=>o.name===name);return !actual||!equal(shape(actual),shape(expected));}))fail();
  assertValidCommandSchema([command]);
 }
 export function planRestrictedSetupCommand(command,scope){
