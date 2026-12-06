@@ -53,6 +53,8 @@ for(const row of allQueueRows){
  const ledger=JSON.parse(read('NC_TRANSFER_LEDGER.json'));
  const snapshot=JSON.parse(read('NC0_COORDINATION_INVENTORY_20261204.json'));
  const historical=snapshot.registerRows;
+ // Pin the approved historical requirement rows from d16f892b, not a mutable replacement inventory.
+ require(createHash('sha256').update(JSON.stringify(historical)).digest('hex')==='4f0fa7e35c823503b58793fb6c40242403a1a04cfb1649c4fa234b6b668ff45c','NC approved historical inventory drift');
  const unfinished=historical.filter(row=>['Open','In progress'].includes(row.oldStatus));
  const preserved=historical.filter(row=>['Closed','Excluded'].includes(row.oldStatus));
  unique(historical,'NC original requirement');
@@ -62,6 +64,11 @@ for(const row of allQueueRows){
  require(allQueueRows.filter(row=>/^P0-02-M(?:\.|$)/.test(row.id)).every(row=>originalIds.has(row.id)),'Unexpected old NC queue ID');
  for(const row of unfinished)require(queue.get(row.id)==='Superseded','NC transition reverted or incomplete: '+row.id);
  for(const row of preserved)require(queue.get(row.id)===row.oldStatus,'NC historical disposition changed: '+row.id);
+ const rawRows=new Map(files.packages.split('\n').flatMap(line=>{const match=/^\| (P0-02-M(?:\.\d+){0,2}) \| /.exec(line);return match?[[match[1],line]]:[];}));
+ for(const row of historical){
+  const expected=unfinished.includes(row)?row.rawRow.replace(' | '+row.oldStatus+' | ',' | Superseded | '):row.rawRow;
+  require(rawRows.get(row.id)===expected,'NC historical register evidence changed: '+row.id);
+ }
  const transfers=new Map(ledger.transfers.map(row=>[row.originalId,row]));
  const retained=new Map(ledger.retained.map(row=>[row.originalId,row]));
  require(transfers.size===ledger.transfers.length&&transfers.size===unfinished.length

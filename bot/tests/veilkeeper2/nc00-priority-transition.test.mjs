@@ -164,6 +164,29 @@ test('approved NC transition fails closed after legacy restore or invalid ledger
    const result=run(fixture,'--runnable');assert.notEqual(result.status,0);assert.match(result.stderr,error);assert.equal(result.stdout,'');
   }
   writeFileSync(join(fixture,ledgerPath),read(ledgerPath));
+  // A coherent deletion from all mutable inputs must not shrink the approved denominator.
+  const omittedId='P0-02-M.03.16';
+  const omittedSnapshot={...snapshot,registerRows:snapshot.registerRows.filter(row=>row.id!==omittedId)};
+  const omittedLedger=JSON.parse(read(ledgerPath));
+  omittedLedger.transfers=omittedLedger.transfers.filter(row=>row.originalId!==omittedId);
+  const omittedRegister=original.split(/\r?\n/).filter(line=>!line.startsWith('| '+omittedId+' |')).join('\n');
+  writeFileSync(join(fixture,snapshotPath),JSON.stringify(omittedSnapshot));
+  writeFileSync(join(fixture,ledgerPath),JSON.stringify(omittedLedger));
+  writeFileSync(join(fixture,packageRegister),omittedRegister);
+  for(const args of [['--runnable'],['--write']]){
+   const result=run(fixture,...args);assert.notEqual(result.status,0);assert.match(result.stderr,/NC approved historical inventory drift/);assert.equal(result.stdout,'');
+  }
+  assert.equal(readFileSync(join(fixture,packageRegister),'utf8'),omittedRegister);
+  writeFileSync(join(fixture,snapshotPath),read(snapshotPath));
+  writeFileSync(join(fixture,ledgerPath),read(ledgerPath));
+  const alteredRegister=original.replace('Post-hit reaction forced movement (Drag Down)','Altered historical requirement');
+  assert.notEqual(alteredRegister,original);
+  writeFileSync(join(fixture,packageRegister),alteredRegister);
+  for(const args of [['--runnable'],['--write']]){
+   const result=run(fixture,...args);assert.notEqual(result.status,0);assert.match(result.stderr,/NC historical register evidence changed: P0-02-M\.03\.16/);assert.equal(result.stdout,'');
+  }
+  assert.equal(readFileSync(join(fixture,packageRegister),'utf8'),alteredRegister);
+  writeFileSync(join(fixture,packageRegister),original);
   const valid=run(fixture,'--runnable');assert.equal(valid.status,0,valid.stderr);
   assert.deepEqual(JSON.parse(valid.stdout),['P0-02-N','P2-04-D','P2-04-E','P2-04-F','P2-04-G']);
  } finally {rmSync(fixture,{recursive:true,force:true});}
