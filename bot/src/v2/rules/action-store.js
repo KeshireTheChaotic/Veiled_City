@@ -327,7 +327,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
     if(JSON.stringify(readEvidence(c,a))!==JSON.stringify(e))throw new Error('Owner death evidence changed');inspect();
     db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,receipt.id,JSON.stringify(receipt));return receipt;
   });}
-  const pcLife=createPcLifeState({db,tx,readPcDefenses,readHope,damageEvent,deathEvent,peerDeathReady});
+  const pcLife=createPcLifeState({db,tx,readPcDefenses,readHope,damageEvent,deathEvent,peerDeathReady,afterDeathResolved:completeMixedPeerDeath});
   // SRD p. 53: recovery can restore standing without clearing HP (Avoid
   // Death long rest, or Risk It All allocation to Stress). A previous
   // recovered marker alone does not resolve a newer final-HP cause.
@@ -733,7 +733,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
   }
   // SRD pp. 50, 72, 92 and Veiled City AGENTS.md PvP: later damage settlement
   // must not rewrite the original attack interaction or expose defender pools.
-  function readPeerHitCompletion(c,q){
+  function inspectPeerHitCompletion(c,q){
     const hit=readPeerHit(c,q),receipt=hit&&damageEvent(c,hit.id);
     if(!receipt)return null;
     const t=hit.peerTarget,a=receipt.attack,intrinsic=ownerActionPlans.readNativeOwnerActionIntrinsic(c,q);
@@ -744,7 +744,6 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
       throw Error('Exact committed peer damage completion required');
     // SRD pp. 58,67: final damage must descend from the defender's saved dice.
     if(t.damageDiceDefense&&a.damage!==readPeerDamageDiceDefense(c,q)?.damage.total)throw Error('Peer damage dice settlement ancestry changed');
-    const actionAfter=intrinsic.result.duality==='Fear'?intrinsic.actionAfter:{...intrinsic.actionAfter,status:'resolved',revision:intrinsic.actionAfter.revision+1};
     const death=receipt.outcome.deathChoiceRequired?pcLife.readIncomingDeathOutcome(c,hit.id):null;
     const retaliation=receipt.outcome.retaliationRoll,settlement=actionRolls.readActionRollSettlement(c,q),original=intrinsic.resourceAfter??settlement.after;
     const originalDeathRef=peerOriginalDeathRef(c,hit,original),attackerDeathRef=retaliation?.deathRef??originalDeathRef,attackerDeath=attackerDeathRef?pcLife.readIncomingDeathOutcome(c,attackerDeathRef):null;
@@ -756,7 +755,50 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
     }
     else if(retaliation)throw Error('Unexpected peer retaliation');
     if(originalDeathRef&&attackerDeath&&(attackerDeath.causeRef!=='incoming-damage:'+originalDeathRef||hash(attackerDeath.before)!==hash(retaliation?.after??original)))throw Error('Exact compound peer attacker death ancestry required');
-    return {hitRef:hit.id,receiptRef:receipt.id,receiptHash:hash(receipt),actionAfter,deathPending:receipt.outcome.deathChoiceRequired&&death?.status!=='resolved'||!!attackerDeathRef&&attackerDeath?.status!=='resolved',...(retaliation?{attackerRetaliation:retaliation}:{}),...(attackerDeathRef?{attackerDeathRef}:{}),...(retaliation||attackerDeathRef?{attackerAfter:attackerDeath?.status==='resolved'?attackerDeath.after:retaliation?.after??original}:{})};
+    const deathPending=receipt.outcome.deathChoiceRequired&&death?.status!=='resolved'||!!attackerDeathRef&&attackerDeath?.status!=='resolved';
+    if(hit.hostileCohort){
+      // SRD p. 53: only the exact final-HP cause and the affected owner's
+      // actual death outcome can release the mixed parent. An allocation or
+      // Blaze still awaiting its final action is not terminal.
+      if(receipt.outcome.deathChoiceRequired)verifyMixedDeathAncestry(c,hit.id,receipt,death);
+      if(attackerDeathRef)verifyMixedDeathAncestry(c,attackerDeathRef,damageEvent(c,attackerDeathRef),attackerDeath);
+    }
+    const actionAfter=intrinsic.result.duality==='Fear'||hit.hostileCohort&&deathPending?intrinsic.actionAfter:{...intrinsic.actionAfter,status:'resolved',revision:intrinsic.actionAfter.revision+1};
+    return {hitRef:hit.id,receiptRef:receipt.id,receiptHash:hash(receipt),actionAfter,deathPending,...(retaliation?{attackerRetaliation:retaliation}:{}),...(attackerDeathRef?{attackerDeathRef}:{}),...(retaliation||attackerDeathRef?{attackerAfter:attackerDeath?.status==='resolved'?attackerDeath.after:retaliation?.after??original}:{})};
+  }
+  function verifyMixedDeathAncestry(c,ref,cause,death){
+    const a=cause?.attack,eligible=decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,'incoming-death:'+ref));
+    if(!a||cause.id!=='incoming-damage:'+ref||a.id!==ref||a.campaignId!==c||cause.outcome?.deathChoiceRequired!==true||cause.outcome.effectsCommitted!==true||
+       eligible?.id!=='incoming-death:'+ref||eligible.status!=='awaiting_owner'||eligible.causeRef!==cause.id||eligible.campaignId!==c||eligible.sceneId!==a.sceneId||eligible.actorId!==a.actorId||eligible.ownerUserId!==a.ownerUserId||eligible.controlRevision!==a.controlRevision||eligible.sourceRef!==a.sourceRef||eligible.sourceRevision!==a.sourceRevision||
+       death&&(death.id!=='incoming-death-outcome:'+ref||death.requestRef!==eligible.id||death.causeRef!==cause.id||death.effectsCommitted!==true||death.actorBefore?.actorId!==a.actorId||death.actorBefore.ownerUserId!==a.ownerUserId||death.actorBefore.controlRevision!==a.controlRevision||hash(death.before?.defenses)!==hash(cause.after)||!['resolved','awaiting_allocation','awaiting_final_action'].includes(death.status)))throw Error('Exact mixed final-HP death ancestry required');
+  }
+  function readPeerHitCompletion(c,q){
+    const completion=inspectPeerHitCompletion(c,q),hit=completion&&readPeerHit(c,q);
+    if(hit?.hostileCohort&&ownerActionPlans.readNativeOwnerActionIntrinsic(c,q).result.duality!=='Fear'&&hash(read(c,q))!==hash(completion.actionAfter))throw Error('Mixed parent terminal state requires reconciliation');
+    return completion;
+  }
+  // SRD pp. 50,53,92: the original native attack transaction owns NPC
+  // damage, the affected-owner damage transaction owns its defense, and
+  // the last resolved death move owns the terminal parent transition.
+  // This is not a new action or source of entropy.
+  function completeMixedPeerParent(c,hit){
+    if(!hit?.hostileCohort)return;
+    if(!transactionDepth)throw Error('Mixed parent completion requires native transaction');
+    const q=hit.requestRef,completion=inspectPeerHitCompletion(c,q),intrinsic=ownerActionPlans.readNativeOwnerActionIntrinsic(c,q);
+    if(!completion)throw Error('Exact mixed defender damage receipt required');
+    const current=read(c,q);
+    if(hash(current)===hash(completion.actionAfter))return;
+    if(completion.deathPending||intrinsic.result.duality==='Fear'||hash(current)!==hash(intrinsic.actionAfter)||completion.actionAfter.status!=='resolved')throw Error('Exact pending mixed parent required');
+    db.prepare('UPDATE vk3_actions SET data=? WHERE campaign=? AND id=?').run(JSON.stringify(completion.actionAfter),c,q);
+  }
+  function completeMixedPeerDeath(c,ref){
+    if(!rulesEnabled)return;
+    const cause=damageEvent(c,ref);
+    const hit=readPeerHitByAttackRef(c,ref)??(cause?.retaliationAttackRef?readPeerHitByAttackRef(c,cause.retaliationAttackRef):null)??readPeerHitForDeathCause(c,ref);
+    if(!hit?.hostileCohort)return;
+    const completion=inspectPeerHitCompletion(c,hit.requestRef);
+    if(!completion||ref!==hit.id&&ref!==completion.attackerDeathRef||pcLife.readIncomingDeathOutcome(c,ref)?.status!=='resolved')throw Error('Exact resolved mixed death continuation required');
+    completeMixedPeerParent(c,hit);
   }
   function readPeerHitForDeathCause(c,ref){
     if(!rulesEnabled)return null;
@@ -844,7 +886,8 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
       const action=read(c,q);
       if(prior||hash(action)!==hash(intrinsic.actionAfter))throw Error('Peer attack lifecycle changed');
       if(sourceWeaponDamageRule(first.hit.weapon)?.targetCondition||first.hit.request.successCondition)internalWeaponCondition(c,receipt);
-      if(intrinsic.result.duality!=='Fear')db.prepare('UPDATE vk3_actions SET data=? WHERE campaign=? AND id=?').run(JSON.stringify({...action,status:'resolved',revision:action.revision+1}),c,q);
+      if(first.hit.hostileCohort)completeMixedPeerParent(c,first.hit);
+      else if(intrinsic.result.duality!=='Fear')db.prepare('UPDATE vk3_actions SET data=? WHERE campaign=? AND id=?').run(JSON.stringify({...action,status:'resolved',revision:action.revision+1}),c,q);
     });
   }
   function closeDeathInterruptedAction(c,attackRef,{check}){
