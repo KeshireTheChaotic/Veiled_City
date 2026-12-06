@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
 import {createHash} from 'node:crypto';
+import {DatabaseSync} from 'node:sqlite';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve,sep} from 'node:path';
@@ -69,7 +70,7 @@ async function blazePending(t,{text='I hurl the lantern into the powder kegs.'}=
 
 // Controlled transport; real source/scene/action/turn SQLite and real runner,
 // dispatcher, rehearsal, semantic review and publisher.
-for(const mode of ['fresh','never-sent','lost-response','recorded-response','material-hold','provider-failure','edited-source','audience-drift'])test('NC4 terminal publication bridge '+mode,async t=>{
+for(const mode of ['fresh','never-sent','lost-response','recorded-response','material-hold','provider-failure','edited-source','audience-drift','undrafted','undrafted-edited','undrafted-audience','undrafted-stale','undrafted-lost','undrafted-recorded','undrafted-live'])test('NC4 terminal publication bridge '+mode,async t=>{
  const {createTerminalNarrativeVerifier}=await import('../../src/v2/native-blaze-final-action.js');
  const {createNativeNoRollAuthority}=await import('../../src/v2/native-no-roll-authority.js');
  const {createNativeActionDispatcher}=await import('../../src/v2/native-action-dispatcher.js');
@@ -82,9 +83,9 @@ for(const mode of ['fresh','never-sent','lost-response','recorded-response','mat
  let turnStore=openTurnStore(join(dir,'turns.sqlite')),runner,publisher,dispatch,reads=0,intakes=0,model=[],sent=[],changed=false,failedFinish=false;
  const request={guildId:'c',sceneId:'s',actorId:'pc',userId:'u',ownerUserId:'u',channelId:'private',messageId:'final',mode:'private',participantIds:[],gmRoleId:null};
  const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex'),strip=v=>{const {revision,...data}=v;return data;};
- const audience=()=>({channelRecord:changed&&mode==='audience-drift'?{...f.channel,recipientIds:['u','intruder']}:f.channel,fingerprint:changed&&mode==='audience-drift'?'b'.repeat(64):'a'.repeat(64)});
- const messageReader={read:async()=>{reads++;const a=audience(),messageRecord=strip(f.scenes.readers.readMessage('c','final'));if(changed&&mode==='edited-source')messageRecord.text='A different act.';return {messageRecord,audience:a,fingerprint:hash([messageRecord,a.fingerprint])};}};
- const channel={id:'private',guildId:'c',async send({content}){const m={id:'sent-'+(sent.length+1),guildId:'c',channelId:'private',author:{id:'bot',bot:true},content};sent.push(m);if(mode==='lost-response')throw Error('response lost');return m;},messages:{fetch:async({message})=>sent.find(m=>m.id===message)}};
+ const audience=()=>({channelRecord:changed&&['audience-drift','undrafted-audience'].includes(mode)?{...f.channel,recipientIds:['u','intruder']}:f.channel,fingerprint:changed&&['audience-drift','undrafted-audience'].includes(mode)?'b'.repeat(64):'a'.repeat(64)});
+ const messageReader={read:async()=>{reads++;const a=audience(),messageRecord=strip(f.scenes.readers.readMessage('c','final'));if(changed&&['edited-source','undrafted-edited'].includes(mode))messageRecord.text='A different act.';return {messageRecord,audience:a,fingerprint:hash([messageRecord,a.fingerprint])};}};
+ const channel={id:'private',guildId:'c',async send({content}){const m={id:'sent-'+(sent.length+1),guildId:'c',channelId:'private',author:{id:'bot',bot:true},content};sent.push(m);if(['lost-response','undrafted-lost'].includes(mode))throw Error('response lost');return m;},messages:{fetch:async({message})=>sent.find(m=>m.id===message)}};
  const provider={async generate(input){
   model.push(input.context.purpose);
   if(input.context.purpose==='native_intent_adjudication'){
@@ -103,8 +104,8 @@ for(const mode of ['fresh','never-sent','lost-response','recorded-response','mat
   const authority=createNativeNoRollAuthority({actionStore:f.actions,authorities:{sourceAuthority:f.sources,gmSourceAuthority:null,readMessage:f.scenes.readers.readMessage,readActor,readActorSnapshot:f.snapshot,check:()=>{}}});
   dispatch=createNativeActionDispatcher({sourceAuthority:f.sources,authorities:[{authority,receiptPrefix:'pc-no-roll:'}]});
   const verify=createTerminalNarrativeVerifier({actionStore:f.actions,sourceAuthority:f.sources,sceneStore:f.scenes,turnStore,messageReader,readGmRoleId:()=>null});
-  runner=createDiscordTurnRunner({intake:{ingest:async()=>{intakes++;assert.ok(f.sources.revalidate(source),'dead source used for intake');return {campaignId:'c',messageId:'final',actorId:'pc',userId:'u'};}},provider,turnStore,noRollAuthority:authority,terminalReceiptPublication:verify,operationalNotices:true,createAuthority:()=>f.sources,applicationOptions:{readers:{...f.scenes.readers,readActor},records:{metadata:()=>null,readText:()=>null},actionAuthority:dispatch}});
-  publisher=createAutonomousPublication({turns:mode==='recorded-response'&&!failedFinish?{...runner,finishPublication(){failedFinish=true;throw Error('journal finish interrupted');}}:runner,sceneStore:f.scenes,audiences:{read:async()=>audience()},resolveChannel:async()=>channel,readBotUserId:()=> 'bot'});
+  runner=createDiscordTurnRunner({intake:{ingest:async()=>{intakes++;assert.ok(f.sources.revalidate(source),'dead source used for intake');return {campaignId:'c',messageId:'final',actorId:'pc',userId:'u'};}},provider,turnStore,noRollAuthority:authority,terminalReceiptPublication:verify,operationalNotices:true,createAuthority:()=>f.sources,applicationOptions:{readers:{...f.scenes.readers,readActor:(c,a)=>f.scenes.readers.readActor(c,a)},records:{metadata:()=>null,readText:()=>null},actionAuthority:dispatch}});
+  publisher=createAutonomousPublication({turns:['recorded-response','undrafted-recorded'].includes(mode)&&!failedFinish?{...runner,finishPublication(){failedFinish=true;throw Error('journal finish interrupted');}}:runner,sceneStore:f.scenes,audiences:{read:async()=>audience()},resolveChannel:async()=>channel,readBotUserId:()=> 'bot'});
  }
  function reopen(){publisher.close();turnStore.close();f.reopen();turnStore=openTurnStore(join(dir,'turns.sqlite'));open();}
  open();t.after(()=>{publisher.close();turnStore.close();rmSync(dir,{recursive:true,force:true});});
@@ -114,6 +115,40 @@ for(const mode of ['fresh','never-sent','lost-response','recorded-response','mat
   await assert.rejects(()=>runner.respond(request),/Terminal declaration or audience changed/);
   assert.equal(row().status,'in_progress');assert.equal(life().life.status,'dead');assert.equal(sent.length,0);assert.equal(model.length,2);
   reopen();await assert.rejects(()=>runner.respond(request));assert.equal(model.length,2);assert.equal(sent.length,0);return;
+ }
+ if(mode==='undrafted-live'){
+  const existing=turnStore.claim({campaignId:'c',sourceRef:source.id,sourceRevision:source.revision,sceneId:'s'}),saved=row();assert.equal(existing.status,'claimed');
+  const response=await runner.respond(request);assert.equal(response.status,'requires_reconciliation');assert.equal(Object.hasOwn(response,'token'),false);assert.deepEqual(row(),saved);assert.deepEqual(life(),actionBefore);assert.equal(model.length,0);assert.equal(sent.length,0);return;
+ }
+ if(mode.startsWith('undrafted')){
+  const journal=new DatabaseSync(join(dir,'turns.sqlite'));
+  journal.exec("CREATE TRIGGER nc4_interrupt BEFORE UPDATE ON vk2_turns WHEN NEW.status='draft_saved' BEGIN SELECT RAISE(ABORT,'NC4 interrupted terminal draft'); END");
+  try{await assert.rejects(()=>runner.respond(request),/NC4 interrupted terminal draft/);}
+  finally{journal.exec('DROP TRIGGER nc4_interrupt');journal.close();}
+  const interrupted=row(),committed=life(),death=f.actions.readIncomingDeathOutcome('c','attack'),critical=f.actions.readIncomingBlazeCritical('c','attack'),approval=f.actions.readIncomingBlazeApproval('c','attack'),beforeIntake=intakes;
+  assert.equal(interrupted.status,'in_progress');assert.deepEqual(interrupted.data,{sceneId:'s'});assert.equal(committed.life.status,'dead');assert.equal(death.blazeFinal.effectsCommitted,true);assert.equal(critical.total,null);assert.equal(approval.status,'consumed');assert.equal(sent.length,0);assert.equal(model.length,2);assert.equal(f.sources.revalidate(source),false);
+  const unchanged=()=>{assert.deepEqual(life(),committed);assert.deepEqual(f.actions.readIncomingDeathOutcome('c','attack'),death);assert.deepEqual(f.actions.readIncomingBlazeCritical('c','attack'),critical);assert.deepEqual(f.actions.readIncomingBlazeApproval('c','attack'),approval);assert.equal(model.length,2);assert.equal(intakes,beforeIntake);};
+  reopen();
+  if(mode==='undrafted-stale'){
+   const newer=turnStore.claim({campaignId:'c',sceneId:'s',sourceRef:'source:competing-native-claim',sourceRevision:'1'});assert.equal(newer.status,'claimed');assert.equal(turnStore.isLatestTurn('c',source.id,'s'),false);
+   await assert.rejects(()=>runner.respond(request),/terminal Blaze narrative evidence/);assert.deepEqual(row(),interrupted);assert.equal(sent.length,0);unchanged();return;
+  }
+  if(['undrafted-edited','undrafted-audience'].includes(mode)){
+   changed=true;await assert.rejects(()=>runner.respond(request),/Terminal declaration or audience changed/);assert.deepEqual(row(),interrupted);assert.equal(sent.length,0);unchanged();changed=false;
+  }
+  const recovered=await runner.respond(request);assert.equal(recovered.terminalReceiptOnly,true);assert.equal(recovered.status,'resumed_never_sent');assert.equal(recovered.metrics.modelCalls,0);assert.equal(row().status,'draft_saved');assert.equal(row().data.draft.operationalNotice,true);assert.equal(row().data.draft.text,"I couldn't finish that narration. Any confirmed dice or resource results still stand.");assert.equal(row().data.draft.nativeTerminalReceipt.actorId,'pc');assert.equal(row().data.draft.receiptDependencies.length,1);assert.deepEqual(row().data.draft.contextDependencies,[]);assert.equal(sent.length,0);unchanged();
+  // A second cold restart before sending must reuse this exact saved notice.
+  const saved=row();reopen();const resumed=await runner.respond(request);assert.equal(resumed.status,'resumed_never_sent');assert.deepEqual(row(),saved);
+  const delivery=await publisher.publish(resumed.publication.id);
+  assert.equal(sent.length,1);assert.equal(sent[0].channelId,'private');assert.equal(sent[0].content,saved.data.draft.text);unchanged();
+  if(['undrafted-lost','undrafted-recorded'].includes(mode)){
+   assert.equal(delivery.status,'publication_uncertain');assert.equal(row().status,'publication_uncertain');reopen();
+   const replay=await runner.respond(request);assert.equal(replay.status,'awaiting_revalidation');assert.equal(replay.terminalReceiptOnly,true);
+   const outcome=await publisher.reconcile('c',source.id);
+   if(mode==='undrafted-lost'){assert.equal(outcome,null);assert.equal(row().status,'publication_uncertain');}
+   else{assert.equal(outcome.status,'published_notice');assert.equal(outcome.reconciled,true);assert.equal(row().status,'published');assert.equal(row().data.authorization.kind,'system_notice');}
+  }else{assert.equal(delivery.status,'published_notice');assert.equal(row().status,'published');assert.equal(row().data.authorization.kind,'system_notice');}
+  const end=row();reopen();const finalReplay=await runner.respond(request);assert.equal(finalReplay.status,end.status==='published'?'published':'awaiting_revalidation');assert.equal(finalReplay.terminalReceiptOnly,true);assert.equal(Boolean(finalReplay.publication),false);assert.deepEqual(row(),end);assert.equal(sent.length,1);unchanged();return;
  }
  const draft=await runner.respond(request);assert.equal(draft.terminalReceiptOnly,true);assert.equal(row().status,'draft_saved');assert.equal(model.length,2);assert.equal(life().life.status,'dead');assert.equal(f.sources.revalidate(source),false);
  const exact=f.actions.readIncomingDeathOutcome('c','attack').blazeFinal;

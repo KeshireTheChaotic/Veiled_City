@@ -46,6 +46,21 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
         if(old.status==='draft_saved')return resumePublication(nativeRequest.guildId,ref,{signal});
         return Object.freeze({status:['publishing','publication_uncertain'].includes(old.status)?'awaiting_revalidation':old.status,sourceRef:ref,terminalReceiptOnly:true});
       }
+      // An interrupted terminal claim may already have committed death, but
+      // no draft (and therefore no publication authorization) survived. Do
+      // not authenticate the dead actor or repeat uncertain model work.
+      // Only the exact current private terminal receipt can support a fixed
+      // operational notice using the original immutable turn claim.
+      if(operationalNotices&&old?.status==='in_progress'){
+        const initial=await loadTerminal(nativeRequest,{signal,allowAbsent:true});
+        if(initial){
+          const {source}=initial;
+          if(old.data?.sceneId!==nativeRequest.sceneId||Object.keys(old.data).join(',')!=='sceneId')throw Error('Exact interrupted terminal claim required');
+          if(source.id!==ref||source.revision!==old.revision||hash(turnStore.inspectNative(source.campaign,ref))!==hash(old))throw Error('Interrupted terminal claim changed');
+          const claim={status:'claimed',campaignId:source.campaign,sourceRef:ref,sourceRevision:source.revision,token:old.token};
+          return saveTerminalDraft(initial,claim,{text:failureNotice,materialClaims:[]},{signal,failed:true});
+        }
+      }
     }
     const event=await intake.ingest(nativeRequest,{signal});
     const authority=createAuthority(applicationOptions?.readers),source=authority.authenticate(event);
@@ -253,9 +268,11 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
     {ref:'terminal-effect:'+hash(dependency),effect:'death',resource:'life',amount:1}
   ];
   const terminalReview=draft=>createProseMaterialReview({authorizeMaterial:c=>c.kind==='mechanical_result'&&terminalEffects(draft.receiptDependencies[0]).some(r=>hash(r)===hash(c.receipt))});
-  async function loadTerminal(request,{signal,expected=null}={}){
+  async function loadTerminal(request,{signal,expected=null,allowAbsent=false}={}){
     if(typeof terminalReceiptPublication!=='function')throw Error('Native terminal receipt verifier required');
-    const verified=await terminalReceiptPublication(request,{signal}),p=verified?.projection;
+    const verified=await terminalReceiptPublication(request,{signal,...(allowAbsent?{allowAbsent:true}:{})});
+    if(allowAbsent&&verified===null)return null;
+    const p=verified?.projection;
     if(!p||typeof verified.validate!=='function'||p.sourceRef!=='source:'+hash([request.guildId,request.messageId,request.actorId])||p.channelId!==request.channelId||request.mode!=='private'||request.ownerUserId!==request.userId||hash(p.recipientIds)!==hash([request.userId])||!/^([a-f0-9]{64})$/.test(verified.messageFingerprint)||!/^([a-f0-9]{64})$/.test(verified.audienceFingerprint))throw Error('Exact private terminal publication proof required');
     const terminal={actorId:request.actorId,receiptHash:p.dependency.receiptHash,messageFingerprint:verified.messageFingerprint,audienceFingerprint:verified.audienceFingerprint};
     if(expected&&hash(terminal)!==hash(expected))throw Error('Terminal publication evidence changed');
@@ -273,12 +290,17 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
       const response=await invoke('narration',{instructions:terminalNarrationInstructions+'\n'+MATERIAL_INSTRUCTIONS,context:{...projection.facts,committedReceipts:terminalEffects(projection.dependency)},materialProtocol:true,signal:workSignal});
       workSignal?.throwIfAborted();material=parseMaterialOutput(response);
     }catch(error){signal?.throwIfAborted();if(!operationalNotices)throw error;failed=true;material={text:failureNotice,materialClaims:[]};}
+    const result=await saveTerminalDraft(initial,claim,material,{signal,failed});
+    return Object.freeze({...result,status:'awaiting_revalidation',sourceRef:source.id,metrics:{modelCalls:Object.values(invocations).reduce((n,v)=>n+v,0),providerCalls:{...invocations},traceId:source.id}});
+  }
+  async function saveTerminalDraft({source,terminal,projection,request,validate},claim,material,{signal,failed}){
     await loadTerminal(request,{signal,expected:terminal});validate();
+    const current=turnStore.inspectNative(source.campaign,source.id);
+    if(current?.status!=='in_progress'||current.token!==claim.token||current.revision!==claim.sourceRevision)throw Error('Current unsaved terminal claim required');
     const audience={campaign:source.campaign,scene:source.scene,source_ref:source.id,revision:source.revision,recipients:source.recipients};
     const draft={id:'publication:'+hash([source.id,source.revision]),status:'awaiting_review',sent:false,knowledgeAcknowledged:false,...material,audience,traceId:source.id,contextDependencies:[],receiptDependencies:[projection.dependency],delivery:{channelId:request.channelId,messageId:request.messageId,mode:'private'},nativeTerminalReceipt:terminal,...(failed?{operationalNotice:true}:{})};
     turnStore.saveDraft(claim,draft,{check:validate});
-    const result=await resumePublication(source.campaign,source.id,{signal});
-    return Object.freeze({...result,status:'awaiting_revalidation',sourceRef:source.id,metrics:{modelCalls:Object.values(invocations).reduce((n,v)=>n+v,0),providerCalls:{...invocations},traceId:source.id}});
+    return resumePublication(source.campaign,source.id,{signal});
   }
   async function savedTerminal(c,ref,{signal,recovery=false}={}){
     const row=turnStore.inspectNative(c,ref),draft=row?.data?.draft,terminal=draft?.nativeTerminalReceipt;
