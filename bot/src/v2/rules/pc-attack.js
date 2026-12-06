@@ -810,7 +810,11 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
   }
   if(Object.hasOwn(r??{},'successCondition')){
    const {successCondition,...base}=r;
-   if(reachFromFirstTarget||['forcedMovement','additionalTarget','additionalTargets','thrown','alternate','ignoreAimed','devastating','rerollOnMiss'].some(k=>Object.hasOwn(r,k)))throw Error('Exact single-target condition attack required');
+   // SRD pp. 50,56,67: one Quick roll can hit two targets independently.
+   // A separately elected secondary condition concerns only the declared
+   // primary recipient, never every creature hit by the shared roll.
+   const paired=Object.hasOwn(r,'additionalTarget');
+   if(reachFromFirstTarget||paired&&(r.peerTargetRef||pairedWeaponRule(r.weapon,o.readActorSnapshot(r.campaignId,r.actorId)?.data)?.feature!=='Quick'||successCondition?.feature!=='Entangling')||['forcedMovement','additionalTargets','thrown','alternate','ignoreAimed','devastating','rerollOnMiss'].some(k=>Object.hasOwn(r,k)))throw Error('Exact single-target condition attack required');
    const target=qualify(base,o,q,false,projectedRanges,rangeActivation),rule=paidWeaponCondition(o.readActorSnapshot(r.campaignId,r.actorId)?.data,r.weapon,target.range.band);
    if(!rule||hash(successCondition)!==hash(rule)||!readNativeNpcConditionWindow||!recordAttackConditions||!verifyAttackConditions||!read(r.campaignId,'action-roll:'+q)&&!(o.allowProspectiveSuccessCost===true&&!r.peerTargetRef)&&!(readPcLife(r.campaignId,r.actorId)?.hope?.hope>=rule.amount))throw Error('Exact affordable printed condition option required');
    return {...target,successCondition:rule};
@@ -1059,7 +1063,7 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
   return {status:'preview',effectsCommitted:false,...(criticalConversion?{criticalConversion}:{}),...(q.attackMaterial?{attackMaterial:q.attackMaterial}:{}),...(q.weaponManifestation?{weaponManifestation:q.weaponManifestation}:{}),...(attackRider?{attackRider}:{}),...(q.passiveReach?{passiveReach:q.passiveReach}:{}),...(q.activations?{equipmentActivations:q.activations}:q.activation?{equipmentActivation:q.activation}:{}),...(q.paidTraitBonus?{paidTraitBonus:q.paidTraitBonus}:{}),...(conditionalDamageDice.length?{conditionalDamageDice}:{}),...(criticalHpRecovery?{criticalHpRecovery}:{}),npcId:r.npcId,difficulty:targets?Math.min(...targets.map(t=>t.difficulty)):defense.difficulty,
    trait:q.attackTrait??q.thrown?.trait??q.weapon.trait,rangeHash:hash(q.range),...(targets?{targets}:{}),...(q.groupDamageMode?{groupDamageMode:q.groupDamageMode}:{}),
    ...(q.forcedMovement?{forcedMovementHash:hash({...q.forcedMovement,after:q.forcedMovement.after.map(({movementRef,...range})=>range)}),...(q.forcedMovement.rule.hopeCost?{successHopeCost:successfulHopeCost(q)}:{})}:{}),
-   ...(q.successProficiency?{...(q.successGoldCost?{successGoldCost:q.successGoldCost}:{successStressCost:{feature:q.successProficiency.feature,amount:q.successProficiency.amount}}),successProficiency:q.successProficiency}:{}),...(q.successDrain?{successHopeCost:{feature:sourceWeaponDamageRule(q.weapon).feature,amount:q.successDrain.hopeCost},successDrain:q.successDrain}:{}),...(q.successCondition?{successHopeCost:successfulHopeCost(q),successCondition:q.successCondition}:{}),...(q.extending?{extending:q.extending}:{}),
+   ...(q.successProficiency?{...(q.successGoldCost?{successGoldCost:q.successGoldCost}:{successStressCost:{feature:q.successProficiency.feature,amount:q.successProficiency.amount}}),successProficiency:q.successProficiency}:{}),...(q.successDrain?{successHopeCost:{feature:sourceWeaponDamageRule(q.weapon).feature,amount:q.successDrain.hopeCost},successDrain:q.successDrain}:{}),...(q.successCondition?{successHopeCost:successfulHopeCost(q),successCondition:q.successCondition,...(targets?{successConditionTarget:targets[0]}:{})}:{}),...(q.extending?{extending:q.extending}:{}),
    ...(q.rangeOdds?{rangeOdds:q.rangeOdds}:{}),...(q.aimed?{aimed:q.aimed}:{}),...(q.isolation?{isolation:q.isolation}:{}),...(q.fearHope?{fearHope:q.fearHope}:{}),...(q.areaStress?{areaStressHash:hash(q.areaStress)}:{}),...(q.areaHp?{areaHpHash:hash(q.areaHp),...(q.areaHp.self?{selfDirectHp:sourceWeaponDamageRule(q.weapon).areaHp.amount}:{})}:{}),...(q.areaReaction?{areaReactionHash:hash(q.areaReaction)}:{}),
    ...(vulnerable.length?{vulnerableTargetHash:hash(vulnerable)}:{}),
    ...(overflow?{minionOverflow:{eligibleCount:overflow.candidates.length,evidenceHash:hash(overflow)}}:{}),
@@ -1138,6 +1142,10 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
  function claim(c,q,{check,request,options,projectedRanges}){return tx(check,()=>{
   if(read(c,claimKey(q)))throw Error('Damage claim requires reconciliation; no redraw');
   const qualified=request?qualify(request,options,q,false,projectedRanges):null,coating=qualified?.coating??null;
+  if(qualified?.targets&&qualified.successCondition){
+   const binding=read(c,'owner-action-binding:'+hash(q)),plan=binding&&read(c,binding.planRef??'owner-action-plan:'+hash([c,binding.sourceRef]));
+   if(!plan||binding.planHash!==hash(plan)||!plan.successConditionTarget||plan.successConditionTarget.npcId!==request.npcId||plan.successConditionTarget.difficulty!==qualified.targets[0].defense.difficulty||hash(postHitAttackRequest(plan,readReviewNotice?.(c,q,'success_cost'),readReviewChoice?.(c,q,'success_cost'),readOriginalRoll?.(c,q)))!==hash(request))throw Error('Exact elected target condition required before damage claim');
+  }
   const recovery=qualified?successRecoveryTerms(c,q,request):null;
   const attackRider=qualified?pendingSuccessfulAttackRider(db,c,request.actorId,readPcLife(c,request.actorId).life.ownerUserId,q):null;
   const criticalHpRecovery=qualified&&!qualified.peerTarget?(qualified.targets??[qualified]).find(v=>v.criticalHpRecovery)?.criticalHpRecovery:null;
@@ -1181,6 +1189,7 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
   const group=targets?attackCohortHitPlan(total,critical,targets.map(t=>t.defense.difficulty)):null;
   const successes=group?.hits;
   if(group&&!group.anyHit)throw Error('Exact successful multi-target attack roll required');
+  if(group&&main.successCondition&&!successes[0])throw Error('Exact successful selected condition target required');
   if(hash(coating??null)!==hash(k.coating??null))throw Error('Claimed weapon damage coating changed');
   const damageRule=sourceWeaponDamageRule(main.weapon),selection=damageTypeSelection(c,q,main.weapon),damageType=selection?.damageType??main.conversion?.damageType??main.weapon.damageType;
   if(hash(main.conversion??null)!==hash(k.conversion??null)||main.conversion&&k.requestHash!==hash(r))throw Error('Exact claimed weapon damage type conversion required');
@@ -1269,7 +1278,7 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
   }
   function conditionOutcome(target,hit,outcome){
    if(!hit||!damageRule?.targetCondition&&!main.successCondition)return outcome;
-   const name=weaponTargetCondition(main.weapon,{...outcome,appliedDamage:outcome.appliedDamage??damage.total},main.successCondition);
+   const name=weaponTargetCondition(main.weapon,{...outcome,appliedDamage:outcome.appliedDamage??damage.total},target.npcId===r.npcId?main.successCondition:null);
    if(!name)return outcome;
    const historical=o.readHistoricalNpcConditionWindow(c,target.npcId),native=readNativeNpcConditionWindow(c,target.npcId);
    // Existing reader validates both windows, regardless of condition type.

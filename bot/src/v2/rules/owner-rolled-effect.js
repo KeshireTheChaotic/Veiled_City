@@ -2,13 +2,14 @@
 // SRD 2.0 p. 47: pre-roll modifiers
 // p. 49: advantage/disadvantage, Help an Ally, Utilize an Experience
 // p. 53: spending resources and post-roll features. Veiled City content/ENGINE/MULTIPLAYER_GM_RULES.md sections 1, 7.
-import {verifyPaidHelp,helperDiceFromTerms} from './owner-help-terms.js';
+import {verifyPaidHelp,helperDiceFromTerms,helperRollOptions} from './owner-help-terms.js';
+import {dualityRoll} from './dice.js';
 import {helpRulingStackKey} from './help-disadvantage-policy.js';
 import {createHash} from 'node:crypto';
 import {aggregateHitPayments} from './native-resource-plan.js';
 import {verifyExperiencePayment} from './equipment-trigger-history.js';
 import {featureUseKey} from './domain-feature-rules.js';
-import {sourceWeaponDamageRule} from './pc-attack.js';
+import {sourceWeaponDamageRule,pairedWeaponRule} from './pc-attack.js';
 import {weaponForcedMovementRule} from './forced-movement-rules.js';
 import {readOwnerReviewEvidence} from './roll-store.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
@@ -72,7 +73,14 @@ export function derivePostHitCostOption(plan){
  // SRD pp. 53,60,64: Persuasive is paid before entropy; independent
  // Follow-Up is elected after a hit using the then-current Stress capacity.
  if(e?.kind!=='attack'||!r||plan.input.paidTraitBonus||
-    ['additionalTarget','additionalTargets','rerollOnMiss','devastating','ignoreAimed','thrown'].some(k=>Object.hasOwn(r,k)))return null;
+    ['additionalTargets','rerollOnMiss','devastating','ignoreAimed','thrown'].some(k=>Object.hasOwn(r,k)))return null;
+ if(r.additionalTarget){
+  const target=plan.successConditionTarget;
+  // Only the exact selected primary in the already qualified two-target
+  // plan is eligible. Existing single-target review shapes stay unchanged.
+  if(!target||target.npcId!==r.npcId||typeof target.label!=='string'||!target.label||!Number.isSafeInteger(target.difficulty)||target.difficulty<0||typeof target.evidenceHash!=='string'||!/^[a-f0-9]{64}$/.test(target.evidenceHash)||r.peerTargetRef||e.movement||r.successCondition?.feature!=='Entangling'||pairedWeaponRule(r.weapon)?.feature!=='Quick'||r.forcedMovement||r.successDrain||r.successProficiency||plan.successStressCost||plan.successGoldCost||plan.successHopeCost?.feature!==r.successCondition.feature||plan.successHopeCost.amount!==r.successCondition.amount)return null;
+  return {resource:'hope',feature:plan.successHopeCost.feature,amount:plan.successHopeCost.amount,key:'successCondition',benefit:'make '+target.label+' temporarily '+r.successCondition.name,target};
+ }
  const damageRule=sourceWeaponDamageRule(r.weapon);
  if(damageRule?.successRecoveryChoice)return null;
  const costs=[['hope',plan.successHopeCost],['stress',plan.successStressCost],['gold',plan.successGoldCost]].filter(v=>v[1]);
@@ -148,7 +156,16 @@ export function postHitAttackRequest(plan,notice,verdict,original){
   const chosen=option.alternatives.find(v=>v.decision===verdict.choice.decision);
   return Object.fromEntries(Object.entries(r).filter(([key])=>!option.alternatives.some(v=>v.key===key)||chosen?.key===key));
  }
- if(verdict.choice.decision==='activate')return r;
+ if(verdict.choice.decision==='activate'){
+  if(option.target){
+   // Re-evaluate the exact recorded natural faces and immutable roll terms,
+   // not the group's minimum Difficulty or an untrusted success flag.
+   const terms=plan.prospectiveRequest,faces=[original.hope,original.fear,...(original.advDice??[])];let i=0;
+   const result=dualityRoll({...terms,...helperRollOptions(terms)},()=>faces[i++]);
+   if(i!==faces.length||result.duality!=='Critical'&&result.total<option.target.difficulty)throw Error('Exact successful selected condition target required');
+  }
+  return r;
+ }
  const {[option.key]:ignored,...base}=r;
  return base;
 }

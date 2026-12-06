@@ -177,8 +177,9 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,standingF
   const termReader=createRollTermsReader({readActorSnapshot:o.readActorSnapshot,readTraitConsumableModifier,...odds});
   const preparation=createOrdinaryRollPreparation({sourceAuthority:o.sourceAuthority,readAdjudication:(campaign,ref)=>campaign===c&&ref===planRef?adjudication:null,readActor:o.readActor,rollStore,termReader});
   const terms=preparation.previewRequest(source,a,{adjudication_ref:planRef});
-  const plan={id:planRef,kind:'native_owner_action_roll_plan',campaignId:c,sceneId:r.sceneId,actorId:a,ownerUserId:source.principal,input:structuredClone(input),inputHash:hash(input),adjudication,prospectiveRequest:terms,effectPreviewHash:hash(movementPreview?[movementPreview,preview,...(forcedFollowup?[forcedFollowup]:[])]:preview),...(preview.equipmentActivations?{equipmentActivations:preview.equipmentActivations}:preview.equipmentActivation?{equipmentActivation:preview.equipmentActivation}:{}),...(preview.fearHope?{fearHope:preview.fearHope}:{}),...(preview.criticalHpRecovery?{criticalHpRecovery:preview.criticalHpRecovery}:{}),...(preview.successHopeCost?{successHopeCost:preview.successHopeCost}:{}),...(preview.successStressCost?{successStressCost:preview.successStressCost}:{}),...(preview.successGoldCost?{successGoldCost:preview.successGoldCost}:{}),conditionHash:hash([legacy,native]),lifeHash:hash(life),status:'planned',executionAuthority:false,effectsCommitted:false,publicationAuthority:false};
+  const plan={id:planRef,kind:'native_owner_action_roll_plan',campaignId:c,sceneId:r.sceneId,actorId:a,ownerUserId:source.principal,input:structuredClone(input),inputHash:hash(input),adjudication,prospectiveRequest:terms,effectPreviewHash:hash(movementPreview?[movementPreview,preview,...(forcedFollowup?[forcedFollowup]:[])]:preview),...(preview.equipmentActivations?{equipmentActivations:preview.equipmentActivations}:preview.equipmentActivation?{equipmentActivation:preview.equipmentActivation}:{}),...(preview.fearHope?{fearHope:preview.fearHope}:{}),...(preview.criticalHpRecovery?{criticalHpRecovery:preview.criticalHpRecovery}:{}),...(preview.successHopeCost?{successHopeCost:preview.successHopeCost}:{}),...(preview.successConditionTarget?{successConditionTarget:preview.successConditionTarget}:{}),...(preview.successStressCost?{successStressCost:preview.successStressCost}:{}),...(preview.successGoldCost?{successGoldCost:preview.successGoldCost}:{}),conditionHash:hash([legacy,native]),lifeHash:hash(life),status:'planned',executionAuthority:false,effectsCommitted:false,publicationAuthority:false};
   const election=derivePostHitCostOption(plan);
+  if(r.additionalTarget&&r.successCondition&&!election?.target)throw Error('Exact target-bound post-hit election required');
   if(r.forcedMovement&&r.successCondition&&!election?.alternatives&&!election?.payments)throw Error('Exact mutually exclusive hit election required');
   if(plan.successHopeCost&&plan.successStressCost&&!election?.payments)throw Error('Exact independent hit payments required');
   // SRD pp. 49-50,53,62-69: a prospective hit cost may become affordable
@@ -408,6 +409,7 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,standingF
  // SRD pp. 50,60,66-68: qualify the actual fixed recovery die before
  // electing a hit payment. No resource mutation until native settlement.
  function hitPaymentAvailable(c,q,plan,roll,payment){
+  if(payment.target&&roll.duality!=='Critical'&&roll.total<payment.target.difficulty)return false;
   const request=plan.input.effect.request,rule=sourceWeaponDamageRule(request.weapon)?.successRecovery;
   const trigger=rule&&!request.peerTargetRef&&plan.successCostReview?pcAttack.readRecoveryTrigger(c,q,request):null;
   const successStressClear=trigger?.face===rule?.face&&rule?.resource==='stress'?rule.amount:0;
@@ -438,7 +440,7 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,standingF
    if(rule?.successRecovery&&!request.peerTargetRef&&!fixed)return {source,original,roll,kind:'success_cost',pendingTrigger:true};
    const available=payment=>hitPaymentAvailable(c,q,plan,roll,payment);
    const decisions=postHitCostDecisions(cost).filter(decision=>postHitCostSelectionAvailable(cost,decision,available));
-   const review={source,original,roll,kind:'success_cost',decisions,cost:{...(cost.payments?{...cost,availableDecisions:decisions}:available(cost)?cost:{...cost,unavailable:true}),...(fixed?{fixedRecovery:{face:fixed.face,rule:fixed.rule}}:{})}};
+   const review={source,original,roll,kind:'success_cost',decisions,cost:{...(cost.payments?{...cost,availableDecisions:decisions}:available(cost)?cost:{...cost,unavailable:true}),...(cost.target&&roll.duality!=='Critical'&&roll.total<cost.target.difficulty?{targetMissed:true}:{}),...(fixed?{fixedRecovery:{face:fixed.face,rule:fixed.rule}}:{})}};
    if(pending(review))return review;
   }
   return null;
