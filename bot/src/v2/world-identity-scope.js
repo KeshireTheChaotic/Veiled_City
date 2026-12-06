@@ -32,7 +32,7 @@ export function protectedIdentityCollision(db,queries,campaign,name){
 /** Structured reservations from campaign-scoped stores; prose is not promoted
  * into an identity or alias. Nothing here is a disclosure grant. */
 export function createWorldIdentityScope({sceneStore,repository,privateHookStore}){
- if(typeof repository?.readWorldIdentityReservations!=='function'||typeof repository?.withValidationSnapshot!=='function')throw new TypeError('Structured legacy identity reservation reader required');
+ if(typeof repository?.readWorldIdentityReservations!=='function'||typeof repository?.withValidationSnapshot!=='function')throw new TypeError('Structured native identity reservation reader required');
  const read=source=>{
   const {campaign:c,scene:s}=source;
   const entities=new Map(),names=new Set(),reserved=[];
