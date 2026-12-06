@@ -1,12 +1,25 @@
 # Native mechanics consolidation — lane contracts
 
-The owner approved retiring the unfinished P0-02-M queue and designated NC0 as the sole integration owner after confirming the legacy writers stopped. P0-02-M.01 and all recorded closed and excluded acceptance rows retain their original dispositions. All other old P0-02-M IDs are terminal Superseded. Their acceptance stays open in the [transfer ledger](NC_TRANSFER_LEDGER.json). P0-02, P0-02-N, P0-05, R3, R8 and native release retain their own gates, subject to the later owner scope ruling below.
+The owner approved retiring the unfinished P0-02-M queue and designated NC0 as the sole integration owner after confirming the legacy writers stopped. P0-02-M.01 and all recorded closed and excluded acceptance rows retain their original dispositions. All other old P0-02-M IDs are terminal Superseded. Their acceptance stays open in the [transfer ledger](NC_TRANSFER_LEDGER.json). P0-02, NC4-01, P0-05, R3, R8 and native release retain their own gates, subject to the later owner scope ruling below.
 
 ## Controlling owner scope ruling ? 2026-12-06
 
 Owner instruction: "Mark migration, legacy, and compatibility as out of scope and superceded. This include the database as there's never been a live game run."
 
 Owner scope ruling 2026-12-06: Migration, legacy and backward compatibility, including all pre-release databases, saves, receipts, schema/manifest adoption and old-runtime parity, are out of scope and superseded because no live game has run. Start new campaigns on the current native schema. P2-04-D is terminal Superseded, not qualified. Preserve current-native persistence, authority, replay, rollback, fresh setup, source-backed mechanics and release qualification. The prior 2026-12-05 migration authorization and all migration-specific blockers are superseded. No legacy DB, old save format, historical test campaign, historical import receipts or legacy commands must be supported. No old-engine differential parity gate. Keep current SRD/House Rules fixed-input qualification, same-version native save/restart/atomic rollback, current native receipt recovery, current character creation/import/export and audience/ownership checks. Fresh native startup must not require an old populated database; NC5 owns removal/replacement of any remaining runtime dependencies on the legacy database or engine, with affected NC6 tests and NC7 fresh-game acceptance. This is not authorization to delete existing data, discard current-runtime receipts during play, remove required mechanics, or deploy. Existing evidence remains archived, not runnable. The rule applies across all lanes, including older candidate/phase reports and the historical M.08, M.04.609 and M.04.612 acceptance clauses. Only native portions of mixed obligations remain.
+
+## Active NC package naming
+
+Active package IDs use NC<lane>-<two-digit package number>. The four remaining open P-numbered packages were renamed in place on 2026-12-06. Their original IDs are historical aliases only, not additional tasks. Existing acceptance, parent accounting, dependencies, and authorization boundaries remain unchanged.
+
+| Current ID | Historical ID | Owner | Scope |
+|---|---|---|---|
+| NC4-01 | P0-02-N | NC4 | Shared/public reaction depiction |
+| NC5-01 | P2-04-E | NC5 | Native deployment topology and performance |
+| NC7-01 | P2-04-F | NC7 | Live native multiplayer qualification |
+| NC7-02 | P2-04-G | NC7 | Independent native release acceptance |
+
+NC4-01 requires independently established PC-to-PC perception before shared reaction depiction; NC5 integrates, NC6 independently qualifies and NC7 verifies actual gameplay where required. NC5-01 owns native runtime isolation/topology/performance implementation; NC6 independently verifies and NC7 evaluates end-to-end behavior. NC7-01 and NC7-02 are live and release qualification, with NC5/NC6 prerequisite evidence and separate owner authorization. NC7-02 does not grant deployment authority. No additional scope or phase closure.
 
 ## Lane readiness and claims
 

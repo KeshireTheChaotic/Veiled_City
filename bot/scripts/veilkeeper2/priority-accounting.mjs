@@ -6,11 +6,62 @@ const dir=fileURLToPath(new URL('../../../docs/veilkeeper2/',import.meta.url));
 const read=name=>readFileSync(join(dir,name),'utf8').replace(/\r\n/g,'\n');
 const files={packages:read('PRIORITY_WORK_PACKAGES.md'),parents:read('PRIORITY_ITEMS.md'),handoff:read('RESUME_HANDOFF.md')};
 const require=(ok,message)=>{if(!ok)throw Error(message);};
-const packageRows=[...files.packages.matchAll(/^\| (P\d-\d+-[A-Z]) \| (Closed|In progress|Open|Superseded) \|/gm)].map(m=>({id:m[1],parent:m[1].slice(0,5),status:m[2]}));
+// Active NC package IDs replace former P-package IDs in place; retain original parents for accounting.
+const activePackageRenames=[
+ {
+  "id": "NC4-01",
+  "formerId": "P0-02-N",
+  "owner": "NC4",
+  "parent": "P0-02",
+  "title": "Shared/public reaction depiction",
+  "dependencies": [
+   "NC5",
+   "NC6",
+   "NC7"
+  ]
+ },
+ {
+  "id": "NC5-01",
+  "formerId": "P2-04-E",
+  "owner": "NC5",
+  "parent": "P2-04",
+  "title": "Native deployment topology and performance",
+  "dependencies": [
+   "NC6",
+   "NC7"
+  ]
+ },
+ {
+  "id": "NC7-01",
+  "formerId": "P2-04-F",
+  "owner": "NC7",
+  "parent": "P2-04",
+  "title": "Live native multiplayer qualification",
+  "dependencies": [
+   "NC5",
+   "NC6"
+  ]
+ },
+ {
+  "id": "NC7-02",
+  "formerId": "P2-04-G",
+  "owner": "NC7",
+  "parent": "P2-04",
+  "title": "Independent native release acceptance",
+  "dependencies": [
+   "NC5",
+   "NC6"
+  ]
+ }
+];
+const activePackageById=new Map(activePackageRenames.map(row=>[row.id,row]));
+const packageRows=[...files.packages.matchAll(/^\| (P\d-\d+-[A-Z]|NC\d-\d{2}) \| (Closed|In progress|Open|Superseded) \|/gm)].map(m=>({id:m[1],parent:activePackageById.get(m[1])?.parent??m[1].slice(0,5),status:m[2]}));
 const parentRows=[...files.parents.matchAll(/^\| (P\d-\d+) \| [^|]+ \| (Complete(?: \([^)]*\))?|Partial|Outstanding) \|/gm)].map(m=>({id:m[1],status:m[2]}));
 const unique=(rows,label)=>require(rows.length&&new Set(rows.map(r=>r.id)).size===rows.length,'Missing or duplicate '+label+' IDs');
 unique(packageRows,'package');unique(parentRows,'parent');
-const rawPackages=[...files.packages.matchAll(/^\| (P\d-\d+-[A-Z]) \|/gm)];require(rawPackages.length===packageRows.length,'Unknown package status');
+const rawPackages=[...files.packages.matchAll(/^\| (P\d-\d+-[A-Z]|NC\d-\d{2}) \|/gm)];require(rawPackages.length===packageRows.length,'Unknown package status');
+require(activePackageRenames.every(row=>packageRows.some(p=>p.id===row.id)&&!packageRows.some(p=>p.id===row.formerId)),'NC package rename reverted, missing or duplicated');
+require(packageRows.filter(row=>row.id.startsWith('NC')).every(row=>activePackageById.has(row.id)),'Unknown active NC package');
 const rawParents=[...files.parents.matchAll(/^\| (P\d-\d+) \|/gm)];require(rawParents.length===parentRows.length,'Unknown parent status');
 const groups=new Map(parentRows.map(p=>[p.id,[]]));
 for(const row of packageRows){require(groups.has(row.parent),'Unknown parent '+row.parent);groups.get(row.parent).push(row);}
@@ -54,6 +105,7 @@ for(const row of allQueueRows){
 {
  const ledger=JSON.parse(read('NC_TRANSFER_LEDGER.json'));
  const snapshot=JSON.parse(read('NC0_COORDINATION_INVENTORY_20261204.json'));
+ require(JSON.stringify(ledger.activePackageRenames)===JSON.stringify(activePackageRenames),'Missing or altered NC package rename mapping');
  require(JSON.stringify(ledger.scopeSupersededPackages)===JSON.stringify([{id:'P2-04-D',status:'Superseded',authority:'Owner scope ruling 2026-12-06',reason:'No live game has run; legacy data, migration and backward compatibility are out of scope.'}])&&ledger.policy.some(p=>p.startsWith('Owner scope ruling 2026-12-06: Migration, legacy and backward compatibility,')),'Missing or altered owner scope supersession');
  require([...scopeSupersededIds].every(id=>packageRows.find(row=>row.id===id)?.status==='Superseded'),'Owner scope supersession reverted: P2-04-D');
  const historical=snapshot.registerRows;

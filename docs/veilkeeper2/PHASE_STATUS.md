@@ -1,5 +1,7 @@
 # Veilkeeper 2 — Phase status
 
+**Active package names (2026-12-06):** NC4-01 (perception), NC5-01 (topology/performance), NC7-01 (live multiplayer), NC7-02 (release). Existing R-phase acceptance remains; old package aliases are not runnable.
+
 The P0-02-M implementation queue is superseded. Follow [NC contracts and lane readiness](NC_CONTRACTS.md) and [the transfer ledger](NC_TRANSFER_LEDGER.json). P0-02 is still partial, with broader source coverage and fixed-RNG parity outstanding.
 
 **Owner scope ruling (2026-12-06):** Owner scope ruling 2026-12-06: Migration, legacy and backward compatibility, including all pre-release databases, saves, receipts, schema/manifest adoption and old-runtime parity, are out of scope and superseded because no live game has run. Start new campaigns on the current native schema. P2-04-D is terminal Superseded, not qualified. Preserve current-native persistence, authority, replay, rollback, fresh setup, source-backed mechanics and release qualification.
