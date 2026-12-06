@@ -150,6 +150,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
     if(!proof)return null;
     const peerOrigin=peerDeathRef?registry.get(proof.sourceRef)?.event:null;
     const historical=peerDeathRef?{peerDeathRef,peerOrigin,readHistoricalPeerRoll}: {};
+    if(peerDeathRef&&actionStore.readIncomingDeathOutcome(c,peerDeathRef)?.move==='blaze_of_glory'&&proof.result.roll.duality==='Fear')return {status:'awaiting_terminal_fear_consequence'};
     if(!peerDeathRef||proof.result.roll.duality==='Fear')await gmConsequences.settle(c,q,dice.interactionId,proof.result,{signal,...historical});
     return narration.narrate(c,q,dice.interactionId,{signal,recoverOnly:true,...historical});
    }

@@ -126,6 +126,13 @@ export function openTurnStore(filename=':memory:'){
     const row=db.prepare('SELECT source FROM vk2_turns WHERE campaign=? ORDER BY rowid DESC LIMIT 1').get(campaignId);
     return row?.source===source;
   }
+  // Exact two-row scene ordering, only for a separately proven causal successor.
+  function isImmediateSceneSuccessor(campaignId,earlier,later,sceneId){
+    if(![campaignId,earlier,later,sceneId].every(id)||earlier===later)return false;
+    for(const ref of [earlier,later]){const row=read(campaignId,ref);if((row?.data?.draft?.audience?.scene??row?.data?.sceneId)!==sceneId)return false;}
+    const rows=db.prepare("SELECT source FROM vk2_turns WHERE campaign=? AND (COALESCE(json_extract(data,'$.draft.audience.scene'),json_extract(data,'$.sceneId'))=? OR COALESCE(json_extract(data,'$.draft.audience.scene'),json_extract(data,'$.sceneId')) IS NULL) ORDER BY rowid DESC LIMIT 2").all(campaignId,sceneId);
+    return rows.length===2&&rows[0].source===later&&rows[1].source===earlier;
+  }
   // Only already recorded send-response IDs may be reconciled. A missing
   // ID cannot be supplied by a caller, guessed from text, or retried.
   function recoveryParts(campaignId,source){
@@ -164,5 +171,5 @@ export function openTurnStore(filename=':memory:'){
       check();db.exec('COMMIT');return ref;
     }catch(e){db.exec('ROLLBACK');throw e;}
   }
-  return Object.freeze({pendingSharedMemory,acknowledgeSharedMemory,claim,saveDraft,saveReview,recentDrafts,recentPartySources,isLatestTurn,beginPublication,recordPublicationPart,finishPublication,markPublicationUncertain,recoveryParts,reconcilePublication,inspectNative:read,close:()=>db.close()});
+  return Object.freeze({pendingSharedMemory,acknowledgeSharedMemory,claim,saveDraft,saveReview,recentDrafts,recentPartySources,isLatestTurn,isImmediateSceneSuccessor,beginPublication,recordPublicationPart,finishPublication,markPublicationUncertain,recoveryParts,reconcilePublication,inspectNative:read,close:()=>db.close()});
 }
