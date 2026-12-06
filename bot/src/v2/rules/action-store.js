@@ -51,7 +51,7 @@ const graphs={ordinary_roll:{pending:['awaiting_notice','cancelled'],awaiting_no
 const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 const decode=r=>r?JSON.parse(r.data):null;
 /** Native control state only: cannot mark effects resolved or patch actor state. */
-export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
+export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEffect=null}={}){
   if(typeof rulesEnabled!=='boolean')throw new TypeError('Explicit native rules-store opt-in required');
   const db=new DatabaseSync(filename);
   try{db.exec('PRAGMA busy_timeout=5000;');
@@ -87,7 +87,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false}={}){
     if(typeof check!=='function')throw new Error('Native action authority required');
     const depth=transactionDepth,savepoint=`vk3_native_${depth}`;
     db.exec(depth?`SAVEPOINT ${savepoint}`:'BEGIN IMMEDIATE');transactionDepth++;
-    try{check();const result=fn();check();db.exec(depth?`RELEASE ${savepoint}`:'COMMIT');return result;}
+    try{checkEffect?.();check();checkEffect?.();const result=fn();check();checkEffect?.();db.exec(depth?`RELEASE ${savepoint}`:'COMMIT');return result;}
     catch(error){if(depth){db.exec(`ROLLBACK TO ${savepoint}`);db.exec(`RELEASE ${savepoint}`);}else db.exec('ROLLBACK');throw error;}
     finally{transactionDepth--;}
   }

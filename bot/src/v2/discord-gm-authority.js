@@ -11,11 +11,12 @@ const assemblies=new Set(SESSION_ASSEMBLIES);
  * check() validates a short-lived refreshed lease; it is not another Discord
  * fetch. Refresh immediately before use when crossing an asynchronous boundary.
  */
-export function createDiscordGmAuthority({client,readPolicy,clock=()=>Date.now(),leaseMs=15000}){
+export function createDiscordGmAuthority({client,readPolicy,clock=()=>Date.now(),leaseMs=15000,checkDispatch=null}){
   if(typeof client?.on!=='function'||typeof client?.off!=='function'||typeof client?.guilds?.fetch!=='function'||typeof readPolicy!=='function'||!Number.isSafeInteger(leaseMs)||leaseMs<1||leaseMs>30000)throw new TypeError('Native GM authority dependencies required');
   const observed=new WeakSet(),leases=new Map();let closed=false;const observer=e=>{if(e&&typeof e==='object')observed.add(e);};client.on('interactionCreate',observer);
   const membershipFingerprint=(member,channel)=>hash([member.id,member.guild.id,member.user.bot,[...member.roles.cache.keys()].sort(),String(member.permissions.bitfield),String(channel.permissionsFor(member)?.bitfield)]);
   function declaration(e){
+    checkDispatch?.(e);
     if(closed||!observed.has(e)||e.client!==client||e.isChatInputCommand?.()!==true||e.user?.bot!==false||![e.id,e.guildId,e.channelId,e.user.id].every(id)||!Number.isSafeInteger(e.createdTimestamp)||clock()-e.createdTimestamp>300000||e.createdTimestamp>clock()+5000)throw new Error('Recent observed human GM command required');
     const sub=e.options.getSubcommand(),group=e.commandName==='vc'?e.options.getSubcommandGroup(false):null;
     if((e.commandName==='vc-session'||e.commandName==='vc'&&group==='session')&&sub==='start'){
