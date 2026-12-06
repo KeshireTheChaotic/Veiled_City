@@ -4,6 +4,8 @@ Updated 2026-11-27. Read [PRIORITY_ITEMS.md](PRIORITY_ITEMS.md) for the parent b
 
 ## Current NC consolidation handoff (2026-12-06)
 
+- NC0 c0cc6e13 reconciliation: NC6 545b31e9 exact f3ad4f42 independent8/8 scoped; NC2 674bb540 current-native recovery five cases and three authority holds on predecessor78b62cd3 await exact successor qualification, bounded aggregate next. NC4-01 db3916bf sight prerequisite22 scoped, no reaction witness/publication authority; event binding next. NC7 a7040e9f actual empty-directory startup diagnostic fails external_database_required before store/factory creation, verified retained artifact hash; NC5-01 fresh native implementation remains highest priority. Five transfer rows updated; no disposition or authorization change.
+
 - NC0 2aedc8c7 reconciliation: NC6 966e0523 exact e37a2dd4 independent74/74 incl successful verified post-send fallback recovery, no repeat unchanged scope. f3ad4f42 terminal independent acceptance pending; NC4 82f04df9 pending-review projection/repair needs overlap reconciliation. NC5-01 fresh native source/startup/condition/world/export and native snapshot contract next; NC4-01 shared reaction perception, NC7-01/02 exact integrated gameplay/release gates. Four transfer rows updated, no closure or new authorization. Current-native-only scope retained.
 
 - **Current runnable NC packages:** NC4-01 (shared/public reaction depiction), NC5-01 (native deployment topology and performance), NC7-01 (live native multiplayer qualification), NC7-02 (independent native release acceptance). Former P IDs retained only as historical aliases in the register/ledger. No duplicate queue, no change to acceptance or authorization. See NC_CONTRACTS.md.
