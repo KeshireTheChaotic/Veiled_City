@@ -115,7 +115,7 @@ export function createCanonicalActorReaders({sceneStore,actionStore,characterRep
     }
     // SRD pp. 72-73: capacity must match the current effective trait after overlays.
     verifyDynamicArmorScore(snapshot.data);
-    if(hash(inputs(campaignId,actorId))!==hash(before)||hash(readPermanentCharacter(actorId)?.data)!==hash(d)||hash([inventory(),gold(),domainCards(),restBonuses(),activeEquipment()])!==hash([equipped,balance,loadout,bonuses,{effects:equipmentEffects,manifestations}]))throw new Error('Native actor projection changed during read');return {snapshot,character:structuredClone(c),durable,temporaryAttributes:[...bonuses,...equipmentTraits]};
+    if(hash(inputs(campaignId,actorId))!==hash(before)||hash(readPermanentCharacter(actorId)?.data)!==hash(d)||hash([inventory(),gold(),domainCards(),restBonuses(),activeEquipment()])!==hash([equipped,balance,loadout,bonuses,{effects:equipmentEffects,manifestations}]))throw new Error('Native actor projection changed during read');return {snapshot,character:structuredClone(c),durable,temporaryAttributes:[...bonuses,...equipmentTraits],inputHash:hash(before)};
   }
   // A bounded synchronous inspection may reuse an already validated actor
   // projection. Never hold this across awaits, transactions that write,
@@ -126,19 +126,31 @@ export function createCanonicalActorReaders({sceneStore,actionStore,characterRep
     if(typeof inspect!=='function')throw new TypeError('Synchronous actor inspection required');
     const invoke=()=>{const result=inspect();if(result&&typeof result.then==='function'){Promise.resolve(result).catch(()=>{});throw Error('Synchronous actor inspection required');}return result;};
     if(actorReadScope)return invoke();
-    const scope=new Map();actorReadScope=scope;
+    const scope={entries:new Map(),invalidated:false};actorReadScope=scope;
     try{
       const result=invoke();
       actorReadScope=null;
-      for(const {campaignId,actorId,snapshot} of scope.values())if(hash(project(campaignId,actorId).snapshot)!==hash(snapshot))throw Error('Native actor projection changed during inspection');
+      if(scope.invalidated)throw Error('Native actor projection changed during inspection');
+      for(const {campaignId,actorId,snapshot} of scope.entries.values())if(hash(project(campaignId,actorId).snapshot)!==hash(snapshot))throw Error('Native actor projection changed during inspection');
       return result;
     }finally{actorReadScope=null;}
   }
   function readActorSnapshot(campaignId,actorId){
     if(!actorReadScope)return project(campaignId,actorId).snapshot;
     const key=JSON.stringify([campaignId,actorId]);
-    if(!actorReadScope.has(key))actorReadScope.set(key,{campaignId,actorId,snapshot:project(campaignId,actorId).snapshot});
-    return structuredClone(actorReadScope.get(key).snapshot);
+    const scope=actorReadScope;
+    if(scope.invalidated)throw Error('Native actor projection changed during inspection');
+    if(!scope.entries.has(key)){
+      const {snapshot,inputHash}=project(campaignId,actorId);
+      scope.entries.set(key,{campaignId,actorId,snapshot,inputHash});
+    }else{
+      // The expensive overlays remain cached, but each reuse must still see
+      // the current raw ownership, control, sheet and life inputs. A mismatch
+      // poisons the inspection even if a nested authority reader catches it.
+      try{if(hash(inputs(campaignId,actorId))!==scope.entries.get(key).inputHash)throw Error('Native actor projection changed during inspection');}
+      catch(error){scope.invalidated=true;throw error;}
+    }
+    return structuredClone(scope.entries.get(key).snapshot);
   }
   /** Purpose-specific owned data projection; never an actor-control or execution grant. */
   function readCharacterExport(campaignId,actorId){
