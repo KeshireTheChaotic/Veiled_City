@@ -169,6 +169,7 @@ export async function adjudicateNativeIntent({source,packet,authority,generate,r
  // Do not swallow authority changes or uncertain post-write failures as a
  // negative ruling. A known rejected native operation has no receipt.
  const result=commit(proposal,decision);
+ if(decision.decision==='roll'&&result?.operation==='owner_attack_preparation_pending'&&result.effects_committed===false)return {status:'unresolved',reason:'native_defense_pending',receipt:result};
  if(decision.decision==='roll'&&result?.operation==='owner_action_roll_preparation'&&result.effects_committed===false)return {status:'awaiting_roll',receipt:result};
  if(result?.effects_committed!==true)return {status:'unresolved',reason:'native_resolution_blocked'};
  return {status:'committed',receipt:result};

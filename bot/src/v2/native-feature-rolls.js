@@ -90,7 +90,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
   const npcSpotlight=createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAuthority,gmSourceAuthority,turnStore,knowledgeStore,readActor:canonical.readActor,catalog,readHistoricalNpcConditionWindow:modifiers.readHistoricalNpcConditionWindow,readIncomingInteraction:id=>incomingInteractionReader?.(id),provider,readGmRoleId,inferenceDeadlineMs,previewAttack:fearInterruption.previewSpotlightAttack,movingAttack:fearInterruption.movingSpotlightAttack,beginAttack:(c,q,o)=>{if(!defense)throw Error('Native incoming defense is not bound');return defense.begin(c,q,o);}});
   const followup=createPendingExperienceOffers({client,sceneStore,actionStore,sourceAuthority,turnStore,knowledgeStore,authorities:options,readGmRoleId});
   const help=createNativeHelpOffers({client,sceneStore,actionStore,sourceAuthority,turnStore,knowledgeStore,authorities:options,repository,readGmRoleId,provider,inferenceDeadlineMs,rng,clock});
-  const noRollAuthority=createNativeNoRollAuthority({actionStore,authorities:options,followup,help});
+  const noRollAuthority=createNativeNoRollAuthority({actionStore,authorities:options,followup,help,peerPreAttack:{stage:(...args)=>defense.stagePeerPreAttackOffer(...args),read:s=>defense?.readStagedOffer(s),inspect:(...args)=>defense.inspectStagedOffer(...args)}});
   const areaMovementDelivery=createNativeAreaMovementDelivery({client,sceneStore,actionStore,knowledgeStore,readGmRoleId,authorities:options});
   const weaponSwaps=weaponSwapsEnabled?createNativeWeaponSwapOffers({client,sceneStore,actionStore,sourceAuthority,turnStore,knowledgeStore,authorities:options,repository,readGmRoleId,rng}):null;
   const goldTransfers=goldTransfersEnabled&&typeof actionStore.previewGoldTransfer==='function'?createNativeGoldTransferOffers({client,sceneStore,actionStore,sourceAuthority,turnStore,knowledgeStore,authorities:options,repository,readGmRoleId}):null;
@@ -103,7 +103,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
   function bind({wasObserved,interactionReceipts,sceneQueue,onError,presentDeath}){
    check();if(bound)throw new Error('Native roll service already bound');bound=true;incomingInteractionReader=interactionReceipts.read;
    // Client.user is unavailable until login. Build transport lazily on use.
-   defense=createDiscordIncomingDefense({client,sceneStore,actionStore,authorities:options,coordinator:fearInterruption,knowledgeStore,decisionStore,interactionReceipts,wasObserved,sceneQueue,readGmRoleId,rng,clock,onError,presentDeath,onPeerSettled:resumePeer,onNpcHitSettled:(...args)=>postHitDispatch(...args)});
+   defense=createDiscordIncomingDefense({client,sceneStore,actionStore,authorities:options,coordinator:fearInterruption,knowledgeStore,decisionStore,interactionReceipts,wasObserved,sceneQueue,readGmRoleId,rng,clock,onError,presentDeath,turnStore,onPeerSettled:resumePeer,onNpcHitSettled:(...args)=>postHitDispatch(...args)});
    const reactions=createNativeGroupReactionWorkflow({client,sceneStore,actionStore,authorities:options,readGmRoleId,clock,rng,wasObserved,sceneQueue,interactionReceipts,knowledgeStore,provider,inferenceDeadlineMs,followup,onError,presentDeath,narrateReaction:(...args)=>narration.narrateReaction(...args),onPostHitComplete:(c,q,o)=>postHitDispatch(c,q,{...o,settleOnly:true})});
    const dispatchPostHit=createPostHitReactionDispatch({actionStore,authorities:options,turnStore,knowledgeStore,provider,inferenceDeadlineMs,interactionReceipts,reactions});
    async function postHitDispatch(c,q,o){
@@ -463,6 +463,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
     if(partyRests&&dep.receiptRef.startsWith(partyRestReceiptPrefix)){await partyRests.publish(source,dep,{signal});continue;}
     if(dep.receiptRef.startsWith(helpInvitationPrefix)){await help.publish(source,dep,{signal});continue;}
     if(dep.receiptRef.startsWith(followupExperienceReceiptPrefix)){await followup.publish(source,dep,{signal});continue;}
+    if(dep.receiptRef.startsWith('pc-no-roll:peer-preattack:')){results.push(await defense.publishStagedOffer(source,dep,{signal}));continue;}
     if(dep.receiptRef.startsWith('pc-no-roll:roll-plan:')){
      signal?.throwIfAborted();const q=dep.receiptRef.slice('pc-no-roll:roll-plan:'.length),action=actionStore.read(c,q);
      if(action&&!['awaiting_notice','awaiting_player_roll'].includes(action.status)||rollStore.readDiceAttempt(c,q))continue;

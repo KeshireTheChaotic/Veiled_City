@@ -26,7 +26,7 @@ export function ownerRollPlanProjection(plan){
  const t=plan.prospectiveRequest,value={receipt_ref:'pc-no-roll:roll-plan:'+t.id,operation:'owner_action_roll_preparation',status:'awaiting_notice',source_ref:t.sourceRef,source_revision:t.sourceRevision,actor_ref:t.actorId,request_ref:t.id,trait:plan.input.trait,difficulty:t.difficulty,modifier:t.modifier,...(plan.input.contextual||plan.input.effect.kind==='equipment_context'?{advantage:t.advantage,disadvantage:t.disadvantage}:{}),stakes:t.stakes,plan_hash:hash(plan),effects_committed:false,activation_authorized:false,disclosure:{recipient_ids:[t.ownerUserId],npc_knowledge:false}};
  return Object.freeze({...value,receipt_hash:hash(value)});
 }
-export function createNativeNoRollAuthority({actionStore,authorities:o,followup=null,help=null}){
+export function createNativeNoRollAuthority({actionStore,authorities:o,followup=null,help=null,peerPreAttack=null}){
  const {sourceAuthority:sa,gmSourceAuthority:ga}=o;
  // A dead owner may only read back their own completed Blaze final action:
  // its exact authenticated source names them, and live control has ended.
@@ -164,7 +164,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   // SRD p. 60: a non-attack Presence Roll may use the same paid modifier.
   const ordinaryBoostRef=kind!==attackKind?p.trait_boost:undefined;
   if(ordinaryBoostRef!==undefined)delete p.trait_boost;
-  if(!a||input.source_ref!==s.id||input.actor_ref!==a.id||input.expected_revision!==s.revision||!decision||decision.decision!=='roll')throw Error('Current owner rolled action required');
+  if(!a||input.source_ref!==s.id||input.actor_ref!==a.id||input.expected_revision!==s.revision||!decision||decision.decision!=='roll'||peerPreAttack?.read(s))throw Error('Current owner rolled action required');
   const base={...terms(s,a),resolution:'requires_roll'};let effect;
   if(kind===move){
    if(movement!==undefined||!exact(p,'distance,updates'))throw Error('Closed movement terms required');
@@ -243,7 +243,18 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
    // SRD p. 77: use the existing selected trait term and private roll confirmation.
    // Never mutate the weapon or accept an unqualified alternate trait.
    if(weaponAttackTraitOptions(o.readActorSnapshot(s.campaign,a.id)?.data,weapon).includes(decision.trait))request.attackTrait=decision.trait;
-   let preview=actionStore.previewPcAttack(request,{...o,allowProspectiveSuccessCost:true},undefined,projected);
+   let preview;
+   try{preview=actionStore.previewPcAttack(request,{...o,allowProspectiveSuccessCost:true},undefined,projected);}
+   catch(error){
+    // Only the existing explicit defense hold may enter the bounded stage.
+    // Ordinary attacks and unrelated qualification failures are unchanged.
+    if(error.message!=='Peer pre-attack Armor defense review requires native qualification'||!peerPreAttack||!row.peer||mixed||movement!==undefined||!exact(p,'target_ref,weapon')||request.attackTrait||rerollOnMiss||decision.odds||decision.experience_offer!=null)throw error;
+    const review=actionStore.inspectPeerPreAttackDefense(request,o);
+    if(!review)throw error;
+    const pending=peerPreAttack.stage(s,{declaration:decision.declaration,trait:weapon.trait,difficulty:review.terms.evasion,stakes:decision.stakes,effect:{kind:'attack',request}});
+    if(!pending)throw Error('Current peer pre-attack offer changed');
+    return pending;
+   }
    // SRD pp. 50,53,62-69: an ordinary attack can offer a printed optional
    // success cost without the player pre-authorizing it. Reuse the same
    // exact prospective attack qualifiers; never elect a feature here.
@@ -333,6 +344,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   return ownerRollPlanProjection(plan);
  }
  function inspect(s,receiptRef){
+  if(receiptRef.startsWith(prefix+'peer-preattack:')&&peerPreAttack&&owner(s))return peerPreAttack.inspect(s,receiptRef);
   if(receiptRef.startsWith(helpInvitationPrefix)&&help)return help.inspect(s,receiptRef);
   if(receiptRef.startsWith(followupExperienceReceiptPrefix)&&followup)return followup.inspect(s,receiptRef);
   if(receiptRef.startsWith(prefix+'roll-plan:')){const a=owner(s),plan=a&&actionStore.readNativeOwnerActionRollPlan(s.campaign,s.id);if(!plan||plan.prospectiveRequest.sourceRevision!==s.revision||plan.actorId!==a.id||plan.ownerUserId!==s.principal||receiptRef!==ownerRollPlanProjection(plan).receipt_ref)throw Error('Exact owner roll plan receipt required');const q=plan.prospectiveRequest.id;if(actionStore.readNativeOwnerActionRollBinding(s.campaign,q))actionStore.inspectNativeOwnerActionRollBinding(s.campaign,q,o);else actionStore.inspectNativeOwnerActionRollPlan(s.campaign,s.id,o);return ownerRollPlanProjection(plan);}
@@ -413,7 +425,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
    else{const attackRef=actionStore.readPcLife(s.campaign,b.id).life.deathState.request.slice('incoming-death:'.length);if(actionStore.readIncomingBlazeApproval(s.campaign,attackRef)?.binding?.action?.declaration!==p.declaration)throw Error('Exact saved Blaze declaration required');}
    return inspect(s,blazeRef(s));
   }
-  if(!a||input.source_ref!==s.id||input.actor_ref!==a.id||actionStore.readNativeOwnerActionRollPlan?.(s.campaign,s.id))throw Error('Current private declared action required');
+  if(!a||input.source_ref!==s.id||input.actor_ref!==a.id||actionStore.readNativeOwnerActionRollPlan?.(s.campaign,s.id)||peerPreAttack?.read(s))throw Error('Current private declared action required');
   // Replay the exact submitted decision, not a second movement using new ranges.
   const prior=actionStore.readNativePcNoRoll(s.campaign,s.id);
   if(prior){
@@ -452,7 +464,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   if(!a)return result;
   // While a Blaze final action is pending, it is the only action offered.
   if(pendingBlaze(actionStore,s.campaign,a.id)){result.operations.push({source_ref:s.id,actor_ref:a.id,expected_revision:s.revision,action:{kind:blazeKind,parameters:{}},reason:'This character chose Blaze of Glory and has exactly one final action. Select resolve only when the current message explicitly declares one concrete final action by this character: it automatically critically succeeds, and then the character dies. Use none for questions, OOC, speech without an action or hypothetical plans; use unresolved for several actions or for an outcome that is not an action of this character.'});return result;}
-  if(actionStore.readNativePcNoRoll(s.campaign,s.id)||actionStore.pendingRollMetadata(s.campaign,s.principal,s.scene,a.id).length)return result;
+  if(peerPreAttack?.read(s)||actionStore.readNativePcNoRoll(s.campaign,s.id)||actionStore.pendingRollMetadata(s.campaign,s.principal,s.scene,a.id).length)return result;
   const base={source_ref:s.id,actor_ref:a.id,expected_revision:s.revision};
   // SRD pp. 66-69: only the owner's explicit crack of the equipped whip.
   for(const v of areaMoveOptions(s,a))result.operations.push({...base,action:{kind:areaMoveKind,parameters:{item:v.item.id,geometry_hash:hash(v.geometry),pairs:[],context_targets:[]}},reason:'Only for the explicit current use of '+v.item.name+' / '+v.rule.feature+', not an attack or hypothetical. Mark 1 Stress and force all adversaries at Melee back to Close. Select resolve, distance:null,bands:[]. The independent GM separately adjudicates any non-anchor pair geometry or terrain; no hidden identities are disclosed.'});
@@ -712,5 +724,5 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   if(!(exact(terms,'updates')||exact(terms,'context,updates'))||!Array.isArray(terms.updates)||terms.updates.length!==contacts.length||new Set(terms.updates.map(u=>u.target_ref)).size!==contacts.length||terms.updates.some(u=>!exact(u,'band,target_ref')||!RANGE_BANDS.includes(u.band)))throw Error('Complete forced feature geometry required');
   return {...(terms.context?{context:terms.context}:{}),updates:contacts.map(v=>{const u=terms.updates.find(u=>u.target_ref===v.target_ref);if(!u)throw Error('Current entitled forced feature contact required');return {actorId:v.actorId,band:u.band,expectedRangeHash:hash(v.range)};})};
  }
- return Object.freeze({privateAreaMovement,actionTravelBands,featureMovementTargets,compileFeatureMovement,featureForcedTargets,compileFeatureForcedMovement,supports:k=>k===move||k===clear||k===blazeKind||k===attackKind||k===projectKind||k===equipmentRollKind||k===areaMoveKind,describe:()=>[move,clear,blazeKind,attackKind,projectKind,equipmentRollKind,areaMoveKind].map(kind=>({kind,version:'1'})),context,propose,inspect,authorizeMaterial,conditionState,prepareRolled,experienceOptions,helpContext:s=>help?.context(s)??null,prepareHelp:(s,d,scope)=>help.prepare(s,d,scope),followupContext:s=>followup?.context(s)??null,prepareFollowup:(s,index,scope)=>followup.prepare(s,index,scope),readRollPlan:s=>owner(s)?actionStore.readNativeOwnerActionRollPlan(s.campaign,s.id):null,readNoRollReceipt:s=>owner(s)?actionStore.readNativePcNoRoll(s.campaign,s.id):null});
+ return Object.freeze({privateAreaMovement,actionTravelBands,featureMovementTargets,compileFeatureMovement,featureForcedTargets,compileFeatureForcedMovement,supports:k=>k===move||k===clear||k===blazeKind||k===attackKind||k===projectKind||k===equipmentRollKind||k===areaMoveKind,describe:()=>[move,clear,blazeKind,attackKind,projectKind,equipmentRollKind,areaMoveKind].map(kind=>({kind,version:'1'})),context,propose,inspect,authorizeMaterial,conditionState,prepareRolled,experienceOptions,helpContext:s=>help?.context(s)??null,prepareHelp:(s,d,scope)=>help.prepare(s,d,scope),followupContext:s=>followup?.context(s)??null,prepareFollowup:(s,index,scope)=>followup.prepare(s,index,scope),readPendingPeerAttack:s=>owner(s)&&peerPreAttack?!!peerPreAttack.read(s):false,readRollPlan:s=>owner(s)?actionStore.readNativeOwnerActionRollPlan(s.campaign,s.id):null,readNoRollReceipt:s=>owner(s)?actionStore.readNativePcNoRoll(s.campaign,s.id):null});
 }

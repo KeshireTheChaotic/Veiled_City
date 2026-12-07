@@ -43,7 +43,7 @@ export function createRehearsal({readers,records,provider,selectContext=()=>[],o
     for(const receipt of receipts)rememberReceipt(source,receipt);
     return packet;
   }
-  const nativeActions=actionAuthority?{...(typeof actionAuthority.context==='function'?{context:source=>actionAuthority.context(source)}:{}),...(typeof actionAuthority.targets==='function'?{targets:scopedTargets}:{}),supports:kind=>actionAuthority.supports(kind),describe:()=>actionAuthority.describe(),propose:(source,input)=>{if(adjudicateIntent&&actionAuthority.readRollPlan?.(source))throw Error("Current declaration already has an Action Roll plan");if(adjudicateIntent&&noRollKind(input.action?.kind))throw Error("No-roll decisions belong to native intent adjudication");return rememberReceipt(source,actionAuthority.propose(source,input));},inspect:(source,ref)=>rememberReceipt(source,actionAuthority.inspect(source,ref))}:null;
+  const nativeActions=actionAuthority?{...(typeof actionAuthority.context==='function'?{context:source=>actionAuthority.context(source)}:{}),...(typeof actionAuthority.targets==='function'?{targets:scopedTargets}:{}),supports:kind=>actionAuthority.supports(kind),describe:()=>actionAuthority.describe(),propose:(source,input)=>{if(adjudicateIntent&&(actionAuthority.readRollPlan?.(source)||actionAuthority.readPendingPeerAttack?.(source)))throw Error("Current declaration already has an Action Roll plan");if(adjudicateIntent&&noRollKind(input.action?.kind))throw Error("No-roll decisions belong to native intent adjudication");return rememberReceipt(source,actionAuthority.propose(source,input));},inspect:(source,ref)=>rememberReceipt(source,actionAuthority.inspect(source,ref))}:null;
   function receiptDependencies(source){
     const result=[];
     for(const [receiptRef,receiptHash] of receiptReads.get(JSON.stringify([source.id,source.revision]))??[]){if(actionAuthority.inspect(source,receiptRef).receipt_hash!==receiptHash)throw new Error('Native receipt dependency changed');result.push({receiptRef,receiptHash});}
@@ -81,7 +81,7 @@ export function createRehearsal({readers,records,provider,selectContext=()=>[],o
       // The code-owned dispatcher checks the exact source and actor binding;
       // the existing operation revalidates authority and commits atomically.
       if(proposal.action.kind==='blaze.final_action'&&commitTerminal){if(decision?.decision!=='resolve')throw Error('Exact terminal intent required');return rememberReceipt(source,commitTerminal(source,proposal));}
-      let result;try{result=decision?.decision==="roll"?actionAuthority.prepareRolled(source,proposal,decision):actionAuthority.propose(source,proposal);}catch(error){if(actionAuthority.readRollPlan?.(source)||actionAuthority.readNoRollReceipt?.(source))throw error;return {status:'blocked'};}
+      let result;try{result=decision?.decision==="roll"?actionAuthority.prepareRolled(source,proposal,decision):actionAuthority.propose(source,proposal);}catch(error){if(actionAuthority.readRollPlan?.(source)||actionAuthority.readNoRollReceipt?.(source)||actionAuthority.readPendingPeerAttack?.(source))throw error;return {status:'blocked'};}
       return rememberReceipt(source,result);
     }}):null;
     const intentElapsed=performance.now()-intentStart;
