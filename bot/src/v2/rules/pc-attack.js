@@ -11,7 +11,7 @@ import {ownedItemActivationOptions,ownedItemEffect} from './owned-item-effects.j
 import {createLimitedEquipmentUse} from './limited-equipment-use.js';
 import {inventoryExchangeCatalog,printedWeaponFeatureDeclarationsMatch} from './inventory-catalog.js';
 import {damageDiceDefenseSources} from './weapon-damage-dice-defense.js';
-import {peerArmorAttackCost,verifyPeerArmorAttackPayment,peerAttackDefenseRollTerms,armorAttackDefenseDecision} from './armor-attack-defense.js';
+import {peerArmorAttackCost,peerArmorDeathPayment,verifyPeerArmorAttackPayment,peerAttackDefenseRollTerms,armorAttackDefenseDecision} from './armor-attack-defense.js';
 import {staticWeaponFeature} from './weapon-static-attributes.js';
 import {planGoldChange} from './gold-wallet.js';
 import {diceSpec,parseDice} from './dice.js';
@@ -853,6 +853,11 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
   const {review,choice,before,after,payment,modifier}=row,t=review?.terms;
   if(row.kind!=='native_peer_preattack_payment'||row.id!==preAttackPaymentKey(r)||row.campaignId!==r.campaignId||row.requestHash!==hash(r)||review?.requestHash!==row.requestHash||row.reviewHash!==hash(review)||review.termsHash!==hash(t)||review.frameHash!==hash(before)||choice?.reviewHash!==row.reviewHash||choice.termsHash!==review.termsHash||choice.kind!=='native_peer_preattack_choice'||choice.campaignId!==r.campaignId||choice.sceneId!==r.sceneId||choice.actorId!==r.npcId||choice.ownerUserId!==t.ownerUserId||choice.controlRevision!==t.controlRevision||choice.effectsCommitted!==false||choice.executionAuthority!==false||row.effectsCommitted!==true||row.publicationAuthority!==false)throw Error('Exact peer pre-attack payment ancestry required');
   const paid=choice.decision===armorAttackDefenseDecision;
+  if(row.deathRef){
+   const expected=peerArmorDeathPayment(t,before),ref='peer-pre-attack-death:'+hash([r.campaignId,r.sourceRef]),cause=read(r.campaignId,'incoming-damage:'+ref),eligible=read(r.campaignId,'incoming-death:'+ref);
+   if(!paid||review.paymentHold!=='final_hp_requires_death_interruption'||review.paymentHash!==null||row.deathRef!==ref||row.modifier!==null||!row.preparation||hash(payment)!==hash(expected)||hash(after)!==hash(expected.markEffects.after)||row.causeHash!==hash(cause)||cause?.kind!=='imposed_stress_overflow'||cause?.peerPreparationRef!==row.id||cause?.attack?.sourceRef!==choice.sourceRef||cause?.attack?.sourceRevision!==choice.sourceRevision||cause?.attack?.actorId!==t.actorId||cause?.attack?.ownerUserId!==t.ownerUserId||hash(cause.before)!==hash(before.defenses)||hash(cause.after)!==hash(after.defenses)||cause.outcome?.deathChoiceRequired!==true||cause.outcome?.hpMarks!==1||cause.outcome?.effectsCommitted!==true||eligible?.causeRef!==cause.id||eligible.actorId!==t.actorId||eligible.ownerUserId!==t.ownerUserId||eligible.controlRevision!==t.controlRevision||read(r.campaignId,'peer-pre-attack-draw:'+hash([r.campaignId,r.sourceRef])))throw Error('Exact committed lethal peer Armor payment required');
+   return row;
+  }
   if(!paid&&choice.decision!=='confirm_base_defenses'||paid&&review.paymentHold)throw Error('Exact peer defense required');
   if(paid){
    verifyPeerArmorAttackPayment(t,before,payment);
@@ -885,6 +890,7 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
   return first;
  }
  function qualify(r,o,q=null,reachFromFirstTarget=false,projectedRanges=[],rangeActivation=null,review=null){
+  if(id(r?.campaignId)&&id(r?.sourceRef)&&read(r.campaignId,preAttackPaymentKey(r))?.deathRef)throw Error('Peer pre-attack death interruption requires fresh adjudication');
   // A lost/failed defender draw cannot be bypassed by changing the target or weapon.
   if(review!==preAttackReview&&id(r?.campaignId)&&id(r?.sourceRef)&&read(r.campaignId,'peer-pre-attack-draw:'+hash([r.campaignId,r.sourceRef]))&&!read(r.campaignId,preAttackPaymentKey(r)))throw Error('Peer pre-attack entropy requires reconciliation; no redraw');
   // SRD p. 64: Grappling costs one Hope for restraint OR relocation.
