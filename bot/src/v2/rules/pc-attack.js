@@ -845,8 +845,10 @@ export function createPcAttack({db,tx,readRecoveredPlanModifier=()=>null,encount
   return {frame,proof};
  }
  function previewMixedCohort(r,o,q=null){
-  const v=qualifyMixedCohort(r,o,q);
-  return v?previewQualified(r,o,q,[],v.frame,v.proof):null;
+  const inspect=()=>{const v=qualifyMixedCohort(r,o,q);return v?previewQualified(r,o,q,[],v.frame,v.proof):null;};
+  // Only read-only cohort inspection participates. Cost, entropy and commit
+  // paths continue to read their own current authority.
+  return o.withActorReadScope&& (Object.hasOwn(r??{},'additionalTarget')||Object.hasOwn(r??{},'additionalTargets'))?o.withActorReadScope(inspect):inspect();
  }
  function mixedFrameForRequest(c,q,r,o){
   const b=read(c,'owner-action-binding:'+hash(q)),p=b&&read(c,b.planRef??'owner-action-plan:'+hash([c,b.sourceRef]));
@@ -863,6 +865,10 @@ export function createPcAttack({db,tx,readRecoveredPlanModifier=()=>null,encount
  // separate affected owners and printed defense sources. Held capture
  // only: no plan preparation or resource authority.
  function inspectAggregatePeerPreAttackDefense(r,o){
+  const inspect=()=>inspectAggregatePeerPreAttackDefenseCurrent(r,o);
+  return o.withActorReadScope?o.withActorReadScope(inspect):inspect();
+ }
+ function inspectAggregatePeerPreAttackDefenseCurrent(r,o){
   const allowed=new Set(['actorId','campaignId','expectedRangeHash','gmSourceRef','gmSourceRevision','npcId','resolution','sceneId','sourceRef','sourceRevision','weapon','peerTargetRef','additionalTarget','additionalTargets','primaryTargetRef']);
   if(!r||Object.keys(r).some(k=>!allowed.has(k))||!exact(r.weapon,'damage,damageType,features,itemHash,name,range,trait')||o.bundledMovementReceipt||
      read(r.campaignId,preAttackPaymentKey(r)))throw Error('Exact unpaid stationary aggregate defense review required');

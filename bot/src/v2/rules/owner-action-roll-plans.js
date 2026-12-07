@@ -197,9 +197,14 @@ export function createOwnerActionRollPlans({db,tx,verifyRecoveredEntropy=()=>{},
   return election?{...plan,successCostReview:election}:plan;
  }
  function inspect(input,o,qRef=null,planId=null){
-  const first=capture(input,o,qRef,planId);
-  if(hash(capture(input,o,qRef,planId))!==hash(first))throw Error('Owner Action Roll plan terms changed');
-  return first;
+  const inspectCurrent=()=>{
+   const first=capture(input,o,qRef,planId);
+   if(hash(capture(input,o,qRef,planId))!==hash(first))throw Error('Owner Action Roll plan terms changed');
+   return first;
+  };
+  const r=input?.effect?.request;
+  // Scope only the synchronous read phase, not its enclosing transaction.
+  return o.withActorReadScope&&input?.effect?.kind==='attack'&&(Object.hasOwn(r??{},'additionalTarget')||Object.hasOwn(r??{},'additionalTargets'))?o.withActorReadScope(inspectCurrent):inspectCurrent();
  }
  function execute(input,o,preview=false){
   const first=inspect(input,o),signature=hash(first),check=()=>{if(hash(inspect(input,o))!==signature)throw Error('Owner Action Roll plan changed');};
