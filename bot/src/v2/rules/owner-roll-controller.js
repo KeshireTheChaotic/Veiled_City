@@ -50,8 +50,8 @@ export function createOwnerRollController({actionStore,sourceAuthority,preparati
   if(planned(c,q)){
    signal?.throwIfAborted();
    const plan=actionStore.readNativeOwnerActionPlanForRequest(c,q);
-   const recoveredVerification=plan?.recoveredPeerEvidence&&!intrinsic(c,q)?await beforePlannedDraw?.(c,q,{signal}):null;
-   const o={...planOptions(),recoveredVerification,recoveryOnly,check:()=>{signal?.throwIfAborted();featureOptions.check();}};
+   const live=(plan?.recoveredPeerEvidence||plan?.aggregateDefensePaymentHash)&&!intrinsic(c,q)?await beforePlannedDraw?.(c,q,{signal}):null;
+   const o={...planOptions(),recoveredVerification:plan?.recoveredPeerEvidence?live:null,aggregateVerification:plan?.aggregateDefensePaymentHash?live:null,recoveryOnly,check:()=>{signal?.throwIfAborted();featureOptions.check();}};
    let dice=rolls.readResultForRequest(c,q);
    if(!dice){if(!allowDraw)throw Error('No recorded native dice; recovery cannot roll');dice=actionStore.drawNativeOwnerActionRoll(c,q,choice,o);}
    if(!intrinsic(c,q)&&actionStore.inspectNativeOwnerRollReview){

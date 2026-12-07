@@ -25,7 +25,17 @@ export function createNativeFeaturePreparationAuthority({sourceAuthority,compile
  export function deliveredPeerPreparation(actionStore,turnStore,c,plan){
   try{
    const r=plan?.input?.effect?.request,t=plan?.prospectiveRequest;
-   if(plan?.input?.effect?.kind!=='attack'||r?.campaignId!==c||!r.peerTargetRef||plan.inputHash!==hash(plan.input))return false;
+   if(plan?.input?.effect?.kind!=='attack'||r?.campaignId!==c||plan.inputHash!==hash(plan.input))return false;
+   if(plan.aggregateDefensePaymentHash){
+    const paid=actionStore.readAggregatePeerPreAttackPayment(r),lineage=paid?.preparation;
+    if(!lineage||hash(paid)!==plan.aggregateDefensePaymentHash)return false;
+    const capture=paid.capture,input={...plan.input,difficulty:Math.min(...capture.cohort.targets.map(v=>v.difficulty))};
+    const offer={id:'peer-pre-attack:'+hash([c,r.sourceRef]),campaignId:c,kind:'native_peer_preattack_cohort_offer',request:r,capture,captureHash:hash(capture),executionAuthority:false,effectsCommitted:false,publicationAuthority:false,planInput:input,planInputHash:hash(input)};
+    const value={receipt_ref:'pc-no-roll:peer-preattack:'+hash([c,r.sourceRef]),operation:'owner_attack_preparation_pending',status:'awaiting_defense',source_ref:r.sourceRef,source_revision:r.sourceRevision,actor_ref:r.actorId,offer_hash:hash(offer),effects_committed:false,activation_authorized:false,disclosure:{recipient_ids:[plan.ownerUserId],npc_knowledge:false}};
+    const proof=readDeliveredNarrative(turnStore,c,r.sourceRef),turn=turnStore.inspectNative(c,r.sourceRef);
+    return paid.inputHash===hash(input)&&t.sourceRef===r.sourceRef&&t.sourceRevision===r.sourceRevision&&t.actorId===r.actorId&&t.ownerUserId===plan.ownerUserId&&t.difficulty===plan.input.difficulty&&lineage.offerHash===hash(offer)&&lineage.receiptRef===value.receipt_ref&&lineage.receiptHash===hash(value)&&lineage.deliveryHash===proof.receiptHash&&proof.revision===r.sourceRevision&&proof.audience.campaign===c&&proof.audience.scene===r.sceneId&&proof.audience.source_ref===r.sourceRef&&hash(proof.audience.recipients)===hash([plan.ownerUserId])&&proof.delivery.mode==='private'&&turn.data.draft.receiptDependencies.some(d=>d.receiptRef===lineage.receiptRef&&d.receiptHash===lineage.receiptHash);
+   }
+   if(!r.peerTargetRef)return false;
    const paid=actionStore.readPeerPreAttackPayment(r),lineage=paid?.preparation;
    if(!lineage)return false;
    const terms=paid.review.terms,modifier=paid.deathRef&&terms.preAttackDefense.kind==='evasion_armor_score'?peerAttackDefenseRollTerms({evasion:terms.evasion,advantage:0,disadvantage:0,preAttackDefense:terms.preAttackDefense},paid.choice.decision):paid.modifier;

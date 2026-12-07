@@ -248,7 +248,19 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
    catch(error){
     // Only the existing explicit defense hold may enter the bounded stage.
     // Ordinary attacks and unrelated qualification failures are unchanged.
-    if(error.message!=='Peer pre-attack Armor defense review requires native qualification'||!peerPreAttack||!row.peer||mixed||movement!==undefined||!exact(p,'target_ref,weapon')||request.attackTrait||rerollOnMiss||decision.odds||decision.experience_offer!=null)throw error;
+    if(error.message!=='Peer pre-attack Armor defense review requires native qualification'||!peerPreAttack||movement!==undefined||request.attackTrait||rerollOnMiss||decision.odds||decision.experience_offer!=null)throw error;
+    // SRD pp. 56, 67-68: start the delivered workflow with the exact
+    // stationary two-owner Quick pair. Other aggregate compositions stay held.
+    if(mixed){
+     if(!row.peer||!extra?.peer||!exact(p,'additional_target,target_ref,weapon'))throw error;
+     const capture=actionStore.inspectAggregatePeerPreAttackDefense(request,o);
+     if(!capture||capture.reviews.some(v=>v.terms.preAttackDefense.kind!=='evasion_armor_score'||v.paymentHold))throw error;
+     const payment=attackPreRollPayment(request);
+     const pending=peerPreAttack.stage(s,{declaration:decision.declaration,trait:weapon.trait,difficulty:Math.min(...capture.cohort.targets.map(t=>t.difficulty)),stakes:decision.stakes+' Rolling marks '+payment.amount+' Stress (Quick). One roll is compared to each target separately; no player resource gains. Affected PC defenses are private.',effect:{kind:'attack',request}});
+     if(!pending)throw Error('Current aggregate peer pre-attack offer changed');
+     return pending;
+    }
+    if(!row.peer||!exact(p,'target_ref,weapon'))throw error;
     const review=actionStore.inspectPeerPreAttackDefense(request,o);
     if(!review)throw error;
     const pending=peerPreAttack.stage(s,{declaration:decision.declaration,trait:weapon.trait,difficulty:review.terms.evasion,stakes:decision.stakes,effect:{kind:'attack',request}});
@@ -550,7 +562,11 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
      for(const first of [...visible,...peers])for(const second of [...visible,...peers]){
       if(first.npcId===second.npcId||!first.peer&&!second.peer)continue;
       const request={...attackBase,npcId:first.npcId,weapon:w,expectedRangeHash:hash(first.range),...(first.peer?{peerTargetRef:first.targetRef}:{}),additionalTarget:{npcId:second.npcId,expectedRangeHash:hash(second.range),primaryRef:first.targetRef,targetRef:second.targetRef}};
-      try{if(!actionStore.previewPcAttack(request,o)?.hostileCohort)continue;}catch{continue;}
+      try{if(!actionStore.previewPcAttack(request,o)?.hostileCohort)continue;}
+      catch(error){
+       if(!peerPreAttack||!first.peer||!second.peer||error.message!=='Peer pre-attack Armor defense review requires native qualification')continue;
+       try{const capture=actionStore.inspectAggregatePeerPreAttackDefense(request,o);if(!capture||capture.reviews.some(v=>v.terms.preAttackDefense.kind!=='evasion_armor_score'||v.paymentHold))continue;}catch{continue;}
+      }
       paired.push({...base,action:{kind:attackKind,parameters:{target_ref:first.targetRef,additional_target:second.targetRef,weapon:w.name}},reason:'Only for the owner-declared stationary Quick attack on '+first.label+' and '+second.label+' with '+w.name+'. Mark 1 Stress for one attack roll, compare each target separately; no player resource gains from this hostile action. Affected PC defenses are private.'});
      }
     }

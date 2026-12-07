@@ -1022,7 +1022,9 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
         if(payment&&hash(payment)!==v.paymentHash)throw Error('Current aggregate peer defense payment changed');
         return {review:v,choice,before,payment,modifier,after:payment?.markEffects?.after??(payment?{...before,defenses:payment.after}:before)};
       });
-      return {review,entries};
+      const preparation=o.readAggregatePreparation?.()??null;
+      if(preparation&&(Object.keys(preparation).sort().join(',')!=='deliveryHash,offerHash,receiptHash,receiptRef'||preparation.receiptRef!=='pc-no-roll:peer-preattack:'+hash([c,r.sourceRef])||[preparation.deliveryHash,preparation.offerHash,preparation.receiptHash].some(v=>typeof v!=='string'||!/^[a-f0-9]{64}$/.test(v))))throw Error('Exact delivered aggregate preparation lineage required');
+      return {review,entries,preparation};
     }
     const first=capture();let applied=null;
     const check=()=>{
@@ -1039,7 +1041,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
         }
         return {...e,afterSheetHash:hash(o.readActorSnapshot(c,a))};
       });
-      const receipt={id:key,kind:'native_peer_preattack_cohort_payment',campaignId:c,requestHash:hash(r),capture:first.review,captureHash:hash(first.review),inputHash:hash(input),entries,effectsCommitted:true,publicationAuthority:false};
+      const receipt={id:key,kind:'native_peer_preattack_cohort_payment',campaignId:c,requestHash:hash(r),capture:first.review,captureHash:hash(first.review),inputHash:hash(input),entries,...(first.preparation?{preparation:first.preparation}:{}),effectsCommitted:true,publicationAuthority:false};
       db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,key,JSON.stringify(receipt));
       const difficulty=Math.min(...first.review.cohort.targets.map((t,i)=>entries.find(e=>e.review.targetIndex===i)?.modifier.difficulty??t.difficulty));
       const plan=ownerActionPlans.prepareNativeOwnerActionRollPlan({...input,difficulty},o);
