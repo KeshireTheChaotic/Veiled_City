@@ -77,7 +77,12 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
         if(peer?.mode!=='party'||peer.guildId!==nativeRequest.guildId||peer.channelId!==nativeRequest.channelId||peer.sceneId!==nativeRequest.sceneId||peer.userId===nativeRequest.userId||peer.messageId===nativeRequest.messageId||JSON.stringify([...peer.participantIds].sort())!==JSON.stringify([...nativeRequest.participantIds].sort()))continue;
         const observed=await intake.ingest(peer,{signal}),other=authority.authenticate(observed);
         if(other.campaign!==source.campaign||other.scene!==source.scene||other.principal===source.principal||JSON.stringify(other.recipients)!==JSON.stringify(source.recipients)||!authority.revalidate(other))throw new Error('Current same-audience queued declaration required');
+        // A queued transport replay is not a new pending declaration. Its
+        // original turn may be delivered, saved or uncertain; its own recovery
+        // path still runs. Do not relabel existing turn history as fresh intent.
+        if(turnStore?.inspectNative(other.campaign,other.id))continue;
         const ref=await onSource(other,{signal});signal?.throwIfAborted();validate();
+        if(turnStore?.inspectNative(other.campaign,other.id))continue;
         if(typeof ref==='string'&&!relatedRefs.includes(ref)){
           relatedRefs.push(ref);relatedActors.set(ref,other.actors[0]);
         }

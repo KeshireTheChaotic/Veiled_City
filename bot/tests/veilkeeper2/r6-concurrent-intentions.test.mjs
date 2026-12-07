@@ -90,3 +90,33 @@ test('recap context carries dense recording order for entitled testimony across 
  assert.ok(!JSON.stringify(packet).includes('PRIVATE-ORDER-CANARY'));
  assert.match(packet.instructions,/Record array order is relevance, not chronology/);
 });
+for(const previous of ['published','publication_uncertain','system_notice'])test('cold duplicate '+previous+' party declaration is not a fresh queued intention',async t=>{
+ const {f,packets,turns,emit}=await fixture(t,{provider:{async generate(p){
+  if(previous==='system_notice'&&p.context.utterance==='I ask about the old door.')throw Error('Synthetic prior provider failure');
+  return {text:'The corridor is quiet. A lantern flickers beside the doorway.'};
+ }}});
+ const oldText='I ask about the old door.',freshText='I ask about the new latch.';
+ const party=await f.guild.channels.fetch('party'),send=party.send;
+ if(previous==='publication_uncertain')party.send=async body=>{await send(body);throw Error('Synthetic lost response');};
+ emit('old','party','u',oldText);await f.root.drain();party.send=send;
+ assert.equal(packets.length,1);assert.equal(f.sent.length,1);
+ const oldSource=packets[0].context.source_ref,before=turns.inspectNative('c',oldSource);
+ assert.equal(before.status,previous==='publication_uncertain'?'publication_uncertain':'published');
+ assert.equal(before.data.authorization.kind,previous==='system_notice'?'system_notice':'narrative');
+ const life=[f.root.actionStore.readPcLife('c','pc'),f.root.actionStore.readPcLife('c','pc2')];
+ f.restart();f.errors.length=0;
+ emit('current','party','v','I wait beside the door.');
+ emit('old','party','u',oldText);
+ emit('fresh','party','u',freshText);
+ await f.root.drain();
+ assert.equal(packets.length,3);assert.equal(f.sent.length,3);
+ const next=packets[1].context,fresh=packets[2].context;
+ assert.equal(next.current_speaker_actor_ref,'pc2');assert.equal(next.utterance,'I wait beside the door.');
+ assert.deepEqual(next.queued_player_declarations?.map(({actor_ref,status,text})=>({actor_ref,status,text})),[{actor_ref:'pc',status:'pending',text:freshText}]);
+ assert.equal(next.queued_player_statement_refs.length,1);
+ assert.deepEqual(next.spotlight_opportunities.available_response_actor_refs,[]);
+ assert.equal(fresh.utterance,freshText);assert.equal(fresh.queued_player_declarations,undefined);
+ assert.deepEqual(turns.inspectNative('c',oldSource),before);
+ assert.deepEqual([f.root.actionStore.readPcLife('c','pc'),f.root.actionStore.readPcLife('c','pc2')],life);
+ assert.deepEqual(f.errors,[]);
+});
