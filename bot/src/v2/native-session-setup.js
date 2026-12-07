@@ -4,7 +4,7 @@
 // no independent SRD rule asserted.
 import {createHash} from 'node:crypto';
 import {isCurrentNativeCampaignRepository} from './native-campaign-repository.js';
-import {captureStartingParty} from './starting-party.js';
+import {captureCampaignRoster} from './campaign-roster.js';
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 /** Fixed native creation from an observed human declaration. Opening is a scene
  * occasion only; owner registration/attendance and fictional position stay separate.
@@ -13,20 +13,20 @@ export function createNativeSessionSetup({sceneStore,gmAuthority,qualificationSc
   if(typeof sceneStore?.activeSessions!=='function'||typeof sceneStore?.commitSnapshot!=='function'||typeof gmAuthority?.check!=='function'||typeof gmAuthority?.readDeclaration!=='function')throw new TypeError('Native session store and human GM authority required');
   const ordinaryBindings=new WeakMap(),reopenBindings=new WeakMap();
   // Explicit GM setup only. Transport recipients/writers do not establish party
-  // membership, attendance, control or perception. A starting roster is reviewed
+  // membership, attendance, control or perception. The initial campaign roster is reviewed
   // separately; later sessions use current admitted identities solely to classify
   // privileged PC owners, never to assign membership or physical presence.
   function ordinaryScope(proof){
     const d=gmAuthority.readDeclaration(proof),c=proof.campaignId;
     if(qualificationScope||proof.operation!=='session_start'||d.payload.partyChannelId!==proof.channelId||!isCurrentNativeCampaignRepository(characters))throw Error('Explicit ordinary party binding authority required');
-    const ids=d.payload.startingParty,review=ids?captureStartingParty(characters,c,ids):null,prior=ids?null:sceneStore.readStartingParty(c);
-    if(!review&&!prior)throw Error('Reviewed starting party required before ordinary party binding');
+    const ids=d.payload.campaignRoster,review=ids?captureCampaignRoster(characters,c,ids):null,prior=ids?null:sceneStore.readCampaignRoster(c);
+    if(!review&&!prior)throw Error('Reviewed campaign roster required before ordinary party binding');
     const identity=review??characters.withValidationSnapshot(()=>{
       const campaign=characters.getCampaign(c),rows=characters.listCampaignPartyCharacters(c);
       if(campaign?.guild_id!==c||!Array.isArray(rows)||rows.length>256||rows.some(r=>r.guild_id!==c||!['active','guest'].includes(r.status)||!r.owner_user_id))throw Error('Complete current PC identity source required');
-      return {campaignId:c,campaignRevision:campaign.revision,party:rows.map(r=>({actorId:r.id,ownerUserId:r.owner_user_id,revision:r.revision}))};
+      return {campaignId:c,campaignRevision:campaign.revision,members:rows.map(r=>({actorId:r.id,ownerUserId:r.owner_user_id,revision:r.revision}))};
     });
-    const owners=[...new Set(identity.party.map(p=>p.ownerUserId))].sort();
+    const owners=[...new Set(identity.members.map(p=>p.ownerUserId))].sort();
     if(!owners.length)throw Error('Current PC identities required for party channel');
     return {identity,priorReceipt:prior?.receiptHash??null,request:{guildId:c,channelId:proof.channelId,sceneId:proof.targetRef+':opening',mode:'party',gmRoleId:readGmRoleId(c),participantIds:owners}};
   }
@@ -40,7 +40,7 @@ export function createNativeSessionSetup({sceneStore,gmAuthority,qualificationSc
     if(ch?.campaignId!==proof.campaignId||ch.id!==proof.channelId||ch.sceneId!==scope.request.sceneId||ch.kind!=='party'||ch.permissionsVerified!==true||!scope.request.participantIds.some(u=>ch.writerIds.includes(u)))throw Error('Exact writable current PC party audience required');
     // A private channel is never promoted to party. A closed prior session's
     // party route may move only to a newly declared opening scene.
-    if(existing){const old=sceneStore.readers.readScene(proof.campaignId,existing.sceneId);if(existing.kind!=='party'||old?.status!=='closed'||sceneStore.readers.readSession(proof.campaignId,old.sessionId)?.status!=='ended'||gmAuthority.readDeclaration(refreshed).payload.startingParty)throw Error('Party channel is already bound; native review required');}
+    if(existing){const old=sceneStore.readers.readScene(proof.campaignId,existing.sceneId);if(existing.kind!=='party'||old?.status!=='closed'||sceneStore.readers.readSession(proof.campaignId,old.sessionId)?.status!=='ended'||gmAuthority.readDeclaration(refreshed).payload.campaignRoster)throw Error('Party channel is already bound; native review required');}
     const binding=Object.freeze({channelRecord:ch,expectedRevision:existing?Number(existing.revision):null});
     ordinaryBindings.set(binding,{proofHash:hash(refreshed),fingerprint,channelHash:hash(ch)});
     return {proof:refreshed,binding};
@@ -53,12 +53,12 @@ export function createNativeSessionSetup({sceneStore,gmAuthority,qualificationSc
     if(qualificationScope&&declaration.payload.partyChannelId)throw Error('Ordinary party binding forbidden in restricted qualification');
     if(Boolean(declaration.payload.partyChannelId)!==Boolean(ordinary)||ordinary&&(qualificationScope||ordinary.proofHash!==hash(proof)||ordinary.channelHash!==hash(party.channelRecord)))throw Error('Exact observed ordinary party binding required');
     if(party!==null&&(!ordinary&&(typeof qualificationScope?.checkPartyBinding!=='function'||typeof party.check!=='function')||party.channelRecord?.campaignId!==campaignId||party.channelRecord.id!==proof.channelId||party.channelRecord.sceneId!==sceneId||party.channelRecord.kind!=='party'||party.channelRecord.permissionsVerified!==true))throw new Error('Exact native party binding required');
-    const ids=declaration.payload.startingParty??null;
-    if(ids&&!isCurrentNativeCampaignRepository(characters))throw Error('Exact current native starting party repository required');
-    const review=ids?captureStartingParty(characters,campaignId,ids):null,startingParty=review?{id:'starting-party',...review,sessionId,setup:session.setup}:null;
-    const check=()=>{gmAuthority.check(proof);if(startingParty){const existing=sceneStore.readStartingParty(campaignId);if(existing&&hash(existing.record)!==hash(startingParty))throw Error('Campaign starting party already committed');if(hash(captureStartingParty(characters,campaignId,ids))!==hash(review))throw Error('Reviewed starting party changed');}if(ordinary){if(hash(ordinaryScope(proof))!==ordinary.fingerprint||hash(party.channelRecord)!==ordinary.channelHash)throw Error('Ordinary party binding authority changed');}else if(party)qualificationScope.checkPartyBinding(party,proof);if(hash(gmAuthority.readDeclaration(proof))!==hash(declaration))throw new Error('Native session declaration changed');const active=sceneStore.activeSessions(campaignId),own=sceneStore.readers.readSession(campaignId,sessionId);if(active.length>1||!own&&active.length)throw new Error('Existing active session requires native lifecycle review');};
-    const receipt=sceneStore.commitSnapshot({campaignId,principal:proof.principal,sourceRef:`session-start:${proof.sourceRef}`,records:[{kind:'session',data:session,expectedRevision:null},{kind:'scene',data:scene,expectedRevision:null},...(party?[{kind:'channel',data:party.channelRecord,expectedRevision:ordinary?party.expectedRevision:null}]:[]),...(startingParty?[{kind:'startingParty',data:startingParty,expectedRevision:null}]:[])]},{check});
-    return {session:sceneStore.readers.readSession(campaignId,sessionId),scene:sceneStore.readers.readScene(campaignId,sceneId),receipt,startingParty};
+    const ids=declaration.payload.campaignRoster??null;
+    if(ids&&!isCurrentNativeCampaignRepository(characters))throw Error('Exact current native campaign roster repository required');
+    const review=ids?captureCampaignRoster(characters,campaignId,ids):null,campaignRoster=review?{id:'campaign-roster',...review,sessionId,setup:session.setup}:null;
+    const check=()=>{gmAuthority.check(proof);if(campaignRoster){const existing=sceneStore.readCampaignRoster(campaignId);if(existing&&hash(existing.record)!==hash(campaignRoster))throw Error('Campaign campaign roster already committed');if(hash(captureCampaignRoster(characters,campaignId,ids))!==hash(review))throw Error('Reviewed campaign roster changed');}if(ordinary){if(hash(ordinaryScope(proof))!==ordinary.fingerprint||hash(party.channelRecord)!==ordinary.channelHash)throw Error('Ordinary party binding authority changed');}else if(party)qualificationScope.checkPartyBinding(party,proof);if(hash(gmAuthority.readDeclaration(proof))!==hash(declaration))throw new Error('Native session declaration changed');const active=sceneStore.activeSessions(campaignId),own=sceneStore.readers.readSession(campaignId,sessionId);if(active.length>1||!own&&active.length)throw new Error('Existing active session requires native lifecycle review');};
+    const receipt=sceneStore.commitSnapshot({campaignId,principal:proof.principal,sourceRef:`session-start:${proof.sourceRef}`,records:[{kind:'session',data:session,expectedRevision:null},{kind:'scene',data:scene,expectedRevision:null},...(party?[{kind:'channel',data:party.channelRecord,expectedRevision:ordinary?party.expectedRevision:null}]:[]),...(campaignRoster?[{kind:'campaignRoster',data:campaignRoster,expectedRevision:null}]:[])]},{check});
+    return {session:sceneStore.readers.readSession(campaignId,sessionId),scene:sceneStore.readers.readScene(campaignId,sceneId),receipt,campaignRoster};
   }
   /** Ends the single active session and closes its active scenes in one transaction.
    * Nothing is deleted: pending actions, rolls and prompts stay in their own stores, and
