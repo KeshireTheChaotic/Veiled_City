@@ -10,7 +10,7 @@ test('native overlay retains every baseline declaration except its explicitly ad
   assert.deepEqual(validateCommandSchema(native),[]);assert.equal(native.length,base.length);
   for(const command of native){
     if(command.name==='vc-roll')command.options=command.options.filter(s=>!['resolve','reconcile','defense-reconcile','withdraw','experience'].includes(s.name));
-    if(command.name==='vc-session')for(const sub of command.options){if(['absent','leave'].includes(sub.name))sub.options=sub.options.filter(o=>o.name!=='character');if(sub.name==='start'){assert.equal(sub.options.find(o=>o.name==='starting-party').max_length,6000);sub.options=sub.options.filter(o=>o.name!=='starting-party');}}
+    if(command.name==='vc-session')for(const sub of command.options){if(['absent','leave'].includes(sub.name))sub.options=sub.options.filter(o=>o.name!=='character');if(sub.name==='start'){assert.equal(sub.options.find(o=>o.name==='starting-party').max_length,6000);assert.equal(sub.options.find(o=>o.name==='party-channel').type,5);sub.options=sub.options.filter(o=>!['starting-party','party-channel'].includes(o.name));}}
     if(command.name==='vc-gm')command.options=command.options.filter(s=>!gm.has(s.name));
     if(command.name==='vc-player')command.options=command.options.filter(s=>!player.has(s.name));
     if(command.name==='vc-character')command.options=command.options.filter(s=>s.name!=='import-reconcile');

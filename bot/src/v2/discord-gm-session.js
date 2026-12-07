@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto';
 import {MessageFlags} from 'discord.js';
 import {createNativeSessionSetup} from './native-session-setup.js';
+import {createDiscordAudienceReader} from './discord-audience-reader.js';
 
 import {createNativeCharacterRegistration} from './native-character-registration.js';
 import {gmCommandInput} from './discord-gm-input.js';
@@ -14,13 +15,13 @@ const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex
  */
 export function createDiscordGmSession({client,sceneStore,gmAuthority,interactionReceipts,bootstrap=null,characters=null,canonStore=null,onCanonCommitted=null,readGmRoleId=()=>null,qualificationScope=null,onError=()=>{}}){
   if(typeof client?.on!=='function'||typeof interactionReceipts?.claim!=='function'||typeof gmAuthority?.authorize!=='function'||bootstrap&&(typeof bootstrap.readSource!=='function'||typeof bootstrap.actionStore?.initializePcFromReviewedSource!=='function')||characters&&typeof characters.getCharacter!=='function')throw new TypeError('Native GM session dependencies required');
-  const setup=createNativeSessionSetup({sceneStore,gmAuthority,qualificationScope,characters}),registration=createNativeCharacterRegistration({sceneStore,gmAuthority}),pending=new Map(),controller=new AbortController();let closed=false;
+  const setup=createNativeSessionSetup({sceneStore,gmAuthority,qualificationScope,characters,audienceReader:createDiscordAudienceReader({client}),readGmRoleId}),registration=createNativeCharacterRegistration({sceneStore,gmAuthority}),pending=new Map(),controller=new AbortController();let closed=false;
   const report=(error,id,stage)=>{try{onError(error,{interactionId:id,stage});}catch{}};
     /** Returns {kind, ref} for a claimed GM command, else null. */
   function route(e){
     try{
       if(e?.isChatInputCommand?.()!==true)return null;
-      if(e.commandName==='vc-session'||e.commandName==='vc'&&e.options.getSubcommandGroup(false)==='session'){const sub=e.options.getSubcommand();if(sub==='start')return {kind:'session',ref:'session-start',raw:[e.options.getString('title')??'',e.options.getString('assembly')??'auto',...(e.options.getString('starting-party')==null?[]:[e.options.getString('starting-party')])]};if(sub==='end')return {kind:'end',ref:'session-end',raw:[]};}
+      if(e.commandName==='vc-session'||e.commandName==='vc'&&e.options.getSubcommandGroup(false)==='session'){const sub=e.options.getSubcommand();if(sub==='start')return {kind:'session',ref:'session-start',raw:[e.options.getString('title')??'',e.options.getString('assembly')??'auto',...(e.options.getString('starting-party')==null?[]:[e.options.getString('starting-party')]),...(e.options.getBoolean?.('party-channel')===true?['party-channel',e.channelId]:[])]};if(sub==='end')return {kind:'end',ref:'session-end',raw:[]};}
       const input=gmCommandInput(e);
       if(input){
         const ref=`${input.op}:${input.actor??input.source??input.session??''}`;
@@ -47,7 +48,7 @@ export function createDiscordGmSession({client,sceneStore,gmAuthority,interactio
         if(proof.operation!=='canon_review'||proof.snapshotHash!==hash(r.raw)||hash(input)!==hash(r.raw)||character?.id!==input.character||character.guild_id!==c)throw new Error('Exact protected canon administration authority required');
         receipt=canonStore.reviewCanon({campaignId:c,characterId:input.character,proposalId:input.proposal,sourceRef:proof.sourceRef,sourceRevision:proof.sourceRevision,principal:proof.principal,resolution:input.resolution,expectedRevision:input.expectedRevision,customValue:input.value,note:input.note,visibility:input.visibility,replaceExisting:input.replace},{check:()=>gmAuthority.check(proof)});onCanonCommitted?.(receipt);text=`Protected canon review saved: ${receipt.status}. No narration, player knowledge or character state was changed.`;
       }
-      else if(r.kind==='session'){const party=qualificationScope?await qualificationScope.preparePartyBinding(e,`${actor}:opening`):null;if(party)proof=await gmAuthority.refresh(proof,{signal:controller.signal});const created=setup.start(proof,party);receipt=created.receipt;if(created.startingParty&&typeof bootstrap?.actionStore?.ensureCampaignFear==='function')bootstrap.actionStore.ensureCampaignFear(c,{startingRepository:characters,startingSceneStore:sceneStore,check:()=>gmAuthority.check(proof)});text=party?'Session and restricted test party channel saved. Owner registration, attendance and opening prose are separate steps.':'Session saved. Nothing was announced; owner attendance and opening prose are separate steps.';}
+      else if(r.kind==='session'){if(hash(route(e))!==hash(r))throw Error('Native session command changed after claim');let party=null;if(qualificationScope){party=await qualificationScope.preparePartyBinding(e,`${actor}:opening`);if(party)proof=await gmAuthority.refresh(proof,{signal:controller.signal});}else if(gmAuthority.readDeclaration(proof).payload.partyChannelId){const prepared=await setup.prepareOrdinaryPartyBinding(proof,{signal:controller.signal});proof=prepared.proof;party=prepared.binding;}const created=setup.start(proof,party);receipt=created.receipt;if(created.startingParty&&typeof bootstrap?.actionStore?.ensureCampaignFear==='function')bootstrap.actionStore.ensureCampaignFear(c,{startingRepository:characters,startingSceneStore:sceneStore,check:()=>gmAuthority.check(proof)});text=party?(qualificationScope?'Session and restricted test party channel saved.':'Session and shared party channel saved.')+' Owner registration, attendance and opening prose are separate steps.':'Session saved. Nothing was announced; owner attendance and opening prose are separate steps.';}
       else if(r.kind==='end'){const ended=setup.end(proof);receipt=ended.receipt;text=`Session ended and ${ended.closedScenes.length} scene(s) closed. Nothing was deleted or announced; pending actions await native review.`;}
 
       else if(r.kind==='reopen'){const reopened=setup.reopen(proof);receipt=reopened.receipt;text=`Session reopened with ${reopened.reopenedScenes.length} scene(s). Earlier withheld proofs stay withheld pending native review; nothing was announced.`;}
