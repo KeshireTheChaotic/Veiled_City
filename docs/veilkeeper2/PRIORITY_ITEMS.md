@@ -8,6 +8,10 @@ The P0-02-M implementation queue is superseded. Follow [NC contracts and lane re
 
 Complete = scoped implemented component with passing evidence; Partial = implemented pieces but unmet acceptance; Outstanding = no qualified integrated implementation. This is a backlog, not a claim of full SRD parity or live model quality.
 
+## Deferred post-NC follow-up
+
+POST-NC deferred preservation review: revisit the original Opening Director intention after NC consolidation completes. Source: content/ENGINE/MULTIPLAYER_GM_RULES.md section 14 (assembly, converged, party); compare the original opening/assembly workflow against the current native scene-opening-director.js (private NPC planning) and native runtime composition. Preserve creative independent character entry hooks, public cues, overlapping objectives, voluntary cooperation/convergence, established-party continuity and plausible late arrivals; character-private hooks remain private, and PCs own trust, association, disclosure and decisions. Do not infer fictional party status from roster, attendance, shared channels or location. Determine actual functional gaps before proposing a native solution; reuse current architecture, not legacy runtime revival. This is a deferred follow-up note, not a new runnable NC package, acceptance gate or immediate implementation task. Existing ordinary shared-channel setup and all current NC qualification remain in scope; no expansion into Opening Director redesign now. See NC_CONTRACTS.md for the controlling owner terminology decision and current narrow rename.
+
 ## Parent priority register
 
 The original parent scopes below remain authoritative; finite child scopes and current closure evidence are in [PRIORITY_WORK_PACKAGES.md](PRIORITY_WORK_PACKAGES.md). The last column records qualified scope as well as remaining acceptance.
