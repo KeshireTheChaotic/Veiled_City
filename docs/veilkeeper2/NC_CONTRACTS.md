@@ -100,22 +100,22 @@ NC2 d7369f42 delivers exact held candidate 4ec47581 (based on be45b723), not a r
 **Dependency handoff:** NC5 adopted source-origin/provenance bc78d454 (exact af65adac, NC6 09e4e6b5). NC2 may resume bounded mixed parent/child implementation proposals under approved Option A; NC5 owns shared integration, NC6 independent qualification. Reconcile held 4ec47581 with current adopted source; preserve NPC-only and single-peer receipts. NC2 d67b96fe held composition probe has bounded adopted successor4f2443ce at7212d883, independent NC6 6d14834d 9/9. NC2 619d1fc1 delivered held immutable mixed plan d98ddf27; NC5 reconciled it with composition and adopted recovery as isolated831381bf (31/31 affected tests). See [parent/defender integration handoff](NC05_MIXED_COMPOSITION_RECONCILIATION_20261205.md). Held831381bf superseded as development input by direct isolated6a1737c0. NC6 99f74759 scoped direct settlement/rollback passes but exposes Hope premature terminal. Registered ingress/adoption held. NC2/NC5 exact terminal successor next, then NC6 independent qualification. NC3 remains dependency-blocked on remaining lifecycle authority; ea85cf5d adopted56ac9c5e after NC6 c9d60e0e. No new transfer dispositions or mechanics in this checkpoint.
 
 
-### Current lane blockers and dependency owners (2026-12-07; coordinator 75e881cf)
+### Current lane blockers and dependency owners (2026-12-07; coordinator 3f6bf671)
 
-Scoped closure snapshot. Review09 terminal verified; qualified aggregate and recovered inspection adopted. No owner decision.
+Scoped closure snapshot. Retained recovered GM decision adopted; plan and activation pending. No owner decision.
 
 | Lane | Current blocking dependency | Next owner/action |
 | --- | --- | --- |
-| NC0 | Acknowledgement remedy and next exact release, actual delivery/restoration. | Current material75e881cf. |
+| NC0 | Measured acknowledgement remedy, independent acceptance, new release, delivery/restoration. | Adopted runtime ba839207. |
 | NC1 | Acquisition/grant/loot/weapon and wheelchair source consumers. | Source support. |
-| NC2 | Recovered GM decision/activation/settlement, lethal variants, Shifting/same actor, ordered retaliation, stale Fear and opposed/grants. | Existing native receipts. |
+| NC2 | Recovered activation/settlement, lethal variants, Shifting/same actor, ordered retaliation, stale Fear and opposed/grants. | Existing native receipts. |
 | NC3 | Paused; recovered lifecycle, notification ancestry and timing edges. | Specific defects. |
 | NC4 | Actual narrative fidelity, NPC behavior, memory, mixed audience and receipt-bound latency. | Actual evaluation. |
-| NC5 | Acknowledgement timing proposal, recovered GM reconciliation, test-only oracle correction. | Scoped isolated changes. |
-| NC6 | Independent changed acknowledgement/GM decision qualification and oracle replacement. | Independent evidence. |
-| NC7 | Acknowledgement timing/cause, qualified remedy, actual gameplay/restoration and contextual recovery. | No retry or live authority. |
+| NC5 | Acknowledgement timing proposal and recovered prospective plan reconciliation. | Scoped isolated changes. |
+| NC6 | Independent changed acknowledgement, explicit defer and recovered plan/activation qualification. | Independent evidence. |
+| NC7 | Exact acknowledgement timing/cause, qualified remedy, actual gameplay/restoration and contextual recovery. | No live authority. |
 
-Critical path: acknowledgement timing/cause, qualified remedy, new exact binding/release, actual delivery and separate restoration. Opening Director post-NC.
+Critical path: measured acknowledgement remedy, independent acceptance, new binding/release, actual delivery and separate restoration. Opening Director post-NC.
 
 ### Fresh native campaign Fear initialization ? NC0 priority contract (2026-12-06)
 
@@ -134,6 +134,13 @@ NC7 c4c20942 exact3b16bde3 ordinary shared-party setup red28/29 workflow asserti
 **Owner decisions (2026-12-06):** Fresh native campaign only; legacy and migration superseded. Option A, ammunition/reload exclusions and live downtime/advancement deferral remain. NC7 live Discord is authorized only in #gm-log under the bounded authorization below; all other live routes and production/release require separate authorization.
 
 ### NC7 restricted online Discord authorization (2026-12-06)
+
+**Current gameplay gate:** Review09 consumed; actual import HTTP4xx, exact status and age unknown, independent terminal73/73 accepted. NC7 36ab2015 controlled registered timing5/5 (8.250s), fixture/output hashes verified: fast dispatch179ms accepted, slow two-refresh3234ms simulated404, aged+synthetic queue callback1405ms/age3205ms simulated404, injected429 at185ms, second-refresh drift denied before callback. No real Discord latency, SDK queue measurement or proof of historical expiry. Two full fresh audience checks remain required unless equivalent current authority proven; second catches drift. NC5/NC7 exact status, bounded import stage and actual SDK queue/predispatch timing instrumentation and source-equivalent remedy outstanding; no cache, retry, replay, scope widening or timeout relaxation. No new designated live product or release. No owner decision.
+
+**Mechanical adoption and handoff:** NC0 adopts exact ac338e25 as ba839207 tree55ef988b, two runtime files, one regression, one report, zero material diff. NC6 fb1ef187 retain and mid-inference sibling route drift2/2 332.143s; three archived files verified. Retained selection is not activation authority. Separate test-only ef5f1f3c cherry-pick3f6bf671, exact normalized independent fixture and original failure raw hashes verified, no runtime change. NC5 c5eedffe test-only explicit defer1/1 and corrected authority1/1; seven archived files verified. Explicit defer independent gate and parameterized fixture equivalence pending; no repeat unchanged retain/drift. NC2 d004f227/01193228 cp112 three hashes verified, recovered prospective plan1/1 200.347s, SQLite insert abort, sibling route denial, cold plan recovery and original withdrawal, no extra inference/dice/payment, no activation/publication. NC5 reconcile exact cp112 increment; NC6 independent plan/fault/authority and changed activation/settlement. Remaining lethal variants/mixed paid dice, Shifting/same actor, ordered retaliation, stale Fear renewal, compound/opposed/grants. No global atomic snapshot or transfer closure.
+
+**Cleanup:** Verified nc6-gm-ac338e25 retirement three files, historical nc7-recovered-activation-d747874e two files23123 bytes, original pins and absent paths. Last audit28 registered, integrated detached command-plan, authority73eee464, ack7696d86e retain protected evidence. No safe additional direct removals or stale registrations.
+
 
 **Current Review09 terminal hold:** Review09 release af369502 consumed. NC7 11cd6258 actual scope13/13, first import acknowledgement HTTP4xx at rest_ack_response/after_response; one held uncertain defer, no receipt/reply, no admitted sheet, session, life, source, turn or provider attempts; duration56.179s, drained/closed. NC0 verified terminal index fc53aabbc7c398ef3737ff266b76e242d0f441fb9288cc7c8915dfdb548414e3, 14 stores, three primary artifacts, six journals and read-only interaction; NC6 a4b1f563 independent73/73 SHA256281f4c4675e21945a0fed249cc3d218b6435b7417c12f7b627800d80f931ffaa confirms terminal, not exclusive reacquisition or gameplay acceptance. Ref freeze ended. NC7 0bacc66f simulated first-import400/403/404/429 all reproduce exact hold, 4/4, verified fixture/output; exact historical status, error and timing unknown. Source has two full audience refreshes before callback, each guild fetch then channel/member/role reads. Investigate deadline amplification, not proven cause. NC5/NC7 authorized isolated diagnostic proposal with bounded exact HTTP status, import defer stage, monotonic intake/claim/queue/predispatch/response timing and trusted SDK age only; safely allowlisted Discord error category if available without raw body, URL/token/IDs. Measure actual registered synthetic delayed transport, rate limit/expiry and fresh audience changes; propose source-equivalent latency reduction only with complete current authority and private scope. NC6 independently verify changed path. No retry/replay, scope relaxation, live launch, restore or deployment. No new designated live product until remedy and integration review. Administrator participation deferred; no new owner decision.
 
