@@ -145,3 +145,42 @@ test('cold replay burst does not occupy the fresh peer lookahead',async t=>{
  assert.deepEqual(saved.map(r=>turns.inspectNative('c',r.source)),saved);
  assert.deepEqual([f.root.actionStore.readPcLife('c','pc'),f.root.actionStore.readPcLife('c','pc2')],life);
 });
+
+test('queued declarations cannot return as ordinary testimony through a knowledge lookup',async t=>{
+ const old='I ask about the painted door.',first='I listen by the window.',peer='I ask the clerk about the iron latch.',recap='What did Sable ask earlier?';
+ let pendingRef,oldRef,firstRef,lookup,recall;
+ const {f,packets,turns,emit}=await fixture(t,{provider:{async generate(p){
+  const c=p.context;
+  if(c.utterance===first){
+   if(!p.history?.length){
+    pendingRef=c.queued_player_statement_refs[0];oldRef=c.records.find(r=>r.text===old).ref;firstRef=c.source_ref;
+    return {toolCalls:[{id:'pending',name:'context_read',arguments:{topic:'knowledge',focus:pendingRef}},{id:'history',name:'context_read',arguments:{topic:'knowledge',focus:oldRef}}]};
+   }
+   lookup=structuredClone(p.history.at(-1).toolResults);
+  }
+  if(c.utterance===recap){
+   if(!p.history?.length)return {toolCalls:[{id:'prior-peer',name:'context_read',arguments:{topic:'knowledge',focus:pendingRef}}]};
+   recall=structuredClone(p.history.at(-1).toolResults);
+  }
+  return {text:'Rain ticks softly against the window.',materialClaims:[]};
+ }}});
+ emit('earlier','party','u',old);await f.root.drain();
+ emit('lookup-first','party','u',first);emit('lookup-peer','party','v',peer);await f.root.drain();
+ assert.deepEqual(f.errors,[]);
+ assert.ok(lookup&&pendingRef&&oldRef);
+ const initial=packets.find(p=>p.context.source_ref===firstRef).context;
+ assert.deepEqual(initial.queued_player_declarations,[{statement_ref:pendingRef,actor_ref:'pc2',status:'pending',text:peer}]);
+ assert.equal(initial.records.some(r=>r.ref===pendingRef),false);
+ assert.deepEqual(lookup.find(r=>r.id==='pending').result,{status:'blocked',code:'context_not_available'});
+ assert.equal(lookup.find(r=>r.id==='history').result.records[0].text,old);
+ assert.equal(f.sent.length,3);
+ assert.equal(turns.inspectNative('c',firstRef).status,'published');
+ assert.ok(turns.inspectNative('c',firstRef).data.draft.contextDependencies.some(m=>m.records.some(r=>r.ref===pendingRef)));
+ const before=structuredClone(f.root.actionStore.readPcLife('c','pc2'));
+ f.restart();emit('lookup-recap','party','u',recap);await f.root.drain();
+ assert.deepEqual(f.errors,[]);
+ assert.equal(recall[0].result.records[0].text,peer);
+ assert.equal(recall[0].result.records[0].ref,pendingRef);
+ assert.equal(f.sent.length,4);
+ assert.deepEqual(f.root.actionStore.readPcLife('c','pc2'),before);
+});
