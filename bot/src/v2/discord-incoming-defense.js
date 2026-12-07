@@ -477,9 +477,17 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   const next=paidPeerScope(c,key);
   if(hash(next)!==hash(first)||hash(next.plan)!==hash(plan))throw Error('Current paid peer roll defense changed');
  }
+ // Terminal readback is distinct from recovered execution qualification.
+ function cancelledRecoveredPeerScope(c,q){
+  const r=knowledgeStore.proposal(c,q)?.request,plan=r&&actionStore.readNativeOwnerActionRollPlan(c,r.sourceRef);
+  if(!plan?.recoveredPeerEvidence||actionStore.read(c,plan.prospectiveRequest.id)?.status!=='cancelled')return null;
+  const first=historicalPaidPeerScope(c,q,{recovered:true}),ref=plan.prospectiveRequest.id,withdrawal=actionStore.readOwnerRollWithdrawal(c,ref),binding=actionStore.readNativeOwnerActionRollBinding(c,ref);
+  if(!first.paid.deathRef||!withdrawal||hash(first.plan)!==hash(plan)||binding?.planHash!==hash(plan)||!deliveredPeerPreparation(actionStore,turnStore,c,plan))throw Error('Exact withdrawn recovered peer preparation required');
+  return {...first,withdrawal};
+ }
  function readPaidPeerRecoveryOwner(c,q){
   if(!isPreAttack(q))return null;
-  return (isLethalPreparation(c,q)?recoveredPeerScope(c,q):paidPeerScope(c,q)).state.r;
+  return (isLethalPreparation(c,q)?cancelledRecoveredPeerScope(c,q)??recoveredPeerScope(c,q):paidPeerScope(c,q)).state.r;
  }
  async function recoverPaidPeer(binding,{signal}={}){
   const c=binding.campaignId,q=binding.requestRef,first=paidPeerScope(c,q),{offer,paid,plan,state,p,response}=first,r=offer.request,ref=plan.prospectiveRequest.id;
@@ -601,6 +609,14 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   const c=binding.campaignId,q=binding.requestRef;
   if(isPreAttack(q)){
    if(isLethalPreparation(c,q)){
+    const terminal=cancelledRecoveredPeerScope(c,q);
+    if(terminal){
+     const {state,p,response}=terminal;
+     if(binding.principal!==state.r.ownerUserId||binding.actorId!==state.r.actorId||binding.sceneId!==state.r.sceneId||binding.channelId!==state.route.channelId)throw Error('Current private recovered peer owner required');
+     await verify(p,response,{route:state.route},signal);signal?.throwIfAborted();
+     if(hash(cancelledRecoveredPeerScope(c,q))!==hash(terminal))throw Error('Withdrawn recovered peer preparation changed');
+     return {status:'withdrawn',content:'The original attack is withdrawn. Your recorded defense and its consequences remain. No new dice or effects were generated.'};
+    }
     const first=recoveredPeerScope(c,q);
     if(binding.principal!==first.state.r.ownerUserId||binding.actorId!==first.state.r.actorId||binding.sceneId!==first.state.r.sceneId||binding.channelId!==first.state.route.channelId)throw Error('Current private recovered peer owner required');
     const verified=await verifyRecoveredPeer(c,q,{signal});verified.validate();

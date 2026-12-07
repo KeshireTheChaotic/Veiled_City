@@ -276,8 +276,9 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
      if(interruptedCandidate){try{actionStore.inspectPostHitInterruption?.(c,q,knowledgeStore);}catch(error){if(error.message!=='Immediate post-hit reaction remains unresolved')throw error;return {status:'reaction_pending',requestRef:q,receiptRef:'interrupted-reaction-held:'+hash([c,q,b.id]),content:'The incoming hit is recorded, but its immediate reaction remains unresolved. No dice were rolled. Resolve the private reaction controls or use defense-reconcile before continuing.'};}}
      const interruptedPaidModifiers=interruptedCandidate&&(r?.experience>0||r?.termProof?.modifiers?.some(m=>['experience','helper'].includes(m.kind)));
      let interrupted=interruptedCandidate&&!interruptedPaidModifiers?actionStore.inspectNativeOwnerActionInterruptedRenewal(c,q,options):null;
-     if(!r||!a||!saved&&(recoveryOnly||a.status!=='awaiting_player_roll'||rollStore.readDiceAttempt(c,q)||rollStore.readResultForRequest(c,q)||(hold&&!interruptedCandidate)||(fear&&!interruptedCandidate)))return null;
-     if(!saved&&!choice&&!interruptedCandidate){
+     const cancelled=r&&a?.status==='cancelled'&&generic&&actionStore.readNativeOwnerActionPlanForRequest(c,q)?.recoveredPeerEvidence&&!choice&&!saved&&(recoveryOnly||interaction?.identity[2]==='resolve')?actionStore.readOwnerRollWithdrawal(c,q):null;
+     if(!r||!a||!cancelled&&!saved&&(recoveryOnly||a.status!=='awaiting_player_roll'||rollStore.readDiceAttempt(c,q)||rollStore.readResultForRequest(c,q)||(hold&&!interruptedCandidate)||(fear&&!interruptedCandidate)))return null;
+     if(!cancelled&&!saved&&!choice&&!interruptedCandidate){
       try{inspectBinding(q);return null;}catch{/* Only a freshly compiled change to printed terms can retire this request. */}
      }
      await refreshRecovery(b,{signal});
@@ -295,6 +296,11 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
      const noticeRevision=notice?.editedTimestamp??notice?.createdTimestamp;
      if(!Number.isSafeInteger(notice?.createdTimestamp)||!Number.isSafeInteger(noticeRevision)||noticeRevision<notice.createdTimestamp||!text||notice?.id!==delivery.messageId||notice.guildId!==c||notice.channelId!==b.channelId||notice.author?.id!==client.user.id||notice.author.bot!==true||notice.webhookId||notice.system||notice.content!==text||[modern,buttonVersion,commandVersion].includes(text)&&!hasOwnerRollControl(notice,r,text===modern?offer:null))throw new Error('Exact historical roll notice required');
      if(!recoveryOnly&&(!event||!wasObserved(event)||event.id!==b.id||event.client!==client||rollInteractionRoute(event)?.ref!==q||!Number.isSafeInteger(event.createdTimestamp)||clock()-event.createdTimestamp>300000||event.createdTimestamp>clock()+5000||event.createdTimestamp<noticeRevision))throw new Error('Current observed owner choice required for changed stakes');
+     if(cancelled){
+      const fresh=await withdrawalAudiences.read(route,{signal});signal?.throwIfAborted();check();
+      if(fresh.fingerprint!==audience.fingerprint||!sourceAuthority.revalidate(source)||hash(rollStore.readRequest(c,q))!==hash(r)||hash(readBinding(q))!==hash(binding)||hash(rollStore.readDelivery(c,r.noticeRef))!==hash(delivery)||hash(rollStore.readNoticePublication(c,q))!==hash(publication)||hash(actionStore.readOwnerRollWithdrawal(c,q))!==hash(cancelled))throw Error('Withdrawn original roll changed');
+      return {status:'withdrawn',requestRef:q,receiptRef:cancelled.id,content:'Your original attack is withdrawn. Any committed consequences remain. Declare a fresh action if you wish.'};
+     }
      const originalPlan=generic?actionStore.readNativeOwnerActionPlanForRequest(c,q):null,peerRequest=originalPlan?.input?.effect?.request;
      if(!saved&&originalPlan?.input?.effect?.kind==='attack'&&peerRequest?.peerTargetRef&&actionStore.readPeerPreAttackPayment(peerRequest)?.preparation)return {status:'fresh_declaration_required',requestRef:q,receiptRef:'peer-preparation-fresh:'+hash([c,q,b.id]),content:'The original preparation cannot be transferred to changed roll terms. No new dice or effects were generated. Withdraw this unrolled attempt and declare a fresh action; committed consequences remain.'};
      if(interruptedPaidModifiers)return {status:'fresh_declaration_required',requestRef:q,receiptRef:'interrupted-paid-modifiers:'+hash([c,q,b.id]),content:'The incoming hit changed the circumstances of this action, and it already has paid Experience or Help. Veilkeeper will not silently transfer those contributions to new stakes. No dice were rolled. Withdraw this held attempt and declare the action again; committed Fear, damage and Hope remain.'};
