@@ -1,0 +1,24 @@
+{
+  "schema": "nc7-command-coordinator-release-v1",
+  "disposition": "authorized_exact_operation",
+  "binding": {
+    "scope": {
+      "guildId": "1467249344947159291",
+      "applicationId": "1555295975042457702",
+      "commandId": "1556672419270238299"
+    },
+    "channelId": "1555291485682008137",
+    "phase": "add",
+    "evaluationCommit": "9961614ba2959138ffb0bf0c7be3aa0ec233d4df",
+    "productCommit": "15310af4a85007f77066cefcc31bb685bed110a1",
+    "beforeHash": "7380e8c548a77c8a0ce79b53d99f1ee1c74c353205be302b4525991ac28053c7",
+    "permissionHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "audienceFingerprint": "f38c0f62770568fd477915f2f5bce55b4188b481086169305f05fe164f04d3a8",
+    "verifiedAdditionHash": null,
+    "completionEvidenceHash": null,
+    "evaluationTree": "89f6464ad84810fc28c5058fbb3410a72c479e0b",
+    "productTree": "3f8cf50dc2d695b01e58897f04d2bc287bc9df51"
+  },
+  "acceptanceCommit": "5727351631e94676d91759cb4ea6939551014937",
+  "acceptanceSha256": "129e896907d971769cd54f9f8c1d08db5dd748996fdd902deccf0a1e54be56c3"
+}
