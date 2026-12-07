@@ -14,7 +14,8 @@ const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 
 import {openComponentDecisionStore} from '../../src/v2/component-decision-store.js';
 import {openInteractionReceipts} from '../../src/v2/interaction-receipts.js';
-for(const mode of ['avoid','risk'])test('NC2 lethal terminal closure '+mode,async t=>{
+for(const mode of ['avoid','risk','avoid-closure-fault','avoid-withdrawn'])test('NC2 lethal terminal closure '+mode,async t=>{
+ const avoid=mode!=='risk',closureFault=mode==='avoid-closure-fault',priorWithdrawal=mode==='avoid-withdrawn';
  const pc={id:'pc2',guild_id:'c',owner_user_id:'u2',status:'active',name:'Defender',data:{level:5,proficiency:1,resources:{hp:{current:5,max:6},armor:{current:5,max:6},stress:{current:6,max:6},hope:3,hope_max:6},evasion:12,thresholds:{major:22,severe:48},inventory:[{...inventoryExchangeCatalog('Runes of Fortification'),id:'canonical-armor',equipped:true},{...inventoryExchangeCatalog('Buckler'),id:'canonical-buckler',equipped:true}]}};
  const f=await nativeFeatureUseFixture(t,{extraPc:pc,pcOnly:true,level:8,initialRange:'Melee'}),root=f.f;
  const old=root.repository.getCharacter,item={...inventoryExchangeCatalog('Arc Wand'),id:'canonical-wand',equipped:true};
@@ -27,7 +28,7 @@ for(const mode of ['avoid','risk'])test('NC2 lethal terminal closure '+mode,asyn
  const initial=before(),sent=root.sent.length,draws=[],packets=[];
  for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
  root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;
- const faces=mode==='avoid'?[[12,12]]:[[12,3],[12,10]];root.rootOptions.rng=sides=>{const next=faces[draws.length];assert.ok(next);assert.equal(sides,next[0]);draws.push(sides);return next[1];};
+ const faces=avoid?[[12,12]]:[[12,3],[12,10]];root.rootOptions.rng=sides=>{const next=faces[draws.length];assert.ok(next);assert.equal(sides,next[0]);draws.push(sides);return next[1];};
  root.rootOptions.provider={async generate({context:c}){
   packets.push(structuredClone(c));
   if(c.purpose==='native_intent_adjudication'){
@@ -120,14 +121,34 @@ for(const mode of ['avoid','risk'])test('NC2 lethal terminal closure '+mode,asyn
  root.errors.length=0;
  await press(deathNotice,'I reviewed these risks','nc2-lethal-review');assert.deepEqual(root.errors,[]);
  const choices=root.sent.findLast(m=>m.channelId==='private-pc2'&&m.components?.flatMap(r=>r.components).some(b=>b.label==='Avoid Death'));assert.ok(choices);
- const chosen=await press(choices,mode==='avoid'?'Avoid Death':'Risk It All','nc2-lethal-choice');assert.deepEqual(root.errors,[]);
- assert.deepEqual(draws,mode==='avoid'?[12]:[12,12]);const death=f.rules.readIncomingDeathOutcome('c',ref);
- assert.equal(death.status,'resolved');assert.equal(death.result,mode==='avoid'?'unconscious':'dead');assert.equal(f.rules.readPcLife('c','pc2').defenses.armorSlots.current,6);
+ let withdrawal=null;
+ if(priorWithdrawal){
+  const cmd={id:'nc5-pending-lethal-withdraw',client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},commandName:'vc-roll',options:{getSubcommand:()=> 'withdraw',getString:()=>message.id},isChatInputCommand:()=>true,createdTimestamp:30000,deferReply:async()=>{},editReply:async b=>root.replies.push(b),reply:async b=>root.replies.push(b)};
+  const prior=before();root.client.emit('interactionCreate',cmd);await root.root.drain();assert.deepEqual(root.errors,[]);withdrawal=f.rules.readLethalPeerWithdrawal(saved.request);assert.ok(withdrawal);assert.deepEqual(before(),prior);assert.equal(f.rules.readLethalPeerClosure(saved.request),null);assert.deepEqual(draws,[]);
+ }
+ if(closureFault){const d=new DatabaseSync(join(root.directory,'actions.sqlite'));try{d.exec("CREATE TRIGGER nc5_closure_abort BEFORE INSERT ON vk3_action_events WHEN json_extract(NEW.data,'$.kind')='native_lethal_peer_preparation_closure' BEGIN SELECT RAISE(ABORT,'nc5 terminal closure fault'); END");}finally{d.close();}}
+ const chosen=await press(choices,avoid?'Avoid Death':'Risk It All','nc2-lethal-choice');
+ if(closureFault){assert.equal(root.errors.length,1);assert.match(JSON.stringify(root.errors),/nc5 terminal closure fault/);assert.equal(f.rules.readLethalPeerClosure(saved.request),null);root.errors.length=0;}
+ else assert.deepEqual(root.errors,[]);
+ assert.deepEqual(draws,avoid?[12]:[12,12]);const death=f.rules.readIncomingDeathOutcome('c',ref);
+ assert.equal(death.status,'resolved');assert.equal(death.result,avoid?'unconscious':'dead');assert.equal(f.rules.readPcLife('c','pc2').defenses.armorSlots.current,6);
  assert.deepEqual(f.rules.readPeerPreAttackPayment(saved.request),receipt);assert.equal(f.rules.readNativeOwnerActionRollPlan('c',source.id),null);
  assert.throws(()=>f.rules.previewPcAttack(saved.request,f.options),/death interruption requires fresh adjudication/);
  const final=before(),finalCount=root.sent.length,finalCalls=packets.length;f.restart();root.client.emit('interactionCreate',chosen);await root.root.drain();
- assert.deepEqual(before(),final);assert.deepEqual(draws,mode==='avoid'?[12]:[12,12]);assert.deepEqual(f.rules.readIncomingDeathOutcome('c',ref),death);assert.equal(root.sent.length,finalCount);assert.equal(packets.length,finalCalls);
+ assert.deepEqual(before(),final);assert.deepEqual(draws,avoid?[12]:[12,12]);assert.deepEqual(f.rules.readIncomingDeathOutcome('c',ref),death);assert.equal(root.sent.length,finalCount);assert.equal(packets.length,finalCalls);
 
+ if(priorWithdrawal){
+  assert.equal(f.rules.readLethalPeerClosure(saved.request),null);assert.deepEqual(f.rules.readLethalPeerWithdrawal(saved.request),withdrawal);assert.deepEqual(f.rules.readPeerPreAttackPayment(saved.request),receipt);
+  assert.equal(f.rules.closeLethalPeerPreparation('c',ref,{check(){},knowledgeStore:root.root.knowledgeStore,turnStore:f.turns}),null);assert.deepEqual(before(),final);assert.equal(root.sent.length,finalCount);assert.equal(packets.length,finalCalls);return;
+ }
+ if(closureFault){
+  assert.equal(f.rules.readLethalPeerClosure(saved.request),null);assert.deepEqual(root.errors,[]);
+  const db4=new DatabaseSync(join(root.directory,'actions.sqlite'));try{db4.exec('DROP TRIGGER nc5_closure_abort');}finally{db4.close();}
+  const command=(id,user,channel)=>({id,client:root.client,guildId:'c',channelId:channel,user:{id:user,bot:false},commandName:'vc-player',options:{getSubcommand:()=> 'death-review',getString:()=> 'incoming-death:'+ref},isChatInputCommand:()=>true,createdTimestamp:30000,deferReply:async()=>{},editReply:async b=>root.replies.push(b),reply:async b=>root.replies.push(b)});
+  root.client.emit('interactionCreate',command('nc5-closure-foreign','u','private'));await root.root.drain();assert.equal(f.rules.readLethalPeerClosure(saved.request),null);assert.ok(root.errors.length);root.errors.length=0;
+  const recovery=command('nc5-closure-recovery','u2','private-pc2');root.client.emit('interactionCreate',recovery);await root.root.drain();assert.deepEqual(root.errors,[]);assert.ok(f.rules.readLethalPeerClosure(saved.request));assert.deepEqual(before(),final);assert.deepEqual(f.rules.readIncomingDeathOutcome('c',ref),death);assert.deepEqual(f.rules.readPeerPreAttackPayment(saved.request),receipt);assert.deepEqual(draws,[12]);assert.equal(root.sent.length,finalCount);assert.equal(packets.length,finalCalls);
+  const replyCount=root.replies.length;f.restart();root.client.emit('interactionCreate',recovery);await root.root.drain();assert.deepEqual(root.errors,[]);assert.equal(root.replies.length,replyCount);assert.deepEqual(before(),final);assert.deepEqual(draws,[12]);
+ }
  const closure=f.rules.readLethalPeerClosure(saved.request);
  assert.ok(closure);
  assert.equal(closure.kind,'native_lethal_peer_preparation_closure');assert.equal(closure.sourceRef,source.id);
