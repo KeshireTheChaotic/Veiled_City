@@ -13,11 +13,11 @@ function sdk(t){
  const raw=[],client=new Client({intents:[],rest:{async makeRequest(url,o){
   const u=new URL(url);raw.push({path:u.pathname,method:o.method,body:typeof o.body==='string'?JSON.parse(o.body):o.body?.get?.('payload_json')?JSON.parse(o.body.get('payload_json')):null,attachment:o.body?.has?.('files[0]')===true});
   if(fail&&o.method!=='GET')throw Error('fixture delivery response lost');
-  return new Response(JSON.stringify({id:ID,channel_id:C}),{status:200,headers:{'content-type':'application/json'}});
+  return new Response(JSON.stringify({id:ID,channel_id:C}),{status:responseStatus,headers:{'content-type':'application/json'}});
  }}});
  client.rest.setToken('fixture-not-live');
  client.user={id:B,bot:true};
- let name='gm-log',type=ChannelType.GuildText,extra=false,read=true,write=true,fail=false,memberReads=0;
+ let name='gm-log',type=ChannelType.GuildText,extra=false,read=true,write=true,fail=false,responseStatus=200,memberReads=0;
  const channel={id:C,guildId:G,get name(){return name;},get type(){return type;},permissionsFor(m){return new PermissionsBitField((m.id!==A||read)?[P.ViewChannel,...(m.id!==A||write?[P.SendMessages]:[])]:[]);}};
  const member=mid=>({id:mid,permissions:new PermissionsBitField(),roles:{cache:new Map()},user:{id:mid,bot:mid===B}});
  const guild={id:G,get memberCount(){return extra?4:3;},channels:{async fetch(id){assert.equal(id,C);return channel;}},roles:{async fetch(){return new Map();}},members:{async list(){memberReads++;return new Map([B,A,R,...(extra?[OTHER]:[])].map(id=>[id,member(id)]));}}};
@@ -25,7 +25,7 @@ function sdk(t){
  t.after(()=>{client.rest.clearHashSweeper();client.rest.clearHandlerSweeper();});
  const event=(over={})=>({client,id:ID,guildId:G,channelId:C,channel,user:{id:A,bot:false},applicationId:B,token:'fixture-interaction-token',isButton:()=>true,isChatInputCommand:()=>false,...over});
  const message=(over={})=>({client,id:ID,guildId:G,channelId:C,channel,author:{id:A,bot:false},...over});
- return {client,raw,event,message,channel,mutate(v){if('name'in v)name=v.name;if('type'in v)type=v.type;if('extra'in v)extra=v.extra;if('read'in v)read=v.read;if('write'in v)write=v.write;if('fail'in v)fail=v.fail;},reads:()=>memberReads};
+ return {client,raw,event,message,channel,mutate(v){if('name'in v)name=v.name;if('type'in v)type=v.type;if('extra'in v)extra=v.extra;if('read'in v)read=v.read;if('write'in v)write=v.write;if('fail'in v)fail=v.fail;if('responseStatus'in v)responseStatus=v.responseStatus;},reads:()=>memberReads};
 }
 async function fixture(t){
  const f=sdk(t),errors=[],guard=installRestrictedDiscordQualification({client:f.client,scope:restrictedQualificationOptions(env,G),onError:e=>errors.push(e.message)});
@@ -134,4 +134,47 @@ test('restricted startup refuses unbounded inference and existing runtime before
  const config={...env,VK2_NATIVE_DIR:join(dir,'native'),VK2_GUILD_LEASE_DIR:join(dir,'leases'),VK2_ALLOWED_GUILD_ID:G,VK2_GM_ROLE_ID:'10008',VK2_RESUME:'0',DISCORD_TOKEN:'fixture-not-live'};
  for(const extra of [{},{VK2_MAX_TURNS:'11'},{VK2_MAX_TURNS:'10',VK2_CONTINUOUS_LOCAL:'1'}])await assert.rejects(()=>startNative({env:{...config,...extra},createClient(){assert.fail('client must not be constructed');}}),/explicit bounded inference budget/);
  await assert.rejects(()=>startNative({env:{...config,VK2_RESUME:'1',VK2_INFERENCE:'0'},createClient(){assert.fail('client must not be constructed');}}),/fresh isolated native directory/);
+});
+
+const qualificationStage=(expected)=>error=>{
+ assert.equal(error.message,'Restricted Discord qualification scope unavailable');
+ assert.equal(error.qualificationStage,expected);
+ assert.deepEqual(Object.keys(error),['qualificationStage']);
+ return true;
+};
+for(const [label,change,stage] of [
+ ['transport rejection',{fail:true},'rest_ack_request'],
+ ['non-success response',{responseStatus:403},'rest_ack_response']
+])test('NC5 scope diagnostic retains first acknowledgement failure: '+label,async t=>{
+ const f=await fixture(t);
+ const ack=e=>f.client.rest.post(Routes.interactionCallback(e.id,e.token),{auth:false,body:{type:5,data:{flags:64}}});
+ const first=f.event();
+ await run(f,'interactionCreate',first,ack);
+ await run(f,'interactionCreate',f.event({id:'10008',token:'fixture-next-token'}),async e=>{
+  f.mutate(change);
+  await assert.rejects(()=>ack(e),qualificationStage(stage));
+  // A subsequent request never clears or overwrites the first cause.
+  await assert.rejects(()=>ack(e),qualificationStage(stage));
+ });
+ assert.equal(f.raw.length,2);assert.equal(f.guard.status(),'stopped');
+ assert.equal(await run(f,'interactionCreate',f.event({id:'10009'}),ack),null);
+ assert.equal(f.raw.length,2);
+});
+test('NC5 scope diagnostic rejects a non-ephemeral acknowledgement before transport',async t=>{
+ const f=await fixture(t);
+ await assert.rejects(()=>run(f,'interactionCreate',f.event(),e=>f.client.rest.post(Routes.interactionCallback(e.id,e.token),{auth:false,body:{type:5,data:{}}})),qualificationStage('rest_ack_payload'));
+ assert.deepEqual(f.raw,[]);assert.equal(f.guard.status(),'stopped');
+});
+test('NC5 scope diagnostic retains gateway invalidation before acknowledgement',async t=>{
+ const f=await fixture(t);
+ await run(f,'interactionCreate',f.event(),async e=>{
+  f.client.emit('channelUpdate',f.channel,f.channel);
+  await assert.rejects(()=>f.client.rest.post(Routes.interactionCallback(e.id,e.token),{auth:false,body:{type:5,data:{flags:64}}}),qualificationStage('gateway_invalidated'));
+ });
+ assert.deepEqual(f.raw,[]);assert.equal(f.guard.status(),'stopped');
+});
+test('NC5 scope diagnostic identifies missing dispatch context',async t=>{
+ const f=await fixture(t);
+ await assert.rejects(()=>f.client.rest.post(Routes.interactionCallback(ID,'fixture-interaction-token'),{auth:false,body:{type:5,data:{flags:64}}}),qualificationStage('dispatch_context'));
+ assert.deepEqual(f.raw,[]);assert.equal(f.guard.status(),'stopped');
 });

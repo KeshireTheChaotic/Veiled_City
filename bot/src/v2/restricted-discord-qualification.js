@@ -10,7 +10,7 @@ const id=v=>typeof v==='string'&&/^\d{5,25}$/.test(v);
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const sorted=values=>[...values].sort();
 const tokenOk=v=>typeof v==='string'&&/^[A-Za-z0-9_.-]{1,512}$/.test(v);
-const unavailable=()=>new Error('Restricted Discord qualification scope unavailable');
+const unavailable=(qualificationStage='configuration')=>Object.assign(new Error('Restricted Discord qualification scope unavailable'),{qualificationStage});
 export function restrictedQualificationOptions(env,guildId){
  const fields=['VK2_QUALIFICATION_CHANNEL_ID','VK2_QUALIFICATION_BOT_ID','VK2_QUALIFICATION_READER_IDS','VK2_QUALIFICATION_ACTOR_IDS'];
  const importFields=['VK2_QUALIFICATION_SYNTHETIC_IMPORT','VK2_QUALIFICATION_IMPORT_PATH','VK2_QUALIFICATION_IMPORT_SHA256'];
@@ -31,10 +31,11 @@ export function installRestrictedDiscordQualification({client,scope,reviewedPack
  if(scope.reviewedImport?(!approvedBytes||approvedBytes.length<1||approvedBytes.length>65536||createHash('sha256').update(approvedBytes).digest('hex')!==scope.reviewedImport.sha256):approvedBytes!==null)throw unavailable();
  const context=new AsyncLocalStorage(),jobs=new Set(),options=client.rest.options,raw=options.makeRequest.bind(options),emit=client.emit.bind(client),audiences=createDiscordAudienceReader({client});
  const partyBindings=new WeakSet();
- let active=false,stopped=false,pinned=null,pinnedWriters=null,sceneStore=null,importAttempted=false;
- const stop=()=>{stopped=true;active=false;return unavailable();};
+ let active=false,stopped=false,pinned=null,pinnedWriters=null,sceneStore=null,importAttempted=false,firstStop=null;
+ // Retain only a fixed, non-sensitive first-failure category; subsequent failures cannot overwrite it.
+ const stop=(stage='guard_state')=>{firstStop??=stage;stopped=true;active=false;return unavailable(firstStop);};
  const checkActive=()=>{if(stopped||!active||client.user?.id!==botId||client.user?.bot!==true)throw stop();};
- const report=()=>{try{onError(unavailable(),{stage:'restricted_discord_qualification'});}catch{}};
+ const report=()=>{try{onError(unavailable(firstStop??'guard_state'),{stage:'restricted_discord_qualification'});}catch{}};
  // A current complete audience includes operational observers, not just PC
  // recipients. The explicit reader roster is an external test constraint,
  // never used to grant native character or world knowledge.
@@ -42,10 +43,10 @@ export function installRestrictedDiscordQualification({client,scope,reviewedPack
   if(stopped||(!initial&&!active)||client.user?.id!==botId||client.user?.bot!==true)throw stop();
   try{
    const a=await audiences.read({guildId:g,channelId:c,sceneId:'qualification',mode:'party',participantIds:readers,expectedChannelName:'gm-log'});
-   if(stopped||client.user?.id!==botId||client.user?.bot!==true||!equal(a.channelRecord.recipientIds,readers)||a.privilegedObserverIds.length||actors.some(v=>!a.channelRecord.writerIds.includes(v))||(!initial&&a.fingerprint!==pinned))throw stop();
+   if(stopped||client.user?.id!==botId||client.user?.bot!==true||!equal(a.channelRecord.recipientIds,readers)||a.privilegedObserverIds.length||actors.some(v=>!a.channelRecord.writerIds.includes(v))||(!initial&&a.fingerprint!==pinned))throw stop('audience_changed');
    if(initial){if(pinned!==null)throw stop();pinned=a.fingerprint;pinnedWriters=[...a.channelRecord.writerIds];}
    return a;
-  }catch{throw stop();}
+  }catch{throw stop('audience_read_failed');}
  }
  function eventIdentity(name,e){
   const principal=name==='messageCreate'?e?.author:e?.user;
@@ -56,7 +57,7 @@ export function installRestrictedDiscordQualification({client,scope,reviewedPack
  }
  function dispatch(){
   checkActive();const x=context.getStore();
-  if(!x||!equal(eventIdentity(x.identity.name,x.event),x.identity))throw stop();
+  if(!x)throw stop('dispatch_context');if(!equal(eventIdentity(x.identity.name,x.event),x.identity))throw stop('dispatch_identity');
   return x;
  }
  async function freshDispatch(){const x=dispatch();await verify();if(dispatch()!==x)throw stop();return x;}
@@ -73,7 +74,7 @@ export function installRestrictedDiscordQualification({client,scope,reviewedPack
    const channelChange=['channelUpdate','channelDelete'].includes(name);
    const guildRelevant=args.some(v=>v?.guild?.id===g||v?.guildId===g);
    const channelRelevant=args.some(v=>v?.id===c);
-   if((memberChange||roleChange)&&guildRelevant||guildChange&&args.some(v=>v?.id===g)||channelChange&&(channelRelevant||guildRelevant)||name==='userUpdate'&&args.some(v=>v?.id===botId)||['shardDisconnect','shardReconnecting','invalidated'].includes(name))stop();
+   if((memberChange||roleChange)&&guildRelevant||guildChange&&args.some(v=>v?.id===g)||channelChange&&(channelRelevant||guildRelevant)||name==='userUpdate'&&args.some(v=>v?.id===botId)||['shardDisconnect','shardReconnecting','invalidated'].includes(name))stop('gateway_invalidated');
    if((memberChange||roleChange)&&!guildRelevant)return false;
    return emit(name,...args);
   }
@@ -101,9 +102,9 @@ export function installRestrictedDiscordQualification({client,scope,reviewedPack
  // discord.js REST options.makeRequest is the actual HTTP dispatch after
  // queue/rate-limit resolution. Every content read or write is rechecked here.
  // No automatic retry, alternate destination, or token-bearing error logging.
- options.retries=0;options.rejectOnRateLimit=()=>{stop();return true;};
+ options.retries=0;options.rejectOnRateLimit=()=>{stop('rest_rate_limit');return true;};
  options.makeRequest=async function(url,request){
-  if(stopped)throw unavailable();
+  if(stopped)throw unavailable(firstStop??'guard_state');
   let u;try{u=new URL(url);}catch{throw stop();}
   const prefix='/api/v10',method=request?.method,path=u.pathname.startsWith(prefix+'/')?u.pathname.slice(prefix.length).replace(/\/messages\/%40original$/,'/messages/@original'):null;
   if(u.origin!=='https://discord.com'||u.username||u.password||u.hash||!path||path.includes('%')||path.includes('\\'))throw stop();
@@ -115,20 +116,20 @@ export function installRestrictedDiscordQualification({client,scope,reviewedPack
   if(method==='GET'&&id(messageId)&&keys.length===0){/* exact in-channel readback */}
   else if(method==='POST'&&path===messages&&keys.length===0){partyRoute();const payload=body(request);if(typeof request.body!=='string'||!payload||payload.message_reference||payload.attachments?.length)throw stop();write=true;}
   else if(i.token&&method==='POST'&&path==='/interactions/'+i.id+'/'+i.token+'/callback'&&keys.every(k=>k==='with_response')&&!x.ackAttempted){
-   const payload=body(request);if(![4,5].includes(payload?.type)||!ephemeral(payload.data?.flags))throw stop();
+   const payload=body(request);if(![4,5].includes(payload?.type)||!ephemeral(payload.data?.flags))throw stop('rest_ack_payload');
    x.ackAttempted=true;write=true;ack=true;
   }else if(i.token&&x.ack&&path==='/webhooks/'+botId+'/'+i.token+'/messages/@original'&&keys.length===0&&(method==='GET'||method==='PATCH')){
    // Only the original ephemeral response of this observed interaction.
    if(method==='PATCH'){const payload=body(request);if(!payload||Object.hasOwn(payload,'flags')&&!ephemeral(payload.flags))throw stop();write=true;}
-  }else throw stop();
+  }else throw stop('rest_scope');
   checkActive();request.signal?.throwIfAborted();
   try{
    const response=await raw(url,request);
    checkActive();
-   if(write&&(!response||response.status<200||response.status>=300))throw stop();
+   if(write&&(!response||response.status<200||response.status>=300))throw stop(ack?'rest_ack_response':'rest_write_response');
    if(ack)x.ack=true;
    return response;
-  }catch{throw stop();}
+  }catch{throw stop(ack?'rest_ack_request':'rest_request');}
  };
  return Object.freeze({
   bindSceneStore(store){if(sceneStore||typeof store?.readers?.readChannel!=='function')throw stop();sceneStore=store;},
