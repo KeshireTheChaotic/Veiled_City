@@ -405,6 +405,13 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
    const next=paidPeerScope(c,q);
    if(hash(next.paid)!==hash(paid)||hash(next.plan)!==hash(plan)||hash(next.state.route)!==hash(state.route)||!sourceAuthority.revalidate(s)||!turnStore.isLatestTurn(c,s.id,s.scene)||hash(actionStore.inspectNativeOwnerActionRollPlan(c,s.id,authorities))!==hash(plan))throw Error('Current paid peer preparation changed');
   };
+  const withdrawn=actionStore.readNativeOwnerPreparationWithdrawal(c,r.sourceRef);
+  if(withdrawn){
+   await verify(p,response,{route:state.route},signal);
+   signal?.throwIfAborted();
+   if(hash(paidPeerScope(c,q))!==hash(first)||hash(actionStore.readNativeOwnerPreparationWithdrawal(c,r.sourceRef))!==hash(withdrawn))throw Error('Withdrawn peer preparation changed');
+   return {status:'withdrawn',content:'The original preparation is withdrawn. Recorded consequences remain; no new dice or effects were generated.'};
+  }
   const a=actionStore.read(c,ref);
   if(a&&!['awaiting_notice','awaiting_player_roll'].includes(a.status)||rolls.readDiceAttempt(c,ref)||rolls.readResultForRequest(c,ref))throw Error('Paid peer action no longer awaits original roll');
   await refresh();
