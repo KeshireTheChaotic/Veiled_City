@@ -652,7 +652,7 @@ export function createOwnerActionRollPlans({db,tx,verifyRecoveredEntropy=()=>{},
   if(attack&&result.success){
    const election=postHitCostOption(p),available=election&&postHitCostSelectionAvailable(election,rollStore.readReviewChoice(c,q,'success_cost')?.choice.decision,v=>hitPaymentAvailable(c,q,p,result,v));
    if(election&&!available)throw Error('Exact affordable selected post-hit payments required');
-   pcAttack.claimPcAttackDamage(c,q,{check:()=>{o.check();verifyRecoveredEntropy(c,q,o);currentBinding(c,q,o);},request:attackRequest,options:{...o,allowProspectiveSuccessCost:!!available},projectedRanges,...(p.hostileCohort||p.recoveredPeerEvidence?{verifiedResult:result}:{}),recoveryOnly:o.recoveryOnly===true});
+   pcAttack.claimPcAttackDamage(c,q,{check:()=>{o.check();verifyRecoveredEntropy(c,q,o);currentBinding(c,q,o);},request:attackRequest,options:{...o,allowProspectiveSuccessCost:!!available},projectedRanges,verifiedResult:result,recoveryOnly:o.recoveryOnly===true});
   }
   const check=()=>{o.check();if(!o.sourceAuthority.revalidate(source)||hash(observed(c,q,choice,o))!==hash(binding)||hash(rollStore.readResultForRequest(c,q))!==hash(dice))throw Error('Owner Action Roll settlement authority changed');if(saved){if(hash(readIntrinsic(c,q))!==hash(saved)||hash(readAction(c,q))!==hash(saved.actionAfter))throw Error('Owner Action Roll settlement changed');}else currentBinding(c,q,o);};
   return tx(check,()=>{

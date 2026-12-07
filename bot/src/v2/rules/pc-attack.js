@@ -1353,14 +1353,25 @@ export function createPcAttack({db,tx,readRecoveredPlanModifier=()=>null,encount
   return row;
  });}
  // SRD pp. 47-50,53: persist a complete native weapon draw before
- // settlement. This first consumer is the stationary singular recovered
- // peer attack with no other damage entropy/cost branches. Other claims
- // retain their existing fail-closed behavior; an incomplete claim cannot redraw.
- function baseDamageInputs(c,q,r,main,result){
+ // settlement. Reuse the same claim for qualified stationary recovered
+ // singular and all-PC aggregate attacks whose damage is one weapon roll.
+ // Existing paid additional-target costs and independent child defenses
+ // retain their native owners; incomplete claims never redraw.
+ function baseDamageInputs(c,q,r,main,result,mixed=null){
   const binding=read(c,'owner-action-binding:'+hash(q)),plan=binding&&read(c,binding.planRef??'owner-action-plan:'+hash([c,binding.sourceRef])),roll=readOriginalRoll?.(c,q);
-  if(!plan?.recoveredPeerEvidence||!main.peerTarget||main.targets||main.coating||main.meleeDamageDie||main.slotDamage||main.successProficiency||main.successGoldCost||main.successCondition||main.successDrain||main.areaReaction||main.areaStress||main.areaHp||main.forcedMovement||main.conversion||r.thrown||attackPreRollPayment(r)||plan.input.effect.movement||plan.input.effect.movementAfter||plan.input.effect.movementOnSuccess||plan.successCostReview||readReviewChoice?.(c,q)||readReviewNotice?.(c,q)||pendingSuccessfulAttackRider(db,c,r.actorId,readPcLife(c,r.actorId).life.ownerUserId,q))return null;
-  if(binding.planHash!==hash(plan)||binding.requestRef!==q||hash(plan.input.effect.request)!==hash(r)||!roll||roll.requestRef!==q||result?.id!==roll.id||result.requestRef!==q||result.success!==true||!['Hope','Fear','Critical'].includes(result.duality)||!main.recoveredPeerEvidence||!main.peerPreAttack)throw Error('Exact recovered damage draw source required');
-  return {campaignId:c,requestRef:q,requestHash:hash(r),bindingHash:hash(binding),planHash:hash(plan),rollRef:roll.id,rollHash:hash(roll),resultHash:hash(result),total:result.total,duality:result.duality,peerTargetHash:hash(main.peerTarget),rangeHash:hash(main.range),paymentHash:hash(main.peerPreAttack),weapon:main.weapon,proficiency:main.proficiency,agility:main.agility,level:main.level,devastating:r.devastating===true};
+  const aggregate=!!mixed?.proof.peerDefenders&&mixed.proof.targets.every(t=>t.kind==='pc');
+  if(!plan||(!aggregate&&!plan.recoveredPeerEvidence)||!main.peerTarget||(!aggregate&&main.targets)||main.coating||main.meleeDamageDie||main.slotDamage||main.successProficiency||main.successGoldCost||main.successCondition||main.successDrain||main.areaReaction||main.areaStress||main.areaHp||main.forcedMovement||main.conversion||r.thrown||(!aggregate&&attackPreRollPayment(r))||plan.input.effect.movement||plan.input.effect.movementAfter||plan.input.effect.movementOnSuccess||plan.successCostReview||readReviewChoice?.(c,q)||readReviewNotice?.(c,q)||pendingSuccessfulAttackRider(db,c,r.actorId,readPcLife(c,r.actorId).life.ownerUserId,q))return null;
+  if(binding.planHash!==hash(plan)||binding.requestRef!==q||hash(plan.input.effect.request)!==hash(r)||!roll||roll.requestRef!==q||result?.id!==roll.id||result.requestRef!==q||result.success!==true||!['Hope','Fear','Critical'].includes(result.duality))throw Error('Exact owner damage draw source required');
+  let targetProof;
+  if(aggregate){
+   const payment=readCost(c,q);
+   if(hash(plan.hostileCohort)!==hash(mixed.proof)||payment?.requestHash!==hash(r)||!attackPreRollPayment(r)||main.targets.some(t=>!t.peerTarget||t.coating||t.meleeDamageDie||t.slotDamage||t.conversion||sourceWeaponDamageRule(t.weapon)))throw Error('Exact paid aggregate damage draw source required');
+   targetProof={hostileCohortHash:hash(mixed.proof),paymentHash:hash(payment)};
+  }else{
+   if(!main.recoveredPeerEvidence||!main.peerPreAttack)throw Error('Exact recovered damage draw source required');
+   targetProof={peerTargetHash:hash(main.peerTarget),rangeHash:hash(main.range),paymentHash:hash(main.peerPreAttack)};
+  }
+  return {campaignId:c,requestRef:q,requestHash:hash(r),bindingHash:hash(binding),planHash:hash(plan),rollRef:roll.id,rollHash:hash(roll),resultHash:hash(result),total:result.total,duality:result.duality,...targetProof,weapon:main.weapon,proficiency:main.proficiency,agility:main.agility,level:main.level,devastating:r.devastating===true};
  }
  function baseDamage(frame,rng){return pcWeaponDamage(frame.weapon,frame.proficiency,frame.duality==='Critical',rng,{agility:frame.agility,level:frame.level,devastating:frame.devastating});}
  function replayRecordedDamage(record,frame){
@@ -1371,13 +1382,12 @@ export function createPcAttack({db,tx,readRecoveredPlanModifier=()=>null,encount
  function prepareDamage(c,q,args){
   const {request:r,options:o,verifiedResult:result,check}=args;
   const binding=read(c,'owner-action-binding:'+hash(q)),plan=binding&&read(c,binding.planRef??'owner-action-plan:'+hash([c,binding.sourceRef]));
-  // Recovery is receipt-only: a failed initial claim write is not a new owner choice.
-  if(plan?.recoveredPeerEvidence&&args.recoveryOnly===true&&!read(c,claimKey(q)))throw Error('No recorded attack damage claim; recovery cannot draw');
-  if(!plan?.recoveredPeerEvidence||!r?.peerTargetRef||plan.input.effect.movement||plan.input.effect.movementAfter||plan.input.effect.movementOnSuccess)return claim(c,q,args);
-  const capture=()=>{check();return baseDamageInputs(c,q,r,qualify(r,o,q),result);};
+  if((plan?.recoveredPeerEvidence||plan?.hostileCohort?.peerDefenders)&&args.recoveryOnly===true&&!read(c,claimKey(q)))throw Error('No recorded attack damage claim; recovery cannot draw');
+  if(!plan||(!plan.recoveredPeerEvidence&&!plan.hostileCohort?.peerDefenders)||!r?.peerTargetRef||plan.input.effect.movement||plan.input.effect.movementAfter||plan.input.effect.movementOnSuccess)return claim(c,q,args);
+  const capture=()=>{check();const mixed=mixedFrameForRequest(c,q,r,o);return baseDamageInputs(c,q,r,mixed?.frame??qualify(r,o,q),result,mixed);};
   const input=capture();if(!input)return claim(c,q,args);
   const prior=read(c,claimKey(q));
-  if(prior){const {recordedDamage,...original}=prior;if(original.status!=='claimed'||original.requestHash!==hash(r)||original.peerTargetHash!==input.peerTargetHash)throw Error('Damage claim requires reconciliation; no redraw');replayRecordedDamage(recordedDamage,{...input,claimHash:hash(original)});return prior;}
+  if(prior){const {recordedDamage,...original}=prior;if(original.status!=='claimed'||original.requestHash!==hash(r)||original.peerTargetHash!==input.peerTargetHash||original.hostileCohortHash!==input.hostileCohortHash)throw Error('Damage claim requires reconciliation; no redraw');replayRecordedDamage(recordedDamage,{...input,claimHash:hash(original)});return prior;}
   const original=claim(c,q,args),frame={...input,claimHash:hash(original)};
   const stable=()=>{if(hash(capture())!==hash(input))throw Error('Attack damage authority changed');};
   stable();if(hash(read(c,original.id))!==hash(original)||typeof o.rng!=='function')throw Error('Exact new damage claim and RNG required');
@@ -1449,7 +1459,7 @@ export function createPcAttack({db,tx,readRecoveredPlanModifier=()=>null,encount
   if(hash(attackRider??null)!==hash(k.attackRider??null)||attackRider&&k.requestHash!==hash(r))throw Error('Exact claimed successful attack bonus required');
   let damage;
   if(k.recordedDamage){
-   const {recordedDamage,...original}=k,settled=read(c,'action-roll:'+q),result=settled?.evidence?.result,input=baseDamageInputs(c,q,r,main,result);
+   const {recordedDamage,...original}=k,settled=read(c,'action-roll:'+q),result=settled?.evidence?.result,input=baseDamageInputs(c,q,r,main,result,mixed);
    if(!input||input.total!==total||input.duality!==duality||critical!==(duality==='Critical')||proof.rollRef!==input.rollRef||proof.planHash!==input.planHash||hash(settled)!==proof.settlementHash)throw Error('Exact recorded damage settlement required');
    damage=replayRecordedDamage(recordedDamage,{...input,claimHash:hash(original)});
   }else damage=pcWeaponDamage(main.weapon,proficiency+(main.successProficiency?.proficiency??0)+(attackRider?.amount??0),critical,o.rng,{agility,level,devastating:r.devastating===true});
@@ -1588,7 +1598,7 @@ export function createPcAttack({db,tx,readRecoveredPlanModifier=()=>null,encount
   const directArea=areaOutcomes.filter(v=>v.actorId===r.npcId);
   const stressSummary=directArea.length?{...primary,hpAfter:directArea.at(-1).hpAfter,marks:primary.marks+directArea.reduce((n,v)=>n+v.stressOverflowHp,0),defeated:directArea.at(-1).defeated,stressMarked:primary.stressMarked+directArea.reduce((n,v)=>n+v.stressMarked,0),...(directArea.some(v=>v.stressOverflowHp)?{stressOverflowHp:(primary.stressOverflowHp??0)+directArea.reduce((n,v)=>n+v.stressOverflowHp,0)}:{})}:primary;
   const directHp=areaHpOutcomes.find(v=>v.actorId===r.npcId),summarized=directHp?{...stressSummary,hpAfter:directHp.hpAfter,marks:stressSummary.marks+directHp.marks,defeated:directHp.defeated,directHpMarks:directHp.marks}:stressSummary;
-  const row={id:effectKey(q),kind:'native_pc_attack',campaignId:c,sceneId:r.sceneId,actorId:r.actorId,npcId:r.npcId,requestRef:q,request:r,requestHash:hash(r),rollProof:proof,weapon:r.weapon,damage,damageType,...(main.attackMaterial?{attackMaterial:main.attackMaterial}:{}),...(main.weaponManifestation?{weaponManifestation:main.weaponManifestation}:{}),...(main.conversion?{conversion:main.conversion}:{}),...(attackRider?{attackRider}:{}),...(main.areaHp?{areaHp:{feature:damageRule.feature,evidenceHash:k.areaHpHash,outcomes:areaHpOutcomes},...(main.areaHp.self?{selfDirectHp:damageRule.areaHp.amount}:{})}:{}),...(main.areaReaction?{areaReaction:{feature:damageRule.feature,evidenceHash:k.areaReactionHash,outcomes:areaReactionOutcomes}}:{}),...(main.forcedMovement?{forcedMovement:main.forcedMovement}:{}),...(main.areaStress?{areaStress:{feature:damageRule.feature,evidenceHash:k.areaStressHash,triggers:areaTriggers,outcomes:areaOutcomes}}:{}),...(selection?{damageTypeSelection:selection}:{}),...(main.successGoldCost?{goldCost:main.successGoldCost}:{}),
+  const row={id:effectKey(q),kind:'native_pc_attack',campaignId:c,sceneId:r.sceneId,actorId:r.actorId,npcId:r.npcId,requestRef:q,request:r,requestHash:hash(r),rollProof:proof,weapon:r.weapon,damage,damageType,...(k.recordedDamage?{recordedDamageHash:hash(k.recordedDamage)}:{}),...(main.attackMaterial?{attackMaterial:main.attackMaterial}:{}),...(main.weaponManifestation?{weaponManifestation:main.weaponManifestation}:{}),...(main.conversion?{conversion:main.conversion}:{}),...(attackRider?{attackRider}:{}),...(main.areaHp?{areaHp:{feature:damageRule.feature,evidenceHash:k.areaHpHash,outcomes:areaHpOutcomes},...(main.areaHp.self?{selfDirectHp:damageRule.areaHp.amount}:{})}:{}),...(main.areaReaction?{areaReaction:{feature:damageRule.feature,evidenceHash:k.areaReactionHash,outcomes:areaReactionOutcomes}}:{}),...(main.forcedMovement?{forcedMovement:main.forcedMovement}:{}),...(main.areaStress?{areaStress:{feature:damageRule.feature,evidenceHash:k.areaStressHash,triggers:areaTriggers,outcomes:areaOutcomes}}:{}),...(selection?{damageTypeSelection:selection}:{}),...(main.successGoldCost?{goldCost:main.successGoldCost}:{}),
    // SRD 2.0 pp. 47-49,93-96; Veiled City WEIGHTED_LORE_FRAMEWORK sections 4-5,7.
    // Preserve resolved target control ancestry for native interaction salience.
    // No extra marks, dice, action, knowledge or target authority.
@@ -1619,7 +1629,7 @@ export function createPcAttack({db,tx,readRecoveredPlanModifier=()=>null,encount
  if(row.recordedDamageHash||claim?.recordedDamage){
   if(!claim?.recordedDamage||row.recordedDamageHash!==hash(claim.recordedDamage))throw Error('Exact committed attack damage record required');
   const {recordedDamage,effectRef,...rest}=claim,frame=recordedDamage.frame,b=read(c,'owner-action-binding:'+hash(q)),roll=readOriginalRoll?.(c,q),settled=read(c,'action-roll:'+q),result=settled?.evidence?.result;
-  if(rest.status!=='recorded'||effectRef!==row.id||!row.peerTarget||row.hostileCohort||frame.campaignId!==c||frame.requestRef!==q||frame.claimHash!==hash({...rest,status:'claimed'})||frame.requestHash!==hash(row.request)||frame.peerTargetHash!==hash(row.peerTarget)||frame.bindingHash!==hash(b)||frame.planHash!==row.rollProof?.planHash||frame.rollRef!==roll?.id||frame.rollHash!==hash(roll)||frame.resultHash!==hash(result)||frame.total!==result?.total||frame.duality!==result?.duality||hash(settled)!==row.rollProof?.settlementHash||hash(replayRecordedDamage(recordedDamage,frame))!==hash(row.damage))throw Error('Exact committed attack damage ancestry required');
+  if(rest.status!=='recorded'||effectRef!==row.id||(row.hostileCohort?(!row.hostileCohort.peerDefenders||!row.hostileCohort.targets.every(t=>t.kind==='pc')||frame.hostileCohortHash!==hash(row.hostileCohort)||frame.hostileCohortHash!==rest.hostileCohortHash||frame.paymentHash!==hash(readCost(c,q))||frame.peerTargetHash!==undefined):(!row.peerTarget||frame.hostileCohortHash!==undefined||frame.peerTargetHash!==hash(row.peerTarget)))||frame.campaignId!==c||frame.requestRef!==q||frame.claimHash!==hash({...rest,status:'claimed'})||frame.requestHash!==hash(row.request)||frame.bindingHash!==hash(b)||frame.planHash!==row.rollProof?.planHash||frame.rollRef!==roll?.id||frame.rollHash!==hash(roll)||frame.resultHash!==hash(result)||frame.total!==result?.total||frame.duality!==result?.duality||hash(settled)!==row.rollProof?.settlementHash||hash(replayRecordedDamage(recordedDamage,frame))!==hash(row.damage))throw Error('Exact committed attack damage ancestry required');
  }
  if(row.hostileCohort||claim?.hostileCohortHash){
   const cohort=row.hostileCohort,b=read(c,'owner-action-binding:'+hash(q)),p=b&&read(c,b.planRef??'owner-action-plan:'+hash([c,b.sourceRef])),settled=read(c,'action-roll:'+q),result=settled?.evidence?.result;
