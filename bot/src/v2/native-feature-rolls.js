@@ -111,12 +111,16 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
     const value=JSON.parse(response.text);
     if(!value||Object.keys(value).join(',')!=='decision'||!['retain','defer'].includes(value.decision))throw Error('Closed recovered GM decision required');
     return value.decision;
-   },onPeerPrepared:async(s,plan,{signal,refreshSource})=>{
+   },onPeerPrepared:async(s,plan,{signal,refreshSource,recovered=false})=>{
     const c=s.campaign,q=plan.prospectiveRequest.id;
     if(!deliveredPeerPreparation(actionStore,turnStore,c,plan)||!sourceAuthority.revalidate(s)||!turnStore.isLatestTurn(c,s.id,s.scene))throw Error('Exact delivered peer preparation required before activation');
     const existing=actionStore.read(c,q);
     if(existing&&!['awaiting_notice','awaiting_player_roll'].includes(existing.status)||rollStore.readDiceAttempt(c,q))throw Error('Original peer roll no longer pending');
-    actionStore.activateNativeOwnerActionRoll(c,s.id,options);
+    if(recovered){
+     const verified=await refreshSource(),{validate,...proof}=verified;
+     validate();actionStore.activateRecoveredLethalPeerPlan(c,s.id,proof,{...options,turnStore,check:()=>validate({activationTransition:true})});validate();
+     await refreshSource();
+    }else actionStore.activateNativeOwnerActionRoll(c,s.id,options);
     if(!deliveredFeaturePreparation(actionStore,turnStore,c,q))throw Error('Exact bound peer preparation required');
     if(actionStore.read(c,q).status==='awaiting_notice')await service().publish(c,q,{signal});
     await refreshSource();await arbitrate(c,q,s,{signal,refreshSource});
@@ -217,7 +221,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
    function service(){check();if(!controller){
     const notices=createDiscordRollNotices({client,sceneStore,sourceAuthority,rollStore,preparation:routedPreparation,readGmRoleId,readOffer});
     choices=createDiscordOwnerRollChoices({client,sceneStore,sourceAuthority,rollStore,preparation:routedPreparation,notices,decisionStore,clock,wasObserved,readOffer,beforeNewChoice:(c,q,o)=>defense.refreshPaidPeerRoll(c,q,o),rebindRequest:(source,request)=>planned(source.campaign,request.id)?actionStore.inspectNativeOwnerActionRollBinding(source.campaign,request.id,options):actionStore.inspectFeatureUseBinding(source.campaign,request.id,options)});
-    controller=createOwnerRollController({actionStore,sourceAuthority,preparation,lifecycle,ownerInspector,notices,choices,featureOptions:{...options,readRollReviewInteraction:interactionReceipts.read},readContinuation:fearInterruption.inspectContinuation,readCommittedInteraction:interactionReceipts.read,rng});
+    controller=createOwnerRollController({actionStore,sourceAuthority,preparation,lifecycle,ownerInspector,notices,choices,featureOptions:{...options,readRollReviewInteraction:interactionReceipts.read},readContinuation:fearInterruption.inspectContinuation,readCommittedInteraction:interactionReceipts.read,beforePlannedDraw:(c,q,o)=>defense.refreshPaidPeerRoll(c,q,o),rng});
    }return controller;}
    const recoveryIntake=createDiscordIntake({sceneStore,messageReader:createDiscordMessageReader({client})});
    async function refreshRecovery(b,{signal}={}){

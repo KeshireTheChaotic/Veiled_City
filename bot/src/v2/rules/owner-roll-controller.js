@@ -10,7 +10,7 @@ const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 /** Native application controller for the existing source-owned condition family.
  * The host supplies current pre-roll arbitration, not the model or owner.
  * No command registration or default runtime readiness grant is implied. */
-export function createOwnerRollController({actionStore,sourceAuthority,preparation,lifecycle,ownerInspector,notices,choices,featureOptions,readContinuation,readCommittedInteraction=null,rng}){
+export function createOwnerRollController({actionStore,sourceAuthority,preparation,lifecycle,ownerInspector,notices,choices,featureOptions,readContinuation,readCommittedInteraction=null,beforePlannedDraw=null,rng}){
  const rolls=actionStore?.rolls;
  if(!rolls||['read','readPcLife','inspectFeatureUseBinding','commitActionRoll','readActionRollSettlement','resolveFeatureAction','commitFeatureCondition','readFeatureConditionConsequence','inspectGmRollPass'].some(k=>typeof actionStore[k]!=='function')||
  ['inspectReference','revalidate'].some(k=>typeof sourceAuthority?.[k]!=='function')||typeof preparation?.inspectRequest!=='function'||['noticeDelivered','ownerRolled'].some(k=>typeof lifecycle?.[k]!=='function')||typeof ownerInspector?.inspect!=='function'||['publish','reconcile'].some(k=>typeof notices?.[k]!=='function')||['accept','readNative','readRecorded'].some(k=>typeof choices?.[k]!=='function')||typeof featureOptions?.check!=='function'||typeof rng!=='function')throw new TypeError('Complete native owner-roll controller dependencies required');
@@ -48,7 +48,10 @@ export function createOwnerRollController({actionStore,sourceAuthority,preparati
   const c=choice.campaignId,q=choice.requestRef;
   if(choice.purpose!=='owner_roll_choice_evidence'||choice.decision!=='roll'||choice.executionAuthority!==false)throw new Error('Observed native owner choice required');
   if(planned(c,q)){
-   signal?.throwIfAborted();const o={...planOptions(),check:()=>{signal?.throwIfAborted();featureOptions.check();}};
+   signal?.throwIfAborted();
+   const plan=actionStore.readNativeOwnerActionPlanForRequest(c,q);
+   const recoveredVerification=plan?.recoveredPeerEvidence&&!intrinsic(c,q)?await beforePlannedDraw?.(c,q,{signal}):null;
+   const o={...planOptions(),recoveredVerification,check:()=>{signal?.throwIfAborted();featureOptions.check();}};
    let dice=rolls.readResultForRequest(c,q);
    if(!dice){if(!allowDraw)throw Error('No recorded native dice; recovery cannot roll');dice=actionStore.drawNativeOwnerActionRoll(c,q,choice,o);}
    if(!intrinsic(c,q)&&actionStore.inspectNativeOwnerRollReview){

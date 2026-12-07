@@ -398,9 +398,15 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
  }
  // The recovered death receipt is historical evidence only. Use the same
  // observed component proof as a paid roll, before any new plan exists.
- function recoveredPeerScope(c,q){
+ function recoveredPeerScope(c,q,{activationTransition=false}={}){
   const first=historicalPaidPeerScope(c,q,{recovered:true});
-  if(!first.paid.deathRef||first.plan&&(actionStore.read(c,first.plan.prospectiveRequest.id)||rolls.readRequest(c,first.plan.prospectiveRequest.id)||actionStore.readNativeOwnerActionRollBinding(c,first.plan.prospectiveRequest.id)||!deliveredPeerPreparation(actionStore,turnStore,c,first.plan)))throw Error('Exact unactivated recovered peer preparation required');
+  if(!first.paid.deathRef)throw Error('Exact recovered peer preparation required');
+  if(first.plan){
+   const ref=first.plan.prospectiveRequest.id,a=actionStore.read(c,ref),r=rolls.readRequest(c,ref),b=actionStore.readNativeOwnerActionRollBinding(c,ref);
+   const consistent=(!a&&!r&&!b)||(a&&r&&b&&['awaiting_notice','awaiting_player_roll','ready_to_resolve','awaiting_consequence'].includes(a.status)&&!actionStore.readNativeOwnerActionIntrinsic(c,ref));
+   const expected=first.plan.prospectiveRequest,transition=activationTransition&&!b&&r&&hash({...r,status:'awaiting_notice'})===hash({...expected,status:'awaiting_notice'})&&(!a||a.id===ref&&a.kind==='ordinary_roll'&&a.sourceRef===expected.sourceRef&&a.sourceRevision===expected.sourceRevision&&a.actorId===expected.actorId&&a.ownerUserId===expected.ownerUserId&&a.sceneId===expected.sceneId&&['pending','awaiting_notice'].includes(a.status));
+   if(!deliveredPeerPreparation(actionStore,turnStore,c,first.plan)||!first.plan.recoveredPeerEvidence||!consistent&&!transition)throw Error('Exact pending recovered peer preparation required');
+  }
   const evidence=actionStore.inspectRecoveredLethalPeerPreparation(c,first.offer.request.sourceRef,{...authorities,knowledgeStore,turnStore},true);
   if(!evidence||evidence.paymentHash!==hash(first.paid)||evidence.offerHash!==hash(first.offer))throw Error('Current recovered peer preparation required');
   const r=first.offer.request,s=sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision),proof=readDeliveredNarrative(turnStore,c,s.id),row=turnStore.inspectNative(c,s.id),ch=sceneStore.ownerPrivateChannel(c,s.scene,s.principal);
@@ -424,7 +430,8 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   await verify(p,response,{route:state.route},signal);
   const attackerAfter=await audiences.read(route,{signal});
   const defenderAfter=await audiences.read(state.route,{signal});
-  const validate=()=>{check();signal?.throwIfAborted();if(attackerAfter.fingerprint!==attacker.fingerprint||defenderAfter.fingerprint!==p.audienceFingerprint||hash(recoveredScopeEvidence(recoveredPeerScope(c,q)))!==hash(recoveredScopeEvidence(first)))throw Error('Recovered peer authority changed');};
+  const unbound=first.plan&&!actionStore.read(c,first.plan.prospectiveRequest.id)&&!rolls.readRequest(c,first.plan.prospectiveRequest.id);
+  const validate=({activationTransition=false}={})=>{check();signal?.throwIfAborted();const now=recoveredPeerScope(c,q,{activationTransition:activationTransition&&!!unbound});if(attackerAfter.fingerprint!==attacker.fingerprint||defenderAfter.fingerprint!==p.audienceFingerprint||hash(recoveredScopeEvidence(now))!==hash(recoveredScopeEvidence(first))||first.plan&&hash(now.plan)!==hash(first.plan))throw Error('Recovered peer authority changed');};
   validate();
   return {evidence:first.evidence,attackerDeliveryHash:first.proof.receiptHash,attackerAudienceFingerprint:attackerAfter.fingerprint,defenderDeliveryHash:hash(response),defenderAudienceFingerprint:defenderAfter.fingerprint,validate};
  }
@@ -462,7 +469,9 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   const paid=actionStore.readPeerPreAttackPayment(r);
   if(!paid?.preparation)return; // Existing host-only plans have no conversational offer.
   if(ref!==plan.prospectiveRequest.id||!actionStore.readNativeOwnerActionRollBinding(c,ref))throw Error('Exact original paid peer roll required');
-  const key=preAttackKey(r),first=paidPeerScope(c,key);
+  const key=preAttackKey(r);
+  if(paid.deathRef){const verified=await verifyRecoveredPeer(c,key,{signal});verified.validate();const {validate,...proof}=verified;if(hash(proof)!==hash(plan.recoveredPeerEvidence))throw Error('Exact recovered roll evidence changed');return verified;}
+  const first=paidPeerScope(c,key);
   await verify(first.p,first.response,{route:first.state.route},signal);
   signal?.throwIfAborted();
   const next=paidPeerScope(c,key);
@@ -598,10 +607,14 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
     let status=await adjudicateRecoveredPeer(c,q,first,verified,{signal});
     if(status==='gm_adjudicated'){
      const fresh=await verifyRecoveredPeer(c,q,{signal}),{validate,...proof}=fresh;
-     actionStore.prepareRecoveredLethalPeerPlan(c,first.s.id,proof,{...authorities,knowledgeStore,turnStore,check:validate});
-     status='recovered_plan_held';
+     const plan=first.plan??actionStore.prepareRecoveredLethalPeerPlan(c,first.s.id,proof,{...authorities,knowledgeStore,turnStore,check:validate});
+     if(hash(plan.recoveredPeerEvidence)!==hash(proof))throw Error('Exact recovered roll plan changed');
+     const ref=plan.prospectiveRequest.id,publication=rolls.readNoticePublication(c,ref);
+     if(publication&&!publication.response)return {status:'publication_uncertain',content:'Your recorded defense remains applied. The original roll notice has no verified send response; no resend or new dice is permitted.'};
+     await onPeerPrepared(first.s,plan,{signal,refreshSource:()=>verifyRecoveredPeer(c,q,{signal}),recovered:true});
+     status='recovered_plan_ready';
     }
-    return {status,content:status==='recovered_plan_held'?'Your recorded defense is verified. The GM has reviewed the original attempt; its roll plan is recorded but activation remains held. No payment or dice were repeated.':status==='gm_deferred'?'Your recorded defense is verified. The GM has deferred the original attempt. No payment or dice were repeated.':'Your recorded defense is verified. The original action still requires fresh GM adjudication or reconciliation. No payment or dice were repeated.'};
+    return {status,content:status==='recovered_plan_ready'?'Your recorded defense is verified. The original attacker roll controls are available. No payment or dice were repeated.':status==='gm_deferred'?'Your recorded defense is verified. The GM has deferred the original attempt. No payment or dice were repeated.':'Your recorded defense is verified. The original action still requires fresh GM adjudication or reconciliation. No payment or dice were repeated.'};
    }
    return recoverPaidPeer(binding,{signal});
   }

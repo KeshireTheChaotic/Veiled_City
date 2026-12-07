@@ -891,7 +891,7 @@ export function createPcAttack({db,tx,readRecoveredPlanModifier=()=>null,encount
  }
  function qualify(r,o,q=null,reachFromFirstTarget=false,projectedRanges=[],rangeActivation=null,review=null){
   const lethal=id(r?.campaignId)&&id(r?.sourceRef)&&read(r.campaignId,preAttackPaymentKey(r))?.deathRef;
-  const recoveredModifier=lethal&&readRecoveredPlanModifier(r,o);
+  const recovered=lethal&&readRecoveredPlanModifier(r,o),recoveredModifier=recovered?.modifier;
   if(lethal&&!recoveredModifier)throw Error('Peer pre-attack death interruption requires fresh adjudication');
   // A lost/failed defender draw cannot be bypassed by changing the target or weapon.
   if(review!==preAttackReview&&id(r?.campaignId)&&id(r?.sourceRef)&&read(r.campaignId,'peer-pre-attack-draw:'+hash([r.campaignId,r.sourceRef]))&&!read(r.campaignId,preAttackPaymentKey(r)))throw Error('Peer pre-attack entropy requires reconciliation; no redraw');
@@ -1110,7 +1110,7 @@ export function createPcAttack({db,tx,readRecoveredPlanModifier=()=>null,encount
     catch(error){if(error.message!=='Final HP from pre-attack Armor payment requires death interruption')throw error;paymentHold='final_hp_requires_death_interruption';}
     return {kind:'native_peer_preattack_review',campaignId:c,sceneId:s,sourceRef:r.sourceRef,sourceRevision:r.sourceRevision,attackerId:r.actorId,requestHash:hash(r),attackerSheetHash:hash(sheet),attackerLifeHash:hash(readPcLife(c,r.actorId)),contactHash:hash(contact),rangeHash:hash(range),sceneRevision,attendanceRevision,peerTarget,terms,termsHash:hash(terms),frameHash:hash(life),paymentHash:payment?hash(payment):null,paymentHold,executionAuthority:false,effectsCommitted:false,publicationAuthority:false};
    }
-   return {npcId:r.npcId,peerTarget,range,defense:{difficulty:paidDefense?.modifier.difficulty??data.evasion},...(paidDefense?{peerPreAttack:{receiptHash:hash(recoveredModifier?readPeerPreAttackPayment(r):paidDefense),disadvantage:paidDefense.modifier.disadvantage}}:{}),mitigation:'none',weapon,thrown,coating,...(material?{attackMaterial:material}:{}),...(manifestation?{weaponManifestation:manifestation}:{}),...(conversion?{conversion}:{}),...(passiveReach?{passiveReach}:{}),meleeDamageDie,extending,rangeOdds:aimed?.disadvantage?'disadvantage':reach.odds,aimed,isolation,fearHope,vulnerability:vulnerable?[{ref:'peer-vulnerable',fingerprint:hash([native,legacy,life.life.stress])}]:[],slotDamage:slot?.damage?slot:null,proficiency:sheet.data.proficiency,agility:sheet.data.traits?.Agility??0,level:sheet.data.level};
+   return {npcId:r.npcId,peerTarget,range,defense:{difficulty:paidDefense?.modifier.difficulty??data.evasion},...(paidDefense?{peerPreAttack:{receiptHash:hash(recoveredModifier?readPeerPreAttackPayment(r):paidDefense),disadvantage:paidDefense.modifier.disadvantage}}:{}),...(recovered?{recoveredPeerEvidence:recovered.verified}:{}),mitigation:'none',weapon,thrown,coating,...(material?{attackMaterial:material}:{}),...(manifestation?{weaponManifestation:manifestation}:{}),...(conversion?{conversion}:{}),...(passiveReach?{passiveReach}:{}),meleeDamageDie,extending,rangeOdds:aimed?.disadvantage?'disadvantage':reach.odds,aimed,isolation,fearHope,vulnerability:vulnerable?[{ref:'peer-vulnerable',fingerprint:hash([native,legacy,life.life.stress])}]:[],slotDamage:slot?.damage?slot:null,proficiency:sheet.data.proficiency,agility:sheet.data.traits?.Agility??0,level:sheet.data.level};
   }
   const npc=encounter.inspectEncounterNpc(c,s,r.npcId,o),profile=o.catalog.findAdversary(npc.profileRef);
   if(npc.hp.current<=0)throw Error('Living NPC target required');
@@ -1233,7 +1233,7 @@ export function createPcAttack({db,tx,readRecoveredPlanModifier=()=>null,encount
    ...(q.damageTaxonomy?{damageTaxonomyHash:hash(q.damageTaxonomy)}:{}),
    ...(sourceWeaponDamageRule(q.weapon)?{weaponDamageRule:sourceWeaponDamageRule(q.weapon),...(sourceWeaponDamageRule(q.weapon).addLevel?{weaponDamageLevel:q.level}:{})}:{}),
    ...(q.coating?{coating:q.coating}:{}),...(q.conversion?{conversion:q.conversion}:{}),...(q.slotDamage?{secondaryDamage:{feature:q.slotDamage.feature,amount:q.slotDamage.damage}}:{}),
-   ...(q.peerTarget?{peerTargetHash:hash(q.peerTarget)}:{}),...(q.peerPreAttack?{peerPreAttack:q.peerPreAttack}:{}),
+   ...(q.peerTarget?{peerTargetHash:hash(q.peerTarget)}:{}),...(q.peerPreAttack?{peerPreAttack:q.peerPreAttack}:{}),...(q.recoveredPeerEvidence?{recoveredPeerEvidence:q.recoveredPeerEvidence}:{}),
    ...(defense.evidence||defense.auraEvidence||q.mitigation!=='none'?{defenseHash:hash([defense,q.mitigation,q.profile.sourceHash])}:{})};
  }
  // SRD pp. 56, 59, 62, 64; Veiled City MODERN_EQUIPMENT.md (Otherworldly).
