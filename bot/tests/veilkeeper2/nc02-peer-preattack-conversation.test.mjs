@@ -100,8 +100,18 @@ for(const mode of ['success','narration_fault','stale','edited'])test('NC2 conve
   return;
  }
  root.client.emit('interactionCreate',click);await root.root.drain();assert.deepEqual(root.errors,[]);
- const choice=await root.root.fearDefense.readPeerPreAttackChoice('c',q);assert.equal(choice.id,click.id);assert.equal(choice.effectsCommitted,false);
- assert.deepEqual(before(),initial);assert.deepEqual(draws,[]);
- const after=root.sent.length;f.restart();assert.deepEqual(await root.root.fearDefense.readPeerPreAttackChoice('c',q),choice);assert.equal(root.sent.length,after);
+ // The full continuation commits one paid plan after explicit owner election;
+ // the unprepared-choice reader cannot grant fresh execution authority.
+ const payment=f.rules.readPeerPreAttackPayment(saved.request),plan=f.rules.readNativeOwnerActionRollPlan('c',source.id);
+ assert.ok(payment);assert.ok(plan);assert.equal(payment.choice.id,click.id);assert.equal(payment.choice.effectsCommitted,false);assert.equal(payment.effectsCommitted,true);
+ assert.equal(payment.preparation.receiptRef,dep.receiptRef);assert.equal(payment.preparation.receiptHash,dep.receiptHash);assert.equal(payment.preparation.offerHash,hash(saved));
+ assert.equal(f.rules.readPcLife('c','pc2').defenses.armorSlots.current,initial.defender.defenses.armorSlots.current+1);
+ assert.deepEqual(f.rules.readPcLife('c','pc'),initial.attacker);assert.deepEqual(f.rules.fear.readPool('c'),initial.fear);assert.deepEqual(draws,[]);
+ assert.equal(plan.prospectiveRequest.disadvantage,1);assert.equal(f.rules.read('c',plan.prospectiveRequest.id).status,'awaiting_player_roll');
+ await assert.rejects(()=>root.root.fearDefense.readPeerPreAttackChoice('c',q),/Original peer declaration already has a native action/);
+ const after=before(),afterCount=root.sent.length,afterCalls=packets.length;f.restart();
+ assert.deepEqual(f.rules.readPeerPreAttackPayment(saved.request),payment);assert.deepEqual(before(),after);
+ root.client.emit('interactionCreate',{...click,client:root.client});await root.root.drain();
+ assert.deepEqual(f.rules.readPeerPreAttackPayment(saved.request),payment);assert.deepEqual(before(),after);assert.deepEqual(draws,[]);assert.equal(root.sent.length,afterCount);assert.equal(packets.length,afterCalls);
 
 });
