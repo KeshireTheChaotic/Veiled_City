@@ -37,7 +37,7 @@ import {createOrdinaryRollPreparation} from './rules/ordinary-roll-preparation.j
 import {createOwnerRollEvidence} from './rules/owner-roll-evidence.js';
 import {createRollActionLifecycle} from './rules/roll-action-lifecycle.js';
 import {createFeaturePreparation} from './rules/feature-preparation.js';
-import {createNativeFeaturePreparationAuthority,deliveredFeaturePreparation} from './native-feature-preparation-authority.js';
+import {createNativeFeaturePreparationAuthority,deliveredFeaturePreparation,deliveredPeerPreparation} from './native-feature-preparation-authority.js';
 import {createDiscordRollNotices,ownerRollNoticeContent} from './discord-roll-notices.js';
 import {hasOwnerRollControl,rollInteractionRoute} from './discord-roll-control.js';
 import {createDiscordOwnerRollChoices} from './discord-owner-roll-choices.js';
@@ -90,7 +90,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
   const npcSpotlight=createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAuthority,gmSourceAuthority,turnStore,knowledgeStore,readActor:canonical.readActor,catalog,readHistoricalNpcConditionWindow:modifiers.readHistoricalNpcConditionWindow,readIncomingInteraction:id=>incomingInteractionReader?.(id),provider,readGmRoleId,inferenceDeadlineMs,previewAttack:fearInterruption.previewSpotlightAttack,movingAttack:fearInterruption.movingSpotlightAttack,beginAttack:(c,q,o)=>{if(!defense)throw Error('Native incoming defense is not bound');return defense.begin(c,q,o);}});
   const followup=createPendingExperienceOffers({client,sceneStore,actionStore,sourceAuthority,turnStore,knowledgeStore,authorities:options,readGmRoleId});
   const help=createNativeHelpOffers({client,sceneStore,actionStore,sourceAuthority,turnStore,knowledgeStore,authorities:options,repository,readGmRoleId,provider,inferenceDeadlineMs,rng,clock});
-  const noRollAuthority=createNativeNoRollAuthority({actionStore,authorities:options,followup,help});
+  const noRollAuthority=createNativeNoRollAuthority({actionStore,authorities:options,followup,help,peerPreAttack:{stage:(...args)=>defense.stagePeerPreAttackOffer(...args),read:s=>defense?.readStagedOffer(s),inspect:(...args)=>defense.inspectStagedOffer(...args)}});
   const areaMovementDelivery=createNativeAreaMovementDelivery({client,sceneStore,actionStore,knowledgeStore,readGmRoleId,authorities:options});
   const weaponSwaps=weaponSwapsEnabled?createNativeWeaponSwapOffers({client,sceneStore,actionStore,sourceAuthority,turnStore,knowledgeStore,authorities:options,repository,readGmRoleId,rng}):null;
   const goldTransfers=goldTransfersEnabled&&typeof actionStore.previewGoldTransfer==='function'?createNativeGoldTransferOffers({client,sceneStore,actionStore,sourceAuthority,turnStore,knowledgeStore,authorities:options,repository,readGmRoleId}):null;
@@ -103,7 +103,16 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
   function bind({wasObserved,interactionReceipts,sceneQueue,onError,presentDeath}){
    check();if(bound)throw new Error('Native roll service already bound');bound=true;incomingInteractionReader=interactionReceipts.read;
    // Client.user is unavailable until login. Build transport lazily on use.
-   defense=createDiscordIncomingDefense({client,sceneStore,actionStore,authorities:options,coordinator:fearInterruption,knowledgeStore,decisionStore,interactionReceipts,wasObserved,sceneQueue,readGmRoleId,rng,clock,onError,presentDeath,onPeerSettled:resumePeer,onNpcHitSettled:(...args)=>postHitDispatch(...args)});
+   defense=createDiscordIncomingDefense({client,sceneStore,actionStore,authorities:options,coordinator:fearInterruption,knowledgeStore,decisionStore,interactionReceipts,wasObserved,sceneQueue,readGmRoleId,rng,clock,onError,presentDeath,turnStore,onPeerPrepared:async(s,plan,{signal,refreshSource})=>{
+    const c=s.campaign,q=plan.prospectiveRequest.id;
+    if(!deliveredPeerPreparation(actionStore,turnStore,c,plan)||!sourceAuthority.revalidate(s)||!turnStore.isLatestTurn(c,s.id,s.scene))throw Error('Exact delivered peer preparation required before activation');
+    const existing=actionStore.read(c,q);
+    if(existing&&!['awaiting_notice','awaiting_player_roll'].includes(existing.status)||rollStore.readDiceAttempt(c,q))throw Error('Original peer roll no longer pending');
+    actionStore.activateNativeOwnerActionRoll(c,s.id,options);
+    if(!deliveredFeaturePreparation(actionStore,turnStore,c,q))throw Error('Exact bound peer preparation required');
+    if(actionStore.read(c,q).status==='awaiting_notice')await service().publish(c,q,{signal});
+    await refreshSource();await arbitrate(c,q,s,{signal,refreshSource});
+   },onPeerSettled:resumePeer,onNpcHitSettled:(...args)=>postHitDispatch(...args)});
    const reactions=createNativeGroupReactionWorkflow({client,sceneStore,actionStore,authorities:options,readGmRoleId,clock,rng,wasObserved,sceneQueue,interactionReceipts,knowledgeStore,provider,inferenceDeadlineMs,followup,onError,presentDeath,narrateReaction:(...args)=>narration.narrateReaction(...args),onPostHitComplete:(c,q,o)=>postHitDispatch(c,q,{...o,settleOnly:true})});
    const dispatchPostHit=createPostHitReactionDispatch({actionStore,authorities:options,turnStore,knowledgeStore,provider,inferenceDeadlineMs,interactionReceipts,reactions});
    async function postHitDispatch(c,q,o){
@@ -198,7 +207,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
    let controller;
    function service(){check();if(!controller){
     const notices=createDiscordRollNotices({client,sceneStore,sourceAuthority,rollStore,preparation:routedPreparation,readGmRoleId,readOffer});
-    choices=createDiscordOwnerRollChoices({client,sceneStore,sourceAuthority,rollStore,preparation:routedPreparation,notices,decisionStore,clock,wasObserved,readOffer,rebindRequest:(source,request)=>planned(source.campaign,request.id)?actionStore.inspectNativeOwnerActionRollBinding(source.campaign,request.id,options):actionStore.inspectFeatureUseBinding(source.campaign,request.id,options)});
+    choices=createDiscordOwnerRollChoices({client,sceneStore,sourceAuthority,rollStore,preparation:routedPreparation,notices,decisionStore,clock,wasObserved,readOffer,beforeNewChoice:(c,q,o)=>defense.refreshPaidPeerRoll(c,q,o),rebindRequest:(source,request)=>planned(source.campaign,request.id)?actionStore.inspectNativeOwnerActionRollBinding(source.campaign,request.id,options):actionStore.inspectFeatureUseBinding(source.campaign,request.id,options)});
     controller=createOwnerRollController({actionStore,sourceAuthority,preparation,lifecycle,ownerInspector,notices,choices,featureOptions:{...options,readRollReviewInteraction:interactionReceipts.read},readContinuation:fearInterruption.inspectContinuation,readCommittedInteraction:interactionReceipts.read,rng});
    }return controller;}
    const recoveryIntake=createDiscordIntake({sceneStore,messageReader:createDiscordMessageReader({client})});
@@ -209,19 +218,31 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
     signal?.throwIfAborted();check();if(!sourceAuthority.revalidate(source))throw new Error('Native recovery source changed');
    }
    const withdrawalAudiences=createDiscordAudienceReader({client});
+    // Recovery-only lookup by the attacker's own original Discord message ID.
+    // No defender offer reference or fresh activation is needed.
+    function unactivatedWithdrawal(c,messageId,principal,channelId){
+     const ch=sceneStore.readers.readChannel(c,channelId),scene=ch&&sceneStore.readers.readScene(c,ch.sceneId);
+     if(ch?.kind!=='private'||ch.ownerUserId!==principal||ch.permissionsVerified!==true||hash(ch.recipientIds)!==hash([principal])||!ch.writerIds.includes(principal)||scene?.status!=='active')return null;
+     const plans=scene.participants.filter(v=>v.userId===principal&&['present','late','guest'].includes(v.presence)).map(v=>actionStore.readNativeOwnerActionRollPlan(c,'source:'+hash([c,messageId,v.actorId]))).filter(Boolean);
+     if(plans.length!==1)return null;
+     const p=plans[0],r=p.prospectiveRequest;
+     if(p.ownerUserId!==principal||p.sceneId!==ch.sceneId||r.ownerUserId!==principal||!deliveredPeerPreparation(actionStore,turnStore,c,p)||readDeliveredNarrative(turnStore,c,r.sourceRef).delivery.channelId!==channelId||rollStore.readRequest(c,r.id)||actionStore.read(c,r.id)||actionStore.readNativeOwnerActionRollBinding(c,r.id)||rollStore.readNoticePublication(c,r.id))return null;
+     return r;
+    }
     async function withdraw(b,{signal}={}){
-     const c=b.campaignId,q=b.requestRef,r=rollStore.readRequest(c,q);
+     const c=b.campaignId,q=b.requestRef,ordinary=rollStore.readRequest(c,q),r=ordinary??unactivatedWithdrawal(c,q,b.principal,b.channelId);
      const scope=()=>{
       check();signal?.throwIfAborted();
       const a=canonical.readConversationActor(c,b.actorId),s=sceneStore.readers.readScene(c,b.sceneId),ch=sceneStore.ownerPrivateChannel(c,b.sceneId,b.principal);
       if(!r||r.actorId!==b.actorId||r.ownerUserId!==b.principal||r.sceneId!==b.sceneId||a?.kind!=='pc'||a.status!=='active'||a.controlRole!=='owner'||a.controllerUserId!==b.principal||a.ownerUserId!==b.principal||a.controlRevision!==r.controlRevision||a.sceneId!==b.sceneId||s?.status!=='active'||!s.participants.some(p=>p.actorId===b.actorId&&p.userId===b.principal&&['present','late','guest'].includes(p.presence))||ch?.id!==b.channelId||ch.recipientIds.length!==1||ch.recipientIds[0]!==b.principal||!ch.writerIds.includes(b.principal))throw new Error('Current private withdrawal owner required');
-      return hash([a,s,ch,rollStore.readRequest(c,q)]);
+      return hash([a,s,ch,ordinary?rollStore.readRequest(c,q):unactivatedWithdrawal(c,q,b.principal,b.channelId)]);
      };
      const signature=scope(),route={guildId:c,sceneId:b.sceneId,channelId:b.channelId,ownerUserId:b.principal,gmRoleId:readGmRoleId(c),mode:'private'};
      const first=await withdrawalAudiences.read(route,{signal}),second=await withdrawalAudiences.read(route,{signal});
      const current=()=>{if(scope()!==signature||first.fingerprint!==second.fingerprint)throw new Error('Withdrawal audience or control changed');};
      current();
-     return actionStore.withdrawOwnerRoll(c,q,{actorId:b.actorId,ownerUserId:b.principal,sceneId:b.sceneId,controlRevision:r.controlRevision,interactionId:b.id},{check:current,knowledgeStore});
+     const owner={actorId:b.actorId,ownerUserId:b.principal,sceneId:b.sceneId,controlRevision:r.controlRevision,interactionId:b.id};
+     return ordinary?actionStore.withdrawOwnerRoll(c,q,owner,{check:current,knowledgeStore}):actionStore.withdrawNativeOwnerPreparation(c,r.sourceRef,owner,{...options,check:current});
     }
     async function renewStale(b,{signal,event=null,recoveryOnly=false}={}){
      const c=b.campaignId,q=b.requestRef,r=rollStore.readRequest(c,q),a=actionStore.read(c,q);
@@ -257,6 +278,8 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
      const noticeRevision=notice?.editedTimestamp??notice?.createdTimestamp;
      if(!Number.isSafeInteger(notice?.createdTimestamp)||!Number.isSafeInteger(noticeRevision)||noticeRevision<notice.createdTimestamp||!text||notice?.id!==delivery.messageId||notice.guildId!==c||notice.channelId!==b.channelId||notice.author?.id!==client.user.id||notice.author.bot!==true||notice.webhookId||notice.system||notice.content!==text||[modern,buttonVersion,commandVersion].includes(text)&&!hasOwnerRollControl(notice,r,text===modern?offer:null))throw new Error('Exact historical roll notice required');
      if(!recoveryOnly&&(!event||!wasObserved(event)||event.id!==b.id||event.client!==client||rollInteractionRoute(event)?.ref!==q||!Number.isSafeInteger(event.createdTimestamp)||clock()-event.createdTimestamp>300000||event.createdTimestamp>clock()+5000||event.createdTimestamp<noticeRevision))throw new Error('Current observed owner choice required for changed stakes');
+     const originalPlan=generic?actionStore.readNativeOwnerActionPlanForRequest(c,q):null,peerRequest=originalPlan?.input?.effect?.request;
+     if(!saved&&originalPlan?.input?.effect?.kind==='attack'&&peerRequest?.peerTargetRef&&actionStore.readPeerPreAttackPayment(peerRequest)?.preparation)return {status:'fresh_declaration_required',requestRef:q,receiptRef:'peer-preparation-fresh:'+hash([c,q,b.id]),content:'The original preparation cannot be transferred to changed roll terms. No new dice or effects were generated. Withdraw this unrolled attempt and declare a fresh action; committed consequences remain.'};
      if(interruptedPaidModifiers)return {status:'fresh_declaration_required',requestRef:q,receiptRef:'interrupted-paid-modifiers:'+hash([c,q,b.id]),content:'The incoming hit changed the circumstances of this action, and it already has paid Experience or Help. Veilkeeper will not silently transfer those contributions to new stakes. No dice were rolled. Withdraw this held attempt and declare the action again; committed Fear, damage and Hope remain.'};
       if(interaction?.offer&&offered&&(text!==modern||!hasOwnerRollControl(notice,r,offered)||interaction.ref!==q||event.message?.id!==notice.id))throw Error("Exact delivered contextual Experience button required");
      let approval=null;
@@ -359,7 +382,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
      actionStore.recordGmRollPass(gm,{campaignId:c,requestRef:q},{...options,check(){check();signal?.throwIfAborted();}});
     }
    }});
-   return Object.freeze({defense,narration,gmConsequences,reactions,resumePeerDeath,resumeSelfDeath,help:helpControls,weaponSwaps:weaponSwaps?.bind({wasObserved,interactionReceipts,sceneQueue}),goldTransfers:goldTransfers?.bind({wasObserved,interactionReceipts,sceneQueue}),partyRests:partyRests?.bind({wasObserved,interactionReceipts,sceneQueue}),advancement:advancement?.bind({wasObserved,interactionReceipts,sceneQueue}),controller:Object.freeze({publish:(...args)=>service().publish(...args),resolve:(...args)=>service().resolve(...args),resolveReview:(...args)=>service().resolveReview(...args),recoverCommitted:(...args)=>service().recoverCommitted(...args),refreshRecovery,resumeRecorded,withdraw,renewStale,readFollowupExperienceDelivery:followup.readDelivery}),close(){reactions.close();narration.close();defense.close();choices?.close();}});
+   return Object.freeze({defense,narration,gmConsequences,reactions,resumePeerDeath,resumeSelfDeath,help:helpControls,weaponSwaps:weaponSwaps?.bind({wasObserved,interactionReceipts,sceneQueue}),goldTransfers:goldTransfers?.bind({wasObserved,interactionReceipts,sceneQueue}),partyRests:partyRests?.bind({wasObserved,interactionReceipts,sceneQueue}),advancement:advancement?.bind({wasObserved,interactionReceipts,sceneQueue}),controller:Object.freeze({publish:(...args)=>service().publish(...args),resolve:(...args)=>service().resolve(...args),resolveReview:(...args)=>service().resolveReview(...args),recoverCommitted:(...args)=>service().recoverCommitted(...args),refreshRecovery,resumeRecorded,withdraw,readUnactivatedWithdrawal:unactivatedWithdrawal,renewStale,readFollowupExperienceDelivery:followup.readDelivery}),close(){reactions.close();narration.close();defense.close();choices?.close();}});
   }
   // Only source-qualified candidates enter private GM arbitration. Keep the
   // selected operation durable before any native decision, hold or send.
@@ -463,6 +486,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
     if(partyRests&&dep.receiptRef.startsWith(partyRestReceiptPrefix)){await partyRests.publish(source,dep,{signal});continue;}
     if(dep.receiptRef.startsWith(helpInvitationPrefix)){await help.publish(source,dep,{signal});continue;}
     if(dep.receiptRef.startsWith(followupExperienceReceiptPrefix)){await followup.publish(source,dep,{signal});continue;}
+    if(dep.receiptRef.startsWith('pc-no-roll:peer-preattack:')){results.push(await defense.publishStagedOffer(source,dep,{signal}));continue;}
     if(dep.receiptRef.startsWith('pc-no-roll:roll-plan:')){
      signal?.throwIfAborted();const q=dep.receiptRef.slice('pc-no-roll:roll-plan:'.length),action=actionStore.read(c,q);
      if(action&&!['awaiting_notice','awaiting_player_roll'].includes(action.status)||rollStore.readDiceAttempt(c,q))continue;

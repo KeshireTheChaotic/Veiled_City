@@ -257,11 +257,17 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,standingF
   if(!b||!p||!r||!a||hold?.status!=='held'||hold.campaignId!==c||hold.requestRef!==q||hold.decisionRef!==o.readInterruption?.(c,q)?.terms?.decisionRef||a.status!=='awaiting_player_roll'||a.effectsCommitted!==false||a.campaignId!==c||a.actorId!==b.actorId||a.ownerUserId!==b.ownerUserId||a.sceneId!==b.sceneId||a.sourceRef!==b.sourceRef||a.sourceRevision!==b.sourceRevision||r.status!=='awaiting_player_roll'||r.actorId!==b.actorId||r.ownerUserId!==b.ownerUserId||r.sceneId!==b.sceneId||r.sourceRef!==b.sourceRef||r.sourceRevision!==b.sourceRevision||hash({...r,status:'awaiting_notice'})!==hash({...p.prospectiveRequest,status:'awaiting_notice'})||rollStore.readDiceAttempt(c,q)||rollStore.readResultForRequest(c,q)||readReplacement(c,q)||r.experience!==0||helperDiceFromTerms(r).length)throw Error('Exact interrupted unrolled owner action without paid modifiers required');
   return {b,p,r,a,hold,core:interruptionCore(c,q,b,o),interruptionRef:o.readInterruption(c,q).incoming.terms.id};
  }
+ // SRD pp.47-50,73-74: a defender's election and paid preparation bind
+ // the original attack, not a newly compiled roll or another Help claim.
+ function requireReplaceablePeerPreparation(p){
+  const r=p?.input?.effect?.request;
+  if(p?.input?.effect?.kind==='attack'&&r?.peerTargetRef&&pcAttack?.readPeerPreAttackPayment(r)?.preparation)throw Error('Paid peer defense requires a fresh declaration');
+ }
  // Recompile printed terms, one authorized paid modifier, or an exact completed-interruption re-adjudication.
  function replace(c,q,owner,o,experience=null,help=null,renewal=null){
   const old=readBinding(c,q),p=planForRequest(c,q),r=rollStore.readRequest(c,q);
   if(!old||!p||!r||owner.actorId!==old.actorId||owner.ownerUserId!==old.ownerUserId||owner.sceneId!==old.sceneId||owner.controlRevision!==r.controlRevision||!id(owner.interactionId))throw Error('Exact current private owner replacement required');
-  const prior=readReplacement(c,q);if(prior)return prior;if(renewal&&(experience||help||r.experience||helperDiceFromTerms(r).length))throw Error('Interrupted re-adjudication cannot silently carry or change paid modifiers');if((p.prospectiveRequest.experience||helperDiceFromTerms(p.prospectiveRequest).length)&&!experience&&!help&&!renewal)throw Error("Paid modifier replacement requires separate adjudication");
+  const prior=readReplacement(c,q);if(prior)return prior;requireReplaceablePeerPreparation(p);if(renewal&&(experience||help||r.experience||helperDiceFromTerms(r).length))throw Error('Interrupted re-adjudication cannot silently carry or change paid modifiers');if((p.prospectiveRequest.experience||helperDiceFromTerms(p.prospectiveRequest).length)&&!experience&&!help&&!renewal)throw Error("Paid modifier replacement requires separate adjudication");
   let interrupted=null,replacementInput=p.input;
   if(renewal){
    if(!exact(renewal,'decision,decisionHash,input,interruptionHash,interruptionRef')||!exact(renewal.decision,'decision,difficulty,stakes')||renewal.decision.decision!=='continue'||renewal.decisionHash!==hash(renewal.decision)||typeof renewal.interruptionRef!=='string'||!renewal.interruptionRef||typeof renewal.interruptionHash!=='string'||!/^[a-f0-9]{64}$/.test(renewal.interruptionHash))throw Error('Exact completed-interruption GM re-adjudication required');
@@ -323,6 +329,7 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,standingF
    if(!paid||prior.interactionId!==owner.interactionId||paid.authorization.approval.id!==offerRef)throw Error('Original action already replaced');
    return prior;
   }
+  requireReplaceablePeerPreparation(p);
   const drawRef=helpDrawKey(q);
   function capture(){
    const {a}=currentBinding(c,q,o),notice=rollStore.readDelivery(c,r.noticeRef),pub=rollStore.readNoticePublication(c,q);
@@ -363,12 +370,29 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,standingF
   return {b,p,r,a};
  }
  function arm(c,q,o){const value=currentBinding(c,q,o);armed.set(hash([c,q]),o);return value;}
+ // A paid but unactivated preparation is withdrawable without creating a roll.
+ function readPreparationWithdrawal(c,sourceRef){
+  const p=readPlan(c,sourceRef);if(!p)return null;
+  const q=p.prospectiveRequest.id,v=read(c,'owner-roll-withdrawal:'+hash([c,q]));
+  if(!v||v.kind==='native_owner_roll_withdrawal')return null;
+  const r=p.input?.effect?.request,paid=p.input?.effect?.kind==='attack'&&r?.peerTargetRef&&pcAttack?.readPeerPreAttackPayment(r);
+  if(v.kind!=='native_owner_preparation_withdrawal'||v.id!=='owner-roll-withdrawal:'+hash([c,q])||v.campaignId!==c||v.requestRef!==q||v.sourceRef!==sourceRef||v.planHash!==hash(p)||!paid?.preparation||v.paymentHash!==hash(paid)||v.effectsCommitted!==false||!exact(v.owner,'actorId,controlRevision,interactionId,ownerUserId,sceneId')||!Object.values(v.owner).every(id)||v.owner.actorId!==p.actorId||v.owner.ownerUserId!==p.ownerUserId||v.owner.sceneId!==p.sceneId||v.owner.controlRevision!==p.prospectiveRequest.controlRevision||readBinding(c,q)||readAction(c,q)||rollStore.readRequest(c,q)||rollStore.readDiceAttempt(c,q)||rollStore.readResultForRequest(c,q)||rollStore.readNoticePublication(c,q))throw Error('Exact withdrawn owner preparation required');
+  return v;
+ }
+ function withdrawPreparation(c,sourceRef,owner,o){
+  const p=readPlan(c,sourceRef),r=p?.input?.effect?.request,q=p?.prospectiveRequest?.id,paid=p?.input?.effect?.kind==='attack'&&r?.peerTargetRef&&pcAttack?.readPeerPreAttackPayment(r);
+  if(!paid?.preparation||!exact(owner,'actorId,controlRevision,interactionId,ownerUserId,sceneId')||!Object.values(owner).every(id)||owner.actorId!==p.actorId||owner.ownerUserId!==p.ownerUserId||owner.sceneId!==p.sceneId||owner.controlRevision!==p.prospectiveRequest.controlRevision)throw Error('Exact owned paid preparation required');
+  const key='owner-roll-withdrawal:'+hash([c,q]);
+  const check=()=>{o.check();const a=o.readActorSnapshot(c,p.actorId);if(!a||a.ownerUserId!==owner.ownerUserId||a.controlRevision!==owner.controlRevision||a.status!=='active'||hash(readPlan(c,sourceRef))!==hash(p)||hash(pcAttack.readPeerPreAttackPayment(r))!==hash(paid)||readBinding(c,q)||readAction(c,q)||rollStore.readRequest(c,q)||rollStore.readDiceAttempt(c,q)||rollStore.readResultForRequest(c,q)||rollStore.readNoticePublication(c,q))throw Error('Current unactivated paid preparation required');};
+  return tx(check,()=>{check();const prior=readPreparationWithdrawal(c,sourceRef);if(prior)return prior;const receipt={id:key,kind:'native_owner_preparation_withdrawal',campaignId:c,requestRef:q,sourceRef,planHash:hash(p),paymentHash:hash(paid),owner:structuredClone(owner),effectsCommitted:false};db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,key,JSON.stringify(receipt));return receipt;});
+ }
  function activate(c,sourceRef,o){
   const p=readPlan(c,sourceRef);if(!p)throw Error('Saved owner Action Roll plan required');
   return activatePlan(p,o);
  }
  function activatePlan(p,o){
   const c=p.campaignId,sourceRef=p.adjudication.sourceRef;
+  if(readPreparationWithdrawal(c,sourceRef))throw Error('Original owner preparation is withdrawn');
   if(p.executionHold)throw Error('Mixed cohort requires native defender settlement qualification before activation');
   const q=p.prospectiveRequest.id,old=readBinding(c,q);
   if(old){arm(c,q,o);return {binding:old,request:rollStore.readRequest(c,q)};}
@@ -654,5 +678,5 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,standingF
   });
  }
  function readHelps(c,q){const p=planForRequest(c,q);if(!p)return [];const refs=paidRefs(p.prospectiveRequest,'helper'),faces=helperDiceFromTerms(p.prospectiveRequest);if(refs.length!==faces.length)throw Error('Exact historical paid Help required');if(!refs.length)return [];checkReplacementChain(c,q,readBinding(c,q));return refs.map((ref,i)=>{const cost=inheritedCost(c,ref,'owner-action-help:');if(!verifyPaidHelp(read,c,cost.planRef,cost)||faces[i]!==cost.face)throw Error('Exact historical paid Help required');return cost;});}
- return Object.freeze({readPcClearMovementPlan:clearPlan,readPcClearMovementTerminal:readClearTerminal,settlePcClearMovement:settleClearMovement,allowRequest,validateCurrent,beforeDraw,authorizeReview,readBinding,activateNativeOwnerActionRoll:activate,inspectNativeOwnerActionRollBinding:arm,nativeOwnerActionRollPorts:ports,drawNativeOwnerActionRoll:draw,settleNativeOwnerActionRoll:settle,inspectNativeOwnerRollReview:inspectReview,prepareNativeOwnerRollReviewTrigger:prepareReviewTrigger,chooseNativeOwnerRollReview:chooseReview,readNativeOwnerActionIntrinsic:readIntrinsic,previewNativeOwnerActionRollPlan:(r,o)=>execute(r,o,true),prepareNativeOwnerActionRollPlan:(r,o)=>execute(r,o),readNativeOwnerActionRollPlan:readPlan,readNativeOwnerActionPlanForRequest:planForRequest,inspectNativeOwnerActionInterruptedRenewal:(c,q,o)=>interruptedSnapshot(c,q,o),readNativeOwnerActionReplacement:readReplacement,readNativeOwnerActionPredecessor:readPredecessor,replaceNativeOwnerActionRoll:(c,q,owner,o,experience)=>replace(c,q,owner,o,experience),replaceNativeOwnerActionAfterInterruption:(c,q,owner,o,renewal)=>replace(c,q,owner,o,null,null,renewal),replaceNativeOwnerActionWithHelp:replaceWithHelp,readNativeOwnerActionHelps:readHelps,readNativeOwnerActionHelp(c,q,ref=null){const rows=readHelps(c,q);return ref?rows.find(v=>v.id===ref)??null:rows.at(-1)??null;},readNativeOwnerHelpDraw:(c,q)=>read(c,helpDrawKey(q)),readNativeOwnerActionExperience(c,q){const p=planForRequest(c,q);return p?read(c,costKey(p.id)):null;},inspectNativeOwnerActionRollPlan(c,source,o){const row=readPlan(c,source);if(!row||hash(inspect(row.input,o))!==hash(row))throw Error('Current native owner Action Roll plan required');return row;}});
+ return Object.freeze({readPcClearMovementPlan:clearPlan,readPcClearMovementTerminal:readClearTerminal,settlePcClearMovement:settleClearMovement,allowRequest,validateCurrent,beforeDraw,authorizeReview,readBinding,activateNativeOwnerActionRoll:activate,readNativeOwnerPreparationWithdrawal:readPreparationWithdrawal,withdrawNativeOwnerPreparation:withdrawPreparation,inspectNativeOwnerActionRollBinding:arm,nativeOwnerActionRollPorts:ports,drawNativeOwnerActionRoll:draw,settleNativeOwnerActionRoll:settle,inspectNativeOwnerRollReview:inspectReview,prepareNativeOwnerRollReviewTrigger:prepareReviewTrigger,chooseNativeOwnerRollReview:chooseReview,readNativeOwnerActionIntrinsic:readIntrinsic,previewNativeOwnerActionRollPlan:(r,o)=>execute(r,o,true),prepareNativeOwnerActionRollPlan:(r,o)=>execute(r,o),readNativeOwnerActionRollPlan:readPlan,readNativeOwnerActionPlanForRequest:planForRequest,inspectNativeOwnerActionInterruptedRenewal:(c,q,o)=>interruptedSnapshot(c,q,o),readNativeOwnerActionReplacement:readReplacement,readNativeOwnerActionPredecessor:readPredecessor,replaceNativeOwnerActionRoll:(c,q,owner,o,experience)=>replace(c,q,owner,o,experience),replaceNativeOwnerActionAfterInterruption:(c,q,owner,o,renewal)=>replace(c,q,owner,o,null,null,renewal),replaceNativeOwnerActionWithHelp:replaceWithHelp,readNativeOwnerActionHelps:readHelps,readNativeOwnerActionHelp(c,q,ref=null){const rows=readHelps(c,q);return ref?rows.find(v=>v.id===ref)??null:rows.at(-1)??null;},readNativeOwnerHelpDraw:(c,q)=>read(c,helpDrawKey(q)),readNativeOwnerActionExperience(c,q){const p=planForRequest(c,q);return p?read(c,costKey(p.id)):null;},inspectNativeOwnerActionRollPlan(c,source,o){const row=readPlan(c,source);if(!row||hash(inspect(row.input,o))!==hash(row))throw Error('Current native owner Action Roll plan required');return row;}});
 }

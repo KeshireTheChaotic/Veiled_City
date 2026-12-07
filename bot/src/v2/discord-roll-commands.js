@@ -15,7 +15,7 @@ export function createDiscordRollCommands({client,sceneStore,rollStore,controlle
   if(closed||!wasObserved(e)||e.client!==client||e.user?.bot!==false||!claimsRoute(e)||![e.id,e.guildId,e.channelId,e.user.id].every(id))throw new Error('Observed native roll command required');
   const route=rollInteractionRoute(e),q=route.ref;
   if(!id(q))throw new Error('Native request reference required');
-  const r=rollStore.readRequest(e.guildId,q),ch=sceneStore.readers.readChannel(e.guildId,e.channelId),actor=r&&sceneStore.readers.readActor(e.guildId,r.actorId);
+  const r=rollStore.readRequest(e.guildId,q)??(!route.button&&route.identity[2]==='defense-reconcile'?defense?.readPaidPeerRecoveryOwner?.(e.guildId,q):!route.button&&route.identity[2]==='withdraw'?controller.readUnactivatedWithdrawal?.(e.guildId,q,e.user.id,e.channelId):null),ch=sceneStore.readers.readChannel(e.guildId,e.channelId),actor=r&&sceneStore.readers.readActor(e.guildId,r.actorId);
   if(!r||r.ownerUserId!==e.user.id||r.campaignId!==e.guildId||actor?.kind!=='pc'||actor.status!=='active'||actor.sceneId!==r.sceneId||actor.ownerUserId!==e.user.id||actor.controllerUserId!==e.user.id||actor.controlRole!=='owner'||actor.controlRevision!==r.controlRevision||ch?.kind!=='private'||ch.permissionsVerified!==true||ch.sceneId!==r.sceneId||ch.ownerUserId!==e.user.id||ch.recipientIds.length!==1||ch.recipientIds[0]!==e.user.id||!ch.writerIds.includes(e.user.id))throw new Error('Current private native roll owner required');
   const messageId=route.review?rollStore.readReviewNotice?.(e.guildId,q,reviewKindForDecision(route.review))?.messageId:
    route.followup?controller.readFollowupExperienceDelivery?.(e.guildId,q)?.messageId:rollStore.readNoticePublication(e.guildId,q)?.response?.messageId;
