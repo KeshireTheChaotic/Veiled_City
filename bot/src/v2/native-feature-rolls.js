@@ -218,19 +218,31 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
     signal?.throwIfAborted();check();if(!sourceAuthority.revalidate(source))throw new Error('Native recovery source changed');
    }
    const withdrawalAudiences=createDiscordAudienceReader({client});
+    // Recovery-only lookup by the attacker's own original Discord message ID.
+    // No defender offer reference or fresh activation is needed.
+    function unactivatedWithdrawal(c,messageId,principal,channelId){
+     const ch=sceneStore.readers.readChannel(c,channelId),scene=ch&&sceneStore.readers.readScene(c,ch.sceneId);
+     if(ch?.kind!=='private'||ch.ownerUserId!==principal||ch.permissionsVerified!==true||hash(ch.recipientIds)!==hash([principal])||!ch.writerIds.includes(principal)||scene?.status!=='active')return null;
+     const plans=scene.participants.filter(v=>v.userId===principal&&['present','late','guest'].includes(v.presence)).map(v=>actionStore.readNativeOwnerActionRollPlan(c,'source:'+hash([c,messageId,v.actorId]))).filter(Boolean);
+     if(plans.length!==1)return null;
+     const p=plans[0],r=p.prospectiveRequest;
+     if(p.ownerUserId!==principal||p.sceneId!==ch.sceneId||r.ownerUserId!==principal||!deliveredPeerPreparation(actionStore,turnStore,c,p)||readDeliveredNarrative(turnStore,c,r.sourceRef).delivery.channelId!==channelId||rollStore.readRequest(c,r.id)||actionStore.read(c,r.id)||actionStore.readNativeOwnerActionRollBinding(c,r.id)||rollStore.readNoticePublication(c,r.id))return null;
+     return r;
+    }
     async function withdraw(b,{signal}={}){
-     const c=b.campaignId,q=b.requestRef,r=rollStore.readRequest(c,q);
+     const c=b.campaignId,q=b.requestRef,ordinary=rollStore.readRequest(c,q),r=ordinary??unactivatedWithdrawal(c,q,b.principal,b.channelId);
      const scope=()=>{
       check();signal?.throwIfAborted();
       const a=canonical.readConversationActor(c,b.actorId),s=sceneStore.readers.readScene(c,b.sceneId),ch=sceneStore.ownerPrivateChannel(c,b.sceneId,b.principal);
       if(!r||r.actorId!==b.actorId||r.ownerUserId!==b.principal||r.sceneId!==b.sceneId||a?.kind!=='pc'||a.status!=='active'||a.controlRole!=='owner'||a.controllerUserId!==b.principal||a.ownerUserId!==b.principal||a.controlRevision!==r.controlRevision||a.sceneId!==b.sceneId||s?.status!=='active'||!s.participants.some(p=>p.actorId===b.actorId&&p.userId===b.principal&&['present','late','guest'].includes(p.presence))||ch?.id!==b.channelId||ch.recipientIds.length!==1||ch.recipientIds[0]!==b.principal||!ch.writerIds.includes(b.principal))throw new Error('Current private withdrawal owner required');
-      return hash([a,s,ch,rollStore.readRequest(c,q)]);
+      return hash([a,s,ch,ordinary?rollStore.readRequest(c,q):unactivatedWithdrawal(c,q,b.principal,b.channelId)]);
      };
      const signature=scope(),route={guildId:c,sceneId:b.sceneId,channelId:b.channelId,ownerUserId:b.principal,gmRoleId:readGmRoleId(c),mode:'private'};
      const first=await withdrawalAudiences.read(route,{signal}),second=await withdrawalAudiences.read(route,{signal});
      const current=()=>{if(scope()!==signature||first.fingerprint!==second.fingerprint)throw new Error('Withdrawal audience or control changed');};
      current();
-     return actionStore.withdrawOwnerRoll(c,q,{actorId:b.actorId,ownerUserId:b.principal,sceneId:b.sceneId,controlRevision:r.controlRevision,interactionId:b.id},{check:current,knowledgeStore});
+     const owner={actorId:b.actorId,ownerUserId:b.principal,sceneId:b.sceneId,controlRevision:r.controlRevision,interactionId:b.id};
+     return ordinary?actionStore.withdrawOwnerRoll(c,q,owner,{check:current,knowledgeStore}):actionStore.withdrawNativeOwnerPreparation(c,r.sourceRef,owner,{...options,check:current});
     }
     async function renewStale(b,{signal,event=null,recoveryOnly=false}={}){
      const c=b.campaignId,q=b.requestRef,r=rollStore.readRequest(c,q),a=actionStore.read(c,q);
@@ -370,7 +382,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
      actionStore.recordGmRollPass(gm,{campaignId:c,requestRef:q},{...options,check(){check();signal?.throwIfAborted();}});
     }
    }});
-   return Object.freeze({defense,narration,gmConsequences,reactions,resumePeerDeath,resumeSelfDeath,help:helpControls,weaponSwaps:weaponSwaps?.bind({wasObserved,interactionReceipts,sceneQueue}),goldTransfers:goldTransfers?.bind({wasObserved,interactionReceipts,sceneQueue}),partyRests:partyRests?.bind({wasObserved,interactionReceipts,sceneQueue}),advancement:advancement?.bind({wasObserved,interactionReceipts,sceneQueue}),controller:Object.freeze({publish:(...args)=>service().publish(...args),resolve:(...args)=>service().resolve(...args),resolveReview:(...args)=>service().resolveReview(...args),recoverCommitted:(...args)=>service().recoverCommitted(...args),refreshRecovery,resumeRecorded,withdraw,renewStale,readFollowupExperienceDelivery:followup.readDelivery}),close(){reactions.close();narration.close();defense.close();choices?.close();}});
+   return Object.freeze({defense,narration,gmConsequences,reactions,resumePeerDeath,resumeSelfDeath,help:helpControls,weaponSwaps:weaponSwaps?.bind({wasObserved,interactionReceipts,sceneQueue}),goldTransfers:goldTransfers?.bind({wasObserved,interactionReceipts,sceneQueue}),partyRests:partyRests?.bind({wasObserved,interactionReceipts,sceneQueue}),advancement:advancement?.bind({wasObserved,interactionReceipts,sceneQueue}),controller:Object.freeze({publish:(...args)=>service().publish(...args),resolve:(...args)=>service().resolve(...args),resolveReview:(...args)=>service().resolveReview(...args),recoverCommitted:(...args)=>service().recoverCommitted(...args),refreshRecovery,resumeRecorded,withdraw,readUnactivatedWithdrawal:unactivatedWithdrawal,renewStale,readFollowupExperienceDelivery:followup.readDelivery}),close(){reactions.close();narration.close();defense.close();choices?.close();}});
   }
   // Only source-qualified candidates enter private GM arbitration. Keep the
   // selected operation durable before any native decision, hold or send.
