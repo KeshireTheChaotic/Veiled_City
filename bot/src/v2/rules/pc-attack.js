@@ -729,7 +729,7 @@ export function selectMinionOverflow(candidates,{step,damage,critical,total,reac
 }
 /** A PC attack uses native target, range, weapon and Difficulty evidence.
  * Its damage draw is claimed once before settlement. */
-export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPcLife,inspectAttackTarget,inspectPcTarget,inspectPcTargetAfterApproach,describeAttackTargets,readNativeNpcConditionWindow,readNativePcReactionConditionWindow,recordAttackConditions,verifyAttackConditions,readReviewChoice,readReviewNotice,readOriginalRoll}){
+export function createPcAttack({db,tx,readRecoveredPlanModifier=()=>null,encounter,weaponCoatings,goldWallet,readPcLife,inspectAttackTarget,inspectPcTarget,inspectPcTargetAfterApproach,describeAttackTargets,readNativeNpcConditionWindow,readNativePcReactionConditionWindow,recordAttackConditions,verifyAttackConditions,readReviewChoice,readReviewNotice,readOriginalRoll}){
  const effectKey=q=>'pc-attack:'+hash(q),claimKey=q=>'pc-attack-damage-claim:'+hash(q),resourceKey=a=>'npc-resources:'+hash(a);
  const read=(c,k)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,k));
  const limited=createLimitedEquipmentUse(db);
@@ -890,7 +890,9 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
   return first;
  }
  function qualify(r,o,q=null,reachFromFirstTarget=false,projectedRanges=[],rangeActivation=null,review=null){
-  if(id(r?.campaignId)&&id(r?.sourceRef)&&read(r.campaignId,preAttackPaymentKey(r))?.deathRef)throw Error('Peer pre-attack death interruption requires fresh adjudication');
+  const lethal=id(r?.campaignId)&&id(r?.sourceRef)&&read(r.campaignId,preAttackPaymentKey(r))?.deathRef;
+  const recoveredModifier=lethal&&readRecoveredPlanModifier(r,o);
+  if(lethal&&!recoveredModifier)throw Error('Peer pre-attack death interruption requires fresh adjudication');
   // A lost/failed defender draw cannot be bypassed by changing the target or weapon.
   if(review!==preAttackReview&&id(r?.campaignId)&&id(r?.sourceRef)&&read(r.campaignId,'peer-pre-attack-draw:'+hash([r.campaignId,r.sourceRef]))&&!read(r.campaignId,preAttackPaymentKey(r)))throw Error('Peer pre-attack entropy requires reconciliation; no redraw');
   // SRD p. 64: Grappling costs one Hope for restraint OR relocation.
@@ -1066,7 +1068,7 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
    // SRD pp. 73-74: the affected owner must be offered the printed pre-roll Armor defense.
    // Until the shared peer pre-entropy review exists, do not silently roll past it.
    const preAttackDefense=armorAttackDefense(data);
-   const paidDefense=review===preAttackReview?null:currentPeerPreAttackPayment(r,o,{target,life,contact,range});
+   const paidDefense=review===preAttackReview?null:recoveredModifier?{...readPeerPreAttackPayment(r),modifier:recoveredModifier}:currentPeerPreAttackPayment(r,o,{target,life,contact,range});
    if(preAttackDefense&&!paidDefense&&review!==preAttackReview)throw Error('Peer pre-attack Armor defense review requires native qualification');
    // SRD p. 74: pin the defender's actual-HP-mark retaliation source in the saved hit.
    const hpMarkStress=armorHpMarkStress(data);
@@ -1108,7 +1110,7 @@ export function createPcAttack({db,tx,encounter,weaponCoatings,goldWallet,readPc
     catch(error){if(error.message!=='Final HP from pre-attack Armor payment requires death interruption')throw error;paymentHold='final_hp_requires_death_interruption';}
     return {kind:'native_peer_preattack_review',campaignId:c,sceneId:s,sourceRef:r.sourceRef,sourceRevision:r.sourceRevision,attackerId:r.actorId,requestHash:hash(r),attackerSheetHash:hash(sheet),attackerLifeHash:hash(readPcLife(c,r.actorId)),contactHash:hash(contact),rangeHash:hash(range),sceneRevision,attendanceRevision,peerTarget,terms,termsHash:hash(terms),frameHash:hash(life),paymentHash:payment?hash(payment):null,paymentHold,executionAuthority:false,effectsCommitted:false,publicationAuthority:false};
    }
-   return {npcId:r.npcId,peerTarget,range,defense:{difficulty:paidDefense?.modifier.difficulty??data.evasion},...(paidDefense?{peerPreAttack:{receiptHash:hash(paidDefense),disadvantage:paidDefense.modifier.disadvantage}}:{}),mitigation:'none',weapon,thrown,coating,...(material?{attackMaterial:material}:{}),...(manifestation?{weaponManifestation:manifestation}:{}),...(conversion?{conversion}:{}),...(passiveReach?{passiveReach}:{}),meleeDamageDie,extending,rangeOdds:aimed?.disadvantage?'disadvantage':reach.odds,aimed,isolation,fearHope,vulnerability:vulnerable?[{ref:'peer-vulnerable',fingerprint:hash([native,legacy,life.life.stress])}]:[],slotDamage:slot?.damage?slot:null,proficiency:sheet.data.proficiency,agility:sheet.data.traits?.Agility??0,level:sheet.data.level};
+   return {npcId:r.npcId,peerTarget,range,defense:{difficulty:paidDefense?.modifier.difficulty??data.evasion},...(paidDefense?{peerPreAttack:{receiptHash:hash(recoveredModifier?readPeerPreAttackPayment(r):paidDefense),disadvantage:paidDefense.modifier.disadvantage}}:{}),mitigation:'none',weapon,thrown,coating,...(material?{attackMaterial:material}:{}),...(manifestation?{weaponManifestation:manifestation}:{}),...(conversion?{conversion}:{}),...(passiveReach?{passiveReach}:{}),meleeDamageDie,extending,rangeOdds:aimed?.disadvantage?'disadvantage':reach.odds,aimed,isolation,fearHope,vulnerability:vulnerable?[{ref:'peer-vulnerable',fingerprint:hash([native,legacy,life.life.stress])}]:[],slotDamage:slot?.damage?slot:null,proficiency:sheet.data.proficiency,agility:sheet.data.traits?.Agility??0,level:sheet.data.level};
   }
   const npc=encounter.inspectEncounterNpc(c,s,r.npcId,o),profile=o.catalog.findAdversary(npc.profileRef);
   if(npc.hp.current<=0)throw Error('Living NPC target required');
