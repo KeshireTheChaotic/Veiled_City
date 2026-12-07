@@ -257,11 +257,17 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,standingF
   if(!b||!p||!r||!a||hold?.status!=='held'||hold.campaignId!==c||hold.requestRef!==q||hold.decisionRef!==o.readInterruption?.(c,q)?.terms?.decisionRef||a.status!=='awaiting_player_roll'||a.effectsCommitted!==false||a.campaignId!==c||a.actorId!==b.actorId||a.ownerUserId!==b.ownerUserId||a.sceneId!==b.sceneId||a.sourceRef!==b.sourceRef||a.sourceRevision!==b.sourceRevision||r.status!=='awaiting_player_roll'||r.actorId!==b.actorId||r.ownerUserId!==b.ownerUserId||r.sceneId!==b.sceneId||r.sourceRef!==b.sourceRef||r.sourceRevision!==b.sourceRevision||hash({...r,status:'awaiting_notice'})!==hash({...p.prospectiveRequest,status:'awaiting_notice'})||rollStore.readDiceAttempt(c,q)||rollStore.readResultForRequest(c,q)||readReplacement(c,q)||r.experience!==0||helperDiceFromTerms(r).length)throw Error('Exact interrupted unrolled owner action without paid modifiers required');
   return {b,p,r,a,hold,core:interruptionCore(c,q,b,o),interruptionRef:o.readInterruption(c,q).incoming.terms.id};
  }
+ // SRD pp.47-50,73-74: a defender's election and paid preparation bind
+ // the original attack, not a newly compiled roll or another Help claim.
+ function requireReplaceablePeerPreparation(p){
+  const r=p?.input?.effect?.request;
+  if(p?.input?.effect?.kind==='attack'&&r?.peerTargetRef&&pcAttack?.readPeerPreAttackPayment(r)?.preparation)throw Error('Paid peer defense requires a fresh declaration');
+ }
  // Recompile printed terms, one authorized paid modifier, or an exact completed-interruption re-adjudication.
  function replace(c,q,owner,o,experience=null,help=null,renewal=null){
   const old=readBinding(c,q),p=planForRequest(c,q),r=rollStore.readRequest(c,q);
   if(!old||!p||!r||owner.actorId!==old.actorId||owner.ownerUserId!==old.ownerUserId||owner.sceneId!==old.sceneId||owner.controlRevision!==r.controlRevision||!id(owner.interactionId))throw Error('Exact current private owner replacement required');
-  const prior=readReplacement(c,q);if(prior)return prior;if(renewal&&(experience||help||r.experience||helperDiceFromTerms(r).length))throw Error('Interrupted re-adjudication cannot silently carry or change paid modifiers');if((p.prospectiveRequest.experience||helperDiceFromTerms(p.prospectiveRequest).length)&&!experience&&!help&&!renewal)throw Error("Paid modifier replacement requires separate adjudication");
+  const prior=readReplacement(c,q);if(prior)return prior;requireReplaceablePeerPreparation(p);if(renewal&&(experience||help||r.experience||helperDiceFromTerms(r).length))throw Error('Interrupted re-adjudication cannot silently carry or change paid modifiers');if((p.prospectiveRequest.experience||helperDiceFromTerms(p.prospectiveRequest).length)&&!experience&&!help&&!renewal)throw Error("Paid modifier replacement requires separate adjudication");
   let interrupted=null,replacementInput=p.input;
   if(renewal){
    if(!exact(renewal,'decision,decisionHash,input,interruptionHash,interruptionRef')||!exact(renewal.decision,'decision,difficulty,stakes')||renewal.decision.decision!=='continue'||renewal.decisionHash!==hash(renewal.decision)||typeof renewal.interruptionRef!=='string'||!renewal.interruptionRef||typeof renewal.interruptionHash!=='string'||!/^[a-f0-9]{64}$/.test(renewal.interruptionHash))throw Error('Exact completed-interruption GM re-adjudication required');
@@ -323,6 +329,7 @@ export function createOwnerActionRollPlans({db,tx,rollStore,readPcLife,standingF
    if(!paid||prior.interactionId!==owner.interactionId||paid.authorization.approval.id!==offerRef)throw Error('Original action already replaced');
    return prior;
   }
+  requireReplaceablePeerPreparation(p);
   const drawRef=helpDrawKey(q);
   function capture(){
    const {a}=currentBinding(c,q,o),notice=rollStore.readDelivery(c,r.noticeRef),pub=rollStore.readNoticePublication(c,q);

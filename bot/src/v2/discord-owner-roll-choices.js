@@ -10,7 +10,7 @@ const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  * The caller acknowledges the SDK command first; this read/record service sends no reply or dice.
  * The resolve command must not be registered/enabled until the full controller is composed.
  */
-export function createDiscordOwnerRollChoices({client,sceneStore,sourceAuthority,rollStore,preparation,notices,decisionStore,clock=()=>Date.now(),wasObserved=null,rebindRequest=null,readOffer=()=>null}){
+export function createDiscordOwnerRollChoices({client,sceneStore,sourceAuthority,rollStore,preparation,notices,decisionStore,clock=()=>Date.now(),wasObserved=null,rebindRequest=null,readOffer=()=>null,beforeNewChoice=null}){
   if(typeof client?.on!=='function'||typeof client?.off!=='function'||typeof client?.guilds?.fetch!=='function'||typeof sceneStore?.readers?.readMessage!=='function'||['inspectReference','eventForReference'].some(k=>typeof sourceAuthority?.[k]!=='function')||['readRequest','readDelivery','readNoticePublication','readResultForRequest'].some(k=>typeof rollStore?.[k]!=='function')||typeof preparation?.inspectRequest!=='function'||typeof notices?.reconcile!=='function'||['putCommand','get','readCommand','sequenceFor'].some(k=>typeof decisionStore?.[k]!=='function')||typeof clock!=='function')throw new TypeError('Native owner choice observation dependencies required');
   if(rebindRequest!==null&&typeof rebindRequest!=='function')throw new TypeError('Native request rebinding required');
   if(wasObserved!==null&&typeof wasObserved!=='function')throw new TypeError('Native interaction observer required');
@@ -64,6 +64,7 @@ export function createDiscordOwnerRollChoices({client,sceneStore,sourceAuthority
     const message=await channel.messages.fetch({message:first.notice.messageId,force:true}),version=noticeVersion(message,first,d);
     await notices.reconcile(first.source,d.requestRef,{signal});signal?.throwIfAborted();
     const confirmed=await channel.messages.fetch({message:first.notice.messageId,force:true});signal?.throwIfAborted();if(hash(noticeVersion(confirmed,first,d))!==hash(version))throw new Error('Native roll notice changed during choice verification');
+    await beforeNewChoice?.(d.campaignId,d.requestRef,{signal});signal?.throwIfAborted();
     if(hash(declaration(e))!==hash(d)||hash(scope(d.campaignId,d.requestRef,d.ownerUserId,d.channelId))!==fingerprint)throw new Error('Native owner roll choice changed');
     const record={version:1,kind:'owner_roll_choice',decision:'roll',interactionId:d.interactionId,campaignId:d.campaignId,sceneId:first.source.scene,actorId:first.request.actorId,ownerUserId:d.ownerUserId,channelId:d.channelId,requestRef:d.requestRef,noticeRef:first.notice.id,noticeMessageId:first.notice.messageId,publicationRef:first.publication.id,sourceRef:first.source.id,sourceRevision:first.source.revision,termHash:first.request.termProof.hash,requestHash:hash(normalize(first.request)),deliveryHash:hash(first.notice),createdAt:d.createdAt,observedAt:clock(),noticeCreatedAt:version.createdAt,noticeRevisionAt:version.revisionAt};
     decisionStore.putCommand({record,commandHash:d.commandHash});return readNative(d.interactionId);

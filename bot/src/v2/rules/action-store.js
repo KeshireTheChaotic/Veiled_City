@@ -970,7 +970,9 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
         const origin=o.sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision);
         if(input.trait!==r.weapon.trait||typeof input.declaration!=='string'||!input.declaration.trim()||origin.text.indexOf(input.declaration)<0||origin.text.indexOf(input.declaration)!==origin.text.lastIndexOf(input.declaration)||typeof input.stakes!=='string'||!input.stakes.trim()||input.stakes.length>2000||t.evasion<5||t.evasion+4>30)throw Error('Exact supported original peer Action Roll terms required before entropy');
       }
-      return {review,choice,before,payment,modifier,draw,after:payment?.markEffects?.after??(payment?{...before,defenses:payment.after}:before)};
+      const preparation=o.readPeerPreparation?.()??null;
+      if(preparation&&(Object.keys(preparation).sort().join(',')!=='deliveryHash,offerHash,receiptHash,receiptRef'||preparation.receiptRef!=='pc-no-roll:peer-preattack:'+hash([c,r.sourceRef])||[preparation.deliveryHash,preparation.offerHash,preparation.receiptHash].some(v=>typeof v!=='string'||!/^[a-f0-9]{64}$/.test(v))))throw Error('Exact delivered peer preparation lineage required');
+      return {review,choice,before,payment,modifier,draw,preparation,after:payment?.markEffects?.after??(payment?{...before,defenses:payment.after}:before)};
     }
     const first=capture();let applied=null;
     const check=()=>{
@@ -989,7 +991,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
       tx(check,()=>{if(transactionDepth!==1||readDraw())throw Error('Independent peer pre-attack entropy claim required');db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,drawKey,JSON.stringify(claim));});
     }
     return tx(check,()=>{
-      const {review,choice,before,payment,after}=first;
+      const {review,choice,before,payment,after,preparation}=first;
       let modifier=first.modifier,entropy=null;
       if(payment){
         db.prepare('UPDATE vk3_pc_defenses SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(after.defenses),c,r.npcId);
@@ -1002,7 +1004,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
         entropy={...claim,status:'recorded',face,effectsCommitted:true};
         db.prepare('UPDATE vk3_action_events SET data=? WHERE campaign=? AND source=?').run(JSON.stringify(entropy),c,drawKey);
       }
-      const receipt={id:'peer-pre-attack-payment:'+hash([c,r.sourceRef]),kind:'native_peer_preattack_payment',campaignId:c,requestHash:hash(r),review,reviewHash:hash(review),choice,before,after,payment,modifier,...(entropy?{drawRef:drawKey,drawHash:hash(entropy),drawInputHash:entropy.inputHash}:{}),afterSheetHash:hash(o.readActorSnapshot(c,r.npcId)),effectsCommitted:true,publicationAuthority:false};
+      const receipt={id:'peer-pre-attack-payment:'+hash([c,r.sourceRef]),kind:'native_peer_preattack_payment',campaignId:c,requestHash:hash(r),review,reviewHash:hash(review),choice,before,after,payment,modifier,...(preparation?{preparation}:{}),...(entropy?{drawRef:drawKey,drawHash:hash(entropy),drawInputHash:entropy.inputHash}:{}),afterSheetHash:hash(o.readActorSnapshot(c,r.npcId)),effectsCommitted:true,publicationAuthority:false};
       db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,receipt.id,JSON.stringify(receipt));
       const plan=ownerActionPlans.prepareNativeOwnerActionRollPlan({...input,difficulty:modifier.difficulty},o);
       applied={receipt,plan};return applied;
