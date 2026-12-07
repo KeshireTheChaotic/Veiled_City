@@ -100,22 +100,22 @@ NC2 d7369f42 delivers exact held candidate 4ec47581 (based on be45b723), not a r
 **Dependency handoff:** NC5 adopted source-origin/provenance bc78d454 (exact af65adac, NC6 09e4e6b5). NC2 may resume bounded mixed parent/child implementation proposals under approved Option A; NC5 owns shared integration, NC6 independent qualification. Reconcile held 4ec47581 with current adopted source; preserve NPC-only and single-peer receipts. NC2 d67b96fe held composition probe has bounded adopted successor4f2443ce at7212d883, independent NC6 6d14834d 9/9. NC2 619d1fc1 delivered held immutable mixed plan d98ddf27; NC5 reconciled it with composition and adopted recovery as isolated831381bf (31/31 affected tests). See [parent/defender integration handoff](NC05_MIXED_COMPOSITION_RECONCILIATION_20261205.md). Held831381bf superseded as development input by direct isolated6a1737c0. NC6 99f74759 scoped direct settlement/rollback passes but exposes Hope premature terminal. Registered ingress/adoption held. NC2/NC5 exact terminal successor next, then NC6 independent qualification. NC3 remains dependency-blocked on remaining lifecycle authority; ea85cf5d adopted56ac9c5e after NC6 c9d60e0e. No new transfer dispositions or mechanics in this checkpoint.
 
 
-### Current lane blockers and dependency owners (2026-12-07; coordinator 63f07aa1)
+### Current lane blockers and dependency owners (2026-12-07; coordinator 70210354)
 
-Scoped closure snapshot. Setup faults discriminated, diagnostic proposal authorized; optimized aggregate pending independent qualification. No owner decision.
+Scoped closure snapshot. Exact acknowledgement diagnostics adopted; new binding pending. No owner decision.
 
 | Lane | Current blocking dependency | Next owner/action |
 | --- | --- | --- |
-| NC0 | Exact setup diagnostic acceptance/adoption, new binding/release, actual delivery/restoration. | Coordinate scoped change. |
+| NC0 | Exact new binding, independent acceptance, named release, actual delivery/restoration. | Designated product70210354. |
 | NC1 | Acquisition/grant/loot/weapon and wheelchair source consumers. | Source support. |
-| NC2 | Optimized combined conversational qualification, lethal payment, multiple paid dice/Shifting, ordered retaliation, stale Fear and opposed/grants. | Existing native receipts. |
-| NC3 | Paused; recovered lifecycle, notification ancestry and timing edges. | Specific defects only. |
+| NC2 | Optimized aggregate qualification, delivered multi-die, lethal/Shifting, same-actor sources, ordered retaliation, stale Fear and opposed/grants. | Existing native receipts. |
+| NC3 | Paused; recovered lifecycle, notification ancestry and timing edges. | Specific defects. |
 | NC4 | Actual narrative fidelity, NPC behavior, memory, mixed audience and receipt-bound latency. | Actual evaluation pending. |
-| NC5 | Guard diagnostic proposal and isolated optimized aggregate reconciliation. | Exact scoped changes. |
-| NC6 | Changed guard/launcher and optimized combined mechanical qualification. | Independent affected evidence. |
-| NC7 | Diagnostic consumer, independent acceptance, fresh release, actual delivery/restoration and contextual recovery. | Preserve terminal stores. |
+| NC5 | Isolated optimized aggregate and batch reconciliation. | Preserve adopted diagnostic material. |
+| NC6 | Exact final binding and changed composition, optimized aggregate and batch qualification. | Independent affected evidence. |
+| NC7 | Fresh evaluator/launcher binding, independent acceptance, release, actual delivery/restoration and contextual recovery. | Preserve original terminal stores. |
 
-Critical path: exact guard diagnostic proposal, independent affected acceptance, one rebind and named fresh release, actual delivery and separate restoration. Opening Director post-NC.
+Critical path: new binding, independent acceptance, named fresh release, actual delivery and separate restoration. Opening Director post-NC.
 
 ### Fresh native campaign Fear initialization ? NC0 priority contract (2026-12-06)
 
@@ -134,6 +134,13 @@ NC7 c4c20942 exact3b16bde3 ordinary shared-party setup red28/29 workflow asserti
 **Owner decisions (2026-12-06):** Fresh native campaign only; legacy and migration superseded. Option A, ammunition/reload exclusions and live downtime/advancement deferral remain. NC7 live Discord is authorized only in #gm-log under the bounded authorization below; all other live routes and production/release require separate authorization.
 
 ### NC7 restricted online Discord authorization (2026-12-06)
+
+**Current adopted diagnostic product:** NC0 adopts exact independently accepted acknowledgement diagnostic candidate7696d86e as merge70210354491493008b066298e6829edb7d9445e9 tree9bc9a17e4e0dad215d296686692202e1371f4538. Two runtime files, portable guard suite and diagnostic report only; zero material differences from candidate. NC6 19b7ed83 independently passed36/36 and distinct registered positive1/1, exact artifacts/retirement manifests verified. NC7 8cc91012 seven controlled registered cases on prior product: success/replay, four predispatch faults, duplicate acknowledgement and accepted-response-loss, not additional independent candidate cases. No historical cause or remote acknowledgement outcome inferred. Designate70210354 as next material product; NC7 bind fresh evaluator/operational checkout and final launcher consumer6cb7def4 to exact adopted product, preserving prior diagnostic/authority behavior, limits and original evidence. NC6 independently review exact final binding and changed composition, reuse valid unchanged scoped evidence; new acceptance/evidence and separate NC0 release required. No retry/replay of prior uncertain command or restore. Original review08 stores/primary artifacts unchanged. No owner decision. Administrator participation after release only.
+
+**Mechanical handoff:** NC2 9c660479 proposal7e2c9f95 (parent28e96ac0) host-only independent paid d4 batch; cp107 manifest and three files verified. Implementor2/2 SQLite fault cases72.064s: saved faces2/4 recover atomic payments and plan once, targets15/14/16 shared14; missing batch face record holds entire claim without redraw or payment. Exact original singular receipt shape and archived single-die compatibility preserved. No delivered multi-die admission or activation. NC5 reconcile cp105-107 in isolation against70210354, NC6 qualify exact optimized actor scope and conversational Bouncing plus distinct batch fault/compatibility; no wholesale aggregate adoption, no duplicate unchanged tests. Next lethal payment/death continuation, multiple-die delivered activation, Shifting, same-actor sources, ordered retaliation, stale Fear GM-authorized renewal, compound/opposed/grants. NC1 source support, NC3 paused, NC4 actual evaluation.
+
+**Cleanup:** Verified two NC6 acknowledgement evaluation retirements with original pin, retained fixtures and outputs, absent paths and shared dependency preservation. Current audit39 registered (37 earlier; concurrent diagnostic work), three integrated detached paths protected: command-plan, authority73eee464, ack7696d86e. No stale registrations or safe additional direct removal; active diagnostic consumer and historical evidence retained.
+
 
 **Current diagnostic scope:** NC7 8e606b3c exact adopted registered import->session-start fault discrimination3/3: HTTP404, thrown response loss, relevant channel gateway invalidation during raw callback all reproduce the same historical defer/uncertain hold with no session effects, one simulated callback, no inference. Original live stores and primary evidence unchanged. Historical underlying exception/remote acknowledgement unknown. NC0 authorizes narrow diagnostic-only shared-source proposal by NC5 (NC7 fixture/launcher consumer, NC6 independent review): fixed first-causal guard reason and existing acknowledgement stage through current callback. Enumerate active/dispatch/identity, audience read versus mismatch, gateway invalidation, route/payload/duplicate rejection, pre-request abort, raw transport failure, bounded non2xx status class, post-response invalidation. Preserve every guard and one-attempt semantics, no raw error, token, URL, payload or identities, no retries, no fallback routing, no timeout change or speculative repair. Actual changed-path positive import+session and distinct negatives including no effect after unknown acknowledgement, exact first-cause retention, stop/drain behavior and privacy. No production deployment. NC6 checkpoint149 lease readback corroborates shutdown only, not exclusive reacquisition. No new live operation or restore authorized. Once exact diagnostics are independently accepted, coordinate one product/eval/launcher binding and named fresh release; do not repeat historical uncertain command. Prior publication issue not reached. No owner decision or immediate participation.
 
