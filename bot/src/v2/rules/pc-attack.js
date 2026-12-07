@@ -741,6 +741,8 @@ export function createPcAttack({db,tx,readRecoveredPlanModifier=()=>null,encount
   const equipped=exact(r.weapon,'damage,damageType,features,itemHash,name,range,trait')&&/^[a-f0-9]{64}$/.test(r.weapon.itemHash);
    const {additionalTarget,additionalTargets,primaryTargetRef,...primary}=r,c=r.campaignId,s=r.sceneId;
    const targets=variable?additionalTargets:[additionalTarget],rule=variable?extraTargetWeaponRule(r.weapon):pairedWeaponRule(r.weapon);
+   const aggregatePayment=readAggregatePeerPreAttackPayment(r);
+   if(aggregatePayment&&(!allowPeer||reviews))throw Error('Exact paid aggregate attack required');
    // Preserve the exact sheet-weapon rejection for a stale or unowned Quick
    // request, before target checks or any voluntary resource payment.
    if(rule?.feature==='Quick'&&!hasQuick(r.weapon,o.readActorSnapshot(c,r.actorId)?.data??null))throw Error('Exact sheet weapon required');
@@ -773,7 +775,7 @@ export function createPcAttack({db,tx,readRecoveredPlanModifier=()=>null,encount
    // Only the native review reader supplies this collector. Execution
    // never bypasses an unpaid optional defense.
    const targetFrame=(request,index,fromFirst=false)=>{
-    const frame=qualify(request,o,q,fromFirst,projectedRanges,null,reviews&&request.peerTargetRef?aggregatePreAttackReview:null);
+    const frame=qualify(request,o,q,fromFirst,projectedRanges,null,reviews&&request.peerTargetRef?aggregatePreAttackReview:null,aggregatePayment?{parent:aggregatePayment,index}:null);
     if(!reviews||!frame.preAttackReview)return frame;
     const {preAttackReview:review,...rest}=frame;
     reviews.push({...review,targetIndex:index,parentRequestHash:hash(r)});
@@ -877,8 +879,34 @@ export function createPcAttack({db,tx,readRecoveredPlanModifier=()=>null,encount
   const first=capture();if(hash(capture())!==hash(first))throw Error('Aggregate peer pre-attack review changed');o.check();return first;
  }
  const preAttackPaymentKey=r=>'peer-pre-attack-payment:'+hash([r.campaignId,r.sourceRef]);
+ // SRD pp.49-50,67-68,73-74: atomic cohort receipt, reusing the
+ // singular payment and Evasion arithmetic. No new entropy or odds family.
+ function readAggregatePeerPreAttackPayment(r){
+  const row=read(r.campaignId,preAttackPaymentKey(r));
+  if(row?.kind!=='native_peer_preattack_cohort_payment')return null;
+  const v=row.capture,entries=row.entries;
+  const fail=()=>{throw Error('Exact committed aggregate peer defense required');};
+  if(row.id!==preAttackPaymentKey(r)||row.campaignId!==r.campaignId||row.requestHash!==hash(r)||row.effectsCommitted!==true||row.publicationAuthority!==false||
+   row.captureHash!==hash(v)||!/^[a-f0-9]{64}$/.test(row.inputHash??'')||v?.kind!=='native_peer_preattack_cohort_review'||v.requestHash!==row.requestHash||v.campaignId!==r.campaignId||v.sceneId!==r.sceneId||v.sourceRef!==r.sourceRef||v.sourceRevision!==r.sourceRevision||v.executionAuthority!==false||v.effectsCommitted!==false||v.publicationAuthority!==false||
+   v.cohort?.requestHash!==row.requestHash||v.cohort.status!=='held'||!v.cohort.peerDefenders||!Array.isArray(v.reviews)||!Array.isArray(entries)||entries.length!==v.reviews.length||!entries.length||
+   new Set(entries.map(e=>e.review?.terms?.actorId)).size!==entries.length||new Set(entries.map(e=>e.choice?.id)).size!==entries.length)fail();
+  for(let i=0;i<entries.length;i++){
+   const e=entries[i],{review,choice,before,after,payment,modifier}=e,t=review?.terms;
+   if(!t||hash(review)!==hash(v.reviews[i])||review.parentRequestHash!==row.requestHash||review.cohortHash!==hash(v.cohort)||review.scopeHash!==hash([r.campaignId,r.sourceRef,row.requestHash,review.targetIndex,t.actorId,t.preAttackDefense.itemId,t.preAttackDefense.itemHash])||
+    v.cohort.targets[review.targetIndex]?.actorId!==t.actorId||v.cohort.targets[review.targetIndex]?.kind!=='pc'||review.paymentHold!==null||review.termsHash!==hash(t)||review.frameHash!==hash(before)||
+    choice?.kind!=='native_peer_preattack_choice'||choice.requestRef!=='peer-pre-attack:'+review.scopeHash||choice.reviewHash!==hash(review)||choice.termsHash!==review.termsHash||choice.campaignId!==r.campaignId||choice.sceneId!==r.sceneId||choice.actorId!==t.actorId||choice.ownerUserId!==t.ownerUserId||choice.controlRevision!==t.controlRevision||choice.effectsCommitted!==false||choice.executionAuthority!==false||!id(choice.id)||!id(choice.sourceRef)||!id(choice.sourceRevision)||!/^[a-f0-9]{64}$/.test(e.afterSheetHash??''))fail();
+   if(choice.decision===armorAttackDefenseDecision){
+    if(t.preAttackDefense.kind!=='evasion_armor_score')fail();
+    verifyPeerArmorAttackPayment(t,before,payment);
+    if(hash(payment)!==review.paymentHash||hash(after)!==hash(payment.markEffects?.after??{...before,defenses:payment.after}))fail();
+   }else if(choice.decision!=='confirm_base_defenses'||payment!==null||hash(after)!==hash(before))fail();
+   if(hash(modifier)!==hash(peerAttackDefenseRollTerms({evasion:t.evasion,advantage:0,disadvantage:0,preAttackDefense:t.preAttackDefense},choice.decision)))fail();
+  }
+  return row;
+ }
  function readPeerPreAttackPayment(r){
   const row=read(r.campaignId,preAttackPaymentKey(r));if(!row)return null;
+  if(row.kind==='native_peer_preattack_cohort_payment'){readAggregatePeerPreAttackPayment(r);return null;}
   const {review,choice,before,after,payment,modifier}=row,t=review?.terms;
   if(row.kind!=='native_peer_preattack_payment'||row.id!==preAttackPaymentKey(r)||row.campaignId!==r.campaignId||row.requestHash!==hash(r)||review?.requestHash!==row.requestHash||row.reviewHash!==hash(review)||review.termsHash!==hash(t)||review.frameHash!==hash(before)||choice?.reviewHash!==row.reviewHash||choice.termsHash!==review.termsHash||choice.kind!=='native_peer_preattack_choice'||choice.campaignId!==r.campaignId||choice.sceneId!==r.sceneId||choice.actorId!==r.npcId||choice.ownerUserId!==t.ownerUserId||choice.controlRevision!==t.controlRevision||choice.effectsCommitted!==false||choice.executionAuthority!==false||row.effectsCommitted!==true||row.publicationAuthority!==false)throw Error('Exact peer pre-attack payment ancestry required');
   const paid=choice.decision===armorAttackDefenseDecision;
@@ -901,8 +929,9 @@ export function createPcAttack({db,tx,readRecoveredPlanModifier=()=>null,encount
   if(hash(modifier)!==hash(peerAttackDefenseRollTerms({evasion:t.evasion,advantage:0,disadvantage:0,preAttackDefense:t.preAttackDefense},choice.decision,face)))throw Error('Exact peer defense modifier required');
   return row;
  }
- function currentPeerPreAttackPayment(r,o,context){
-  const row=readPeerPreAttackPayment(r);if(!row)return null;
+ function currentPeerPreAttackPayment(r,o,context,aggregateRow=undefined){
+  const row=aggregateRow===undefined?readPeerPreAttackPayment(r):aggregateRow;if(!row)return null;
+  if(row.review.requestHash!==hash(r))throw Error('Exact affected aggregate target request required');
   const {review,choice}=row,{target,life,contact,range}=context,scene=o.readScene(r.campaignId,r.sceneId),source=o.sourceAuthority.inspectReference(choice.sourceRef,choice.sourceRevision),event=o.sourceAuthority.eventForReference(source.id);
   if(hash(life)!==hash(row.after)||hash(target)!==row.afterSheetHash||hash(contact)!==review.contactHash||hash(range)!==review.rangeHash||scene?.status!=='active'||(scene.authorityRevision??scene.revision)!==review.sceneRevision||(scene.participantRevisions?.[r.npcId]??scene.revision)!==review.attendanceRevision||
      source.campaign!==r.campaignId||source.scene!==r.sceneId||source.principal!==choice.ownerUserId||source.actors.length!==1||source.actors[0]!==r.npcId||source.recipients.length!==1||source.recipients[0]!==choice.ownerUserId||!o.sourceAuthority.revalidate(source)||event.messageId!==choice.id||o.readMessage(r.campaignId,event.messageId)?.origin!=='discord_component')throw Error('Current committed peer pre-attack defense required');
@@ -918,8 +947,12 @@ export function createPcAttack({db,tx,readRecoveredPlanModifier=()=>null,encount
   o.check();
   return first;
  }
- function qualify(r,o,q=null,reachFromFirstTarget=false,projectedRanges=[],rangeActivation=null,review=null){
+ function qualify(r,o,q=null,reachFromFirstTarget=false,projectedRanges=[],rangeActivation=null,review=null,aggregateContext=null){
   const capturing=review===preAttackReview||review===aggregatePreAttackReview;
+  const parentPayment=id(r?.campaignId)&&id(r?.sourceRef)&&read(r.campaignId,preAttackPaymentKey(r));
+  if(parentPayment?.kind==='native_peer_preattack_cohort_payment'&&(!aggregateContext||hash(aggregateContext.parent)!==hash(parentPayment))){
+   if(capturing||hash(r)!==parentPayment.requestHash||!Object.hasOwn(r,'additionalTarget')&&!Object.hasOwn(r,'additionalTargets'))throw Error('Exact paid aggregate attack required');
+  }
   const lethal=id(r?.campaignId)&&id(r?.sourceRef)&&read(r.campaignId,preAttackPaymentKey(r))?.deathRef;
   const recovered=lethal&&readRecoveredPlanModifier(r,o),recoveredModifier=recovered?.modifier;
   if(lethal&&!recoveredModifier)throw Error('Peer pre-attack death interruption requires fresh adjudication');
@@ -1098,7 +1131,7 @@ export function createPcAttack({db,tx,readRecoveredPlanModifier=()=>null,encount
    // SRD pp. 73-74: the affected owner must be offered the printed pre-roll Armor defense.
    // Until the shared peer pre-entropy review exists, do not silently roll past it.
    const preAttackDefense=armorAttackDefense(data);
-   const paidDefense=capturing?null:recoveredModifier?{...readPeerPreAttackPayment(r),modifier:recoveredModifier}:currentPeerPreAttackPayment(r,o,{target,life,contact,range});
+   const paidDefense=capturing?null:recoveredModifier?{...readPeerPreAttackPayment(r),modifier:recoveredModifier}:currentPeerPreAttackPayment(r,o,{target,life,contact,range},aggregateContext?aggregateContext.parent.entries.find(e=>e.review.targetIndex===aggregateContext.index)??null:undefined);
    if(preAttackDefense&&!paidDefense&&!capturing)throw Error('Peer pre-attack Armor defense review requires native qualification');
    // SRD p. 74: pin the defender's actual-HP-mark retaliation source in the saved hit.
    const hpMarkStress=armorHpMarkStress(data);
@@ -1652,7 +1685,7 @@ export function createPcAttack({db,tx,readRecoveredPlanModifier=()=>null,encount
   if(damageRule?.targetCondition||main.successCondition)recordAttackConditions(row);
   return row;
  }
- return Object.freeze({inspectPeerPreAttackDefense,inspectAggregatePeerPreAttackDefense,readPeerPreAttackPayment,inspectAttackCohort:(r,o)=>inspectAttackCohort(r,o),previewMixedCohort,inspectWeaponActivation:(c,a,weapon,ref,o)=>{const actor=o.readActorSnapshot(c,a),source=weaponAttackActivationOptions(actor?.data,weapon).find(v=>v.ref===ref);if(!source||actor.ownerUserId!==readPcLife(c,a)?.life.ownerUserId)throw Error('Exact equipped range attachment required');return limited.inspect(c,a,actor.ownerUserId,source);},claimEquipmentActivation:(c,a,u,q,attempt,source,request)=>limited.claim(c,a,u,q,attempt,source,request),readEquipmentActivation:limited.read,readRecoveryTrigger,prepareRecoveryTrigger,successRecoveryTerms,payPcAttackCost:payCost,readPcAttackCost:readCost,previewPcAttack:preview,previewForcedMovement:(r,o,qRef=null)=>{
+ return Object.freeze({inspectPeerPreAttackDefense,inspectAggregatePeerPreAttackDefense,readAggregatePeerPreAttackPayment,readPeerPreAttackPayment,inspectAttackCohort:(r,o)=>inspectAttackCohort(r,o),previewMixedCohort,inspectWeaponActivation:(c,a,weapon,ref,o)=>{const actor=o.readActorSnapshot(c,a),source=weaponAttackActivationOptions(actor?.data,weapon).find(v=>v.ref===ref);if(!source||actor.ownerUserId!==readPcLife(c,a)?.life.ownerUserId)throw Error('Exact equipped range attachment required');return limited.inspect(c,a,actor.ownerUserId,source);},claimEquipmentActivation:(c,a,u,q,attempt,source,request)=>limited.claim(c,a,u,q,attempt,source,request),readEquipmentActivation:limited.read,readRecoveryTrigger,prepareRecoveryTrigger,successRecoveryTerms,payPcAttackCost:payCost,readPcAttackCost:readCost,previewPcAttack:preview,previewForcedMovement:(r,o,qRef=null)=>{
   const effect=qualify(r,o,qRef).forcedMovement;
   if(!effect||!qRef)return effect;
   // Prospective geometry retains its original uncommitted receipt identity.

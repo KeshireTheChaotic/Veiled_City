@@ -183,7 +183,8 @@ export function createOwnerActionRollPlans({db,tx,verifyRecoveredEntropy=()=>{},
   const termReader=createRollTermsReader({readActorSnapshot:o.readActorSnapshot,readTraitConsumableModifier,...odds});
   const preparation=createOrdinaryRollPreparation({sourceAuthority:o.sourceAuthority,readAdjudication:(campaign,ref)=>campaign===c&&ref===planRef?adjudication:null,readActor:o.readActor,rollStore,termReader});
   const terms=preparation.previewRequest(source,a,{adjudication_ref:planRef});
-  const plan={id:planRef,kind:'native_owner_action_roll_plan',campaignId:c,sceneId:r.sceneId,actorId:a,ownerUserId:source.principal,input:structuredClone(input),inputHash:hash(input),adjudication,prospectiveRequest:terms,effectPreviewHash:hash(movementPreview?[movementPreview,preview,...(forcedFollowup?[forcedFollowup]:[])]:preview),...(heldMixed?{hostileCohort:heldMixed.hostileCohort}:{}),...(preview.recoveredPeerEvidence?{recoveredPeerEvidence:preview.recoveredPeerEvidence}:{}),...(preview.equipmentActivations?{equipmentActivations:preview.equipmentActivations}:preview.equipmentActivation?{equipmentActivation:preview.equipmentActivation}:{}),...(preview.fearHope?{fearHope:preview.fearHope}:{}),...(preview.criticalHpRecovery?{criticalHpRecovery:preview.criticalHpRecovery}:{}),...(preview.successHopeCost?{successHopeCost:preview.successHopeCost}:{}),...(preview.successConditionTarget?{successConditionTarget:preview.successConditionTarget}:{}),...(preview.successStressCost?{successStressCost:preview.successStressCost}:{}),...(preview.successGoldCost?{successGoldCost:preview.successGoldCost}:{}),conditionHash:hash([legacy,native]),lifeHash:hash(life),status:'planned',executionAuthority:false,effectsCommitted:false,publicationAuthority:false};
+  const aggregatePayment=heldMixed?pcAttack.readAggregatePeerPreAttackPayment(r):null;
+  const plan={id:planRef,kind:'native_owner_action_roll_plan',campaignId:c,sceneId:r.sceneId,actorId:a,ownerUserId:source.principal,input:structuredClone(input),inputHash:hash(input),adjudication,prospectiveRequest:terms,effectPreviewHash:hash(movementPreview?[movementPreview,preview,...(forcedFollowup?[forcedFollowup]:[])]:preview),...(heldMixed?{hostileCohort:heldMixed.hostileCohort}:{}),...(aggregatePayment?{aggregateDefensePaymentHash:hash(aggregatePayment)}:{}),...(preview.recoveredPeerEvidence?{recoveredPeerEvidence:preview.recoveredPeerEvidence}:{}),...(preview.equipmentActivations?{equipmentActivations:preview.equipmentActivations}:preview.equipmentActivation?{equipmentActivation:preview.equipmentActivation}:{}),...(preview.fearHope?{fearHope:preview.fearHope}:{}),...(preview.criticalHpRecovery?{criticalHpRecovery:preview.criticalHpRecovery}:{}),...(preview.successHopeCost?{successHopeCost:preview.successHopeCost}:{}),...(preview.successConditionTarget?{successConditionTarget:preview.successConditionTarget}:{}),...(preview.successStressCost?{successStressCost:preview.successStressCost}:{}),...(preview.successGoldCost?{successGoldCost:preview.successGoldCost}:{}),conditionHash:hash([legacy,native]),lifeHash:hash(life),status:'planned',executionAuthority:false,effectsCommitted:false,publicationAuthority:false};
   if(heldMixed)hostileAttackPlan(plan);
   const election=derivePostHitCostOption(plan);
   if(r.additionalTarget&&r.successCondition&&!election?.target)throw Error('Exact target-bound post-hit election required');
@@ -215,6 +216,12 @@ export function createOwnerActionRollPlans({db,tx,verifyRecoveredEntropy=()=>{},
   const row=read(c,ref);
   if(row&&(row.id!==ref||row.kind!=='native_owner_action_roll_plan'||row.campaignId!==c||row.input?.effect?.request?.sourceRef!==source||row.inputHash!==hash(row.input)||row.status!=='planned'||row.executionAuthority!==false||row.effectsCommitted!==false||row.publicationAuthority!==false))throw Error('Owner Action Roll plan history requires reconciliation');
   if(row?.hostileCohort||row?.executionHold)hostileAttackPlan(row);
+  if(row?.hostileCohort||row?.aggregateDefensePaymentHash){
+   const paid=pcAttack.readAggregatePeerPreAttackPayment(row.input.effect.request);
+   if(paid||row.aggregateDefensePaymentHash){
+    if(!paid||!row.hostileCohort||row.aggregateDefensePaymentHash!==hash(paid)||paid.inputHash!==hash({...row.input,difficulty:Math.min(...paid.capture.cohort.targets.map(t=>t.difficulty))}))throw Error('Exact aggregate defense payment and roll-plan ancestry required');
+   }
+  }
   return row;
  }
  function readPlan(c,source){
@@ -394,6 +401,10 @@ export function createOwnerActionRollPlans({db,tx,verifyRecoveredEntropy=()=>{},
   const c=p.campaignId,sourceRef=p.adjudication.sourceRef;
   if(readPreparationWithdrawal(c,sourceRef))throw Error('Original owner preparation is withdrawn');
   if(p.executionHold)throw Error('Mixed cohort requires native defender settlement qualification before activation');
+  // Aggregate payments are currently a host-only preparation proposal.
+  // Do not activate until the delivered original and each private route
+  // have a native activation/recovery binding.
+  if(p.input.effect.kind==='attack'&&pcAttack.readAggregatePeerPreAttackPayment(p.input.effect.request))throw Error('Aggregate peer defense requires delivered preparation qualification before activation');
   const q=p.prospectiveRequest.id,old=readBinding(c,q);
   if(old){arm(c,q,o);return {binding:old,request:rollStore.readRequest(c,q)};}
   const check=()=>{o.check();if(hash(inspect(p.input,o,q,p.id))!==hash(p))throw Error('Owner Action Roll activation terms changed');};
