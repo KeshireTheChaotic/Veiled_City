@@ -242,7 +242,10 @@ for(const recordFault of [false,true])test('NC5 recovered hit '+(recordFault?'in
   assert.ok(intrinsic);assert.ok(settled);assert.ok(hit);assert.ok(attack);assert.equal(settled.evidence.result.total,17);assert.equal(settled.playerGainsSuppressed,true);assert.equal(attack.damage.total,11);assert.deepEqual(attack.damage.dice,[5]);
   assert.deepEqual(f.rules.readPcLife('c','pc'),paid.attacker);assert.deepEqual(f.rules.readPcLife('c','pc2'),paid.defender);
   const checkDb=new DatabaseSync(join(root.directory,'actions.sqlite'),{readOnly:true});
-  try{const row=JSON.parse(checkDb.prepare("SELECT data FROM vk3_action_events WHERE campaign=? AND source=?").get('c',damageClaims[0].id).data);assert.equal(row.status,'recorded');assert.equal(row.effectRef,attack.id);assert.deepEqual(row.recordedDamage,damageClaims[0].recordedDamage);}finally{checkDb.close();}
+  try{const row=JSON.parse(checkDb.prepare("SELECT data FROM vk3_action_events WHERE campaign=? AND source=?").get('c',damageClaims[0].id).data);assert.equal(row.status,'recorded');assert.equal(row.effectRef,attack.id);assert.deepEqual(row.recordedDamage,damageClaims[0].recordedDamage);assert.equal(attack.recordedDamageHash,hash(row.recordedDamage));}finally{checkDb.close();}
+  const tamperDb=new DatabaseSync(join(root.directory,'actions.sqlite')),key=damageClaims[0].id,raw=tamperDb.prepare("SELECT data FROM vk3_action_events WHERE campaign=? AND source=?").get('c',key).data;
+  try{for(const variant of ['missing','altered']){const row=JSON.parse(raw);if(variant==='missing')delete row.recordedDamage;else row.recordedDamage.faces[0].value=6;tamperDb.prepare("UPDATE vk3_action_events SET data=? WHERE campaign=? AND source=?").run(JSON.stringify(row),'c',key);assert.throws(()=>f.rules.readPcAttack('c',rollId),/Exact committed attack damage record required/);}}finally{tamperDb.prepare("UPDATE vk3_action_events SET data=? WHERE campaign=? AND source=?").run(raw,'c',key);tamperDb.close();}
+  assert.deepEqual(f.rules.readPcAttack('c',rollId),attack);assert.deepEqual(draws,fixedDraws);
  }else{
   assert.deepEqual(root.errors,[]);
   const settled=f.rules.readActionRollSettlement('c',rollId),intrinsic=f.rules.readNativeOwnerActionIntrinsic('c',rollId);
