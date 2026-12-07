@@ -230,6 +230,7 @@ export function createNativeRoot({client,directory,characterRepository,campaignR
           else if(row?.status==='published'&&row.data.authorization.kind==='narrative'){
           if(readDeliveredNarrative(turnStore,request.guildId,result.sourceRef,{allowReadOnly:true}).readOnlyFallback===true){await onDraft?.(result,request);return;}
           publicationMemory.capture(request.guildId,result.sourceRef);
+          npcSpeech.recoverRecorded(request.guildId,result.sourceRef);
           if(npcPortrayal)try{npcPortrayal.captureSpeech(request.guildId,result.sourceRef);}catch(error){try{onError?.(error,{stage:'native_npc_portrayal_receipt'});}catch{}}
         }
         }
