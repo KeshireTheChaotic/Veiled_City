@@ -1,14 +1,18 @@
 import {DatabaseSync} from 'node:sqlite';
 import {createHash} from 'node:crypto';
 import {SESSION_ASSEMBLIES} from './session-occasions.js';
+import {validParty,digest} from './starting-party.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 const ids=v=>Array.isArray(v)&&v.length<=256&&v.every(id)&&new Set(v).size===v.length;
-const fields={allyRoster:['id','campaignId','sceneId','actorId','ownerUserId','interactionId','channelId','frameHash','actorRefs'],perception:['id','campaignId','sceneId','actorRevision','auditoryZone','presence','canHear','canSpeak'],message:['id','campaignId','userId','channelId','deleted','text','origin'],channel:['id','campaignId','sceneId','kind','permissionsVerified','recipientIds','writerIds','ownerUserId'],
+const currentSceneStores=new WeakSet();
+export const isCurrentNativeSceneStore=value=>currentSceneStores.has(value);
+const fields={startingParty:['id','campaignId','sessionId','campaignRevision','party','setup'],allyRoster:['id','campaignId','sceneId','actorId','ownerUserId','interactionId','channelId','frameHash','actorRefs'],perception:['id','campaignId','sceneId','actorRevision','auditoryZone','presence','canHear','canSpeak'],message:['id','campaignId','userId','channelId','deleted','text','origin'],channel:['id','campaignId','sceneId','kind','permissionsVerified','recipientIds','writerIds','ownerUserId'],
   scene:['id','campaignId','sessionId','status','participants'],session:['id','campaignId','status','title','assembly','setup'],actor:['id','campaignId','sceneId','status','kind','ownerUserId','controllerUserId','controlRole','proxyAuthorized','delegationRef','name','worldIdentityRef']};
 const decode=r=>r?JSON.parse(r.data):null;
 function valid(kind,d){
   if(!d||typeof d!=='object'||Array.isArray(d)||!fields[kind]||Object.keys(d).some(k=>!fields[kind].includes(k))||!id(d.id)||!id(d.campaignId))return false;
+  if(kind==='startingParty')return d.id==='starting-party'&&id(d.sessionId)&&digest(d.campaignRevision)&&validParty(d.party)&&JSON.stringify(d.party.map(p=>p.actorId))===JSON.stringify(d.party.map(p=>p.actorId).sort())&&d.setup&&Object.keys(d.setup).sort().join(',')==='interactionId,principal,snapshotHash,sourceRef,sourceRevision'&&Object.values(d.setup).every(id)&&digest(d.setup.snapshotHash);
   if(kind==='allyRoster')return [d.sceneId,d.actorId,d.ownerUserId,d.interactionId,d.channelId].every(id)&&/^[a-f0-9]{64}$/.test(d.frameHash)&&ids(d.actorRefs)&&!d.actorRefs.includes(d.actorId);
   if(kind==='perception')return id(d.sceneId)&&id(d.actorRevision)&&id(d.auditoryZone)&&['present','absent'].includes(d.presence)&&typeof d.canHear==='boolean'&&typeof d.canSpeak==='boolean';
   if(kind==='message')return id(d.userId)&&id(d.channelId)&&typeof d.deleted==='boolean'&&typeof d.text==='string'&&d.text.length<=16000&&(d.origin===undefined||['discord_message','discord_component'].includes(d.origin));
@@ -38,7 +42,7 @@ export function openSceneStore(filename=':memory:',{onCommitted,checkEffect=null
     const snapshot=JSON.parse(JSON.stringify(input)),fingerprint=hash(snapshot),seen=new Set();
     for(const item of snapshot.records){
       if(!item||Object.keys(item).sort().join(',')!=='data,expectedRevision,kind'||!valid(item.kind,item.data)||item.data.campaignId!==snapshot.campaignId
-        ||item.expectedRevision!==null&&(!Number.isSafeInteger(item.expectedRevision)||item.expectedRevision<1))throw new Error('Closed native scene record required');
+        ||item.kind==='startingParty'&&item.expectedRevision!==null||item.expectedRevision!==null&&(!Number.isSafeInteger(item.expectedRevision)||item.expectedRevision<1))throw new Error('Closed native scene record required');
       const identity=`${item.kind}:${item.data.id}`;if(seen.has(identity))throw new Error('Duplicate snapshot record');seen.add(identity);
     }
     db.exec('BEGIN IMMEDIATE');try{
@@ -63,6 +67,27 @@ export function openSceneStore(filename=':memory:',{onCommitted,checkEffect=null
       if(onCommitted)try{const result=onCommitted(structuredClone(receipt));if(result&&typeof result.then==='function')Promise.resolve(result).catch(()=>{});}catch{}return receipt;
     }catch(e){db.exec('ROLLBACK');throw e;}
   }
+  // The fixed campaign record is committed with the authenticated session
+  // creation snapshot; verify the original receipt, not a current roster count.
+  function readStartingParty(c){
+    const record=read('startingParty',c,'starting-party');if(!record)return null;
+    const {revision,...data}=record,source='session-start:'+data.setup?.sourceRef;
+    if(revision!=='1'||data.campaignId!==c||!valid('startingParty',data))throw Error('Exact immutable starting party record required');
+    const receipt=decode(db.prepare('SELECT data FROM vk2_scene_receipts WHERE campaign=? AND source=?').get(c,source));
+    if(receipt?.campaignId!==c||receipt.sourceRef!==source||receipt.principal!==data.setup.principal||receipt.status!=='recorded'||!Array.isArray(receipt.records)||![3,4].includes(receipt.records.length))throw Error('Exact starting party setup receipt required');
+    const kinds=receipt.records.map(r=>r.kind).sort().join(',');if(!['scene,session,startingParty','channel,scene,session,startingParty'].includes(kinds))throw Error('Exact starting party setup records required');
+    const records=receipt.records.map(r=>{
+      if(r.revision!==1||!id(r.id))throw Error('Exact initial setup revision required');
+      const row=db.prepare('SELECT data,source FROM vk2_scene_history WHERE campaign=? AND kind=? AND id=? AND revision=1').get(c,r.kind,r.id);
+      if(row?.source!==source)throw Error('Exact starting party source history required');
+      const {revision,authorityRevision,participantRevisions,...d}=JSON.parse(row.data);
+      if(revision!=='1'||d.id!==r.id||d.campaignId!==c||!valid(r.kind,d))throw Error('Exact starting party snapshot required');
+      return {kind:r.kind,data:d,expectedRevision:null};
+    });
+    const session=records.find(r=>r.kind==='session').data,scene=records.find(r=>r.kind==='scene').data,initial=records.find(r=>r.kind==='startingParty').data;
+    if(session.id!==data.sessionId||scene.id!==data.sessionId+':opening'||scene.sessionId!==session.id||session.status!=='active'||scene.status!=='active'||scene.participants.length||hash(session.setup)!==hash(data.setup)||hash(initial)!==hash(data)||hash({title:session.title,assembly:session.assembly,startingParty:data.party.map(p=>p.actorId)})!==data.setup.snapshotHash||hash({campaignId:c,principal:receipt.principal,sourceRef:source,records})!==receipt.fingerprint)throw Error('Exact reviewed starting party ancestry required');
+    return {record:data,receiptHash:hash(receipt)};
+  }
   const readers=Object.freeze({readAllyRoster:(c,id)=>read('allyRoster',c,id),readPerception:(c,id)=>read('perception',c,id),readMessage:(c,id)=>read('message',c,id),readChannel:(c,id)=>read('channel',c,id),readScene:(c,id)=>read('scene',c,id),readSession:(c,id)=>read('session',c,id),readActor:(c,id)=>read('actor',c,id)});
   // Veiled City WEIGHTED_LORE_FRAMEWORK sections 4-5 and legacy Director
   // simulation.js commitNpcDirector: count a completed scene cycle, never
@@ -82,9 +107,10 @@ export function openSceneStore(filename=':memory:',{onCommitted,checkEffect=null
       return {kind:'scene',id:'scene-cycle:'+hash([c,row.id,previous.authorityRevision??previous.revision]),campaignId:c,sceneId:row.id,receiptHash:hash([receipt,origin,row,previous])};
     });
   }
-  return Object.freeze({readers,commitSnapshot,readCompletedSceneCycles,readReceipt:(c,ref)=>decode(db.prepare('SELECT data FROM vk2_scene_receipts WHERE campaign=? AND source=?').get(c,ref)),worldIdentityRows(campaign){
+  const store=Object.freeze({readers,commitSnapshot,readStartingParty,readCompletedSceneCycles,readReceipt:(c,ref)=>decode(db.prepare('SELECT data FROM vk2_scene_receipts WHERE campaign=? AND source=?').get(c,ref)),worldIdentityRows(campaign){
     const rows=db.prepare("SELECT r.kind,r.data FROM vk2_scene_history r JOIN vk2_scene_heads h USING(campaign,kind,id,revision) WHERE r.campaign=? AND r.kind IN ('actor','scene') ORDER BY r.kind,r.id LIMIT 16385").all(campaign);
     if(rows.length>16384)throw new Error('Complete native identity scope requires curation');
     return rows.map(r=>({kind:r.kind,data:decode(r)}));
   },sceneNpcRefs(campaign,scene){const rows=db.prepare("SELECT r.id FROM vk2_scene_history r JOIN vk2_scene_heads h USING(campaign,kind,id,revision) WHERE r.campaign=? AND r.kind='actor' AND json_extract(r.data,'$.sceneId')=? AND json_extract(r.data,'$.kind')='npc' AND json_extract(r.data,'$.status')='active' ORDER BY r.id LIMIT 257").all(campaign,scene);if(rows.length>256)throw new Error('Native NPC scene roster requires curation');return rows.map(r=>r.id);},activeSessions:campaign=>db.prepare("SELECT r.data FROM vk2_scene_history r JOIN vk2_scene_heads h USING(campaign,kind,id,revision) WHERE r.campaign=? AND r.kind='session' AND json_extract(r.data,'$.status')='active'").all(campaign).map(decode),activeScenes:(campaign,sessionId)=>db.prepare("SELECT r.data FROM vk2_scene_history r JOIN vk2_scene_heads h USING(campaign,kind,id,revision) WHERE r.campaign=? AND r.kind='scene' AND json_extract(r.data,'$.sessionId')=? AND json_extract(r.data,'$.status')='active'").all(campaign,sessionId).map(decode),sessionScenes:(campaign,sessionId)=>db.prepare("SELECT r.data FROM vk2_scene_history r JOIN vk2_scene_heads h USING(campaign,kind,id,revision) WHERE r.campaign=? AND r.kind='scene' AND json_extract(r.data,'$.sessionId')=?").all(campaign,sessionId).map(decode),scenePartyChannel:(campaign,sceneId)=>{const rows=db.prepare("SELECT r.data FROM vk2_scene_history r JOIN vk2_scene_heads h USING(campaign,kind,id,revision) WHERE r.campaign=? AND r.kind='channel' AND json_extract(r.data,'$.sceneId')=? AND json_extract(r.data,'$.kind')='party' LIMIT 2").all(campaign,sceneId).map(decode);return rows.length===1&&rows[0].permissionsVerified===true?rows[0]:null;},ownerPrivateChannel:(campaign,sceneId,ownerUserId)=>{const rows=db.prepare("SELECT r.data FROM vk2_scene_history r JOIN vk2_scene_heads h USING(campaign,kind,id,revision) WHERE r.campaign=? AND r.kind='channel' AND json_extract(r.data,'$.sceneId')=? AND json_extract(r.data,'$.kind')='private' AND json_extract(r.data,'$.ownerUserId')=?").all(campaign,sceneId,ownerUserId).map(decode);return rows.length===1&&rows[0].permissionsVerified===true?rows[0]:null;},history:(campaign,kind,id)=>db.prepare('SELECT data,source FROM vk2_scene_history WHERE campaign=? AND kind=? AND id=? ORDER BY revision').all(campaign,kind,id).map(r=>({record:decode(r),sourceRef:r.source})),close:()=>db.close()});
+  currentSceneStores.add(store);return store;
 }

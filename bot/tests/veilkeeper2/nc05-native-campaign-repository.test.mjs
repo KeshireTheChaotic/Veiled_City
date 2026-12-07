@@ -14,6 +14,7 @@ import {EventEmitter} from 'node:events';
 import {ChannelType,PermissionsBitField,PermissionFlagsBits as P} from 'discord.js';
 import {createDiscordGmAuthority} from '../../src/v2/discord-gm-authority.js';
 import {createDiscordGmSession} from '../../src/v2/discord-gm-session.js';
+import {createNativeSessionSetup} from '../../src/v2/native-session-setup.js';
 import {createCampaignGmPolicyReader} from '../../src/v2/native-campaign-adapters.js';
 import {openInteractionReceipts} from '../../src/v2/interaction-receipts.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
@@ -84,7 +85,10 @@ test('actual observed native setup commands use the new repository and preserve 
   client.emit('interactionCreate',e);return service.handle(e);
  };
  try{
-  assert.equal((await issue('s','vc-session','start',{title:'Fresh game',assembly:'auto'})).status,'committed',errors.join('|'));
+  assert.throws(()=>actions.fear.readPool('c'),/initialized/);
+  assert.equal((await issue('s','vc-session','start',{title:'Fresh game',assembly:'auto','starting-party':actor})).status,'committed',errors.join('|'));
+  assert.equal(actions.fear.readPool('c').amount,1);assert.equal(sceneStore.readStartingParty('c').record.party[0].actorId,actor);
+  assert.equal((await issue('s','vc-session','start',{title:'Fresh game',assembly:'auto','starting-party':actor})).status,'already_claimed');assert.equal(actions.fear.readPool('c').amount,1);
   member.roles.cache.clear();
   assert.equal((await issue('deny','vc-gm','register-character',{character:actor})).status,'native_review_required');
   assert.equal(sceneStore.readers.readActor('c',actor),null);
@@ -103,4 +107,72 @@ test('actual observed native setup commands use the new repository and preserve 
   assert.equal((await issue('approved','vc-gm','bootstrap-review',{character:actor,snapshot})).status,'already_claimed');
   assert.equal(interactionReceipts.read('approved').processing,'committed');
  }finally{service.close();gmAuthority.close();interactionReceipts.close();actions.close();sceneStore.close();}
+});
+
+test('explicit reviewed starting party remains immutable across absent PCs, later admissions, restart and missing pool',t=>{
+ const f=fixture(t);f.repo.initializeCampaign(config,{check(){}});
+ const file=join(f.dir,'actions.sqlite'),sceneFile=join(f.dir,'scenes.sqlite');let actions=openActionStore(file,{rulesEnabled:true}),scenes=openSceneStore(sceneFile);
+ const admit=i=>{const input={...f.input,ownerUserId:'owner-'+i,sourceRef:'source-'+i,sheet:{...sheet(),name:'PC '+i}};return f.repo.admitReviewedCharacter(input,{check(){},readReview:()=>({campaignId:input.campaignId,ownerUserId:input.ownerUserId,principal:input.principal,sourceRef:input.sourceRef,sourceRevision:input.sourceRevision,sheetHash:hash(input.sheet)})});};
+ try{
+  const a=admit(1),b=admit(2),other=admit(3),opts=()=>({startingRepository:f.repo,startingSceneStore:scenes,check(){}});
+  assert.throws(()=>actions.ensureCampaignFear('c',opts()),/GM-reviewed starting native party/);
+  assert.throws(()=>actions.ensureCampaignFear('c',{...opts(),startingSceneStore:{...scenes}}),/source required/);
+  const setup=recordStartingParty(scenes,f.repo,[a.actorId,b.actorId]);
+  assert.equal(scenes.readStartingParty('c').record.party.length,2);assert.equal(scenes.readers.readScene('c',setup.session.id+':opening').participants.length,0);
+  let checks=0;assert.throws(()=>actions.ensureCampaignFear('c',{...opts(),check(){if(++checks===4)throw Error('revoked');}}),/revoked/);
+  assert.throws(()=>actions.fear.readPool('c'),/initialized/);
+  assert.deepEqual(actions.ensureCampaignFear('c',opts()),{amount:2,reserved:0,available:2});
+  assert.equal(scenes.readStartingParty('c').record.party.some(p=>p.actorId===other.actorId),false);
+  const db=new DatabaseSync(file);try{const r=JSON.parse(db.prepare("SELECT data FROM vk3_action_events WHERE campaign='c' AND source='campaign-fear-bootstrap'").get().data);assert.equal(r.source.amount,2);assert.equal(r.source.startingPartyReceiptHash,scenes.readStartingParty('c').receiptHash);assert.equal(r.sourceHash,hash(r.source));}finally{db.close();}
+  admit(4);actions.close();scenes.close();f.reopen();actions=openActionStore(file,{rulesEnabled:true});scenes=openSceneStore(sceneFile);assert.equal(actions.ensureCampaignFear('c',opts()).amount,2);
+  const external=new DatabaseSync(file);try{external.exec("DELETE FROM vk3_fear_pool WHERE campaign='c'");}finally{external.close();}
+  assert.throws(()=>actions.ensureCampaignFear('c',opts()),/reconciliation/);
+ }finally{actions.close();scenes.close();}
+});
+
+test('explicit roster cap, immutable setup ancestry and unreceipted pool fail closed',t=>{
+ const f=fixture(t);f.repo.initializeCampaign(config,{check(){}});const file=join(f.dir,'actions.sqlite'),actions=openActionStore(file,{rulesEnabled:true}),sceneFile=join(f.dir,'scenes.sqlite'),scenes=openSceneStore(sceneFile);
+ try{
+  const rows=[];for(let i=0;i<13;i++){const input={...f.input,ownerUserId:'owner-'+i,sourceRef:'source-'+i,sheet:{...sheet(),name:'PC '+i}};rows.push(f.repo.admitReviewedCharacter(input,{check(){},readReview:()=>({campaignId:input.campaignId,ownerUserId:input.ownerUserId,principal:input.principal,sourceRef:input.sourceRef,sourceRevision:input.sourceRevision,sheetHash:hash(input.sheet)})}));}
+  assert.throws(()=>recordStartingParty(scenes,f.repo,['pc:'+'0'.repeat(64)]),/reviewed native starting party/);
+  assert.throws(()=>recordStartingParty(scenes,f.repo,[rows[0].actorId,rows[0].actorId]),/complete explicit starting party/i);
+  recordStartingParty(scenes,f.repo,rows.map(r=>r.actorId));
+  const opts={startingRepository:f.repo,startingSceneStore:scenes,check(){}};
+  assert.equal(actions.ensureCampaignFear('c',opts).amount,12);
+  const external=new DatabaseSync(file);try{external.exec("DELETE FROM vk3_action_events WHERE campaign='c' AND source='campaign-fear-bootstrap'");}finally{external.close();}
+  assert.throws(()=>actions.ensureCampaignFear('c',opts),/initialization receipt/);
+  const externalScene=new DatabaseSync(sceneFile);try{externalScene.exec("DELETE FROM vk2_scene_receipts WHERE campaign='c'");}finally{externalScene.close();}
+  assert.throws(()=>scenes.readStartingParty('c'),/setup receipt/);
+ }finally{actions.close();scenes.close();}
+});
+
+// Controlled synchronous GM authority fixture, exercising real session snapshot
+// commit/readback and native source validation; registered command covered above.
+function recordStartingParty(scenes,characters,ids){
+ const payload={title:'Starting party review',assembly:'auto',startingParty:[...ids].sort()},proof={kind:'native_human_gm_authority',role:'human_gm',operation:'session_start',campaignId:'c',targetRef:'session:review',interactionId:'review',principal:'gm',sourceRef:'review-source',sourceRevision:'1',snapshotHash:hash(payload)};
+ const gmAuthority={check(p){assert.deepEqual(p,proof);},readDeclaration(p){this.check(p);return {operation:proof.operation,targetRef:proof.targetRef,payload,snapshotHash:proof.snapshotHash};}};
+ return createNativeSessionSetup({sceneStore:scenes,gmAuthority,characters}).start(proof);
+}
+
+// NC6 checkpoint111 independent red, adapted only to the current explicit setup source API.
+test('NC6 admitted sheet without reviewed starting-party membership cannot initialize Fear',t=>{
+ const f=fixture(t);f.repo.initializeCampaign(config,{check(){}});
+ const a=f.repo.admitReviewedCharacter(f.input,f.options);
+ const other={...f.input,ownerUserId:'other',sourceRef:'setup-two',sheet:{...sheet(),name:'Other PC'}};
+ f.repo.admitReviewedCharacter(other,{check(){},readReview:()=>({campaignId:other.campaignId,ownerUserId:other.ownerUserId,principal:other.principal,sourceRef:other.sourceRef,sourceRevision:other.sourceRevision,sheetHash:hash(other.sheet)})});
+ const file=join(f.dir,'actions.sqlite'),actions=openActionStore(file,{rulesEnabled:true}),scenes=openSceneStore(join(f.dir,'scenes.sqlite'));
+ try{
+  // No scene, session, registration, attendance, or explicit reviewed party commitment.
+  assert.equal(f.repo.listCampaignPartyCharacters('c').length,2);
+  assert.throws(()=>actions.fear.readPool('c'),/initialized/);
+  let failure=null,actual=null;
+  try{actual=actions.ensureCampaignFear('c',{startingRepository:f.repo,startingSceneStore:scenes,check(){}});}catch(e){failure=e;}
+  const db=new DatabaseSync(file);
+  try{
+   const row=db.prepare("SELECT data FROM vk3_action_events WHERE campaign='c' AND source='campaign-fear-bootstrap'").get();
+   console.log('NC6_UNREVIEWED_PARTY',JSON.stringify({actual,bootstrap:!!row,refusal:failure?.message??null}));
+   assert.ok(failure,'Admission alone cannot establish reviewed starting-party membership');assert.match(failure.message,/GM-reviewed starting native party/);
+   assert.equal(row,undefined);assert.throws(()=>actions.fear.readPool('c'),/initialized/);
+  }finally{db.close();}
+ }finally{actions.close();scenes.close();}
 });

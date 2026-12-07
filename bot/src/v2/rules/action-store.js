@@ -28,6 +28,9 @@ import {createTargetingState} from './targeting-state.js';
 import {createEncounterState} from './encounter-state.js';
 import {createRollStore} from './roll-store.js';
 import {createFearReservations} from './fear-reservations.js';
+import {isCurrentNativeCampaignRepository} from '../native-campaign-repository.js';
+import {isCurrentNativeSceneStore} from '../scene-store.js';
+import {captureStartingParty,validParty,digest,startingPartyRule} from '../starting-party.js';
 import {createActionRollSettlement} from './action-roll-settlement.js';
 import {createGmRollConsequences} from './gm-roll-consequences.js';
 import {createPcLifeState} from './pc-life-state.js';
@@ -422,14 +425,34 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
     const actionRolls=rulesEnabled?createActionRollSettlement({db,tx,readPcLife:pcLife.readPcLife,standingFullHpReady,rollStore:nativeRolls,readSuccessRecovery,readCriticalHpRecovery,readFearHope,readSuccessHopeCost,readSuccessStressCost,readSuppressPlayerGains:(c,q)=>hostileAttackPlan(ownerActionPlans?.readNativeOwnerActionPlanForRequest(c,q)),plannedAuthority}):null;
   const featureConditions=rulesEnabled?createFeatureConditions({db,tx,featureUsage,rollStore:nativeRolls,actionRolls,readAction:read,domainDamage,commitMovement:(r,o,ctx)=>internalMovement(r,moveOptions(o),false,{...ctx,replacedRequests:featureMovementPredecessors(r.campaignId,ctx.requestRef)})}):null;
   const nativeFear=rulesEnabled?createFearReservations({db,tx,...featureConditions.hooks,readFeatureReserved:c=>groupReactionReservedFear(db,c)}):null;
-  // Import the actual saved campaign balance only once. Never replace an
-  // existing native pool or infer zero from a missing legacy row.
-  function ensureCampaignFear(c,{readCampaign,check}){
-    if(!nativeFear||!id(c)||typeof readCampaign!=='function'||typeof check!=='function')throw new Error('Current native campaign Fear source required');
+  // SRD 2.0 USING FEAR: one Fear per reviewed starting party PC, cap 12.
+  // A fixed authenticated setup receipt defines membership. Later sessions,
+  // attendance, character admissions and rest cannot refill this pool.
+  const startingSource=(c,reviewed)=>{
+    const r=reviewed?.record;if(r?.campaignId!==c||!validParty(r.party)||!digest(r.campaignRevision)||!digest(reviewed.receiptHash))throw Error('Complete GM-reviewed starting native party required for Fear');
+    return {campaignId:c,campaignRevision:r.campaignRevision,rule:startingPartyRule,party:r.party,amount:Math.min(12,r.party.length),startingPartyReceiptHash:reviewed.receiptHash};
+  };
+  function ensureCampaignFear(c,{readCampaign,startingRepository=null,startingSceneStore=null,check}){
+    const native=startingRepository!==null||startingSceneStore!==null;
+    if(!nativeFear||!id(c)||typeof check!=='function'||native&&(!isCurrentNativeCampaignRepository(startingRepository)||!isCurrentNativeSceneStore(startingSceneStore))||!native&&typeof readCampaign!=='function')throw new Error('Current native campaign Fear source required');
     check();
     const existing=db.prepare('SELECT amount FROM vk3_fear_pool WHERE campaign=?').get(c);
-    if(existing)return nativeFear.readPool(c);
-    const capture=()=>{const r=readCampaign(c);if(r?.guild_id!==c||!Number.isSafeInteger(r.fear)||r.fear<0||r.fear>12)throw new Error('Saved campaign Fear balance required; no default balance');return {campaignId:c,amount:r.fear};};
+    const committed=()=>startingSource(c,startingSceneStore.readStartingParty(c));
+    if(existing){
+      if(native){
+        const receipt=decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,'campaign-fear-bootstrap')),source=committed();
+        if(receipt?.kind!=='native_campaign_fear_bootstrap'||receipt.effectsCommitted!==true||receipt.sourceHash!==hash(source)||hash(receipt.source)!==hash(source))throw Error('Exact native campaign Fear initialization receipt required');
+      }
+      return nativeFear.readPool(c);
+    }
+    const capture=()=>{
+      if(native){
+        const source=committed(),review=captureStartingParty(startingRepository,c,source.party.map(p=>p.actorId));
+        if(review.campaignRevision!==source.campaignRevision||hash(review.party)!==hash(source.party))throw Error('Reviewed starting party source changed');
+        return source;
+      }
+      const r=readCampaign(c);if(r?.guild_id!==c||!Number.isSafeInteger(r.fear)||r.fear<0||r.fear>12)throw new Error('Saved campaign Fear balance required; no default balance');return {campaignId:c,amount:r.fear};
+    };
     const source=capture(),fingerprint=hash(source),current=()=>{check();if(hash(capture())!==fingerprint)throw new Error('Saved campaign Fear balance changed');};
     return tx(current,()=>{
       if(db.prepare('SELECT 1 FROM vk3_fear_pool WHERE campaign=?').get(c))throw new Error('Native Fear initialization changed');
