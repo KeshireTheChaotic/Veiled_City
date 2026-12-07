@@ -529,7 +529,44 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   return !!r&&!!actionStore.readPeerPreAttackPayment(r)?.deathRef;
  }
  const recoveredScopeEvidence=({plan,...rest})=>rest;
+ // SRD pp.49-50,53: recovered life is not a grant to roll. Reuse the
+ // original paid cohort, historical private prompts and current world frame.
+ // No new plan, resource write or attack entropy belongs in this inspection.
+ function recoveredAggregateScope(c,q){
+  check();
+  const offer=knowledgeStore.proposal(c,q),r=offer?.request;
+  if(offer?.kind!=='native_peer_preattack_cohort_offer'||offer.id!==q||offer.campaignId!==c||preAttackKey(r)!==q)throw Error('Exact original recovered aggregate offer required');
+  const paid=actionStore.readAggregatePeerPreAttackPayment(r),evidence=actionStore.inspectRecoveredLethalPeerPreparation(c,r.sourceRef,{...authorities,knowledgeStore,turnStore});
+  if(!paid?.deathRef||!paid.preparation||evidence?.kind!=='native_recovered_aggregate_peer_preparation_review'||evidence.paymentHash!==hash(paid)||evidence.offerHash!==hash(offer)||actionStore.readNativeOwnerActionRollPlan(c,r.sourceRef))throw Error('Current recovered aggregate preparation required');
+  const s=sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision),proof=readDeliveredNarrative(turnStore,c,s.id),row=turnStore.inspectNative(c,s.id),ch=sceneStore.ownerPrivateChannel(c,s.scene,s.principal);
+  if(!sourceAuthority.revalidate(s)||!turnStore.isLatestTurn(c,s.id,s.scene)||hash(s.actors)!==hash([r.actorId])||hash(s.recipients)!==hash([s.principal])||ch?.kind!=='private'||ch.permissionsVerified!==true||hash(ch.recipientIds)!==hash([s.principal])||!ch.writerIds.includes(s.principal)||proof.delivery.channelId!==ch.id||proof.receiptHash!==paid.preparation.deliveryHash||hash(proof.audience.recipients)!==hash([s.principal]))throw Error('Current original recovered aggregate delivery required');
+  const states=paid.entries.map(e=>historicalPaidPeerScope(c,e.choice.requestRef));
+  if(states.some((v,i)=>hash(v.paid)!==hash(paid.entries[i])||v.offer.cohortRef!==q||v.plan))throw Error('Exact recovered aggregate owner choices required');
+  return {offer,paid,evidence,s,proof,row,states,route:{guildId:c,sceneId:s.scene,channelId:ch.id,ownerUserId:s.principal,gmRoleId:readGmRoleId(c),mode:'private'}};
+ }
+ async function verifyRecoveredAggregate(c,q,{signal}={}){
+  const first=recoveredAggregateScope(c,q),{s,route,row,states}=first,event=sourceAuthority.eventForReference(s.id);
+  await intake.ingest({...route,messageId:event.messageId,userId:event.userId,actorId:event.actorId},{signal});
+  const channel=await channelFor(route);
+  for(const [i,part] of row.data.deliveredParts.entries()){
+   const m=await channel.messages.fetch({message:part.messageId,force:true});
+   if(!matchesDeliveredBotMessage(m,route,part.messageId,client.user?.id)||m.content!==row.data.authorization.parts[i].trim()||m.components?.length)throw Error('Exact original recovered aggregate narrative readback required');
+  }
+  const attacker=await audiences.read(route,{signal});
+  for(const v of states)await verify(v.p,v.response,{route:v.state.route},signal);
+  const defenderAudiences=[];
+  for(const v of states){
+   const audience=await audiences.read(v.state.route,{signal});
+   if(audience.fingerprint!==v.p.audienceFingerprint)throw Error('Recovered aggregate defender audience changed');
+   defenderAudiences.push({requestRef:v.paid.choice.requestRef,deliveryHash:hash(v.response),audienceFingerprint:audience.fingerprint});
+  }
+  const attackerAfter=await audiences.read(route,{signal});
+  const validate=()=>{check();signal?.throwIfAborted();if(attackerAfter.fingerprint!==attacker.fingerprint||hash(recoveredAggregateScope(c,q))!==hash(first))throw Error('Recovered aggregate authority changed');};
+  validate();
+  return {evidence:first.evidence,attackerDeliveryHash:first.proof.receiptHash,attackerAudienceFingerprint:attackerAfter.fingerprint,defenderAudiences,validate};
+ }
  async function verifyRecoveredPeer(c,q,{signal}={}){
+  if(knowledgeStore.proposal(c,q)?.kind==='native_peer_preattack_cohort_offer')return verifyRecoveredAggregate(c,q,{signal});
   const first=recoveredPeerScope(c,q),{s,route,row,p,response,state}=first,event=sourceAuthority.eventForReference(s.id);
   await intake.ingest({...route,messageId:event.messageId,userId:event.userId,actorId:event.actorId},{signal});
   const channel=await channelFor(route);
@@ -565,7 +602,8 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   }
   if(prior)return 'awaiting_gm_reconciliation';
   if(!save(opportunity,{check:current,claim:true}).created)throw Error('Recovered GM opportunity already claimed');
-  const decision=await onRecoveredPeerAdjudication({source:first.s,originalNarrative:first.proof.text,declaration:first.offer.planInput.declaration,stakes:first.offer.planInput.stakes,weapon:first.offer.request.weapon.name,modifier:evidence.evidence.modifier},{signal});
+  const aggregate=evidence.evidence.kind==='native_recovered_aggregate_peer_preparation_review';
+  const decision=await onRecoveredPeerAdjudication({source:first.s,originalNarrative:first.proof.text,declaration:first.offer.planInput.declaration,stakes:first.offer.planInput.stakes,weapon:first.offer.request.weapon.name,modifier:aggregate?{difficulty:evidence.evidence.sharedDifficulty}:evidence.evidence.modifier,...(aggregate?{cohort:evidence.evidence.cohort.targets.map(t=>({kind:t.kind,difficulty:t.difficulty,recovered:t.actorId===evidence.evidence.actorId}))}:{})},{signal});
   if(!['retain','defer'].includes(decision))throw Error('Closed recovered GM decision required');
   const again=await verifyRecoveredPeer(c,q,{signal}),{validate:revalidate,...after}=again;
   const checkSelection=()=>{current();revalidate();if(hash(after)!==signature||hash(knowledgeStore.proposal(c,ref))!==hash(opportunity))throw Error('Recovered GM adjudication evidence changed');};
@@ -771,7 +809,15 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
       await verify(history.p,history.response,{route:state.route},signal);
       // Only the affected owner can recover their own death prompt. Never
       // expose a sibling's death state or authorize an attack roll here.
-      if(history.paid.deathRef&&!actionStore.readIncomingDeathOutcome(c,paid.deathRef))await presentDeath?.(c,paid.deathRef,{check,signal});
+      if(history.paid.deathRef){
+       if(!actionStore.readIncomingDeathOutcome(c,paid.deathRef))await presentDeath?.(c,paid.deathRef,{check,signal});
+       else if(actionStore.inspectRecoveredLethalPeerPreparation(c,parent.request.sourceRef,{...authorities,knowledgeStore,turnStore})){
+        const first=recoveredAggregateScope(c,parent.id),verified=await verifyRecoveredAggregate(c,parent.id,{signal});
+        verified.validate();if(hash(first.evidence)!==hash(verified.evidence)||hash(recoveredAggregateScope(c,parent.id))!==hash(first))throw Error('Current recovered aggregate adjudication changed');
+        const status=await adjudicateRecoveredPeer(c,parent.id,first,verified,{signal});
+        return {status,content:status==='gm_deferred'?'Your recorded defense remains applied. The GM has deferred the original attempt. No payment or dice were repeated.':'Your recorded defense remains applied. The original attack remains held for reconciliation. No payment or dice were repeated.'};
+       }
+      }
       return {status:'held',content:'Your recorded defense remains applied. The original attack requires reconciliation. No payment or dice were repeated.'};
      }
      const {plan,p,response}=history,ref=plan.prospectiveRequest.id,action=actionStore.read(c,ref);
