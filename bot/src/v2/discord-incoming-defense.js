@@ -103,11 +103,19 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   const saved=readStagedOffer(s);
   // Publication replay is receipt-only after the exact paid plan commits.
   // Do not reopen the spent defense or infer execution from a plan alone.
-  const plan=saved&&actionStore.readNativeOwnerActionRollPlan(s.campaign,s.id);
-  if(plan){
-   const paid=actionStore.readPeerPreAttackPayment(saved.request),lineage=paid?.preparation;
-   if(actionStore.readNativePcNoRoll(s.campaign,s.id)||!lineage||lineage.offerHash!==hash(saved)||lineage.receiptRef!==dep.receiptRef||lineage.receiptHash!==dep.receiptHash||!deliveredPeerPreparation(actionStore,turnStore,s.campaign,plan))throw Error('Exact committed peer preparation replay required');
-   signal?.throwIfAborted();return {status:'already_prepared'};
+  const plan=saved&&actionStore.readNativeOwnerActionRollPlan(s.campaign,s.id),paid=saved&&actionStore.readPeerPreAttackPayment(saved.request);
+  if(plan||paid?.deathRef){
+   const lineage=paid?.preparation;
+   if(actionStore.readNativePcNoRoll(s.campaign,s.id)||!lineage||lineage.offerHash!==hash(saved)||lineage.receiptRef!==dep.receiptRef||lineage.receiptHash!==dep.receiptHash)throw Error('Exact committed peer preparation replay required');
+   if(plan){
+    if(!deliveredPeerPreparation(actionStore,turnStore,s.campaign,plan))throw Error('Exact committed peer preparation replay required');
+   }else{
+    // A lethal payment can precede or outlive GM selection without a plan.
+    // Authenticate the historical delivered preparation, not the spent live review.
+    const projection=offerProjection(s,saved),proof=readDeliveredNarrative(turnStore,s.campaign,s.id),turn=turnStore.inspectNative(s.campaign,s.id);
+    if(lineage.receiptRef!==projection.receipt_ref||lineage.receiptHash!==projection.receipt_hash||lineage.deliveryHash!==proof.receiptHash||proof.revision!==s.revision||proof.audience.campaign!==s.campaign||proof.audience.scene!==s.scene||proof.audience.source_ref!==s.id||hash(proof.audience.recipients)!==hash([s.principal])||proof.delivery.mode!=='private'||!turn.data.draft.receiptDependencies.some(d=>d.receiptRef===lineage.receiptRef&&d.receiptHash===lineage.receiptHash))throw Error('Exact committed lethal preparation replay required');
+   }
+   signal?.throwIfAborted();return {status:plan?'already_prepared':'already_paid'};
   }
   const projection=saved&&inspectStagedOffer(s,offerRef(s));
   if(!projection||dep.receiptRef!==projection.receipt_ref||dep.receiptHash!==projection.receipt_hash)throw Error('Exact published peer preparation dependency required');
