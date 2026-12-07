@@ -16,7 +16,7 @@ const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex
 export function createDiscordGmSession({client,sceneStore,gmAuthority,interactionReceipts,bootstrap=null,characters=null,canonStore=null,onCanonCommitted=null,readGmRoleId=()=>null,qualificationScope=null,onError=()=>{}}){
   if(typeof client?.on!=='function'||typeof interactionReceipts?.claim!=='function'||typeof gmAuthority?.authorize!=='function'||bootstrap&&(typeof bootstrap.readSource!=='function'||typeof bootstrap.actionStore?.initializePcFromReviewedSource!=='function')||characters&&typeof characters.getCharacter!=='function')throw new TypeError('Native GM session dependencies required');
   const setup=createNativeSessionSetup({sceneStore,gmAuthority,qualificationScope,characters,audienceReader:createDiscordAudienceReader({client}),readGmRoleId}),registration=createNativeCharacterRegistration({sceneStore,gmAuthority}),pending=new Map(),controller=new AbortController();let closed=false;
-  const report=(error,id,stage)=>{try{onError(error,{interactionId:id,stage});}catch{}};
+  const report=(error,id,stage)=>{try{onError(error,{interactionId:id,stage,...(stage==='defer'?{gmSessionStage:'defer'}:{})});}catch{}};
     /** Returns {kind, ref} for a claimed GM command, else null. */
   function route(e){
     try{
