@@ -1293,13 +1293,26 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
     });
   }
 
-  // Read the exact terminal withdrawal, never use the mutation port for a receipt projection.
+  // SRD pp. 47-50,53,92; Agency-Preserving section 4. Receipt-only
+  // projection of the exact cancelled recovered owner roll. Never re-arm
+  // the original plan, authorize a new choice, or call the withdrawal writer.
   function readOwnerRollWithdrawal(c,q){
-    const key='owner-roll-withdrawal:'+hash([c,q]),receipt=actionEvent(c,key);
-    if(!receipt)return null;
-    const a=read(c,q),r=nativeRolls.readRequest(c,q),owner=receipt.owner;
-    if(receipt.id!==key||receipt.kind!=='native_owner_roll_withdrawal'||receipt.campaignId!==c||receipt.requestRef!==q||receipt.effectsCommitted!==false||a?.status!=='cancelled'||a.effectsCommitted!==false||!r||a.kind!=='ordinary_roll'||!owner||owner.actorId!==a.actorId||owner.ownerUserId!==a.ownerUserId||owner.sceneId!==a.sceneId||r.actorId!==a.actorId||r.ownerUserId!==a.ownerUserId||r.sceneId!==a.sceneId||r.controlRevision!==owner.controlRevision||r.sourceRef!==a.sourceRef||r.sourceRevision!==a.sourceRevision||hash(receipt.actionAfter)!==hash(a)||hash(receipt.holdAfter)!==hash(nativeRolls.readFearHold(c,q))||hash(receipt.reservation)!==hash(nativeFear.read(c,q))||nativeRolls.readDiceAttempt(c,q)||nativeRolls.readResultForRequest(c,q)||actionRolls.readActionRollSettlement(c,q))throw Error('Exact terminal owner withdrawal required');
-    return receipt;
+    if(![c,q].every(id))throw Error('Exact native withdrawal reference required');
+    const a=read(c,q);
+    if(a?.status!=='cancelled')return null;
+    const b=ownerActionPlans.readBinding(c,q),p=b&&ownerActionPlans.readNativeOwnerActionPlanForRequest(c,q),r=nativeRolls.readRequest(c,q);
+    if(!p?.recoveredPeerEvidence||b.planRef||ownerActionPlans.readNativeOwnerActionReplacement(c,q))return null;
+    const key='owner-roll-withdrawal:'+hash([c,q]),v=decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,key));
+    if(!v)return null;
+    const owner=v.owner,request=p.input.effect.request,paid=pcAttack.readPeerPreAttackPayment(request),e=p.recoveredPeerEvidence.evidence;
+    if(v.id!==key||v.kind!=='native_owner_roll_withdrawal'||v.campaignId!==c||v.requestRef!==q||v.effectsCommitted!==false||a.effectsCommitted!==false||hash(v.actionAfter)!==hash(a)||
+       a.kind!=='ordinary_roll'||a.id!==q||a.campaignId!==c||a.actorId!==b.actorId||a.ownerUserId!==b.ownerUserId||a.sceneId!==b.sceneId||a.sourceRef!==b.sourceRef||a.sourceRevision!==b.sourceRevision||
+       !r||hash({...r,status:'awaiting_notice'})!==hash({...p.prospectiveRequest,status:'awaiting_notice'})||
+       !owner||Object.keys(owner).sort().join(',')!=='actorId,controlRevision,interactionId,ownerUserId,sceneId'||!Object.values(owner).every(id)||owner.actorId!==a.actorId||owner.ownerUserId!==a.ownerUserId||owner.sceneId!==a.sceneId||owner.controlRevision!==r.controlRevision||
+       !paid?.deathRef||paid.id!==e?.paymentRef||hash(paid)!==e.paymentHash||paid.deathRef!==e.deathRef||hash(pcLife.readIncomingDeathOutcome(c,paid.deathRef))!==e.deathHash||
+       hash(v.holdAfter)!==hash(nativeRolls.readFearHold(c,q))||hash(v.reservation)!==hash(nativeFear.read(c,q))||
+       pcAttack.readPcAttackDamageClaim(c,q)||nativeRolls.readDiceAttempt(c,q)||nativeRolls.readResultForRequest(c,q)||featureUsage.api.readFeatureUseClaim(c,q)||actionRolls.readActionRollSettlement(c,q)||ownerActionPlans.readNativeOwnerActionIntrinsic(c,q))throw Error('Exact withdrawn recovered owner roll required');
+    return v;
   }
   function withdrawOwnerRoll(c,q,owner,{check,knowledgeStore}){
     if(!rulesEnabled||![c,q,owner.actorId,owner.ownerUserId,owner.sceneId,owner.controlRevision,owner.interactionId].every(id)||typeof check!=='function')throw new Error('Observed native owner withdrawal required');

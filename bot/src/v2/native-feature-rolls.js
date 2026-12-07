@@ -299,7 +299,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
      if(cancelled){
       const fresh=await withdrawalAudiences.read(route,{signal});signal?.throwIfAborted();check();
       if(fresh.fingerprint!==audience.fingerprint||!sourceAuthority.revalidate(source)||hash(rollStore.readRequest(c,q))!==hash(r)||hash(readBinding(q))!==hash(binding)||hash(rollStore.readDelivery(c,r.noticeRef))!==hash(delivery)||hash(rollStore.readNoticePublication(c,q))!==hash(publication)||hash(actionStore.readOwnerRollWithdrawal(c,q))!==hash(cancelled))throw Error('Withdrawn original roll changed');
-      return {status:'withdrawn',requestRef:q,receiptRef:cancelled.id,content:'Your original attack is withdrawn. Any committed consequences remain. Declare a fresh action if you wish.'};
+      return {status:'withdrawn',requestRef:q,receiptRef:cancelled.id,content:'Your original action is withdrawn. Any committed consequences remain. Declare a fresh action if you wish.'};
      }
      const originalPlan=generic?actionStore.readNativeOwnerActionPlanForRequest(c,q):null,peerRequest=originalPlan?.input?.effect?.request;
      if(!saved&&originalPlan?.input?.effect?.kind==='attack'&&peerRequest?.peerTargetRef&&actionStore.readPeerPreAttackPayment(peerRequest)?.preparation)return {status:'fresh_declaration_required',requestRef:q,receiptRef:'peer-preparation-fresh:'+hash([c,q,b.id]),content:'The original preparation cannot be transferred to changed roll terms. No new dice or effects were generated. Withdraw this unrolled attempt and declare a fresh action; committed consequences remain.'};

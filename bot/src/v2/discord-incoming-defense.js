@@ -482,7 +482,7 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   const r=knowledgeStore.proposal(c,q)?.request,plan=r&&actionStore.readNativeOwnerActionRollPlan(c,r.sourceRef);
   if(!plan?.recoveredPeerEvidence||actionStore.read(c,plan.prospectiveRequest.id)?.status!=='cancelled')return null;
   const first=historicalPaidPeerScope(c,q,{recovered:true}),ref=plan.prospectiveRequest.id,withdrawal=actionStore.readOwnerRollWithdrawal(c,ref),binding=actionStore.readNativeOwnerActionRollBinding(c,ref);
-  if(!first.paid.deathRef||!withdrawal||hash(first.plan)!==hash(plan)||binding?.planHash!==hash(plan)||!deliveredPeerPreparation(actionStore,turnStore,c,plan))throw Error('Exact withdrawn recovered peer preparation required');
+  if(!first.paid.deathRef||!withdrawal||hash(first.plan)!==hash(plan)||binding?.planHash!==hash(plan)||!deliveredPeerPreparation(actionStore,turnStore,c,plan)||plan.recoveredPeerEvidence.evidence.paymentHash!==hash(first.paid)||plan.recoveredPeerEvidence.defenderDeliveryHash!==hash(first.response)||plan.recoveredPeerEvidence.defenderAudienceFingerprint!==first.p.audienceFingerprint)throw Error('Exact withdrawn recovered peer preparation required');
   return {...first,withdrawal};
  }
  function readPaidPeerRecoveryOwner(c,q){
@@ -613,7 +613,7 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
     if(terminal){
      const {state,p,response}=terminal;
      if(binding.principal!==state.r.ownerUserId||binding.actorId!==state.r.actorId||binding.sceneId!==state.r.sceneId||binding.channelId!==state.route.channelId)throw Error('Current private recovered peer owner required');
-     await verify(p,response,{route:state.route},signal);signal?.throwIfAborted();
+     await verify(p,response,{route:state.route},signal);signal?.throwIfAborted();check();
      if(hash(cancelledRecoveredPeerScope(c,q))!==hash(terminal))throw Error('Withdrawn recovered peer preparation changed');
      return {status:'withdrawn',content:'The original attack is withdrawn. Your recorded defense and its consequences remain. No new dice or effects were generated.'};
     }
