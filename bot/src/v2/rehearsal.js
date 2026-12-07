@@ -11,8 +11,11 @@ import {createRecallPlanner} from './recall-planner.js';
 import {createPrivatePlanner} from './private-planner.js';
 
 /** Explicit no-send composition. Providers/readers are native dependencies, never model-supplied. */
-export function createRehearsal({readers,records,provider,selectContext=()=>[],onContextError=()=>{},rules=[],knowledge:knowledgeConfig=null,recall:recallConfig=null,planning=null,proseReview=null,actionAuthority=null,adjudicateIntent=null,commitTerminal=null}){
+export function createRehearsal({readers,records,provider,selectContext=()=>[],onContextError=()=>{},rules=[],knowledge:knowledgeConfig=null,recall:recallConfig=null,planning=null,proseReview=null,actionAuthority=null,adjudicateIntent=null,commitTerminal=null,pendingContextRefs=[]}){
   if(typeof selectContext!=='function'||typeof onContextError!=='function')throw new TypeError('Native context selector required');
+  // Only code-owned, authenticated queued statement refs from this turn.
+  if(!Array.isArray(pendingContextRefs)||pendingContextRefs.length>8||pendingContextRefs.some(ref=>typeof ref!=='string'||!ref))throw new TypeError('Bounded pending context references required');
+  const pendingRefs=new Set(pendingContextRefs);
   const authority=createSourceAuthority(readers),journal=createMemoryJournal();
   const context=createContextAuthority({sourceAuthority:authority,records:records??knowledgeConfig?.store,readActor:readers.readActor});
   const recall=recallConfig?createRecallPlanner({...recallConfig,contextAuthority:context}):null;
@@ -72,6 +75,9 @@ export function createRehearsal({readers,records,provider,selectContext=()=>[],o
     const grant=context.issue(source,references,{provenance});
     const extraGrants=[];contextGrants=()=>[grant,...extraGrants];
     const capabilities=kernel.bind(handle,{contextReader:{read(nativeSource,ref){
+      // The initial grant already retains queued declarations and their causal
+      // dependencies. Do not reclassify one as past testimony via a tool read.
+      if(pendingRefs.has(ref))throw new Error('Pending declaration is not conversation history');
       const extra=context.issue(nativeSource,[ref]);extraGrants.push(extra);return context.inspect(extra);
     }}});
     const validateContext=()=>{for(const extra of extraGrants)context.inspect(extra);receiptDependencies(source);};
