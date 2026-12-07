@@ -10,7 +10,8 @@ const id=v=>typeof v==='string'&&/^\d{5,25}$/.test(v);
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const sorted=values=>[...values].sort();
 const tokenOk=v=>typeof v==='string'&&/^[A-Za-z0-9_.-]{1,512}$/.test(v);
-const unavailable=(qualificationStage='configuration')=>Object.assign(new Error('Restricted Discord qualification scope unavailable'),{qualificationStage});
+const unavailable=(qualificationStage='configuration',qualificationHttpClass=null)=>Object.assign(new Error('Restricted Discord qualification scope unavailable'),{qualificationStage,...(qualificationHttpClass?{qualificationHttpClass}:{})});
+const httpClass=response=>Number.isInteger(response?.status)&&response.status>=100&&response.status<600?`${Math.floor(response.status/100)}xx`:'unknown';
 export function restrictedQualificationOptions(env,guildId){
  const fields=['VK2_QUALIFICATION_CHANNEL_ID','VK2_QUALIFICATION_BOT_ID','VK2_QUALIFICATION_READER_IDS','VK2_QUALIFICATION_ACTOR_IDS'];
  const importFields=['VK2_QUALIFICATION_SYNTHETIC_IMPORT','VK2_QUALIFICATION_IMPORT_PATH','VK2_QUALIFICATION_IMPORT_SHA256'];
@@ -31,11 +32,11 @@ export function installRestrictedDiscordQualification({client,scope,reviewedPack
  if(scope.reviewedImport?(!approvedBytes||approvedBytes.length<1||approvedBytes.length>65536||createHash('sha256').update(approvedBytes).digest('hex')!==scope.reviewedImport.sha256):approvedBytes!==null)throw unavailable();
  const context=new AsyncLocalStorage(),jobs=new Set(),options=client.rest.options,raw=options.makeRequest.bind(options),emit=client.emit.bind(client),audiences=createDiscordAudienceReader({client});
  const partyBindings=new WeakSet();
- let active=false,stopped=false,pinned=null,pinnedWriters=null,sceneStore=null,importAttempted=false,firstStop=null;
+ let active=false,stopped=false,pinned=null,pinnedWriters=null,sceneStore=null,importAttempted=false,firstStop=null,firstHttpClass=null;
  // Retain only a fixed, non-sensitive first-failure category; subsequent failures cannot overwrite it.
- const stop=(stage='guard_state')=>{firstStop??=stage;stopped=true;active=false;return unavailable(firstStop);};
+ const stop=(stage='guard_state',statusClass=null)=>{if(firstStop===null){firstStop=stage;firstHttpClass=statusClass;}stopped=true;active=false;return unavailable(firstStop,firstHttpClass);};
  const checkActive=()=>{if(stopped||!active||client.user?.id!==botId||client.user?.bot!==true)throw stop();};
- const report=()=>{try{onError(unavailable(firstStop??'guard_state'),{stage:'restricted_discord_qualification'});}catch{}};
+ const report=()=>{try{onError(unavailable(firstStop??'guard_state',firstHttpClass),{stage:'restricted_discord_qualification'});}catch{}};
  // A current complete audience includes operational observers, not just PC
  // recipients. The explicit reader roster is an external test constraint,
  // never used to grant native character or world knowledge.
@@ -104,7 +105,7 @@ export function installRestrictedDiscordQualification({client,scope,reviewedPack
  // No automatic retry, alternate destination, or token-bearing error logging.
  options.retries=0;options.rejectOnRateLimit=()=>{stop('rest_rate_limit');return true;};
  options.makeRequest=async function(url,request){
-  if(stopped)throw unavailable(firstStop??'guard_state');
+  if(stopped)throw unavailable(firstStop??'guard_state',firstHttpClass);
   let u;try{u=new URL(url);}catch{throw stop();}
   const prefix='/api/v10',method=request?.method,path=u.pathname.startsWith(prefix+'/')?u.pathname.slice(prefix.length).replace(/\/messages\/%40original$/,'/messages/@original'):null;
   if(u.origin!=='https://discord.com'||u.username||u.password||u.hash||!path||path.includes('%')||path.includes('\\'))throw stop();
@@ -122,14 +123,14 @@ export function installRestrictedDiscordQualification({client,scope,reviewedPack
    // Only the original ephemeral response of this observed interaction.
    if(method==='PATCH'){const payload=body(request);if(!payload||Object.hasOwn(payload,'flags')&&!ephemeral(payload.flags))throw stop();write=true;}
   }else throw stop('rest_scope');
-  checkActive();request.signal?.throwIfAborted();
+  checkActive();request.signal?.throwIfAborted();let responded=false;
   try{
-   const response=await raw(url,request);
+   const response=await raw(url,request);responded=true;
    checkActive();
-   if(write&&(!response||response.status<200||response.status>=300))throw stop(ack?'rest_ack_response':'rest_write_response');
+   if(write&&(!response||response.status<200||response.status>=300))throw stop(ack?'rest_ack_response':'rest_write_response',httpClass(response));
    if(ack)x.ack=true;
    return response;
-  }catch{throw stop(ack?'rest_ack_request':'rest_request');}
+  }catch(error){const failure=stop(ack?(error?.name==='TimeoutError'?'rest_ack_timeout':'rest_ack_request'):'rest_request');if(ack)failure.qualificationBoundary=responded?'after_response':'awaiting_response';throw failure;}
  };
  return Object.freeze({
   bindSceneStore(store){if(sceneStore||typeof store?.readers?.readChannel!=='function')throw stop();sceneStore=store;},

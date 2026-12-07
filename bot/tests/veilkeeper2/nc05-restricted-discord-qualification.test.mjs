@@ -12,7 +12,7 @@ const env={VK2_QUALIFICATION_CHANNEL_ID:C,VK2_QUALIFICATION_BOT_ID:B,VK2_QUALIFI
 function sdk(t){
  const raw=[],client=new Client({intents:[],rest:{async makeRequest(url,o){
   const u=new URL(url);raw.push({path:u.pathname,method:o.method,body:typeof o.body==='string'?JSON.parse(o.body):o.body?.get?.('payload_json')?JSON.parse(o.body.get('payload_json')):null,attachment:o.body?.has?.('files[0]')===true});
-  if(fail&&o.method!=='GET')throw Error('fixture delivery response lost');
+  if(fail&&o.method!=='GET')throw Object.assign(Error('fixture delivery response lost'),{name:fail==='timeout'?'TimeoutError':'Error'});
   return new Response(JSON.stringify({id:ID,channel_id:C}),{status:responseStatus,headers:{'content-type':'application/json'}});
  }}});
  client.rest.setToken('fixture-not-live');
@@ -136,15 +136,16 @@ test('restricted startup refuses unbounded inference and existing runtime before
  await assert.rejects(()=>startNative({env:{...config,VK2_RESUME:'1',VK2_INFERENCE:'0'},createClient(){assert.fail('client must not be constructed');}}),/fresh isolated native directory/);
 });
 
-const qualificationStage=(expected)=>error=>{
+const qualificationStage=(expected,details={})=>error=>{
  assert.equal(error.message,'Restricted Discord qualification scope unavailable');
  assert.equal(error.qualificationStage,expected);
- assert.deepEqual(Object.keys(error),['qualificationStage']);
+ assert.deepEqual({...error},{qualificationStage:expected,...details});
  return true;
 };
-for(const [label,change,stage] of [
- ['transport rejection',{fail:true},'rest_ack_request'],
- ['non-success response',{responseStatus:403},'rest_ack_response']
+for(const [label,change,stage,statusClass] of [
+ ['transport rejection',{fail:true},'rest_ack_request',null],
+ ['timeout',{fail:'timeout'},'rest_ack_timeout',null],
+ ['non-success response',{responseStatus:403},'rest_ack_response','4xx']
 ])test('NC5 scope diagnostic retains first acknowledgement failure: '+label,async t=>{
  const f=await fixture(t);
  const ack=e=>f.client.rest.post(Routes.interactionCallback(e.id,e.token),{auth:false,body:{type:5,data:{flags:64}}});
@@ -152,9 +153,10 @@ for(const [label,change,stage] of [
  await run(f,'interactionCreate',first,ack);
  await run(f,'interactionCreate',f.event({id:'10008',token:'fixture-next-token'}),async e=>{
   f.mutate(change);
-  await assert.rejects(()=>ack(e),qualificationStage(stage));
+  const details=statusClass?{qualificationHttpClass:statusClass}:{};
+  await assert.rejects(()=>ack(e),qualificationStage(stage,{...details,qualificationBoundary:statusClass?'after_response':'awaiting_response'}));
   // A subsequent request never clears or overwrites the first cause.
-  await assert.rejects(()=>ack(e),qualificationStage(stage));
+  await assert.rejects(()=>ack(e),qualificationStage(stage,details));
  });
  assert.equal(f.raw.length,2);assert.equal(f.guard.status(),'stopped');
  assert.equal(await run(f,'interactionCreate',f.event({id:'10009'}),ack),null);
