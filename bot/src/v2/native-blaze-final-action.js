@@ -155,6 +155,29 @@ function readInterruptedNotice(row,sourceRef){
  return {audience:draft.audience,delivery:draft.delivery,receiptHash:hash([a,p,d.published]),terminalReceiptOnly:true};
 }
 
+
+// An unrolled lethal defender payment is not a peer hit. Reuse the existing
+// receipt-only terminal verifier; never manufacture a parent roll or result.
+export async function readLethalBlazeTerminal({actionStore,turnStore,verify,client},request,deathRef,{signal}={}){
+ const c=request.guildId,cause=actionStore.readIncomingDamage(c,deathRef);
+ if(!cause?.peerPreparationRef)return null;
+ const ref='source:'+hash([c,request.messageId,request.actorId]),row=turnStore.inspectNative(c,ref);
+ const death=actionStore.readIncomingDeathOutcome(c,deathRef);
+ if(death?.move!=='blaze_of_glory'||death.status!=='resolved'||death.blazeFinal?.effectsCommitted!==true||death.blazeFinal.proof.actorId!==request.actorId||death.blazeFinal.proof.ownerUserId!==request.userId||death.blazeFinal.proof.sceneId!==request.sceneId||row?.status!=='published')throw Error('Exact lethal Blaze terminal outcome required');
+ const delivered=row.data.authorization?.kind==='system_notice'?readInterruptedNotice(row,ref):readDeliveredNarrative(turnStore,c,ref,{allowReadOnly:true});
+ const first=await verify(request,{signal}),marker=row.data.draft.nativeTerminalReceipt;
+ if(!delivered?.terminalReceiptOnly||first.projection.sourceRef!==ref||delivered.delivery.channelId!==request.channelId||hash(delivered.audience.recipients)!==hash([request.userId])||hash(marker)!==hash({actorId:request.actorId,receiptHash:first.projection.dependency.receiptHash,messageFingerprint:first.messageFingerprint,audienceFingerprint:first.audienceFingerprint}))throw Error('Exact lethal Blaze terminal publication required');
+ const guild=await client.guilds.fetch({guild:c,force:true}),channel=await guild.channels.fetch(request.channelId,{force:true});
+ if(guild.id!==c||channel?.guildId!==c||channel.id!==request.channelId)throw Error('Exact lethal Blaze terminal route required');
+ for(const [i,part] of row.data.deliveredParts.entries()){
+  const m=await channel.messages.fetch({message:part.messageId,force:true});
+  if(!matchesDeliveredBotMessage(m,request,part.messageId,client.user?.id)||m.content!==row.data.authorization.parts[i].trim()||m.components?.length)throw Error('Exact lethal Blaze terminal delivery required');
+ }
+ const after=await verify(request,{signal}),rowHash=hash(row),deathHash=hash(death);
+ const check=()=>{signal?.throwIfAborted();after.validate();if(hash(after.projection)!==hash(first.projection)||after.messageFingerprint!==first.messageFingerprint||after.audienceFingerprint!==first.audienceFingerprint||hash(turnStore.inspectNative(c,ref))!==rowHash||hash(actionStore.readIncomingDeathOutcome(c,deathRef))!==deathHash||hash(actionStore.readIncomingDamage(c,deathRef))!==hash(cause))throw Error('Lethal Blaze terminal ancestry changed');};
+ check();return {check};
+}
+
 export async function readTerminalPredecessor({client,sceneStore,actionStore,sourceAuthority,sourceRegistry,turnStore,readGmRoleId,check}, {c,q,request,sourceRef,peerDeathRef,channelId,signal}){
    const terminalScope={campaignId:c,sceneId:request.sceneId,actorId:request.actorId,ownerUserId:request.ownerUserId};
    const parent=readBlazePeerParent(actionStore,terminalScope,peerDeathRef),approval=actionStore.readIncomingBlazeApproval(c,peerDeathRef),action=approval?.binding?.action;

@@ -10,7 +10,7 @@ const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 /** Native application controller for the existing source-owned condition family.
  * The host supplies current pre-roll arbitration, not the model or owner.
  * No command registration or default runtime readiness grant is implied. */
-export function createOwnerRollController({actionStore,sourceAuthority,preparation,lifecycle,ownerInspector,notices,choices,featureOptions,readContinuation,readCommittedInteraction=null,rng}){
+export function createOwnerRollController({actionStore,sourceAuthority,preparation,lifecycle,ownerInspector,notices,choices,featureOptions,readContinuation,readCommittedInteraction=null,beforePlannedDraw=null,rng}){
  const rolls=actionStore?.rolls;
  if(!rolls||['read','readPcLife','inspectFeatureUseBinding','commitActionRoll','readActionRollSettlement','resolveFeatureAction','commitFeatureCondition','readFeatureConditionConsequence','inspectGmRollPass'].some(k=>typeof actionStore[k]!=='function')||
  ['inspectReference','revalidate'].some(k=>typeof sourceAuthority?.[k]!=='function')||typeof preparation?.inspectRequest!=='function'||['noticeDelivered','ownerRolled'].some(k=>typeof lifecycle?.[k]!=='function')||typeof ownerInspector?.inspect!=='function'||['publish','reconcile'].some(k=>typeof notices?.[k]!=='function')||['accept','readNative','readRecorded'].some(k=>typeof choices?.[k]!=='function')||typeof featureOptions?.check!=='function'||typeof rng!=='function')throw new TypeError('Complete native owner-roll controller dependencies required');
@@ -44,11 +44,14 @@ export function createOwnerRollController({actionStore,sourceAuthority,preparati
  }
  // A saved choice may be settled after a crash only if its dice already exist.
  // No recovery call may enter the entropy branch.
- async function settleChoice(choice,{signal,allowDraw=true}={}){
+ async function settleChoice(choice,{signal,allowDraw=true,recoveryOnly=false}={}){
   const c=choice.campaignId,q=choice.requestRef;
   if(choice.purpose!=='owner_roll_choice_evidence'||choice.decision!=='roll'||choice.executionAuthority!==false)throw new Error('Observed native owner choice required');
   if(planned(c,q)){
-   signal?.throwIfAborted();const o={...planOptions(),check:()=>{signal?.throwIfAborted();featureOptions.check();}};
+   signal?.throwIfAborted();
+   const plan=actionStore.readNativeOwnerActionPlanForRequest(c,q);
+   const recoveredVerification=plan?.recoveredPeerEvidence&&!intrinsic(c,q)?await beforePlannedDraw?.(c,q,{signal}):null;
+   const o={...planOptions(),recoveredVerification,recoveryOnly,check:()=>{signal?.throwIfAborted();featureOptions.check();}};
    let dice=rolls.readResultForRequest(c,q);
    if(!dice){if(!allowDraw)throw Error('No recorded native dice; recovery cannot roll');dice=actionStore.drawNativeOwnerActionRoll(c,q,choice,o);}
    if(!intrinsic(c,q)&&actionStore.inspectNativeOwnerRollReview){
@@ -190,7 +193,7 @@ export function createOwnerRollController({actionStore,sourceAuthority,preparati
   const c=b.campaignId,q=b.requestRef,dice=rolls.readResultForRequest(c,q),choice=choices.readNative(b.id),settlement=actionStore.readActionRollSettlement(c,q);
   if(!dice||!choice||dice.interactionId!==b.id||dice.interactionBindingHash!==choice.bindingHash||choice.campaignId!==c||choice.requestRef!==q||choice.actorId!==b.actorId||choice.sceneId!==b.sceneId||choice.ownerUserId!==b.principal||choice.channelId!==b.channelId||intrinsic(c,q))throw new Error('Exact recorded unfinished owner roll required');
   if(settlement&&hash(actionStore.readPcLife(c,b.actorId))!==hash(settlement.after))throw new Error('Recorded owner settlement resources changed');
-  return settleChoice(choice,{signal,allowDraw:false});
+  return settleChoice(choice,{signal,allowDraw:false,recoveryOnly:true});
  }
  return Object.freeze({publish,resolve,resolveReview,recoverCommitted,resumeRecorded});
 }

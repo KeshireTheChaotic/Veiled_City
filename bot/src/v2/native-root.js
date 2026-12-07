@@ -47,7 +47,7 @@ import {createDiscordMessageReader} from './discord-message-reader.js';
 import {createDiscordIntake} from './discord-intake.js';
 import {createDiscordMessageObserver} from './discord-message-observer.js';
 import {createDiscordTurnRunner} from './discord-turn-runner.js';
-import {createTerminalNarrativeVerifier,readBlazePeerParent} from './native-blaze-final-action.js';
+import {createTerminalNarrativeVerifier,readBlazePeerParent,readLethalBlazeTerminal} from './native-blaze-final-action.js';
 import {createSceneSpotlightContext} from './scene-spotlight-context.js';
 import {openTurnStore} from './turn-store.js';
 import {openKnowledgeStore} from './knowledge-store.js';
@@ -221,7 +221,7 @@ export function createNativeRoot({client,directory,characterRepository,campaignR
         if(result.terminalReceiptOnly){
           if(!delivery&&publisher&&result.status==='awaiting_revalidation'&&result.sourceRef)delivery=await publisher.reconcile(request.guildId,result.sourceRef,{signal});
           const row=result.sourceRef&&turnStore.inspectNative(request.guildId,result.sourceRef),life=actionStore.readPcLife(request.guildId,request.actorId)?.life;
-          if(row?.status==='published'&&(row.data.authorization?.kind==='narrative'||row.data.authorization?.kind==='system_notice'&&row.data.draft?.terminalDraftInterrupted===true)&&life?.status==='dead'&&life.ownerUserId===request.userId&&life.deathState?.request?.startsWith('incoming-death:')){const ref=life.deathState.request.slice('incoming-death:'.length),parent=readBlazePeerParent(actionStore,{campaignId:request.guildId,sceneId:request.sceneId,actorId:request.actorId,ownerUserId:request.userId},ref);if(parent)await router.resumeTerminalDeath?.(request.guildId,ref,{signal});}
+          if(row?.status==='published'&&(row.data.authorization?.kind==='narrative'||row.data.authorization?.kind==='system_notice'&&row.data.draft?.terminalDraftInterrupted===true)&&life?.status==='dead'&&life.ownerUserId===request.userId&&life.deathState?.request?.startsWith('incoming-death:')){const ref=life.deathState.request.slice('incoming-death:'.length),parent=readBlazePeerParent(actionStore,{campaignId:request.guildId,sceneId:request.sceneId,actorId:request.actorId,ownerUserId:request.userId},ref);if(parent)await router.resumeTerminalDeath?.(request.guildId,ref,{signal});else if(actionStore.readIncomingDamage(request.guildId,ref)?.peerPreparationRef){const verify=createTerminalNarrativeVerifier({actionStore,sourceAuthority:conversationAuthority,sceneStore,turnStore,messageReader,readGmRoleId:c=>readPolicy(c).gmRoleId,check:checkQualification??(()=>{})});const terminal=await readLethalBlazeTerminal({actionStore,turnStore,verify,client},request,ref,{signal});if(terminal)await router.resumeTerminalDeath?.(request.guildId,ref,{signal,check:terminal.check});}}
           await onDraft?.({...result,...(delivery?{delivery}:{})},request);return;
         }
         if(!delivery&&publisher&&result.status==='awaiting_revalidation'&&result.sourceRef){

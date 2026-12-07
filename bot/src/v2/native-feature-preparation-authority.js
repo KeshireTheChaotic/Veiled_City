@@ -6,6 +6,7 @@
 import {createHash} from 'node:crypto';
 import {ownerRollPlanProjection} from './native-no-roll-authority.js';
 import {readDeliveredNarrative} from './publication-memory.js';
+import {peerAttackDefenseRollTerms} from './rules/armor-attack-defense.js';
 const kind='feature.prepare',prefix='feature-preparation:';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 /** Internal family behind action_propose. No additional AI capability or
@@ -27,10 +28,11 @@ export function createNativeFeaturePreparationAuthority({sourceAuthority,compile
    if(plan?.input?.effect?.kind!=='attack'||r?.campaignId!==c||!r.peerTargetRef||plan.inputHash!==hash(plan.input))return false;
    const paid=actionStore.readPeerPreAttackPayment(r),lineage=paid?.preparation;
    if(!lineage)return false;
+   const terms=paid.review.terms,modifier=paid.deathRef&&terms.preAttackDefense.kind==='evasion_armor_score'?peerAttackDefenseRollTerms({evasion:terms.evasion,advantage:0,disadvantage:0,preAttackDefense:terms.preAttackDefense},paid.choice.decision):paid.modifier;
    const input={...plan.input,difficulty:paid.review.terms.evasion},offer={id:'peer-pre-attack:'+hash([c,r.sourceRef]),campaignId:c,kind:'native_peer_preattack_offer',request:r,review:paid.review,reviewHash:paid.reviewHash,planInput:input,planInputHash:hash(input),executionAuthority:false,effectsCommitted:false,publicationAuthority:false};
    const value={receipt_ref:'pc-no-roll:peer-preattack:'+hash([c,r.sourceRef]),operation:'owner_attack_preparation_pending',status:'awaiting_defense',source_ref:r.sourceRef,source_revision:r.sourceRevision,actor_ref:r.actorId,offer_hash:hash(offer),effects_committed:false,activation_authorized:false,disclosure:{recipient_ids:[plan.ownerUserId],npc_knowledge:false}};
    const proof=readDeliveredNarrative(turnStore,c,r.sourceRef),turn=turnStore.inspectNative(c,r.sourceRef);
-   return t.sourceRef===r.sourceRef&&t.sourceRevision===r.sourceRevision&&t.actorId===r.actorId&&t.ownerUserId===plan.ownerUserId&&t.difficulty===paid.modifier.difficulty&&plan.input.difficulty===t.difficulty&&lineage.offerHash===hash(offer)&&lineage.receiptRef===value.receipt_ref&&lineage.receiptHash===hash(value)&&lineage.deliveryHash===proof.receiptHash&&proof.revision===r.sourceRevision&&proof.audience.campaign===c&&proof.audience.scene===r.sceneId&&proof.audience.source_ref===r.sourceRef&&hash(proof.audience.recipients)===hash([plan.ownerUserId])&&proof.delivery.mode==='private'&&turn.data.draft.receiptDependencies.some(d=>d.receiptRef===lineage.receiptRef&&d.receiptHash===lineage.receiptHash);
+   return t.sourceRef===r.sourceRef&&t.sourceRevision===r.sourceRevision&&t.actorId===r.actorId&&t.ownerUserId===plan.ownerUserId&&t.difficulty===modifier.difficulty&&plan.input.difficulty===t.difficulty&&lineage.offerHash===hash(offer)&&lineage.receiptRef===value.receipt_ref&&lineage.receiptHash===hash(value)&&lineage.deliveryHash===proof.receiptHash&&proof.revision===r.sourceRevision&&proof.audience.campaign===c&&proof.audience.scene===r.sceneId&&proof.audience.source_ref===r.sourceRef&&hash(proof.audience.recipients)===hash([plan.ownerUserId])&&proof.delivery.mode==='private'&&turn.data.draft.receiptDependencies.some(d=>d.receiptRef===lineage.receiptRef&&d.receiptHash===lineage.receiptHash);
   }catch{return false;}
  }
 
