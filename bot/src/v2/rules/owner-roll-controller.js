@@ -44,14 +44,14 @@ export function createOwnerRollController({actionStore,sourceAuthority,preparati
  }
  // A saved choice may be settled after a crash only if its dice already exist.
  // No recovery call may enter the entropy branch.
- async function settleChoice(choice,{signal,allowDraw=true}={}){
+ async function settleChoice(choice,{signal,allowDraw=true,recoveryOnly=false}={}){
   const c=choice.campaignId,q=choice.requestRef;
   if(choice.purpose!=='owner_roll_choice_evidence'||choice.decision!=='roll'||choice.executionAuthority!==false)throw new Error('Observed native owner choice required');
   if(planned(c,q)){
    signal?.throwIfAborted();
    const plan=actionStore.readNativeOwnerActionPlanForRequest(c,q);
    const recoveredVerification=plan?.recoveredPeerEvidence&&!intrinsic(c,q)?await beforePlannedDraw?.(c,q,{signal}):null;
-   const o={...planOptions(),recoveredVerification,recoveryOnly:!allowDraw,check:()=>{signal?.throwIfAborted();featureOptions.check();}};
+   const o={...planOptions(),recoveredVerification,recoveryOnly,check:()=>{signal?.throwIfAborted();featureOptions.check();}};
    let dice=rolls.readResultForRequest(c,q);
    if(!dice){if(!allowDraw)throw Error('No recorded native dice; recovery cannot roll');dice=actionStore.drawNativeOwnerActionRoll(c,q,choice,o);}
    if(!intrinsic(c,q)&&actionStore.inspectNativeOwnerRollReview){
@@ -193,7 +193,7 @@ export function createOwnerRollController({actionStore,sourceAuthority,preparati
   const c=b.campaignId,q=b.requestRef,dice=rolls.readResultForRequest(c,q),choice=choices.readNative(b.id),settlement=actionStore.readActionRollSettlement(c,q);
   if(!dice||!choice||dice.interactionId!==b.id||dice.interactionBindingHash!==choice.bindingHash||choice.campaignId!==c||choice.requestRef!==q||choice.actorId!==b.actorId||choice.sceneId!==b.sceneId||choice.ownerUserId!==b.principal||choice.channelId!==b.channelId||intrinsic(c,q))throw new Error('Exact recorded unfinished owner roll required');
   if(settlement&&hash(actionStore.readPcLife(c,b.actorId))!==hash(settlement.after))throw new Error('Recorded owner settlement resources changed');
-  return settleChoice(choice,{signal,allowDraw:false});
+  return settleChoice(choice,{signal,allowDraw:false,recoveryOnly:true});
  }
  return Object.freeze({publish,resolve,resolveReview,recoverCommitted,resumeRecorded});
 }

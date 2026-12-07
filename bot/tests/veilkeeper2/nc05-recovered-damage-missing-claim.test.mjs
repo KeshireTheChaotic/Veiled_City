@@ -216,7 +216,8 @@ for(const recordFault of [true])test('NC5 recovered owner cannot start a missing
  const claimDb=new DatabaseSync(join(root.directory,'actions.sqlite'),{readOnly:true});
  let damageClaims;
  try{damageClaims=claimDb.prepare("SELECT data FROM vk3_action_events WHERE campaign=? AND json_extract(data,'$.kind')='native_pc_attack_damage_claim' AND json_extract(data,'$.requestRef')=?").all('c',rollId).map(v=>JSON.parse(v.data));}finally{claimDb.close();}
- assert.deepEqual(damageClaims,[]);assert.equal(f.rules.readPcAttackDamageClaim('c',rollId),null);
+ const readDamageClaim=()=>{const db=new DatabaseSync(join(root.directory,'actions.sqlite'),{readOnly:true});try{return db.prepare("SELECT data FROM vk3_action_events WHERE campaign=? AND json_extract(data,'$.kind')='native_pc_attack_damage_claim' AND json_extract(data,'$.requestRef')=?").get('c',rollId)?.data??null;}finally{db.close();}};
+ assert.deepEqual(damageClaims,[]);assert.equal(readDamageClaim(),null);
  const fixedDraws=[...draws],claimHash=hash(damageClaims),originalPlan=hash(plan);
  const reconcile=(id,user='u',channel='private')=>({id,client:root.client,guildId:'c',channelId:channel,user:{id:user,bot:false},commandName:'vc-roll',options:{getSubcommand:()=> 'reconcile',getString:()=>rollId},isChatInputCommand:()=>true,createdTimestamp:30000,deferReply:async()=>{},editReply:async b=>root.replies.push(b),reply:async b=>root.replies.push(b)});
  root.errors.length=0;f.restart();
@@ -231,13 +232,13 @@ for(const recordFault of [true])test('NC5 recovered owner cannot start a missing
  assert.equal(hash(f.rules.readNativeOwnerActionRollPlan('c',source.id)),originalPlan);
  assert.deepEqual(f.rules.readPeerPreAttackPayment(saved.request),receipt);
  assert.deepEqual(f.rules.readIncomingDeathOutcome('c',ref),death);
- assert.ok(root.errors.length>0);assert.equal(f.rules.readNativeOwnerActionIntrinsic('c',rollId),null);assert.equal(f.rules.readActionRollSettlement('c',rollId),null);assert.equal(f.rules.readPeerHit('c',rollId),null);assert.equal(f.rules.readPcAttack('c',rollId),null);assert.equal(f.rules.readPcAttackDamageClaim('c',rollId),null);assert.deepEqual(before(),paid);
+ assert.ok(root.errors.length>0);assert.equal(f.rules.readNativeOwnerActionIntrinsic('c',rollId),null);assert.equal(f.rules.readActionRollSettlement('c',rollId),null);assert.equal(f.rules.readPeerHit('c',rollId),null);assert.equal(f.rules.readPcAttack('c',rollId),null);assert.equal(readDamageClaim(),null);assert.deepEqual(before(),paid);
  assert.ok(root.errors.some(e=>/No recorded attack damage claim; recovery cannot draw/.test(e.message??e.error??'')),JSON.stringify(root.errors));
  const after=before(),actionAfter=f.rules.read('c',rollId),intrinsicAfter=f.rules.readNativeOwnerActionIntrinsic('c',rollId);
  f.restart();root.client.emit('interactionCreate',reconcile('nc2-recovered-intrinsic-repeat'));await root.root.drain();
  assert.deepEqual(draws,fixedDraws);assert.deepEqual(before(),after);
  assert.deepEqual(f.rules.read('c',rollId),actionAfter);
- assert.deepEqual(f.rules.readNativeOwnerActionIntrinsic('c',rollId),intrinsicAfter);assert.equal(f.rules.readPcAttackDamageClaim('c',rollId),null);
+ assert.deepEqual(f.rules.readNativeOwnerActionIntrinsic('c',rollId),intrinsicAfter);assert.equal(readDamageClaim(),null);
  assert.deepEqual(f.rules.readPeerPreAttackPayment(saved.request),receipt);
  assert.deepEqual(f.rules.readIncomingDeathOutcome('c',ref),death);
 });
