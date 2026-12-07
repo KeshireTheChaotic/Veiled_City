@@ -635,14 +635,39 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   const next=await present(c,q,{signal});
   return {...next,content:'Your current incoming defense controls are available. No dice were redrawn and no new choice was made.'};
  }
- function bindingFor(e){
+ function observedBinding(e){
   if(closed||!wasObserved(e)||e.client!==client||e.user?.bot!==false||e.isButton?.()!==true||![e.id,e.guildId,e.channelId,e.user.id,e.message?.id].every(id))throw new Error('Observed native incoming owner control required');
   const m=parse(e);if(!m)throw new Error('Native incoming button required');
-  const {p,response}=readDelivered(e.guildId,m[1]),state=scope(e.guildId,p.requestRef);
-  if(e.user.id!==p.ownerUserId||e.channelId!==p.channelId||e.message.id!==response.messageId||state.route.channelId!==p.channelId||!p.payload.components[0].components.some(b=>b.custom_id===e.customId))throw new Error('Exact private affected-owner incoming control required');
-  return {id:e.id,campaignId:e.guildId,sceneId:p.sceneId,actorId:p.actorId,principal:e.user.id,channelId:e.channelId,messageId:e.message.id,promptRef:p.id,tokenHash:hash(e.customId)};
+  const {p,response}=readDelivered(e.guildId,m[1]);
+  if(e.user.id!==p.ownerUserId||e.channelId!==p.channelId||e.message.id!==response.messageId||!p.payload.components[0].components.some(b=>b.custom_id===e.customId))throw new Error('Exact private affected-owner incoming control required');
+  const binding={id:e.id,campaignId:e.guildId,sceneId:p.sceneId,actorId:p.actorId,principal:e.user.id,channelId:e.channelId,messageId:e.message.id,promptRef:p.id,tokenHash:hash(e.customId)};
+  return {binding,p,response,m};
+ }
+ function bindingFor(e){
+  const {binding,p}=observedBinding(e),state=scope(e.guildId,p.requestRef);
+  if(state.route.channelId!==p.channelId)throw Error('Exact private affected-owner incoming control required');
+  return binding;
+ }
+ // A paid preparation is historical evidence, not live targeting authority.
+ // An exact committed replay is a no-op even after the final HP interruption.
+ function committedPaidReplay(e){
+  const t=interactionReceipts.read(e.id);
+  if(t?.processing!=='committed'||t.ack!=='deferred')return false;
+  const {binding,p,response,m}=observedBinding(e);
+  if(p.phase!=='peer_pre_attack')return false;
+  if(t.bindingHash!==hash(binding)||hash(t.binding)!==hash(binding))throw Error('Native interaction identity conflict');
+  const offer=knowledgeStore.proposal(e.guildId,p.requestRef);
+  if(!offer?.request||preAttackKey(offer.request)!==p.requestRef)return false;
+  const paid=actionStore.readPeerPreAttackPayment(offer.request);
+  if(!paid)return false;
+  const choice=paid.choice,decision=decisionStore.get(e.id);
+  const record={kind:'native_incoming_owner_choice',interactionId:e.id,campaignId:e.guildId,sceneId:p.sceneId,actorId:p.actorId,principal:p.ownerUserId,channelId:p.channelId,messageId:response.messageId,promptRef:p.id,requestRef:p.requestRef,termsHash:p.termsHash,resultHash:p.resultHash,decision:m[2],purpose:'incoming_defense_choice',audienceFingerprint:p.audienceFingerprint,audienceGmRoleId:p.gmRoleId};
+  if(choice.id!==e.id||choice.actorId!==p.actorId||choice.ownerUserId!==p.ownerUserId||choice.sceneId!==p.sceneId||choice.termsHash!==p.termsHash||choice.reviewHash!==offer.reviewHash||choice.decision!==(m[2]==='prearmor'?armorAttackDefenseDecision:'confirm_base_defenses')||!['prearmor','confirm'].includes(m[2])||hash(decision)!==hash({record,customId:e.customId})||hash(t.receipt)!==hash({id:'incoming-choice:'+hash(e.id),hash:hash(choice)}))throw Error('Exact committed paid peer interaction required');
+  return true;
  }
  async function handle(e,{signal}={}){
+  check();signal?.throwIfAborted();
+  if(committedPaidReplay(e))return {handled:true,status:'already_claimed'};
   const binding=bindingFor(e),signature=hash(binding),current=()=>{signal?.throwIfAborted();if(hash(bindingFor(e))!==signature)throw new Error('Incoming owner control changed');};
   const claim=interactionReceipts.claim(binding,{check:current});
   if(!claim.created){
