@@ -171,11 +171,13 @@ export function aggregatePeerArmorDiceFaces(row,expected,committed=false){
 }
 // The conversational admission boundary reflects native independent
 // Evasion payment capability, not an additional rule of play.
-// SRD pp.67-68,73-74: independent sources; same-actor stacking and death held.
+// SRD pp.50,53,67-68,73-74: independent sources; one deterministic final-HP interruption.
 export function supportsDeliveredAggregateArmorReview(capture){
  return capture?.kind==='native_peer_preattack_cohort_review'&&capture.cohort?.peerDefenders?.length>=2&&Array.isArray(capture.reviews)&&capture.reviews.length>0&&capture.reviews.length<=13&&
   new Set(capture.reviews.map(v=>v.terms?.actorId)).size===capture.reviews.length&&new Set(capture.reviews.map(v=>v.terms?.ownerUserId)).size===capture.reviews.length&&
-  capture.reviews.every(v=>!v.paymentHold&&validArmorAttackDefense(v.terms?.preAttackDefense)&&['evasion_armor_score','evasion_die'].includes(v.terms.preAttackDefense.kind)&&
+  capture.reviews.filter(v=>v.paymentHold).length<=1&&
+  (!capture.reviews.some(v=>v.paymentHold)||capture.reviews.every(v=>v.terms?.preAttackDefense?.kind==='evasion_armor_score'))&&
+  capture.reviews.every(v=>(!v.paymentHold||v.paymentHold==='final_hp_requires_death_interruption')&&validArmorAttackDefense(v.terms?.preAttackDefense)&&['evasion_armor_score','evasion_die'].includes(v.terms.preAttackDefense.kind)&&
    (v.terms.preAttackDefense.kind!=='evasion_die'||Number.isSafeInteger(v.terms.evasion)&&v.terms.evasion>=5&&v.terms.evasion+v.terms.preAttackDefense.sides<=30));
 }
 // SRD pp. 47-49: PC odds are source counts, not the GM boolean pair.

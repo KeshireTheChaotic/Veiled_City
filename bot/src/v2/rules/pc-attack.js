@@ -742,6 +742,7 @@ export function createPcAttack({db,tx,readRecoveredPlanModifier=()=>null,encount
    const {additionalTarget,additionalTargets,primaryTargetRef,...primary}=r,c=r.campaignId,s=r.sceneId;
    const targets=variable?additionalTargets:[additionalTarget],rule=variable?extraTargetWeaponRule(r.weapon):pairedWeaponRule(r.weapon);
    const aggregatePayment=readAggregatePeerPreAttackPayment(r);
+   if(aggregatePayment?.deathRef)throw Error('Aggregate peer pre-attack death interruption requires fresh adjudication');
    if(aggregatePayment&&(!allowPeer||reviews))throw Error('Exact paid aggregate attack required');
    // Preserve the exact sheet-weapon rejection for a stale or unowned Quick
    // request, before target checks or any voluntary resource payment.
@@ -879,7 +880,8 @@ export function createPcAttack({db,tx,readRecoveredPlanModifier=()=>null,encount
    if(!v?.proof.peerDefenders||reviews.length<1)return null;
    // Attack-wide odds, multiple sources per actor and lethal payment
    // remain held. Capture only independent Evasion contributions.
-   if(reviews.some(t=>!['evasion_armor_score','evasion_die'].includes(t.terms.preAttackDefense.kind)||t.paymentHold))throw Error('Aggregate pre-attack defense requires native ordering or death qualification');
+   if(reviews.some(t=>!['evasion_armor_score','evasion_die'].includes(t.terms.preAttackDefense.kind)||t.paymentHold&&t.paymentHold!=='final_hp_requires_death_interruption')||
+      reviews.filter(t=>t.paymentHold).length>1||reviews.some(t=>t.paymentHold)&&reviews.some(t=>t.terms.preAttackDefense.kind!=='evasion_armor_score'))throw Error('Aggregate pre-attack defense requires native ordering or death qualification');
    const cohort={...v.proof,status:'held'},requestHash=hash(r);
    return {kind:'native_peer_preattack_cohort_review',campaignId:r.campaignId,sceneId:r.sceneId,sourceRef:r.sourceRef,sourceRevision:r.sourceRevision,requestHash,cohort,
     reviews:reviews.map(t=>({...t,cohortHash:hash(cohort),scopeHash:hash([r.campaignId,r.sourceRef,requestHash,t.targetIndex,t.terms.actorId,t.terms.preAttackDefense.itemId,t.terms.preAttackDefense.itemHash])})),executionAuthority:false,effectsCommitted:false,publicationAuthority:false};
@@ -899,14 +901,23 @@ export function createPcAttack({db,tx,readRecoveredPlanModifier=()=>null,encount
    v.cohort?.requestHash!==row.requestHash||v.cohort.status!=='held'||!v.cohort.peerDefenders||!Array.isArray(v.reviews)||!Array.isArray(entries)||entries.length!==v.reviews.length||!entries.length||
    new Set(entries.map(e=>e.review?.terms?.actorId)).size!==entries.length||new Set(entries.map(e=>e.choice?.id)).size!==entries.length)fail();
   const drawKey='peer-pre-attack-draw:'+hash([r.campaignId,r.sourceRef]),draw=read(r.campaignId,drawKey);
+  const lethal=entries.filter(e=>e.choice?.decision===armorAttackDefenseDecision&&e.review?.paymentHold==='final_hp_requires_death_interruption');
+  if(lethal.length>1||lethal.length&&(row.deathRef!=='peer-pre-attack-death:'+hash([r.campaignId,r.sourceRef])||!row.preparation||draw||entries.some(e=>e.review?.terms?.preAttackDefense?.kind!=='evasion_armor_score'))||!lethal.length&&Object.hasOwn(row,'deathRef'))fail();
   const dice=entries.filter(e=>e.choice?.decision===armorAttackDefenseDecision&&e.review?.terms?.preAttackDefense?.kind==='evasion_die');
   if(Boolean(draw)!==Boolean(dice.length))fail();
   const faces=dice.length?aggregatePeerArmorDiceFaces(draw,aggregatePeerArmorDiceClaim(r,row.inputHash,v,dice,row.preparation),true):[];
   for(let i=0;i<entries.length;i++){
    const e=entries[i],{review,choice,before,after,payment,modifier}=e,t=review?.terms;
    if(!t||hash(review)!==hash(v.reviews[i])||review.parentRequestHash!==row.requestHash||review.cohortHash!==hash(v.cohort)||review.scopeHash!==hash([r.campaignId,r.sourceRef,row.requestHash,review.targetIndex,t.actorId,t.preAttackDefense.itemId,t.preAttackDefense.itemHash])||
-    v.cohort.targets[review.targetIndex]?.actorId!==t.actorId||v.cohort.targets[review.targetIndex]?.kind!=='pc'||review.paymentHold!==null||review.termsHash!==hash(t)||review.frameHash!==hash(before)||
+    v.cohort.targets[review.targetIndex]?.actorId!==t.actorId||v.cohort.targets[review.targetIndex]?.kind!=='pc'||(review.paymentHold!==null&&review.paymentHold!=='final_hp_requires_death_interruption')||review.termsHash!==hash(t)||review.frameHash!==hash(before)||
     choice?.kind!=='native_peer_preattack_choice'||choice.requestRef!=='peer-pre-attack:'+review.scopeHash||choice.reviewHash!==hash(review)||choice.termsHash!==review.termsHash||choice.campaignId!==r.campaignId||choice.sceneId!==r.sceneId||choice.actorId!==t.actorId||choice.ownerUserId!==t.ownerUserId||choice.controlRevision!==t.controlRevision||choice.effectsCommitted!==false||choice.executionAuthority!==false||!id(choice.id)||!id(choice.sourceRef)||!id(choice.sourceRevision)||!/^[a-f0-9]{64}$/.test(e.afterSheetHash??''))fail();
+   if(lethal.includes(e)){
+    const expected=peerArmorDeathPayment(t,before),ref=row.deathRef,cause=read(r.campaignId,'incoming-damage:'+ref),eligible=read(r.campaignId,'incoming-death:'+ref);
+    const expectedCause={id:'incoming-damage:'+ref,kind:'imposed_stress_overflow',peerPreparationRef:row.id,attack:{id:ref,campaignId:r.campaignId,sceneId:r.sceneId,actorId:t.actorId,ownerUserId:choice.ownerUserId,controlRevision:choice.controlRevision,sourceRef:choice.sourceRef,sourceRevision:choice.sourceRevision},before:before.defenses,after:after.defenses,outcome:{hpMarks:1,deathChoiceRequired:true,effectsCommitted:true}};
+    if(review.paymentHash!==null||e.deathRef!==ref||e.causeHash!==hash(cause)||hash(cause)!==hash(expectedCause)||hash(payment)!==hash(expected)||hash(after)!==hash(expected.markEffects.after)||modifier!==null||Object.hasOwn(e,'drawRef')||Object.hasOwn(e,'drawHash')||eligible?.causeRef!==cause.id||eligible.actorId!==t.actorId||eligible.ownerUserId!==t.ownerUserId||eligible.controlRevision!==t.controlRevision||eligible.sourceRef!==choice.sourceRef||eligible.sourceRevision!==choice.sourceRevision)fail();
+    continue;
+   }
+   if(Object.hasOwn(e,'deathRef')||Object.hasOwn(e,'causeHash'))fail();
    let face;
    if(choice.decision===armorAttackDefenseDecision){
     if(!['evasion_armor_score','evasion_die'].includes(t.preAttackDefense.kind))fail();
