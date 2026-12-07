@@ -100,22 +100,22 @@ NC2 d7369f42 delivers exact held candidate 4ec47581 (based on be45b723), not a r
 **Dependency handoff:** NC5 adopted source-origin/provenance bc78d454 (exact af65adac, NC6 09e4e6b5). NC2 may resume bounded mixed parent/child implementation proposals under approved Option A; NC5 owns shared integration, NC6 independent qualification. Reconcile held 4ec47581 with current adopted source; preserve NPC-only and single-peer receipts. NC2 d67b96fe held composition probe has bounded adopted successor4f2443ce at7212d883, independent NC6 6d14834d 9/9. NC2 619d1fc1 delivered held immutable mixed plan d98ddf27; NC5 reconciled it with composition and adopted recovery as isolated831381bf (31/31 affected tests). See [parent/defender integration handoff](NC05_MIXED_COMPOSITION_RECONCILIATION_20261205.md). Held831381bf superseded as development input by direct isolated6a1737c0. NC6 99f74759 scoped direct settlement/rollback passes but exposes Hope premature terminal. Registered ingress/adoption held. NC2/NC5 exact terminal successor next, then NC6 independent qualification. NC3 remains dependency-blocked on remaining lifecycle authority; ea85cf5d adopted56ac9c5e after NC6 c9d60e0e. No new transfer dispositions or mechanics in this checkpoint.
 
 
-### Current lane blockers and dependency owners (2026-12-07; coordinator 73eee464)
+### Current lane blockers and dependency owners (2026-12-07; coordinator 86591d92)
 
-Scoped closure snapshot. Independent adopted diagnostic integration accepted; final binding pending. No immediate owner decision.
+Scoped closure snapshot. Final review-08 binding verified; independent semantic acceptance pending. No immediate owner decision.
 
 | Lane | Current blocking dependency | Next owner/action |
 | --- | --- | --- |
-| NC0 | New exact gameplay binding, independent acceptance, named release, actual delivery/restoration and transfer qualification. | Coordinate final product binding. |
+| NC0 | Final independent acceptance, named release, actual delivery/restoration and transfer qualification. | Verify exact committed records. |
 | NC1 | Acquisition/grant/loot/weapon and wheelchair source consumers. | Source-specific support. |
 | NC2 | Combined conversational qualification, paid dice/lethal/Shifting, wider cohorts, multiple sources, ordered retaliation, authority and opposed/grants. | Existing native receipts. |
 | NC3 | Paused; recovered lifecycle, notification ancestry and timing edges. | Specific defects. |
 | NC4 | Actual narrative fidelity, conditional NPC behavior, selective memory, mixed audience and delivery latency. | Support actual evaluation. |
 | NC5 | Isolated d894aef9 conversational/withdrawal qualification and remaining aggregate integration. | Preserve adopted material. |
-| NC6 | Exact final binding acceptance and distinct conversational/authority/paid dice qualification. | Reuse scoped evidence. |
-| NC7 | Final evaluator and launcher binding on 73eee464, independent acceptance, named release, actual delivery/restoration. | Fresh synthetic state. |
+| NC6 | Commit exact final binding acceptance/evidence; distinct conversational/authority/paid dice qualification. | Reuse scoped evidence. |
+| NC7 | Independent acceptance, named release, actual gameplay and restoration; historical checkout retirement. | Review-08 fresh operational checkout. |
 
-Critical path: exact final binding, independent acceptance, named fresh release, actual delivery and separate restoration. Opening Director post-NC.
+Critical path: exact independent acceptance, named fresh release, actual delivery and separate restoration. Opening Director post-NC.
 
 ### Fresh native campaign Fear initialization ? NC0 priority contract (2026-12-06)
 
@@ -134,6 +134,13 @@ NC7 c4c20942 exact3b16bde3 ordinary shared-party setup red28/29 workflow asserti
 **Owner decisions (2026-12-06):** Fresh native campaign only; legacy and migration superseded. Option A, ammunition/reload exclusions and live downtime/advancement deferral remain. NC7 live Discord is authorized only in #gm-log under the bounded authorization below; all other live routes and production/release require separate authorization.
 
 ### NC7 restricted online Discord authorization (2026-12-06)
+
+**Current final binding:** Final review-08 binding verified: product73eee464, evaluation90cf9157da2a36fef07b4092707436d0c80d914b tree53efedecf640dc9e5834ffafa1a0e6b7357c4a31, direct parent designated product, exact single previously reviewed evaluator blob5e43338a. Read-only evaluator attestation against NC6 694a5903 passed, report SHA25634376973d7b3bc472f16949ea1e2ab8ea267509de48b402fce27bc7e80b3ddc5. NC0 verified exact plan field substitutions and launcher inverse to independently qualified diagnostic proposal657c074e, six pinned evidence hashes, unchanged restrictions, clean separate checkouts and matching dependency lock/junction, absent fresh native/operation paths. Launcher SHA25653d9597003c54c05c229fec9bbe953256902fdaf4033b52a5a2f3939c4fc6242; plan SHA256b8f0ba8b10ec4066c0f87186af14623103aaa92fd0289031155d88d59ac70fc2; review output SHA256c3cb1b02e6d5b88a769133870e0a2ccad1c055f47dfbd068c3b95049de77bbf6. Review-only correctly held release. Next NC6 independently accept exact final binding and commit semantic acceptance/evidence; NC0 review separate named release. Preserve fresh path separation, existing restrictions and original live evidence. No live execution, replay, restoration or new owner decision authorized by this documentation.
+
+**Current mechanical handoff:** NC7 7a214248 retained source-edit invalidation on tested987a7d85: registered cold stale roll after authenticated source revision1->2 held, no additional dice, provider calls or sends; original payment and plan retained. Verified fixture/output original hashes and archive. This is safe denial, not renewed contextual adjudication or controller-change qualification, and not claimed executed on73eee464. NC5 d894aef9 independent aggregate conversational and preactivation withdrawal evaluation in progress; no result accepted yet. Continue distinct paid dice/lethal/Shifting, wider cohort/multiple sources, ordered retaliation, controller/Fear and compound/opposed/grants. Do not repeat unchanged tests or adopt incomplete successor.
+
+**Cleanup:** Copied and hash-verified both unique source-edit regression files (21515 bytes) into D:/Library/Development/Veiled_City_2/nc0-evidence-archive-20261207/nc7-authority-987a7d85-retirement-prep/; manifest SHA256c99b45fff92ed02e5f8f4e2c132b06361a585aa5bf86f78feb3894353aa74bd1. Source checkout unchanged. NC7 may retire exact nc7-authority-987a7d85 after confirming no active use or pinned dependency, verifying complete inventory and preserving original ref and archived evidence; normal worktree removal only. Four integrated detached checkouts audited, three other protected paths retained. 42 registered including new evaluation, operational and aggregate qualification checkouts; no stale registrations. No direct removal performed.
+
 
 **Current adopted product:** Final material product designated: 73eee464e938f45b07e75fad09703244dd5f06b8, tree 7d4319c8f3e36f45ac1a9c28cf899586ca86b7be. Exact diagnostic-only merge of 02566753; independent NC6 9c2235db and 694a5903 accepted the affected runtime and compatible launcher diagnostics. Checkpoint146 exact adopted composition passed 2/2 (positive delivery and review commit fault), output SHA256 8829efa490b48432fbc278ff4b45c5d2983e5a6262c66876dd0fa1e79dc3f710. Original live evidence preserved; historical failure remains unidentified. NC7 prepare fresh evaluator and launcher binding on this exact product; NC6 independently review the new binding and commit acceptance/evidence; NC0 review separate release. Preserve existing scope and all safeguards. No actual execution or restoration authorized by this documentation update.
 
