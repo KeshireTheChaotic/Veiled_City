@@ -100,7 +100,16 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   if(hash(deliveredStagedOffer(saved))!==hash(first))throw Error('Original peer preparation changed');
  }
  async function publishStagedOffer(s,dep,{signal}={}){
-  const saved=readStagedOffer(s),projection=saved&&inspectStagedOffer(s,offerRef(s));
+  const saved=readStagedOffer(s);
+  // Publication replay is receipt-only after the exact paid plan commits.
+  // Do not reopen the spent defense or infer execution from a plan alone.
+  const plan=saved&&actionStore.readNativeOwnerActionRollPlan(s.campaign,s.id);
+  if(plan){
+   const paid=actionStore.readPeerPreAttackPayment(saved.request),lineage=paid?.preparation;
+   if(actionStore.readNativePcNoRoll(s.campaign,s.id)||!lineage||lineage.offerHash!==hash(saved)||lineage.receiptRef!==dep.receiptRef||lineage.receiptHash!==dep.receiptHash||!deliveredPeerPreparation(actionStore,turnStore,s.campaign,plan))throw Error('Exact committed peer preparation replay required');
+   signal?.throwIfAborted();return {status:'already_prepared'};
+  }
+  const projection=saved&&inspectStagedOffer(s,offerRef(s));
   if(!projection||dep.receiptRef!==projection.receipt_ref||dep.receiptHash!==projection.receipt_hash)throw Error('Exact published peer preparation dependency required');
   await refreshStagedOffer(saved,signal);
   return present(s.campaign,saved.id,{signal});
