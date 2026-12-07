@@ -9,6 +9,10 @@ import {createProseMaterialReview} from './prose-material-review.js';
 import {parseMaterialOutput,validateMaterialClaims,MATERIAL_INSTRUCTIONS} from './semantic-material.js';
 import {terminalNarrationInstructions,nativeNarrationFailureNotice as failureNotice} from './conversation-instructions.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
+// Diagnostic-only stage labels. Preserve the original thrown value and
+// existing fail-closed path; never carry source IDs, prose or error text.
+const reviewFailureStages=new WeakMap();
+export function publicationReviewFailureStage(error){return error!==null&&(typeof error==='object'||typeof error==='function')?reviewFailureStages.get(error)??null:null;}
 /** Every turn owns its audience application. Durable publication grants are
  * native-only, refreshed and independent of Human-GM narrative approval.
  */
@@ -20,7 +24,13 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
   const pending=new Map(),publicationGrants=new WeakMap();
   const manifestRefs=p=>(p.contextDependencies??[]).flatMap(m=>m.records.map(r=>r.ref));
   const inputRefs=input=>[...new Set([...(input.context.records??[]).map(r=>r.ref),...(input.history??[]).flatMap(h=>(h.toolResults??[]).filter(t=>t.result?.source_ref===input.context.source_ref).flatMap(t=>(t.result.records??[]).map(r=>r.ref)))])];
-  async function refreshPending(entry,signal){if(entry.terminal){await loadTerminal(entry.request,{signal,expected:entry.terminal});entry.validate();return;}if(entry.source.id.startsWith('reaction-shared-source:')){const status=turnStore.inspectNative(entry.source.campaign,entry.source.id)?.status;await savedReceipt(entry.source.campaign,entry.source.id,{signal,recovery:status==='publishing'});entry.validate();return;}await intake.ingest(entry.request,{signal});entry.validate();if(refreshContext){const publication=entry.app.inspectPublication(entry.id);await refreshContext(entry.source,manifestRefs(publication),{signal});entry.validate();}}
+  async function refreshPending(entry,signal,stage=()=>{}){
+    stage('review_source_refresh');
+    if(entry.terminal){await loadTerminal(entry.request,{signal,expected:entry.terminal});stage('review_source_validation');entry.validate();return;}
+    if(entry.source.id.startsWith('reaction-shared-source:')){const status=turnStore.inspectNative(entry.source.campaign,entry.source.id)?.status;await savedReceipt(entry.source.campaign,entry.source.id,{signal,recovery:status==='publishing'});stage('review_source_validation');entry.validate();return;}
+    await intake.ingest(entry.request,{signal});stage('review_source_validation');entry.validate();
+    if(refreshContext){stage('review_context_refresh');const publication=entry.app.inspectPublication(entry.id);await refreshContext(entry.source,manifestRefs(publication),{signal});stage('review_source_validation');entry.validate();}
+  }
   function captureReviewDependency(source,authority,intent){
     const readers=applicationOptions.readers,scene=readers.readScene(source.campaign,source.scene),control=authority.inspectControl(source);
     if(!['unresolved','awaiting_roll'].includes(intent)||!scene||!Array.isArray(scene.participants)||scene.participants.length>256||typeof readers.sceneNpcRefs!=='function'||typeof applicationOptions.actionAuthority?.readNoRollConditionState!=='function')throw Error('Current pending review dependency readers required');
@@ -200,15 +210,22 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
     await refreshPending(entry,signal);return entry.app.inspectPublication(id);
   }
   async function reviewPublication(id,{signal}={}){
-    const entry=pending.get(id);if(!entry)throw new Error('Publication not available');
-    await refreshPending(entry,signal);signal?.throwIfAborted();entry.validate();
-    const review=entry.app.reviewPublication(id);
-    if(entry.claim){
-      const saved=turnStore.saveReview(entry.claim,review,{expectedSequence:entry.reviewSequence,check:()=>{
-        entry.validate();if(JSON.stringify(entry.app.reviewPublication(id))!==JSON.stringify(review))throw new Error('Native publication review changed');
-      }});entry.reviewSequence=saved.sequence;
+    let stage='review_lookup';
+    try{
+      const entry=pending.get(id);if(!entry)throw new Error('Publication not available');
+      await refreshPending(entry,signal,next=>{stage=next;});stage='review_source_validation';signal?.throwIfAborted();entry.validate();
+      stage='review_semantic';const review=entry.app.reviewPublication(id);
+      if(entry.claim){
+        stage='review_commit';
+        const saved=turnStore.saveReview(entry.claim,review,{expectedSequence:entry.reviewSequence,check:()=>{
+          entry.validate();if(JSON.stringify(entry.app.reviewPublication(id))!==JSON.stringify(review))throw new Error('Native publication review changed');
+        }});entry.reviewSequence=saved.sequence;
+      }
+      return review;
+    }catch(error){
+      if(error!==null&&(typeof error==='object'||typeof error==='function'))reviewFailureStages.set(error,stage);
+      throw error;
     }
-    return review;
   }
   async function repairPublication(id,segmentId,replacement,{signal}={}){
     const entry=pending.get(id);if(!entry)throw new Error('Publication not available');

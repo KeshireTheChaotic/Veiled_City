@@ -1,9 +1,10 @@
 import {KeyedSerialQueue} from '../kernel/serial-queue.js';
+import {publicationReviewFailureStage} from './discord-turn-runner.js';
 /** Registered channels and authenticated controlling humans enter a turn. The native root publishes autonomously or selects explicit shadow mode; this observer does not choose recipients or grant rule effects. */
 export function createDiscordMessageObserver({client,intake,sceneStore,readOwnerSession,turns=null,sceneQueue=new KeyedSerialQueue(),allowedGuildIds=null,onDraft=()=>{},onError=()=>{}}){
   if(typeof client?.on!=='function'||typeof client?.off!=='function'||typeof intake?.ingest!=='function'||typeof sceneStore?.readers?.readChannel!=='function'||typeof readOwnerSession!=='function'||typeof sceneQueue?.enqueue!=='function'||turns&&typeof turns.respond!=='function')throw new TypeError('Native message observer dependencies required');
   const pending=new Set(),queued=new Set(),controller=new AbortController();let closed=false;
-  const report=(error,message)=>{try{onError(error,{messageId:message?.id??null,stage:'message_intake'});}catch{}};
+  const report=(error,message)=>{const publicationStage=publicationReviewFailureStage(error);try{onError(error,{messageId:message?.id??null,stage:'message_intake',...(publicationStage?{publicationStage}:{})});}catch{}};
   function request(m){
     if(closed||!m?.id||!m.guildId||!m.channelId||m.author?.bot!==false||m.webhookId||m.system||allowedGuildIds&&!allowedGuildIds.has(m.guildId))return null;
     const channel=sceneStore.readers.readChannel(m.guildId,m.channelId);if(!channel)return null;
