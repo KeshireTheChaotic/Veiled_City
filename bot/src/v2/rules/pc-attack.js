@@ -736,13 +736,13 @@ export function createPcAttack({db,tx,readRecoveredPlanModifier=()=>null,encount
  // SRD pp. 50,56-65,92: reuse the existing paid cohort and single-target
  // native defense capture. The allowPeer branch is inspection-only until
  // mixed parent settlement and independent defender children are implemented.
- function qualifyCohort(r,o,q,projectedRanges=[],allowPeer=false,reviews=null){
+ function qualifyCohort(r,o,q,projectedRanges=[],allowPeer=false,reviews=null,recovery=null){
   const variable=Object.hasOwn(r,'additionalTargets');
   const equipped=exact(r.weapon,'damage,damageType,features,itemHash,name,range,trait')&&/^[a-f0-9]{64}$/.test(r.weapon.itemHash);
    const {additionalTarget,additionalTargets,primaryTargetRef,...primary}=r,c=r.campaignId,s=r.sceneId;
    const targets=variable?additionalTargets:[additionalTarget],rule=variable?extraTargetWeaponRule(r.weapon):pairedWeaponRule(r.weapon);
    const aggregatePayment=readAggregatePeerPreAttackPayment(r);
-   if(aggregatePayment?.deathRef)throw Error('Aggregate peer pre-attack death interruption requires fresh adjudication');
+   if(aggregatePayment?.deathRef&&!recovery)throw Error('Aggregate peer pre-attack death interruption requires fresh adjudication');
    if(aggregatePayment&&(!allowPeer||reviews))throw Error('Exact paid aggregate attack required');
    // Preserve the exact sheet-weapon rejection for a stale or unowned Quick
    // request, before target checks or any voluntary resource payment.
@@ -776,7 +776,7 @@ export function createPcAttack({db,tx,readRecoveredPlanModifier=()=>null,encount
    // Only the native review reader supplies this collector. Execution
    // never bypasses an unpaid optional defense.
    const targetFrame=(request,index,fromFirst=false)=>{
-    const frame=qualify(request,o,q,fromFirst,projectedRanges,null,reviews?aggregatePreAttackReview:null,aggregatePayment?{parent:aggregatePayment,index}:null);
+    const frame=qualify(request,o,q,fromFirst,projectedRanges,null,reviews?aggregatePreAttackReview:null,aggregatePayment?{parent:aggregatePayment,index,recovery}:null);
     if(!reviews||!frame.preAttackReview)return frame;
     const {preAttackReview:review,...rest}=frame;
     reviews.push({...review,targetIndex:index,parentRequestHash:hash(r)});
@@ -818,7 +818,7 @@ export function createPcAttack({db,tx,readRecoveredPlanModifier=()=>null,encount
  // Owner ruling 2026-12-05 (Option A), Agency-Preserving section 4:
  // mixed target type is native contact authority, not a primary-target flag.
  // The first bounded parent uses one existing incoming defender receipt.
- function qualifyMixedCohort(r,o,q=null,reviews=null){
+ function qualifyMixedCohort(r,o,q=null,reviews=null,recovery=null){
   const variable=Object.hasOwn(r??{},'additionalTargets'),paired=Object.hasOwn(r??{},'additionalTarget');
   if(!variable&&!paired)return null;
   const additional=variable?r.additionalTargets:[r.additionalTarget];
@@ -828,7 +828,7 @@ export function createPcAttack({db,tx,readRecoveredPlanModifier=()=>null,encount
   // but the printed Bouncing profile determines the exact Stress count.
   const rule=variable?extraTargetWeaponRule(r.weapon):pairedWeaponRule(r.weapon);
   if(r.thrown||variable&&paired||rule?.feature!==(variable?'Bouncing':'Quick'))throw Error('Mixed cohort awaits its native settlement family');
-  const frame=qualifyCohort(r,o,q,[],true,reviews),captured=inspectAttackCohort(r,o,frame),{settlementHold,peerDefenders,...base}=captured;
+  const frame=qualifyCohort(r,o,q,[],true,reviews,recovery),captured=inspectAttackCohort(r,o,frame),{settlementHold,peerDefenders,...base}=captured;
   // Two-PC Quick uses the same immutable roster but never forwards private
   // defense terms in preview. One possible retaliator has no attacker-side ordering conflict;
   // multiple retaliators await explicit ordering authority.
@@ -844,6 +844,20 @@ export function createPcAttack({db,tx,readRecoveredPlanModifier=()=>null,encount
   // per-target rider, conversion, or damage contribution.
   if(frame.targets.some(t=>sourceWeaponDamageRule(t.weapon)||t.coating||t.conversion||t.slotDamage||t.meleeDamageDie||t.attackMaterial||t.weaponManifestation))throw Error('Mixed target damage composition requires native qualification');
   return {frame,proof};
+ }
+ // Private, read-only recovery inspection. No execution options or ordinary
+ // preview can supply the recovery context. The action-store caller proves
+ // the exact death outcome and recovered frame before invoking this port.
+ function inspectRecoveredAggregatePeerCohort(r,o,recovery){
+  const paid=readAggregatePeerPreAttackPayment(r),entry=paid?.entries.find(e=>e.deathRef===paid.deathRef);
+  if(!paid?.deathRef||!entry||recovery?.paymentHash!==hash(paid)||recovery.deathRef!==paid.deathRef||recovery.actorId!==entry.review.terms.actorId)throw Error('Exact recovered aggregate payment required');
+  const v=qualifyMixedCohort(r,o,null,null,recovery);
+  if(!v||v.proof.targets.length!==paid.capture.cohort.targets.length||hash(v.proof.payment)!==hash(paid.capture.cohort.payment))throw Error('Exact original recovered cohort required');
+  for(const [i,t] of v.proof.targets.entries()){
+   const old=paid.capture.cohort.targets[i],e=paid.entries.find(e=>e.review.targetIndex===i);
+   if(t.actorId!==old.actorId||t.kind!==old.kind||t.rangeHash!==old.rangeHash||t.contactHash!==old.contactHash||(!e&&t.evidenceHash!==old.evidenceHash)||e&&t.difficulty!==(e.deathRef?recovery.modifier.difficulty:e.modifier.difficulty))throw Error('Current original recovered cohort target changed');
+  }
+  return v.proof;
  }
  function previewMixedCohort(r,o,q=null){
   const inspect=()=>{const v=qualifyMixedCohort(r,o,q);return v?previewQualified(r,o,q,[],v.frame,v.proof):null;};
@@ -982,7 +996,7 @@ export function createPcAttack({db,tx,readRecoveredPlanModifier=()=>null,encount
   if(parentPayment?.kind==='native_peer_preattack_cohort_payment'&&(!aggregateContext||hash(aggregateContext.parent)!==hash(parentPayment))){
    if(capturing||hash(r)!==parentPayment.requestHash||!Object.hasOwn(r,'additionalTarget')&&!Object.hasOwn(r,'additionalTargets'))throw Error('Exact paid aggregate attack required');
   }
-  const lethal=id(r?.campaignId)&&id(r?.sourceRef)&&read(r.campaignId,preAttackPaymentKey(r))?.deathRef;
+  const lethal=parentPayment?.kind==='native_peer_preattack_payment'&&parentPayment.deathRef;
   const recovered=lethal&&readRecoveredPlanModifier(r,o),recoveredModifier=recovered?.modifier;
   if(lethal&&!recoveredModifier)throw Error('Peer pre-attack death interruption requires fresh adjudication');
   // A lost/failed defender draw cannot be bypassed by changing the target or weapon.
@@ -1160,7 +1174,12 @@ export function createPcAttack({db,tx,readRecoveredPlanModifier=()=>null,encount
    // SRD pp. 73-74: the affected owner must be offered the printed pre-roll Armor defense.
    // Until the shared peer pre-entropy review exists, do not silently roll past it.
    const preAttackDefense=armorAttackDefense(data);
-   const paidDefense=capturing?null:recoveredModifier?{...readPeerPreAttackPayment(r),modifier:recoveredModifier}:currentPeerPreAttackPayment(r,o,{target,life,contact,range},aggregateContext?aggregateContext.parent.entries.find(e=>e.review.targetIndex===aggregateContext.index)??null:undefined);
+   const aggregateEntry=aggregateContext?.parent.entries.find(e=>e.review.targetIndex===aggregateContext.index),aggregateRecovery=aggregateContext?.recovery;
+   let paidDefense;
+   if(aggregateEntry?.deathRef){
+    if(!aggregateRecovery||aggregateRecovery.actorId!==r.npcId||aggregateRecovery.paymentHash!==hash(aggregateContext.parent)||aggregateRecovery.deathRef!==aggregateEntry.deathRef||aggregateEntry.review.requestHash!==hash(r)||aggregateRecovery.currentLifeHash!==hash(life)||aggregateRecovery.currentTargetHash!==hash(target)||aggregateEntry.review.contactHash!==hash(contact)||aggregateEntry.review.rangeHash!==hash(range))throw Error('Exact current recovered aggregate target required');
+    paidDefense={...aggregateEntry,modifier:aggregateRecovery.modifier};
+   }else paidDefense=capturing?null:recoveredModifier?{...readPeerPreAttackPayment(r),modifier:recoveredModifier}:currentPeerPreAttackPayment(r,o,{target,life,contact,range},aggregateContext?aggregateEntry??null:undefined);
    if(preAttackDefense&&!paidDefense&&!capturing)throw Error('Peer pre-attack Armor defense review requires native qualification');
    // SRD p. 74: pin the defender's actual-HP-mark retaliation source in the saved hit.
    const hpMarkStress=armorHpMarkStress(data);
@@ -1714,7 +1733,7 @@ export function createPcAttack({db,tx,readRecoveredPlanModifier=()=>null,encount
   if(damageRule?.targetCondition||main.successCondition)recordAttackConditions(row);
   return row;
  }
- return Object.freeze({inspectPeerPreAttackDefense,inspectAggregatePeerPreAttackDefense,readAggregatePeerPreAttackPayment,readPeerPreAttackPayment,inspectAttackCohort:(r,o)=>inspectAttackCohort(r,o),previewMixedCohort,inspectWeaponActivation:(c,a,weapon,ref,o)=>{const actor=o.readActorSnapshot(c,a),source=weaponAttackActivationOptions(actor?.data,weapon).find(v=>v.ref===ref);if(!source||actor.ownerUserId!==readPcLife(c,a)?.life.ownerUserId)throw Error('Exact equipped range attachment required');return limited.inspect(c,a,actor.ownerUserId,source);},claimEquipmentActivation:(c,a,u,q,attempt,source,request)=>limited.claim(c,a,u,q,attempt,source,request),readEquipmentActivation:limited.read,readRecoveryTrigger,prepareRecoveryTrigger,successRecoveryTerms,payPcAttackCost:payCost,readPcAttackCost:readCost,previewPcAttack:preview,previewForcedMovement:(r,o,qRef=null)=>{
+ return Object.freeze({inspectPeerPreAttackDefense,inspectAggregatePeerPreAttackDefense,inspectRecoveredAggregatePeerCohort,readAggregatePeerPreAttackPayment,readPeerPreAttackPayment,inspectAttackCohort:(r,o)=>inspectAttackCohort(r,o),previewMixedCohort,inspectWeaponActivation:(c,a,weapon,ref,o)=>{const actor=o.readActorSnapshot(c,a),source=weaponAttackActivationOptions(actor?.data,weapon).find(v=>v.ref===ref);if(!source||actor.ownerUserId!==readPcLife(c,a)?.life.ownerUserId)throw Error('Exact equipped range attachment required');return limited.inspect(c,a,actor.ownerUserId,source);},claimEquipmentActivation:(c,a,u,q,attempt,source,request)=>limited.claim(c,a,u,q,attempt,source,request),readEquipmentActivation:limited.read,readRecoveryTrigger,prepareRecoveryTrigger,successRecoveryTerms,payPcAttackCost:payCost,readPcAttackCost:readCost,previewPcAttack:preview,previewForcedMovement:(r,o,qRef=null)=>{
   const effect=qualify(r,o,qRef).forcedMovement;
   if(!effect||!qRef)return effect;
   // Prospective geometry retains its original uncommitted receipt identity.
