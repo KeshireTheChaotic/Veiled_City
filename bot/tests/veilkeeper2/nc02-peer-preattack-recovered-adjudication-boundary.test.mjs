@@ -146,7 +146,16 @@ for(const mode of ['risk_recovered'])test('NC2 recovered paid defense requires r
  const input={...saved.planInput,difficulty:evidence.modifier.difficulty};
  const incompletePlan={input,inputHash:hash(input),ownerUserId:'u',
   prospectiveRequest:{sourceRef:source.id,sourceRevision:source.revision,actorId:'pc',ownerUserId:'u',difficulty:13}};
- assert.equal(deliveredPeerPreparation(f.rules,f.turns,'c',incompletePlan),false);
+ // The historical helper proves only delivered preparation lineage, not plan or activation authority.
+ assert.equal(deliveredPeerPreparation(f.rules,f.turns,'c',incompletePlan),true);
+ assert.equal(deliveredPeerPreparation(f.rules,f.turns,'c',{...incompletePlan,inputHash:'0'.repeat(64)}),false);
+ const forged={evidence,attackerAudienceFingerprint:'0'.repeat(64),attackerDeliveryHash:'0'.repeat(64),defenderAudienceFingerprint:'0'.repeat(64),defenderDeliveryHash:'0'.repeat(64)};
+ assert.throws(()=>f.rules.activateNativeOwnerActionRoll('c',source.id,opts),/Saved owner Action Roll plan required/);
+ assert.throws(()=>f.rules.prepareRecoveredLethalPeerPlan('c',source.id,forged,{...opts,check:()=>{}}),/Exact retained recovered GM selection required/);
+ assert.throws(()=>f.rules.activateRecoveredLethalPeerPlan('c',source.id,forged,{...opts,check:()=>{}}),/Exact retained recovered GM selection required/);
+ assert.equal(f.rules.readNativeOwnerActionRollPlan('c',source.id),null);
+ assert.deepEqual(before(),state);assert.deepEqual(draws,[12,12]);assert.equal(root.sent.length,sends);assert.equal(packets.length,invocations);
+ console.log('NC6_RECOVERED_AUTHORITY_BOUNDARY',JSON.stringify({historicalLineage:true,tamperedLineage:false,ordinaryActivationDenied:true,forgedRecoveredPreparationDenied:true,forgedRecoveredActivationDenied:true,plan:null,draws:draws.length}));
  const gmAuthority=opts.gmSourceAuthority;
  assert.throws(()=>f.rules.inspectRecoveredLethalPeerPreparation('c',source.id,{
   ...opts,gmSourceAuthority:{...gmAuthority,revalidate:s=>s.id===saved.request.gmSourceRef?false:gmAuthority.revalidate(s)}
