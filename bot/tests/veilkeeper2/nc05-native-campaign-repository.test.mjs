@@ -176,7 +176,7 @@ test('NC6 admitted sheet without reviewed starting-party membership cannot initi
   }finally{db.close();}
  }finally{actions.close();scenes.close();}
 });
-for(const mode of ['success','unreviewed','incomplete','drift','non-gm','private-conflict','foreign-channel','changed-declaration'])test('ordinary GM party registration '+mode,async t=>{
+for(const mode of ['success','absent-view','no-explicit','unreviewed','incomplete','drift','non-gm','private-conflict','foreign-channel','changed-declaration'])test('ordinary GM party registration '+mode,async t=>{
  const f=fixture(t);f.repo.initializeCampaign(config,{check(){}});
  const a=f.repo.admitReviewedCharacter(f.input,f.options);
  const input={...f.input,ownerUserId:'v',sourceRef:'party-second',sheet:{...sheet(),name:'Second PC'}};
@@ -186,19 +186,21 @@ for(const mode of ['success','unreviewed','incomplete','drift','non-gm','private
  const member=(id,role=false,bot=false)=>({id,guild,user:{id,bot},roles:{cache:new Map(role?[['gm-role',{}]]:[])},permissions:new PermissionsBitField([])});
  const members=new Map([['gm',member('gm',true)],['u',member('u')],['v',member('v')],['spectator',member('spectator')],['bot',member('bot',false,true)]]);
  client.user={id:'bot'};guild.memberCount=members.size;
- let reads=0,mutated=false;
- const channel={id:'party',guildId:mode==='foreign-channel'?'foreign':'c',type:ChannelType.GuildText,permissionsFor:m=>new PermissionsBitField(m.id==='v'&&mode==='drift'&&reads>1?[]:m.id==='spectator'?[P.ViewChannel]:[P.ViewChannel,P.SendMessages])};
+ let reads=0,mutated=false,blockedView=mode==='absent-view';
+ const channel={id:'party',guildId:mode==='foreign-channel'?'foreign':'c',type:ChannelType.GuildText,permissionsFor:m=>new PermissionsBitField(m.id==='v'&&(blockedView||mode==='drift'&&reads>1)?[]:m.id==='spectator'?[P.ViewChannel]:[P.ViewChannel,P.SendMessages])};
  guild.members={fetch:async({user})=>members.get(user),list:async()=>{reads++;return mode==='incomplete'?new Map([...members].slice(0,-1)):members;}};
  guild.roles={fetch:async()=>roles};guild.channels={fetch:async()=>channel};client.guilds={fetch:async()=>guild};
  const gmAuthority=createDiscordGmAuthority({client,readPolicy:createCampaignGmPolicyReader({repository:f.repo}),clock:()=>1000000}),readSource=createPcBootstrapSource({sceneStore,characterRepository:f.repo,actionStore:actions}),errors=[],replies=[];
  const service=createDiscordGmSession({client,sceneStore,gmAuthority,interactionReceipts,characters:f.repo,bootstrap:{readSource,actionStore:actions},readGmRoleId:()=> 'gm-role',onError:e=>errors.push(e.message)});
- const actorIds=[a.actorId,b.actorId].sort(),issue=async(id,sub,{bind=true,starting=true,user='gm'}={})=>{
-  const e={id,client,guildId:'c',channelId:'party',user:{id:user,bot:false},createdTimestamp:1000000,commandName:'vc-session',deferred:false,replied:false,isChatInputCommand:()=>true,options:{getSubcommand:()=>sub,getSubcommandGroup:()=>null,getString:n=>n==='title'?'Party':n==='assembly'?'auto':n==='starting-party'&&starting?actorIds.join(','):null,getBoolean:n=>n==='party-channel'&&bind&&!mutated},deferReply:async()=>{e.deferred=true;if(mode==='changed-declaration')mutated=true;},editReply:async x=>replies.push([id,x.content])};
+ const actorIds=[a.actorId,b.actorId].sort(),issue=async(id,sub,{bind=true,starting=true,user='gm',sessionId=null}={})=>{
+  const e={id,client,guildId:'c',channelId:'party',user:{id:user,bot:false},createdTimestamp:1000000,commandName:sub==='session-reopen'?'vc-gm':'vc-session',deferred:false,replied:false,isChatInputCommand:()=>true,options:{getSubcommand:()=>sub,getSubcommandGroup:()=>null,getString:n=>n==='session'?sessionId:n==='title'?'Party':n==='assembly'?'auto':n==='starting-party'&&starting?actorIds.join(','):null,getBoolean:n=>n==='party-channel'&&bind&&!mutated},deferReply:async()=>{e.deferred=true;if(mode==='changed-declaration')mutated=true;},editReply:async x=>replies.push([id,x.content])};
   client.emit('interactionCreate',e);return service.handle(e);
  };
  try{
   if(mode==='private-conflict')sceneStore.commitSnapshot({campaignId:'c',principal:'gm',sourceRef:'private-existing',records:[{kind:'channel',expectedRevision:null,data:{id:'party',campaignId:'c',sceneId:'other-scene',kind:'private',permissionsVerified:true,recipientIds:['u'],writerIds:['u'],ownerUserId:'u'}}]},{check(){}});
-  const result=await issue('start','start',{starting:mode!=='unreviewed',user:mode==='non-gm'?'u':'gm'});
+  const result=await issue('start','start',{bind:mode!=='no-explicit',starting:mode!=='unreviewed',user:mode==='non-gm'?'u':'gm'});
+  if(mode==='no-explicit'){assert.equal(result.status,'committed',errors.join('|'));assert.equal(sceneStore.readers.readChannel('c','party'),null);assert.equal(sceneStore.activeSessions('c').length,1);assert.equal(actions.fear.readPool('c').amount,2);assert.equal(reads,0);return;}
+  if(mode==='absent-view'){assert.equal(result.status,'committed',errors.join('|'));assert.deepEqual(sceneStore.readers.readChannel('c','party').recipientIds,['spectator','u']);assert.deepEqual(sceneStore.readers.readChannel('c','party').writerIds,['u']);assert.equal(sceneStore.readStartingParty('c').record.party.length,2);assert.equal(actions.fear.readPool('c').amount,2);return;}
   if(mode!=='success'){
    assert.equal(result.status,'native_review_required',errors.join('|'));
    assert.deepEqual(sceneStore.activeSessions('c'),[]);assert.equal(sceneStore.readStartingParty('c'),null);assert.throws(()=>actions.fear.readPool('c'),/initialized/);
@@ -212,8 +214,13 @@ for(const mode of ['success','unreviewed','incomplete','drift','non-gm','private
   assert.equal((await issue('start','start')).status,'already_claimed');assert.equal(sceneStore.readers.readChannel('c','party').revision,'1');
   assert.equal((await issue('other-start','start',{starting:false})).status,'native_review_required');assert.equal(sceneStore.readers.readChannel('c','party').revision,'1');
   assert.equal((await issue('end','end',{bind:false,starting:false})).status,'committed',errors.join('|'));
+  blockedView=true;assert.equal((await issue('reopen-drift','session-reopen',{sessionId:session.id})).status,'native_review_required');assert.deepEqual(sceneStore.activeSessions('c'),[]);assert.equal(sceneStore.readers.readScene('c',scene.id).status,'closed');
+  blockedView=false;assert.equal((await issue('reopen-valid','session-reopen',{sessionId:session.id})).status,'committed',errors.join('|'));assert.equal(sceneStore.readers.readScene('c',scene.id).status,'active');assert.equal(sceneStore.readers.readChannel('c','party').revision,'1');assert.equal(actions.fear.readPool('c').amount,2);
+  assert.equal((await issue('end-again','end',{bind:false,starting:false})).status,'committed',errors.join('|'));
   assert.equal((await issue('next','start',{starting:false})).status,'committed',errors.join('|'));
   assert.equal(sceneStore.readers.readChannel('c','party').revision,'2');assert.notEqual(sceneStore.readers.readChannel('c','party').sceneId,scene.id);assert.equal(actions.fear.readPool('c').amount,2);
   assert.equal(sceneStore.readStartingParty('c').record.sessionId,session.id);
+  assert.equal((await issue('end-next','end',{bind:false,starting:false})).status,'committed',errors.join('|'));
+  assert.equal((await issue('reopen-old','session-reopen',{sessionId:session.id})).status,'native_review_required');assert.deepEqual(sceneStore.activeSessions('c'),[]);assert.equal(sceneStore.readers.readChannel('c','party').revision,'2');
  }finally{service.close();gmAuthority.close();interactionReceipts.close();actions.close();sceneStore.close();}
 });

@@ -11,7 +11,7 @@ const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex
  */
 export function createNativeSessionSetup({sceneStore,gmAuthority,qualificationScope=null,characters=null,audienceReader=null,readGmRoleId=()=>null}){
   if(typeof sceneStore?.activeSessions!=='function'||typeof sceneStore?.commitSnapshot!=='function'||typeof gmAuthority?.check!=='function'||typeof gmAuthority?.readDeclaration!=='function')throw new TypeError('Native session store and human GM authority required');
-  const ordinaryBindings=new WeakMap();
+  const ordinaryBindings=new WeakMap(),reopenBindings=new WeakMap();
   // Explicit GM setup only. Transport recipients/writers do not establish party
   // membership, attendance, control or perception. A starting roster is reviewed
   // separately; later sessions use current admitted identities solely to classify
@@ -76,15 +76,34 @@ export function createNativeSessionSetup({sceneStore,gmAuthority,qualificationSc
   /** Reopens an ended session only if the native end command ended it, restoring exactly
    * the scenes that command closed. It never creates PC arrival or resets resources.
    */
-  function reopen(proof){
+  function reopenScope(proof){
+    const d=gmAuthority.readDeclaration(proof),c=proof.campaignId,s=sceneStore.readers.readSession(c,proof.targetRef),ch=s?.partyChannelId&&sceneStore.readers.readChannel(c,s.partyChannelId),scene=ch&&sceneStore.readers.readScene(c,ch.sceneId);
+    if(qualificationScope||proof.operation!=='session_reopen'||d.targetRef!==proof.targetRef||!s?.partyChannelId||ch?.kind!=='party'||ch.permissionsVerified!==true||scene?.sessionId!==s.id||scene.campaignId!==c)throw Error('Original ordinary party channel must still belong to the session');
+    const {revision,...record}=ch;
+    return {sessionId:s.id,channel:ch,record,request:{guildId:c,channelId:ch.id,sceneId:ch.sceneId,mode:'party',gmRoleId:readGmRoleId(c),participantIds:ch.recipientIds}};
+  }
+  async function prepareOrdinaryReopen(proof,{signal}={}){
+    const session=sceneStore.readers.readSession(proof.campaignId,proof.targetRef);
+    if(!session?.partyChannelId)return {proof,binding:null};
+    const scope=reopenScope(proof),fingerprint=hash(scope);
+    if(session.status!=='ended'||sceneStore.readers.readScene(proof.campaignId,scope.channel.sceneId)?.status!=='closed')throw Error('Closed original ordinary party route required');
+    const first=await audienceReader.read(scope.request,{signal}),refreshed=await gmAuthority.refresh(proof,{signal}),second=await audienceReader.read(scope.request,{signal});
+    gmAuthority.check(refreshed);signal?.throwIfAborted();
+    if(hash(reopenScope(refreshed))!==fingerprint||first.fingerprint!==second.fingerprint||hash(second.channelRecord)!==hash(scope.record))throw Error('Ordinary party channel requires permission reconciliation before reopening');
+    const binding=Object.freeze({});reopenBindings.set(binding,{proofHash:hash(refreshed),fingerprint});
+    return {proof:refreshed,binding};
+  }
+  function reopen(proof,binding=null){
     const declaration=gmAuthority.readDeclaration(proof);
     if(proof?.kind!=='native_human_gm_authority'||proof.role!=='human_gm'||proof.operation!=='session_reopen'||declaration.operation!=='session_reopen'||declaration.targetRef!==proof.targetRef||declaration.snapshotHash!==proof.snapshotHash)throw new Error('Exact observed human session-reopen declaration required');
     const campaignId=proof.campaignId,sessionId=proof.targetRef,endedBy=(kind,id)=>sceneStore.history(campaignId,kind,id).at(-1)?.sourceRef?.startsWith('session-end:')===true;let restored=false;
-    const check=()=>{gmAuthority.check(proof);if(hash(gmAuthority.readDeclaration(proof))!==hash(declaration))throw new Error('Native session declaration changed');const active=sceneStore.activeSessions(campaignId),own=sceneStore.readers.readSession(campaignId,sessionId);
+    const ordinary=sceneStore.readers.readSession(campaignId,sessionId)?.partyChannelId,prepared=binding&&reopenBindings.get(binding);
+    if(Boolean(ordinary)!==Boolean(prepared)||prepared&&prepared.proofHash!==hash(proof))throw Error('Exact ordinary party reopening authority required');
+    const check=()=>{gmAuthority.check(proof);if(prepared&&hash(reopenScope(proof))!==prepared.fingerprint)throw Error('Ordinary party reopening authority changed');if(hash(gmAuthority.readDeclaration(proof))!==hash(declaration))throw new Error('Native session declaration changed');const active=sceneStore.activeSessions(campaignId),own=sceneStore.readers.readSession(campaignId,sessionId);
       if(!(own?.status==='ended'&&endedBy('session',sessionId)&&active.length===0)&&!(restored&&own?.status==='active'&&active.length===1&&active[0].id===sessionId))throw new Error('Only a session ended by native end can reopen, with no other active session');};
     check();const strip=({revision,...data})=>data,session=sceneStore.readers.readSession(campaignId,sessionId),scenes=sceneStore.sessionScenes(campaignId,sessionId).filter(s=>s.status==='closed'&&endedBy('scene',s.id));restored=true;
     const receipt=sceneStore.commitSnapshot({campaignId,principal:proof.principal,sourceRef:`session-reopen:${proof.sourceRef}`,records:[{kind:'session',data:{...strip(session),status:'active'},expectedRevision:Number(session.revision)},...scenes.map(s=>({kind:'scene',data:{id:s.id,campaignId:s.campaignId,sessionId:s.sessionId,status:'active',participants:s.participants},expectedRevision:Number(s.revision)}))]},{check});
     return {session:sceneStore.readers.readSession(campaignId,sessionId),reopenedScenes:scenes.map(s=>s.id),receipt};
   }
-  return Object.freeze({start,end,reopen,prepareOrdinaryPartyBinding});
+  return Object.freeze({start,end,reopen,prepareOrdinaryPartyBinding,prepareOrdinaryReopen});
 }
