@@ -164,6 +164,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
     return narration.narrate(c,q,dice.interactionId,{signal,recoverOnly:true,...historical});
    }
    async function resumePeerDeath(c,ref,o){
+    if(actionStore.readIncomingDamage(c,ref)?.peerPreparationRef){actionStore.closeLethalPeerPreparation(c,ref,{check:o.check,knowledgeStore,turnStore});return null;}
     const hit=actionStore.readPeerHitByAttackRef(c,ref)??(ref.endsWith(':retaliation')?actionStore.readPeerHitByAttackRef(c,ref.slice(0,-12)):null)??actionStore.readPeerHitForDeathCause(c,ref);
     if(hit){
      const completion=actionStore.readPeerHitCompletion(c,hit.parentRef?hit.id:hit.requestRef);
