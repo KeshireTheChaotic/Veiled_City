@@ -13,7 +13,7 @@ import {createDiscordFearAnnouncements} from './discord-fear-announcements.js';
 import {createIncomingDamageAuthority} from './rules/incoming-damage-authority.js';
 import {mitigatedIncomingDamage,lastSlotWaiverSource,minorStressSource,minorStressDefenseAvailable,severeStressSource,armorMarkStressSource,armorMarkHopeSource,absorbingArmorSource,incomingDamageOutcome} from './rules/incoming-damage.js';
 import {RANGE_BANDS} from './rules/encounter-state.js';
-import {armorAttackDefenseDecision,confirmsIncomingDefense,armorScoreEvasionBonus,armorAttackCost} from './rules/armor-attack-defense.js';
+import {armorAttackDefenseDecision,confirmsIncomingDefense,armorScoreEvasionBonus,armorAttackCost,supportsDeliveredAggregateArmorReview} from './rules/armor-attack-defense.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 export const incomingDefensePrefix='vk2def:';
@@ -104,9 +104,9 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   check();const request=input?.effect?.request;
   if(!turnStore||!sourceAuthority.revalidate(s)||request?.sourceRef!==s.id||request.sourceRevision!==s.revision||request.campaignId!==s.campaign||request.sceneId!==s.scene||s.actors.length!==1||request.actorId!==s.actors[0]||s.recipients.length!==1||s.recipients[0]!==s.principal||input.effect.kind!=='attack'||Object.keys(input.effect).sort().join(',')!=='kind,request'||Object.keys(input).sort().join(',')!=='declaration,difficulty,effect,stakes,trait'||input.trait!==request.weapon.trait||typeof input.declaration!=='string'||!input.declaration.trim()||s.text.indexOf(input.declaration)<0||s.text.indexOf(input.declaration)!==s.text.lastIndexOf(input.declaration)||typeof input.stakes!=='string'||!input.stakes.trim()||input.stakes.length>2000)throw Error('Exact original peer attack preparation required');
   unpreparedPeerAttack(request);
-  if(request.additionalTarget){
+  if(request.additionalTarget||request.additionalTargets?.length){
    const capture=actionStore.inspectAggregatePeerPreAttackDefense(request,authorities);
-   if(!capture||capture.cohort.targets.length!==2||!capture.cohort.targets.every(t=>t.kind==='pc')||capture.reviews.some(v=>v.terms.preAttackDefense.kind!=='evasion_armor_score'||v.paymentHold)||input.difficulty!==Math.min(...capture.cohort.targets.map(t=>t.difficulty)))throw Error('Exact deterministic two-owner aggregate preparation required');
+   if(!supportsDeliveredAggregateArmorReview(capture)||request.additionalTarget&&(capture.cohort.targets.length!==2||!capture.cohort.targets.every(t=>t.kind==='pc'))||input.difficulty!==Math.min(...capture.cohort.targets.map(t=>t.difficulty)))throw Error('Exact supported aggregate Evasion preparation required');
    const parent=cohortOffer(request,capture,input),current=()=>{unpreparedPeerAttack(request);if(!sourceAuthority.revalidate(s)||hash(actionStore.inspectAggregatePeerPreAttackDefense(request,authorities))!==parent.captureHash)throw Error('Aggregate peer pre-attack review changed');};
    save(parent,{check:current});
    for(const review of capture.reviews)save(cohortChild(parent,review),{check:current});

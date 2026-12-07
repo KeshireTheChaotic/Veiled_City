@@ -139,6 +139,15 @@ export function aggregatePeerArmorDieFace(claim,expected,committed=false){
  if(!record||Object.keys(record).sort().join(',')!=='claimHash,face,sides'||record.claimHash!==aggregateHash(expected)||record.sides!==expected.sides||!Number.isSafeInteger(face)||face<1||face>expected.sides||!same(claim,committed?{...expected,recordedFace:record,status:'recorded',effectsCommitted:true}:{...expected,recordedFace:record}))throw Error('Exact recorded aggregate peer pre-attack die required; no redraw');
  return face;
 }
+// The conversational admission boundary reflects the current native
+// single paid-d4 recovery capability, not an additional rule of play.
+// SRD pp.67-68,73-74: only independent Evasion contributions here.
+export function supportsDeliveredAggregateArmorReview(capture){
+ return capture?.kind==='native_peer_preattack_cohort_review'&&capture.cohort?.peerDefenders?.length>=2&&Array.isArray(capture.reviews)&&capture.reviews.length>0&&
+  capture.reviews.every(v=>!v.paymentHold&&validArmorAttackDefense(v.terms?.preAttackDefense)&&['evasion_armor_score','evasion_die'].includes(v.terms.preAttackDefense.kind)&&
+   (v.terms.preAttackDefense.kind!=='evasion_die'||Number.isSafeInteger(v.terms.evasion)&&v.terms.evasion>=5&&v.terms.evasion+v.terms.preAttackDefense.sides<=30))&&
+  capture.reviews.filter(v=>v.terms.preAttackDefense.kind==='evasion_die').length<=1;
+}
 // SRD pp. 47-49: PC odds are source counts, not the GM boolean pair.
 // Return only the projected terms; never spend Armor or draw dice here.
 export function peerAttackDefenseRollTerms(terms,choice,face){
