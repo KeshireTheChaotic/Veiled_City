@@ -167,11 +167,32 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
     const after={...action,status:input.status==='accepted'?'ready_to_commit':'cancelled',revision:action.revision+1};db.prepare('UPDATE vk3_actions SET data=? WHERE campaign=? AND id=?').run(JSON.stringify(after),input.campaignId,input.actionRef);return input;
   });}
   const readPcDefenses=(c,a)=>decode(db.prepare('SELECT data FROM vk3_pc_defenses WHERE campaign=? AND actor=?').get(c,a));
+  // SRD pp. 50,73-74,92: the affected-owner choice and exact native
+  // damage frame own the Armor die. The existing claim may retain its
+  // face before settlement; a historical unrecorded draw never redraws.
+  function incomingArmorFace(claim){
+    const {recordedFace,face,receiptHash,...base}=claim??{};
+    if(!recordedFace||Object.keys(recordedFace).sort().join(',')!=='claimHash,face,sides'||
+       !/^[a-f0-9]{64}$/.test(base.drawTermsHash??'')||![4,6].includes(base.sides)||
+       recordedFace.sides!==base.sides||!Number.isSafeInteger(recordedFace.face)||recordedFace.face<1||recordedFace.face>base.sides||
+       recordedFace.claimHash!==hash({...base,status:'claimed'})||
+       (base.status==='claimed'?(face!==undefined||receiptHash!==undefined):base.status!=='recorded'||face!==recordedFace.face||!id(receiptHash)))throw Error('Exact recorded incoming Armor face required; no redraw');
+    return recordedFace.face;
+  }
   const damageEvent=(c,a)=>{
     const raw=decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,`incoming-damage:${a}`));
     if(raw?.kind==='reaction_stress_overflow'||raw&&a.startsWith('group-reaction-effect:')){
       if(!groupReactions)throw new Error('Native reaction death cause requires rules store');
       return groupReactions.readGroupReactionDeathCause(c,a);
+    }
+    if(raw?.kind==='incoming_damage'){
+      const claim=decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,'incoming-armor-draw:'+hash(a)));
+      if(raw.armorDrawHash||claim?.drawTermsHash||claim?.recordedFace){
+        if(!claim||claim.id!=='incoming-armor-draw:'+hash(a)||claim.kind!=='native_incoming_armor_draw'||claim.campaignId!==c||claim.attackRef!==a||claim.status!=='recorded'||
+           raw.armorDrawHash!==hash(claim.recordedFace??null)||claim.receiptHash!==hash(raw)||claim.fingerprint!==hash([raw.request,raw.attack,raw.ownerChoice,raw.before])||
+           incomingArmorFace(claim)!==(raw.outcome.lastSlotRoll??raw.outcome.retaliationRoll)?.face||
+           claim.sides!==(raw.outcome.lastSlotRoll??raw.outcome.retaliationRoll)?.sides)throw Error('Exact committed incoming Armor face ancestry required');
+      }
     }
     return raw;
   };
@@ -238,7 +259,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
     if(!input||Object.keys(input).sort().join(',')!=='attackRef,campaignId,expectedRevision'||![input.campaignId,input.attackRef].every(id)||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<1||typeof readAttack!=='function'||typeof readArmorChoice!=='function')throw new Error('Closed native incoming damage operation required');
     const c=input.campaignId,claimRef='incoming-armor-draw:'+hash(input.attackRef);
     const readClaim=()=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,claimRef));
-    function phase(claim=null,face=undefined){return tx(check,()=>{
+    function phase(claim=null,face=undefined,recordOnly=false){return tx(check,()=>{
       const attack=structuredClone(readAttack(input.campaignId,input.attackRef)),choice=structuredClone(readArmorChoice(input.campaignId,input.attackRef));
       // Agency-Preserving section 4 / multiplayer rules section 7 (Option A):
       // the committed hostile hit owns the defense route and gain policy,
@@ -279,14 +300,31 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
         return {status:'preview',attackRef:input.attackRef,actorId:attack.actorId,before,pendingArmorRoll:{sides:6,waiveOn:6},outcomes:{marked:branch(baseline),waived:branch(waived)},effectsCommitted:false,publicationAuthority:false};
       }
       if(retaliate&&preview){if(readClaim())throw Error('Native Armor dice require reconciliation; no redraw');return {status:'preview',attackRef:input.attackRef,actorId:attack.actorId,before,pendingArmorRoll:{sides:4,triggerOn:4},outcome:baseline,effectsCommitted:false,publicationAuthority:false};}
+      const drawTermsHash=peer&&needsDraw?hash([terms,life,attackerBefore]):null;
+      const exactClaim=old=>old?.id===claimRef&&old.kind==='native_incoming_armor_draw'&&old.campaignId===c&&old.attackRef===input.attackRef&&old.status==='claimed'&&old.sides===sides&&old.fingerprint===fingerprint&&(!retaliate||old.attackerHash===hash(attackerBefore))&&(!peer||old.drawTermsHash===drawTermsHash);
       if(needsDraw&&!claim){
         if(transactionDepth!==1||typeof rng!=='function')throw Error('Independent native Armor entropy transaction required');
-        if(readClaim())throw Error('Native Armor dice require reconciliation; no redraw');
-        const row={id:claimRef,kind:'native_incoming_armor_draw',campaignId:c,attackRef:input.attackRef,fingerprint,status:'claimed',sides,...(retaliate?{attackerHash:hash(attackerBefore)}:{})};
+        const existing=readClaim();
+        if(existing){
+          if(!peer||!exactClaim(existing))throw Error('Native Armor dice require reconciliation; no redraw');
+          incomingArmorFace(existing);
+          return {armorDrawClaim:existing};
+        }
+        const row={id:claimRef,kind:'native_incoming_armor_draw',campaignId:c,attackRef:input.attackRef,fingerprint,status:'claimed',sides,...(retaliate?{attackerHash:hash(attackerBefore)}:{}),...(peer?{drawTermsHash}:{})};
         db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,claimRef,JSON.stringify(row));
         return {armorDrawClaim:row};
       }
-      if(needsDraw? !claim||claim.sides!==sides||retaliate&&claim.attackerHash!==hash(attackerBefore)||claim.fingerprint!==fingerprint||hash(readClaim())!==hash(claim):claim||readClaim())throw Error('Native Armor draw evidence changed; reconciliation required');
+      if(needsDraw?!exactClaim(claim)||hash(readClaim())!==hash(claim):claim||readClaim())throw Error('Native Armor draw evidence changed; reconciliation required');
+      if(recordOnly){
+        if(!peer||!needsDraw||claim.recordedFace||face!==undefined||transactionDepth!==1||typeof rng!=='function')throw Error('Exact new peer Armor entropy claim required');
+        const value=parseDice('1d'+sides,rng).dice[0],recordedFace={claimHash:hash(claim),sides,face:value};
+        const row={...claim,recordedFace};
+        incomingArmorFace(row);
+        if(hash(readClaim())!==hash(claim))throw Error('Native Armor claim changed');
+        db.prepare('UPDATE vk3_action_events SET data=? WHERE campaign=? AND source=?').run(JSON.stringify(row),c,claimRef);
+        return {armorDrawClaim:row};
+      }
+      if(peer&&needsDraw&&incomingArmorFace(claim)!==face)throw Error('Exact recorded incoming Armor face required');
       const outcome=required?incomingDamageOutcome({...terms,lastSlotFace:face}):baseline,after={...before,hp:outcome.hp,armorSlots:outcome.armorSlots,revision:before.revision+1};
       const lifeAfter=life?{...life,stress:outcome.stress,revision:life.revision+1}:null;
       // SRD pp. 49, 74: Divine uses the ordinary capped Hope pool in this
@@ -296,7 +334,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
       const hopeGain=hopeBefore?Math.min(armorSlotMarkPlan(before.armorSlots,outcome.armorSlots.current-before.armorSlots.current,{hopePerMark:1}).hopeAward,hopeBefore.cap-hopeBefore.hope):0;
       const hopeAfter=hopeBefore?{...hopeBefore,hope:hopeBefore.hope+hopeGain,revision:hopeBefore.revision+Number(hopeGain>0)}:null;
       const retaliationRoll=retaliate?(peerRetaliation?settlePeerRetaliation(c,peerRetaliation,attackerBefore,outcome.hpMarks,face):settleHpMarkStress(db,c,retaliationTerms.terms,outcome.hpMarks,face)):null;
-      const receipt={kind:'incoming_damage',id:`incoming-damage:${input.attackRef}`,request:input,attack,ownerChoice:choice,before,after,...(life?{stressBefore:life.stress,stressAfter:lifeAfter.stress,lifeRevisionBefore:life.revision,lifeRevisionAfter:lifeAfter.revision}:{}),...(hopeBefore?{hopeBefore,hopeAfter}:{}),outcome:{...outcome,...(retaliationRoll?{retaliationRoll}:{}),...(hopeBefore?{hopeGain}:{}),effectsCommitted:true}};
+      const receipt={kind:'incoming_damage',id:`incoming-damage:${input.attackRef}`,request:input,attack,ownerChoice:choice,before,after,...(claim?.recordedFace?{armorDrawHash:hash(claim.recordedFace)}:{}),...(life?{stressBefore:life.stress,stressAfter:lifeAfter.stress,lifeRevisionBefore:life.revision,lifeRevisionAfter:lifeAfter.revision}:{}),...(hopeBefore?{hopeBefore,hopeAfter}:{}),outcome:{...outcome,...(retaliationRoll?{retaliationRoll}:{}),...(hopeBefore?{hopeGain}:{}),effectsCommitted:true}};
       if(JSON.stringify(readAttack(input.campaignId,input.attackRef))!==JSON.stringify(attack)||JSON.stringify(readArmorChoice(input.campaignId,input.attackRef))!==JSON.stringify(choice))throw new Error('Incoming damage authority changed');
       if(preview)return {status:'preview',attackRef:input.attackRef,actorId:attack.actorId,before:structuredClone(before),after:structuredClone(after),...(hopeBefore?{hopeBefore,hopeAfter}:{}),outcome:{...outcome,...(hopeBefore?{hopeGain}:{}),effectsCommitted:false},effectsCommitted:false,publicationAuthority:false};
       if(hopeBefore){if(hash(readHope(c,attack.actorId))!==hash(hopeBefore))throw Error('Affected owner Hope changed');if(hopeGain)db.prepare('UPDATE vk3_action_hope SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(hopeAfter),c,attack.actorId);}
@@ -312,7 +350,13 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
     });}
     const first=phase();
     if(!first.armorDrawClaim)return first;
-    // As with existing GM/owner dice claims, a crash after claiming must not redraw.
+    // A new peer claim records its face in a separate transaction before
+    // effects. A cold retry can only consume an already recorded face.
+    if(first.armorDrawClaim.drawTermsHash){
+      const saved=first.armorDrawClaim.recordedFace?first.armorDrawClaim:phase(first.armorDrawClaim,undefined,true).armorDrawClaim;
+      return phase(saved,incomingArmorFace(saved));
+    }
+    // Existing non-peer behavior: a crash after claiming must not redraw.
     const face=parseDice('1d'+first.armorDrawClaim.sides,rng).dice[0];
     return phase(first.armorDrawClaim,face);
   }
