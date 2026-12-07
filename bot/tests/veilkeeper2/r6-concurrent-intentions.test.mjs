@@ -120,3 +120,28 @@ for(const previous of ['published','publication_uncertain','system_notice'])test
  assert.deepEqual([f.root.actionStore.readPcLife('c','pc'),f.root.actionStore.readPcLife('c','pc2')],life);
  assert.deepEqual(f.errors,[]);
 });
+
+test('cold replay burst does not occupy the fresh peer lookahead',async t=>{
+ const {f,packets,turns,emit}=await fixture(t);
+ const old=Array.from({length:8},(_,i)=>({id:'previous-'+i,text:'I ask about door number '+i+'.'}));
+ for(const row of old){emit(row.id,'party','u',row.text);await f.root.drain();}
+ assert.equal(packets.length,8);assert.equal(f.sent.length,8);assert.deepEqual(f.errors,[]);
+ const saved=packets.map(p=>turns.inspectNative('c',p.context.source_ref));
+ assert.ok(saved.every(r=>r.status==='published'));
+ const life=[f.root.actionStore.readPcLife('c','pc'),f.root.actionStore.readPcLife('c','pc2')];
+ f.restart();
+ emit('current-burst','party','v','I listen by the door.');
+ for(const row of old)emit(row.id,'party','u',row.text);
+ emit('new-peer','party','u','I ask about the new latch.');
+ await f.root.drain();
+ assert.deepEqual(f.errors,[]);
+ assert.equal(packets.length,10);assert.equal(f.sent.length,10);
+ const first=packets[8].context,second=packets[9].context;
+ assert.equal(first.utterance,'I listen by the door.');
+ assert.deepEqual(first.queued_player_declarations?.map(({actor_ref,status,text})=>({actor_ref,status,text})),[{actor_ref:'pc',status:'pending',text:'I ask about the new latch.'}]);
+ assert.deepEqual(first.spotlight_opportunities.available_response_actor_refs,[]);
+ assert.equal(second.utterance,'I ask about the new latch.');
+ assert.equal(second.queued_player_declarations,undefined);
+ assert.deepEqual(saved.map(r=>turns.inspectNative('c',r.source)),saved);
+ assert.deepEqual([f.root.actionStore.readPcLife('c','pc'),f.root.actionStore.readPcLife('c','pc2')],life);
+});

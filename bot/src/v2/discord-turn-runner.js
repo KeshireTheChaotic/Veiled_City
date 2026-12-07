@@ -372,5 +372,8 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
   function recordPublicationPart(grant,index,messageId){const p=inspectSend(grant);return turnStore.recordPublicationPart(p.campaignId,p.sourceRef,{index,messageId},{check:()=>inspectSend(grant)});}
   function finishPublication(grant){const p=inspectSend(grant),result=turnStore.finishPublication(p.campaignId,p.sourceRef,{check:()=>inspectSend(grant)});pending.delete(publicationGrants.get(grant).entry.id);publicationGrants.delete(grant);return result;}
   function uncertainPublication(grant,reason,observedParts=[]){const state=grant&&publicationGrants.get(grant);if(!state)throw new Error('Issued autonomous publication grant required');const result=turnStore.markPublicationUncertain(state.payload.campaignId,state.payload.sourceRef,reason,observedParts);pending.delete(state.entry.id);publicationGrants.delete(grant);return result;}
-  return Object.freeze({respond,registerReactionPublication,resumePublication,inspectRecovery,inspectPublication,reviewPublication,repairPublication,preparePublication,refreshPublication,inspectSend,beginPublication,recordPublicationPart,finishPublication,uncertainPublication});
+  // Advisory transport lookahead only. A claim never grants permission to act
+  // or skips the event's own authenticated processing/recovery.
+  const hasClaimedRequest=request=>!!turnStore?.inspectNative(request.guildId,'source:'+hash([request.guildId,request.messageId,request.actorId]));
+  return Object.freeze({respond,hasClaimedRequest,registerReactionPublication,resumePublication,inspectRecovery,inspectPublication,reviewPublication,repairPublication,preparePublication,refreshPublication,inspectSend,beginPublication,recordPublicationPart,finishPublication,uncertainPublication});
 }
