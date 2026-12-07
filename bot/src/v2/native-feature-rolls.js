@@ -223,6 +223,10 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
      const ch=sceneStore.readers.readChannel(c,channelId),scene=ch&&sceneStore.readers.readScene(c,ch.sceneId);
      if(ch?.kind!=='private'||ch.ownerUserId!==principal||ch.permissionsVerified!==true||hash(ch.recipientIds)!==hash([principal])||!ch.writerIds.includes(principal)||scene?.status!=='active')return null;
      const plans=scene.participants.filter(v=>v.userId===principal&&['present','late','guest'].includes(v.presence)).map(v=>actionStore.readNativeOwnerActionRollPlan(c,'source:'+hash([c,messageId,v.actorId]))).filter(Boolean);
+     if(!plans.length){
+      const lethal=scene.participants.filter(v=>v.userId===principal&&['present','late','guest'].includes(v.presence)).map(v=>actionStore.inspectLethalPeerWithdrawal(c,'source:'+hash([c,messageId,v.actorId]),{...options,knowledgeStore,turnStore})).filter(Boolean);
+      return lethal.length===1&&lethal[0].ownerUserId===principal&&lethal[0].sceneId===ch.sceneId&&lethal[0].channelId===channelId?lethal[0]:null;
+     }
      if(plans.length!==1)return null;
      const p=plans[0],r=p.prospectiveRequest;
      if(p.ownerUserId!==principal||p.sceneId!==ch.sceneId||r.ownerUserId!==principal||!deliveredPeerPreparation(actionStore,turnStore,c,p)||readDeliveredNarrative(turnStore,c,r.sourceRef).delivery.channelId!==channelId||rollStore.readRequest(c,r.id)||actionStore.read(c,r.id)||actionStore.readNativeOwnerActionRollBinding(c,r.id)||rollStore.readNoticePublication(c,r.id))return null;
@@ -241,7 +245,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
      const current=()=>{if(scope()!==signature||first.fingerprint!==second.fingerprint)throw new Error('Withdrawal audience or control changed');};
      current();
      const owner={actorId:b.actorId,ownerUserId:b.principal,sceneId:b.sceneId,controlRevision:r.controlRevision,interactionId:b.id};
-     return ordinary?actionStore.withdrawOwnerRoll(c,q,owner,{check:current,knowledgeStore}):actionStore.withdrawNativeOwnerPreparation(c,r.sourceRef,owner,{...options,check:current});
+     return ordinary?actionStore.withdrawOwnerRoll(c,q,owner,{check:current,knowledgeStore}):r.lethal?actionStore.withdrawLethalPeerPreparation(c,r.sourceRef,owner,{...options,knowledgeStore,turnStore,check:current}):actionStore.withdrawNativeOwnerPreparation(c,r.sourceRef,owner,{...options,check:current});
     }
     async function renewStale(b,{signal,event=null,recoveryOnly=false}={}){
      const c=b.campaignId,q=b.requestRef,r=rollStore.readRequest(c,q),a=actionStore.read(c,q);
