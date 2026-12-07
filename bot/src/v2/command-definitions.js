@@ -8,8 +8,8 @@ export function buildNativeCommands({featureRollsEnabled=true,qualificationSetup
   const commands=JSON.parse(JSON.stringify(buildLegacyCommands()));
   const command=name=>{const row=commands.find(c=>c.name===name);if(!row)throw new Error(`Missing baseline command ${name}`);return row;};
   const start=command('vc-session').options.find(s=>s.name==='start');
-  if(!start||start.options.some(o=>o.name==='starting-party'))throw Error('Unexpected session-start schema');
-  start.options.push({...string('starting-party','First campaign only: complete reviewed comma-separated native PC IDs',false),max_length:6000});
+  if(!start||start.options.some(o=>o.name==='campaign-roster'))throw Error('Unexpected session-start schema');
+  start.options.push({...string('campaign-roster','Initial mechanical campaign roster: reviewed comma-separated native PC IDs',false),max_length:6000},{type:5,name:'party-channel',description:'Explicitly register this channel as shared scene play',required:false});
   for(const name of ['absent','leave']){
     const row=command('vc-session').options.find(s=>s.name===name);
     if(!row||row.options.some(o=>o.name==='character'))throw new Error('Unexpected baseline attendance schema');

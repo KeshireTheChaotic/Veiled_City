@@ -86,9 +86,9 @@ test('actual observed native setup commands use the new repository and preserve 
  };
  try{
   assert.throws(()=>actions.fear.readPool('c'),/initialized/);
-  assert.equal((await issue('s','vc-session','start',{title:'Fresh game',assembly:'auto','starting-party':actor})).status,'committed',errors.join('|'));
-  assert.equal(actions.fear.readPool('c').amount,1);assert.equal(sceneStore.readStartingParty('c').record.party[0].actorId,actor);
-  assert.equal((await issue('s','vc-session','start',{title:'Fresh game',assembly:'auto','starting-party':actor})).status,'already_claimed');assert.equal(actions.fear.readPool('c').amount,1);
+  assert.equal((await issue('s','vc-session','start',{title:'Fresh game',assembly:'auto','campaign-roster':actor})).status,'committed',errors.join('|'));
+  assert.equal(actions.fear.readPool('c').amount,1);assert.equal(sceneStore.readCampaignRoster('c').record.members[0].actorId,actor);
+  assert.equal((await issue('s','vc-session','start',{title:'Fresh game',assembly:'auto','campaign-roster':actor})).status,'already_claimed');assert.equal(actions.fear.readPool('c').amount,1);
   member.roles.cache.clear();
   assert.equal((await issue('deny','vc-gm','register-character',{character:actor})).status,'native_review_required');
   assert.equal(sceneStore.readers.readActor('c',actor),null);
@@ -109,21 +109,21 @@ test('actual observed native setup commands use the new repository and preserve 
  }finally{service.close();gmAuthority.close();interactionReceipts.close();actions.close();sceneStore.close();}
 });
 
-test('explicit reviewed starting party remains immutable across absent PCs, later admissions, restart and missing pool',t=>{
+test('explicit reviewed campaign roster remains immutable across absent PCs, later admissions, restart and missing pool',t=>{
  const f=fixture(t);f.repo.initializeCampaign(config,{check(){}});
  const file=join(f.dir,'actions.sqlite'),sceneFile=join(f.dir,'scenes.sqlite');let actions=openActionStore(file,{rulesEnabled:true}),scenes=openSceneStore(sceneFile);
  const admit=i=>{const input={...f.input,ownerUserId:'owner-'+i,sourceRef:'source-'+i,sheet:{...sheet(),name:'PC '+i}};return f.repo.admitReviewedCharacter(input,{check(){},readReview:()=>({campaignId:input.campaignId,ownerUserId:input.ownerUserId,principal:input.principal,sourceRef:input.sourceRef,sourceRevision:input.sourceRevision,sheetHash:hash(input.sheet)})});};
  try{
-  const a=admit(1),b=admit(2),other=admit(3),opts=()=>({startingRepository:f.repo,startingSceneStore:scenes,check(){}});
-  assert.throws(()=>actions.ensureCampaignFear('c',opts()),/GM-reviewed starting native party/);
-  assert.throws(()=>actions.ensureCampaignFear('c',{...opts(),startingSceneStore:{...scenes}}),/source required/);
-  const setup=recordStartingParty(scenes,f.repo,[a.actorId,b.actorId]);
-  assert.equal(scenes.readStartingParty('c').record.party.length,2);assert.equal(scenes.readers.readScene('c',setup.session.id+':opening').participants.length,0);
+  const a=admit(1),b=admit(2),other=admit(3),opts=()=>({campaignRepository:f.repo,campaignRosterStore:scenes,check(){}});
+  assert.throws(()=>actions.ensureCampaignFear('c',opts()),/GM-reviewed native campaign roster/);
+  assert.throws(()=>actions.ensureCampaignFear('c',{...opts(),campaignRosterStore:{...scenes}}),/source required/);
+  const setup=recordCampaignRoster(scenes,f.repo,[a.actorId,b.actorId]);
+  assert.equal(scenes.readCampaignRoster('c').record.members.length,2);assert.equal(scenes.readers.readScene('c',setup.session.id+':opening').participants.length,0);
   let checks=0;assert.throws(()=>actions.ensureCampaignFear('c',{...opts(),check(){if(++checks===4)throw Error('revoked');}}),/revoked/);
   assert.throws(()=>actions.fear.readPool('c'),/initialized/);
   assert.deepEqual(actions.ensureCampaignFear('c',opts()),{amount:2,reserved:0,available:2});
-  assert.equal(scenes.readStartingParty('c').record.party.some(p=>p.actorId===other.actorId),false);
-  const db=new DatabaseSync(file);try{const r=JSON.parse(db.prepare("SELECT data FROM vk3_action_events WHERE campaign='c' AND source='campaign-fear-bootstrap'").get().data);assert.equal(r.source.amount,2);assert.equal(r.source.startingPartyReceiptHash,scenes.readStartingParty('c').receiptHash);assert.equal(r.sourceHash,hash(r.source));}finally{db.close();}
+  assert.equal(scenes.readCampaignRoster('c').record.members.some(p=>p.actorId===other.actorId),false);
+  const db=new DatabaseSync(file);try{const r=JSON.parse(db.prepare("SELECT data FROM vk3_action_events WHERE campaign='c' AND source='campaign-fear-bootstrap'").get().data);assert.equal(r.source.amount,2);assert.equal(r.source.campaignRosterReceiptHash,scenes.readCampaignRoster('c').receiptHash);assert.equal(r.sourceHash,hash(r.source));}finally{db.close();}
   admit(4);actions.close();scenes.close();f.reopen();actions=openActionStore(file,{rulesEnabled:true});scenes=openSceneStore(sceneFile);assert.equal(actions.ensureCampaignFear('c',opts()).amount,2);
   const external=new DatabaseSync(file);try{external.exec("DELETE FROM vk3_fear_pool WHERE campaign='c'");}finally{external.close();}
   assert.throws(()=>actions.ensureCampaignFear('c',opts()),/reconciliation/);
@@ -134,28 +134,28 @@ test('explicit roster cap, immutable setup ancestry and unreceipted pool fail cl
  const f=fixture(t);f.repo.initializeCampaign(config,{check(){}});const file=join(f.dir,'actions.sqlite'),actions=openActionStore(file,{rulesEnabled:true}),sceneFile=join(f.dir,'scenes.sqlite'),scenes=openSceneStore(sceneFile);
  try{
   const rows=[];for(let i=0;i<13;i++){const input={...f.input,ownerUserId:'owner-'+i,sourceRef:'source-'+i,sheet:{...sheet(),name:'PC '+i}};rows.push(f.repo.admitReviewedCharacter(input,{check(){},readReview:()=>({campaignId:input.campaignId,ownerUserId:input.ownerUserId,principal:input.principal,sourceRef:input.sourceRef,sourceRevision:input.sourceRevision,sheetHash:hash(input.sheet)})}));}
-  assert.throws(()=>recordStartingParty(scenes,f.repo,['pc:'+'0'.repeat(64)]),/reviewed native starting party/);
-  assert.throws(()=>recordStartingParty(scenes,f.repo,[rows[0].actorId,rows[0].actorId]),/complete explicit starting party/i);
-  recordStartingParty(scenes,f.repo,rows.map(r=>r.actorId));
-  const opts={startingRepository:f.repo,startingSceneStore:scenes,check(){}};
+  assert.throws(()=>recordCampaignRoster(scenes,f.repo,['pc:'+'0'.repeat(64)]),/reviewed native campaign roster/);
+  assert.throws(()=>recordCampaignRoster(scenes,f.repo,[rows[0].actorId,rows[0].actorId]),/complete explicit campaign roster/i);
+  recordCampaignRoster(scenes,f.repo,rows.map(r=>r.actorId));
+  const opts={campaignRepository:f.repo,campaignRosterStore:scenes,check(){}};
   assert.equal(actions.ensureCampaignFear('c',opts).amount,12);
   const external=new DatabaseSync(file);try{external.exec("DELETE FROM vk3_action_events WHERE campaign='c' AND source='campaign-fear-bootstrap'");}finally{external.close();}
   assert.throws(()=>actions.ensureCampaignFear('c',opts),/initialization receipt/);
   const externalScene=new DatabaseSync(sceneFile);try{externalScene.exec("DELETE FROM vk2_scene_receipts WHERE campaign='c'");}finally{externalScene.close();}
-  assert.throws(()=>scenes.readStartingParty('c'),/setup receipt/);
+  assert.throws(()=>scenes.readCampaignRoster('c'),/setup receipt/);
  }finally{actions.close();scenes.close();}
 });
 
 // Controlled synchronous GM authority fixture, exercising real session snapshot
 // commit/readback and native source validation; registered command covered above.
-function recordStartingParty(scenes,characters,ids){
- const payload={title:'Starting party review',assembly:'auto',startingParty:[...ids].sort()},proof={kind:'native_human_gm_authority',role:'human_gm',operation:'session_start',campaignId:'c',targetRef:'session:review',interactionId:'review',principal:'gm',sourceRef:'review-source',sourceRevision:'1',snapshotHash:hash(payload)};
+function recordCampaignRoster(scenes,characters,ids){
+ const payload={title:'Campaign roster review',assembly:'auto',campaignRoster:[...ids].sort()},proof={kind:'native_human_gm_authority',role:'human_gm',operation:'session_start',campaignId:'c',targetRef:'session:review',interactionId:'review',principal:'gm',sourceRef:'review-source',sourceRevision:'1',snapshotHash:hash(payload)};
  const gmAuthority={check(p){assert.deepEqual(p,proof);},readDeclaration(p){this.check(p);return {operation:proof.operation,targetRef:proof.targetRef,payload,snapshotHash:proof.snapshotHash};}};
  return createNativeSessionSetup({sceneStore:scenes,gmAuthority,characters}).start(proof);
 }
 
 // NC6 checkpoint111 independent red, adapted only to the current explicit setup source API.
-test('NC6 admitted sheet without reviewed starting-party membership cannot initialize Fear',t=>{
+test('NC6 admitted sheet without reviewed campaign-roster membership cannot initialize Fear',t=>{
  const f=fixture(t);f.repo.initializeCampaign(config,{check(){}});
  const a=f.repo.admitReviewedCharacter(f.input,f.options);
  const other={...f.input,ownerUserId:'other',sourceRef:'setup-two',sheet:{...sheet(),name:'Other PC'}};
@@ -166,13 +166,61 @@ test('NC6 admitted sheet without reviewed starting-party membership cannot initi
   assert.equal(f.repo.listCampaignPartyCharacters('c').length,2);
   assert.throws(()=>actions.fear.readPool('c'),/initialized/);
   let failure=null,actual=null;
-  try{actual=actions.ensureCampaignFear('c',{startingRepository:f.repo,startingSceneStore:scenes,check(){}});}catch(e){failure=e;}
+  try{actual=actions.ensureCampaignFear('c',{campaignRepository:f.repo,campaignRosterStore:scenes,check(){}});}catch(e){failure=e;}
   const db=new DatabaseSync(file);
   try{
    const row=db.prepare("SELECT data FROM vk3_action_events WHERE campaign='c' AND source='campaign-fear-bootstrap'").get();
    console.log('NC6_UNREVIEWED_PARTY',JSON.stringify({actual,bootstrap:!!row,refusal:failure?.message??null}));
-   assert.ok(failure,'Admission alone cannot establish reviewed starting-party membership');assert.match(failure.message,/GM-reviewed starting native party/);
+   assert.ok(failure,'Admission alone cannot establish reviewed campaign-roster membership');assert.match(failure.message,/GM-reviewed native campaign roster/);
    assert.equal(row,undefined);assert.throws(()=>actions.fear.readPool('c'),/initialized/);
   }finally{db.close();}
  }finally{actions.close();scenes.close();}
+});
+for(const mode of ['success','absent-view','no-explicit','unreviewed','incomplete','drift','non-gm','private-conflict','foreign-channel','changed-declaration'])test('ordinary GM party registration '+mode,async t=>{
+ const f=fixture(t);f.repo.initializeCampaign(config,{check(){}});
+ const a=f.repo.admitReviewedCharacter(f.input,f.options);
+ const input={...f.input,ownerUserId:'v',sourceRef:'party-second',sheet:{...sheet(),name:'Second PC'}};
+ const b=f.repo.admitReviewedCharacter(input,{check(){},readReview:()=>({campaignId:input.campaignId,ownerUserId:input.ownerUserId,principal:input.principal,sourceRef:input.sourceRef,sourceRevision:input.sourceRevision,sheetHash:hash(input.sheet)})});
+ const sceneStore=openSceneStore(join(f.dir,'party-scenes.sqlite')),actions=openActionStore(join(f.dir,'party-actions.sqlite'),{rulesEnabled:true}),interactionReceipts=openInteractionReceipts(join(f.dir,'party-receipts.sqlite'));
+ const client=new EventEmitter(),guild={id:'c'},roles=new Map([['gm-role',{}]]);
+ const member=(id,role=false,bot=false)=>({id,guild,user:{id,bot},roles:{cache:new Map(role?[['gm-role',{}]]:[])},permissions:new PermissionsBitField([])});
+ const members=new Map([['gm',member('gm',true)],['u',member('u')],['v',member('v')],['spectator',member('spectator')],['bot',member('bot',false,true)]]);
+ client.user={id:'bot'};guild.memberCount=members.size;
+ let reads=0,mutated=false,blockedView=mode==='absent-view';
+ const channel={id:'party',guildId:mode==='foreign-channel'?'foreign':'c',type:ChannelType.GuildText,permissionsFor:m=>new PermissionsBitField(m.id==='v'&&(blockedView||mode==='drift'&&reads>1)?[]:m.id==='spectator'?[P.ViewChannel]:[P.ViewChannel,P.SendMessages])};
+ guild.members={fetch:async({user})=>members.get(user),list:async()=>{reads++;return mode==='incomplete'?new Map([...members].slice(0,-1)):members;}};
+ guild.roles={fetch:async()=>roles};guild.channels={fetch:async()=>channel};client.guilds={fetch:async()=>guild};
+ const gmAuthority=createDiscordGmAuthority({client,readPolicy:createCampaignGmPolicyReader({repository:f.repo}),clock:()=>1000000}),readSource=createPcBootstrapSource({sceneStore,characterRepository:f.repo,actionStore:actions}),errors=[],replies=[];
+ const service=createDiscordGmSession({client,sceneStore,gmAuthority,interactionReceipts,characters:f.repo,bootstrap:{readSource,actionStore:actions},readGmRoleId:()=> 'gm-role',onError:e=>errors.push(e.message)});
+ const actorIds=[a.actorId,b.actorId].sort(),issue=async(id,sub,{bind=true,starting=true,user='gm',sessionId=null}={})=>{
+  const e={id,client,guildId:'c',channelId:'party',user:{id:user,bot:false},createdTimestamp:1000000,commandName:sub==='session-reopen'?'vc-gm':'vc-session',deferred:false,replied:false,isChatInputCommand:()=>true,options:{getSubcommand:()=>sub,getSubcommandGroup:()=>null,getString:n=>n==='session'?sessionId:n==='title'?'Party':n==='assembly'?'auto':n==='campaign-roster'&&starting?actorIds.join(','):null,getBoolean:n=>n==='party-channel'&&bind&&!mutated},deferReply:async()=>{e.deferred=true;if(mode==='changed-declaration')mutated=true;},editReply:async x=>replies.push([id,x.content])};
+  client.emit('interactionCreate',e);return service.handle(e);
+ };
+ try{
+  if(mode==='private-conflict')sceneStore.commitSnapshot({campaignId:'c',principal:'gm',sourceRef:'private-existing',records:[{kind:'channel',expectedRevision:null,data:{id:'party',campaignId:'c',sceneId:'other-scene',kind:'private',permissionsVerified:true,recipientIds:['u'],writerIds:['u'],ownerUserId:'u'}}]},{check(){}});
+  const result=await issue('start','start',{bind:mode!=='no-explicit',starting:mode!=='unreviewed',user:mode==='non-gm'?'u':'gm'});
+  if(mode==='no-explicit'){assert.equal(result.status,'committed',errors.join('|'));assert.equal(sceneStore.readers.readChannel('c','party'),null);assert.equal(sceneStore.activeSessions('c').length,1);assert.equal(actions.fear.readPool('c').amount,2);assert.equal(reads,0);return;}
+  if(mode==='absent-view'){assert.equal(result.status,'committed',errors.join('|'));assert.deepEqual(sceneStore.readers.readChannel('c','party').recipientIds,['spectator','u']);assert.deepEqual(sceneStore.readers.readChannel('c','party').writerIds,['u']);assert.equal(sceneStore.readCampaignRoster('c').record.members.length,2);assert.equal(actions.fear.readPool('c').amount,2);return;}
+  if(mode!=='success'){
+   assert.equal(result.status,'native_review_required',errors.join('|'));
+   assert.deepEqual(sceneStore.activeSessions('c'),[]);assert.equal(sceneStore.readCampaignRoster('c'),null);assert.throws(()=>actions.fear.readPool('c'),/initialized/);
+   assert.equal(sceneStore.readers.readChannel('c','party')?.kind??null,mode==='private-conflict'?'private':null);assert.equal(interactionReceipts.read('start').processing,'held');return;
+  }
+  assert.equal(result.status,'committed',errors.join('|'));
+  const session=sceneStore.activeSessions('c')[0],scene=sceneStore.readers.readScene('c',session.id+':opening'),ch=sceneStore.readers.readChannel('c','party');
+  assert.equal(session.partyChannelId,'party');assert.deepEqual(ch.recipientIds,['spectator','u','v']);assert.deepEqual(ch.writerIds,['u','v']);assert.equal(ch.sceneId,scene.id);assert.deepEqual(scene.participants,[]);
+  assert.deepEqual(sceneStore.readCampaignRoster('c').record.members.map(p=>p.actorId),actorIds);assert.equal(actions.fear.readPool('c').amount,2);
+  assert.equal(sceneStore.readers.readActor('c',a.actorId),null);assert.equal(sceneStore.readers.readActor('c',b.actorId),null);
+  assert.equal((await issue('start','start')).status,'already_claimed');assert.equal(sceneStore.readers.readChannel('c','party').revision,'1');
+  assert.equal((await issue('other-start','start',{starting:false})).status,'native_review_required');assert.equal(sceneStore.readers.readChannel('c','party').revision,'1');
+  assert.equal((await issue('end','end',{bind:false,starting:false})).status,'committed',errors.join('|'));
+  blockedView=true;assert.equal((await issue('reopen-drift','session-reopen',{sessionId:session.id})).status,'native_review_required');assert.deepEqual(sceneStore.activeSessions('c'),[]);assert.equal(sceneStore.readers.readScene('c',scene.id).status,'closed');
+  blockedView=false;assert.equal((await issue('reopen-valid','session-reopen',{sessionId:session.id})).status,'committed',errors.join('|'));assert.equal(sceneStore.readers.readScene('c',scene.id).status,'active');assert.equal(sceneStore.readers.readChannel('c','party').revision,'1');assert.equal(actions.fear.readPool('c').amount,2);
+  assert.equal((await issue('end-again','end',{bind:false,starting:false})).status,'committed',errors.join('|'));
+  assert.equal((await issue('next','start',{starting:false})).status,'committed',errors.join('|'));
+  assert.equal(sceneStore.readers.readChannel('c','party').revision,'2');assert.notEqual(sceneStore.readers.readChannel('c','party').sceneId,scene.id);assert.equal(actions.fear.readPool('c').amount,2);
+  assert.equal(sceneStore.readCampaignRoster('c').record.sessionId,session.id);
+  assert.equal((await issue('end-next','end',{bind:false,starting:false})).status,'committed',errors.join('|'));
+  assert.equal((await issue('reopen-old','session-reopen',{sessionId:session.id})).status,'native_review_required');assert.deepEqual(sceneStore.activeSessions('c'),[]);assert.equal(sceneStore.readers.readChannel('c','party').revision,'2');
+ }finally{service.close();gmAuthority.close();interactionReceipts.close();actions.close();sceneStore.close();}
 });

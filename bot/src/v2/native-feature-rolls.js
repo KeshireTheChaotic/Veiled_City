@@ -374,7 +374,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
    const current=()=>{check();signal?.throwIfAborted();if(!sourceAuthority.revalidate(source)||rollStore.readDiceAttempt(c,q)||actionStore.read(c,q)?.status!=='awaiting_player_roll')throw new Error('Current unrolled GM opportunity required');};
    current();
    const frame=gmSourceAuthority.authenticate(gmSourceAuthority.issueWorldFrame({campaignId:c,sceneId:source.scene}));
-   const pool=actionStore.ensureCampaignFear(c,{readCampaign:campaignRepository.getCampaign.bind(campaignRepository),...(isCurrentNativeCampaignRepository(campaignRepository)?{startingRepository:campaignRepository,startingSceneStore:sceneStore}:{}),check:current});
+   const pool=actionStore.ensureCampaignFear(c,{readCampaign:campaignRepository.getCampaign.bind(campaignRepository),...(isCurrentNativeCampaignRepository(campaignRepository)?{campaignRepository:campaignRepository,campaignRosterStore:sceneStore}:{}),check:current});
    const generic=planned(c,q),request=routedPreparation.inspectRequest(source,q),binding=generic?actionStore.inspectNativeOwnerActionRollBinding(c,q,options).b:actionStore.inspectFeatureUseBinding(c,q,options);
    const before=knowledgeStore.proposal(c,opportunity);
    function qualify(npcId){
