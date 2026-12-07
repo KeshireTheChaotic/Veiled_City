@@ -11,7 +11,7 @@ import {ownedItemActivationOptions,ownedItemEffect} from './owned-item-effects.j
 import {createLimitedEquipmentUse} from './limited-equipment-use.js';
 import {inventoryExchangeCatalog,printedWeaponFeatureDeclarationsMatch} from './inventory-catalog.js';
 import {damageDiceDefenseSources} from './weapon-damage-dice-defense.js';
-import {peerArmorAttackCost,peerArmorDeathPayment,verifyPeerArmorAttackPayment,peerAttackDefenseRollTerms,armorAttackDefenseDecision,aggregatePeerArmorDieClaim,aggregatePeerArmorDieFace} from './armor-attack-defense.js';
+import {peerArmorAttackCost,peerArmorDeathPayment,verifyPeerArmorAttackPayment,peerAttackDefenseRollTerms,armorAttackDefenseDecision,aggregatePeerArmorDiceClaim,aggregatePeerArmorDiceFaces} from './armor-attack-defense.js';
 import {staticWeaponFeature} from './weapon-static-attributes.js';
 import {planGoldChange} from './gold-wallet.js';
 import {diceSpec,parseDice} from './dice.js';
@@ -899,7 +899,9 @@ export function createPcAttack({db,tx,readRecoveredPlanModifier=()=>null,encount
    v.cohort?.requestHash!==row.requestHash||v.cohort.status!=='held'||!v.cohort.peerDefenders||!Array.isArray(v.reviews)||!Array.isArray(entries)||entries.length!==v.reviews.length||!entries.length||
    new Set(entries.map(e=>e.review?.terms?.actorId)).size!==entries.length||new Set(entries.map(e=>e.choice?.id)).size!==entries.length)fail();
   const drawKey='peer-pre-attack-draw:'+hash([r.campaignId,r.sourceRef]),draw=read(r.campaignId,drawKey);
-  let usedDraw=false;
+  const dice=entries.filter(e=>e.choice?.decision===armorAttackDefenseDecision&&e.review?.terms?.preAttackDefense?.kind==='evasion_die');
+  if(Boolean(draw)!==Boolean(dice.length))fail();
+  const faces=dice.length?aggregatePeerArmorDiceFaces(draw,aggregatePeerArmorDiceClaim(r,row.inputHash,v,dice,row.preparation),true):[];
   for(let i=0;i<entries.length;i++){
    const e=entries[i],{review,choice,before,after,payment,modifier}=e,t=review?.terms;
    if(!t||hash(review)!==hash(v.reviews[i])||review.parentRequestHash!==row.requestHash||review.cohortHash!==hash(v.cohort)||review.scopeHash!==hash([r.campaignId,r.sourceRef,row.requestHash,review.targetIndex,t.actorId,t.preAttackDefense.itemId,t.preAttackDefense.itemHash])||
@@ -909,9 +911,8 @@ export function createPcAttack({db,tx,readRecoveredPlanModifier=()=>null,encount
    if(choice.decision===armorAttackDefenseDecision){
     if(!['evasion_armor_score','evasion_die'].includes(t.preAttackDefense.kind))fail();
     if(t.preAttackDefense.kind==='evasion_die'){
-     if(usedDraw||!draw||e.drawRef!==drawKey||e.drawHash!==hash(draw))fail();
-     face=aggregatePeerArmorDieFace(draw,aggregatePeerArmorDieClaim(r,row.inputHash,v,e,row.preparation),true);
-     usedDraw=true;
+     if(!draw||e.drawRef!==drawKey||e.drawHash!==hash(draw))fail();
+     face=faces[dice.indexOf(e)];
     }
     verifyPeerArmorAttackPayment(t,before,payment);
     if(hash(payment)!==review.paymentHash||hash(after)!==hash(payment.markEffects?.after??{...before,defenses:payment.after}))fail();
@@ -919,7 +920,6 @@ export function createPcAttack({db,tx,readRecoveredPlanModifier=()=>null,encount
    if(face===undefined&&(Object.hasOwn(e,'drawRef')||Object.hasOwn(e,'drawHash')))fail();
    if(hash(modifier)!==hash(peerAttackDefenseRollTerms({evasion:t.evasion,advantage:0,disadvantage:0,preAttackDefense:t.preAttackDefense},choice.decision,face)))fail();
   }
-  if(Boolean(draw)!==usedDraw)fail();
   return row;
  }
  function readPeerPreAttackPayment(r){

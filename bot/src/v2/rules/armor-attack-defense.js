@@ -139,6 +139,36 @@ export function aggregatePeerArmorDieFace(claim,expected,committed=false){
  if(!record||Object.keys(record).sort().join(',')!=='claimHash,face,sides'||record.claimHash!==aggregateHash(expected)||record.sides!==expected.sides||!Number.isSafeInteger(face)||face<1||face>expected.sides||!same(claim,committed?{...expected,recordedFace:record,status:'recorded',effectsCommitted:true}:{...expected,recordedFace:record}))throw Error('Exact recorded aggregate peer pre-attack die required; no redraw');
  return face;
 }
+// SRD p.74: each independent owner chooses their own Armor mark/d4.
+// One source-keyed claim binds the entire set before any entropy. Existing
+// single-die receipts retain their exact representation. A failed batch
+// face write holds the entire claim; no result is reconstructed or redrawn.
+export function aggregatePeerArmorDiceClaim(request,inputHash,capture,entries,preparation){
+ if(!Array.isArray(entries)||!entries.length||entries.length>13)throw Error('Bounded aggregate defense dice required');
+ const claims=entries.map(e=>aggregatePeerArmorDieClaim(request,inputHash,capture,e,preparation));
+ if(new Set(claims.map(v=>v.scopeHash)).size!==claims.length)throw Error('Distinct aggregate defense die scopes required');
+ if(claims.length===1)return claims[0];
+ const {id,kind,campaignId,requestHash,captureHash,preparationHash}=claims[0];
+ return {id,kind,campaignId,requestHash,inputHash,captureHash,preparationHash,claims,status:'claimed',effectsCommitted:false};
+}
+export function recordAggregatePeerArmorDice(expected,faces){
+ const claims=expected.claims??[expected];
+ if(!Array.isArray(faces)||faces.length!==claims.length)throw Error('Exact aggregate defense die faces required');
+ const records=claims.map((claim,i)=>{
+  const record={claimHash:aggregateHash(claim),sides:claim.sides,face:faces[i]};
+  aggregatePeerArmorDieFace({...claim,recordedFace:record},claim);
+  return record;
+ });
+ return expected.claims?{...expected,recordedFaces:records}:{...expected,recordedFace:records[0]};
+}
+export function aggregatePeerArmorDiceFaces(row,expected,committed=false){
+ if(!expected.claims)return [aggregatePeerArmorDieFace(row,expected,committed)];
+ const faces=row?.recordedFaces?.map(v=>v?.face);
+ if(!Array.isArray(faces)||faces.length!==expected.claims.length)throw Error('Exact recorded aggregate peer pre-attack dice required; no redraw');
+ const recorded=recordAggregatePeerArmorDice(expected,faces);
+ if(!same(row,committed?{...recorded,status:'recorded',effectsCommitted:true}:recorded))throw Error('Exact recorded aggregate peer pre-attack dice required; no redraw');
+ return faces;
+}
 // The conversational admission boundary reflects the current native
 // single paid-d4 recovery capability, not an additional rule of play.
 // SRD pp.67-68,73-74: only independent Evasion contributions here.
