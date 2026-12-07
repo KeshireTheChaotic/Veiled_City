@@ -28,7 +28,11 @@ export function createDiscordMessageObserver({client,intake,sceneStore,readOwner
         const r=candidate.req;
         if(r.guildId!==req.guildId||r.sceneId!==req.sceneId||r.channelId!==req.channelId||r.mode!=='party'||r.userId===req.userId||r.gmRoleId!==req.gmRoleId||JSON.stringify([...r.participantIds].sort())!==JSON.stringify([...req.participantIds].sort())||seen.has(r.messageId))continue;
         try{if(JSON.stringify(request(candidate.m))!==JSON.stringify(r))continue;}catch{continue;}
-        seen.add(r.messageId);related.push(structuredClone(r));if(related.length===8)break;
+        seen.add(r.messageId);
+        // Previously claimed transport replays still get their own recovery
+        // turn, but must not consume a fresh declaration's lookahead slot.
+        try{if(turns.hasClaimedRequest?.(r))continue;}catch(error){report(error,candidate.m);continue;}
+        related.push(structuredClone(r));if(related.length===8)break;
       }
       const result=await turns.respond(req,{signal:controller.signal,...(related.length?{relatedRequests:related}:{})});
       controller.signal.throwIfAborted();

@@ -77,7 +77,12 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
         if(peer?.mode!=='party'||peer.guildId!==nativeRequest.guildId||peer.channelId!==nativeRequest.channelId||peer.sceneId!==nativeRequest.sceneId||peer.userId===nativeRequest.userId||peer.messageId===nativeRequest.messageId||JSON.stringify([...peer.participantIds].sort())!==JSON.stringify([...nativeRequest.participantIds].sort()))continue;
         const observed=await intake.ingest(peer,{signal}),other=authority.authenticate(observed);
         if(other.campaign!==source.campaign||other.scene!==source.scene||other.principal===source.principal||JSON.stringify(other.recipients)!==JSON.stringify(source.recipients)||!authority.revalidate(other))throw new Error('Current same-audience queued declaration required');
+        // A queued transport replay is not a new pending declaration. Its
+        // original turn may be delivered, saved or uncertain; its own recovery
+        // path still runs. Do not relabel existing turn history as fresh intent.
+        if(turnStore?.inspectNative(other.campaign,other.id))continue;
         const ref=await onSource(other,{signal});signal?.throwIfAborted();validate();
+        if(turnStore?.inspectNative(other.campaign,other.id))continue;
         if(typeof ref==='string'&&!relatedRefs.includes(ref)){
           relatedRefs.push(ref);relatedActors.set(ref,other.actors[0]);
         }
@@ -367,5 +372,8 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
   function recordPublicationPart(grant,index,messageId){const p=inspectSend(grant);return turnStore.recordPublicationPart(p.campaignId,p.sourceRef,{index,messageId},{check:()=>inspectSend(grant)});}
   function finishPublication(grant){const p=inspectSend(grant),result=turnStore.finishPublication(p.campaignId,p.sourceRef,{check:()=>inspectSend(grant)});pending.delete(publicationGrants.get(grant).entry.id);publicationGrants.delete(grant);return result;}
   function uncertainPublication(grant,reason,observedParts=[]){const state=grant&&publicationGrants.get(grant);if(!state)throw new Error('Issued autonomous publication grant required');const result=turnStore.markPublicationUncertain(state.payload.campaignId,state.payload.sourceRef,reason,observedParts);pending.delete(state.entry.id);publicationGrants.delete(grant);return result;}
-  return Object.freeze({respond,registerReactionPublication,resumePublication,inspectRecovery,inspectPublication,reviewPublication,repairPublication,preparePublication,refreshPublication,inspectSend,beginPublication,recordPublicationPart,finishPublication,uncertainPublication});
+  // Advisory transport lookahead only. A claim never grants permission to act
+  // or skips the event's own authenticated processing/recovery.
+  const hasClaimedRequest=request=>!!turnStore?.inspectNative(request.guildId,'source:'+hash([request.guildId,request.messageId,request.actorId]));
+  return Object.freeze({respond,hasClaimedRequest,registerReactionPublication,resumePublication,inspectRecovery,inspectPublication,reviewPublication,repairPublication,preparePublication,refreshPublication,inspectSend,beginPublication,recordPublicationPart,finishPublication,uncertainPublication});
 }
