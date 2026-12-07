@@ -16,14 +16,14 @@ import {openTurnStore} from '../../src/v2/turn-store.js';
 import {createSourceAuthority} from '../../src/v2/source-authority.js';
 import {createGmSourceAuthority} from '../../src/v2/gm-source-authority.js';
 const text='A tall figure stands beside the door.';
-async function fixture(t,{proxy=false,sendFailure=false,pcOnly=false}={}){
+async function fixture(t,{proxy=false,sendFailure=false,pcOnly=false,sameController=false}={}){
  const extra=[];t.after(()=>{for(const s of extra.reverse())s.close();});
  const packets=[],f=await nativeCostFixture(t,{characterName:'Mira',sendFailure,extraCharacters:pcOnly?[{id:'peer',guild_id:'c',owner_user_id:'v',name:'Peer',status:'active',data:{level:2,name:'Peer'}}]:[],provider:{generate:async p=>{packets.push(p);return {text};}}}),scenes=f.root.sceneStore;
  const records=[{kind:'actor',expectedRevision:null,data:{id:'hidden-identity',name:'INTERNAL_NPC_IDENTITY_CANARY',campaignId:'c',sceneId:'s',kind:'npc',status:'active',controllerUserId:null}}];
  if(pcOnly)records.push({kind:'actor',expectedRevision:null,data:{id:'peer',campaignId:'c',sceneId:'s',kind:'pc',status:'active',ownerUserId:'v',controllerUserId:'v',controlRole:'owner'}});
- if(proxy)records.push({kind:'actor',expectedRevision:null,data:{id:'proxy',campaignId:'c',sceneId:'s',kind:'npc',status:'active',controllerUserId:'v',controlRole:'proxy',proxyAuthorized:true,delegationRef:'grant'}});
+ if(proxy)records.push({kind:'actor',expectedRevision:null,data:{id:'proxy',campaignId:'c',sceneId:'s',kind:'npc',status:'active',controllerUserId:sameController?'u':'v',controlRole:'proxy',proxyAuthorized:true,delegationRef:'grant'}});
  scenes.commitSnapshot({campaignId:'c',principal:'native-setup',sourceRef:'contacts',records},{check(){}});
- if(proxy){const {revision,authorityRevision,participantRevisions,...scene}=scenes.readers.readScene('c','s');scenes.commitSnapshot({campaignId:'c',principal:'native-setup',sourceRef:'proxy-attendance',records:[{kind:'scene',expectedRevision:Number(revision),data:{...scene,participants:[...scene.participants,{actorId:'proxy',userId:'v',presence:'present'}]}}]},{check(){}});}
+ if(proxy){const {revision,authorityRevision,participantRevisions,...scene}=scenes.readers.readScene('c','s');scenes.commitSnapshot({campaignId:'c',principal:'native-setup',sourceRef:'proxy-attendance',records:[{kind:'scene',expectedRevision:Number(revision),data:{...scene,participants:[...scene.participants,{actorId:'proxy',userId:sameController?'u':'v',presence:'present'}]}}]},{check(){}});}
  if(pcOnly){const {revision,authorityRevision,participantRevisions,...scene}=scenes.readers.readScene('c','s');scenes.commitSnapshot({campaignId:'c',principal:'native-setup',sourceRef:'pc-attendance',records:[{kind:'scene',expectedRevision:Number(revision),data:{...scene,participants:[...scene.participants,{actorId:'peer',userId:'v',presence:'present'}]}}]},{check(){}});}
  const open=(factory,...args)=>{const s=factory(...args);extra.push(s);return s;},registry=open(openSourceRegistry,join(f.directory,'sources.sqlite')),narrative=open(openTurnStore,join(f.directory,'turns.sqlite')),file=join(f.directory,'target-rules.sqlite'),rules=open(openActionStore,file,{rulesEnabled:true}),gm=createGmSourceAuthority({...scenes.readers,sourceRegistry:registry}),owner=createSourceAuthority({...scenes.readers,sourceRegistry:registry}),gmSource=gm.authenticate(pcOnly?gm.issueWorldFrame({campaignId:'c',sceneId:'s'}):gm.issueFrame({campaignId:'c',sceneId:'s',actorIds:['hidden-identity']})),catalog=createAdversaryCatalog(fileURLToPath(new URL('../../../content/GM_PRIVATE/ADVERSARIES/adversaries.json',import.meta.url))),profile=catalog.findAdversary('adversary:pale-court-thrall');
  const opening={id:'encounter',campaignId:'c',sceneId:'s',sourceRef:gmSource.id,sourceRevision:gmSource.revision,npcs:pcOnly?[]:[{actorId:'hidden-identity',profileRef:profile.profileRef,profileHash:profile.sourceHash}],ranges:[{first:'pc',second:pcOnly?'peer':'hidden-identity',band:'Close'}]},openingOptions={...scenes.readers,sourceAuthority:gm,catalog,check(){}};
@@ -45,6 +45,18 @@ test('withdrawal and replay never resurrect a target and a new adjudication rota
 test('a private description delivered to one player cannot authorize another proxy observer and bodies stay unread',async t=>{
  const x=await fixture(t,{proxy:true});let reads=0;const options={...x.options,narrativeStore:{inspectNative(...args){reads++;return x.narrative.inspectNative(...args);}}},before=readFileSync(x.file);
  assert.throws(()=>x.rules.recordTargeting({...x.input,observerActorId:'proxy'},options),/audience is not entitled/);assert.equal(reads,0);assert.deepEqual(readFileSync(x.file),before);
+});
+test('same controller cannot lend private PC perception to a delegated proxy',async t=>{
+ const x=await fixture(t,{proxy:true,sameController:true}),origin=x.owner.inspectReference(x.description.sourceRef,x.description.sourceRevision);
+ assert.deepEqual(origin.actors,['pc']);assert.deepEqual(origin.recipients,['u']);assert.equal(x.scenes.readers.readActor('c','proxy').controllerUserId,'u');assert.ok(x.rules.readEncounter('c','s',x.options).actorIds.includes('proxy'));
+ const before=readFileSync(x.file),input={...x.input,id:'cross-character-private',observerActorId:'proxy'};
+ // Both identities are valid current human-controlled encounter participants.
+ // The independently adjudicating GM is not permission to transfer a private label.
+ let reads=0;const options={...x.options,narrativeStore:{inspectNative(...args){reads++;return x.narrative.inspectNative(...args);}}};
+ assert.throws(()=>x.rules.recordTargeting(input,options),/Target description actor is not entitled/);
+ assert.throws(()=>x.rules.previewTargeting(input,options),/Target description actor is not entitled/);
+ assert.equal(reads,0);assert.deepEqual(readFileSync(x.file),before);
+ const r=x.rules.recordTargeting(x.input,x.options);assert.equal(x.rules.inspectTarget(x.source,r.targetRef,x.options).label,text);
 });
 test('an undisclosed or uncertain draft cannot supply a target label',async t=>{
  const x=await fixture(t,{sendFailure:true}),before=readFileSync(x.file);assert.throws(()=>x.rules.recordTargeting(x.input,x.options),/Complete native delivered narrative/);assert.deepEqual(readFileSync(x.file),before);assert.deepEqual(x.rules.describeTargets(x.source,x.options).targets,[]);
