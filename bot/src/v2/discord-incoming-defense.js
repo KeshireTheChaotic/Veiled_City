@@ -171,8 +171,8 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   if(state.preAttack){
    const review=state.preAttack.review,source=i.terms.preAttackDefense;
    const label=source.kind==='attack_disadvantage'?'Mark Armor: attack disadvantage':source.kind==='evasion_die'?'Mark Armor: add d4 to Evasion':'Mark Armor: +'+armorScoreEvasionBonus(source)+' Evasion';
-   const options=[['confirm','Keep base defenses'],...(review.paymentHold?[]:[['prearmor',label]])];
-   const text='An incoming attack targets you. Choose whether to use your optional pre-attack defense. This is not permission for the attack itself. No attack dice or resources have been committed.'+(review.paymentHold?' Marking Armor would require a death interruption; that option remains held.':armorMarkStressSource(i.terms.defenses.sourceRef)?' Marking Armor also imposes one Stress.':'');
+   const options=[['confirm','Keep base defenses'],...(review.paymentHold&&!state.preAttack.planInput?[]:[['prearmor',label]])];
+   const text='An incoming attack targets you. Choose whether to use your optional pre-attack defense. This is not permission for the attack itself. No attack dice or resources have been committed.'+(review.paymentHold?(state.preAttack.planInput?' Marking Armor also imposes Stress. Your Stress is full; marking Armor will mark your final HP and require a death move before any attack dice.':' Marking Armor would require a death interruption; that option remains held.'):armorMarkStressSource(i.terms.defenses.sourceRef)?' Marking Armor also imposes one Stress.':'');
    const payload={content:text,components:[{type:1,components:options.map(([v,label])=>({type:2,style:v==='confirm'?2:1,label,custom_id:incomingDefensePrefix+key+':'+v}))}]};
    return {id:'incoming-prompt:'+key,key,campaignId:r.campaignId,kind:'native_incoming_prompt',requestRef:r.id,sceneId:r.sceneId,actorId:r.actorId,ownerUserId:r.ownerUserId,controlRevision:r.controlRevision,channelId:route.channelId,gmRoleId:route.gmRoleId,phase,termsHash:i.termsHash,resultHash:null,reviewHash:state.preAttack.reviewHash,armorRevision:review.peerTarget.defenseRevision,payload,payloadHash:hash(deathPromptPayload(payload)),publicationAuthority:false};
   }
@@ -313,7 +313,7 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   if(!i||i.termsHash!==r.termsHash||i.terms.ownerUserId!==r.principal||proof.recipients.length!==1||proof.recipients[0]!==r.principal||r.resultHash!==null&&hash(i.result)!==r.resultHash)throw new Error('Incoming choice source changed');
   if(isPreAttack(r.requestRef)){
    const state=peerPreAttackScope(r.campaignId,r.requestRef);
-   if(r.purpose!=='incoming_defense_choice'||!['confirm','prearmor'].includes(r.decision)||r.decision==='prearmor'&&state.preAttack.review.paymentHold)throw Error('Exact observed peer pre-attack defense choice required');
+   if(r.purpose!=='incoming_defense_choice'||!['confirm','prearmor'].includes(r.decision)||r.decision==='prearmor'&&state.preAttack.review.paymentHold&&!state.preAttack.planInput)throw Error('Exact observed peer pre-attack defense choice required');
    return {id:ref,kind:'native_peer_preattack_choice',campaignId:r.campaignId,sceneId:r.sceneId,requestRef:r.requestRef,reviewHash:state.preAttack.reviewHash,termsHash:r.termsHash,ownerUserId:r.principal,actorId:r.actorId,controlRevision:i.terms.controlRevision,sourceRef:proof.id,sourceRevision:proof.revision,decision:r.decision==='confirm'?'confirm_base_defenses':armorAttackDefenseDecision,effectsCommitted:false,executionAuthority:false};
   }
   return {id:ref,kind:r.purpose,campaignId:r.campaignId,sceneId:r.sceneId,attackRef:hit?.id??i.terms.id,termsHash:i.termsHash,ownerUserId:r.principal,actorId:r.actorId,controlRevision:i.terms.controlRevision,sourceRef:proof.id,sourceRevision:proof.revision,...(hit?{}:{sequence:decisionStore.sequenceFor(ref)}),...(r.purpose==='incoming_defense_choice'?{reviewRef:i.review.id,decision:r.decision==='confirm'?'confirm_base_defenses':r.decision==='prearmor'?armorAttackDefenseDecision:'withhold_defense'}:r.purpose==='incoming_damage_dice_choice'?{resultRef:i.result.id,resultHash:hash(i.result)}:r.purpose==='incoming_armor_choice'?{resultRef:i.result.id,resultHash:hash(i.result),useArmor:['armor','armor_recover'].includes(r.decision),...(['armor_recover','noarmor_recover'].includes(r.decision)?{recoverArmor:true}:{}),...(r.decision==='stress'?{useStress:true}:{})}:{})};
@@ -423,6 +423,13 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
  async function continueStagedPeer(offer,{signal}={}){
   const {s,route}=deliveredStagedOffer(offer),state=scope(s.campaign,offer.id),expected=promptFor(state,'peer_pre_attack'),{p,response}=readDelivered(s.campaign,expected.key);
   const result=await commitPeerPreparation(offer.planInput,{signal});
+  if(result.receipt.deathRef){
+   // A failed private prompt is not a failed payment. Recover using the
+   // existing death-review command, never re-enter the Armor transaction.
+   let presented=false;
+   try{presented=(await presentDeath?.(s.campaign,result.receipt.deathRef,{check,signal}))?.status==='presented';}catch(error){report(error,null,'peer_preattack_death_presentation');}
+   return {...result,deathPresented:presented};
+  }
   const refresh=async()=>{
    check();signal?.throwIfAborted();
    const event=sourceAuthority.eventForReference(s.id);
@@ -710,7 +717,7 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
      outcome=readEvidence();
      interactionReceipts.complete(e.id,{id:'incoming-choice:'+hash(e.id),hash:hash(outcome)},{check:current});step='receipt';
      if(state.preAttack.planInput&&onPeerPrepared){
-      try{await continueStagedPeer(state.preAttack,{signal});await reply('Your pre-attack defense is recorded and applied. The original attacker has the roll controls.');}
+      try{const result=await continueStagedPeer(state.preAttack,{signal});await reply(result.receipt.deathRef?'Your Armor payment and final HP mark are recorded. '+(result.deathPresented?'Choose your private death move.':'Your private death controls need recovery. Use /vc-player death-review request:incoming-death:'+result.receipt.deathRef+'.')+' The original attack remains held.':'Your pre-attack defense is recorded and applied. The original attacker has the roll controls.');}
       catch(error){report(error,e,'peer_preparation');await reply('Your pre-attack defense choice is recorded. Continuation needs reconciliation; any committed payment and dice remain recorded. Do not choose again. Use /vc-roll defense-reconcile request:'+q);}
      }else await reply('Your pre-attack defense choice is recorded. The attack remains held; no dice or resources were changed.');
      return {handled:true,status:'committed'};
