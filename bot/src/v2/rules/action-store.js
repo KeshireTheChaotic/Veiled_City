@@ -6,7 +6,7 @@ import {createOwnerActionRollPlans} from './owner-action-roll-plans.js';
 import {verifyCompletedOwnerMovement} from './owner-clearance-continuation.js';
 import {readDeliveredNarrative} from '../publication-memory.js';
 import {armorSlotMarkPlan,imposedStressPlan} from './native-resource-plan.js';
-import {peerArmorAttackCost,peerAttackDefenseRollTerms,armorAttackDefenseDecision} from './armor-attack-defense.js';
+import {peerArmorAttackCost,peerArmorDeathPayment,peerAttackDefenseRollTerms,armorAttackDefenseDecision} from './armor-attack-defense.js';
 import {validHpMarkStress,hpMarkStressPlan,settleHpMarkStress,readNpcAttackStressPool} from './npc-attack-stress.js';
 import {ACTION_BASE_SCHEMA,ACTION_RULES_SCHEMA,actionTableSql} from './action-schema.js';
 import {DatabaseSync} from 'node:sqlite';
@@ -927,7 +927,8 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
     return tx(live,()=>{if(hash(readRaw())!==hash(claim))throw Error('Damage dice defense claim changed');const row={...claim,status:'recorded',faces,damage};db.prepare('UPDATE vk3_action_events SET data=? WHERE campaign=? AND source=?').run(JSON.stringify(row),c,key);return row;});
   }
   // SRD pp. 49-50,73-74,92: optional defense and original
-  // prospective roll plan commit together. No standalone paid Armor receipt.
+  // prospective roll plan commit together, or final-HP cause and eligibility
+  // commit instead. No ordinary standalone paid Armor receipt.
   // The native transport supplies the current observed choice, not model input.
   function preparePeerPreAttackPlan(input,o){
     const r=input?.effect?.request,c=r?.campaignId;
@@ -940,22 +941,24 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
       const proof=o.sourceAuthority.inspectReference(choice.sourceRef,choice.sourceRevision),event=o.sourceAuthority.eventForReference(proof.id),message=o.readMessage(c,event.messageId);
       if(!o.sourceAuthority.revalidate(proof)||proof.campaign!==c||proof.scene!==r.sceneId||proof.principal!==choice.ownerUserId||hash(proof.actors)!==hash([t.actorId])||hash(proof.recipients)!==hash([choice.ownerUserId])||event.messageId!==choice.id||message?.origin!=='discord_component'||message.text!=='Native owner incoming defense decision: '+(choice.decision==='confirm_base_defenses'?'confirm':'prearmor'))throw Error('Exact observed affected owner component source required');
       const paid=choice.decision===armorAttackDefenseDecision;
-      if(paid&&review.paymentHold)throw Error('Peer defense payment requires death qualification');
-      const payment=paid?peerArmorAttackCost(t,before):null,draw=paid&&t.preAttackDefense.kind==='evasion_die',modifier=draw?null:peerAttackDefenseRollTerms({evasion:t.evasion,advantage:0,disadvantage:0,preAttackDefense:t.preAttackDefense},choice.decision);
-      if(payment&&hash(payment)!==review.paymentHash)throw Error('Current peer defense payment changed');
+      const lethal=paid&&review.paymentHold==='final_hp_requires_death_interruption';
+      if(paid&&review.paymentHold&&!lethal)throw Error('Peer defense payment requires death qualification');
+      const payment=paid?(lethal?peerArmorDeathPayment(t,before):peerArmorAttackCost(t,before)):null,draw=paid&&!lethal&&t.preAttackDefense.kind==='evasion_die',modifier=draw||lethal?null:peerAttackDefenseRollTerms({evasion:t.evasion,advantage:0,disadvantage:0,preAttackDefense:t.preAttackDefense},choice.decision);
+      if(payment&&!lethal&&hash(payment)!==review.paymentHash)throw Error('Current peer defense payment changed');
       if(draw){
         const origin=o.sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision);
         if(input.trait!==r.weapon.trait||typeof input.declaration!=='string'||!input.declaration.trim()||origin.text.indexOf(input.declaration)<0||origin.text.indexOf(input.declaration)!==origin.text.lastIndexOf(input.declaration)||typeof input.stakes!=='string'||!input.stakes.trim()||input.stakes.length>2000||t.evasion<5||t.evasion+4>30)throw Error('Exact supported original peer Action Roll terms required before entropy');
       }
       const preparation=o.readPeerPreparation?.()??null;
       if(preparation&&(Object.keys(preparation).sort().join(',')!=='deliveryHash,offerHash,receiptHash,receiptRef'||preparation.receiptRef!=='pc-no-roll:peer-preattack:'+hash([c,r.sourceRef])||[preparation.deliveryHash,preparation.offerHash,preparation.receiptHash].some(v=>typeof v!=='string'||!/^[a-f0-9]{64}$/.test(v))))throw Error('Exact delivered peer preparation lineage required');
-      return {review,choice,before,payment,modifier,draw,preparation,after:payment?.markEffects?.after??(payment?{...before,defenses:payment.after}:before)};
+      if(lethal&&!preparation)throw Error('Delivered conversational death interruption required');
+      return {review,choice,before,payment,modifier,draw,preparation,lethal,after:payment?.markEffects?.after??(payment?{...before,defenses:payment.after}:before)};
     }
     const first=capture();let applied=null;
     const check=()=>{
       o.check();
       if(!applied){if(hash(capture())!==hash(first))throw Error('Peer defense preparation changed');return;}
-      if(hash(pcAttack.readPeerPreAttackPayment(r))!==hash(applied.receipt)||hash(pcLife.readPcLife(c,r.npcId))!==hash(first.after)||hash(ownerActionPlans.inspectNativeOwnerActionRollPlan(c,r.sourceRef,o))!==hash(applied.plan))throw Error('Committed peer defense plan changed');
+      if(hash(pcAttack.readPeerPreAttackPayment(r))!==hash(applied.receipt)||hash(pcLife.readPcLife(c,r.npcId))!==hash(first.after)||(first.lethal?ownerActionPlans.readNativeOwnerActionRollPlan(c,r.sourceRef)!==null:hash(ownerActionPlans.inspectNativeOwnerActionRollPlan(c,r.sourceRef,o))!==hash(applied.plan)))throw Error('Committed peer defense plan changed');
     };
     // SRD p. 74 Timeslowing: independently claim the single defender d4
     // before drawing, and retain the claim on any failed payment/plan write.
@@ -981,9 +984,12 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
         entropy={...claim,status:'recorded',face,effectsCommitted:true};
         db.prepare('UPDATE vk3_action_events SET data=? WHERE campaign=? AND source=?').run(JSON.stringify(entropy),c,drawKey);
       }
-      const receipt={id:'peer-pre-attack-payment:'+hash([c,r.sourceRef]),kind:'native_peer_preattack_payment',campaignId:c,requestHash:hash(r),review,reviewHash:hash(review),choice,before,after,payment,modifier,...(preparation?{preparation}:{}),...(entropy?{drawRef:drawKey,drawHash:hash(entropy),drawInputHash:entropy.inputHash}:{}),afterSheetHash:hash(o.readActorSnapshot(c,r.npcId)),effectsCommitted:true,publicationAuthority:false};
+      const deathRef=first.lethal?'peer-pre-attack-death:'+hash([c,r.sourceRef]):null;
+      const cause=deathRef?{id:'incoming-damage:'+deathRef,kind:'imposed_stress_overflow',peerPreparationRef:'peer-pre-attack-payment:'+hash([c,r.sourceRef]),attack:{id:deathRef,campaignId:c,sceneId:r.sceneId,actorId:r.npcId,ownerUserId:choice.ownerUserId,controlRevision:choice.controlRevision,sourceRef:choice.sourceRef,sourceRevision:choice.sourceRevision},before:before.defenses,after:after.defenses,outcome:{hpMarks:1,deathChoiceRequired:true,effectsCommitted:true}}:null;
+      if(cause){db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,cause.id,JSON.stringify(cause));recordFinalHpEligibility(c,deathRef,cause);}
+      const receipt={...(deathRef?{deathRef,causeHash:hash(cause)}:{}),id:'peer-pre-attack-payment:'+hash([c,r.sourceRef]),kind:'native_peer_preattack_payment',campaignId:c,requestHash:hash(r),review,reviewHash:hash(review),choice,before,after,payment,modifier,...(preparation?{preparation}:{}),...(entropy?{drawRef:drawKey,drawHash:hash(entropy),drawInputHash:entropy.inputHash}:{}),afterSheetHash:hash(o.readActorSnapshot(c,r.npcId)),effectsCommitted:true,publicationAuthority:false};
       db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,receipt.id,JSON.stringify(receipt));
-      const plan=ownerActionPlans.prepareNativeOwnerActionRollPlan({...input,difficulty:modifier.difficulty},o);
+      const plan=first.lethal?null:ownerActionPlans.prepareNativeOwnerActionRollPlan({...input,difficulty:modifier.difficulty},o);
       applied={receipt,plan};return applied;
     });
   }

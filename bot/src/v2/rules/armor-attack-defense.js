@@ -18,7 +18,7 @@ export function validArmorAttackDefense(source){
   source.slots&&Object.keys(source.slots).sort().join(',')==='current,max'&&
   Number.isSafeInteger(source.slots.current)&&Number.isSafeInteger(source.slots.max)&&source.slots.current>=0&&source.slots.current<source.slots.max&&source.slots.max<=12;
 }
-function armorAttackCostFor(terms,before,frame,suppressPlayerGains){
+function armorAttackCostFor(terms,before,frame,suppressPlayerGains,deathInterruption=false){
  if(!terms||!before)throw Error('Current affected owner Armor cost required');
  const source=terms.preAttackDefense;
  if(!validArmorAttackDefense(source)||before?.campaignId!==terms.campaignId||before.actorId!==terms.actorId||before.ownerUserId!==terms.ownerUserId||before.controlRevision!==terms.controlRevision||!Number.isSafeInteger(before.revision)||before.revision<1||!same(before.armorSlots,source.slots))throw Error('Current affected owner Armor cost required');
@@ -37,7 +37,8 @@ function armorAttackCostFor(terms,before,frame,suppressPlayerGains){
  // Final HP requires a distinct owner death window before attack entropy.
  // Until that interruption is qualified, do not claim dice or silently
  // waive the mandatory Stress. Ordinary base defense remains available.
- if(marked?.deathChoiceRequired)throw Error('Final HP from pre-attack Armor payment requires death interruption');
+ if(marked?.deathChoiceRequired&&!deathInterruption)throw Error('Final HP from pre-attack Armor payment requires death interruption');
+ if(deathInterruption&&!marked?.deathChoiceRequired)throw Error('Exact final HP Armor payment required');
  if(marked)after={...after,hp:marked.after.defenses.hp};
  const gain=Math.min(plan.hopeAward,frame.hope.cap-frame.hope.hope);
  const resources={...frame,defenses:after,life:marked?.after.life??frame.life,hope:gain?{...frame.hope,hope:frame.hope.hope+gain,revision:frame.hope.revision+1}:frame.hope};
@@ -54,6 +55,14 @@ export function peerArmorAttackCost(terms,frame){
  const cost=armorAttackCostFor(terms,frame?.defenses,frame,true);
  const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
  return {...cost,playerGainsSuppressed:true,termsHash:hash(terms),frameHash:hash(frame)};
+}
+// Separate projection for the native final-HP interruption only. No ordinary
+// roll preparation or entropy may use this as a nonlethal payment.
+export function peerArmorDeathPayment(terms,frame){
+ const cost=armorAttackCostFor(terms,frame?.defenses,frame,true,true);
+ if(cost.markEffects?.hpMarked!==1||cost.after.hp.current!==cost.after.hp.max)throw Error('Exact final HP Armor payment required');
+ const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
+ return {...cost,playerGainsSuppressed:true,termsHash:hash(terms),frameHash:hash(frame),deathChoiceRequired:true};
 }
 // The controller supplies the exact bound pre-payment frame; never accept
 // an NPC payment proof or a caller-provided replacement resource state.
