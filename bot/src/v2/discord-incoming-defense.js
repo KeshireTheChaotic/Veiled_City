@@ -454,7 +454,7 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   for(const choice of choices)if(hash(await readPeerPreAttackChoice(c,choice.requestRef,{signal}))!==hash(choice))throw Error('Current aggregate defense audience changed');
   if((await audiences.read(route,{signal})).fingerprint!==audience.fingerprint)throw Error('Current private aggregate attacker changed');
   readChoices();
-  return actionStore.prepareAggregatePeerPreAttackPlan(input,{...authorities,check:()=>{check();signal?.throwIfAborted();},readAggregateChoices:readChoices,checkAggregateChoiceJournal:checkJournal,readAggregatePreparation:readPreparation});
+  return actionStore.prepareAggregatePeerPreAttackPlan(input,{...authorities,check:()=>{check();signal?.throwIfAborted();},readAggregateChoices:readChoices,checkAggregateChoiceJournal:checkJournal,readAggregatePreparation:readPreparation,rng});
  }
  // Called inside the existing scene queue; never recursively enqueue it.
  async function commitPeerPreparation(input,{signal}={}){

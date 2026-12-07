@@ -124,6 +124,21 @@ export function incomingAttackRollTerms(terms,choice,face){
  if(effect.disadvantage)return {...base,advantage:false,disadvantage:!base.advantage};
  return {...base,difficulty:base.difficulty+effect.evasionBonus};
 }
+// SRD p. 74 Timeslowing. The aggregate journal uses the existing
+// pre-attack draw namespace, with one exact affected actor/item scope.
+// These pure helpers validate ancestry/face shape, not write or RNG authority.
+const aggregateHash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
+export function aggregatePeerArmorDieClaim(request,inputHash,capture,entry,preparation){
+ const t=entry?.review?.terms,scope=entry?.review?.scopeHash;
+ if(entry?.choice?.decision!==armorAttackDefenseDecision||!validArmorAttackDefense(t?.preAttackDefense)||t.preAttackDefense.kind!=='evasion_die'||!entry.payment||!/^[a-f0-9]{64}$/.test(scope??'')||!/^[a-f0-9]{64}$/.test(inputHash??'')||capture?.requestHash!==aggregateHash(request)||!capture.reviews.some(v=>same(v,entry.review)))throw Error('Exact aggregate peer pre-attack die terms required');
+ const c=request.campaignId;
+ return {id:'peer-pre-attack-draw:'+aggregateHash([c,request.sourceRef]),kind:'native_peer_preattack_cohort_draw',campaignId:c,requestHash:aggregateHash(request),inputHash,captureHash:aggregateHash(capture),scopeHash:scope,reviewHash:aggregateHash(entry.review),choiceHash:aggregateHash(entry.choice),paymentHash:aggregateHash(entry.payment),preparationHash:aggregateHash(preparation??null),sides:t.preAttackDefense.sides,status:'claimed',effectsCommitted:false};
+}
+export function aggregatePeerArmorDieFace(claim,expected,committed=false){
+ const record=claim?.recordedFace,face=record?.face;
+ if(!record||Object.keys(record).sort().join(',')!=='claimHash,face,sides'||record.claimHash!==aggregateHash(expected)||record.sides!==expected.sides||!Number.isSafeInteger(face)||face<1||face>expected.sides||!same(claim,committed?{...expected,recordedFace:record,status:'recorded',effectsCommitted:true}:{...expected,recordedFace:record}))throw Error('Exact recorded aggregate peer pre-attack die required; no redraw');
+ return face;
+}
 // SRD pp. 47-49: PC odds are source counts, not the GM boolean pair.
 // Return only the projected terms; never spend Armor or draw dice here.
 export function peerAttackDefenseRollTerms(terms,choice,face){

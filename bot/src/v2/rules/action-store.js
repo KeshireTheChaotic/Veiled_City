@@ -6,7 +6,7 @@ import {createOwnerActionRollPlans} from './owner-action-roll-plans.js';
 import {verifyCompletedOwnerMovement} from './owner-clearance-continuation.js';
 import {readDeliveredNarrative} from '../publication-memory.js';
 import {armorSlotMarkPlan,imposedStressPlan} from './native-resource-plan.js';
-import {peerArmorAttackCost,peerArmorDeathPayment,peerAttackDefenseRollTerms,armorAttackDefenseDecision} from './armor-attack-defense.js';
+import {peerArmorAttackCost,peerArmorDeathPayment,peerAttackDefenseRollTerms,armorAttackDefenseDecision,aggregatePeerArmorDieClaim,aggregatePeerArmorDieFace} from './armor-attack-defense.js';
 import {validHpMarkStress,hpMarkStressPlan,settleHpMarkStress,readNpcAttackStressPool} from './npc-attack-stress.js';
 import {ACTION_BASE_SCHEMA,ACTION_RULES_SCHEMA,actionTableSql} from './action-schema.js';
 import {DatabaseSync} from 'node:sqlite';
@@ -1000,8 +1000,8 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
   // The native transport supplies the current observed choice, not model input.
   // SRD pp.49-50,67-68,73-74: independent deterministic Evasion
   // payments, with one prospective shared attack. Reuse the ordinary
-  // Armor cost/mandatory mark and roll-plan transaction. Paid d4 and
-  // lethal interruption remain held until their native recovery is bound.
+  // Armor cost/mandatory mark and roll-plan transaction. One independently
+  // chosen d4 has durable claim/face evidence; lethal interruption stays held.
   function prepareAggregatePeerPreAttackPlan(input,o){
     const r=input?.effect?.request,c=r?.campaignId;
     if(!input||Object.keys(input).sort().join(',')!=='declaration,difficulty,effect,stakes,trait'||input.effect?.kind!=='attack'||Object.keys(input.effect).sort().join(',')!=='kind,request'||!id(c)||typeof o?.readAggregateChoices!=='function'||typeof o?.checkAggregateChoiceJournal!=='function')throw Error('Exact aggregate peer defense roll plan required');
@@ -1017,11 +1017,18 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
         const proof=o.sourceAuthority.inspectReference(choice.sourceRef,choice.sourceRevision),event=o.sourceAuthority.eventForReference(proof.id),message=o.readMessage(c,event.messageId);
         if(!o.sourceAuthority.revalidate(proof)||proof.campaign!==c||proof.scene!==r.sceneId||proof.principal!==choice.ownerUserId||hash(proof.actors)!==hash([t.actorId])||hash(proof.recipients)!==hash([choice.ownerUserId])||event.messageId!==choice.id||message?.origin!=='discord_component'||message.text!=='Native owner incoming defense decision: '+(choice.decision==='confirm_base_defenses'?'confirm':'prearmor'))throw Error('Exact observed aggregate affected owner component required');
         const paid=choice.decision===armorAttackDefenseDecision;
-        if(paid&&(t.preAttackDefense.kind!=='evasion_armor_score'||v.paymentHold))throw Error('Aggregate paid defense requires native die or death qualification');
-        const payment=paid?peerArmorAttackCost(t,before):null,modifier=peerAttackDefenseRollTerms({evasion:t.evasion,advantage:0,disadvantage:0,preAttackDefense:t.preAttackDefense},choice.decision);
+        if(paid&&(!['evasion_armor_score','evasion_die'].includes(t.preAttackDefense.kind)||v.paymentHold))throw Error('Aggregate paid defense requires native die or death qualification');
+        const draw=paid&&t.preAttackDefense.kind==='evasion_die';
+        const payment=paid?peerArmorAttackCost(t,before):null,modifier=draw?null:peerAttackDefenseRollTerms({evasion:t.evasion,advantage:0,disadvantage:0,preAttackDefense:t.preAttackDefense},choice.decision);
         if(payment&&hash(payment)!==v.paymentHash)throw Error('Current aggregate peer defense payment changed');
         return {review:v,choice,before,payment,modifier,after:payment?.markEffects?.after??(payment?{...before,defenses:payment.after}:before)};
       });
+      const dice=entries.filter(e=>e.modifier===null);
+      if(dice.length>1)throw Error('Multiple paid aggregate defense dice require native qualification');
+      if(dice.length){
+        const origin=o.sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision),t=dice[0].review.terms;
+        if(!o.sourceAuthority.revalidate(origin)||input.trait!==r.weapon.trait||typeof input.declaration!=='string'||!input.declaration.trim()||origin.text.indexOf(input.declaration)<0||origin.text.indexOf(input.declaration)!==origin.text.lastIndexOf(input.declaration)||typeof input.stakes!=='string'||!input.stakes.trim()||input.stakes.length>2000||t.evasion<5||t.evasion+4>30)throw Error('Exact supported original aggregate Action Roll terms required before entropy');
+      }
       const preparation=o.readAggregatePreparation?.()??null;
       if(preparation&&(Object.keys(preparation).sort().join(',')!=='deliveryHash,offerHash,receiptHash,receiptRef'||preparation.receiptRef!=='pc-no-roll:peer-preattack:'+hash([c,r.sourceRef])||[preparation.deliveryHash,preparation.offerHash,preparation.receiptHash].some(v=>typeof v!=='string'||!/^[a-f0-9]{64}$/.test(v))))throw Error('Exact delivered aggregate preparation lineage required');
       return {review,entries,preparation};
@@ -1032,14 +1039,39 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
       if(!applied){if(hash(capture())!==hash(first))throw Error('Aggregate defense preparation changed');return;}
       if(hash(pcAttack.readAggregatePeerPreAttackPayment(r))!==hash(applied.receipt)||first.entries.some(e=>hash(pcLife.readPcLife(c,e.review.terms.actorId))!==hash(e.after))||hash(ownerActionPlans.inspectNativeOwnerActionRollPlan(c,r.sourceRef,o))!==hash(applied.plan))throw Error('Committed aggregate defense plan changed');
     };
+    // Claim and record the exact source-scoped d4 separately from the
+    // payment/plan transaction. An old claim without a face is never drawn.
+    const drawKey='peer-pre-attack-draw:'+hash([c,r.sourceRef]),readDraw=()=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,drawKey));
+    const selected=first.entries.find(e=>e.modifier===null),expected=selected?aggregatePeerArmorDieClaim(r,hash(input),first.review,selected,first.preparation):null;
+    let savedDraw=readDraw(),face;
+    if(expected){
+      if(savedDraw)face=aggregatePeerArmorDieFace(savedDraw,expected);
+      else{
+        if(typeof o.rng!=='function')throw Error('Native aggregate peer defense RNG required');
+        tx(check,()=>{if(transactionDepth!==1||readDraw())throw Error('Independent aggregate pre-attack entropy claim required');db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,drawKey,JSON.stringify(expected));});
+        savedDraw=tx(check,()=>{
+          if(transactionDepth!==1||hash(readDraw())!==hash(expected))throw Error('Exact new aggregate peer pre-attack entropy claim required');
+          const row={...expected,recordedFace:{claimHash:hash(expected),sides:expected.sides,face:parseDice('1d'+expected.sides,o.rng).dice[0]}};
+          aggregatePeerArmorDieFace(row,expected);
+          if(hash(readDraw())!==hash(expected))throw Error('Aggregate pre-attack entropy claim changed');
+          db.prepare('UPDATE vk3_action_events SET data=? WHERE campaign=? AND source=?').run(JSON.stringify(row),c,drawKey);
+          return row;
+        });
+        face=aggregatePeerArmorDieFace(savedDraw,expected);
+      }
+    }else if(savedDraw)throw Error('Unexpected aggregate pre-attack entropy; no redraw');
     return tx(check,()=>{
+      if(hash(readDraw())!==hash(savedDraw))throw Error('Aggregate pre-attack entropy changed; no redraw');
+      const entropy=savedDraw?{...savedDraw,status:'recorded',effectsCommitted:true}:null;
+      if(entropy)db.prepare('UPDATE vk3_action_events SET data=? WHERE campaign=? AND source=?').run(JSON.stringify(entropy),c,drawKey);
       const entries=first.entries.map(e=>{
         const a=e.review.terms.actorId;
         if(e.payment){
           db.prepare('UPDATE vk3_pc_defenses SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(e.after.defenses),c,a);
           if(hash(e.after.life)!==hash(e.before.life))db.prepare('UPDATE vk3_pc_life SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(e.after.life),c,a);
         }
-        return {...e,afterSheetHash:hash(o.readActorSnapshot(c,a))};
+        const t=e.review.terms,modifier=e.modifier??peerAttackDefenseRollTerms({evasion:t.evasion,advantage:0,disadvantage:0,preAttackDefense:t.preAttackDefense},e.choice.decision,face);
+        return {...e,modifier,...(e===selected?{drawRef:drawKey,drawHash:hash(entropy)}:{}),afterSheetHash:hash(o.readActorSnapshot(c,a))};
       });
       const receipt={id:key,kind:'native_peer_preattack_cohort_payment',campaignId:c,requestHash:hash(r),capture:first.review,captureHash:hash(first.review),inputHash:hash(input),entries,...(first.preparation?{preparation:first.preparation}:{}),effectsCommitted:true,publicationAuthority:false};
       db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,key,JSON.stringify(receipt));
