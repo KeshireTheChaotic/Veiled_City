@@ -14,7 +14,8 @@ const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 
 import {openComponentDecisionStore} from '../../src/v2/component-decision-store.js';
 import {openInteractionReceipts} from '../../src/v2/interaction-receipts.js';
-for(const mode of ['hit'])test('NC5 recovered hit damage faces survive intrinsic rollback',async t=>{
+for(const recordFault of [false,true])test('NC5 recovered hit '+(recordFault?'incomplete damage claim cannot redraw':'damage faces survive intrinsic rollback'),async t=>{
+ const mode='hit';
  const pc={id:'pc2',guild_id:'c',owner_user_id:'u2',status:'active',name:'Defender',data:{level:5,proficiency:1,resources:{hp:{current:5,max:6},armor:{current:4,max:6},stress:{current:6,max:6},hope:3,hope_max:6},evasion:12,thresholds:{major:22,severe:48},inventory:[{...inventoryExchangeCatalog('Runes of Fortification'),id:'canonical-armor',equipped:true},{...inventoryExchangeCatalog('Buckler'),id:'canonical-buckler',equipped:true}]}};
  const f=await nativeFeatureUseFixture(t,{extraPc:pc,pcOnly:true,level:8,initialRange:'Melee'}),root=f.f;
  const old=root.repository.getCharacter,item={...inventoryExchangeCatalog('Arc Wand'),id:'canonical-wand',equipped:true};
@@ -191,7 +192,7 @@ for(const mode of ['hit'])test('NC5 recovered hit damage faces survive intrinsic
 
  const faultDb=new DatabaseSync(join(root.directory,'actions.sqlite'));
  try{
-  faultDb.exec("CREATE TRIGGER nc2_recovered_intrinsic_fault BEFORE INSERT ON vk3_action_events WHEN json_extract(NEW.data,'$.kind')='native_owner_action_intrinsic' BEGIN SELECT RAISE(ABORT,'NC2 recovered intrinsic fault'); END");
+  faultDb.exec(recordFault?"CREATE TRIGGER nc2_recovered_intrinsic_fault BEFORE UPDATE ON vk3_action_events WHEN json_extract(NEW.data,'$.kind')='native_pc_attack_damage_claim' AND json_type(NEW.data,'$.recordedDamage')='object' BEGIN SELECT RAISE(ABORT,'NC5 damage record fault'); END":"CREATE TRIGGER nc2_recovered_intrinsic_fault BEFORE INSERT ON vk3_action_events WHEN json_extract(NEW.data,'$.kind')='native_owner_action_intrinsic' BEGIN SELECT RAISE(ABORT,'NC2 recovered intrinsic fault'); END");
   root.client.emit('interactionCreate',roll);await root.root.drain();
  }finally{
   faultDb.exec('DROP TRIGGER nc2_recovered_intrinsic_fault');faultDb.close();
@@ -216,7 +217,7 @@ for(const mode of ['hit'])test('NC5 recovered hit damage faces survive intrinsic
  let damageClaims;
  try{damageClaims=claimDb.prepare("SELECT data FROM vk3_action_events WHERE campaign=? AND json_extract(data,'$.kind')='native_pc_attack_damage_claim' AND json_extract(data,'$.requestRef')=?").all('c',rollId).map(v=>JSON.parse(v.data));}finally{claimDb.close();}
  assert.equal(damageClaims.length,mode==='hit'?1:0);
- if(mode==='hit'){assert.equal(damageClaims[0].status,'claimed');assert.deepEqual(damageClaims[0].recordedDamage?.faces,[{sides:8,value:5}]);}
+ if(mode==='hit'){assert.equal(damageClaims[0].status,'claimed');if(recordFault)assert.equal(damageClaims[0].recordedDamage,undefined);else assert.deepEqual(damageClaims[0].recordedDamage?.faces,[{sides:8,value:5}]);}
  const fixedDraws=[...draws],claimHash=hash(damageClaims),originalPlan=hash(plan);
  const reconcile=(id,user='u',channel='private')=>({id,client:root.client,guildId:'c',channelId:channel,user:{id:user,bot:false},commandName:'vc-roll',options:{getSubcommand:()=> 'reconcile',getString:()=>rollId},isChatInputCommand:()=>true,createdTimestamp:30000,deferReply:async()=>{},editReply:async b=>root.replies.push(b),reply:async b=>root.replies.push(b)});
  root.errors.length=0;f.restart();
@@ -231,7 +232,11 @@ for(const mode of ['hit'])test('NC5 recovered hit damage faces survive intrinsic
  assert.equal(hash(f.rules.readNativeOwnerActionRollPlan('c',source.id)),originalPlan);
  assert.deepEqual(f.rules.readPeerPreAttackPayment(saved.request),receipt);
  assert.deepEqual(f.rules.readIncomingDeathOutcome('c',ref),death);
- if(mode==='hit'){
+ if(recordFault){
+  assert.ok(root.errors.length>0);assert.equal(f.rules.readNativeOwnerActionIntrinsic('c',rollId),null);assert.equal(f.rules.readActionRollSettlement('c',rollId),null);assert.equal(f.rules.readPeerHit('c',rollId),null);assert.equal(f.rules.readPcAttack('c',rollId),null);assert.deepEqual(before(),paid);
+  const checkDb=new DatabaseSync(join(root.directory,'actions.sqlite'),{readOnly:true});
+  try{const row=JSON.parse(checkDb.prepare("SELECT data FROM vk3_action_events WHERE campaign=? AND source=?").get('c',damageClaims[0].id).data);assert.deepEqual(row,damageClaims[0]);}finally{checkDb.close();}
+ }else if(mode==='hit'){
   assert.deepEqual(root.errors,[]);
   const intrinsic=f.rules.readNativeOwnerActionIntrinsic('c',rollId),settled=f.rules.readActionRollSettlement('c',rollId),hit=f.rules.readPeerHit('c',rollId),attack=f.rules.readPcAttack('c',rollId);
   assert.ok(intrinsic);assert.ok(settled);assert.ok(hit);assert.ok(attack);assert.equal(settled.evidence.result.total,17);assert.equal(settled.playerGainsSuppressed,true);assert.equal(attack.damage.total,11);assert.deepEqual(attack.damage.dice,[5]);
