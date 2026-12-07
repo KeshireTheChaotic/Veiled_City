@@ -1365,12 +1365,14 @@ export function createPcAttack({db,tx,readRecoveredPlanModifier=()=>null,encount
  function baseDamage(frame,rng){return pcWeaponDamage(frame.weapon,frame.proficiency,frame.duality==='Critical',rng,{agility:frame.agility,level:frame.level,devastating:frame.devastating});}
  function replayRecordedDamage(record,frame){
   if(!record||hash(record.frame)!==hash(frame)||!Array.isArray(record.faces))throw Error('Exact recorded attack damage required; no redraw');
-  let i=0;const damage=baseDamage(frame,sides=>{const v=record.faces[i++];if(v?.sides!==sides)throw Error('Recorded attack damage sides changed');return v.value;});
+  let i=0;const damage=baseDamage(frame,sides=>{const v=record.faces[i++];if(!exact(v,'sides,value')||v.sides!==sides||!Number.isSafeInteger(v.value)||v.value<1||v.value>sides)throw Error('Recorded attack damage sides changed');return v.value;});
   if(i!==record.faces.length||hash(damage)!==record.damageHash)throw Error('Recorded attack damage receipt mismatch');return damage;
  }
  function prepareDamage(c,q,args){
   const {request:r,options:o,verifiedResult:result,check}=args;
   const binding=read(c,'owner-action-binding:'+hash(q)),plan=binding&&read(c,binding.planRef??'owner-action-plan:'+hash([c,binding.sourceRef]));
+  // Recovery is receipt-only: a failed initial claim write is not a new owner choice.
+  if(plan?.recoveredPeerEvidence&&args.recoveryOnly===true&&!read(c,claimKey(q)))throw Error('No recorded attack damage claim; recovery cannot draw');
   if(!plan?.recoveredPeerEvidence||!r?.peerTargetRef||plan.input.effect.movement||plan.input.effect.movementAfter||plan.input.effect.movementOnSuccess)return claim(c,q,args);
   const capture=()=>{check();return baseDamageInputs(c,q,r,qualify(r,o,q),result);};
   const input=capture();if(!input)return claim(c,q,args);
@@ -1379,7 +1381,7 @@ export function createPcAttack({db,tx,readRecoveredPlanModifier=()=>null,encount
   const original=claim(c,q,args),frame={...input,claimHash:hash(original)};
   const stable=()=>{if(hash(capture())!==hash(input))throw Error('Attack damage authority changed');};
   stable();if(hash(read(c,original.id))!==hash(original)||typeof o.rng!=='function')throw Error('Exact new damage claim and RNG required');
-  const faces=[],damage=baseDamage(frame,sides=>{const value=o.rng(sides);faces.push({sides,value});return value;}),recordedDamage={frame,faces,damageHash:hash(damage)};
+  const faces=[],damage=baseDamage(frame,sides=>{stable();if(hash(read(c,original.id))!==hash(original))throw Error('Attack damage claim changed');const value=o.rng(sides);faces.push({sides,value});return value;}),recordedDamage={frame,faces,damageHash:hash(damage)};
   return tx(stable,()=>{if(hash(read(c,original.id))!==hash(original))throw Error('Attack damage claim changed');const row={...original,recordedDamage};db.prepare('UPDATE vk3_action_events SET data=? WHERE campaign=? AND source=?').run(JSON.stringify(row),c,original.id);return row;});
  }
  // Runs inside the owner settlement transaction.
