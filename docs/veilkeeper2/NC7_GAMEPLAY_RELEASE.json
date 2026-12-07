@@ -2,12 +2,12 @@
   "schema": "nc7-gameplay-coordinator-release-v1",
   "disposition": "authorized_exact_live_operation",
   "binding": {
-    "evaluationCommit": "90cf9157da2a36fef07b4092707436d0c80d914b",
-    "evaluationTree": "53efedecf640dc9e5834ffafa1a0e6b7357c4a31",
-    "productCommit": "73eee464e938f45b07e75fad09703244dd5f06b8",
-    "productTree": "7d4319c8f3e36f45ac1a9c28cf899586ca86b7be",
-    "launcherSha256": "53d9597003c54c05c229fec9bbe953256902fdaf4033b52a5a2f3939c4fc6242",
-    "planSha256": "b8f0ba8b10ec4066c0f87186af14623103aaa92fd0289031155d88d59ac70fc2",
+    "evaluationCommit": "57e5df5cb947ce5b14dd82a697b24e3475b62181",
+    "evaluationTree": "32207145a1495f798f78d8b84c1a64492ceda426",
+    "productCommit": "70210354491493008b066298e6829edb7d9445e9",
+    "productTree": "9bc9a17e4e0dad215d296686692202e1371f4538",
+    "launcherSha256": "29d5afeacf23950667d873c35b979156cd95ce73f80d1d168df4df43c9a90152",
+    "planSha256": "38612146c71b69bfde60975bd4a0c2b1228b438450e4575af2d77543f5177807",
     "scope": {
       "guildId": "1467249344947159291",
       "channelId": "1555291485682008137",
@@ -36,7 +36,7 @@
       "usagePausePercent": 98
     },
     "transport": "actual_discord_gateway_supported_human_only",
-    "nativeDirectory": "D:\\Library\\Development\\Veiled_City_2\\nc7-live-73eee464\\.reports\\nc07-live-synthetic-native-01",
+    "nativeDirectory": "D:\\Library\\Development\\Veiled_City_2\\nc7-live-70210354\\.reports\\nc07-live-synthetic-native-01",
     "maxOperationMs": 900000,
     "shutdownGraceMs": 30000,
     "reviewArtifacts": [
@@ -87,6 +87,6 @@
       ]
     }
   },
-  "acceptanceCommit": "fc6012feab7d0c61dd9f692f33bf52afccb7a951",
-  "acceptanceSha256": "b71e169beb825177d8ce1b1ec7774407ef93757d4ab3717d9beea42d5f92133d"
+  "acceptanceCommit": "f8d839d4396a66ed5754a1b6be22be7e1d160df7",
+  "acceptanceSha256": "68b3a9bc8313f8e4cf57421925289772a32e61b67f9e554219254c29b15f94de"
 }

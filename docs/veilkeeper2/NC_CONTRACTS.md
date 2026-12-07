@@ -100,22 +100,22 @@ NC2 d7369f42 delivers exact held candidate 4ec47581 (based on be45b723), not a r
 **Dependency handoff:** NC5 adopted source-origin/provenance bc78d454 (exact af65adac, NC6 09e4e6b5). NC2 may resume bounded mixed parent/child implementation proposals under approved Option A; NC5 owns shared integration, NC6 independent qualification. Reconcile held 4ec47581 with current adopted source; preserve NPC-only and single-peer receipts. NC2 d67b96fe held composition probe has bounded adopted successor4f2443ce at7212d883, independent NC6 6d14834d 9/9. NC2 619d1fc1 delivered held immutable mixed plan d98ddf27; NC5 reconciled it with composition and adopted recovery as isolated831381bf (31/31 affected tests). See [parent/defender integration handoff](NC05_MIXED_COMPOSITION_RECONCILIATION_20261205.md). Held831381bf superseded as development input by direct isolated6a1737c0. NC6 99f74759 scoped direct settlement/rollback passes but exposes Hope premature terminal. Registered ingress/adoption held. NC2/NC5 exact terminal successor next, then NC6 independent qualification. NC3 remains dependency-blocked on remaining lifecycle authority; ea85cf5d adopted56ac9c5e after NC6 c9d60e0e. No new transfer dispositions or mechanics in this checkpoint.
 
 
-### Current lane blockers and dependency owners (2026-12-07; coordinator 7f66265a)
+### Current lane blockers and dependency owners (2026-12-07; coordinator c9f2cf7a)
 
-Scoped closure snapshot. Review09 trust pending; guarded aggregate independently qualified and queued for adoption after gameplay window. No owner decision.
+Scoped closure snapshot. Review09 named release authorized; qualified delivered aggregate queued. No owner design decision.
 
 | Lane | Current blocking dependency | Next owner/action |
 | --- | --- | --- |
-| NC0 | Review09 independent acceptance, named release, actual delivery/restoration; qualified aggregate adoption queued. | Preserve binding. |
+| NC0 | Actual terminal gameplay, independent completion, restoration and queued aggregate adoption. | Stable release refs. |
 | NC1 | Acquisition/grant/loot/weapon and wheelchair source consumers. | Source support. |
-| NC2 | Lethal recovery continuation, Shifting/same-actor sources, ordered retaliation, stale Fear, opposed/grants. | Existing native receipts. |
+| NC2 | Lethal continuation, GM selection/activation, Shifting/same-actor sources, ordered retaliation, stale Fear and opposed/grants. | Existing native receipts. |
 | NC3 | Paused; recovered lifecycle, notification ancestry and timing edges. | Specific defects. |
-| NC4 | Actual narrative fidelity, NPC behavior, memory, mixed audience and receipt-bound latency. | Actual evaluation pending. |
-| NC5 | Delivered multi-die and lethal independent acceptance, remaining integration. | Keep isolated. |
-| NC6 | Review09 trust records; changed delivered multi-die and lethal qualification. | Independent affected evidence. |
-| NC7 | Named release, actual gameplay/restoration, contextual recovery. | Preserve original terminal stores. |
+| NC4 | Actual narrative fidelity, NPC behavior, memory, mixed audience and receipt-bound latency. | Actual evaluation. |
+| NC5 | Isolated lethal/recovered integration and remaining variants. | No material adoption during release. |
+| NC6 | Actual terminal completion, restoration and isolated lethal/recovered qualification. | Stable trusted ref. |
+| NC7 | Administrator readiness, actual gameplay, contextual recovery and restoration. | One exact review09 attempt. |
 
-Critical path: independent review09 acceptance, named fresh release, actual delivery and separate restoration. Opening Director post-NC.
+Critical path: administrator readiness, actual gameplay, independent terminal review and separate restoration; queued adoption after terminal. Opening Director post-NC.
 
 ### Fresh native campaign Fear initialization ? NC0 priority contract (2026-12-06)
 
@@ -134,6 +134,13 @@ NC7 c4c20942 exact3b16bde3 ordinary shared-party setup red28/29 workflow asserti
 **Owner decisions (2026-12-06):** Fresh native campaign only; legacy and migration superseded. Option A, ammunition/reload exclusions and live downtime/advancement deferral remain. NC7 live Discord is authorized only in #gm-log under the bounded authorization below; all other live routes and production/release require separate authorization.
 
 ### NC7 restricted online Discord authorization (2026-12-06)
+
+**Controlling named review09 release:** NC0 authorizes ONE exact fresh Review09 operation, product70210354/evaluation57e5df5c/launcher29d5afea, acceptance f8d839d4396a66ed5754a1b6be22be7e1d160df7 SHA256 68b3a9bc8313f8e4cf57421925289772a32e61b67f9e554219254c29b15f94de, evidence 43a6b83bb8b314f5f2270201a3f4d27f77ce0f7502bdd0efd347389c94b5baa0, release eda9ef8c8b9d88a7a7ce0ae6318958d91fb122a25347e58a6b13c6fdbe535fb1. Current independent56b91d4b descends from acceptance with identical committed trust bytes. Exact launcher decision verifier passed; nine stages,16 embedded and21 index artifacts; clean fresh checkouts, absent operation paths, original14 stores, three terminal artifacts and six protected journals unchanged. NC7 exclusive operational nc7-live-70210354, separate evaluator nc7-eval-70210354. Fresh same-process scope/storage, exact sole admin #gm-log, usage below98% both windows, post-login audience, original approved packet and supported human input only after readiness; max10 attempted gpt-6.2-sol medium calls,120s turns,15min operation plus30s grace. Stable coordinator and independent refs until terminal, no material adoption, no concurrent operational files, retry/replay/restore or deployment. Separate completion verification and named restoration. NC7 cb835064 controlled full registered setup/publication2/2 demonstrates positive and accepted-response-loss durable publication_uncertain, no resend. Launcher guard-watch stop is source-confirmed, not executed by fixture; publisher consumes transport exception after beginPublication so first cause may not reach launcher. Accept this bounded diagnostic limitation for current release, no speculative revision. Historical failure still unknown. Administrator readiness required, no new design/scope decision.
+
+**Mechanical handoff:** NC6 56b91d4b independently accepts exact f1fc83ab delivered two-die Bouncing1/1 175.180s, five draws faces2/4, targets15/14/16 shared14, actual private route denial/cold restore and resolved damage, inert replay. Verified retired fixture/output hashes. Queue f1fc83ab inclusive of previously qualified979f364c; prepared conflict-free merge-tree 8e6d64d85728a75f47e977740ea75bf9590e5a75 on c9f2cf7a, 23 changed paths, exact material equality. Do not merge during release; recompute on current coordinator after terminal. NC2 453380f2/24367a4d cp110 recovered aggregate Risk It All review and original withdrawal implementor1/1 104.432s, dice6/6, HP/Stress cleared, Armor5/6, frozen target15/18/13, shared13, read-only review and exact withdrawal, no attack activation. Singular recovered hit1/1 157.573s (timeout overrun due synchronous processing); old recovered adjudication boundary assertion fails identically on parent, retain as unresolved oracle mismatch, not pass. Initial Buckler fixture corrected starting Armor4/6, original failure retained. All seven cp110 files verified. NC5 reconcile incremental cp109/110; NC6 independent lethal and recovered review/withdrawal, then fresh GM selection and exact plan/activation/settlement. Remaining lethal decline/terminal variants, mixed lethal+paid dice, Shifting/same-actor sources, ordered retaliation, valid-threat stale Fear renewal, compound/opposed/grants. No transfer closure. NC1 specific support; NC3 paused; NC4 actual evaluation.
+
+**Cleanup:** Verified concurrent retirement of nc6-delivered-f1fc83ab and historical nc7-narrative-73d4032e/nc7-two-owner-7ee227cd, exact pins, three historical files71137 bytes, pre/post manifest chain, absent paths. Retain three integrated detached command-plan, authority73eee464, ack7696d86e (review index exact paths). No forced removals; no material adoption during release.
+
 
 **Current review09 binding and material decision:** Review09 binding retained on70210354/eval57e5df5c/launcher29d5afea. NC7 31194fa2 completed exact nine-stage review index, SHA256ddbda649c342b2481b30db8a040d4c567af9f4385414b5155d4763333369f7d3; NC0 verifies21 artifact hashes. Independent semantic trust records still pending; do not replace material product or launch before exact acceptance and separate named release. NC0 explicitly schedules qualified aggregate adoption after this gameplay window to avoid invalidating the existing binding and repeated rebind cycles. No fresh remote authority, actual model calls, retry/replay or restore. Existing bounded diagnostic limitations accepted, no scope change. NC6 prioritize exact review09 trust, then further isolated mechanical qualification. No owner decision; participant after release.
 
