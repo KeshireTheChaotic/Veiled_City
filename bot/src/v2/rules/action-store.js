@@ -6,7 +6,7 @@ import {createOwnerActionRollPlans} from './owner-action-roll-plans.js';
 import {verifyCompletedOwnerMovement} from './owner-clearance-continuation.js';
 import {readDeliveredNarrative} from '../publication-memory.js';
 import {armorSlotMarkPlan,imposedStressPlan} from './native-resource-plan.js';
-import {peerArmorAttackCost,peerArmorDeathPayment,peerAttackDefenseRollTerms,armorAttackDefenseDecision} from './armor-attack-defense.js';
+import {peerArmorAttackCost,peerArmorDeathPayment,peerAttackDefenseRollTerms,armorAttackDefenseDecision,aggregatePeerArmorDiceClaim,aggregatePeerArmorDiceFaces,recordAggregatePeerArmorDice} from './armor-attack-defense.js';
 import {validHpMarkStress,hpMarkStressPlan,settleHpMarkStress,readNpcAttackStressPool} from './npc-attack-stress.js';
 import {ACTION_BASE_SCHEMA,ACTION_RULES_SCHEMA,actionTableSql} from './action-schema.js';
 import {DatabaseSync} from 'node:sqlite';
@@ -792,7 +792,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
     if(condition.origin==='incoming_weapon')return groupReactions.inspectIncomingWeaponConditionDelivery(c,condition.id,o)===true;
     return groupReactions.inspectGroupReactionOwnerPublication(c,condition.requestRef,'outcome',o)?.row?.status==='delivered';
   }
-  const rules=rulesEnabled?{...ownerActionApi,readDomainDamage:domainDamage.readDamage,inspectPcConditionDelivery,readPeerHit,readPeerHits,readPeerHitCompletion,readPeerHitByAttackRef,readPeerHitForDeathCause,peerDeathReady,readPeerDamageDiceDefense,commitPeerDamageDiceDefense,previewPeerHitDamage:(c,q,ref,o)=>settlePeerHit(c,q,ref,o,true),commitPeerHitDamage:(c,q,ref,o)=>settlePeerHit(c,q,ref,o),readPcAttack:pcAttack.readPcAttack,readPcAttackCost:pcAttack.readPcAttackCost,previewPcAttack:pcAttack.previewPcAttack,inspectPeerPreAttackDefense:pcAttack.inspectPeerPreAttackDefense,preparePeerPreAttackPlan,readPeerPreAttackPayment:pcAttack.readPeerPreAttackPayment,readLethalPeerWithdrawal,inspectLethalPeerWithdrawal,withdrawLethalPeerPreparation,readLethalPeerClosure,closeLethalPeerPreparation,inspectRecoveredLethalPeerPreparation,prepareRecoveredLethalPeerPlan,activateRecoveredLethalPeerPlan,inspectWeaponActivation:pcAttack.inspectWeaponActivation,readNativeOwnerActionRollBinding:readOwnerActionBinding,...encounterApi,previewNpcSpotlightMovement:(r,o)=>encounters.previewNpcSpotlightMovement(r,npcMoveOptions(o)),commitNpcSpotlightMovement:(r,o)=>encounters.commitNpcSpotlightMovement(r,npcMoveOptions(o)),readNativePcNoRoll,previewNativePcMovement:(r,o)=>internalMovement(r,{...o,readPcLife:pcLife.readPcLife,readNativePcReactionConditionWindow:groupReactions.readNativePcReactionConditionWindow},true),commitNativePcAreaMovement:(r,o)=>internalAreaMovement(r,{...o,readPcLife:pcLife.readPcLife,readTargetingHead:targeting.readTargetingHead}),previewNativePcAreaMovement:(r,o)=>internalAreaMovement(r,{...o,readPcLife:pcLife.readPcLife,readTargetingHead:targeting.readTargetingHead},true),commitNativePcMovement:(r,o)=>internalMovement(r,{...o,readPcLife:pcLife.readPcLife,readNativePcReactionConditionWindow:groupReactions.readNativePcReactionConditionWindow}),...targeting,...groupApi,...featureUsage.api,...featureConditions.api,previewNpcTemporaryConditionClear:(r,o)=>featureConditions.api.previewNpcTemporaryConditionClear(r,{...o,readEncounter:(c,s)=>encounters.readEncounter(c,s,o),inspectEncounterNpc:(c,s,a)=>encounters.inspectEncounterNpc(c,s,a,o),readFearPool:nativeFear.readPool}),commitNpcTemporaryConditionClear:(r,o)=>featureConditions.api.commitNpcTemporaryConditionClear(r,{...o,readEncounter:(c,s)=>encounters.readEncounter(c,s,o),inspectEncounterNpc:(c,s,a)=>encounters.inspectEncounterNpc(c,s,a,o),readFearPool:nativeFear.readPool}),rolls:nativeRolls,fear:nativeFear,ensureCampaignFear,...actionRolls,...createGmRollConsequences({db,tx,rollStore:nativeRolls,readAction:read,readPcLife:pcLife.readPcLife,actionRolls,featureConditions:featureConditions.api,recordFinalHpEligibility,readGroupReactionTrigger:groupReactions.readActiveGroupReactionTrigger,readOwnerActionIntrinsic:ownerActionApi.readNativeOwnerActionIntrinsic,readPeerHitCompletion,readDeathOutcome:pcLife.readIncomingDeathOutcome}),...createGmAttackDecisions({db,tx,rollStore:nativeRolls,readAction:read,readFeatureUseBinding:(c,q)=>featureUsage.api.readFeatureUseBinding(c,q)??readOwnerActionBinding(c,q)}),...createFearContinuationReviews({db,tx,rollStore:nativeRolls,fearStore:nativeFear,inspectPostHitInterruption})}:{};
+  const rules=rulesEnabled?{...ownerActionApi,readDomainDamage:domainDamage.readDamage,inspectPcConditionDelivery,readPeerHit,readPeerHits,readPeerHitCompletion,readPeerHitByAttackRef,readPeerHitForDeathCause,peerDeathReady,readPeerDamageDiceDefense,commitPeerDamageDiceDefense,previewPeerHitDamage:(c,q,ref,o)=>settlePeerHit(c,q,ref,o,true),commitPeerHitDamage:(c,q,ref,o)=>settlePeerHit(c,q,ref,o),readPcAttack:pcAttack.readPcAttack,readPcAttackCost:pcAttack.readPcAttackCost,previewPcAttack:pcAttack.previewPcAttack,inspectPeerPreAttackDefense:pcAttack.inspectPeerPreAttackDefense,inspectAggregatePeerPreAttackDefense:pcAttack.inspectAggregatePeerPreAttackDefense,readAggregatePeerPreAttackPayment:pcAttack.readAggregatePeerPreAttackPayment,prepareAggregatePeerPreAttackPlan,preparePeerPreAttackPlan,readPeerPreAttackPayment:pcAttack.readPeerPreAttackPayment,readLethalPeerWithdrawal,inspectLethalPeerWithdrawal,withdrawLethalPeerPreparation,readLethalPeerClosure,closeLethalPeerPreparation,inspectRecoveredLethalPeerPreparation,prepareRecoveredLethalPeerPlan,activateRecoveredLethalPeerPlan,inspectWeaponActivation:pcAttack.inspectWeaponActivation,readNativeOwnerActionRollBinding:readOwnerActionBinding,...encounterApi,previewNpcSpotlightMovement:(r,o)=>encounters.previewNpcSpotlightMovement(r,npcMoveOptions(o)),commitNpcSpotlightMovement:(r,o)=>encounters.commitNpcSpotlightMovement(r,npcMoveOptions(o)),readNativePcNoRoll,previewNativePcMovement:(r,o)=>internalMovement(r,{...o,readPcLife:pcLife.readPcLife,readNativePcReactionConditionWindow:groupReactions.readNativePcReactionConditionWindow},true),commitNativePcAreaMovement:(r,o)=>internalAreaMovement(r,{...o,readPcLife:pcLife.readPcLife,readTargetingHead:targeting.readTargetingHead}),previewNativePcAreaMovement:(r,o)=>internalAreaMovement(r,{...o,readPcLife:pcLife.readPcLife,readTargetingHead:targeting.readTargetingHead},true),commitNativePcMovement:(r,o)=>internalMovement(r,{...o,readPcLife:pcLife.readPcLife,readNativePcReactionConditionWindow:groupReactions.readNativePcReactionConditionWindow}),...targeting,...groupApi,...featureUsage.api,...featureConditions.api,previewNpcTemporaryConditionClear:(r,o)=>featureConditions.api.previewNpcTemporaryConditionClear(r,{...o,readEncounter:(c,s)=>encounters.readEncounter(c,s,o),inspectEncounterNpc:(c,s,a)=>encounters.inspectEncounterNpc(c,s,a,o),readFearPool:nativeFear.readPool}),commitNpcTemporaryConditionClear:(r,o)=>featureConditions.api.commitNpcTemporaryConditionClear(r,{...o,readEncounter:(c,s)=>encounters.readEncounter(c,s,o),inspectEncounterNpc:(c,s,a)=>encounters.inspectEncounterNpc(c,s,a,o),readFearPool:nativeFear.readPool}),rolls:nativeRolls,fear:nativeFear,ensureCampaignFear,...actionRolls,...createGmRollConsequences({db,tx,rollStore:nativeRolls,readAction:read,readPcLife:pcLife.readPcLife,actionRolls,featureConditions:featureConditions.api,recordFinalHpEligibility,readGroupReactionTrigger:groupReactions.readActiveGroupReactionTrigger,readOwnerActionIntrinsic:ownerActionApi.readNativeOwnerActionIntrinsic,readPeerHitCompletion,readDeathOutcome:pcLife.readIncomingDeathOutcome}),...createGmAttackDecisions({db,tx,rollStore:nativeRolls,readAction:read,readFeatureUseBinding:(c,q)=>featureUsage.api.readFeatureUseBinding(c,q)??readOwnerActionBinding(c,q)}),...createFearContinuationReviews({db,tx,rollStore:nativeRolls,fearStore:nativeFear,inspectPostHitInterruption})}:{};
   // A resolved death move changes the original action's fictional and native
   // lifecycle. Retire its old stakes, never roll on revoked authorization.
   // The original fear spend and damage remain committed.
@@ -998,6 +998,93 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
   // prospective roll plan commit together, or final-HP cause and eligibility
   // commit instead. No ordinary standalone paid Armor receipt.
   // The native transport supplies the current observed choice, not model input.
+  // SRD pp.49-50,67-68,73-74: independent deterministic Evasion
+  // payments, with one prospective shared attack. Reuse the ordinary
+  // Armor cost/mandatory mark and roll-plan transaction. Independently
+  // chosen d4s have durable claim/face evidence; lethal interruption stays held.
+  function prepareAggregatePeerPreAttackPlan(input,o){
+    const r=input?.effect?.request,c=r?.campaignId;
+    if(!input||Object.keys(input).sort().join(',')!=='declaration,difficulty,effect,stakes,trait'||input.effect?.kind!=='attack'||Object.keys(input.effect).sort().join(',')!=='kind,request'||!id(c)||typeof o?.readAggregateChoices!=='function'||typeof o?.checkAggregateChoiceJournal!=='function')throw Error('Exact aggregate peer defense roll plan required');
+    const key='peer-pre-attack-payment:'+hash([c,r.sourceRef]);
+    function capture(){
+      o.check();
+      if(ownerActionPlans.readNativeOwnerActionRollPlan(c,r.sourceRef)||readNativePcNoRoll(c,r.sourceRef)||pcAttack.readAggregatePeerPreAttackPayment(r)||pcAttack.readPeerPreAttackPayment(r))throw Error('Original peer declaration already resolved');
+      const review=pcAttack.inspectAggregatePeerPreAttackDefense(r,o),choices=o.readAggregateChoices();
+      if(!review||!Array.isArray(choices)||choices.length!==review.reviews.length||new Set(choices.map(v=>v?.id)).size!==choices.length||input.difficulty!==Math.min(...review.cohort.targets.map(v=>v.difficulty)))throw Error('Complete current aggregate defender choices required');
+      const entries=review.reviews.map((v,i)=>{
+        const t=v.terms,choice=choices[i],before=pcLife.readPcLife(c,t.actorId);
+        if(choice?.kind!=='native_peer_preattack_choice'||choice.requestRef!=='peer-pre-attack:'+v.scopeHash||choice.reviewHash!==hash(v)||choice.termsHash!==v.termsHash||choice.campaignId!==c||choice.sceneId!==r.sceneId||choice.actorId!==t.actorId||choice.ownerUserId!==t.ownerUserId||choice.controlRevision!==t.controlRevision||choice.effectsCommitted!==false||choice.executionAuthority!==false||hash(before)!==v.frameHash)throw Error('Exact current aggregate affected owner choice required');
+        const proof=o.sourceAuthority.inspectReference(choice.sourceRef,choice.sourceRevision),event=o.sourceAuthority.eventForReference(proof.id),message=o.readMessage(c,event.messageId);
+        if(!o.sourceAuthority.revalidate(proof)||proof.campaign!==c||proof.scene!==r.sceneId||proof.principal!==choice.ownerUserId||hash(proof.actors)!==hash([t.actorId])||hash(proof.recipients)!==hash([choice.ownerUserId])||event.messageId!==choice.id||message?.origin!=='discord_component'||message.text!=='Native owner incoming defense decision: '+(choice.decision==='confirm_base_defenses'?'confirm':'prearmor'))throw Error('Exact observed aggregate affected owner component required');
+        const paid=choice.decision===armorAttackDefenseDecision;
+        const lethal=paid&&v.paymentHold==='final_hp_requires_death_interruption';
+        if(paid&&(!['evasion_armor_score','evasion_die'].includes(t.preAttackDefense.kind)||v.paymentHold&&!lethal))throw Error('Aggregate paid defense requires native die or death qualification');
+        const draw=paid&&!lethal&&t.preAttackDefense.kind==='evasion_die';
+        const payment=paid?(lethal?peerArmorDeathPayment(t,before):peerArmorAttackCost(t,before)):null,modifier=draw||lethal?null:peerAttackDefenseRollTerms({evasion:t.evasion,advantage:0,disadvantage:0,preAttackDefense:t.preAttackDefense},choice.decision);
+        if(payment&&!lethal&&hash(payment)!==v.paymentHash)throw Error('Current aggregate peer defense payment changed');
+        return {review:v,choice,before,payment,modifier,after:payment?.markEffects?.after??(payment?{...before,defenses:payment.after}:before)};
+      });
+      const dice=entries.filter(e=>e.modifier===null&&!e.payment?.deathChoiceRequired);
+      if(dice.length){
+        const origin=o.sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision);
+        if(!o.sourceAuthority.revalidate(origin)||input.trait!==r.weapon.trait||typeof input.declaration!=='string'||!input.declaration.trim()||origin.text.indexOf(input.declaration)<0||origin.text.indexOf(input.declaration)!==origin.text.lastIndexOf(input.declaration)||typeof input.stakes!=='string'||!input.stakes.trim()||input.stakes.length>2000||dice.some(e=>e.review.terms.evasion<5||e.review.terms.evasion+4>30))throw Error('Exact supported original aggregate Action Roll terms required before entropy');
+      }
+      const preparation=o.readAggregatePreparation?.()??null;
+      if(preparation&&(Object.keys(preparation).sort().join(',')!=='deliveryHash,offerHash,receiptHash,receiptRef'||preparation.receiptRef!=='pc-no-roll:peer-preattack:'+hash([c,r.sourceRef])||[preparation.deliveryHash,preparation.offerHash,preparation.receiptHash].some(v=>typeof v!=='string'||!/^[a-f0-9]{64}$/.test(v))))throw Error('Exact delivered aggregate preparation lineage required');
+      const lethal=entries.filter(e=>e.payment?.deathChoiceRequired);
+      if(lethal.length>1||lethal.length&&(!preparation||dice.length||entries.some(e=>e.review.terms.preAttackDefense.kind!=='evasion_armor_score')))throw Error('Exact delivered deterministic aggregate death interruption required');
+      return {review,entries,preparation,lethal:lethal.length===1};
+    }
+    const first=capture();let applied=null;
+    const check=()=>{
+      o.check();o.checkAggregateChoiceJournal();
+      if(!applied){if(hash(capture())!==hash(first))throw Error('Aggregate defense preparation changed');return;}
+      if(hash(pcAttack.readAggregatePeerPreAttackPayment(r))!==hash(applied.receipt)||first.entries.some(e=>hash(pcLife.readPcLife(c,e.review.terms.actorId))!==hash(e.after))||(first.lethal?ownerActionPlans.readNativeOwnerActionRollPlan(c,r.sourceRef)!==null:hash(ownerActionPlans.inspectNativeOwnerActionRollPlan(c,r.sourceRef,o))!==hash(applied.plan)))throw Error('Committed aggregate defense plan changed');
+    };
+    // Claim and record the exact source-scoped d4 batch separately from the
+    // payment/plan transaction. An old claim without a face is never drawn.
+    const drawKey='peer-pre-attack-draw:'+hash([c,r.sourceRef]),readDraw=()=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,drawKey));
+    const selected=first.entries.filter(e=>e.modifier===null&&!e.payment?.deathChoiceRequired),expected=selected.length?aggregatePeerArmorDiceClaim(r,hash(input),first.review,selected,first.preparation):null;
+    let savedDraw=readDraw(),faces=[];
+    if(expected){
+      if(savedDraw)faces=aggregatePeerArmorDiceFaces(savedDraw,expected);
+      else{
+        if(typeof o.rng!=='function')throw Error('Native aggregate peer defense RNG required');
+        tx(check,()=>{if(transactionDepth!==1||readDraw())throw Error('Independent aggregate pre-attack entropy claim required');db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,drawKey,JSON.stringify(expected));});
+        savedDraw=tx(check,()=>{
+          if(transactionDepth!==1||hash(readDraw())!==hash(expected))throw Error('Exact new aggregate peer pre-attack entropy claim required');
+          const row=recordAggregatePeerArmorDice(expected,(expected.claims??[expected]).map(claim=>parseDice('1d'+claim.sides,o.rng).dice[0]));
+          aggregatePeerArmorDiceFaces(row,expected);
+          if(hash(readDraw())!==hash(expected))throw Error('Aggregate pre-attack entropy claim changed');
+          db.prepare('UPDATE vk3_action_events SET data=? WHERE campaign=? AND source=?').run(JSON.stringify(row),c,drawKey);
+          return row;
+        });
+        faces=aggregatePeerArmorDiceFaces(savedDraw,expected);
+      }
+    }else if(savedDraw)throw Error('Unexpected aggregate pre-attack entropy; no redraw');
+    return tx(check,()=>{
+      if(hash(readDraw())!==hash(savedDraw))throw Error('Aggregate pre-attack entropy changed; no redraw');
+      const entropy=savedDraw?{...savedDraw,status:'recorded',effectsCommitted:true}:null;
+      if(entropy)db.prepare('UPDATE vk3_action_events SET data=? WHERE campaign=? AND source=?').run(JSON.stringify(entropy),c,drawKey);
+      const deathRef=first.lethal?'peer-pre-attack-death:'+hash([c,r.sourceRef]):null;
+      const entries=first.entries.map(e=>{
+        const a=e.review.terms.actorId;
+        if(e.payment){
+          db.prepare('UPDATE vk3_pc_defenses SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(e.after.defenses),c,a);
+          if(hash(e.after.life)!==hash(e.before.life))db.prepare('UPDATE vk3_pc_life SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(e.after.life),c,a);
+        }
+        const t=e.review.terms,dieIndex=selected.indexOf(e),lethal=e.payment?.deathChoiceRequired===true,modifier=lethal?null:e.modifier??peerAttackDefenseRollTerms({evasion:t.evasion,advantage:0,disadvantage:0,preAttackDefense:t.preAttackDefense},e.choice.decision,faces[dieIndex]);
+        const cause=lethal?{id:'incoming-damage:'+deathRef,kind:'imposed_stress_overflow',peerPreparationRef:key,attack:{id:deathRef,campaignId:c,sceneId:r.sceneId,actorId:a,ownerUserId:e.choice.ownerUserId,controlRevision:e.choice.controlRevision,sourceRef:e.choice.sourceRef,sourceRevision:e.choice.sourceRevision},before:e.before.defenses,after:e.after.defenses,outcome:{hpMarks:1,deathChoiceRequired:true,effectsCommitted:true}}:null;
+        if(cause){db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,cause.id,JSON.stringify(cause));recordFinalHpEligibility(c,deathRef,cause);}
+        return {...e,modifier,...(cause?{deathRef,causeHash:hash(cause)}:{}),...(dieIndex>=0?{drawRef:drawKey,drawHash:hash(entropy)}:{}),afterSheetHash:hash(o.readActorSnapshot(c,a))};
+      });
+      const receipt={...(deathRef?{deathRef}:{}),id:key,kind:'native_peer_preattack_cohort_payment',campaignId:c,requestHash:hash(r),capture:first.review,captureHash:hash(first.review),inputHash:hash(input),entries,...(first.preparation?{preparation:first.preparation}:{}),effectsCommitted:true,publicationAuthority:false};
+      db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,key,JSON.stringify(receipt));
+      const difficulty=Math.min(...first.review.cohort.targets.map((t,i)=>entries.find(e=>e.review.targetIndex===i)?.modifier?.difficulty??t.difficulty));
+      const plan=first.lethal?null:ownerActionPlans.prepareNativeOwnerActionRollPlan({...input,difficulty},o);
+      applied={receipt,plan};return applied;
+    });
+  }
   function preparePeerPreAttackPlan(input,o){
     const r=input?.effect?.request,c=r?.campaignId;
     if(!input||Object.keys(input).sort().join(',')!=='declaration,difficulty,effect,stakes,trait'||input.effect?.kind!=='attack'||Object.keys(input.effect).sort().join(',')!=='kind,request'||!id(c)||typeof o?.readPeerPreAttackChoice!=='function')throw Error('Exact singular peer defense roll plan required');
@@ -1066,21 +1153,24 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
   // its exact delivered original declaration using the existing withdrawal
   // event namespace. This cannot settle or interrupt the affected PC's death.
   const lethalWithdrawalKey=r=>'owner-roll-withdrawal:'+hash([r.campaignId,r.sourceRef]);
+  const readLethalPayment=r=>pcAttack.readAggregatePeerPreAttackPayment(r)??pcAttack.readPeerPreAttackPayment(r);
+  const lethalEntry=paid=>paid?.entries?paid.entries.find(e=>e.deathRef===paid.deathRef):paid;
+  const matchesLethalOffer=(offer,paid)=>paid?.entries?offer.kind==='native_peer_preattack_cohort_offer'&&offer.captureHash===paid.captureHash&&hash(offer.capture)===paid.captureHash&&offer.planInputHash===paid.inputHash:offer.kind==='native_peer_preattack_offer'&&offer.reviewHash===paid.reviewHash&&hash(offer.review)===paid.reviewHash;
   function readLethalPeerWithdrawal(r){
     const c=r.campaignId,key=lethalWithdrawalKey(r),row=decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,key));
     if(!row)return null;
-    const paid=pcAttack.readPeerPreAttackPayment(r),owner=row.owner;
+    const paid=readLethalPayment(r),owner=row.owner;
     if(!paid?.deathRef||row.kind!=='native_owner_lethal_preparation_withdrawal'||row.id!==key||row.campaignId!==c||row.sourceRef!==r.sourceRef||row.sourceRevision!==r.sourceRevision||row.paymentRef!==paid.id||row.paymentHash!==hash(paid)||row.effectsCommitted!==false||!owner||Object.keys(owner).sort().join(',')!=='actorId,controlRevision,interactionId,ownerUserId,sceneId'||!Object.values(owner).every(id)||owner.actorId!==r.actorId||owner.sceneId!==r.sceneId||ownerActionPlans.readNativeOwnerActionRollPlan(c,r.sourceRef)||readNativePcNoRoll(c,r.sourceRef))throw Error('Exact withdrawn lethal preparation required');
     return row;
   }
   function inspectLethalPeerWithdrawal(c,sourceRef,o,allowPlan=false){
     const key='peer-pre-attack:'+hash([c,sourceRef]),offer=o.knowledgeStore.proposal(c,key),r=offer?.request;
     if(!r)return null;
-    const paid=pcAttack.readPeerPreAttackPayment(r);
+    const paid=readLethalPayment(r);
     if(!paid?.deathRef)return null;
     const lineage=paid.preparation,s=o.sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision),a=o.readActorSnapshot(c,r.actorId),proof=readDeliveredNarrative(o.turnStore,c,sourceRef),turn=o.turnStore.inspectNative(c,sourceRef);
     const value={receipt_ref:'pc-no-roll:peer-preattack:'+hash([c,sourceRef]),operation:'owner_attack_preparation_pending',status:'awaiting_defense',source_ref:sourceRef,source_revision:r.sourceRevision,actor_ref:r.actorId,offer_hash:hash(offer),effects_committed:false,activation_authorized:false,disclosure:{recipient_ids:[s.principal],npc_knowledge:false}};
-    if(offer.kind!=='native_peer_preattack_offer'||offer.id!==key||offer.campaignId!==c||r.campaignId!==c||r.sourceRef!==sourceRef||offer.reviewHash!==paid.reviewHash||hash(offer.review)!==paid.reviewHash||offer.planInputHash!==hash(offer.planInput)||hash(offer.planInput?.effect?.request)!==hash(r)||offer.executionAuthority!==false||offer.effectsCommitted!==false||offer.publicationAuthority!==false||lineage?.offerHash!==hash(offer)||lineage.receiptRef!==value.receipt_ref||lineage.receiptHash!==hash(value)||lineage.deliveryHash!==proof.receiptHash||proof.revision!==r.sourceRevision||proof.audience.source_ref!==sourceRef||proof.audience.campaign!==c||proof.audience.scene!==r.sceneId||hash(proof.audience.recipients)!==hash([s.principal])||proof.delivery.mode!=='private'||!turn.data.draft.receiptDependencies.some(d=>d.receiptRef===lineage.receiptRef&&d.receiptHash===lineage.receiptHash)||!o.sourceAuthority.revalidate(s)||s.campaign!==c||s.scene!==r.sceneId||hash(s.actors)!==hash([r.actorId])||hash(s.recipients)!==hash([s.principal])||!a||a.status!=='active'||a.ownerUserId!==s.principal||!id(a.controlRevision)||(!allowPlan&&ownerActionPlans.readNativeOwnerActionRollPlan(c,sourceRef))||readNativePcNoRoll(c,sourceRef))throw Error('Exact original lethal preparation withdrawal required');
+    if(!matchesLethalOffer(offer,paid)||offer.id!==key||offer.campaignId!==c||r.campaignId!==c||r.sourceRef!==sourceRef||offer.planInputHash!==hash(offer.planInput)||hash(offer.planInput?.effect?.request)!==hash(r)||offer.executionAuthority!==false||offer.effectsCommitted!==false||offer.publicationAuthority!==false||lineage?.offerHash!==hash(offer)||lineage.receiptRef!==value.receipt_ref||lineage.receiptHash!==hash(value)||lineage.deliveryHash!==proof.receiptHash||proof.revision!==r.sourceRevision||proof.audience.source_ref!==sourceRef||proof.audience.campaign!==c||proof.audience.scene!==r.sceneId||hash(proof.audience.recipients)!==hash([s.principal])||proof.delivery.mode!=='private'||!turn.data.draft.receiptDependencies.some(d=>d.receiptRef===lineage.receiptRef&&d.receiptHash===lineage.receiptHash)||!o.sourceAuthority.revalidate(s)||s.campaign!==c||s.scene!==r.sceneId||hash(s.actors)!==hash([r.actorId])||hash(s.recipients)!==hash([s.principal])||!a||a.status!=='active'||a.ownerUserId!==s.principal||!id(a.controlRevision)||(!allowPlan&&ownerActionPlans.readNativeOwnerActionRollPlan(c,sourceRef))||readNativePcNoRoll(c,sourceRef))throw Error('Exact original lethal preparation withdrawal required');
     if(readLethalPeerClosure(r))return null;
     const prior=readLethalPeerWithdrawal(r);
     if(prior&&(prior.owner.ownerUserId!==s.principal||prior.owner.controlRevision!==a.controlRevision))throw Error('Lethal preparation withdrawal owner changed');
@@ -1089,8 +1179,8 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
   function withdrawLethalPeerPreparation(c,sourceRef,owner,o){
     const scope=inspectLethalPeerWithdrawal(c,sourceRef,o);
     if(!scope||!owner||Object.keys(owner).sort().join(',')!=='actorId,controlRevision,interactionId,ownerUserId,sceneId'||!Object.values(owner).every(id)||['actorId','controlRevision','ownerUserId','sceneId'].some(k=>owner[k]!==scope[k]))throw Error('Exact owned lethal preparation required');
-    const r=o.knowledgeStore.proposal(c,'peer-pre-attack:'+hash([c,sourceRef])).request,paid=pcAttack.readPeerPreAttackPayment(r);
-    const check=()=>{o.check();if(hash(inspectLethalPeerWithdrawal(c,sourceRef,o))!==hash(scope)||hash(pcAttack.readPeerPreAttackPayment(r))!==hash(paid))throw Error('Current lethal preparation withdrawal changed');};
+    const r=o.knowledgeStore.proposal(c,'peer-pre-attack:'+hash([c,sourceRef])).request,paid=readLethalPayment(r);
+    const check=()=>{o.check();if(hash(inspectLethalPeerWithdrawal(c,sourceRef,o))!==hash(scope)||hash(readLethalPayment(r))!==hash(paid))throw Error('Current lethal preparation withdrawal changed');};
     return tx(check,()=>{
       const prior=readLethalPeerWithdrawal(r);if(prior)return prior;
       const row={id:lethalWithdrawalKey(r),kind:'native_owner_lethal_preparation_withdrawal',campaignId:c,sourceRef,sourceRevision:r.sourceRevision,paymentRef:paid.id,paymentHash:hash(paid),owner:structuredClone(owner),effectsCommitted:false};
@@ -1102,11 +1192,11 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
   // unrolled source, not the defender's death workflow or its paid cost.
   const lethalClosureKey=r=>'death-interrupted-action:'+hash([r.campaignId,r.sourceRef]);
   function lethalTerminalEvidence(r){
-    const c=r.campaignId,paid=pcAttack.readPeerPreAttackPayment(r);
+    const c=r.campaignId,paid=readLethalPayment(r);
     if(!paid?.deathRef)return null;
-    const ref=paid.deathRef,death=pcLife.readIncomingDeathOutcome(c,ref),life=death?.after?.life;
+    const entry=lethalEntry(paid),ref=paid.deathRef,death=pcLife.readIncomingDeathOutcome(c,ref),life=death?.after?.life;
     if(death?.status!=='resolved')return null;
-    if(death.id!=='incoming-death-outcome:'+ref||death.requestRef!=='incoming-death:'+ref||death.causeRef!=='incoming-damage:'+ref||death.effectsCommitted!==true||life?.actorId!==paid.choice.actorId||life.ownerUserId!==paid.choice.ownerUserId||life.controlRevision!==paid.choice.controlRevision||life.deathState?.request!==death.requestRef)throw Error('Exact resolved lethal peer death ancestry required');
+    if(death.id!=='incoming-death-outcome:'+ref||death.requestRef!=='incoming-death:'+ref||death.causeRef!=='incoming-damage:'+ref||death.effectsCommitted!==true||life?.actorId!==entry.choice.actorId||life.ownerUserId!==entry.choice.ownerUserId||life.controlRevision!==entry.choice.controlRevision||life.deathState?.request!==death.requestRef)throw Error('Exact resolved lethal peer death ancestry required');
     const status=life.deathState.status;
     if(!['unconscious','dead','journey_ended'].includes(status))return null;
     if(status==='unconscious'?life.status!=='active':life.status!=='dead')throw Error('Exact untargetable peer death state required');
@@ -1122,12 +1212,12 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
     check();
     const cause=damageEvent(c,ref);
     if(!cause?.peerPreparationRef)return null;
-    const raw=decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,cause.peerPreparationRef)),source=raw?.review?.sourceRef;
+    const raw=decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,cause.peerPreparationRef)),source=raw?.capture?.sourceRef??raw?.review?.sourceRef;
     if(!id(source)||raw?.deathRef!==ref)throw Error('Exact original lethal preparation required');
     const offer=knowledgeStore.proposal(c,'peer-pre-attack:'+hash([c,source])),r=offer?.request;
     if(!r||r.campaignId!==c||r.sourceRef!==source)throw Error('Exact saved lethal offer required');
-    const paid=pcAttack.readPeerPreAttackPayment(r),proof=readDeliveredNarrative(turnStore,c,source),lineage=paid?.preparation,turn=turnStore.inspectNative(c,source);
-    if(paid?.deathRef!==ref||paid.id!==cause.peerPreparationRef||paid.causeHash!==hash(cause)||offer.kind!=='native_peer_preattack_offer'||offer.id!=='peer-pre-attack:'+hash([c,source])||offer.reviewHash!==paid.reviewHash||hash(offer.review)!==paid.reviewHash||offer.planInputHash!==hash(offer.planInput)||hash(offer.planInput?.effect?.request)!==hash(r)||lineage?.offerHash!==hash(offer)||lineage.deliveryHash!==proof.receiptHash||proof.revision!==r.sourceRevision||proof.audience.source_ref!==source||proof.audience.campaign!==c||proof.audience.scene!==r.sceneId||proof.delivery.mode!=='private'||!turn.data.draft.receiptDependencies.some(d=>d.receiptRef===lineage.receiptRef&&d.receiptHash===lineage.receiptHash))throw Error('Exact original lethal delivery ancestry required');
+    const paid=readLethalPayment(r),entry=lethalEntry(paid),proof=readDeliveredNarrative(turnStore,c,source),lineage=paid?.preparation,turn=turnStore.inspectNative(c,source);
+    if(paid?.deathRef!==ref||paid.id!==cause.peerPreparationRef||entry?.causeHash!==hash(cause)||!matchesLethalOffer(offer,paid)||offer.id!=='peer-pre-attack:'+hash([c,source])||offer.planInputHash!==hash(offer.planInput)||hash(offer.planInput?.effect?.request)!==hash(r)||lineage?.offerHash!==hash(offer)||lineage.deliveryHash!==proof.receiptHash||proof.revision!==r.sourceRevision||proof.audience.source_ref!==source||proof.audience.campaign!==c||proof.audience.scene!==r.sceneId||proof.delivery.mode!=='private'||!turn.data.draft.receiptDependencies.some(d=>d.receiptRef===lineage.receiptRef&&d.receiptHash===lineage.receiptHash))throw Error('Exact original lethal delivery ancestry required');
     // Explicit withdrawal is already terminal, and wins over later death.
     if(readLethalPeerWithdrawal(r))return null;
     const expected=lethalTerminalEvidence(r);if(!expected)return null;
@@ -1144,7 +1234,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
       const scope=inspectLethalPeerWithdrawal(c,sourceRef,o,allowPlan);
       if(!scope)return null;
       const offer=o.knowledgeStore.proposal(c,'peer-pre-attack:'+hash([c,sourceRef])),r=offer.request,paid=pcAttack.readPeerPreAttackPayment(r);
-      if(readLethalPeerWithdrawal(r)||readLethalPeerClosure(r)||ownerActionPlans.readNativeOwnerPreparationWithdrawal(c,sourceRef))return null;
+      if(!paid||readLethalPeerWithdrawal(r)||readLethalPeerClosure(r)||ownerActionPlans.readNativeOwnerPreparationWithdrawal(c,sourceRef))return null;
       const death=pcLife.readIncomingDeathOutcome(c,paid.deathRef);
       if(death?.status!=='resolved'||death.after?.life?.deathState?.status!=='recovered')return null;
       const t=paid.review.terms,life=pcLife.readPcLife(c,r.npcId),sheet=o.readActorSnapshot(c,r.npcId),choice=deathEvent(c,paid.deathRef,'choice');

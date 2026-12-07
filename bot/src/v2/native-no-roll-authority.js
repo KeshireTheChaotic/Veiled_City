@@ -14,6 +14,7 @@ import {goldHandfuls} from './rules/gold-wallet.js';
 import {createBlazeFinalAction,pendingBlaze,blazeActionRef} from './native-blaze-final-action.js';
 import {paidWeaponTraitOptions,weaponAttackTraitOptions,weaponAttackActivationOptions,attackPreRollPayment,compileWeaponThrow,extraTargetWeaponRule,hasAimed,aimedAttackTerms,readAimedAllies,hasDevastating,hasExtending,pairedWeaponRule,sheetWeapons,weaponUseEligible,weaponRangeTerms,passiveWeaponReach,peerWeaponSupported,paidWeaponCondition,paidWeaponProficiency,sourceWeaponDamageRule} from './rules/pc-attack.js';
 import {alternateWeaponProfile} from './rules/srd-alternate-weapon-profiles.js';
+import {supportsDeliveredAggregateArmorReview} from './rules/armor-attack-defense.js';
 import {successfulAttackRiderStakes,criticalConversionStakes} from './rules/equipment-attack-trigger.js';
 import {sourcedThrowProfile} from './rules/srd-throw-profiles.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
@@ -248,7 +249,19 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
    catch(error){
     // Only the existing explicit defense hold may enter the bounded stage.
     // Ordinary attacks and unrelated qualification failures are unchanged.
-    if(error.message!=='Peer pre-attack Armor defense review requires native qualification'||!peerPreAttack||!row.peer||mixed||movement!==undefined||!exact(p,'target_ref,weapon')||request.attackTrait||rerollOnMiss||decision.odds||decision.experience_offer!=null)throw error;
+    if(error.message!=='Peer pre-attack Armor defense review requires native qualification'||!peerPreAttack||movement!==undefined||request.attackTrait||rerollOnMiss||decision.odds||decision.experience_offer!=null)throw error;
+    // SRD pp.56,62,64-65,67-68,74: the exact stationary Quick pair
+    // or Bouncing subset uses the same delivered aggregate defense workflow.
+    if(mixed){
+     if(variable?(!p.additional_targets.length||!exact(p,'additional_targets,target_ref,weapon')):(!row.peer||!extra?.peer||!exact(p,'additional_target,target_ref,weapon')))throw error;
+     const capture=actionStore.inspectAggregatePeerPreAttackDefense(request,o);
+     if(!supportsDeliveredAggregateArmorReview(capture))throw error;
+     const payment=attackPreRollPayment(request);
+     const pending=peerPreAttack.stage(s,{declaration:decision.declaration,trait:weapon.trait,difficulty:Math.min(...capture.cohort.targets.map(t=>t.difficulty)),stakes:decision.stakes+' Rolling marks '+payment.amount+' Stress ('+paidTargetFeature.feature+'). One roll is compared to each target separately; no player resource gains. Affected PC defenses are private.',effect:{kind:'attack',request}});
+     if(!pending)throw Error('Current aggregate peer pre-attack offer changed');
+     return pending;
+    }
+    if(!row.peer||!exact(p,'target_ref,weapon'))throw error;
     const review=actionStore.inspectPeerPreAttackDefense(request,o);
     if(!review)throw error;
     const pending=peerPreAttack.stage(s,{declaration:decision.declaration,trait:weapon.trait,difficulty:review.terms.evasion,stakes:decision.stakes,effect:{kind:'attack',request}});
@@ -550,7 +563,11 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
      for(const first of [...visible,...peers])for(const second of [...visible,...peers]){
       if(first.npcId===second.npcId||!first.peer&&!second.peer)continue;
       const request={...attackBase,npcId:first.npcId,weapon:w,expectedRangeHash:hash(first.range),...(first.peer?{peerTargetRef:first.targetRef}:{}),additionalTarget:{npcId:second.npcId,expectedRangeHash:hash(second.range),primaryRef:first.targetRef,targetRef:second.targetRef}};
-      try{if(!actionStore.previewPcAttack(request,o)?.hostileCohort)continue;}catch{continue;}
+      try{if(!actionStore.previewPcAttack(request,o)?.hostileCohort)continue;}
+      catch(error){
+       if(!peerPreAttack||!first.peer||!second.peer||error.message!=='Peer pre-attack Armor defense review requires native qualification')continue;
+       try{const capture=actionStore.inspectAggregatePeerPreAttackDefense(request,o);if(!supportsDeliveredAggregateArmorReview(capture))continue;}catch{continue;}
+      }
       paired.push({...base,action:{kind:attackKind,parameters:{target_ref:first.targetRef,additional_target:second.targetRef,weapon:w.name}},reason:'Only for the owner-declared stationary Quick attack on '+first.label+' and '+second.label+' with '+w.name+'. Mark 1 Stress for one attack roll, compare each target separately; no player resource gains from this hostile action. Affected PC defenses are private.'});
      }
     }
@@ -568,14 +585,27 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
       const existing=paired.find(v=>v.action.parameters.weapon===w.name&&v.action.parameters.target_ref===first.targetRef&&Array.isArray(v.action.parameters.additional_targets));
       const eligible=all.filter(second=>{
        if(second.npcId===first.npcId||capacity<1||!first.peer&&!second.peer)return false;
-       try{return !!actionStore.previewPcAttack({...req,additionalTargets:[{npcId:second.npcId,expectedRangeHash:hash(second.range),primaryRef:first.targetRef,targetRef:second.targetRef}]},o)?.hostileCohort;}catch{return false;}
+       const target=v=>({npcId:v.npcId,expectedRangeHash:hash(v.range),primaryRef:first.targetRef,targetRef:v.targetRef});
+       const pair={...req,additionalTargets:[target(second)]};
+       try{return !!actionStore.previewPcAttack(pair,o)?.hostileCohort;}
+       catch(error){
+        if(!peerPreAttack||error.message!=='Peer pre-attack Armor defense review requires native qualification')return false;
+        const supported=request=>{try{return supportsDeliveredAggregateArmorReview(actionStore.inspectAggregatePeerPreAttackDefense(request,o));}catch{return false;}};
+        if(supported(pair))return true;
+        // A mixed NPC/PC pair is not yet an aggregate defense roster.
+        // Offer a reference only if it can belong to a qualified two-peer
+        // subset within the printed cost. The actual selection is checked
+        // again as a whole; this is not admission of the pair by itself.
+        if(capacity<2||first.peer&&second.peer)return false;
+        return peers.some(third=>third.npcId!==first.npcId&&third.npcId!==second.npcId&&supported({...req,additionalTargets:[target(second),target(third)]}));
+       }
       }).map(v=>v.targetRef);
       let solo=false;
       if(first.peer&&rule.includesPrimary)try{solo=!!actionStore.previewPcAttack({...req,additionalTargets:[],primaryTargetRef:first.targetRef},o)?.hostileCohort;}catch{}
       if(!eligible.length&&!solo)continue;
       const refs=[...new Set([...(existing?.action.parameters.additional_targets??[]),...eligible])],max=Math.min(12,capacity,refs.length);
       const offer={...base,action:{kind:attackKind,parameters:{target_ref:first.targetRef,additional_targets:refs,...(rule.includesPrimary?{includes_primary:true}:{}),weapon:w.name}},
-       reason:'Only for the owner-declared Bouncing attack with '+w.name+' against '+first.label+' and their chosen additional targets. Select only declared refs, at most '+max+'. '+(rule.includesPrimary?'Each chosen target including the primary costs 1 Stress.':'Each additional target costs 1 Stress.')+' A hostile PC cohort grants no player resource gains; affected PC defenses are private.'};
+       reason:'Only for the owner-declared Bouncing attack with '+w.name+' against '+first.label+' and their chosen additional targets. Select only declared refs, at most '+max+'. '+(rule.includesPrimary?'Each chosen target including the primary costs 1 Stress.':'Each additional target costs 1 Stress.')+' A hostile PC cohort grants no player resource gains; affected PC defenses are private. For an aggregate optional pre-attack defense, the exact selected subset must contain at least two independent PC targets; unsupported subsets remain held.'};
       if(existing)paired[paired.indexOf(existing)]=offer;else paired.push(offer);
      }
     }

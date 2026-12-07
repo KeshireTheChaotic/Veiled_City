@@ -120,7 +120,8 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
      const verified=await refreshSource(),{validate,...proof}=verified;
      validate();actionStore.activateRecoveredLethalPeerPlan(c,s.id,proof,{...options,turnStore,check:()=>validate({activationTransition:true})});validate();
      await refreshSource();
-    }else actionStore.activateNativeOwnerActionRoll(c,s.id,options);
+    }else if(plan.aggregateDefensePaymentHash){const aggregateVerification=await refreshSource();actionStore.activateNativeOwnerActionRoll(c,s.id,{...options,aggregateVerification});}
+    else actionStore.activateNativeOwnerActionRoll(c,s.id,options);
     if(!deliveredFeaturePreparation(actionStore,turnStore,c,q))throw Error('Exact bound peer preparation required');
     if(actionStore.read(c,q).status==='awaiting_notice')await service().publish(c,q,{signal});
     await refreshSource();await arbitrate(c,q,s,{signal,refreshSource});
@@ -302,7 +303,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
       return {status:'withdrawn',requestRef:q,receiptRef:cancelled.id,content:'Your original action is withdrawn. Any committed consequences remain. Declare a fresh action if you wish.'};
      }
      const originalPlan=generic?actionStore.readNativeOwnerActionPlanForRequest(c,q):null,peerRequest=originalPlan?.input?.effect?.request;
-     if(!saved&&originalPlan?.input?.effect?.kind==='attack'&&peerRequest?.peerTargetRef&&actionStore.readPeerPreAttackPayment(peerRequest)?.preparation)return {status:'fresh_declaration_required',requestRef:q,receiptRef:'peer-preparation-fresh:'+hash([c,q,b.id]),content:'The original preparation cannot be transferred to changed roll terms. No new dice or effects were generated. Withdraw this unrolled attempt and declare a fresh action; committed consequences remain.'};
+     if(!saved&&originalPlan?.input?.effect?.kind==='attack'&&(originalPlan.aggregateDefensePaymentHash||peerRequest?.peerTargetRef&&actionStore.readPeerPreAttackPayment(peerRequest)?.preparation))return {status:'fresh_declaration_required',requestRef:q,receiptRef:'peer-preparation-fresh:'+hash([c,q,b.id]),content:'The original preparation cannot be transferred to changed roll terms. No new dice or effects were generated. Withdraw this unrolled attempt and declare a fresh action; committed consequences remain.'};
      if(interruptedPaidModifiers)return {status:'fresh_declaration_required',requestRef:q,receiptRef:'interrupted-paid-modifiers:'+hash([c,q,b.id]),content:'The incoming hit changed the circumstances of this action, and it already has paid Experience or Help. Veilkeeper will not silently transfer those contributions to new stakes. No dice were rolled. Withdraw this held attempt and declare the action again; committed Fear, damage and Hope remain.'};
       if(interaction?.offer&&offered&&(text!==modern||!hasOwnerRollControl(notice,r,offered)||interaction.ref!==q||event.message?.id!==notice.id))throw Error("Exact delivered contextual Experience button required");
      let approval=null;

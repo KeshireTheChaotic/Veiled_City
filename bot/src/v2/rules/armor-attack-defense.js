@@ -124,6 +124,62 @@ export function incomingAttackRollTerms(terms,choice,face){
  if(effect.disadvantage)return {...base,advantage:false,disadvantage:!base.advantage};
  return {...base,difficulty:base.difficulty+effect.evasionBonus};
 }
+// SRD p. 74 Timeslowing. The aggregate journal uses the existing
+// pre-attack draw namespace, with one exact affected actor/item scope.
+// These pure helpers validate ancestry/face shape, not write or RNG authority.
+const aggregateHash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
+export function aggregatePeerArmorDieClaim(request,inputHash,capture,entry,preparation){
+ const t=entry?.review?.terms,scope=entry?.review?.scopeHash;
+ if(entry?.choice?.decision!==armorAttackDefenseDecision||!validArmorAttackDefense(t?.preAttackDefense)||t.preAttackDefense.kind!=='evasion_die'||!entry.payment||!/^[a-f0-9]{64}$/.test(scope??'')||!/^[a-f0-9]{64}$/.test(inputHash??'')||capture?.requestHash!==aggregateHash(request)||!capture.reviews.some(v=>same(v,entry.review)))throw Error('Exact aggregate peer pre-attack die terms required');
+ const c=request.campaignId;
+ return {id:'peer-pre-attack-draw:'+aggregateHash([c,request.sourceRef]),kind:'native_peer_preattack_cohort_draw',campaignId:c,requestHash:aggregateHash(request),inputHash,captureHash:aggregateHash(capture),scopeHash:scope,reviewHash:aggregateHash(entry.review),choiceHash:aggregateHash(entry.choice),paymentHash:aggregateHash(entry.payment),preparationHash:aggregateHash(preparation??null),sides:t.preAttackDefense.sides,status:'claimed',effectsCommitted:false};
+}
+export function aggregatePeerArmorDieFace(claim,expected,committed=false){
+ const record=claim?.recordedFace,face=record?.face;
+ if(!record||Object.keys(record).sort().join(',')!=='claimHash,face,sides'||record.claimHash!==aggregateHash(expected)||record.sides!==expected.sides||!Number.isSafeInteger(face)||face<1||face>expected.sides||!same(claim,committed?{...expected,recordedFace:record,status:'recorded',effectsCommitted:true}:{...expected,recordedFace:record}))throw Error('Exact recorded aggregate peer pre-attack die required; no redraw');
+ return face;
+}
+// SRD p.74: each independent owner chooses their own Armor mark/d4.
+// One source-keyed claim binds the entire set before any entropy. Existing
+// single-die receipts retain their exact representation. A failed batch
+// face write holds the entire claim; no result is reconstructed or redrawn.
+export function aggregatePeerArmorDiceClaim(request,inputHash,capture,entries,preparation){
+ if(!Array.isArray(entries)||!entries.length||entries.length>13)throw Error('Bounded aggregate defense dice required');
+ const claims=entries.map(e=>aggregatePeerArmorDieClaim(request,inputHash,capture,e,preparation));
+ if(new Set(claims.map(v=>v.scopeHash)).size!==claims.length)throw Error('Distinct aggregate defense die scopes required');
+ if(claims.length===1)return claims[0];
+ const {id,kind,campaignId,requestHash,captureHash,preparationHash}=claims[0];
+ return {id,kind,campaignId,requestHash,inputHash,captureHash,preparationHash,claims,status:'claimed',effectsCommitted:false};
+}
+export function recordAggregatePeerArmorDice(expected,faces){
+ const claims=expected.claims??[expected];
+ if(!Array.isArray(faces)||faces.length!==claims.length)throw Error('Exact aggregate defense die faces required');
+ const records=claims.map((claim,i)=>{
+  const record={claimHash:aggregateHash(claim),sides:claim.sides,face:faces[i]};
+  aggregatePeerArmorDieFace({...claim,recordedFace:record},claim);
+  return record;
+ });
+ return expected.claims?{...expected,recordedFaces:records}:{...expected,recordedFace:records[0]};
+}
+export function aggregatePeerArmorDiceFaces(row,expected,committed=false){
+ if(!expected.claims)return [aggregatePeerArmorDieFace(row,expected,committed)];
+ const faces=row?.recordedFaces?.map(v=>v?.face);
+ if(!Array.isArray(faces)||faces.length!==expected.claims.length)throw Error('Exact recorded aggregate peer pre-attack dice required; no redraw');
+ const recorded=recordAggregatePeerArmorDice(expected,faces);
+ if(!same(row,committed?{...recorded,status:'recorded',effectsCommitted:true}:recorded))throw Error('Exact recorded aggregate peer pre-attack dice required; no redraw');
+ return faces;
+}
+// The conversational admission boundary reflects native independent
+// Evasion payment capability, not an additional rule of play.
+// SRD pp.50,53,67-68,73-74: independent sources; one deterministic final-HP interruption.
+export function supportsDeliveredAggregateArmorReview(capture){
+ return capture?.kind==='native_peer_preattack_cohort_review'&&capture.cohort?.peerDefenders?.length>=2&&Array.isArray(capture.reviews)&&capture.reviews.length>0&&capture.reviews.length<=13&&
+  new Set(capture.reviews.map(v=>v.terms?.actorId)).size===capture.reviews.length&&new Set(capture.reviews.map(v=>v.terms?.ownerUserId)).size===capture.reviews.length&&
+  capture.reviews.filter(v=>v.paymentHold).length<=1&&
+  (!capture.reviews.some(v=>v.paymentHold)||capture.reviews.every(v=>v.terms?.preAttackDefense?.kind==='evasion_armor_score'))&&
+  capture.reviews.every(v=>(!v.paymentHold||v.paymentHold==='final_hp_requires_death_interruption')&&validArmorAttackDefense(v.terms?.preAttackDefense)&&['evasion_armor_score','evasion_die'].includes(v.terms.preAttackDefense.kind)&&
+   (v.terms.preAttackDefense.kind!=='evasion_die'||Number.isSafeInteger(v.terms.evasion)&&v.terms.evasion>=5&&v.terms.evasion+v.terms.preAttackDefense.sides<=30));
+}
 // SRD pp. 47-49: PC odds are source counts, not the GM boolean pair.
 // Return only the projected terms; never spend Armor or draw dice here.
 export function peerAttackDefenseRollTerms(terms,choice,face){
