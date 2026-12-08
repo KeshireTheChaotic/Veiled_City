@@ -371,7 +371,7 @@ test('NPC clearance explicit pass commits original staged movement exactly once'
 // M.03.16: House ADVERSARY_COMPENDIUM.md, River Hound / Drag Down.
  // A selected post-attack voluntary move cannot consume the hit geometry
  // before the separate Fear-funded affected-owner reaction settles.
-async function exerciseBundledDragDown(t,{mnemonic=false,conversation=false,critical=false,rejectExperience=false,approvalFault=null}={}){
+async function exerciseBundledDragDown(t,{mnemonic=false,conversation=false,critical=false,rejectExperience=false,approvalFault=null,recovery=false}={}){
  const {nativeFeatureUseFixture}=await import('./helpers/native-feature-use-fixture.mjs');
  const {readDeliveredNarrative}=await import('../../src/v2/publication-memory.js');
  const f=await nativeFeatureUseFixture(t,{profileRef:'adversary:river-hound',initialRange:'Melee',armorMarked:0,...(critical?{stressMarked:2}:{}),...(mnemonic?{hope:0}:{})}),root=f.f,old=root.repository.getCharacter;
@@ -511,13 +511,36 @@ async function exerciseBundledDragDown(t,{mnemonic=false,conversation=false,crit
   assert.deepEqual(readTravel(),travelTerminal);assert.deepEqual(f.rules.readGroupReactionRollResult('c',nextRef),result);assert.deepEqual(f.rules.readGroupReactionEffect('c',nextRef),effect);assert.deepEqual(f.rules.readGroupReactionCompletion('c',parent),terminal);assert.deepEqual(f.rules.readNpcSpotlightMovement('c',q),movement);assert.deepEqual(f.rules.readPcLife('c','pc'),finalLife);assert.deepEqual(f.rules.fear.readPool('c'),pool);
   return;
  }
- f.restart();await click(msg,customId,'drag-bundled-owner');assert.equal(draws,4);
+ f.restart();
+ if(recovery){
+  const state=()=>({draws,selections,life:f.rules.readPcLife('c','pc'),pool:f.rules.fear.readPool('c'),result:f.rules.readGroupReactionRollResult('c',ref),effect:f.rules.readGroupReactionEffect('c',ref),terminal:f.rules.readGroupReactionCompletion('c',parent),movement:f.rules.readNpcSpotlightMovement('c',q),range:f.rules.inspectEncounterRange('c','s','pc','npc',f.options).band});
+  msg.createdTimestamp=Date.now()-1000;
+  await intrudeOwnerControl(root,{id:'drag-bundled-owner',client:root.client,guildId:'c',channelId:'private',message:msg,customId,isButton:()=>true,isChatInputCommand:()=>false,createdTimestamp:Date.now()},state,/PRIVATE_NPC_CANARY/);
+  // Interrupted owner Reaction: abort the terminal completion write. The
+  // affected-owner roll must not redraw and the effect must settle once.
+  const {DatabaseSync}=await import('node:sqlite'),{join}=await import('node:path'),file=join(root.directory,'actions.sqlite');
+  let db=new DatabaseSync(file);try{db.exec("CREATE TRIGGER nc3_drag_terminal_fault BEFORE INSERT ON vk3_action_events WHEN NEW.source LIKE 'group-reaction-terminal:%' BEGIN SELECT RAISE(ABORT,'NC3 Drag Down terminal write fault'); END;");}finally{db.close();}
+  const held=state();
+  const fault={id:'drag-bundled-owner',client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},message:msg,customId,isButton:()=>true,isChatInputCommand:()=>false,createdTimestamp:Date.now(),deferReply:async()=>{},editReply:async b=>root.replies.push(b),reply:async b=>root.replies.push(b)};
+  root.client.emit('interactionCreate',fault);await root.root.drain();
+  assert.match(root.errors.map(v=>v.message).join(' '),/NC3 Drag Down terminal write fault/);root.errors.length=0;
+  const faulted=state();assert.equal(faulted.terminal,null);assert.equal(faulted.movement,null);assert.deepEqual(faulted.pool,held.pool);
+  console.log('NC3 Drag Down terminal fault state '+JSON.stringify({draws:faulted.draws,result:!!faulted.result,effect:!!faulted.effect,range:faulted.range}));
+  db=new DatabaseSync(file);try{db.exec('DROP TRIGGER nc3_drag_terminal_fault');}finally{db.close();}
+  f.restart();root.client.emit('interactionCreate',fault);await root.root.drain();assert.deepEqual(root.errors,[]);
+  const done=state();assert.equal(done.draws,4);assert.ok(done.terminal);assert.equal(done.effect.condition.condition,'Vulnerable');assert.ok(done.effect.forcedMovement);assert.equal(done.selections,1);assert.equal(done.pool.amount,fear-2);
+  if(faulted.result)assert.deepEqual(done.result,faulted.result);
+  f.restart();root.client.emit('interactionCreate',fault);await root.root.drain();assert.deepEqual(root.errors,[]);assert.deepEqual(state(),done);
+  return;
+ }
+ await click(msg,customId,'drag-bundled-owner');assert.equal(draws,4);
  const effect=f.rules.readGroupReactionEffect('c',ref),terminal=f.rules.readGroupReactionCompletion('c',parent);
  assert.equal(effect.condition.condition,'Vulnerable');assert.ok(effect.forcedMovement);assert.ok(terminal);
  assert.equal(f.rules.fear.readPool('c').amount,fear-2);
  f.restart();await click(msg,customId,'drag-bundled-owner');assert.equal(draws,4);assert.equal(selections,1);assert.deepEqual(f.rules.readGroupReactionCompletion('c',parent),terminal);
 }
 test('Drag Down precedes bundled post-attack travel and waits for the affected owner',t=>exerciseBundledDragDown(t));
+test('Drag Down owner Reaction denies another user and recovers an interrupted terminal write without redraw',t=>exerciseBundledDragDown(t,{recovery:true}));
 // SRD pp.49,83 and reaction procedure: relevant Experience may waive Hope,
 // but may not generate metacurrency, trigger another GM move or grant Help.
 test('Mnemonic Potion authorizes an affected owner Reaction Roll Experience at zero Hope',t=>exerciseBundledDragDown(t,{mnemonic:true}));
@@ -641,7 +664,18 @@ test('Hooked activation retries exact rolled-back request and rejects fresh reus
  // M.02.99, SRD pp. 50,53,65,86-87: Painful marks Stress on hit;
  // full Stress marks final HP. Owner recovery does not erase the independent
  // Fear consequence, and an earlier deferred choice is not a settled move.
-async function exerciseSelfLethalFear(t,{avoidDeath=false,terminalDeath=false,fictionOnly=false}={}){
+// Veiled City MULTIPLAYER_GM_RULES.md sections 4-6: another Discord user
+// replaying an owner's private control is denied with no entropy, spend or
+// state change, and receives no private stakes.
+async function intrudeOwnerControl(root,e,read,privateText){
+ const before=read(),replies=[],sent=root.sent.length;
+ root.client.emit('interactionCreate',{...e,id:e.id+':intruder',user:{id:'intruder',bot:false},deferReply:async()=>{},editReply:async b=>replies.push(b),reply:async b=>replies.push(b)});
+ await root.root.drain();root.errors.length=0;
+ assert.deepEqual(read(),before);assert.equal(root.sent.length,sent);
+ for(const r of replies)assert.doesNotMatch(JSON.stringify(r),privateText);
+ return replies;
+}
+async function exerciseSelfLethalFear(t,{avoidDeath=false,terminalDeath=false,fictionOnly=false,intruder=false}={}){
  const {nativeFeatureUseFixture}=await import('./helpers/native-feature-use-fixture.mjs');
  const {inventoryExchangeCatalog}=await import('../../src/v2/rules/inventory-catalog.js');
  const f=await nativeFeatureUseFixture(t,{stressMarked:6,hpMarked:5,level:8}),root=f.f,old=root.repository.getCharacter;
@@ -676,7 +710,10 @@ async function exerciseSelfLethalFear(t,{avoidDeath=false,terminalDeath=false,fi
  const q=f.rules.readNativeOwnerActionRollPlan('c',source.id).prospectiveRequest.id,notice=root.sent.find(m=>m.components?.some(row=>row.components.some(b=>b.custom_id==='vk2roll:'+q)));assert.ok(notice);
  const emit=async e=>{root.client.emit('interactionCreate',e);await root.root.drain();assert.deepEqual(root.errors,[]);};
  const event=(message,customId,id)=>{message.createdTimestamp=10000;return {id,client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},message,customId,isButton:()=>true,createdTimestamp:20000,deferReply:async()=>{},editReply:async b=>root.replies.push(b),reply:async b=>root.replies.push(b)};};
- const ownerRoll=event(notice,'vk2roll:'+q,'lethal-fear-roll');await emit(ownerRoll);
+ const ownerRoll=event(notice,'vk2roll:'+q,'lethal-fear-roll');
+ const lethalState=()=>({draws,gmCalls,life:f.rules.readPcLife('c','pc'),fear:f.rules.fear.readPool('c'),action:f.rules.read('c',q),intrinsic:f.rules.readNativeOwnerActionIntrinsic('c',q)});
+ if(intruder){await intrudeOwnerControl(root,ownerRoll,lethalState,/Bloodstaff|Risk It All|Avoid Death/);assert.equal(draws,0);}
+ await emit(ownerRoll);
  const intrinsic=f.rules.readNativeOwnerActionIntrinsic('c',q),attack=f.rules.readPcAttack('c',q),ref=intrinsic.deathRequestRef.slice('incoming-death:'.length);
  assert.equal(intrinsic.result.duality,'Fear');assert.equal(intrinsic.result.success,true);assert.equal(draws,3);assert.equal(gmCalls,1);assert.equal(recoveredCalls,0);
  const initialFiction=f.rules.readGmRollConsequence('c',q);
@@ -690,7 +727,13 @@ async function exerciseSelfLethalFear(t,{avoidDeath=false,terminalDeath=false,fi
  assert.equal(f.rules.readIncomingDeathChoice('c',ref),null);
  const clickDeath=async(label,id)=>{const m=root.sent.at(-1),button=m.components?.flatMap(row=>row.components).find(b=>b.label===label);assert.ok(button,label);const e=event(m,button.custom_id,id);await emit(e);return e;};
  await clickDeath('I reviewed these risks','lethal-fear-reviewed');
- f.restart();const chosen=await clickDeath(avoidDeath?'Avoid Death':'Risk It All','lethal-fear-chosen');
+ f.restart();
+ if(intruder){
+  const m=root.sent.at(-1),button=m.components?.flatMap(row=>row.components).find(b=>b.label==='Risk It All');assert.ok(button);
+  await intrudeOwnerControl(root,event(m,button.custom_id,'lethal-fear-chosen'),()=>({...lethalState(),death:f.rules.readIncomingDeathOutcome('c',ref),choice:f.rules.readIncomingDeathChoice('c',ref)}),/Risk It All|Avoid Death|Hope Die|Fear Die/);
+  assert.equal(f.rules.readIncomingDeathOutcome('c',ref),null);
+ }
+ const chosen=await clickDeath(avoidDeath?'Avoid Death':'Risk It All','lethal-fear-chosen');
  const death=f.rules.readIncomingDeathOutcome('c',ref);
  assert.equal(death.status,'resolved');assert.equal(draws,faces.length);
  if(avoidDeath){
@@ -748,6 +791,7 @@ async function exerciseSelfLethalFear(t,{avoidDeath=false,terminalDeath=false,fi
 }
 
 test('self-lethal Fear attack resumes deferred GM consequence after private Risk It All recovery',t=>exerciseSelfLethalFear(t));
+test('self-lethal Fear roll and death choice deny another user without entropy or state change',t=>exerciseSelfLethalFear(t,{intruder:true}));
 
 test('self-lethal Fear attack cannot apply deferred Stress while Avoid Death leaves its owner unconscious',t=>exerciseSelfLethalFear(t,{avoidDeath:true}));
 test('self-lethal Fear attack cannot resume acting-PC consequences after terminal Risk It All',t=>exerciseSelfLethalFear(t,{terminalDeath:true}));
@@ -755,10 +799,10 @@ test('self-lethal Fear attack preserves delivered independent fictional conseque
 
  // M.04.387: SRD pp.49,83; Mnemonic Potion waives one relevant
  // Experience utilization, not a whole roll or a new Hope gain.
-async function exerciseSpellcastExperience(t,{conversation=false}={}){
+async function exerciseSpellcastExperience(t,{conversation=false,paid=false,rollback=false}={}){
  const {nativeFeatureUseFixture}=await import('./helpers/native-feature-use-fixture.mjs');
- const f=await nativeFeatureUseFixture(t,{hope:0}),root=f.f,old=root.repository.getCharacter;
- root.repository.getCharacter=id=>{const pc=old(id);if(id==='pc')pc.data={...pc.data,inventory:[{id:'mnemonic',name:'Mnemonic Potion',category:'consumable',quantity:1}],experiences:[{name:'Hexcraft',modifier:3}]};return pc;};
+ const f=await nativeFeatureUseFixture(t,{hope:paid?1:0}),root=f.f,old=root.repository.getCharacter;
+ root.repository.getCharacter=id=>{const pc=old(id);if(id==='pc')pc.data={...pc.data,inventory:paid?[]:[{id:'mnemonic',name:'Mnemonic Potion',category:'consumable',quantity:1}],experiences:[{name:'Hexcraft',modifier:3}]};return pc;};
  for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
  const dose=await f.authoredSource('pc','I drink my Mnemonic Potion.');
  let phase='dose',proposal=null,proposed=false,draws=0,relevance=0,followupCalls=0;
@@ -771,7 +815,7 @@ async function exerciseSpellcastExperience(t,{conversation=false}={}){
   if(c.purpose==='native_pending_action_review')return {text:'{"material_claims":[]}'};
   if(c.purpose==='fear_arbitration')return {text:'{"npcId":null}'};
   if(c.purpose==='native_experience_followup'){
-   followupCalls++;assert.ok(conversation);assert.equal(c.declaration,'I cast Jinx on the figure.');assert.deepEqual(c.experiences,[{index:0,name:'Hexcraft',amount:3,hopeCost:0}]);assert.doesNotMatch(JSON.stringify(c),/PRIVATE_NPC_CANARY/);
+   followupCalls++;assert.ok(conversation);assert.equal(c.declaration,'I cast Jinx on the figure.');assert.deepEqual(c.experiences,[{index:0,name:'Hexcraft',amount:3,hopeCost:paid?1:0}]);assert.doesNotMatch(JSON.stringify(c),/PRIVATE_NPC_CANARY/);
    return {text:'{"experience_offer":0}'};
   }
   if(c.purpose==='native_experience_eligibility'){relevance++;assert.equal(c.experience.name,'Hexcraft');assert.equal(c.experience.amount,3);return {text:'{"decision":"approve"}'};}
@@ -787,14 +831,15 @@ async function exerciseSpellcastExperience(t,{conversation=false}={}){
  }};
  const say=async source=>{const origin=f.options.sourceAuthority.eventForReference(source.id);root.client.emit('messageCreate',{id:origin.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:source.text,webhookId:null,system:false});await root.root.drain();assert.deepEqual(root.errors,[]);};
  const click=async(message,customId,id)=>{message.createdTimestamp=10000;const e={id,client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},message,customId,isButton:()=>true,createdTimestamp:20000,deferReply:async()=>{},editReply:async b=>root.replies.push(b),reply:async b=>root.replies.push(b)};root.client.emit('interactionCreate',e);await root.root.drain();return e;};
- f.restart();await say(dose);const notice=root.sent.find(m=>m.content?.startsWith('Use one Mnemonic Potion?'));assert.ok(notice);
- await click(notice,notice.components[0].components[0].custom_id,'mnemonic-spellcast-dose');assert.deepEqual(root.errors,[]);
- const waivers=f.rules.readPendingExperienceWaivers('c','pc','u');assert.equal(waivers.length,1);assert.equal(f.options.readActorSnapshot('c','pc').data.inventory.length,0);assert.equal(draws,0);
+ f.restart();
+ if(!paid){await say(dose);const notice=root.sent.find(m=>m.content?.startsWith('Use one Mnemonic Potion?'));assert.ok(notice);
+ await click(notice,notice.components[0].components[0].custom_id,'mnemonic-spellcast-dose');assert.deepEqual(root.errors,[]);}
+ const waivers=f.rules.readPendingExperienceWaivers('c','pc','u');assert.equal(waivers.length,paid?0:1);assert.equal(f.options.readActorSnapshot('c','pc').data.inventory.length,0);assert.equal(draws,0);
  phase='cast';const source=await f.authoredSource('pc','I cast Jinx on the figure.'),target=f.rules.describeTargets(source,f.options).targets[0];
  proposal={source_ref:source.id,actor_ref:'pc',expected_revision:source.revision,action:{kind:'feature.prepare',parameters:{...f.locator,target_ref:target.target_ref}}};
  await say(source);const dep=f.turns.inspectNative('c',source.id).data.draft.receiptDependencies.find(d=>d.receiptRef.startsWith('feature-preparation:'));assert.ok(dep);
  const q=dep.receiptRef.slice('feature-preparation:'.length),rollNotice=root.sent.find(m=>m.components?.some(row=>row.components.some(b=>b.custom_id==='vk2roll:'+q)));assert.ok(rollNotice);rollNotice.createdTimestamp=10000;
- const before=f.rules.readPcLife('c','pc'),r=f.rules.rolls.readRequest('c',q);assert.equal(before.hope.hope,0);assert.equal(r.experience,0);assert.ok(f.rules.readFeatureUseBinding('c',q));assert.equal(f.rules.readNativeOwnerActionRollBinding('c',q),null);
+ const before=f.rules.readPcLife('c','pc'),r=f.rules.rolls.readRequest('c',q);assert.equal(before.hope.hope,paid?1:0);assert.equal(r.experience,0);assert.ok(f.rules.readFeatureUseBinding('c',q));assert.equal(f.rules.readNativeOwnerActionRollBinding('c',q),null);
  let e;
  f.restart();
  if(conversation){
@@ -808,12 +853,37 @@ async function exerciseSpellcastExperience(t,{conversation=false}={}){
   e=await click(offered,'vk2ef:'+q,'mnemonic-spellcast-followup');
  }else{
   e={id:'mnemonic-spellcast-experience',client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},commandName:'vc-roll',options:{getSubcommand:()=> 'experience',getString:name=>({request:q,name:'Hexcraft',reason:'My training is in casting hexes.'})[name]},isChatInputCommand:()=>true,createdTimestamp:20000,deferReply:async()=>{},editReply:async b=>root.replies.push(b)};
+  if(rollback){
+   // Registered rollback: abort the replacement pointer write inside the
+   // payment transaction; the dose, Hope and original request must survive.
+   const {DatabaseSync}=await import('node:sqlite'),{join}=await import('node:path'),file=join(root.directory,'actions.sqlite'),initial=f.rules.read('c',q);
+   let db=new DatabaseSync(file);try{db.exec("CREATE TRIGGER nc3_replacement_fault BEFORE INSERT ON vk3_action_events WHEN NEW.source LIKE 'feature-roll-replacement:%' BEGIN SELECT RAISE(ABORT,'NC3 replacement write fault'); END;");}finally{db.close();}
+   root.client.emit('interactionCreate',e);await root.root.drain();
+   assert.match(root.errors.map(v=>v.message).join(' '),/NC3 replacement write fault/);root.errors.length=0;
+   assert.equal(f.rules.readFeatureRollReplacement('c',q),null);assert.deepEqual(f.rules.readPendingExperienceWaivers('c','pc','u'),waivers);assert.deepEqual(f.rules.readPcLife('c','pc'),before);assert.deepEqual(f.rules.read('c',q),initial);assert.equal(draws,0);
+   db=new DatabaseSync(file);try{db.exec('DROP TRIGGER nc3_replacement_fault');}finally{db.close();}
+   f.restart();
+   // The failed interaction stays recorded; replaying it is inert. The owner
+   // issues a fresh Experience command, which spends the same dose once.
+   const replies=root.replies.length;root.client.emit('interactionCreate',e);await root.root.drain();
+   console.log('NC3 Spellcast replay after fault '+JSON.stringify({errors:root.errors.map(v=>v.message),replies:root.replies.slice(replies).map(r=>r.content??r)}));
+   assert.equal(f.rules.readFeatureRollReplacement('c',q),null);assert.deepEqual(f.rules.readPendingExperienceWaivers('c','pc','u'),waivers);root.errors.length=0;
+   e={...e,id:'mnemonic-spellcast-experience-retry'};
+  }
   root.client.emit('interactionCreate',e);await root.root.drain();
  }
  const replacement=f.rules.readFeatureRollReplacement('c',q);
  assert.ok(replacement,'dedicated Spellcast must support the relevant owner-approved Experience without Hope: '+JSON.stringify(root.errors));
- assert.deepEqual(root.errors,[]);assert.equal(relevance,conversation?0:1);assert.equal(draws,0);assert.deepEqual(f.rules.readPcLife('c','pc').hope,before.hope);assert.equal(f.rules.readPendingExperienceWaivers('c','pc','u').length,0);
+ assert.deepEqual(root.errors,[]);assert.equal(relevance,conversation?0:rollback?2:1);assert.equal(draws,0);assert.equal(f.rules.readPcLife('c','pc').hope.hope,0);assert.equal(f.rules.readPendingExperienceWaivers('c','pc','u').length,0);
  const next=f.rules.rolls.readRequest('c',replacement.newRequestRef);assert.equal(next.experience,3);assert.equal(f.rules.read('c',q).status,'cancelled');
+ if(paid||rollback){
+  // Repeat claim: the dose (or the single Hope) is spent; a second Experience
+  // on the replacement request is not eligible for the waiver and is unpaid.
+  const life=f.rules.readPcLife('c','pc'),sent=root.sent.length;
+  const again={...e,id:'mnemonic-spellcast-repeat',options:{getSubcommand:()=> 'experience',getString:name=>({request:next.id,name:'Hexcraft',reason:'My training is in casting hexes.'})[name]},editReply:async b=>root.replies.push(b)};
+  root.client.emit('interactionCreate',again);await root.root.drain();root.errors.length=0;
+  assert.equal(f.rules.readFeatureRollReplacement('c',next.id),null);assert.deepEqual(f.rules.readPcLife('c','pc'),life);assert.equal(f.rules.readPendingExperienceWaivers('c','pc','u').length,0);assert.equal(draws,0);assert.deepEqual(f.rules.rolls.readRequest('c',next.id),next);assert.equal(root.sent.length,sent);
+ }
  f.restart();root.client.emit('interactionCreate',e);await root.root.drain();assert.equal(draws,0);assert.equal(f.rules.readPendingExperienceWaivers('c','pc','u').length,0);assert.deepEqual(f.rules.readFeatureRollReplacement('c',q),replacement);
  const revised=root.sent.find(m=>m.components?.some(row=>row.components.some(b=>b.custom_id==='vk2roll:'+next.id)));assert.ok(revised);
  await click(revised,'vk2roll:'+next.id,'mnemonic-spellcast-roll');assert.deepEqual(root.errors,[]);assert.equal(draws,2);assert.equal(f.rules.rolls.readResultForRequest('c',next.id).hope,8);
@@ -821,6 +891,9 @@ async function exerciseSpellcastExperience(t,{conversation=false}={}){
 }
 test('Mnemonic Potion authorizes a private dedicated Spellcast Experience at zero Hope',t=>exerciseSpellcastExperience(t));
 test('Mnemonic Potion offers a private conversational dedicated Spellcast Experience before payment',t=>exerciseSpellcastExperience(t,{conversation:true}));
+// SRD pp. 49,83: without an eligible dose the Experience costs the normal Hope.
+test('dedicated Spellcast Experience without a dose pays one Hope and refuses a repeat claim',t=>exerciseSpellcastExperience(t,{paid:true}));
+test('Mnemonic Spellcast Experience payment rolls back on write fault, then spends the dose once',t=>exerciseSpellcastExperience(t,{rollback:true}));
  // M.04.608, Modern Equipment / Consumables and field gear:
  // Black Salt Ampoule reveals actual invisible footprints/crossings in
  // Very Close for a few fictional minutes. Confirmation is not discovery.
