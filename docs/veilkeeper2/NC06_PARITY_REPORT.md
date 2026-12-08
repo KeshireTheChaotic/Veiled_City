@@ -1823,3 +1823,18 @@ Each check ran on its exact SHA (base 5b08ccb5) in a detached worktree, from bot
 - Documented reuse window: if the audience changes through REST with no gateway event, a reused read shows the pinned audience. The next inference or write then refreshes and stops with `audience_changed`, and nothing is sent.
 - A continuation that outlives its dispatch keeps reusing that dispatch's snapshot until a stop. Its write still refreshes and is refused after drift, and after the stop its read goes to REST.
 - Residual (not introduced by this change): discord.js emits `guildMemberAvailable`, not `guildMemberUpdate`, for an uncached member. The guard does not listen for it.
+
+## Checkpoint 152: fiction-only SRD loot on 582b0974 (complete)
+- `node --test tests/veilkeeper2/nc06-fiction-loot.test.mjs` 3/3 (445 s).
+  - **Catalog check:** all 37 runtime-read rows have the exact printed text from content/SRD/23-loot-and-items.md, the right page, and no mechanical keys.
+  - **Registered path:** a Discord message produces an offer for exactly the named item. Every row is refused for another user and gives "Use recorded" for the owner. Nothing is consumed, pools are unchanged and no dice are drawn. After a restart the receipt history is identical and all 37 confirmations replay with no effect.
+  - **Negatives:** an unowned, stowed, renamed or forged-category item, Bolster Relic and Corrector Sprite get no offer, and a forged proposal records nothing.
+- The scene use-history read is bounded to the 16 most recent receipts (weapon-inventory.js), so each row's receipt is checked right after its use.
+- **Qualified (31):** P0-02-M.04.102, .104, .105, .110, .112, .120, .122, .130, .149, .150, .163, .166, .167, .168, .169, .170, .171, .173, .174, .175, .177, .178, .185, .186, .189, .191, .192, .199, .205, .209, .218.
+- **Needs GM-adjudicated mechanics (6), not qualified as pure fiction:**
+  - .106 Manacles: restraint maps to the Restrained condition.
+  - .107 Arcane Cloak: Spellcast-trait prerequisite, with no native check.
+  - .140 Infinite Bag: unlimited storage changes inventory and carry state.
+  - .164 Box of Dragon Dust: combustible, so harm or damage.
+  - .179 Zephyr's Jar: a captured storm released as a hazard.
+  - .183 Iron Veil: invisibility to fey has combat effects.
