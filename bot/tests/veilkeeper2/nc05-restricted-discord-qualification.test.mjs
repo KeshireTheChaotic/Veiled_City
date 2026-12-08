@@ -13,11 +13,11 @@ function sdk(t){
  const raw=[],client=new Client({intents:[],rest:{async makeRequest(url,o){
   const u=new URL(url);raw.push({path:u.pathname,method:o.method,body:typeof o.body==='string'?JSON.parse(o.body):o.body?.get?.('payload_json')?JSON.parse(o.body.get('payload_json')):null,attachment:o.body?.has?.('files[0]')===true});
   if(fail&&o.method!=='GET')throw Object.assign(Error('fixture delivery response lost'),{name:fail==='timeout'?'TimeoutError':'Error'});
-  return new Response(JSON.stringify({id:ID,channel_id:C}),{status:responseStatus,headers:{'content-type':'application/json'}});
+  return new Response(JSON.stringify(responseBody??{id:ID,channel_id:C}),{status:responseStatus,headers:{'content-type':'application/json'}});
  }}});
  client.rest.setToken('fixture-not-live');
  client.user={id:B,bot:true};
- let name='gm-log',type=ChannelType.GuildText,extra=false,read=true,write=true,fail=false,responseStatus=200,memberReads=0;
+ let name='gm-log',type=ChannelType.GuildText,extra=false,read=true,write=true,fail=false,responseStatus=200,responseBody=null,memberReads=0;
  const channel={id:C,guildId:G,get name(){return name;},get type(){return type;},permissionsFor(m){return new PermissionsBitField((m.id!==A||read)?[P.ViewChannel,...(m.id!==A||write?[P.SendMessages]:[])]:[]);}};
  const member=mid=>({id:mid,permissions:new PermissionsBitField(),roles:{cache:new Map()},user:{id:mid,bot:mid===B}});
  const guild={id:G,get memberCount(){return extra?4:3;},channels:{async fetch(id){assert.equal(id,C);return channel;}},roles:{async fetch(){return new Map();}},members:{async list(){memberReads++;return new Map([B,A,R,...(extra?[OTHER]:[])].map(id=>[id,member(id)]));}}};
@@ -25,7 +25,7 @@ function sdk(t){
  t.after(()=>{client.rest.clearHashSweeper();client.rest.clearHandlerSweeper();});
  const event=(over={})=>({client,id:ID,guildId:G,channelId:C,channel,user:{id:A,bot:false},applicationId:B,token:'fixture-interaction-token',isButton:()=>true,isChatInputCommand:()=>false,...over});
  const message=(over={})=>({client,id:ID,guildId:G,channelId:C,channel,author:{id:A,bot:false},...over});
- return {client,raw,event,message,channel,mutate(v){if('name'in v)name=v.name;if('type'in v)type=v.type;if('extra'in v)extra=v.extra;if('read'in v)read=v.read;if('write'in v)write=v.write;if('fail'in v)fail=v.fail;if('responseStatus'in v)responseStatus=v.responseStatus;},reads:()=>memberReads};
+ return {client,raw,event,message,channel,mutate(v){if('name'in v)name=v.name;if('type'in v)type=v.type;if('extra'in v)extra=v.extra;if('read'in v)read=v.read;if('write'in v)write=v.write;if('fail'in v)fail=v.fail;if('responseStatus'in v)responseStatus=v.responseStatus;if('responseBody'in v)responseBody=v.responseBody;},reads:()=>memberReads};
 }
 async function fixture(t){
  const f=sdk(t),errors=[],guard=installRestrictedDiscordQualification({client:f.client,scope:restrictedQualificationOptions(env,G),onError:e=>errors.push(e.message)});
@@ -142,10 +142,13 @@ const qualificationStage=(expected,details={})=>error=>{
  assert.deepEqual({...error},{qualificationStage:expected,...details});
  return true;
 };
-for(const [label,change,stage,statusClass] of [
+for(const [label,change,stage,statusClass,ackDetails={}] of [
  ['transport rejection',{fail:true},'rest_ack_request',null],
  ['timeout',{fail:'timeout'},'rest_ack_timeout',null],
- ['non-success response',{responseStatus:403},'rest_ack_response','4xx']
+ ['non-success response',{responseStatus:403},'rest_ack_response','4xx',{qualificationHttpStatus:403}],
+ ['NC7 expired interaction code',{responseStatus:404,responseBody:{message:'Unknown interaction',code:10062}},'rest_ack_response','4xx',{qualificationHttpStatus:404,qualificationDiscordCode:10062}],
+ ['NC7 duplicate acknowledgement code',{responseStatus:400,responseBody:{message:'Interaction has already been acknowledged.',code:40060}},'rest_ack_response','4xx',{qualificationHttpStatus:400,qualificationDiscordCode:40060}],
+ ['NC7 unlisted code withheld',{responseStatus:429,responseBody:{message:'x',code:12345,retry_after:1}},'rest_ack_response','4xx',{qualificationHttpStatus:429}]
 ])test('NC5 scope diagnostic retains first acknowledgement failure: '+label,async t=>{
  const f=await fixture(t);
  const ack=e=>f.client.rest.post(Routes.interactionCallback(e.id,e.token),{auth:false,body:{type:5,data:{flags:64}}});
@@ -153,7 +156,7 @@ for(const [label,change,stage,statusClass] of [
  await run(f,'interactionCreate',first,ack);
  await run(f,'interactionCreate',f.event({id:'10008',token:'fixture-next-token'}),async e=>{
   f.mutate(change);
-  const details=statusClass?{qualificationHttpClass:statusClass}:{};
+  const details=statusClass?{qualificationHttpClass:statusClass,...ackDetails}:{};
   await assert.rejects(()=>ack(e),qualificationStage(stage,{...details,qualificationBoundary:statusClass?'after_response':'awaiting_response'}));
   // A subsequent request never clears or overwrites the first cause.
   await assert.rejects(()=>ack(e),qualificationStage(stage,details));
