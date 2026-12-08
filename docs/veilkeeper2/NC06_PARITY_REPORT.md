@@ -1807,3 +1807,10 @@ Each check ran on its exact SHA (base 5b08ccb5) in a detached worktree, from bot
   - `p0-02-m04-armor-equipment` + `p0-02-m04-armor-mobility` 8/8. This unblocks the base profile only; the 11 rows stay open.
 - NC2 fd5f9804: the four field-gear and consumable suites 34/34, 83.86 s. A direct probe of all 35 names (not through Discord) passes. Adoption is deferred to an adapter.
 - NC7 40788d08: `nc05-restricted-discord-qualification` 39/39. `node --test tests/veilkeeper2/nc06-restricted-defer.test.mjs` 5/5 (also 5/5 at 40788d08). Covers drift after the ack, drift before the ack, a non-ephemeral type 5, a duplicate type 4, and a concurrent reply only after verification.
+
+## Checkpoint 150 (round 3, complete)
+- NC7 565908d8: `nc05-restricted-discord-qualification` 43/43. `node --test tests/veilkeeper2/nc06-restricted-readback.test.mjs` 6/6.
+  - Source trace: only a single-message GET in the dispatch channel reuses the dispatch audience. A party POST, a type 4 ack, and a PATCH or GET of `@original` go through `freshDispatch`. `provider.generate` refreshes before and after. A type 5 ack verifies after the response.
+  - The probes show that readback followed by generate costs +2 full reads. Audience drift after a readback blocks inference (the provider is never called) and blocks the party write, and later readback is refused once stopped.
+  - A message-list GET and another channel's GET are refused with `rest_scope` before transport. Readback outside a dispatch is refused. NC7's cases cover 429 → `rest_rate_limit`.
+- NC1 9b237faf (contains 7d73de41): source-damage 25/25 (the Arcane-Frame Wheelchair regression is fixed), nc01-catalog 27/27, narrative-weapons 5/5, narrative-consumables 5/5, srd-field-applications 24/24, modern-field-gear 2/2, environmental-equipment 3/3.
