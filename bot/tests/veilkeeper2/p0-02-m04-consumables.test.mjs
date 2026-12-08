@@ -134,7 +134,11 @@ test('the exact delivered private owner choice consumes once and commits its exi
   return {...character,data:{...character.data,inventory:[
    item('leaves','Varik Leaves',2),item('powder','Snap Powder',1),item('stitcher','Armor Stitcher',1),
    item('excess','Armor Stitcher',5),item('unimplemented','Vial of Moondrip',1),
-   item('healing','Major Health Potion',2),item('stamina','Stamina Potion',1)
+   item('healing','Major Health Potion',2),item('stamina','Stamina Potion',1),
+   {...item('canonical-health','Health Potion',1),page:80},
+   item('legacy-health','Health Potion',1),
+   {...item('wrong-page','Health Potion',1),page:81},
+   {...item('inactive-health','Health Potion',1),page:80,active:false}
   ].filter(entry=>entry.id!=='excess'||overLimit)}};
  };
  for(const [key,value] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,key)&&key!=='close')root.repository[key]=value;
@@ -151,7 +155,8 @@ test('the exact delivered private owner choice consumes once and commits its exi
   if(!history?.length)return {toolCalls:[{id:'consumable-options',name:'context_read',arguments:{topic:'actions'}}]};
   if(history.length===1){
    const choices=history[0].toolResults[0].result.operations.filter(v=>v.action.kind==='equipment.offer_consume');
-   assert.ok(choices.every(v=>v.action.parameters.item!=='unimplemented'&&(!overLimit||!['stitcher','excess'].includes(v.action.parameters.item))));
+   assert.ok(choices.every(v=>!['unimplemented','wrong-page','inactive-health'].includes(v.action.parameters.item)&&(!overLimit||!['stitcher','excess'].includes(v.action.parameters.item))));
+   assert.ok(['canonical-health','legacy-health'].every(id=>choices.some(v=>v.action.parameters.item===id)));
    if(overLimit)return {text:'Your pack is beside you.',materialClaims:[]};
    const option=choices.find(v=>v.action.parameters.item===item&&v.action.parameters.amount===amount);
    if(expectHeld){assert.equal(option,undefined);return {text:'The vial remains in your pack.',materialClaims:[]};}

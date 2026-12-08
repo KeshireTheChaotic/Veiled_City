@@ -47,11 +47,11 @@ test('movement discovery withholds incomplete hidden roster and rejects forged r
  assert.equal(f.rules.readNativePcNoRoll('c',source.id),null);
 });
 
-test('failed intent inference produces an operational notice without narrating or changing state',async t=>{
+test('complete provider failure produces an operational notice without narrating or changing state',async t=>{
  const f=await nativeFeatureUseFixture(t),source=await f.authoredSource('pc','I take two steps back.'),before=f.rules.inspectEncounterRange('c','s','pc','npc',f.options);
- let calls=0;activate(f,{async generate(p){calls++;assert.equal(p.context.purpose,'native_intent_adjudication');throw Error('Injected provider incomplete');}});
+ let calls=0;activate(f,{async generate(p){calls++;if(calls===1)assert.equal(p.context.purpose,'native_intent_adjudication');else{assert.equal(calls,2);assert.equal(p.context.native_intent_resolution.status,'unresolved');assert.equal(p.tools,undefined);}throw Error('Injected provider incomplete');}});
  await emit(f,source);
- assert.equal(calls,1);assert.equal(f.rules.readNativePcNoRoll('c',source.id),null);assert.deepEqual(f.rules.inspectEncounterRange('c','s','pc','npc',f.options),before);
+ assert.equal(calls,2);assert.equal(f.rules.readNativePcNoRoll('c',source.id),null);assert.deepEqual(f.rules.inspectEncounterRange('c','s','pc','npc',f.options),before);
  const turn=f.turns.inspectNative('c',source.id);assert.equal(turn.status,'published');assert.equal(turn.data.authorization.kind,'system_notice');
  assert.deepEqual(f.f.errors,[]);
 });

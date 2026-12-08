@@ -15,7 +15,7 @@ export function createDiscordRollCommands({client,sceneStore,rollStore,controlle
   if(closed||!wasObserved(e)||e.client!==client||e.user?.bot!==false||!claimsRoute(e)||![e.id,e.guildId,e.channelId,e.user.id].every(id))throw new Error('Observed native roll command required');
   const route=rollInteractionRoute(e),q=route.ref;
   if(!id(q))throw new Error('Native request reference required');
-  const r=rollStore.readRequest(e.guildId,q),ch=sceneStore.readers.readChannel(e.guildId,e.channelId),actor=r&&sceneStore.readers.readActor(e.guildId,r.actorId);
+  const r=rollStore.readRequest(e.guildId,q)??(!route.button&&route.identity[2]==='defense-reconcile'?defense?.readPaidPeerRecoveryOwner?.(e.guildId,q):!route.button&&route.identity[2]==='withdraw'?controller.readUnactivatedWithdrawal?.(e.guildId,q,e.user.id,e.channelId):null),ch=sceneStore.readers.readChannel(e.guildId,e.channelId),actor=r&&sceneStore.readers.readActor(e.guildId,r.actorId);
   if(!r||r.ownerUserId!==e.user.id||r.campaignId!==e.guildId||actor?.kind!=='pc'||actor.status!=='active'||actor.sceneId!==r.sceneId||actor.ownerUserId!==e.user.id||actor.controllerUserId!==e.user.id||actor.controlRole!=='owner'||actor.controlRevision!==r.controlRevision||ch?.kind!=='private'||ch.permissionsVerified!==true||ch.sceneId!==r.sceneId||ch.ownerUserId!==e.user.id||ch.recipientIds.length!==1||ch.recipientIds[0]!==e.user.id||!ch.writerIds.includes(e.user.id))throw new Error('Current private native roll owner required');
   const messageId=route.review?rollStore.readReviewNotice?.(e.guildId,q,reviewKindForDecision(route.review))?.messageId:
    route.followup?controller.readFollowupExperienceDelivery?.(e.guildId,q)?.messageId:rollStore.readNoticePublication(e.guildId,q)?.response?.messageId;
@@ -23,6 +23,19 @@ export function createDiscordRollCommands({client,sceneStore,rollStore,controlle
   return {id:e.id,kind:'discord_command',campaignId:r.campaignId,sceneId:r.sceneId,actorId:r.actorId,principal:r.ownerUserId,channelId:ch.id,requestRef:q,commandHash:hash(route.button?['button',route.identity[2],q,e.createdTimestamp,...(route.followup||route.review?[e.message.id]:[]),...(route.review?[route.review]:[])]:[e.commandName,route.identity[2],q,e.createdTimestamp,...(route.experience?[route.experience.name,route.experience.reason]:[])])};
  }
  function report(error,event,stage){try{onError(error,{interactionId:event.id,stage:'native_roll_'+stage});}catch{}}
+ // The saved roll outcome describes its intrinsic settlement, not a
+ // separately staged continuation. Project the current receipt, never
+ // claim that an unresolved or retired movement actually occurred.
+ function completionText(result,gm,effect){
+  if(effect?.dependentMovement==='held')return 'Roll effects recorded; dependent movement remains pending.';
+  if(effect?.dependentMovement==='fresh_adjudication')return 'Roll effects recorded. Planned movement requires fresh GM adjudication.';
+  if(effect?.dependentMovement==='unverified')return 'Roll effects recorded; further effects require reconciliation.';
+  return result.status==='resolved'||gm?.allActionConsequencesCommitted?'Native action resolved.':'Intrinsic effects settled; GM consequences remain open.';
+ }
+ function committedEffect(binding,event){
+  try{return narration?.committedOwnerActionEffect?.(binding.campaignId,binding.requestRef)??null;}
+  catch(error){report(error,event,'committed_effect');return {dependentMovement:'unverified'};}
+ }
  // Recover the original transport identity, not the new reconciliation command.
  async function recover(b,current,signal){
   const row=interactionReceipts.read(b.id);
@@ -112,10 +125,10 @@ export function createDiscordRollCommands({client,sceneStore,rollStore,controlle
     await controller.refreshRecovery(binding,{signal});current();
     const original=originalBinding(binding),recovered=original?await recover(original,current,signal):null;await controller.refreshRecovery(binding,{signal});
     current();
-    const result=recovered?.result,r=result?.roll,gm=recovered?.gmConsequence;
+    const result=recovered?.result,r=result?.roll,gm=recovered?.gmConsequence,effect=r?committedEffect(binding,event):null;
     const receipt={id:'native-roll-reconcile:'+event.id,hash:hash(recovered??{status:'no_recorded_outcome'})};
     stage='receipt';interactionReceipts.complete(event.id,receipt,{check:current});
-    await reply(r?'Saved roll: Hope die '+r.hope+' | Fear die '+r.fear+'\nTotal '+r.total+' vs Difficulty '+r.difficulty+' — '+(r.duality==='Critical'?(r.criticalSource==='equipment'?'Critical success (equipment effect; natural '+r.naturalDuality+')':'Critical success'):(r.success?'Success':'Failure')+' with '+r.duality)+'.\nNo dice were redrawn. '+(result.status==='resolved'||gm?.allActionConsequencesCommitted?'Native action resolved.':'Intrinsic effects settled; GM consequences may remain open.')+((result.deathRequestRef??gm?.deathRequestRef)?'\nFinal HP marked. Review the private death move controls, or use /vc-player death-review request:'+(result.deathRequestRef??gm?.deathRequestRef)+'.':''):recovered?.reviewPending?(recovered.reviewKind==='success_cost'?'Choose whether to use the optional feature using the private controls.':recovered.reviewKind==='recovery_resource'?'Choose HP or Stress recovery using the private controls.':recovered.reviewKind==='damage_type'?'Choose physical or magic damage using the private controls.':'Choose whether to keep the missed roll or reroll using the private controls.'):'No recoverable recorded roll. No dice or effects were generated.');
+    await reply(r?'Saved roll: Hope die '+r.hope+' | Fear die '+r.fear+'\nTotal '+r.total+' vs Difficulty '+r.difficulty+' — '+(r.duality==='Critical'?(r.criticalSource==='equipment'?'Critical success (equipment effect; natural '+r.naturalDuality+')':'Critical success'):(r.success?'Success':'Failure')+' with '+r.duality)+'.\nNo dice were redrawn. '+completionText(result,gm,effect)+((result.deathRequestRef??gm?.deathRequestRef)?'\nFinal HP marked. Review the private death move controls, or use /vc-player death-review request:'+(result.deathRequestRef??gm?.deathRequestRef)+'.':''):recovered?.reviewPending?(recovered.reviewKind==='success_cost'?'Choose whether to use the optional feature using the private controls.':recovered.reviewKind==='recovery_resource'?'Choose HP or Stress recovery using the private controls.':recovered.reviewKind==='damage_type'?'Choose physical or magic damage using the private controls.':'Choose whether to keep the missed roll or reroll using the private controls.'):'No recoverable recorded roll. No dice or effects were generated.');
     return {handled:true,status:'committed'};
    }
    const outcomeBinding=route.review?originalBinding(binding):binding;
@@ -151,11 +164,11 @@ export function createDiscordRollCommands({client,sceneStore,rollStore,controlle
    current();
    const r=result.roll,changes=[result.resources.hopeGain?'Hope +'+result.resources.hopeGain:null,result.resources.hopeSpent?'Hope spent '+result.resources.hopeSpent:null,result.resources.fearGain?'Fear +'+result.resources.fearGain:null,result.resources.stressCleared?'Stress cleared '+result.resources.stressCleared:null,result.resources.stressSpent?'Stress spent '+result.resources.stressSpent:null,result.resources.preRollStressSpent?'Stress marked before roll: '+result.resources.preRollStressSpent:null,result.resources.preRollHopeSpent?'Hope spent before roll: '+result.resources.preRollHopeSpent:null,result.resources.hpCleared?'HP cleared '+result.resources.hpCleared:null,gmConsequence?.stressMarked?'Stress marked '+gmConsequence.stressMarked:null,gmConsequence?.hpMarked?'HP marked '+gmConsequence.hpMarked+' (Stress overflow)':null,gmConsequence?.stressVulnerable?'Vulnerable while Stress is full':null].filter(Boolean);
    // Name what the successful action achieved, so it is reported even when a group reaction owns the narration.
-   let effect=null;try{effect=narration?.committedOwnerActionEffect?.(binding.campaignId,binding.requestRef)??null;}catch(error){report(error,event,'committed_effect');}
+   const effect=committedEffect(binding,event);
    if(effect?.attack?.peer)changes.unshift('Hit: '+effect.attack.damage+' '+effect.attack.damageType+' incoming damage. '+(effect.attack.pendingDefender?'Awaiting the affected owner?s defense choice.':'The affected owner?s damage settlement is recorded.'));
    else if(effect?.attack)changes.unshift('Hit: '+effect.attack.damage+' '+effect.attack.damageType+' damage, target marks '+effect.attack.hpMarked+' HP'+(effect.attack.stressMarked?', '+effect.attack.stressMarked+' Stress':'')+(effect.attack.stressOverflowHp?' (including '+effect.attack.stressOverflowHp+' HP from Stress overflow)':'')+(effect.attack.defeated?' and is defeated':''));
    if(effect?.attacks)changes.unshift(...effect.attacks.map(target=>escapeMarkdown(target.label.replace(/\s+/g,' ').slice(0,100))+
-    (target.hit?': '+target.damage+' '+target.damageType+' damage, '+target.hpMarked+' HP marked'+(target.stressMarked?', '+target.stressMarked+' Stress marked':'')+(target.stressOverflowHp?' (including '+target.stressOverflowHp+' HP from Stress overflow)':'')+(target.defeated?' and defeated':''):': missed')));
+    (target.hit&&target.peer?': hit; '+target.damage+' '+target.damageType+' incoming damage. '+(target.pendingDefender?'Private defense pending.':'Private defense recorded.'):target.hit?': '+target.damage+' '+target.damageType+' damage, '+target.hpMarked+' HP marked'+(target.stressMarked?', '+target.stressMarked+' Stress marked':'')+(target.stressOverflowHp?' (including '+target.stressOverflowHp+' HP from Stress overflow)':'')+(target.defeated?' and defeated':''):': missed')));
    // SRD 2.0 p. 91: report only the native private project countdown result.
    if(effect?.project)changes.push('Project progress: '+effect.project.ticks+' tick(s), '+effect.project.remaining+' remaining');
    if(effect?.attack?.temporaryCondition)changes.push('Target temporarily '+effect.attack.temporaryCondition);
@@ -170,13 +183,14 @@ export function createDiscordRollCommands({client,sceneStore,rollStore,controlle
    // SRD 2.0 pp. 51-52: report both the condition recovery and the
    // movement in committed order, including a success-dependent move.
    if(effect?.cleared)changes.unshift(effect.condition+' cleared');
+   if(effect?.dependentMovement==='held')changes.push('Dependent movement awaits immediate reaction reconciliation.');
    if(effect?.movement){
     if(effect.movementTiming==='after')changes.push('Then moved '+effect.movement);
     else changes.unshift('Moved '+effect.movement);
    }
    if(effect?.weaponThrown)changes.push(effect.weaponRetention==='returned'?'Thrown weapon returned':
     effect.weaponRetention==='stockpiled'?'Stockpiled weapon remains ready':'Thrown weapon unequipped');
-   await reply('Hope die '+r.hope+' | Fear die '+r.fear+'\nTotal '+r.total+' vs Difficulty '+r.difficulty+' — '+(r.duality==='Critical'?(r.criticalSource==='equipment'?'Critical success (equipment effect; natural '+r.naturalDuality+')':'Critical success'):(r.success?'Success':'Failure')+' with '+r.duality)+'.'+(changes.length?'\n'+changes.join(' · '):'')+'\n'+(result.status==='resolved'||gmConsequence?.allActionConsequencesCommitted?'Native action resolved.':'Intrinsic effects settled; GM consequences remain open.')+((result.deathRequestRef??gmConsequence?.deathRequestRef)?'\nFinal HP marked. Review the private death move controls, or use /vc-player death-review request:'+(result.deathRequestRef??gmConsequence?.deathRequestRef)+'.':''));
+   await reply('Hope die '+r.hope+' | Fear die '+r.fear+'\nTotal '+r.total+' vs Difficulty '+r.difficulty+' — '+(r.duality==='Critical'?(r.criticalSource==='equipment'?'Critical success (equipment effect; natural '+r.naturalDuality+')':'Critical success'):(r.success?'Success':'Failure')+' with '+r.duality)+'.'+(changes.length?'\n'+changes.join(' · '):'')+'\n'+completionText(result,gmConsequence,effect)+((result.deathRequestRef??gmConsequence?.deathRequestRef)?'\nFinal HP marked. Review the private death move controls, or use /vc-player death-review request:'+(result.deathRequestRef??gmConsequence?.deathRequestRef)+'.':''));
    // Mechanical reply is already durable. A prose failure must not relabel
    // a committed roll as failed or encourage another dice attempt.
    if(narration&&!gmFailed&&!peerPending)try{await narration.narrate(binding.campaignId,binding.requestRef,outcomeBinding.id,{signal});}catch(error){report(error,event,'consequence_narration');}

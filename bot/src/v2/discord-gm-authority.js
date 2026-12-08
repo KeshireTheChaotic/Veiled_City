@@ -1,8 +1,10 @@
 import {createHash} from 'node:crypto';
 import {ChannelType,PermissionFlagsBits as P} from 'discord.js';
 import {SESSION_ASSEMBLIES} from './session-occasions.js';
+import {parseCampaignRoster} from './campaign-roster.js';
 import {gmCommandInput} from './discord-gm-input.js';
 import {gmHookImportInput} from './gm-hook-import-input.js';
+import {characterSheetImportInput,characterSheetReconcileInput} from './character-sheet-import-input.js';
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const id=value=>typeof value==='string'&&value.length>0&&value.length<=256;
 const assemblies=new Set(SESSION_ASSEMBLIES);
@@ -10,20 +12,23 @@ const assemblies=new Set(SESSION_ASSEMBLIES);
  * check() validates a short-lived refreshed lease; it is not another Discord
  * fetch. Refresh immediately before use when crossing an asynchronous boundary.
  */
-export function createDiscordGmAuthority({client,readPolicy,clock=()=>Date.now(),leaseMs=15000}){
+export function createDiscordGmAuthority({client,readPolicy,clock=()=>Date.now(),leaseMs=15000,checkDispatch=null}){
   if(typeof client?.on!=='function'||typeof client?.off!=='function'||typeof client?.guilds?.fetch!=='function'||typeof readPolicy!=='function'||!Number.isSafeInteger(leaseMs)||leaseMs<1||leaseMs>30000)throw new TypeError('Native GM authority dependencies required');
   const observed=new WeakSet(),leases=new Map();let closed=false;const observer=e=>{if(e&&typeof e==='object')observed.add(e);};client.on('interactionCreate',observer);
   const membershipFingerprint=(member,channel)=>hash([member.id,member.guild.id,member.user.bot,[...member.roles.cache.keys()].sort(),String(member.permissions.bitfield),String(channel.permissionsFor(member)?.bitfield)]);
   function declaration(e){
+    checkDispatch?.(e);
     if(closed||!observed.has(e)||e.client!==client||e.isChatInputCommand?.()!==true||e.user?.bot!==false||![e.id,e.guildId,e.channelId,e.user.id].every(id)||!Number.isSafeInteger(e.createdTimestamp)||clock()-e.createdTimestamp>300000||e.createdTimestamp>clock()+5000)throw new Error('Recent observed human GM command required');
     const sub=e.options.getSubcommand(),group=e.commandName==='vc'?e.options.getSubcommandGroup(false):null;
     if((e.commandName==='vc-session'||e.commandName==='vc'&&group==='session')&&sub==='start'){
-      const title=e.options.getString('title')??'',assembly=e.options.getString('assembly')??'auto';if(typeof title!=='string'||title.length>256||!assemblies.has(assembly))throw new Error('Native session title and assembly required');const payload={title,assembly};return {operation:'session_start',targetRef:`session:${hash([e.guildId,e.id])}`,snapshotHash:hash(payload),payload};
+      const title=e.options.getString('title')??'',assembly=e.options.getString('assembly')??'auto';if(typeof title!=='string'||title.length>256||!assemblies.has(assembly))throw new Error('Native session title and assembly required');const campaignRoster=parseCampaignRoster(e.options.getString('campaign-roster'));const bind=e.options.getBoolean?.('party-channel')??false;if(typeof bind!=='boolean')throw Error('Explicit party channel choice required');const payload={title,assembly,...(campaignRoster?{campaignRoster}:{}),...(bind?{partyChannelId:e.channelId}:{})};return {operation:'session_start',targetRef:`session:${hash([e.guildId,e.id])}`,snapshotHash:hash(payload),payload};
     }
     if((e.commandName==='vc-session'||e.commandName==='vc'&&group==='session')&&sub==='end'){const payload={};return {operation:'session_end',targetRef:`session-end:${hash([e.guildId,e.id])}`,snapshotHash:hash(payload),payload};}
     if((e.commandName==='vc-character'||e.commandName==='vc'&&group==='character')&&sub==='export-gm'){
       const character=e.options.getString('character',true),format=e.options.getString('format')??'all';if(!id(character)||!['json','markdown','docx','all'].includes(format))throw new Error('Exact GM character export selection required');const payload={character,format};return {operation:'gm_character_export',targetRef:`character-export:${hash(payload)}`,snapshotHash:hash(payload),payload};
     }
+    const reconcile=characterSheetReconcileInput(e);if(reconcile)return {operation:'pc_sheet_reconcile',targetRef:reconcile.interaction,snapshotHash:hash(reconcile),payload:reconcile};
+    const sheetImport=characterSheetImportInput(e);if(sheetImport)return {operation:'pc_sheet_import',targetRef:'pc-sheet-import:'+hash(sheetImport),snapshotHash:hash(sheetImport),payload:sheetImport};
     const hookImport=gmHookImportInput(e);if(hookImport)return {operation:'gm_hook_import',targetRef:'gm-hook-import:'+hash(hookImport),snapshotHash:hash(hookImport),payload:hookImport};
     const input=gmCommandInput(e);if(input){
 

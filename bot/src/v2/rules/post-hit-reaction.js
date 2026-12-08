@@ -12,6 +12,7 @@ const exact=(v,k)=>v&&Object.keys(v).sort().join(',')===k;
 const decode=v=>v?JSON.parse(v.data):null;
 const fail=()=>{throw Error('Exact completed incoming hit required for source-triggered reaction');};
 export const postHitReactionKey=r=>'post-hit-reaction:'+hash([r.attackRef,r.feature]);
+export const postAttackMovementText=follow=>follow?.continuationContent?' '+follow.continuationContent:follow?.effectsCommitted?' The NPC moves to '+follow.band+' range.':follow?.reason?' Planned movement requires fresh GM adjudication.':'';
 export const DRAG_DOWN='adversary:river-hound:drag-down';
 const rules=Object.freeze({
  [DRAG_DOWN]:Object.freeze({sourceHash:'ab4fd58eea112dcd07cd4a890d85c0b70a0a80edb42e791b3fa60815635bdba2',type:'Action',trait:'Strength',difficulty:12,condition:'Vulnerable',expiry:'until_cleared',recovery:'regain footing',movement:Object.freeze({trigger:'failed_reaction',travelDistance:'Very Close',terrain:'nearest significant water',mandatory:true,moverKind:'pc'}),costs:Object.freeze([Object.freeze({resource:'fear',amount:1})])})

@@ -47,7 +47,7 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
  const readers={...sceneStore.readers,readActor};
  const options={...readers,sourceAuthority,gmSourceAuthority,narrativeSourceAuthority:sourceAuthority,narrativeStore:turnStore,knowledgeStore,catalog,readHistoricalNpcConditionWindow,readIncomingInteraction,readNativeOwnerActionIntrinsic:actionStore.readNativeOwnerActionIntrinsic};
  const audiences=createDiscordAudienceReader({client});
- function scope(c,ref,proof,source,observer,clear=null){
+ function scope(c,ref,proof,source,observer,clear=null,requireComplete=false){
   if(!sourceAuthority.revalidate(source)||hash(readDeliveredNarrative(turnStore,c,ref))!==hash(proof)||!turnStore.isLatestTurn(c,ref,source.scene))throw new Error('Delivered spotlight source changed');
   const encounter=actionStore.readEncounter(c,source.scene,options);
   // A campaign whose native Fear pool is not yet initialized has no Fear to spend.
@@ -55,11 +55,29 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
   if(!encounter?.actorIds.includes(observer)||!clear&&!(fear?.available>=1))return null;
   // Only NPCs this PC currently perceives may act visibly; the notice names
   // them by the delivered description, never by private identity.
-  const visible=actionStore.describeTargets(source,options).targets.map(t=>actionStore.inspectTarget(source,t.target_ref,options)).filter(t=>encounter.actorIds.includes(t.targetActorId)&&independent(readActor(c,t.targetActorId)));
+  // Only current observer-scoped known available heads are inspected.
+  // Public target discovery remains a best-effort audience-safe projection;
+  // staged reaction authority must never mistake a rejected head for absence.
+  const visible=(requireComplete?actionStore.describeImmediateReactionTargets(source,options):actionStore.describeTargets(source,options)).targets.map(t=>actionStore.inspectTarget(source,t.target_ref,options)).filter(t=>encounter.actorIds.includes(t.targetActorId)&&independent(readActor(c,t.targetActorId)));
   return visible.length?visible:null;
  }
  function candidates(c,ref,proof,source,observer,gm,clear=null,reactionOnly=false,rollInteractionId=null){
-  const visible=scope(c,ref,proof,source,observer,clear)??[],rows=[];
+  // A staged continuation needs a complete qualified opportunity, not a
+  // best-effort list that silently discards native authority failures.
+  const stagedNpc=clear?.kind==='native_npc_temporary_condition_clear'&&actionStore.readNpcClearMovementPlan(c,clear.request.id);
+  const stagedClear=stagedNpc||clear?.kind==='native_pc_condition_clear'&&clear.rollProof&&actionStore.readPcClearMovementPlan(c,clear.rollProof.requestRef);
+  const observed=scope(c,ref,proof,source,observer,clear,!!stagedClear),visible=observed??[],rows=[];
+  if(stagedClear&&!observed)throw Error('Current staged reaction discovery requires reconciliation');
+  if(stagedNpc){
+   const condition=actionStore.readNativeNpcConditionWindow(c,clear.npcId).conditions.find(v=>v.id===clear.conditionRef);
+   if(!visible.some(v=>v.targetActorId===clear.npcId)||condition?.status!=='cleared'||condition.clearRef!==clear.id||condition.condition!==clear.condition)throw Error('Current staged clearance reaction scope required');
+  }
+  let clearedName=clear?.condition;
+  if(stagedClear&&!stagedNpc){
+   const condition=actionStore.readNativePcReactionConditionWindow(c,observer).conditions.find(v=>v.id===clear.request.conditionRef);
+   if(clear.actorId!==observer||condition?.status!=='cleared'||condition.clearRef!==clear.id)throw Error('Current staged owner clearance reaction scope required');
+   clearedName=condition.condition;
+  }
   const ordinary=!reactionOnly&&actionStore.fear.readPool(c).available>=1;
   for(const t of visible){
    const range=actionStore.inspectEncounterRange(c,source.scene,t.targetActorId,observer,options),i=RANGE_BANDS.indexOf(range.band);
@@ -70,11 +88,23 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
     const npc=actionStore.inspectEncounterNpc(c,source.scene,t.targetActorId,options);
     for(const rule of movementReactionRules(npc.profileRef,npc.profileHash)){
      const all=actionStore.inspectNpcMovementRanges(c,source.scene,t.targetActorId,options),anchorRange=all.find(v=>v.actorId===anchor)?.range;
-     if(!anchorRange)continue;
+     if(stagedClear){
+      if(!rule.conditions.includes(clearedName)||npc.hp.current<=0)continue;
+      if(!anchorRange)throw Error('Current clearance reaction anchor range required');
+      const current=RANGE_BANDS.indexOf(anchorRange.band),limit=RANGE_BANDS.indexOf(rule.maximumRange),destination=RANGE_BANDS.indexOf(rule.destination);
+      if([current,limit,destination].some(v=>v<0))throw Error('Exact clearance reaction range required');
+      if(current>limit||current===destination)continue;
+      // Only source-qualified, positively known unavailable costs are
+      // exclusions. Other preview failures remain unresolved.
+      if(!Array.isArray(rule.costs)||rule.costs.some(v=>!['npc_stress','fear'].includes(v.resource)||!Number.isSafeInteger(v.amount)||v.amount<0))throw Error('Exact clearance reaction cost required');
+      const stress=rule.costs.filter(v=>v.resource==='npc_stress').reduce((sum,v)=>sum+v.amount,0),fear=rule.costs.filter(v=>v.resource==='fear').reduce((sum,v)=>sum+v.amount,0),available=actionStore.fear.readPool(c).available;
+      if(!Number.isSafeInteger(available)||available<0)throw Error('Exact current Fear balance required');
+      if(stress>npc.stress.max-npc.stress.current||fear>available)continue;
+     }else if(!anchorRange)continue;
      const updates=all.filter(v=>v.actorId!==anchor).map(({actorId,range})=>({actorId,band:range.band,expectedRangeHash:hash(range)}));
      const input={campaignId:c,id:'npc-condition-reaction:'+hash([clear.id,t.targetActorId,rule.feature]),sceneId:source.scene,npcId:t.targetActorId,actorId:anchor,band:rule.destination,expectedRangeHash:hash(anchorRange),gmSourceRef:gm.id,gmSourceRevision:gm.revision,distance:'Very Close',rangeUpdates:updates,reaction:{feature:rule.feature,clearRef:clear.id,clearHash:hash(clear),triggerSourceRef:ref,triggerSourceRevision:proof.revision,...(rollInteractionId?{rollInteractionId}:{})}};
      if(actionStore.readNpcSpotlightMovement(c,input.id))continue;
-     try{actionStore.previewNpcSpotlightMovement(input,{...options,check:()=>{}});rows.push({move:'condition_reaction:'+t.targetActorId+':'+rule.feature,input,reactionRule:rule,label:t.label,from:anchorRange.band,closer:RANGE_BANDS.indexOf(rule.destination)<i});}catch{}
+     try{actionStore.previewNpcSpotlightMovement(input,{...options,check:()=>{}});rows.push({move:'condition_reaction:'+t.targetActorId+':'+rule.feature,input,reactionRule:rule,label:t.label,from:anchorRange.band,closer:RANGE_BANDS.indexOf(rule.destination)<i});}catch(error){if(stagedClear)throw error;}
     }
    }
    if(!ordinary)continue;
@@ -144,17 +174,30 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
   const clear=npcClear??actionStore.readNativePcNoRoll(c,reactionSourceRef);
   const eligibleClear=['native_pc_condition_clear','native_npc_temporary_condition_clear'].includes(clear?.kind)?clear:null;
   if(reactionOnly&&!eligibleClear)return {status:'no_reaction'};
+  const pendingClear=npcClear&&actionStore.readNpcClearMovementPlan(c,npcClear.request.id)||eligibleClear?.kind==='native_pc_condition_clear'&&eligibleClear.rollProof&&actionStore.readPcClearMovementPlan(c,eligibleClear.rollProof.requestRef);
   const prior=knowledgeStore.proposal(c,attempt);
-  if(prior)return resume(c,attempt,{signal,refreshSource});
-  const visible=scope(c,ref,proof,source,observer,eligibleClear);
-  if(!visible)return {status:'no_spotlight_move'};
-  const gm=gmSourceAuthority.authenticate(gmSourceAuthority.issueFrame({campaignId:c,sceneId:source.scene,actorIds:visible.map(t=>t.targetActorId).sort()}));
-  const initial=candidates(c,ref,proof,source,observer,gm,eligibleClear,reactionOnly,rollInteractionId);
-  if(!initial.length)return {status:'no_spotlight_move'};
+  if(prior){
+   if(pendingClear&&knowledgeStore.proposal(c,attempt+':decision')?.move==='pass')try{verifyStagedPass(c,ref,rollInteractionId,npcClear);}catch{return {status:'reaction_unresolved'};}
+   return resume(c,attempt,{signal,refreshSource});
+  }
+  let gm,initial;
+  try{
+   const visible=scope(c,ref,proof,source,observer,eligibleClear,!!pendingClear);
+   if(!visible)return {status:pendingClear?'reaction_unresolved':'no_spotlight_move'};
+   gm=gmSourceAuthority.authenticate(gmSourceAuthority.issueFrame({campaignId:c,sceneId:source.scene,actorIds:visible.map(t=>t.targetActorId).sort()}));
+   initial=candidates(c,ref,proof,source,observer,gm,eligibleClear,reactionOnly,rollInteractionId);
+  }catch(error){signal?.throwIfAborted();if(pendingClear)return {status:'reaction_unresolved'};throw error;}
+  if(!initial.length){
+   if(!pendingClear)return {status:'no_spotlight_move'};
+   const check=()=>{signal?.throwIfAborted();authoritiesCurrent(source);if(candidates(c,ref,proof,source,observer,gm,eligibleClear,reactionOnly,rollInteractionId).length)throw Error('Immediate reaction eligibility changed');};
+   if(!knowledgeStore.propose({id:attempt,campaignId:c,kind:'native_npc_spotlight_opportunity',sourceRef:ref,sourceRevision:proof.revision,gmSourceRef:gm.id,gmSourceRevision:gm.revision,evidenceHash:hash([]),executionAuthority:false},{check,claim:true}).created)return resume(c,attempt,{signal,refreshSource});
+   knowledgeStore.propose({id:attempt+':decision',campaignId:c,kind:'native_npc_spotlight_selection',sourceRef:ref,move:'pass',executionAuthority:false},{check});
+   return {status:'passed'};
+  }
   const fear=actionStore.fear.readPool(c),evidence=hash(initial.map(v=>v.input)),current=()=>{signal?.throwIfAborted();if(hash(candidates(c,ref,proof,source,observer,gm,eligibleClear,reactionOnly,rollInteractionId).map(v=>v.input))!==evidence)throw new Error('Spotlight evidence changed');};
   if(!knowledgeStore.propose({id:attempt,campaignId:c,kind:'native_npc_spotlight_opportunity',sourceRef:ref,sourceRevision:proof.revision,gmSourceRef:gm.id,gmSourceRevision:gm.revision,evidenceHash:evidence,executionAuthority:false},{check:current,claim:true}).created)return {status:'already_considered'};
   const moves=['pass',...initial.map(v=>v.move)],deadline=AbortSignal.timeout(inferenceDeadlineMs),combined=signal?AbortSignal.any([signal,deadline]):deadline;
-  let selection={move:'pass'};
+  let selection=pendingClear?null:{move:'pass'};
   try{
    const npcs=[...new Set(initial.map(v=>v.input.npcId))].map(npcId=>{
     const candidate=initial.find(v=>v.input.npcId===npcId&&v.input.rangeUpdates)??initial.find(v=>v.input.npcId===npcId),attack=initial.find(v=>v.input.npcId===npcId&&v.attack);
@@ -166,6 +209,8 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
   }catch{signal?.throwIfAborted();}
   if(typeof refreshSource!=='function')throw new Error('Native spotlight transport refresh required');
   await refreshSource({signal});
+  if(!selection)return {status:'reaction_unresolved'};
+  if(pendingClear)try{current();}catch{return {status:'reaction_unresolved'};}
   const chosen=candidates(c,ref,proof,source,observer,gm,eligibleClear,reactionOnly,rollInteractionId).find(v=>v.move===selection.move&&hash(v.input)===hash(initial.find(x=>x.move===selection.move)?.input));
   let input=chosen?movementTerms(chosen,selection):null;
   if(input&&chosen.approach)try{
@@ -178,8 +223,20 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
    if(input.clearance){const {clearance,...movement}=input;actionStore.stageNpcClearMovement(clearance,movement,o,true);}
    else (chosen.condition?actionStore.previewNpcTemporaryConditionClear:actionStore.previewNpcSpotlightMovement)(input,o);
   }catch{input=null;}
-  knowledgeStore.propose({id:attempt+':decision',campaignId:c,kind:'native_npc_spotlight_selection',sourceRef:ref,move:input?chosen.move:'pass',...(input?{input,label:chosen.label,closer:chosen.closer}:{}),executionAuthority:false},{check:()=>{signal?.throwIfAborted();authoritiesCurrent(source);}});
+  if(pendingClear&&!input&&(selection.move!=='pass'||Object.keys(selection).length!==1))return {status:'reaction_unresolved'};
+  knowledgeStore.propose({id:attempt+':decision',campaignId:c,kind:'native_npc_spotlight_selection',sourceRef:ref,move:input?chosen.move:'pass',...(input?{input,label:chosen.label,closer:chosen.closer}:{}),executionAuthority:false},{check:pendingClear?current:()=>{signal?.throwIfAborted();authoritiesCurrent(source);}});
   return resume(c,attempt,{signal,refreshSource});
+ }
+ // Reuse the recorded opportunity, never select a new reaction on retry.
+ // Recheck the exact available-contact scope and candidate evidence before
+ // allowing a saved pass to authorize dependent movement.
+ function verifyStagedPass(c,ref,rollInteractionId,npcClear=null){
+  const proof=readDeliveredNarrative(turnStore,c,ref),source=sourceAuthority.inspectReference(ref,proof.revision),observer=sourceAuthority.inspectControl(source).actorId;
+  const attempt='npc-spotlight:'+hash([c,ref,proof.revision,...(npcClear?[npcClear.id]:rollInteractionId?[rollInteractionId]:[])]),op=knowledgeStore.proposal(c,attempt),choice=knowledgeStore.proposal(c,attempt+':decision');
+  const clear=npcClear??actionStore.readNativePcNoRoll(c,ref),stage=npcClear?actionStore.readNpcClearMovementPlan(c,npcClear.request.id):clear?.rollProof&&actionStore.readPcClearMovementPlan(c,clear.rollProof.requestRef);
+  if(!stage||op?.sourceRef!==ref||op.sourceRevision!==proof.revision||choice?.move!=='pass'||choice.sourceRef!==ref)throw Error('Exact recorded immediate reaction pass required');
+  const gm=gmSourceAuthority.inspectReference(op.gmSourceRef,op.gmSourceRevision);
+  if(hash(candidates(c,ref,proof,source,observer,gm,clear,true,rollInteractionId).map(v=>v.input))!==op.evidenceHash)throw Error('Immediate reaction eligibility requires reconciliation');
  }
  function authoritiesCurrent(source){if(!sourceAuthority.revalidate(source))throw new Error('Spotlight source revoked');}
  // Commit and deliver an already saved selection. The commit is idempotent;
@@ -210,25 +267,81 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
   }
   const clearMoving=saved.move.startsWith('after_clear:'),clearing=saved.move.startsWith('clear_condition:')||clearMoving;
   let combined=null;
-  if(clearMoving){const {clearance,...movement}=saved.input;combined=actionStore.stageNpcClearMovement(clearance,movement,{...options,check});}
+  if(clearMoving){
+   const {clearance,...movement}=saved.input,existing=actionStore.readNpcClearMovementPlan(c,clearance.id);
+   const condition=actionStore.readNativeNpcConditionWindow(c,clearance.npcId).conditions.find(v=>v.id===clearance.conditionRef);
+   const visible=existing?null:scope(c,source.id,readDeliveredNarrative(turnStore,c,source.id),source,sourceAuthority.inspectControl(source).actorId,clearance,true);
+   if(!existing&&(!condition||!visible?.some(t=>t.targetActorId===clearance.npcId)))throw Error('Current combined clearance scope required');
+   const defer=!!existing||Boolean(visible?.some(t=>{
+    if(t.targetActorId===clearance.npcId)return false;
+    const npc=actionStore.inspectEncounterNpc(c,source.scene,t.targetActorId,options);
+    return movementReactionRules(npc.profileRef,npc.profileHash).some(rule=>rule.conditions.includes(condition?.condition));
+   }));
+   combined=actionStore.stageNpcClearMovement(clearance,movement,{...options,check},false,defer);
+  }
   const row=combined?.clearance??(clearing?(actionStore.readNpcTemporaryConditionClear(c,saved.input.id)??actionStore.commitNpcTemporaryConditionClear(saved.input,{...options,check})):(actionStore.readNpcSpotlightMovement(c,saved.input.id)??actionStore.commitNpcSpotlightMovement(saved.input,{...options,check})));
   const owner=source.principal,channel=sceneStore.ownerPrivateChannel(c,source.scene,owner);
   if(channel?.permissionsVerified!==true||channel.recipientIds.length!==1||channel.recipientIds[0]!==owner)throw new Error('Owner-private spotlight route required');
   const reactionTargetNpc=row.reactionProof?.targetKind==='npc';
-  const content=row.reactionProof?'"'+saved.label+'" reacts to '+(reactionTargetNpc?'the other figure?s recovery':'your recovery')+', marking '+row.cost.npcStress+' Stress and moving '+(reactionTargetNpc?'toward that figure.':'to '+saved.input.band+' range.'): row.withdrawal?'The GM spends 1 Fear. "'+saved.label+'" withdraws beyond the bounds of the conflict.':clearing?'The GM spends 1 Fear. "'+saved.label+'" overcomes the temporary '+row.condition+' condition.'+(combined?' It moves to '+saved.input.band+' range.':''):'The GM spends 1 Fear. "'+saved.label+'" moves '+(saved.closer?'closer to':'away from')+' you, now at '+saved.input.band+' range.';
+  const content=row.reactionProof?'"'+saved.label+'" reacts to '+(reactionTargetNpc?'the other figure?s recovery':'your recovery')+', marking '+row.cost.npcStress+' Stress and moving '+(reactionTargetNpc?'toward that figure.':'to '+saved.input.band+' range.'): row.withdrawal?'The GM spends 1 Fear. "'+saved.label+'" withdraws beyond the bounds of the conflict.':clearing?'The GM spends 1 Fear. "'+saved.label+'" overcomes the temporary '+row.condition+' condition.'+(combined?.movement&&!combined.plan?' It moves to '+saved.input.band+' range.':''):'The GM spends 1 Fear. "'+saved.label+'" moves '+(saved.closer?'closer to':'away from')+' you, now at '+saved.input.band+' range.';
   const key=attempt+':notice',route={guildId:c,sceneId:source.scene,channelId:channel.id,ownerUserId:owner,gmRoleId:readGmRoleId(c),mode:'private'};
+  const followClear=async()=>{
+   if(!clearing||!refreshSource||combined&&!combined.plan)return;
+   if(!combined?.plan){await consider(c,source.id,{signal,refreshSource,reactionOnly:true,npcClear:row});return;}
+   if(!combined.terminal){
+    const reaction=await consider(c,source.id,{signal,refreshSource,reactionOnly:true,npcClear:row});
+    if(!['passed','delivered'].includes(reaction.status))return;
+   }
+   const terminal=actionStore.settleNpcClearMovement(c,row.request.id,source,{...options,check,verifyClearancePass:()=>verifyStagedPass(c,source.id,null,row)});
+   if(!terminal.effectsCommitted)return;
+   // Publish only the actual committed continuation, using the same private
+   // claim and acknowledgement path as an ordinary spotlight notice.
+   await deliverNotice(c,attempt+':movement-notice',terminal.movementRef,terminal.movementHash,'"'+saved.label+'" moves to '+terminal.band+' range.',route,check,signal);
+  };
+  const extra=combined?.plan?{planRef:combined.plan.id,planHash:hash(combined.plan)}:combined?{movementRef:combined.movement.id,movementHash:hash(combined.movement)}:{};
+  const delivery=await deliverNotice(c,key,row.id,hash(row),content,route,check,signal,extra);
+  if(delivery.status==='delivered')await followClear();
+  return {...delivery,move:saved.move,receiptRef:row.id};
+ }
+ async function deliverNotice(c,key,receiptRef,receiptHash,content,route,check,signal,extra={}){
   const claim=knowledgeStore.proposal(c,key),response=knowledgeStore.proposal(c,key+':response');
-  const followClear=async()=>{if(clearing&&!combined&&refreshSource)await consider(c,source.id,{signal,refreshSource,reactionOnly:true,npcClear:row});};
-  if(response){await followClear();return {status:'delivered',move:saved.move,receiptRef:row.id,messageId:response.messageId};}
-  if(claim)return {status:'notice_uncertain',move:saved.move,receiptRef:row.id};
+  if(response){
+   if(!claim||claim.receiptRef!==receiptRef||claim.receiptHash!==receiptHash||response.audienceFingerprint!==claim.audienceFingerprint||!Object.entries(extra).every(([k,v])=>claim[k]===v))throw Error('Spotlight notice ancestry changed');
+   return {status:'delivered',messageId:response.messageId};
+  }
+  if(claim)return {status:'notice_uncertain'};
   const audience=await audiences.read(route,{signal});check();
-  if(!knowledgeStore.propose({id:key,campaignId:c,kind:'native_npc_spotlight_notice',receiptRef:row.id,receiptHash:hash(row),...(combined?{movementRef:combined.movement.id,movementHash:hash(combined.movement)}:{}),channelId:channel.id,content,audienceFingerprint:audience.fingerprint,publicationAuthority:false},{check,claim:true}).created)return {status:'notice_uncertain',move:saved.move,receiptRef:row.id};
-  const guild=await client.guilds.fetch({guild:c,force:true}),target=await guild.channels.fetch(channel.id,{force:true});
-  if(target?.id!==channel.id||typeof target.send!=='function')throw new Error('Owner-private spotlight channel unavailable');
+  if(!knowledgeStore.propose({id:key,campaignId:c,kind:'native_npc_spotlight_notice',receiptRef,receiptHash,...extra,channelId:route.channelId,content,audienceFingerprint:audience.fingerprint,publicationAuthority:false},{check,claim:true}).created)return {status:'notice_uncertain'};
+  const guild=await client.guilds.fetch({guild:c,force:true}),target=await guild.channels.fetch(route.channelId,{force:true});
+  if(target?.id!==route.channelId||typeof target.send!=='function')throw new Error('Owner-private spotlight channel unavailable');
   const sent=await target.send({content,allowedMentions:{parse:[]},nonce:hash(key).slice(0,24),enforceNonce:true});
   if(typeof sent?.id!=='string'||!sent.id)throw new Error('Spotlight notice send acknowledgement missing');
   knowledgeStore.propose({id:key+':response',campaignId:c,kind:'native_npc_spotlight_notice_response',messageId:sent.id,audienceFingerprint:audience.fingerprint},{check:()=>{}});
-  await followClear();return {status:'delivered',move:saved.move,receiptRef:row.id,messageId:sent.id};
+  return {status:'delivered',messageId:sent.id};
  }
- return Object.freeze({consider});
+ // SRD pp. 51-52,94: resume only the exact already-paid clearance with
+ // a saved pass and acknowledged private notice. A duplicate owner message
+ // is not a new spotlight or permission to reconsider a stale reaction.
+ async function resumeSavedClearance(c,ref,{signal,refreshSource}={}){
+  signal?.throwIfAborted();
+  const proof=readDeliveredNarrative(turnStore,c,ref),attempt='npc-spotlight:'+hash([c,ref,proof.revision]);
+  const op=knowledgeStore.proposal(c,attempt),saved=knowledgeStore.proposal(c,attempt+':decision');
+  if(!saved?.move?.startsWith('after_clear:'))return {status:'no_saved_clearance'};
+  const q=saved.input?.clearance?.id,stage=q&&actionStore.readNpcClearMovementPlan(c,q),clear=stage&&actionStore.readNpcTemporaryConditionClear(c,q);
+  if(!stage||!clear||actionStore.readNpcSpotlightMovement(c,q))return {status:'no_pending_clearance'};
+  const reactionAttempt='npc-spotlight:'+hash([c,ref,proof.revision,clear.id]),pass=knowledgeStore.proposal(c,reactionAttempt+':decision');
+  const notice=knowledgeStore.proposal(c,attempt+':notice'),delivery=knowledgeStore.proposal(c,attempt+':notice:response');
+  if(pass?.move!=='pass'||!delivery?.messageId||!notice||notice.receiptRef!==clear.id||notice.receiptHash!==hash(clear)||notice.planRef!==stage.id||notice.planHash!==hash(stage)||delivery.audienceFingerprint!==notice.audienceFingerprint||op?.sourceRef!==ref||op.sourceRevision!==proof.revision||typeof refreshSource!=='function')return {status:'reaction_unresolved'};
+  await refreshSource({signal});
+  const source=sourceAuthority.inspectReference(ref,proof.revision),control=sourceAuthority.inspectControl(source);
+  if(source.campaign!==c||source.recipients.length!==1||source.recipients[0]!==source.principal||control.kind!=='pc'||control.role!=='owner'||!turnStore.isLatestTurn(c,ref,source.scene))return {status:'source_not_current'};
+  const channel=sceneStore.ownerPrivateChannel(c,source.scene,source.principal);
+  if(channel?.permissionsVerified!==true||channel.recipientIds.length!==1||channel.recipientIds[0]!==source.principal||channel.id!==notice.channelId)return {status:'reaction_unresolved'};
+  const route={guildId:c,sceneId:source.scene,channelId:channel.id,ownerUserId:source.principal,gmRoleId:readGmRoleId(c),mode:'private'};
+  const audience=await audiences.read(route,{signal});
+  if(audience.fingerprint!==notice.audienceFingerprint)return {status:'reaction_unresolved'};
+  try{verifyStagedPass(c,ref,null,clear);}catch{return {status:'reaction_unresolved'};}
+  return resume(c,attempt,{signal,refreshSource});
+ }
+ return Object.freeze({consider,resumeSavedClearance,verifyClearancePass:(c,ref,interactionId)=>verifyStagedPass(c,ref,interactionId)});
 }

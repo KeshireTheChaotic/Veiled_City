@@ -15,7 +15,7 @@ export function availableSheetExperiences(actor,life,waiver=null){
  const sheet=actor.data.experiences;
  return sheet.filter(v=>typeof v?.name==='string'&&v.name.trim()&&v.name.length<=100&&Number.isSafeInteger(v.modifier)&&v.modifier>0&&v.modifier<=20&&sheet.filter(x=>x?.name===v.name).length===1).slice(0,16).map((v,index)=>({index,name:v.name,amount:v.modifier,...(waiver?{waiver}:{})}));
 }
-/** Non-executable owner-private GM offer for an already delivered generic roll.
+/** Non-executable owner-private GM offer for an already delivered owner roll.
  * One separately published offer per request; no edits to original notice. */
 export function createPendingExperienceOffers({client,sceneStore,actionStore,sourceAuthority:sa,turnStore,knowledgeStore:store,authorities:o,readGmRoleId}){
  const rolls=actionStore.rolls,audiences=createDiscordAudienceReader({client}),intake=createDiscordIntake({sceneStore,messageReader:createDiscordMessageReader({client})});
@@ -26,18 +26,31 @@ export function createPendingExperienceOffers({client,sceneStore,actionStore,sou
   const actor=o.readActor(s.campaign,control.actorId),event=sa.eventForReference(s.id),message=o.readMessage(s.campaign,event.messageId),c=s.campaign;
   if(actor?.status!=='active'||actor.sceneId!==s.scene||actor.ownerUserId!==s.principal||actor.controllerUserId!==s.principal||message?.deleted!==false||message.origin==='discord_component')return null;
   const pending=actionStore.pendingRollMetadata(c,s.principal,s.scene,actor.id);
+  const channel=o.readChannel(c,message.channelId);
+  const reactions=channel?.kind==='private'&&channel.ownerUserId===s.principal? actionStore.pendingGroupReactionMetadata?.(c,s.principal,s.scene,actor.id,channel.id,actor.controlRevision,hash(channel))??[]:[];
+  if(reactions.length){
+   // A reaction can interrupt the original owner action; that held parent
+   // is not a second available Experience target.
+   if(reactions.length!==1||pending.some(v=>v.status==='awaiting_player_roll'&&!v.holdStatus&&v.entropyStatus==='not_claimed'))return null;
+   const {requestRef:q,status,entropyStatus}=reactions[0],r=actionStore.readGroupReactionRollRequest(c,q);
+   if(status!=='awaiting_player_roll'||entropyStatus!=='not_claimed'||!r||r.channelId!==message.channelId||read(c,deliveryKey(q))&&(!ownClaim||read(c,deliveryKey(q)).offerRef!==receiptRef(s)))return null;
+   const b=actionStore.inspectGroupReactionExperienceBinding(c,q,o),notice=actionStore.readGroupReactionRollDelivery(c,r.noticeRef),publication=actionStore.readGroupReactionRollPublication(c,q);
+   const experiences=availableSheetExperiences(o.readActorSnapshot(c,actor.id),actionStore.readPcLife(c,actor.id),actionStore.readPendingExperienceWaivers(c,actor.id,s.principal)[0]).filter(v=>!r.termProof.modifiers.some(m=>m.stackKey==='owner-experience:'+v.name)).map((v,index)=>({...v,index}));
+   if(!experiences.length)return null;
+   return {reaction:true,requestRef:q,requestHash:hash(r),bindingHash:hash(b),noticeHash:hash(notice),publicationHash:hash(publication),originalSource:r.sourceRef,originalRevision:r.sourceRevision,actorId:actor.id,ownerUserId:s.principal,channelId:message.channelId,sceneId:s.scene,declaration:'Your pending '+r.termProof.trait.name+' Reaction Roll: '+r.stakes,stakes:r.stakes,...(r.experience?{additional:true,paidExperiences:r.termProof.modifiers.filter(m=>m.kind==='experience').map(m=>({name:m.stackKey.slice('owner-experience:'.length),amount:m.amount}))}:{}),experiences};
+  }
   if(pending.length!==1)return null;
   const {id:q,status,holdStatus,entropyStatus}=pending[0],r=rolls.readRequest(c,q),plan=actionStore.readNativeOwnerActionPlanForRequest(c,q);
-  if(status!=='awaiting_player_roll'||holdStatus||entropyStatus!=='not_claimed'||!r||!plan||r.sourceRef===s.id||actionStore.fear.read(c,q)||read(c,deliveryKey(q))&&(!ownClaim||read(c,deliveryKey(q)).offerRef!==receiptRef(s)))return null;
-  const {b}=actionStore.inspectNativeOwnerActionRollBinding(c,q,o);actionStore.inspectGmRollPass(c,q,o);
+  if(status!=='awaiting_player_roll'||holdStatus||entropyStatus!=='not_claimed'||!r||!plan&&!actionStore.readFeatureUseBinding?.(c,q)||r.sourceRef===s.id||actionStore.fear.read(c,q)||read(c,deliveryKey(q))&&(!ownClaim||read(c,deliveryKey(q)).offerRef!==receiptRef(s)))return null;
+  const b=plan?actionStore.inspectNativeOwnerActionRollBinding(c,q,o).b:actionStore.inspectFeatureUseBinding(c,q,o),initialOffer=plan?.input.experienceOffer;actionStore.inspectGmRollPass(c,q,o);
   const notice=rolls.readDelivery(c,r.noticeRef),publication=rolls.readNoticePublication(c,q),prior=readDeliveredNarrative(turnStore,c,r.sourceRef);
   if(notice?.status!=='delivered'||publication?.status!=='delivered'||notice.messageId!==publication.response?.messageId||notice.termHash!==r.termProof.hash||notice.channelId!==message.channelId||prior.delivery.mode!=='private'||prior.delivery.channelId!==message.channelId||hash(prior.audience.recipients)!==hash([s.principal]))return null;
   // An initial delivered option is not an exclusive decision: the owner may
   // request one distinct alternative before choosing either. Reuse the exact
   // pending-roll publication and single atomic payment path.
-  const experiences=availableSheetExperiences(o.readActorSnapshot(c,actor.id),actionStore.readPcLife(c,actor.id),actionStore.readPendingExperienceWaivers?.(c,actor.id,s.principal)?.[0]).filter(v=>(r.experience||v.name!==plan.input.experienceOffer?.name)&&!r.termProof.modifiers.some(m=>m.stackKey==='owner-experience:'+v.name)).map((v,index)=>({...v,index}));
+  const experiences=availableSheetExperiences(o.readActorSnapshot(c,actor.id),actionStore.readPcLife(c,actor.id),actionStore.readPendingExperienceWaivers?.(c,actor.id,s.principal)?.[0]).filter(v=>(r.experience||v.name!==initialOffer?.name)&&!r.termProof.modifiers.some(m=>m.stackKey==='owner-experience:'+v.name)).map((v,index)=>({...v,index}));
   if(!experiences.length)return null;
-  return {requestRef:q,requestHash:hash(r),bindingHash:hash(b),noticeHash:hash(notice),publicationHash:hash(publication),originalSource:r.sourceRef,originalRevision:r.sourceRevision,actorId:actor.id,ownerUserId:s.principal,channelId:message.channelId,sceneId:s.scene,declaration:plan.input.declaration,stakes:r.stakes,...(!r.experience&&plan.input.experienceOffer?{alternativeTo:plan.input.experienceOffer.name,stacking:true}:{}),...(helperDiceFromTerms(r).length?{paidHelp:true}:{}),...(r.experience?{additional:true,paidExperiences:r.termProof.modifiers.filter(m=>m.kind==='experience'&&m.stackKey.startsWith('owner-experience:')).map(m=>({name:m.stackKey.slice('owner-experience:'.length),amount:m.amount}))}:{}),experiences};
+  return {requestRef:q,requestHash:hash(r),bindingHash:hash(b),noticeHash:hash(notice),publicationHash:hash(publication),originalSource:r.sourceRef,originalRevision:r.sourceRevision,actorId:actor.id,ownerUserId:s.principal,channelId:message.channelId,sceneId:s.scene,declaration:plan?.input.declaration??sa.inspectReference(r.sourceRef,r.sourceRevision).text,stakes:r.stakes,...(!r.experience&&initialOffer?{alternativeTo:initialOffer.name,stacking:true}:{}),...(helperDiceFromTerms(r).length?{paidHelp:true}:{}),...(r.experience?{additional:true,paidExperiences:r.termProof.modifiers.filter(m=>m.kind==='experience'&&m.stackKey.startsWith('owner-experience:')).map(m=>({name:m.stackKey.slice('owner-experience:'.length),amount:m.amount}))}:{}),experiences};
  }
  function context(s){try{return candidate(s);}catch{return null;}}
  function projection(row){

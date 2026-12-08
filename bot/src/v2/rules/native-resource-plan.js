@@ -64,12 +64,20 @@ export function hopeCapacityPlan(cap,delta){
  return {before:cap,after,delta:after-cap};
 }
 
+// SRD 2.0 pp. 50, 52-53, 60, 80-84: clear marked HP, Stress or Armor
+// only up to the amount actually marked. This is not Hope spending, a
+// compulsory mark, or recovery authority; callers bind the source and choice.
+export function markedSlotRecoveryPlan(balance,amount){
+ if(!Number.isSafeInteger(amount)||amount<0)throw Error('Exact nonnegative marked-slot recovery required');
+ return nativeResourcePlan(balance,-Math.min(balance?.current,amount));
+}
+
 // SRD 2.0 pp. 50, 60: capped recovery after a source-qualified successful attack.
 // The caller supplies the printed rule and actual claimed die; this is arithmetic only.
 export function conditionalRecoveryPlan(balance,rule,face){
- const current=nativeResourcePlan(balance,0);
+ nativeResourcePlan(balance,0);
  if(!exact(rule,'amount,face,resource,sides')||!['hp','stress'].includes(rule.resource)||![rule.amount,rule.face,rule.sides,face].every(Number.isSafeInteger)||rule.amount<1||rule.sides<2||rule.face<1||rule.face>rule.sides||face<1||face>rule.sides)throw Error('Exact printed conditional recovery and die required');
- return nativeResourcePlan(balance,-Math.min(current.before,face===rule.face?rule.amount:0));
+ return markedSlotRecoveryPlan(balance,face===rule.face?rule.amount:0);
 }
 
 // SRD 2.0 pp. 49-50,72-74: Armor costs and on-mark effects.
@@ -91,4 +99,33 @@ export function imposedStressPlan(balance,amount=1){
  // mark one HP instead. Do not partially settle an unaffordable batch.
  if(balance.max-balance.current<amount)return Object.freeze({...current,hpMarked:1});
  return Object.freeze({...nativeResourcePlan(balance,amount),hpMarked:0});
+}
+
+// SRD 2.0 pp. 50, 93: resolve each compulsory Stress instruction in order.
+// A batch that cannot be marked costs one HP instead. The caller supplies
+// remaining HP (PC unmarked slots or NPC HP remaining) and owns the write.
+export function imposedStressBatchPlan(balance,batches,remainingHp){
+ if(!Array.isArray(batches)||!Number.isSafeInteger(remainingHp)||remainingHp<0)throw Error('Exact compulsory Stress batches and remaining HP required');
+ const {before}=nativeResourcePlan(balance,0);
+ let current=before,hpMarked=0;
+ for(const amount of batches){
+  if(amount===undefined)throw Error('Explicit compulsory Stress amount required');
+  const plan=imposedStressPlan({current,max:balance.max},amount);
+  current=plan.after;
+  hpMarked=Math.min(remainingHp,hpMarked+plan.hpMarked);
+ }
+ return Object.freeze({before,after:current,delta:current-before,hpMarked});
+}
+
+// SRD 2.0 pp. 56-58, 60-65: Quick/Ricochet pay for one extra target;
+// Bouncing pays per additional creature or per target (printed variant);
+// Volleyed pays one Hope for the group. This is only arithmetic on the
+// already-qualified current additional-target rule projection, not a source
+// descriptor or target/owner check. The 12-extra limit is the existing
+// native request-processing bound, not a new printed rule.
+export function additionalTargetPaymentPlan(additionalCount,rule){
+ if(!exact(rule,'includesPrimary,resource'))throw Error('Exact paid target cost projection required');
+ const {resource,includesPrimary}=rule;
+ if(!Number.isSafeInteger(additionalCount)||additionalCount<0||additionalCount>12||!['hope','stress'].includes(resource)||typeof includesPrimary!=='boolean'||resource==='hope'&&includesPrimary||additionalCount===0&&!includesPrimary)throw Error('Exact paid additional-target count required');
+ return Object.freeze({resource,amount:resource==='hope'?1:additionalCount+Number(includesPrimary)});
 }

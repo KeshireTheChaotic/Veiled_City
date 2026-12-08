@@ -4,7 +4,7 @@
 import {isRestEquipmentSelection} from './rest-equipment-selection.js';
 import {isCraftMove,isRestItem,isRestInventoryChoice,countRestMoves,effectiveRestMoves} from './rest-item-recipes.js';
 import {createHash} from 'node:crypto';
-import {nativeResourcePlan} from './native-resource-plan.js';
+import {nativeResourcePlan,markedSlotRecoveryPlan} from './native-resource-plan.js';
 import {ordinaryPcLifeReady} from './pc-resources.js';
 import {wakeAfterAvoidDeath} from './pc-death-outcomes.js';
 import {d} from './dice.js';
@@ -190,7 +190,7 @@ export function createPartyRest({db,tx,readPcLife,readFearPool,ownerBusy,readEnc
    // SRD p. 82: the first positive HP clear consumes every pending dose;
    // later downtime moves see the updated marked pool.
    function recovery(actorId,type,pool,delta){
-    const base=nativeResourcePlan(pool,delta,{overflow:'cap'});
+    const base=type==='hope'?nativeResourcePlan(pool,delta,{overflow:'cap'}):markedSlotRecoveryPlan(pool,-delta);
     if(type!=='hp'||base.delta>=0||hpClearRiders.has(actorId))return base;
     const state=before.actors.find(v=>v.actorId===actorId).state.defenses;
     const rider=planHpClearRider(db,c,{...state,hp:pool},-base.delta);
@@ -204,34 +204,36 @@ export function createPartyRest({db,tx,readPcLife,readFearPool,ownerBusy,readEnc
      if(isRestEquipmentSelection(move))continue; // Veiled City Authorized Load: no downtime move or resource cost.
      if(isRestItem(move)){
       const use=crafting.uses.find(v=>v.moveIndex===index);
-      if(use.sides){const pools=resources.get(actorId),pool=pools[use.resource],face=roll(use.sides),cleared=-recovery(actorId,use.resource,pool,-Math.min(pool.current,face)).delta;pools[use.resource]={...pool,current:pool.current-cleared};const effects=restItemEffects.get(actorId)??[];effects.push({itemId:use.itemId,name:use.name,resource:use.resource,face,sides:use.sides,cleared});restItemEffects.set(actorId,effects);}
+      if(use.sides){const pools=resources.get(actorId),pool=pools[use.resource],face=roll(use.sides),cleared=-recovery(actorId,use.resource,pool,-face).delta;pools[use.resource]={...pool,current:pool.current-cleared};const effects=restItemEffects.get(actorId)??[];effects.push({itemId:use.itemId,name:use.name,resource:use.resource,face,sides:use.sides,cleared});restItemEffects.set(actorId,effects);}
       continue;
      }
      if(isCraftMove(move)){const cost=crafting.crafts.find(v=>v.moveIndex===index).stress;if(cost){const pools=resources.get(actorId);pools.stress={...pools.stress,current:nativeResourcePlan(pools.stress,cost).after};}continue;}
      if(isProjectMove(move))continue; // only a completed long rest advances the project
      const kind=move.kind??move,type=kind==='prepare'?'hope':kind,pools=resources.get(move.targetActorId??actorId),pool=pools[type];
      const delta=kind==='prepare'?(move.group?2:1):before.result==='long'?-pool.current:
-      -Math.min(pool.current,roll()+tierForLevel(state.life.level));
+      -(roll()+tierForLevel(state.life.level));
      pools[type]={...pool,current:recovery(move.targetActorId??actorId,type,pool,delta).after};
     }
    }
    const actors=before.actors.map(({actorId,state,armorRecovery,itemRecovery,moveEntitlement,crafting,armorCapacity})=>{
     const {life,defenses,hope}=state,pools=resources.get(actorId);
     const choice=before.actors.find(a=>a.actorId===actorId).choice,eligible=choice.moves.includes('stress');
-    if(eligible&&pipeweed.length){const cleared=Math.min(pools.stress.current,pipeweed.reduce((sum,v)=>sum+v.partyClear,0));pools.stress={...pools.stress,current:pools.stress.current-cleared};const effects=restItemEffects.get(actorId)??[];effects.push({name:'Pipeweed',resource:'stress',sources:pipeweed.map(v=>({actorId:v.actorId,itemId:v.itemId})),cleared});restItemEffects.set(actorId,effects);}
+    if(eligible&&pipeweed.length){const plan=markedSlotRecoveryPlan(pools.stress,pipeweed.reduce((sum,v)=>sum+v.partyClear,0)),cleared=0-plan.delta;pools.stress={...pools.stress,current:plan.after};const effects=restItemEffects.get(actorId)??[];effects.push({name:'Pipeweed',resource:'stress',sources:pipeweed.map(v=>({actorId:v.actorId,itemId:v.itemId})),cleared});restItemEffects.set(actorId,effects);}
     // SRD 2.0 pp. 52, 73: Self-Healing uses the same active Armor pool
     // as Repair Armor and never clears more marks than remain.
-    const armorCleared=Math.min(pools.armor.current,armorRecovery?.amount??0);
-    if(armorCleared)pools.armor={...pools.armor,current:nativeResourcePlan(pools.armor,-armorCleared).after};
+    const armorPlan=pools.armor.current&&armorRecovery?.amount?markedSlotRecoveryPlan(pools.armor,armorRecovery.amount):null;
+    const armorCleared=armorPlan?0-armorPlan.delta:0;
+    if(armorCleared)pools.armor={...pools.armor,current:armorPlan.after};
     // SRD p. 75: automatic loot recovery is not a chosen downtime move.
-    const stressCleared=Math.min(pools.stress.current,itemRecovery?.amount??0);
-    if(stressCleared)pools.stress={...pools.stress,current:nativeResourcePlan(pools.stress,-stressCleared).after};
+    const stressPlan=pools.stress.current&&itemRecovery?.amount?markedSlotRecoveryPlan(pools.stress,itemRecovery.amount):null;
+    const stressCleared=stressPlan?0-stressPlan.delta:0;
+    if(stressCleared)pools.stress={...pools.stress,current:stressPlan.after};
     // SRD p. 81: a completed full-night supplement clears Stress on
     // waking, after the other downtime effects, without another die or move.
     for(const use of (crafting?.uses??[]).filter(v=>v.clearOnCompletion)){
      if(before.result!==use.requiredRest||use.resource!=='stress')throw Error('Exact completed rest recovery required');
-     const cleared=pools[use.resource].current;
-     pools[use.resource]={...pools[use.resource],current:nativeResourcePlan(pools[use.resource],-cleared).after};
+     const plan=markedSlotRecoveryPlan(pools[use.resource],pools[use.resource].current),cleared=0-plan.delta;
+     pools[use.resource]={...pools[use.resource],current:plan.after};
      const effects=restItemEffects.get(actorId)??[];
      effects.push({itemId:use.itemId,name:use.name,resource:use.resource,cleared,completion:use.completion});
      restItemEffects.set(actorId,effects);

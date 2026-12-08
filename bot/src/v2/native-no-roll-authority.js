@@ -14,6 +14,7 @@ import {goldHandfuls} from './rules/gold-wallet.js';
 import {createBlazeFinalAction,pendingBlaze,blazeActionRef} from './native-blaze-final-action.js';
 import {paidWeaponTraitOptions,weaponAttackTraitOptions,weaponAttackActivationOptions,attackPreRollPayment,compileWeaponThrow,extraTargetWeaponRule,hasAimed,aimedAttackTerms,readAimedAllies,hasDevastating,hasExtending,pairedWeaponRule,sheetWeapons,weaponUseEligible,weaponRangeTerms,passiveWeaponReach,peerWeaponSupported,paidWeaponCondition,paidWeaponProficiency,sourceWeaponDamageRule} from './rules/pc-attack.js';
 import {alternateWeaponProfile} from './rules/srd-alternate-weapon-profiles.js';
+import {supportsDeliveredAggregateArmorReview} from './rules/armor-attack-defense.js';
 import {successfulAttackRiderStakes,criticalConversionStakes} from './rules/equipment-attack-trigger.js';
 import {sourcedThrowProfile} from './rules/srd-throw-profiles.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
@@ -26,14 +27,21 @@ export function ownerRollPlanProjection(plan){
  const t=plan.prospectiveRequest,value={receipt_ref:'pc-no-roll:roll-plan:'+t.id,operation:'owner_action_roll_preparation',status:'awaiting_notice',source_ref:t.sourceRef,source_revision:t.sourceRevision,actor_ref:t.actorId,request_ref:t.id,trait:plan.input.trait,difficulty:t.difficulty,modifier:t.modifier,...(plan.input.contextual||plan.input.effect.kind==='equipment_context'?{advantage:t.advantage,disadvantage:t.disadvantage}:{}),stakes:t.stakes,plan_hash:hash(plan),effects_committed:false,activation_authorized:false,disclosure:{recipient_ids:[t.ownerUserId],npc_knowledge:false}};
  return Object.freeze({...value,receipt_hash:hash(value)});
 }
-export function createNativeNoRollAuthority({actionStore,authorities:o,followup=null,help=null}){
+export function createNativeNoRollAuthority({actionStore,authorities:o,followup=null,help=null,peerPreAttack=null}){
  const {sourceAuthority:sa,gmSourceAuthority:ga}=o;
  // A dead owner may only read back their own completed Blaze final action:
  // its exact authenticated source names them, and live control has ended.
  function owner(source,allowDead=false){
   if(allowDead){
    o.check();const a=source.actors?.length===1&&o.readActor(source.campaign,source.actors[0]);
-   if(a?.kind==='pc'&&actionStore.readPcLife(source.campaign,a.id)?.life?.status==='dead'&&a.ownerUserId===source.principal&&source.recipients?.length===1&&source.recipients[0]===source.principal)return a;
+   if(a?.kind==='pc'&&actionStore.readPcLife(source.campaign,a.id)?.life?.status==='dead'&&a.ownerUserId===source.principal&&source.recipients?.length===1&&source.recipients[0]===source.principal){
+    // Historical readback is not live control. Reuse the exact issued owner
+    // source proof, including current scene, attendance and private audience.
+    const scope={campaignId:source.campaign,sceneId:source.scene,actorId:a.id,ownerUserId:source.principal};
+    const proof=sa.inspectReceiptSource(source.id,source.revision,scope);
+    if(proof?.purpose!=='owner_receipt_read'||proof.recipientIds?.length!==1||proof.recipientIds[0]!==source.principal)return null;
+    return a;
+   }
   }
   o.check();if(!sa.revalidate(source)||source.recipients?.length!==1||source.recipients[0]!==source.principal)return null;
   const control=sa.inspectControl(source);if(control.role!=='owner'||control.kind!=='pc')return null;
@@ -157,7 +165,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   // SRD p. 60: a non-attack Presence Roll may use the same paid modifier.
   const ordinaryBoostRef=kind!==attackKind?p.trait_boost:undefined;
   if(ordinaryBoostRef!==undefined)delete p.trait_boost;
-  if(!a||input.source_ref!==s.id||input.actor_ref!==a.id||input.expected_revision!==s.revision||!decision||decision.decision!=='roll')throw Error('Current owner rolled action required');
+  if(!a||input.source_ref!==s.id||input.actor_ref!==a.id||input.expected_revision!==s.revision||!decision||decision.decision!=='roll'||peerPreAttack?.read(s))throw Error('Current owner rolled action required');
   const base={...terms(s,a),resolution:'requires_roll'};let effect;
   if(kind===move){
    if(movement!==undefined||!exact(p,'distance,updates'))throw Error('Closed movement terms required');
@@ -181,11 +189,15 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   }else if(kind===attackKind){
    // SRD attack roll: the weapon trait against the target Difficulty, both native.
    if(!(exact(p,'target_ref,weapon')||exact(p,'target_ref,trait_boost,weapon')&&typeof p.trait_boost==='string'||exact(p,'attack_activation,target_ref,trait_boost,weapon')&&typeof p.trait_boost==='string'&&typeof p.attack_activation==='string'||exact(p,'attack_activations,target_ref,trait_boost,weapon')&&typeof p.trait_boost==='string'&&Array.isArray(p.attack_activations)&&p.attack_activations.length===2||exact(p,'attack_activation,target_ref,weapon')&&typeof p.attack_activation==='string'||exact(p,'attack_activations,target_ref,weapon')&&Array.isArray(p.attack_activations)&&p.attack_activations.length===2||exact(p,'alternate,target_ref,weapon')&&p.alternate===true||exact(p,'target_ref,thrown,weapon')&&p.thrown===true||exact(p,'devastating,target_ref,weapon')&&p.devastating===true||exact(p,'ignore_aimed,target_ref,weapon')&&p.ignore_aimed===true||
-    (exact(p,'forced_updates,target_ref,weapon')||exact(p,'forced_context,forced_updates,target_ref,weapon')||exact(p,'forced_updates,success_condition,target_ref,weapon')||exact(p,'forced_context,forced_updates,success_condition,target_ref,weapon')||exact(p,'forced_updates,success_proficiency,target_ref,weapon')||exact(p,'forced_context,forced_updates,success_proficiency,target_ref,weapon'))&&Array.isArray(p.forced_updates)||exact(p,'success_condition,target_ref,weapon')&&typeof p.success_condition==='string'||exact(p,'success_proficiency,target_ref,weapon')&&typeof p.success_proficiency==='string'||exact(p,'success_drain,target_ref,weapon')&&p.success_drain===true||exact(p,'additional_target,target_ref,weapon')||exact(p,'additional_target,target_ref,thrown,weapon')&&p.thrown===true||
+    (exact(p,'forced_updates,target_ref,weapon')||exact(p,'forced_context,forced_updates,target_ref,weapon')||exact(p,'forced_updates,success_condition,target_ref,weapon')||exact(p,'forced_context,forced_updates,success_condition,target_ref,weapon')||exact(p,'forced_updates,success_proficiency,target_ref,weapon')||exact(p,'forced_context,forced_updates,success_proficiency,target_ref,weapon'))&&Array.isArray(p.forced_updates)||exact(p,'success_condition,target_ref,weapon')&&typeof p.success_condition==='string'||exact(p,'success_proficiency,target_ref,weapon')&&typeof p.success_proficiency==='string'||exact(p,'success_drain,target_ref,weapon')&&p.success_drain===true||exact(p,'additional_target,target_ref,weapon')||exact(p,'additional_target,success_condition,target_ref,weapon')&&typeof p.success_condition==='string'||exact(p,'additional_target,target_ref,thrown,weapon')&&p.thrown===true||
     exact(p,'additional_targets,target_ref,weapon')&&Array.isArray(p.additional_targets)&&p.additional_targets.length<=12))throw Error('Closed attack terms required');
    const targets=[...ranges(s,a,{complete:false}),...peerAttackRanges(s,a)],row=targets.find(v=>v.targetRef===p.target_ref),weapon=sheetWeapons(o.readActorSnapshot(s.campaign,a.id)?.data).find(w=>w.name===p.weapon);
    if(!row||!weapon)throw Error('Current visible target and sheet weapon required');
-   if(row.peer&&(!(exact(p,'target_ref,weapon')||exact(p,'target_ref,trait_boost,weapon')&&typeof p.trait_boost==='string'||exact(p,'attack_activation,target_ref,trait_boost,weapon')&&typeof p.trait_boost==='string'&&typeof p.attack_activation==='string'||exact(p,'attack_activations,target_ref,trait_boost,weapon')&&typeof p.trait_boost==='string'&&Array.isArray(p.attack_activations)&&p.attack_activations.length===2||exact(p,'attack_activation,target_ref,weapon')&&typeof p.attack_activation==='string'||exact(p,'attack_activations,target_ref,weapon')&&Array.isArray(p.attack_activations)&&p.attack_activations.length===2||exact(p,'forced_updates,target_ref,weapon')||exact(p,'forced_context,forced_updates,target_ref,weapon')||exact(p,'forced_updates,success_condition,target_ref,weapon')||exact(p,'forced_context,forced_updates,success_condition,target_ref,weapon')||exact(p,'forced_updates,success_proficiency,target_ref,weapon')||exact(p,'forced_context,forced_updates,success_proficiency,target_ref,weapon')||exact(p,'success_proficiency,target_ref,weapon')||exact(p,'success_condition,target_ref,weapon')||exact(p,'success_drain,target_ref,weapon')||exact(p,'devastating,target_ref,weapon')&&p.devastating===true||exact(p,'ignore_aimed,target_ref,weapon')&&p.ignore_aimed===true||exact(p,'target_ref,thrown,weapon')&&p.thrown===true||exact(p,'alternate,target_ref,weapon')&&p.alternate===true)||!peerWeaponSupported(weapon)))throw Error('Exact supported peer attack required');
+   const extra=targets.find(v=>v.targetRef===p.additional_target),variable=Array.isArray(p.additional_targets);
+   const mixed=variable?!!(row.peer||p.additional_targets.some(ref=>targets.find(v=>v.targetRef===ref)?.peer)):Object.hasOwn(p,'additional_target')&&!!(row.peer||extra?.peer);
+   // SRD pp. 56,62,64-65: exact stationary Quick or Bouncing only.
+   if(mixed&&(movement!==undefined||(variable?extraTargetWeaponRule(weapon)?.feature!=='Bouncing':!exact(p,'additional_target,target_ref,weapon')||!extra||pairedWeaponRule(weapon,o.readActorSnapshot(s.campaign,a.id)?.data)?.feature!=='Quick')))throw Error(variable?'Exact stationary hostile paid attack required':'Exact stationary mixed Quick attack required');
+   if(row.peer&&!mixed&&(!(exact(p,'target_ref,weapon')||exact(p,'target_ref,trait_boost,weapon')&&typeof p.trait_boost==='string'||exact(p,'attack_activation,target_ref,trait_boost,weapon')&&typeof p.trait_boost==='string'&&typeof p.attack_activation==='string'||exact(p,'attack_activations,target_ref,trait_boost,weapon')&&typeof p.trait_boost==='string'&&Array.isArray(p.attack_activations)&&p.attack_activations.length===2||exact(p,'attack_activation,target_ref,weapon')&&typeof p.attack_activation==='string'||exact(p,'attack_activations,target_ref,weapon')&&Array.isArray(p.attack_activations)&&p.attack_activations.length===2||exact(p,'forced_updates,target_ref,weapon')||exact(p,'forced_context,forced_updates,target_ref,weapon')||exact(p,'forced_updates,success_condition,target_ref,weapon')||exact(p,'forced_context,forced_updates,success_condition,target_ref,weapon')||exact(p,'forced_updates,success_proficiency,target_ref,weapon')||exact(p,'forced_context,forced_updates,success_proficiency,target_ref,weapon')||exact(p,'success_proficiency,target_ref,weapon')||exact(p,'success_condition,target_ref,weapon')||exact(p,'success_drain,target_ref,weapon')||exact(p,'devastating,target_ref,weapon')&&p.devastating===true||exact(p,'ignore_aimed,target_ref,weapon')&&p.ignore_aimed===true||exact(p,'target_ref,thrown,weapon')&&p.thrown===true||exact(p,'alternate,target_ref,weapon')&&p.alternate===true)||!peerWeaponSupported(weapon)))throw Error('Exact supported peer attack required');
    const {bundledMove,destination,movementAfter,movementHitBands}=compileBundledMovement(s,a,base,movement);
    const projected=movementAfter?undefined:destination;
    // SRD pp. 51,66-69: qualify optional hit riders at the actual attack
@@ -211,12 +223,12 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
    const attackRange=target=>projected?.find(range=>[range.first,range.second].includes(target.npcId))??target.range;
    const describeTarget=ref=>{
     const target=targets.find(v=>v.targetRef===ref);
-    if(!target||target.peer||target.npcId===row.npcId)throw Error('Distinct visible paid attack target required');
+    if(!target||target.peer&&!mixed||target.npcId===row.npcId)throw Error('Distinct visible paid attack target required');
     return {npcId:target.npcId,expectedRangeHash:hash(attackRange(target)),primaryRef:row.targetRef,targetRef:target.targetRef};
    };
    let additionalTarget,additionalTargets,paidTargetFeature,primaryTargetRef;
    if(Object.hasOwn(p,'additional_target')){
-    paidTargetFeature=pairedWeaponRule(weapon);
+    paidTargetFeature=pairedWeaponRule(weapon,o.readActorSnapshot(s.campaign,a.id)?.data??null);
     if(!paidTargetFeature)throw Error('Printed paid attack feature required');
     additionalTarget=describeTarget(p.additional_target);
     if(paidTargetFeature.secondTargetRange)additionalTarget.pairHash=hash(actionStore.inspectEncounterRange(s.campaign,s.scene,row.npcId,additionalTarget.npcId,o));
@@ -232,7 +244,30 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
    // SRD p. 77: use the existing selected trait term and private roll confirmation.
    // Never mutate the weapon or accept an unqualified alternate trait.
    if(weaponAttackTraitOptions(o.readActorSnapshot(s.campaign,a.id)?.data,weapon).includes(decision.trait))request.attackTrait=decision.trait;
-   let preview=actionStore.previewPcAttack(request,{...o,allowProspectiveSuccessCost:true},undefined,projected);
+   let preview;
+   try{preview=actionStore.previewPcAttack(request,{...o,allowProspectiveSuccessCost:true},undefined,projected);}
+   catch(error){
+    // Only the existing explicit defense hold may enter the bounded stage.
+    // Ordinary attacks and unrelated qualification failures are unchanged.
+    if(error.message!=='Peer pre-attack Armor defense review requires native qualification'||!peerPreAttack||movement!==undefined||request.attackTrait||rerollOnMiss||decision.odds||decision.experience_offer!=null)throw error;
+    // SRD pp.56,62,64-65,67-68,74: the exact stationary Quick pair
+    // or Bouncing subset uses the same delivered aggregate defense workflow.
+    if(mixed){
+     if(variable?(!p.additional_targets.length||!exact(p,'additional_targets,target_ref,weapon')):(!row.peer||!extra?.peer||!exact(p,'additional_target,target_ref,weapon')))throw error;
+     const capture=actionStore.inspectAggregatePeerPreAttackDefense(request,o);
+     if(!supportsDeliveredAggregateArmorReview(capture))throw error;
+     const payment=attackPreRollPayment(request);
+     const pending=peerPreAttack.stage(s,{declaration:decision.declaration,trait:weapon.trait,difficulty:Math.min(...capture.cohort.targets.map(t=>t.difficulty)),stakes:decision.stakes+' Rolling marks '+payment.amount+' Stress ('+paidTargetFeature.feature+'). One roll is compared to each target separately; no player resource gains. Affected PC defenses are private.',effect:{kind:'attack',request}});
+     if(!pending)throw Error('Current aggregate peer pre-attack offer changed');
+     return pending;
+    }
+    if(!row.peer||!exact(p,'target_ref,weapon'))throw error;
+    const review=actionStore.inspectPeerPreAttackDefense(request,o);
+    if(!review)throw error;
+    const pending=peerPreAttack.stage(s,{declaration:decision.declaration,trait:weapon.trait,difficulty:review.terms.evasion,stakes:decision.stakes,effect:{kind:'attack',request}});
+    if(!pending)throw Error('Current peer pre-attack offer changed');
+    return pending;
+   }
    // SRD pp. 50,53,62-69: an ordinary attack can offer a printed optional
    // success cost without the player pre-authorizing it. Reuse the same
    // exact prospective attack qualifiers; never elect a feature here.
@@ -280,7 +315,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
    if(request.forcedMovement&&!hitElection?.alternatives){const rule=weaponForcedMovementRule(weapon),election=hitElection;decision.stakes+=' On a hit, '+(election?'you can choose to ':'')+(rule.hopeCost?'spend '+rule.hopeCost+' Hope to ':'')+(rule.anchorBand==='Melee'?'pull ':'knock back ')+row.label+' into '+rule.anchorBand+' range ('+rule.feature+'), unless prevented by a source-qualified effect.';}
    if(request.successProficiency)decision.stakes+=' On a hit, you can choose to '+(request.successProficiency.resource==='gold'?'spend 1 handful of gold':'mark 1 Stress')+' ('+request.successProficiency.feature+') to increase Proficiency by 1 for the damage roll only.';
    if(request.successDrain)decision.stakes+=' On a hit, you can choose to spend 1 Hope (Draining) to force the target to mark 1 Stress.'+(row.peer?' No player recovery under the PvP house rule.':' Clear 1 Stress only if the target actually marks Stress.');
-   if(request.successCondition&&!hitElection?.alternatives)decision.stakes+=' On a hit, you can choose to spend 1 Hope ('+request.successCondition.feature+') to make the target temporarily '+request.successCondition.name+'.';
+   if(request.successCondition&&!hitElection?.alternatives)decision.stakes+=' On a hit against '+(hitElection?.target?.label??'the target')+', you can choose to spend 1 Hope ('+request.successCondition.feature+') to make that target temporarily '+request.successCondition.name+'.';
    if(paidTraitBonus)decision.stakes+=' Before rolling, mark '+paidTraitBonus.cost+' Stress ('+paidTraitBonus.feature+') for +'+paidTraitBonus.amount+' to this '+paidTraitBonus.trait+' Roll.';
    if(p.ignore_aimed)decision.stakes+=' Rolling marks 1 Stress to ignore the Aimed proximity penalty, whether the attack hits or misses.';
    if(p.devastating)decision.stakes+=' Rolling marks 1 Stress (Devastating): the damage die is a d20, whether the attack hits or misses.';
@@ -307,6 +342,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
    if(preview.rangeOdds==='disadvantage')decision.stakes+=preview.aimed?' Aimed: this attack has disadvantage because of target proximity (SRD pp. 57, 59, 62, 65; Veiled City Hunting Rifle).':' Omnipresent: the extended attack has disadvantage (SRD p. 59).';
    if(preview.isolation?.advantage)decision.stakes+=' Dueling grants advantage against the isolated target (SRD p. 61).';
    if(preview.vulnerableTargetHash)decision.stakes+=' A Vulnerable target grants advantage on this attack (SRD p. 52).';
+   if(mixed)decision.stakes+=' This hostile action grants no player resource gains, even if the PC is missed. Affected PC defenses are resolved privately.';
    if(paidTargetFeature){const payment=attackPreRollPayment(request);decision.stakes+=' Rolling '+(payment.resource==='hope'?'spends '+payment.amount+' Hope':'marks '+payment.amount+' Stress')+' ('+paidTargetFeature.feature+'). One attack roll is compared separately for '+preview.targets.map(target=>target.label+' (Difficulty '+target.difficulty+')').join(' and ')+'.'+(preview.groupDamageMode==='half'?' Each hit deals half damage, rounded up.':'');}
    if(preview.minionOverflow?.eligibleCount)decision.stakes+=' Enough damage to a Minion can defeat additional Minions within the same effective reach that this roll would also hit.';
    if(p.thrown)decision.stakes+=preview.weaponRetention==='returned'?' The weapon returns to your hand on a hit or miss.':
@@ -321,6 +357,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   return ownerRollPlanProjection(plan);
  }
  function inspect(s,receiptRef){
+  if(receiptRef.startsWith(prefix+'peer-preattack:')&&peerPreAttack&&owner(s))return peerPreAttack.inspect(s,receiptRef);
   if(receiptRef.startsWith(helpInvitationPrefix)&&help)return help.inspect(s,receiptRef);
   if(receiptRef.startsWith(followupExperienceReceiptPrefix)&&followup)return followup.inspect(s,receiptRef);
   if(receiptRef.startsWith(prefix+'roll-plan:')){const a=owner(s),plan=a&&actionStore.readNativeOwnerActionRollPlan(s.campaign,s.id);if(!plan||plan.prospectiveRequest.sourceRevision!==s.revision||plan.actorId!==a.id||plan.ownerUserId!==s.principal||receiptRef!==ownerRollPlanProjection(plan).receipt_ref)throw Error('Exact owner roll plan receipt required');const q=plan.prospectiveRequest.id;if(actionStore.readNativeOwnerActionRollBinding(s.campaign,q))actionStore.inspectNativeOwnerActionRollBinding(s.campaign,q,o);else actionStore.inspectNativeOwnerActionRollPlan(s.campaign,s.id,o);return ownerRollPlanProjection(plan);}
@@ -396,11 +433,12 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   if(kind===blazeKind){
    // A completed Blaze is replayed for its dead owner; otherwise the owner must be current.
    const b=owner(s,true);if(!b||input.source_ref!==s.id||input.actor_ref!==b.id)throw Error('Current private declared action required');
-   if(!exact(p,''))throw Error('Closed Blaze final action required');
-   if(!blazeReceipt(s,b)){if(!owner(s))throw Error('Current private declared action required');const pending=pendingBlaze(actionStore,s.campaign,b.id);if(!pending)throw Error('Pending Blaze of Glory final action required');blaze.execute(s,b.id,pending.attackRef,{check:o.check});}
+   if(!exact(p,'declaration')||typeof p.declaration!=='string'||!p.declaration.trim()||typeof s.text!=='string'||!s.text.includes(p.declaration)||s.text.indexOf(p.declaration)!==s.text.lastIndexOf(p.declaration))throw Error('Exact selected Blaze declaration required');
+   if(!blazeReceipt(s,b)){if(!owner(s))throw Error('Current private declared action required');const pending=pendingBlaze(actionStore,s.campaign,b.id);if(!pending)throw Error('Pending Blaze of Glory final action required');blaze.execute(s,b.id,pending.attackRef,{check:o.check,declaration:p.declaration});}
+   else{const attackRef=actionStore.readPcLife(s.campaign,b.id).life.deathState.request.slice('incoming-death:'.length);if(actionStore.readIncomingBlazeApproval(s.campaign,attackRef)?.binding?.action?.declaration!==p.declaration)throw Error('Exact saved Blaze declaration required');}
    return inspect(s,blazeRef(s));
   }
-  if(!a||input.source_ref!==s.id||input.actor_ref!==a.id||actionStore.readNativeOwnerActionRollPlan?.(s.campaign,s.id))throw Error('Current private declared action required');
+  if(!a||input.source_ref!==s.id||input.actor_ref!==a.id||actionStore.readNativeOwnerActionRollPlan?.(s.campaign,s.id)||peerPreAttack?.read(s))throw Error('Current private declared action required');
   // Replay the exact submitted decision, not a second movement using new ranges.
   const prior=actionStore.readNativePcNoRoll(s.campaign,s.id);
   if(prior){
@@ -439,7 +477,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   if(!a)return result;
   // While a Blaze final action is pending, it is the only action offered.
   if(pendingBlaze(actionStore,s.campaign,a.id)){result.operations.push({source_ref:s.id,actor_ref:a.id,expected_revision:s.revision,action:{kind:blazeKind,parameters:{}},reason:'This character chose Blaze of Glory and has exactly one final action. Select resolve only when the current message explicitly declares one concrete final action by this character: it automatically critically succeeds, and then the character dies. Use none for questions, OOC, speech without an action or hypothetical plans; use unresolved for several actions or for an outcome that is not an action of this character.'});return result;}
-  if(actionStore.readNativePcNoRoll(s.campaign,s.id)||actionStore.pendingRollMetadata(s.campaign,s.principal,s.scene,a.id).length)return result;
+  if(peerPreAttack?.read(s)||actionStore.readNativePcNoRoll(s.campaign,s.id)||actionStore.pendingRollMetadata(s.campaign,s.principal,s.scene,a.id).length)return result;
   const base={source_ref:s.id,actor_ref:a.id,expected_revision:s.revision};
   // SRD pp. 66-69: only the owner's explicit crack of the equipped whip.
   for(const v of areaMoveOptions(s,a))result.operations.push({...base,action:{kind:areaMoveKind,parameters:{item:v.item.id,geometry_hash:hash(v.geometry),pairs:[],context_targets:[]}},reason:'Only for the explicit current use of '+v.item.name+' / '+v.rule.feature+', not an attack or hypothetical. Mark 1 Stress and force all adversaries at Melee back to Close. Select resolve, distance:null,bands:[]. The independent GM separately adjudicates any non-anchor pair geometry or terrain; no hidden identities are disclosed.'});
@@ -456,7 +494,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
    const sheet=o.readActorSnapshot(s.campaign,a.id)?.data,weapons=sheetWeapons(sheet),visible=ranges(s,a,{complete:false}),paired=[],approaches=[];
    const stress=actionStore.readPcLife(s.campaign,a.id)?.life?.stress;
    for(const v of visible)for(const w of weapons){
-    const thrown=compileWeaponThrow(sheet,w),pairedRule=pairedWeaponRule(w),variableTargets=extraTargetWeaponRule(w),alternate=alternateWeaponProfile(w);
+    const thrown=compileWeaponThrow(sheet,w),pairedRule=pairedWeaponRule(w,sheet),variableTargets=extraTargetWeaponRule(w),alternate=alternateWeaponProfile(w);
     const singleTarget=pairedRule||variableTargets?' Only use this option for a single target.':'';
     if(!weaponUseEligible(sheet,w))continue;
     const terms=weaponRangeTerms(w,v.range.band,{passiveReach:passiveWeaponReach(sheet,w)}),extending=hasExtending(w),reach=terms.reachable;
@@ -493,7 +531,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
     const hasStress=stress&&stress.current<stress.max,hopeGroup=variableTargets?.resource==='hope';
     if(variableTargets&&(hopeGroup?actionStore.readPcLife(s.campaign,a.id)?.hope?.hope>=1:hasStress)&&RANGE_BANDS.indexOf(v.range.band)<=RANGE_BANDS.indexOf(passiveWeaponReach(sheet,w)?.range??w.range)){
      const eligible=visible.filter(other=>other.npcId!==v.npcId&&RANGE_BANDS.indexOf(other.range.band)<=RANGE_BANDS.indexOf(passiveWeaponReach(sheet,w)?.range??w.range));
-     const includesPrimary=variableTargets.includesPrimary,max=hopeGroup?Math.min(12,eligible.length):Math.min(stress.max-stress.current-Number(includesPrimary),eligible.length);
+     const includesPrimary=variableTargets.includesPrimary,max=hopeGroup?Math.min(12,eligible.length):Math.min(12,stress.max-stress.current-Number(includesPrimary),eligible.length);
      if(includesPrimary||max>0)paired.push({...base,action:{kind:attackKind,parameters:{target_ref:v.targetRef,additional_targets:eligible.map(t=>t.targetRef),...(includesPrimary?{includes_primary:true}:{}),weapon:w.name}},
       reason:'Only when the owner explicitly invokes '+variableTargets.feature+' with '+w.name+' against '+v.label+' and chosen targets. Include only chosen additional refs, at most '+max+'. '+(hopeGroup?'Spend 1 Hope for the whole group; successful targets take half damage.':includesPrimary?'Each target, including '+v.label+', costs 1 Stress. Use an empty additional_targets array if the owner chose only '+v.label+'.':'Each additional target costs 1 Stress.')+' Eligible: '+eligible.map(t=>t.label+' ('+t.targetRef+')').join(', ')+'.'});
     }
@@ -511,12 +549,67 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
        !pairedRule.secondTargetRange&&RANGE_BANDS.indexOf(second.range.band)>RANGE_BANDS.indexOf(reach))continue;
       paired.push({...base,action:{kind:attackKind,parameters:{target_ref:v.targetRef,additional_target:second.targetRef,weapon:w.name,...(isThrow?{thrown:true}:{})}},
        reason:'Use this only when the owner invokes '+pairedRule.feature+' or chooses to mark 1 Stress to attack both '+v.label+' and '+second.label+' with '+w.name+' by '+(isThrow?'throwing it.':'using its normal attack.')+' The owner confirms the cost on Roll.'});
+      if(!isThrow&&pairedRule.feature==='Quick'&&condition?.feature==='Entangling')paired.push({...base,action:{kind:attackKind,parameters:{target_ref:v.targetRef,additional_target:second.targetRef,weapon:w.name,success_condition:condition.name}},reason:'Only when the owner declares the paid Quick attack against both '+v.label+' and '+second.label+' and specifically invokes '+condition.feature+' against '+v.label+'. Mark 1 Stress for Quick; a separate private choice after a hit on '+v.label+' can spend 1 Hope for temporary '+condition.name+'. Never elect the cost or apply the condition to the second target.'});
      }
     }
    }
-   // Peer attacks are ordinary single-target rolls with the exact same owner
-   // plan and defense transport. Do not mix a peer into NPC multi-target modes.
+   // Peer attacks share the owner plan and private defense transport.
+   // Only the qualified stationary Quick pair may mix NPC and peer targets.
    const peers=peerAttackRanges(s,a);
+   if(stress&&stress.current<stress.max&&peers.length&&(visible.length||peers.length>1)){
+    const attackBase={...terms(s,a),resolution:'requires_roll'};
+    for(const w of weapons){
+     if(!weaponUseEligible(sheet,w)||pairedWeaponRule(w,sheet)?.feature!=='Quick')continue;
+     for(const first of [...visible,...peers])for(const second of [...visible,...peers]){
+      if(first.npcId===second.npcId||!first.peer&&!second.peer)continue;
+      const request={...attackBase,npcId:first.npcId,weapon:w,expectedRangeHash:hash(first.range),...(first.peer?{peerTargetRef:first.targetRef}:{}),additionalTarget:{npcId:second.npcId,expectedRangeHash:hash(second.range),primaryRef:first.targetRef,targetRef:second.targetRef}};
+      try{if(!actionStore.previewPcAttack(request,o)?.hostileCohort)continue;}
+      catch(error){
+       if(!peerPreAttack||!first.peer||!second.peer||error.message!=='Peer pre-attack Armor defense review requires native qualification')continue;
+       try{const capture=actionStore.inspectAggregatePeerPreAttackDefense(request,o);if(!supportsDeliveredAggregateArmorReview(capture))continue;}catch{continue;}
+      }
+      paired.push({...base,action:{kind:attackKind,parameters:{target_ref:first.targetRef,additional_target:second.targetRef,weapon:w.name}},reason:'Only for the owner-declared stationary Quick attack on '+first.label+' and '+second.label+' with '+w.name+'. Mark 1 Stress for one attack roll, compare each target separately; no player resource gains from this hostile action. Affected PC defenses are private.'});
+     }
+    }
+   }
+   // SRD pp. 62,64-65: expand the existing Bouncing subset offer to
+   // entitled peers. The owner's actual subset is independently qualified.
+   if(stress&&stress.current<stress.max&&peers.length){
+    const attackBase={...terms(s,a),resolution:'requires_roll'},all=[...visible,...peers];
+    for(const w of weapons){
+     const rule=extraTargetWeaponRule(w);
+     if(!weaponUseEligible(sheet,w)||rule?.feature!=='Bouncing')continue;
+     const capacity=stress.max-stress.current-Number(rule.includesPrimary);
+     for(const first of all){
+      const req={...attackBase,npcId:first.npcId,weapon:w,expectedRangeHash:hash(first.range),...(first.peer?{peerTargetRef:first.targetRef}:{})};
+      const existing=paired.find(v=>v.action.parameters.weapon===w.name&&v.action.parameters.target_ref===first.targetRef&&Array.isArray(v.action.parameters.additional_targets));
+      const eligible=all.filter(second=>{
+       if(second.npcId===first.npcId||capacity<1||!first.peer&&!second.peer)return false;
+       const target=v=>({npcId:v.npcId,expectedRangeHash:hash(v.range),primaryRef:first.targetRef,targetRef:v.targetRef});
+       const pair={...req,additionalTargets:[target(second)]};
+       try{return !!actionStore.previewPcAttack(pair,o)?.hostileCohort;}
+       catch(error){
+        if(!peerPreAttack||error.message!=='Peer pre-attack Armor defense review requires native qualification')return false;
+        const supported=request=>{try{return supportsDeliveredAggregateArmorReview(actionStore.inspectAggregatePeerPreAttackDefense(request,o));}catch{return false;}};
+        if(supported(pair))return true;
+        // A mixed NPC/PC pair is not yet an aggregate defense roster.
+        // Offer a reference only if it can belong to a qualified two-peer
+        // subset within the printed cost. The actual selection is checked
+        // again as a whole; this is not admission of the pair by itself.
+        if(capacity<2||first.peer&&second.peer)return false;
+        return peers.some(third=>third.npcId!==first.npcId&&third.npcId!==second.npcId&&supported({...req,additionalTargets:[target(second),target(third)]}));
+       }
+      }).map(v=>v.targetRef);
+      let solo=false;
+      if(first.peer&&rule.includesPrimary)try{solo=!!actionStore.previewPcAttack({...req,additionalTargets:[],primaryTargetRef:first.targetRef},o)?.hostileCohort;}catch{}
+      if(!eligible.length&&!solo)continue;
+      const refs=[...new Set([...(existing?.action.parameters.additional_targets??[]),...eligible])],max=Math.min(12,capacity,refs.length);
+      const offer={...base,action:{kind:attackKind,parameters:{target_ref:first.targetRef,additional_targets:refs,...(rule.includesPrimary?{includes_primary:true}:{}),weapon:w.name}},
+       reason:'Only for the owner-declared Bouncing attack with '+w.name+' against '+first.label+' and their chosen additional targets. Select only declared refs, at most '+max+'. '+(rule.includesPrimary?'Each chosen target including the primary costs 1 Stress.':'Each additional target costs 1 Stress.')+' A hostile PC cohort grants no player resource gains; affected PC defenses are private. For an aggregate optional pre-attack defense, the exact selected subset must contain at least two independent PC targets; unsupported subsets remain held.'};
+      if(existing)paired[paired.indexOf(existing)]=offer;else paired.push(offer);
+     }
+    }
+   }
    for(const v of peers)for(const w of weapons){
     if(!weaponUseEligible(sheet,w)||!peerWeaponSupported(w))continue;
     // SRD pp. 51, 55-69, 92: same printed throw, reroll and pre-roll cost
@@ -603,7 +696,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
      const contact=contacts.get(ref);
      if(!grouped.has(key))grouped.set(key,{...v,action:{kind:attackKind,parameters:{...mode,...(secondary?{secondary}:{}),targets:[]}},
       reason:'Use for the declared attack with '+mode.weapon+'. Choose one listed primary target.'+
-       (mode.forced_updates&&mode.success_proficiency?' Qualify both independent optional hit features, distance:null and complete resulting bands; do not elect either.':mode.forced_updates&&mode.success_condition?' For a stationary attack qualify both printed optional hit effects; distance:null and complete resulting bands for the moved target; do not elect either.':mode.forced_updates?' Only when the owner explicitly invokes the printed forced movement feature; distance:null and complete resulting bands for the target relative to the forced_updates entries. Self must match the listed band.':mode.success_drain?' Only when the owner explicitly invokes Draining, spending 1 Hope on success.':mode.success_proficiency?' Only when the owner explicitly invokes '+mode.success_proficiency+' to '+(mode.success_proficiency==='Greedy'?'spend 1 handful of gold':'mark 1 Stress')+' on success for +1 damage Proficiency.':mode.success_condition?' Only when the owner explicitly chooses to spend 1 Hope on success to apply '+mode.success_condition+'.':mode.requires_movement?' This mode requires declared movement before the attack.':mode.alternate?' Use the alternate weapon form.':mode.thrown?' The owner throws this weapon.':mode.devastating?' The owner explicitly chooses to mark Stress for Devastating.':mode.ignore_aimed?' The owner explicitly chooses to mark Stress to ignore Aimed.':'')+
+       (mode.forced_updates&&mode.success_proficiency?' Qualify both independent optional hit features, distance:null and complete resulting bands; do not elect either.':mode.forced_updates&&mode.success_condition?' For a stationary attack qualify both printed optional hit effects; distance:null and complete resulting bands for the moved target; do not elect either.':mode.forced_updates?' Only when the owner explicitly invokes the printed forced movement feature; distance:null and complete resulting bands for the target relative to the forced_updates entries. Self must match the listed band.':mode.success_drain?' Only when the owner explicitly invokes Draining, spending 1 Hope on success.':mode.success_proficiency?' Only when the owner explicitly invokes '+mode.success_proficiency+' to '+(mode.success_proficiency==='Greedy'?'spend 1 handful of gold':'mark 1 Stress')+' on success for +1 damage Proficiency.':mode.success_condition?(secondary?' Only when the owner explicitly chooses the primary as the optional condition recipient; after that primary is hit, privately elect 1 Hope for temporary '+mode.success_condition+'.':' Only when the owner explicitly chooses to spend 1 Hope on success to apply '+mode.success_condition+'.'):mode.requires_movement?' This mode requires declared movement before the attack.':mode.alternate?' Use the alternate weapon form.':mode.thrown?' The owner throws this weapon.':mode.devastating?' The owner explicitly chooses to mark Stress for Devastating.':mode.ignore_aimed?' The owner explicitly chooses to mark Stress to ignore Aimed.':'')+
        (mode.trait_boost?' Only if the owner explicitly invokes '+(paidWeaponTraitOptions(sheet,weapons.find(w=>w.name===mode.weapon)?.trait).find(v=>v.ref===mode.trait_boost)?.feature??'the listed paid trait bonus')+'; mark 1 Stress before dice for +2 on the Presence Roll.':'')+
        (mode.attack_activations?' Only if the owner explicitly activates both '+mode.attack_activations.map(ref=>weaponAttackActivationOptions(sheet,weapons.find(w=>w.name===mode.weapon)).find(v=>v.ref===ref)?.name??'the listed item').join(' and ')+' for this roll; one use from each.':'')+
        (mode.attack_activation?' Only if the owner explicitly activates '+(weaponAttackActivationOptions(sheet,weapons.find(w=>w.name===mode.weapon)).find(v=>v.ref===mode.attack_activation)?.name??'the listed item')+' for this roll; one use per attack.':'')+
@@ -661,5 +754,5 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   if(!(exact(terms,'updates')||exact(terms,'context,updates'))||!Array.isArray(terms.updates)||terms.updates.length!==contacts.length||new Set(terms.updates.map(u=>u.target_ref)).size!==contacts.length||terms.updates.some(u=>!exact(u,'band,target_ref')||!RANGE_BANDS.includes(u.band)))throw Error('Complete forced feature geometry required');
   return {...(terms.context?{context:terms.context}:{}),updates:contacts.map(v=>{const u=terms.updates.find(u=>u.target_ref===v.target_ref);if(!u)throw Error('Current entitled forced feature contact required');return {actorId:v.actorId,band:u.band,expectedRangeHash:hash(v.range)};})};
  }
- return Object.freeze({privateAreaMovement,actionTravelBands,featureMovementTargets,compileFeatureMovement,featureForcedTargets,compileFeatureForcedMovement,supports:k=>k===move||k===clear||k===blazeKind||k===attackKind||k===projectKind||k===equipmentRollKind||k===areaMoveKind,describe:()=>[move,clear,blazeKind,attackKind,projectKind,equipmentRollKind,areaMoveKind].map(kind=>({kind,version:'1'})),context,propose,inspect,authorizeMaterial,conditionState,prepareRolled,experienceOptions,helpContext:s=>help?.context(s)??null,prepareHelp:(s,d,scope)=>help.prepare(s,d,scope),followupContext:s=>followup?.context(s)??null,prepareFollowup:(s,index,scope)=>followup.prepare(s,index,scope),readRollPlan:s=>owner(s)?actionStore.readNativeOwnerActionRollPlan(s.campaign,s.id):null,readNoRollReceipt:s=>owner(s)?actionStore.readNativePcNoRoll(s.campaign,s.id):null});
+ return Object.freeze({privateAreaMovement,actionTravelBands,featureMovementTargets,compileFeatureMovement,featureForcedTargets,compileFeatureForcedMovement,supports:k=>k===move||k===clear||k===blazeKind||k===attackKind||k===projectKind||k===equipmentRollKind||k===areaMoveKind,describe:()=>[move,clear,blazeKind,attackKind,projectKind,equipmentRollKind,areaMoveKind].map(kind=>({kind,version:'1'})),context,propose,inspect,authorizeMaterial,conditionState,prepareRolled,experienceOptions,helpContext:s=>help?.context(s)??null,prepareHelp:(s,d,scope)=>help.prepare(s,d,scope),followupContext:s=>followup?.context(s)??null,prepareFollowup:(s,index,scope)=>followup.prepare(s,index,scope),readPendingPeerAttack:s=>owner(s)&&peerPreAttack?!!peerPreAttack.read(s):false,readRollPlan:s=>owner(s)?actionStore.readNativeOwnerActionRollPlan(s.campaign,s.id):null,readNoRollReceipt:s=>owner(s)?actionStore.readNativePcNoRoll(s.campaign,s.id):null});
 }

@@ -21,7 +21,7 @@ const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 const decode=r=>r?JSON.parse(r.data):null;
 // Native-private preparation only. A saved plan is neither an announced
 // opportunity nor permission to spend, draw, apply effects or publish.
-export function createGroupReactionPlans({db,tx,encounter,readPcLife,readFearPool,readAction,rollStore,actionRolls,featureConditions,readOwnerActionIntrinsic=()=>null,recordFinalHpEligibility,readDeathOutcome,traitConsumables}){
+export function createGroupReactionPlans({db,tx,encounter,targeting,readPcLife,readFearPool,readAction,rollStore,actionRolls,featureConditions,readOwnerActionIntrinsic=()=>null,recordFinalHpEligibility,readDeathOutcome,traitConsumables}){
  const key=ref=>'group-reaction-plan:'+hash(ref);
  const read=(c,ref)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,key(ref)));
  function capture(r,o,{credit=0,paidNpc=null,discover=false}={}){
@@ -77,10 +77,14 @@ export function createGroupReactionPlans({db,tx,encounter,readPcLife,readFearPoo
    const traits=Object.entries(sheet?.data?.traits??{}).filter(([k])=>k.toLowerCase()===rule.trait.toLowerCase());
    if(actor?.kind!=='pc'||actor.status!=='active'||actor.controlRole!=='owner'||actor.ownerUserId!==t.ownerUserId||actor.controllerUserId!==t.ownerUserId||actor.controlRevision!==t.controlRevision||actor.sceneId!==s||!ordinaryPcLifeReady(life?.life)||life.life.controlRevision!==t.controlRevision||life.defenses.hp.current>=life.defenses.hp.max||hash(life.defenses)!==hash(hit.damage.after)||sheet?.actorId!==t.actorId||sheet.ownerUserId!==t.ownerUserId||sheet.controlRevision!==t.controlRevision||traits.length!==1||!Number.isSafeInteger(traits[0][1])||!scene?.participants.some(p=>p.actorId===t.actorId&&p.userId===t.ownerUserId&&['present','late','guest'].includes(p.presence)))throw Error('Current living affected owner and reaction trait required');
    // A subsequent voluntary move may not retroactively supply the hit geometry.
-   if(encounter.readNpcSpotlightMovement(c,r.attackRef)?.timing==='after'||db.prepare('SELECT 1 FROM vk3_action_events WHERE campaign=? AND source=?').get(c,'npc-post-attack-plan:'+hash(r.attackRef)))throw Error('Post-hit reaction must precede subsequent voluntary movement');
+   const event=ref=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,ref));
+   const plan=event('npc-post-attack-plan:'+hash(r.attackRef)),hold=event('npc-post-attack-reaction-hold:'+hash(r.attackRef));
+   if(rollStore.readRequest(c,r.attackRef)&&(hold?.interruptedOwnerRoll!==true||hold.ownerRequestHash!==hash({...rollStore.readRequest(c,r.attackRef),status:'awaiting_notice'})||rollStore.readFearHold(c,r.attackRef)?.status!=='held'))throw Error('Exact held interrupted owner reaction required');
+   if(encounter.readNpcSpotlightMovement(c,r.attackRef)?.timing==='after'||event('npc-post-attack-terminal:'+hash(r.attackRef))||(plan||hold?.interruptedOwnerRoll===true)&&
+    (hold?.kind!=='native_npc_post_attack_reaction_hold'||hold.campaignId!==c||hold.requestRef!==r.attackRef||hold.planHash!==hash(plan)||hold.hitHash!==hash(hit)||hold.completionHash!==hash(hit.reservation.completion)||!hold.rules?.some(v=>v.feature===rule.feature&&v.ruleHash===hash(rule))||event('npc-post-attack-reaction-resolution:'+hash(r.attackRef))))throw Error('Post-hit reaction must precede subsequent voluntary movement');
    const terrain=inspectPostHitTerrain(hit,r.terrain,o),cost=featureCostPlan(rule,{timing:'spotlight_action',fear:readFearPool(c).available+credit,stress:npc.stress.current,stressMax:npc.stress.max});
    const parentRef=postHitKey(r),childRef='group-reaction-roll:'+hash([parentRef,t.actorId]);
-   const movement=encounter.previewEffectMovement({campaignId:c,sceneId:s,moverId:t.actorId,anchorId:t.npcId,forcedMovement:r.forcedMovement},rule.movement,o,parentRef,[],'group-reaction-effect:'+hash(childRef));
+   const movement=encounter.previewEffectMovement({campaignId:c,sceneId:s,moverId:t.actorId,anchorId:t.npcId,forcedMovement:r.forcedMovement},rule.movement,o,parentRef,[],'group-reaction-effect:'+hash(childRef),{attackRef:r.attackRef,feature:r.feature});
    const range=encounter.inspectEncounterRange(c,s,t.npcId,t.actorId,o),access=encounter.inspectEncounterAttackAccess(c,s,t.npcId,t.actorId,o);
    if(access.availability!=='available')throw Error('Current incoming hit range and access required');
    const conditionImmunity=armorConditionImmunity(sheet.data,rule.condition);
@@ -214,7 +218,7 @@ export function createGroupReactionPlans({db,tx,encounter,readPcLife,readFearPoo
  const activation=createGroupReactionActivation({db,tx,readPlan:read,readActiveTrigger:activeTrigger,inspectPlan:capture,readAction:readParent,inspectPostHitParent,readFearPool,encounter,rollStore,actionRolls,featureConditions,readOwnerActionIntrinsic});
  const {cancelUnannounced,...activationApi}=activation;
  const reactions=createGroupReactionRolls({db,tx,encounter,readPcLife,readAction:readParent,readPlan:read,readActiveTrigger:activeTrigger,readActivation:activation.readGroupReactionActivation,traitConsumables});
- const effects=createGroupReactionEffects({db,tx,encounter,readPcLife,readAction:readParent,readPlan:read,readActiveTrigger:activeTrigger,readActivation:activation.readGroupReactionActivation,reactions,actionRolls,recordFinalHpEligibility,readDeathOutcome});
+ const effects=createGroupReactionEffects({db,tx,encounter,targeting,readPcLife,readAction:readParent,readPlan:read,readActiveTrigger:activeTrigger,readActivation:activation.readGroupReactionActivation,reactions,actionRolls,recordFinalHpEligibility,readDeathOutcome});
  const publications=createGroupReactionPublications({db,tx,reactions,effects,readPlan:read,readActiveTrigger:activeTrigger,readActivation:activation.readGroupReactionActivation});
  return Object.freeze({...activationApi,...reactions,...effects,...publications,previewPostHitMovementReaction,bindPostHitMovementReaction:bindPostHit,discoverGroupReactionPlans:discover,previewGroupReactionPlan:(r,o)=>execute(r,o,true),prepareGroupReactionPlan:(r,o)=>execute(r,o),readGroupReactionPlan:read,bindGroupReactionTrigger:bindTrigger,readGroupReactionTrigger:readTrigger,readActiveGroupReactionTrigger:activeTrigger,retireGroupReactionTrigger:retireTrigger,readGroupReactionRetirement:readRetirement});
 }

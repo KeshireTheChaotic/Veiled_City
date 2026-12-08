@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
+import {spawnSync} from 'node:child_process';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve,sep} from 'node:path';
@@ -899,4 +900,68 @@ test('Chimeric Saliva permits already-applied venom and qualifies Mythic Dust on
  assert.deepEqual(coats.inspect('c',actor,weapon).doses.map(v=>v.sides),[6,12]);
  f.reopen();assert.deepEqual(coats.inspect('c',actor,weapon).doses.map(v=>v.sides),[6,12]);
  }finally{db.close();}
+});
+
+test('NC5 scoped actor read rejects a durable owner change from a separate process',t=>{
+ const f=fixture(t),source=f.authority.authenticate(f.event('attempt')),scope=f.projection.readers.withActorReadScope;
+ const before=f.projection.readActorSnapshot('c','pc');
+ const file=join(f.dir,'characters.sqlite');
+ const writeOwner=owner=>{
+  const script="const {DatabaseSync}=require('node:sqlite');const db=new DatabaseSync(process.argv[1]);try{db.prepare('UPDATE characters SET owner_user_id=? WHERE id=?').run(process.argv[2],'pc')}finally{db.close()}";
+  const child=spawnSync(process.execPath,['-e',script,file,owner],{encoding:'utf8',timeout:10000});
+  assert.equal(child.status,0,child.stderr);assert.equal(f.readCharacter('pc').owner_user_id,owner);
+ };
+ try{
+  assert.throws(()=>scope(()=>{
+   assert.deepEqual(f.projection.readActorSnapshot('c','pc'),before);
+   writeOwner('other');
+   // Nested projections may be cached, but the outer scope must not return a valid result.
+   return scope(()=>f.projection.readActorSnapshot('c','pc'));
+  }),/migration or identity review|projection changed/);
+  assert.equal(f.authority.revalidate(source),false);
+  assert.throws(()=>f.projection.readActorSnapshot('c','pc'),/migration or identity review/);
+ }finally{writeOwner('u');}
+ assert.deepEqual(f.projection.readActorSnapshot('c','pc'),before);
+});
+test('NC5 nested actor scope does not preserve a revoked source revision',t=>{
+ const f=fixture(t),scope=f.projection.readers.withActorReadScope,source=f.authority.authenticate(f.event('attempt'));
+ const before=f.projection.readActorSnapshot('c','pc');
+ const read=()=>f.scenes.readers.readMessage('c','attempt');
+ const original=read(),{revision,...message}=original;
+ const result=scope(()=>{
+  assert.deepEqual(f.projection.readActorSnapshot('c','pc'),before);
+  f.scenes.commitSnapshot({campaignId:'c',principal:'u',sourceRef:'synthetic-edit',records:[{kind:'message',data:{...message,text:'Withdraw the original attempt.'},expectedRevision:Number(revision)}]},{check(){}});
+  return scope(()=>f.authority.revalidate(source));
+ });
+ assert.equal(result,false);assert.notEqual(read().revision,original.revision);
+ assert.deepEqual(f.projection.readActorSnapshot('c','pc'),before);
+});
+test('NC5 a rejected async nested inspection cannot retain the actor projection across await',async t=>{
+ const f=fixture(t),scope=f.projection.readers.withActorReadScope;
+ let continuation;
+ const before=f.projection.readActorSnapshot('c','pc');
+ assert.throws(()=>scope(()=>scope(()=>{
+  assert.deepEqual(f.projection.readActorSnapshot('c','pc'),before);
+  continuation=Promise.resolve().then(()=>f.projection.readActorSnapshot('c','pc'));
+  return continuation;
+ })),/Synchronous actor inspection required/);
+ f.editSheet(row=>{row.data.location='Changed after scope';});
+ const fresh=await continuation;
+ assert.equal(fresh.data.location,'Changed after scope');
+ assert.deepEqual(fresh,f.projection.readActorSnapshot('c','pc'));
+});
+
+test('NC5 scoped source authority refuses an observed transient repository owner mismatch',t=>{
+ const f=fixture(t),scope=f.projection.readers.withActorReadScope,source=f.authority.authenticate(f.event('attempt'));
+ const before=f.projection.readActorSnapshot('c','pc');let currentDuringChange;
+ assert.throws(()=>scope(()=>{
+  assert.deepEqual(f.projection.readActorSnapshot('c','pc'),before);
+  try{
+   f.editSheet(row=>{row.owner_user_id='other';});
+   currentDuringChange=f.authority.revalidate(source);
+  }finally{f.editSheet(row=>{row.owner_user_id='u';});}
+  return f.projection.readActorSnapshot('c','pc');
+ }),/actor projection changed during inspection/);
+ assert.equal(currentDuringChange,false);
+ assert.deepEqual(f.projection.readActorSnapshot('c','pc'),before);
 });

@@ -2,16 +2,39 @@
 // SRD 2.0 p. 47: pre-roll modifiers
 // p. 49: advantage/disadvantage, Help an Ally, Utilize an Experience
 // p. 53: spending resources and post-roll features. Veiled City content/ENGINE/MULTIPLAYER_GM_RULES.md sections 1, 7.
-import {verifyPaidHelp,helperDiceFromTerms} from './owner-help-terms.js';
+import {verifyPaidHelp,helperDiceFromTerms,helperRollOptions} from './owner-help-terms.js';
+import {dualityRoll} from './dice.js';
 import {helpRulingStackKey} from './help-disadvantage-policy.js';
 import {createHash} from 'node:crypto';
 import {aggregateHitPayments} from './native-resource-plan.js';
 import {verifyExperiencePayment} from './equipment-trigger-history.js';
 import {featureUseKey} from './domain-feature-rules.js';
-import {sourceWeaponDamageRule} from './pc-attack.js';
+import {sourceWeaponDamageRule,pairedWeaponRule,attackPreRollPayment} from './pc-attack.js';
 import {weaponForcedMovementRule} from './forced-movement-rules.js';
 import {readOwnerReviewEvidence} from './roll-store.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
+// Agency-Preserving section 4 and multiplayer rules section 7, owner
+// Option A 2026-12-05. Consume only an immutable native plan, not caller
+// target flags. Legacy single-peer plans retain their exact saved shape.
+export function hostileAttackPlan(plan){
+ const e=plan?.input?.effect,r=e?.request,cohort=plan?.hostileCohort;
+ if(!cohort){
+  if(plan?.executionHold==='mixed_defender_settlement')throw Error('Exact held mixed cohort proof required');
+  return e?.kind==='attack'&&!!r?.peerTargetRef;
+ }
+ const targets=cohort.targets,variable=Array.isArray(r?.additionalTargets),refs=[r?.npcId,...(variable?r.additionalTargets.map(t=>t?.npcId):[r?.additionalTarget?.npcId])];
+ const peers=Array.isArray(targets)?targets.flatMap((t,targetIndex)=>t?.kind==='pc'?[{...t,targetIndex}]:[]):[];
+ if(e?.kind!=='attack'||plan.inputHash!==hash(plan.input)||cohort.status!=='qualified'||cohort.effectsCommitted!==false||
+    cohort.executionAuthority!==false||cohort.containsPeer!==true||cohort.requestHash!==hash(r)||
+    !Array.isArray(targets)||targets.length!==refs.length||targets.length<1||targets.length>13||new Set(refs).size!==refs.length||
+    targets.some((t,i)=>t.actorId!==refs[i]||!['pc','npc'].includes(t.kind)||!Number.isSafeInteger(t.difficulty)||t.difficulty<0||
+     !['rangeHash','contactHash','evidenceHash'].every(k=>/^[a-f0-9]{64}$/.test(t[k])))||
+    (cohort.peerDefenders?peers.length<2||!Array.isArray(cohort.peerDefenders)||cohort.peerDefenders.length!==peers.length||cohort.peerDefenders.some((d,i)=>d.actorId!==peers[i].actorId||d.targetIndex!==peers[i].targetIndex||d.evidenceHash!==peers[i].evidenceHash||Object.keys(d).sort().join(',')!=='actorId,evidenceHash,targetIndex,termsHash'||!/^[a-f0-9]{64}$/.test(d.termsHash)):peers.length!==1)||Boolean(r.peerTargetRef)!==(targets[0].kind==='pc')||
+    hash(cohort.payment)!==hash(attackPreRollPayment(r))||
+    cohort.cohortHash!==hash([cohort.requestHash,targets,cohort.payment,cohort.groupDamageMode??null])||
+    plan.prospectiveRequest?.difficulty!==Math.min(...targets.map(t=>t.difficulty)))throw Error('Exact native hostile cohort plan required');
+ return true;
+}
 export const paidOwnerModifierRefs=(r,kind)=>r.termProof.modifiers.filter(m=>m.kind===kind&&m.id.startsWith(kind==='experience'?'owner-action-experience:':'owner-action-help:')).map(m=>({id:m.id,hash:m.evidenceHash}));
 export const inheritedHelpRefs=paid=>Array.isArray(paid?.inheritedHelps)?paid.inheritedHelps:paid?.inheritedHelp?[paid.inheritedHelp]:[];
 export function verifyInterruptedActionReAdjudication(receipt,before,after){
@@ -72,7 +95,14 @@ export function derivePostHitCostOption(plan){
  // SRD pp. 53,60,64: Persuasive is paid before entropy; independent
  // Follow-Up is elected after a hit using the then-current Stress capacity.
  if(e?.kind!=='attack'||!r||plan.input.paidTraitBonus||
-    ['additionalTarget','additionalTargets','rerollOnMiss','devastating','ignoreAimed','thrown'].some(k=>Object.hasOwn(r,k)))return null;
+    ['additionalTargets','rerollOnMiss','devastating','ignoreAimed','thrown'].some(k=>Object.hasOwn(r,k)))return null;
+ if(r.additionalTarget){
+  const target=plan.successConditionTarget;
+  // Only the exact selected primary in the already qualified two-target
+  // plan is eligible. Existing single-target review shapes stay unchanged.
+  if(!target||target.npcId!==r.npcId||typeof target.label!=='string'||!target.label||!Number.isSafeInteger(target.difficulty)||target.difficulty<0||typeof target.evidenceHash!=='string'||!/^[a-f0-9]{64}$/.test(target.evidenceHash)||r.peerTargetRef||e.movement||r.successCondition?.feature!=='Entangling'||pairedWeaponRule(r.weapon)?.feature!=='Quick'||r.forcedMovement||r.successDrain||r.successProficiency||plan.successStressCost||plan.successGoldCost||plan.successHopeCost?.feature!==r.successCondition.feature||plan.successHopeCost.amount!==r.successCondition.amount)return null;
+  return {resource:'hope',feature:plan.successHopeCost.feature,amount:plan.successHopeCost.amount,key:'successCondition',benefit:'make '+target.label+' temporarily '+r.successCondition.name,target};
+ }
  const damageRule=sourceWeaponDamageRule(r.weapon);
  if(damageRule?.successRecoveryChoice)return null;
  const costs=[['hope',plan.successHopeCost],['stress',plan.successStressCost],['gold',plan.successGoldCost]].filter(v=>v[1]);
@@ -148,7 +178,16 @@ export function postHitAttackRequest(plan,notice,verdict,original){
   const chosen=option.alternatives.find(v=>v.decision===verdict.choice.decision);
   return Object.fromEntries(Object.entries(r).filter(([key])=>!option.alternatives.some(v=>v.key===key)||chosen?.key===key));
  }
- if(verdict.choice.decision==='activate')return r;
+ if(verdict.choice.decision==='activate'){
+  if(option.target){
+   // Re-evaluate the exact recorded natural faces and immutable roll terms,
+   // not the group's minimum Difficulty or an untrusted success flag.
+   const terms=plan.prospectiveRequest,faces=[original.hope,original.fear,...(original.advDice??[])];let i=0;
+   const result=dualityRoll({...terms,...helperRollOptions(terms)},()=>faces[i++]);
+   if(i!==faces.length||result.duality!=='Critical'&&result.total<option.target.difficulty)throw Error('Exact successful selected condition target required');
+  }
+  return r;
+ }
  const {[option.key]:ignored,...base}=r;
  return base;
 }

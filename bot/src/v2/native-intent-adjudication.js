@@ -13,15 +13,16 @@ const allowsBundledMovement=kind=>['attack.npc','condition.clear_no_roll'].inclu
  * and commits the existing mechanic; no language matching or new rule engine. */
 export async function adjudicateNativeIntent({source,packet,authority,generate,refresh,validate,commit,commitFollowup,commitHelp,signal}){
  let options;try{options=authority.context(source).operations;}catch{validate();return null;}
- const help=typeof commitHelp==='function'?authority.helpContext?.(source)??null:null;
- if(!options.length&&!help){
-  const pending=authority.followupContext?.(source);
+ const reaction=authority.followupContext?.(source);
+ const help=reaction?.reaction?null:typeof commitHelp==='function'?authority.helpContext?.(source)??null:null;
+ if(reaction?.reaction||!options.length&&!help){
+  const pending=reaction;
   if(!pending||typeof commitFollowup!=='function')return null;
   const current=()=>{validate();signal?.throwIfAborted();if(hash(authority.followupContext(source))!==hash(pending))throw Error('Pending Experience options changed');};
   await refresh();current();
   let decision;
   try{
-   const out=await generate({instructions:'The player has one unresolved Action Roll. Determine whether the CURRENT message explicitly requests a relevant listed Experience for that existing attempt. If yes, return its exact listed index; otherwise return null. Do not treat a question about a different action, hypothetical, or unrelated dialogue as consent. The owner explanation is not new world truth. When paid Experiences are listed, do not offer them again; an additional relevant Experience is a separate optional cost. This only offers a button; no additional Hope, dice, or action is committed. Return only {"experience_offer":null} or {"experience_offer":index}.',context:{purpose:'native_experience_followup',visibility:packet.visibility,utterance:source.text,declaration:pending.declaration,stakes:pending.stakes,experiences:pending.experiences.map(({waiver,...v})=>({...v,...(waiver?{hopeCost:0}:{})})),...(pending.additional?{paid_experiences:pending.paidExperiences}:{}),records:packet.records??[]},signal});
+   const out=await generate({instructions:'The player has one unresolved owner roll (Action or Reaction). Determine whether the CURRENT message explicitly requests a relevant listed Experience for that existing attempt. If yes, return its exact listed index; otherwise return null. Do not treat a question about a different action, hypothetical, or unrelated dialogue as consent. The owner explanation is not new world truth. When paid Experiences are listed, do not offer them again; an additional relevant Experience is a separate optional cost. This only offers a button; no additional Hope, dice, or action is committed. Return only {"experience_offer":null} or {"experience_offer":index}.',context:{purpose:'native_experience_followup',visibility:packet.visibility,utterance:source.text,declaration:pending.declaration,stakes:pending.stakes,experiences:pending.experiences.map(({waiver,...v})=>({...v,...(waiver?{hopeCost:0}:{})})),...(pending.additional?{paid_experiences:pending.paidExperiences}:{}),records:packet.records??[]},signal});
    if(out?.toolCalls?.length||typeof out?.text!=='string'||out.text.length>4000)throw Error('Closed conversational Experience decision required');
    decision=JSON.parse(out.text);
    if(!exact(decision,'experience_offer')||decision.experience_offer!==null&&(!Number.isInteger(decision.experience_offer)||!pending.experiences[decision.experience_offer]))throw Error('Known pending Experience required');
@@ -162,11 +163,13 @@ export async function adjudicateNativeIntent({source,packet,authority,generate,r
  }else if(proposal.action.kind==='blaze.final_action'){
   // Blaze of Glory automatically critically succeeds; it never rolls.
   if(decision.decision!=='resolve'||decision.distance!==null||decision.bands.length)return {status:'unresolved',reason:'invalid_terms'};
+  p.declaration=decision.declaration;
  }else return {status:'unresolved',reason:'unsupported'};
  current();
  // Do not swallow authority changes or uncertain post-write failures as a
  // negative ruling. A known rejected native operation has no receipt.
  const result=commit(proposal,decision);
+ if(decision.decision==='roll'&&result?.operation==='owner_attack_preparation_pending'&&result.effects_committed===false)return {status:'unresolved',reason:'native_defense_pending',receipt:result};
  if(decision.decision==='roll'&&result?.operation==='owner_action_roll_preparation'&&result.effects_committed===false)return {status:'awaiting_roll',receipt:result};
  if(result?.effects_committed!==true)return {status:'unresolved',reason:'native_resolution_blocked'};
  return {status:'committed',receipt:result};

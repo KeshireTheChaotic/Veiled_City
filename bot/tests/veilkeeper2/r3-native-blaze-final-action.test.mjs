@@ -68,20 +68,20 @@ async function blazePending(t){
 test('Blaze final action critically succeeds under autonomous AI-GM approval, then the PC dies',async t=>{
   const {f,source,blaze}=await blazePending(t);
   assert.deepEqual(pendingBlaze(f.actions,'c','pc'),{attackRef:'attack'});
-  const receipt=blaze.execute(source,'pc','attack',{check:()=>{}});
+  const receipt=blaze.execute(source,'pc','attack',{check:()=>{},declaration:source.text});
   assert.equal(receipt.effectsCommitted,true);assert.equal(receipt.proof.kind,'ordinary_action');assert.equal(receipt.proof.status,'resolved');
   const approval=f.actions.readIncomingBlazeApproval('c','attack'),critical=f.actions.readIncomingBlazeCritical('c','attack');
   assert.equal(approval.status,'consumed');assert.equal(approval.binding.gmApproval.kind,'native_ai_gm_blaze_approval');
   assert.equal(critical.duality,'Critical');assert.equal(critical.rule,'srd_blaze_of_glory');
   const life=f.actions.readPcLife('c','pc').life;assert.equal(life.status,'dead');assert.equal(life.deathState.status,'dead');
   assert.equal(f.actions.readIncomingDeathOutcome('c','attack').status,'resolved');assert.equal(pendingBlaze(f.actions,'c','pc'),null);
-  assert.deepEqual(blaze.execute(source,'pc','attack',{check:()=>{}}),receipt,'replay returns the saved completion without another death or Critical');
+  assert.deepEqual(blaze.execute(source,'pc','attack',{check:()=>{},declaration:source.text}),receipt,'replay returns the saved completion without another death or Critical');
 });
 test('only a character awaiting a Blaze final action may take one',async t=>{
   const f=fixture(t),blaze=createBlazeFinalAction({actionStore:f.actions,sourceAuthority:f.sources,readActorSnapshot:f.snapshot});
   assert.equal(pendingBlaze(f.actions,'c','pc'),null);
   const source=f.sources.authenticate({campaignId:'c',actorId:'pc',messageId:'attempt',userId:'u'});
-  assert.throws(()=>blaze.execute(source,'pc','attack',{check:()=>{}}),/Pending Blaze of Glory final action required/);
+  assert.throws(()=>blaze.execute(source,'pc','attack',{check:()=>{},declaration:source.text}),/Pending Blaze of Glory final action required/);
   assert.equal(f.actions.readIncomingBlazeCritical('c','attack'),null);
 });
 test('the no-roll intent path offers only the Blaze final action, commits it once and returns a citable receipt',async t=>{
@@ -91,10 +91,10 @@ test('the no-roll intent path offers only the Blaze final action, commits it onc
   const authority=createNativeNoRollAuthority({actionStore:f.actions,authorities:o});
   const ops=authority.context(source).operations;
   assert.deepEqual(ops.map(v=>v.action.kind),['blaze.final_action']);
-  const receipt=authority.propose(source,ops[0]);
+  const proposal=structuredClone(ops[0]);proposal.action.parameters.declaration=source.text;const receipt=authority.propose(source,proposal);
   assert.equal(receipt.operation,'blaze_final_action');assert.deepEqual(receipt.effects.map(e=>e.kind),['critical_success','death']);
   assert.equal(f.actions.readPcLife('c','pc').life.status,'dead');
-  assert.deepEqual(authority.propose(source,ops[0]),receipt,'replay returns the same receipt');
+  assert.deepEqual(authority.propose(source,proposal),receipt,'replay returns the same receipt');
   assert.deepEqual(authority.inspect(source,receipt.receipt_ref),receipt);
 });
 // P0-05-H: a crash at any point of the Blaze sequence resumes to exactly one
@@ -103,11 +103,11 @@ test('Blaze final action resumes after an interruption at any stage without doub
   for(let failAt=1;failAt<=12;failAt++){
     const {f,source,blaze}=await blazePending(t);let calls=0;
     const crash=()=>{if(++calls===failAt)throw new Error('Injected crash');};
-    let crashed=false;try{blaze.execute(source,'pc','attack',{check:crash});}catch(e){crashed=e.message==='Injected crash';}
-    const receipt=blaze.execute(source,'pc','attack',{check:()=>{}});
+    let crashed=false;try{blaze.execute(source,'pc','attack',{check:crash,declaration:source.text});}catch(e){crashed=e.message==='Injected crash';}
+    const receipt=blaze.execute(source,'pc','attack',{check:()=>{},declaration:source.text});
     assert.equal(receipt.effectsCommitted,true,'stage '+failAt);assert.equal(f.actions.readPcLife('c','pc').life.status,'dead');
     assert.equal(f.actions.readIncomingBlazeCritical('c','attack').duality,'Critical');
-    assert.deepEqual(blaze.execute(source,'pc','attack',{check:()=>{}}),receipt);
+    assert.deepEqual(blaze.execute(source,'pc','attack',{check:()=>{},declaration:source.text}),receipt);
     if(!crashed)break; // every lifecycle stage has been interrupted once
   }
 });

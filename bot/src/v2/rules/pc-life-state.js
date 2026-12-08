@@ -16,7 +16,7 @@ const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 /** Fixed native lifecycle operations sharing the action-store transaction.
  * HP/Armor and Hope stay in their existing authoritative tables, never copied.
  */
-export function createPcLifeState({db,tx,readPcDefenses,readHope,damageEvent,deathEvent,peerDeathReady=()=>true}){
+export function createPcLifeState({db,tx,readPcDefenses,readHope,damageEvent,deathEvent,peerDeathReady=()=>true,afterDeathResolved=()=>{}}){
   const profile=(c,a)=>decode(db.prepare('SELECT data FROM vk3_pc_life WHERE campaign=? AND actor=?').get(c,a));
   function read(c,a){const life=profile(c,a),defenses=readPcDefenses(c,a),hope=readHope(c,a);return life&&defenses&&hope?{life,defenses,hope}:null;}
   function initialize(input,{check}){
@@ -109,7 +109,7 @@ export function createPcLifeState({db,tx,readPcDefenses,readHope,damageEvent,dea
       receipt.actorAfter=projected;
       db.prepare('UPDATE vk3_action_events SET data=? WHERE campaign=? AND source=?').run(JSON.stringify(receipt),c,receipt.id);
     }
-    recordHpClearRider(db,c,before.defenses,receipt,hpClearRider);return receipt;
+    recordHpClearRider(db,c,before.defenses,receipt,hpClearRider);if(receipt.status==='resolved')afterDeathResolved(c,a);return receipt;
   });}
   function resolve(c,a,options){
     const plan=resolveTransaction(c,a,options,{preflight:true});
@@ -151,8 +151,8 @@ export function createPcLifeState({db,tx,readPcDefenses,readHope,damageEvent,dea
     const life={...before.life,stress:{...before.life.stress,current:stress-e.stress},deathState:{...before.life.deathState,status:'recovered'},revision:before.life.revision+1},defenses={...before.defenses,hp:{...before.defenses.hp,current:hp-e.hp-(hpClearRider?.extraCleared??0)},revision:before.defenses.revision+1},after={life,defenses,hope:before.hope};
     const receipt={...(hpClearRider?{hpClearRider}:{}),id:`incoming-death-allocation:${a}`,outcomeHash:hash(initial),evidence:e,budget,before,after,actorAfter:actorAfter(actor,after),effectsCommitted:true};
     if(hash(readActorSnapshot(c,e.actorId))!==hash(actor)||JSON.stringify(readEvidence(c,a))!==JSON.stringify(e))throw new Error('Owner recovery evidence changed');inspect();
-    db.prepare('UPDATE vk3_pc_life SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(life),c,e.actorId);db.prepare('UPDATE vk3_pc_defenses SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(defenses),c,e.actorId);db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,receipt.id,JSON.stringify(receipt));recordHpClearRider(db,c,before.defenses,receipt,hpClearRider);return outcome(c,a);
+    db.prepare('UPDATE vk3_pc_life SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(life),c,e.actorId);db.prepare('UPDATE vk3_pc_defenses SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(defenses),c,e.actorId);db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,receipt.id,JSON.stringify(receipt));recordHpClearRider(db,c,before.defenses,receipt,hpClearRider);afterDeathResolved(c,a);return outcome(c,a);
   });}
-  const blaze=createBlazeOfGlory({db,tx,readPcLife:read,rawOutcome,deathEvent,damageEvent});
+  const blaze=createBlazeOfGlory({db,tx,readPcLife:read,rawOutcome,deathEvent,damageEvent,afterDeathResolved});
   return Object.freeze({...blaze,readDeathHopeSpend,initializePcLife:initialize,readPcLife:read,readIncomingDeathDraw:deathDraw,resolveIncomingDeath:resolve,readIncomingDeathOutcome:outcome,allocateIncomingDeathRecovery:allocate});
 }

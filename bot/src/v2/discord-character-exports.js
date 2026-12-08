@@ -1,14 +1,16 @@
 import {createHash} from 'node:crypto';
 import {MessageFlags} from 'discord.js';
+import {createExportMembershipGuard} from './export-membership-guard.js';
 import {createOwnerCharacterExport} from './owner-character-export.js';
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const id=value=>typeof value==='string'&&value.length>0&&value.length<=256;
 /** Owner-only branch of the existing character export command. No inference,
  * imports, GM export, resource changes, automatic retries or channel publication.
  */
-export function createDiscordCharacterExports({client,repository,readCharacter,interactionReceipts,wasObserved,clock=()=>Date.now(),onError=()=>{}}){
+export function createDiscordCharacterExports({client,repository,readCharacter,readFacets=null,interactionReceipts,wasObserved,clock=()=>Date.now(),onError=()=>{}}){
  if(typeof wasObserved!=='function'||typeof repository?.listCharacters!=='function'||typeof interactionReceipts?.claim!=='function')throw new TypeError('Native character export dependencies required');
- const exports=createOwnerCharacterExport({repository,...(readCharacter?{readCharacter}:{})}),pending=new Map(),controller=new AbortController();let closed=false;
+ const exports=createOwnerCharacterExport({repository,readFacets,...(readCharacter?{readCharacter}:{})}),pending=new Map(),controller=new AbortController();let closed=false;
+ const membershipGuard=createExportMembershipGuard(client);
  const report=(error,e,stage)=>{try{onError(error,{interactionId:e.id,stage});}catch{}};
  function parse(e){try{
   if(e?.isChatInputCommand?.()!==true||!(e.commandName==='vc-character'||e.commandName==='vc'&&e.options.getSubcommandGroup(false)==='character')||e.options.getSubcommand()!=='export')return null;
@@ -26,11 +28,13 @@ export function createDiscordCharacterExports({client,repository,readCharacter,i
   const owned=()=>{alive();const c=repository.getCharacter(characterId);if(c?.guild_id!==source.campaign||c.owner_user_id!==source.principal||c.id!==characterId)throw new Error('Character export ownership changed');};
   const binding={id:source.id,kind:'discord_command',campaignId:source.campaign,sceneId:'character-export',actorId:characterId,principal:source.principal,channelId:source.channel,requestRef:`player-${parsed.format}-export`,commandHash:hash([source.command,parsed])};
   if(!interactionReceipts.claim(binding,{check:owned}).created)return {handled:true,status:'already_claimed'};
-  let stage='defer',membershipExpires=0;
-  const current=()=>{owned();if(clock()>membershipExpires||e.ephemeral!==true)throw new Error('Fresh private owner export authorization required');};
+  const membership=membershipGuard.begin(source.campaign,source.principal);
+  let stage='defer',membershipExpires=0,initialMembership=null;
+  const current=()=>{owned();membership.check();if(clock()>membershipExpires||e.ephemeral!==true)throw new Error('Fresh private owner export authorization required');};
   async function refresh(){
    alive();const guild=await client.guilds.fetch({guild:source.campaign,force:true}),member=guild?.id===source.campaign?await guild.members.fetch({user:source.principal,force:true}):null;
-   owned();if(member?.id!==source.principal||member.guild?.id!==source.campaign||member.user?.bot!==false)throw new Error('Current guild owner membership required');membershipExpires=clock()+5000;
+   owned();membership.check();if(member?.id!==source.principal||member.guild?.id!==source.campaign||member.user?.bot!==false)throw new Error('Current guild owner membership required');
+   const fingerprint=hash([member.id,member.guild.id,member.user.bot,member.joinedTimestamp??null]);if(initialMembership!==null&&initialMembership!==fingerprint)throw Error('Owner export membership changed');initialMembership=fingerprint;membershipExpires=clock()+5000;
   }
   try{
    if(e.deferred||e.replied||typeof e.deferReply!=='function'||typeof e.editReply!=='function')throw new Error('Private export acknowledgement required');
@@ -54,8 +58,8 @@ export function createDiscordCharacterExports({client,repository,readCharacter,i
     }
    }catch(storageError){report(storageError,e,'export_receipt');}
    return {handled:true,status:'native_review_required'};
-  }
+  }finally{membership.close();}
  }
  async function handle(e){const parsed=parse(e);if(!parsed)return false;if(pending.has(e.id))return pending.get(e.id);const job=execute(e,parsed);pending.set(e.id,job);try{return await job;}finally{pending.delete(e.id);}}
- return Object.freeze({handle,claimsRoute:e=>parse(e)!==null,close(){closed=true;controller.abort();}});
+ return Object.freeze({handle,claimsRoute:e=>parse(e)!==null,close(){closed=true;controller.abort();membershipGuard.close();}});
 }

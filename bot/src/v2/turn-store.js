@@ -112,7 +112,7 @@ export function openTurnStore(filename=':memory:'){
   // or a failed/system-notice turn. Exact audience is checked by the reader.
   function recentPartySources(campaignId,sceneId,channelId,limit=24){
     if(![campaignId,sceneId,channelId].every(id)||!Number.isSafeInteger(limit)||limit<1||limit>64)throw new Error('Bounded party spotlight scope required');
-    return db.prepare("SELECT source FROM vk2_turns WHERE campaign=? AND status='published' AND json_extract(data,'$.authorization.kind')='narrative' AND json_extract(data,'$.draft.audience.scene')=? AND json_extract(data,'$.draft.delivery.channelId')=? AND json_extract(data,'$.draft.delivery.mode')='party' ORDER BY rowid DESC LIMIT ?").all(campaignId,sceneId,channelId,limit).map(r=>r.source);
+    return db.prepare("SELECT source FROM vk2_turns WHERE campaign=? AND status='published' AND json_extract(data,'$.authorization.kind')='narrative' AND json_extract(data,'$.draft.audience.scene')=? AND json_extract(data,'$.draft.delivery.channelId')=? AND json_extract(data,'$.draft.delivery.mode')='party' AND json_type(data,'$.draft.nativeReactionReceipt') IS NULL ORDER BY rowid DESC LIMIT ?").all(campaignId,sceneId,channelId,limit).map(r=>r.source);
   }
   function isLatestTurn(campaignId,source,sceneId=null){
     if(![campaignId,source].every(id)||sceneId!==null&&!id(sceneId))throw new Error('Native turn references required');
@@ -125,6 +125,13 @@ export function openTurnStore(filename=':memory:'){
     }
     const row=db.prepare('SELECT source FROM vk2_turns WHERE campaign=? ORDER BY rowid DESC LIMIT 1').get(campaignId);
     return row?.source===source;
+  }
+  // Exact two-row scene ordering, only for a separately proven causal successor.
+  function isImmediateSceneSuccessor(campaignId,earlier,later,sceneId){
+    if(![campaignId,earlier,later,sceneId].every(id)||earlier===later)return false;
+    for(const ref of [earlier,later]){const row=read(campaignId,ref);if((row?.data?.draft?.audience?.scene??row?.data?.sceneId)!==sceneId)return false;}
+    const rows=db.prepare("SELECT source FROM vk2_turns WHERE campaign=? AND (COALESCE(json_extract(data,'$.draft.audience.scene'),json_extract(data,'$.sceneId'))=? OR COALESCE(json_extract(data,'$.draft.audience.scene'),json_extract(data,'$.sceneId')) IS NULL) ORDER BY rowid DESC LIMIT 2").all(campaignId,sceneId);
+    return rows.length===2&&rows[0].source===later&&rows[1].source===earlier;
   }
   // Only already recorded send-response IDs may be reconciled. A missing
   // ID cannot be supplied by a caller, guessed from text, or retried.
@@ -151,5 +158,18 @@ export function openTurnStore(filename=':memory:'){
       check();db.exec('COMMIT');return 'published';
     }catch(error){db.exec('ROLLBACK');throw error;}
   }
-  return Object.freeze({claim,saveDraft,saveReview,recentDrafts,recentPartySources,isLatestTurn,beginPublication,recordPublicationPart,finishPublication,markPublicationUncertain,recoveryParts,reconcilePublication,inspectNative:read,close:()=>db.close()});
+  // Recovery is bounded, entitled, and never initiates publication.
+  function pendingSharedMemory(campaign,recipients){
+    if(!id(campaign)||!Array.isArray(recipients)||!recipients.length||recipients.length>32||!recipients.every(id)||new Set(recipients).size!==recipients.length)throw Error('Bounded shared memory audience required');
+    return db.prepare("SELECT source FROM vk2_turns WHERE campaign=? AND status='published' AND source LIKE 'reaction-shared-source:%' AND json_extract(data,'$.sharedMemoryRef') IS NULL AND json_extract(data,'$.draft.nativeReactionReceipt.requestRef') IS NOT NULL AND NOT EXISTS(SELECT 1 FROM json_each(?) r WHERE r.value NOT IN (SELECT value FROM json_each(vk2_turns.data,'$.draft.audience.recipients'))) ORDER BY rowid LIMIT 32").all(campaign,JSON.stringify(recipients)).map(v=>v.source);
+  }
+  function acknowledgeSharedMemory(campaign,source,{ref,check}){
+    if(!id(campaign)||!source.startsWith('reaction-shared-source:')||!id(ref)||!ref.startsWith('gm-statement:')||typeof check!=='function')throw Error('Exact shared memory acknowledgement required');
+    db.exec('BEGIN IMMEDIATE');try{check();const row=read(campaign,source);
+      if(row?.status!=='published'||!row.data?.draft?.nativeReactionReceipt||row.data.sharedMemoryRef&&row.data.sharedMemoryRef!==ref)throw Error('Shared memory publication not current');
+      if(!row.data.sharedMemoryRef)db.prepare('UPDATE vk2_turns SET data=? WHERE campaign=? AND source=?').run(JSON.stringify({...row.data,sharedMemoryRef:ref}),campaign,source);
+      check();db.exec('COMMIT');return ref;
+    }catch(e){db.exec('ROLLBACK');throw e;}
+  }
+  return Object.freeze({pendingSharedMemory,acknowledgeSharedMemory,claim,saveDraft,saveReview,recentDrafts,recentPartySources,isLatestTurn,isImmediateSceneSuccessor,beginPublication,recordPublicationPart,finishPublication,markPublicationUncertain,recoveryParts,reconcilePublication,inspectNative:read,close:()=>db.close()});
 }

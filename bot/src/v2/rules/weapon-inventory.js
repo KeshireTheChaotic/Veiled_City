@@ -13,13 +13,14 @@ import {compileWeaponThrow,sheetWeapons,acquiredWeaponEquipQualified} from './pc
 import {weaponStaticAttributes,weaponArmorSlotChange} from './weapon-static-attributes.js';
 import {armorProfile,armorStats,projectArmorDefense,armorRecallWaiver,domainLoadoutCapacity,equippedBaseArmorScore,dynamicArmorProfile,dynamicArmorSlotChange} from './srd-armor-profiles.js';
 import {planConsumable} from './srd-consumable-effects.js';
+import {inventoryExchangeCatalog} from './inventory-catalog.js';
 import {narrativeEquipmentProfile,planNarrativeEquipmentUse,equipmentAttributeBonuses} from './narrative-equipment-use.js';
 import {consumableAttribute} from './trait-consumable-bonuses.js';
 import {createRestHistory} from './rest-history.js';
 import {createEnvironmentalEquipment} from './environmental-equipment.js';
 import {createFieldApplicationHistory,fieldApplicationDuration} from './field-application-history.js';
 import {createRestConversationRetention} from './rest-conversation-retention.js';
-import {latestEquipmentExpiryEvents} from './equipment-expiry-events.js';
+import {latestEquipmentExpiryEvents,equipmentEventExpiryWindow} from './equipment-expiry-events.js';
 import {latestHpClearTrigger,pendingHpClearBonuses,planHpClearRider,recordHpClearRider} from './equipment-recovery-trigger.js';
 import {pendingExperienceWaivers} from './equipment-trigger-history.js';
 import {latestSuccessfulAttackTrigger,latestCriticalConversion} from './equipment-attack-trigger.js';
@@ -65,7 +66,7 @@ const isWeapon=item=>item&&weaponSlots.includes(item.weapon_slot)&&id(item.id)&&
  sheetWeapons({inventory:[{...item,equipped:true}]}).some(weapon=>weapon.itemHash);
 
 /** Typed native effects on owned equipment and existing native PC pools. */
-export function createWeaponInventory({db,tx,readPcLife,ownerBusy,traitConsumables,weaponCoatings,goldWallet,domainLoadout}){
+export function createWeaponInventory({db,tx,readPcLife,standingFullHpReady=()=>false,ownerBusy,traitConsumables,weaponCoatings,goldWallet,domainLoadout}){
  const select=db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?');
  const read=(c,key)=>{const row=select.get(c,key);return row?JSON.parse(row.data):null;};
  const insert=db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)');
@@ -154,7 +155,17 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy,traitConsumabl
   const stacks=inventory.filter(candidate=>(typeof candidate==='string'?candidate:candidate?.name)===item.name&&!candidate?.storage&&!candidate?.disposition);
   if(stacks.some(stack=>stack?.category!=='consumable'||!id(stack.id)||!Number.isSafeInteger(stack.quantity)||stack.quantity<1)||
    stacks.reduce((sum,stack)=>sum+stack.quantity,0)>5)throw Error('Verified carried consumable quantity required');
+  // SRD p. 53: standing after Avoid Death is not permission to bypass a
+  // later unresolved final-HP decision. Reuse canonical native ancestry
+  // before preview, confirmation and any new consumable dice claim.
+  if(pc.defenses.hp.current===pc.defenses.hp.max&&!standingFullHpReady(input.campaignId,input.actorId))
+   throw Error('Current consumable lifecycle requires native recovery');
   const effect=planConsumable(item.name,input.amount,pc);
+  if(effect.recoverySource){
+   const source=inventoryExchangeCatalog(item.name);
+   if(item.active===false||['page','house'].some(key=>Object.hasOwn(item,key)&&item[key]!==source[key]))
+    throw Error('Exact active recovery consumable source required');
+  }
   // SRD p. 82: bind pending recovery riders before the owner confirms any potential HP clear.
   const hpPossible=effect.plans.hp?.delta<0||effect.draw?.clear==='hp'||effect.draw?.outcomes?.some(v=>v.clear==='hp');
   if(hpPossible){const pending=pendingHpClearBonuses(db,input.campaignId,input.actorId,pc.life.ownerUserId);if(pending.length)effect.pendingHpClearBonuses=pending;}
@@ -351,6 +362,7 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy,traitConsumabl
     opportunity:structuredClone(opportunity),inventoryRevision:revision,inventoryHash:hash(inventory),baseHash:hash(base),
     resourceHash:hash(pc),incoming:{id:consumable.item.id,name:consumable.item.name},outgoing:null,
     stressCost:consumable.plans.stress?.delta??0,consumableEffects:consumable.plans,
+    ...(consumable.recoverySource?{recoverySource:consumable.recoverySource}:{}),
     ...(consumable.draw?{consumableDraw:consumable.draw}:{}),...(consumable.pendingHpClearBonuses?{pendingHpClearBonuses:consumable.pendingHpClearBonuses}:{}),
     ...(consumable.traitBonus?{traitBonus:consumable.traitBonus}:{}),
     ...(consumable.restBonus?{restBonus:consumable.restBonus,restBonusBaseline:consumable.restBonusBaseline}:{}),...(consumable.armorCapacity?{armorCapacity:consumable.armorCapacity}:{}),
@@ -560,6 +572,7 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy,traitConsumabl
     termsHash:choice.termsHash,baseHash:terms.baseHash,revision:terms.inventoryRevision+Number(!loadout),...(loadout?{loadouts:[loadout]}:{inventoryAfter,...(armorLoadout?{loadouts:[armorLoadout]}:{})}),
     ...(weaponDefense?{weaponDefenseHash:hash(weaponDefense)}:{}),...(defensesAfter&&terms.armorCapacity?{armorCapacity:terms.armorCapacity}:{}),...(terms.weaponAttributes?{weaponAttributes:terms.weaponAttributes}:{}),...(defensesAfter?{defensesAfterHash:hash([defensesAfter,...armorBaseline]),...(terms.armorTraitsHash?{armorTraitsHash:terms.armorTraitsHash}:{}),...(terms.armorSpellcastHash?{armorSpellcastHash:terms.armorSpellcastHash}:{})}:{}),
     ...(consumable?{consumable:{effects:consumable.plans,remaining:consumable.item.quantity-1,afterHash:hash(consumable.after),
+      ...(terms.recoverySource?{recoverySource:terms.recoverySource}:{}),
      ...(consumable.traitBonus?{traitBonus:consumable.traitBonus,name:consumable.item.name,controlRevision:terms.controlRevision}:{}),
      ...(consumable.restBonus?{restBonus:consumable.restBonus,name:consumable.item.name}:{}),...(consumable.armorCapacity?{armorCapacity:consumable.armorCapacity}:{}),
      ...(consumable.coating?{coating:consumable.coating,name:consumable.item.name,controlRevision:terms.controlRevision}:{}),
@@ -679,9 +692,10 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy,traitConsumabl
   // SRD pp. 49-50,83-84: use committed native events rather than the
   // current HP total (healing must not resurrect a spent Vigilance dose).
   const {hpMark,fearRoll,deathMove}=latestEquipmentExpiryEvents(db,c,a,u),hpClear=latestHpClearTrigger(db,c,a,u),successfulAttack=latestSuccessfulAttackTrigger(db,c,a,u),criticalAttack=latestCriticalConversion(db,c,a,u);
+  const eventWindow=equipmentEventExpiryWindow({rest:latestRest,longRest:latestLongRest,deathMove,hpMark,fearRoll,hpClear,successfulAttack,criticalAttack});
   const waiverRefs=new Set(pendingExperienceWaivers(db,c,a,u).map(v=>v.ref));
   const recent=db.prepare("SELECT rowid,source,data FROM vk3_action_events WHERE "+scope+" AND json_extract(data,'$.input.sceneId')=? ORDER BY rowid DESC LIMIT 16").all(c,a,u,s);
-  const active=db.prepare("SELECT rowid,source,data FROM vk3_action_events WHERE "+scope+" AND ((json_extract(data,'$.fieldUse.until')='rest' AND rowid>?) OR (json_extract(data,'$.fieldUse.until')='long_rest' AND rowid>?) OR (json_extract(data,'$.fieldUse.until')='rest_or_death_move' AND rowid>?) OR (json_extract(data,'$.fieldUse.until')='hp_mark' AND rowid>?) OR (json_extract(data,'$.fieldUse.until')='fear_roll' AND rowid>?) OR (json_extract(data,'$.fieldUse.until')='hp_clear' AND rowid>?) OR (json_extract(data,'$.fieldUse.until')='successful_attack' AND rowid>?) OR (json_extract(data,'$.fieldUse.until')='successful_attack_critical' AND rowid>?) OR ((json_extract(data,'$.fieldUse.until')='scene' OR json_extract(data,'$.fieldUse.contextUntil')='scene') AND json_extract(data,'$.input.sceneId')=? AND json_extract(data,'$.fieldUse.sceneEpoch')=?)) ORDER BY rowid DESC").all(c,a,u,latestRest,latestLongRest,Math.max(latestRest,deathMove),hpMark,fearRoll,hpClear,successfulAttack,criticalAttack,s,sceneEpoch).filter(row=>!equipmentEnd(c,a,u,JSON.parse(row.data)));
+  const active=db.prepare("SELECT rowid,source,data FROM vk3_action_events WHERE "+scope+" AND ("+eventWindow.sql+" OR ((json_extract(data,'$.fieldUse.until')='scene' OR json_extract(data,'$.fieldUse.contextUntil')='scene') AND json_extract(data,'$.input.sceneId')=? AND json_extract(data,'$.fieldUse.sceneEpoch')=?)) ORDER BY rowid DESC").all(c,a,u,...eventWindow.params,s,sceneEpoch).filter(row=>!equipmentEnd(c,a,u,JSON.parse(row.data)));
   for(const ref of waiverRefs){const row=db.prepare('SELECT rowid,source,data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,ref);if(row&&!active.some(v=>v.source===ref))active.push(row);}
   // Never silently discard a currently applicable permission. Historical
   // use evidence can be bounded independently of active permissions.
@@ -703,7 +717,7 @@ export function createWeaponInventory({db,tx,readPcLife,ownerBusy,traitConsumabl
    if(r.fieldUse.fictionalDuration&&hash(duration)!==hash(r.fieldUse.fictionalDuration))throw Error('Exact printed fictional equipment duration required');
    const attributes=equipmentAttributeBonuses(p,r.fieldUse.attributeLevel,r.fieldUse.attributeBasis);
    if(attributes.length&&hash(attributes)!==hash(r.fieldUse.attributeBonuses))throw Error('Exact committed equipment attribute bonuses required');
-   const current=!equipmentEnd(c,a,u,r)&&(p.until==='rest'?rowid>latestRest:p.until==='long_rest'?rowid>latestLongRest:p.until==='rest_or_death_move'?rowid>Math.max(latestRest,deathMove):p.until==='hp_mark'?rowid>hpMark:p.until==='fear_roll'?rowid>fearRoll:p.until==='hp_clear'?rowid>hpClear:p.until==='successful_attack'?rowid>successfulAttack:p.until==='successful_attack_critical'?rowid>criticalAttack:p.until==='experience_waiver'?waiverRefs.has(r.id):p.until==='scene'&&id(sceneEpoch)&&r.input.sceneId===s&&r.fieldUse.sceneEpoch===sceneEpoch);
+   const current=!equipmentEnd(c,a,u,r)&&(eventWindow.isCurrent(p.until,rowid)||p.until==='experience_waiver'&&waiverRefs.has(r.id)||p.until==='scene'&&id(sceneEpoch)&&r.input.sceneId===s&&r.fieldUse.sceneEpoch===sceneEpoch);
    // Veiled City Modern Equipment: active context is evidence of use only;
    // never infer the object, device, or successful effect from a declaration.
    const contextual=p.contextUntil==='scene'&&r.fieldUse.contextUntil==='scene'&&id(sceneEpoch)&&r.input.sceneId===s&&r.fieldUse.sceneEpoch===sceneEpoch;

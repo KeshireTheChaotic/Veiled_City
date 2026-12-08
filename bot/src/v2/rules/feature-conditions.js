@@ -1,3 +1,4 @@
+import {verifyConditionWindowPair} from './condition-window-proof.js';
 import {readEnvironmentalConditions} from './environmental-equipment.js';
 // Rule reference (native audit):
 // SRD 2.0 pp. 48, 52-53: Spellcast, conditions, stacking/duration. Veiled City content/CARDS/DOMAINS/HEX.md: Jinx
@@ -47,8 +48,9 @@ export function createFeatureConditions({db,tx,featureUsage,rollStore,actionRoll
   // SRD pp. 64,67: reuse the exact paid attack condition source and cost.
   const selected=r.request.successCondition;
   if(selected&&(!paidConditionSourceValid(r.request,selected)||hash(claim.successCondition)!==hash(selected)||claim.requestHash!==hash(r.request)||settlement.successHopeCost?.claimRef!==claim.id||hash(settlement.successHopeCost.rule)!==hash(claim.successHopeCost)||!hitPaymentIncludes(claim.successHopeCost,'successCondition',selected.feature,selected.amount,settlement.effects.hopeSpent)))throw Error('Exact paid attack condition ancestry required');
+  if(selected&&r.targets&&r.targets.find(t=>t.npcId===r.npcId)?.hit!==true)throw Error('Exact successful selected condition target required');
   return (r.targets??[{...r,hit:true}]).flatMap(t=>{
-   const expected=t.hit?weaponTargetCondition(r.weapon,{...t,appliedDamage:t.appliedDamage??r.damage.total},selected):null;
+   const expected=t.hit?weaponTargetCondition(r.weapon,{...t,appliedDamage:t.appliedDamage??r.damage.total},t.npcId===r.npcId?selected:null):null;
    if((t.appliedCondition??t.conditionAlreadyPresent??null)!==expected||t.appliedCondition&&t.conditionAlreadyPresent)throw Error('Exact source-owned damage condition required');
    if(!t.appliedCondition)return [];
    return [{id:attackConditionRef(r,t.npcId,t.appliedCondition),kind:'native_npc_condition',campaignId:c,originSceneId:r.sceneId,targetActorId:t.npcId,casterActorId:r.actorId,condition:t.appliedCondition,duration:{until:'temporary'},status:'active',revision:1,consequenceRef:r.id,attackHash:hash(r)}];
@@ -114,6 +116,7 @@ export function createFeatureConditions({db,tx,featureUsage,rollStore,actionRoll
    const actor=options.readActorSnapshot(request.campaignId,b.actorId),result=options.ownerInspector.inspect(source,{requestRef:request.requestRef,rollRef:request.rollRef});
    if(hash(result)!==hash(o.settlement.evidence.result)||hash(b)!==hash(o.binding))throw new Error('Exact committed native feature outcome required');
    const plan=domainFeatureOutcome(options.catalog,{id:b.actorId,data:actor.data},b.input.locator,{success:result.success}),historical=externalWindow(request.campaignId,b.targetActorId,options),native=window(request.campaignId,b.targetActorId),target=options.adjudications.readTargetIdentity(request.campaignId,o.request.adjudicationRef);
+   verifyConditionWindowPair(native,historical);
    if(plan.ruleHash!==b.ruleHash||target?.targetActorId!==b.targetActorId)throw new Error('Implemented source-owned feature condition policy required');
    const already=historical.conditions.some(r=>r.status==='active'&&r.data.cause.condition===plan.condition)||native.conditions.some(r=>r.status==='active'&&r.condition===plan.condition);
    const hold=rollStore.readFearHold(request.campaignId,request.requestRef);
@@ -124,11 +127,19 @@ export function createFeatureConditions({db,tx,featureUsage,rollStore,actionRoll
    }
    return {o,b,a,actor,target,plan,historical,native,already,hold,completion};
   }
+  function sameSupplementAfterEffect(){
+   const latest=externalWindow(request.campaignId,evidence.b.targetActorId,options);
+   if(evidence.historical.sourceKind!=='current_native_only')return hash(latest)===hash(evidence.historical);
+   // The transaction itself may create the condition; validate the new
+   // complete window, not the pre-effect window's fingerprint.
+   verifyConditionWindowPair(window(request.campaignId,evidence.b.targetActorId),latest);
+   return latest.sourceKind==='current_native_only'&&hash({...latest,nativeWindowHash:evidence.historical.nativeWindowHash})===hash(evidence.historical);
+  }
   function current(){
    sourceCheck(source,request,options);if(hash(input)!==signature)throw new Error('Feature consequence input changed');
    if(!evidence)return;
    if(!applied){if(hash(inspect())!==hash(evidence))throw new Error('Native feature consequence evidence changed');}
-   else if(hash(rollStore.readFearHold(request.campaignId,request.requestRef))!==hash(evidence.hold)||hash(original(request.campaignId,request.requestRef))!==hash(evidence.o)||hash(options.readActorSnapshot(request.campaignId,evidence.b.actorId))!==hash(evidence.actor)||hash(options.adjudications.readTargetIdentity(request.campaignId,evidence.o.request.adjudicationRef))!==hash(evidence.target)||hash(externalWindow(request.campaignId,evidence.b.targetActorId,options))!==hash(evidence.historical)||hash(consequence(request.campaignId,request.requestRef))!==hash(committedReceipt)||hash(readAction(request.campaignId,request.requestRef))!==hash(committedReceipt.actionAfter)||committedReceipt.condition&&hash(event(request.campaignId,committedReceipt.condition.id))!==hash(committedReceipt.condition))throw new Error('Native feature source changed during effect');
+   else if(hash(rollStore.readFearHold(request.campaignId,request.requestRef))!==hash(evidence.hold)||hash(original(request.campaignId,request.requestRef))!==hash(evidence.o)||hash(options.readActorSnapshot(request.campaignId,evidence.b.actorId))!==hash(evidence.actor)||hash(options.adjudications.readTargetIdentity(request.campaignId,evidence.o.request.adjudicationRef))!==hash(evidence.target)||!sameSupplementAfterEffect()||hash(consequence(request.campaignId,request.requestRef))!==hash(committedReceipt)||hash(readAction(request.campaignId,request.requestRef))!==hash(committedReceipt.actionAfter)||committedReceipt.condition&&hash(event(request.campaignId,committedReceipt.condition.id))!==hash(committedReceipt.condition))throw new Error('Native feature source changed during effect');
   }
   // SRD pp. 48,50: claim the separate damage entropy durably before
   // rolling it. A lost draw is a reconciliation case, never a redraw.

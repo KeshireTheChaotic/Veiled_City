@@ -115,9 +115,43 @@ export function createCanonicalActorReaders({sceneStore,actionStore,characterRep
     }
     // SRD pp. 72-73: capacity must match the current effective trait after overlays.
     verifyDynamicArmorScore(snapshot.data);
-    if(hash(inputs(campaignId,actorId))!==hash(before)||hash(readPermanentCharacter(actorId)?.data)!==hash(d)||hash([inventory(),gold(),domainCards(),restBonuses(),activeEquipment()])!==hash([equipped,balance,loadout,bonuses,{effects:equipmentEffects,manifestations}]))throw new Error('Native actor projection changed during read');return {snapshot,character:structuredClone(c),durable,temporaryAttributes:[...bonuses,...equipmentTraits]};
+    if(hash(inputs(campaignId,actorId))!==hash(before)||hash(readPermanentCharacter(actorId)?.data)!==hash(d)||hash([inventory(),gold(),domainCards(),restBonuses(),activeEquipment()])!==hash([equipped,balance,loadout,bonuses,{effects:equipmentEffects,manifestations}]))throw new Error('Native actor projection changed during read');return {snapshot,character:structuredClone(c),durable,temporaryAttributes:[...bonuses,...equipmentTraits],inputHash:hash(before)};
   }
-  const readActorSnapshot=(campaignId,actorId)=>project(campaignId,actorId).snapshot;
+  // A bounded synchronous inspection may reuse an already validated actor
+  // projection. Never hold this across awaits, transactions that write,
+  // entropy, or owner choices. Reproject every touched actor uncached before
+  // returning; all original source/scene/receipt checks still run.
+  let actorReadScope=null;
+  function withActorReadScope(inspect){
+    if(typeof inspect!=='function')throw new TypeError('Synchronous actor inspection required');
+    const invoke=()=>{const result=inspect();if(result&&typeof result.then==='function'){Promise.resolve(result).catch(()=>{});throw Error('Synchronous actor inspection required');}return result;};
+    if(actorReadScope)return invoke();
+    const scope={entries:new Map(),invalidated:false};actorReadScope=scope;
+    try{
+      const result=invoke();
+      actorReadScope=null;
+      if(scope.invalidated)throw Error('Native actor projection changed during inspection');
+      for(const {campaignId,actorId,snapshot} of scope.entries.values())if(hash(project(campaignId,actorId).snapshot)!==hash(snapshot))throw Error('Native actor projection changed during inspection');
+      return result;
+    }finally{actorReadScope=null;}
+  }
+  function readActorSnapshot(campaignId,actorId){
+    if(!actorReadScope)return project(campaignId,actorId).snapshot;
+    const key=JSON.stringify([campaignId,actorId]);
+    const scope=actorReadScope;
+    if(scope.invalidated)throw Error('Native actor projection changed during inspection');
+    if(!scope.entries.has(key)){
+      const {snapshot,inputHash}=project(campaignId,actorId);
+      scope.entries.set(key,{campaignId,actorId,snapshot,inputHash});
+    }else{
+      // The expensive overlays remain cached, but each reuse must still see
+      // the current raw ownership, control, sheet and life inputs. A mismatch
+      // poisons the inspection even if a nested authority reader catches it.
+      try{if(hash(inputs(campaignId,actorId))!==scope.entries.get(key).inputHash)throw Error('Native actor projection changed during inspection');}
+      catch(error){scope.invalidated=true;throw error;}
+    }
+    return structuredClone(scope.entries.get(key).snapshot);
+  }
   /** Purpose-specific owned data projection; never an actor-control or execution grant. */
   function readCharacterExport(campaignId,actorId){
     if(typeof actionStore.readHope!=='function'||typeof actionStore.readPcDefenses!=='function')throw new Error('Complete native resource readers required for export');
@@ -192,6 +226,6 @@ export function createCanonicalActorReaders({sceneStore,actionStore,characterRep
     if(hash(readConversationActor(campaignId,actorId))!==hash(control)||hash(identity())!==hash(before))throw new Error('Conversation actor display name changed during projection');
     return before.name;
   }
-  const readers=Object.freeze({...sceneStore.readers,readActor,readActorName});
+  const readers=Object.freeze({...sceneStore.readers,readActor,readActorName,withActorReadScope});
   return Object.freeze({readers,readActor,readActorName,readActorSnapshot,readCharacterExport,readConversationActor,readPermanentCharacter});
 }

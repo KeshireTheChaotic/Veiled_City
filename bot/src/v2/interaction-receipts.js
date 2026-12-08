@@ -5,7 +5,7 @@ const id=value=>typeof value==='string'&&value.length>0&&value.length<=256;
 /** Native transport receipts only. These operations grant no gameplay effects. */
 export function openInteractionReceipts(filename=':memory:'){
   const db=new DatabaseSync(filename);
-  try{db.exec('PRAGMA busy_timeout=5000');if(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().some(row=>row.name!=='vk3_native_interactions'))throw new Error('Dedicated native interaction database required');db.exec('CREATE TABLE IF NOT EXISTS vk3_native_interactions(id TEXT PRIMARY KEY,data TEXT NOT NULL)');}catch(error){db.close();throw error;}
+  try{db.exec('PRAGMA busy_timeout=5000');if(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().some(row=>row.name!=='vk3_native_interactions'))throw new Error('Dedicated native interaction database required');db.exec('CREATE TABLE IF NOT EXISTS vk3_native_interactions(id TEXT PRIMARY KEY,data TEXT NOT NULL)');db.exec("CREATE INDEX IF NOT EXISTS vk3_native_interaction_receipt_lookup ON vk3_native_interactions(json_extract(data,'$.receipt.id'))");}catch(error){db.close();throw error;}
   const read=ref=>{const row=db.prepare('SELECT data FROM vk3_native_interactions WHERE id=?').get(ref);return row?JSON.parse(row.data):null;};
   const save=row=>{db.prepare('UPDATE vk3_native_interactions SET data=? WHERE id=?').run(JSON.stringify(row),row.binding.id);return row;};
   function tx(check,operation){if(typeof check!=='function')throw new Error('Native interaction authority required');db.exec('BEGIN IMMEDIATE');try{check();const result=operation();check();db.exec('COMMIT');return result;}catch(error){db.exec('ROLLBACK');throw error;}}
@@ -22,11 +22,21 @@ export function openInteractionReceipts(filename=':memory:'){
   function finishReply(ref,status,{check}){return tx(check,()=>{const row=required(ref);if(row.reply!=='attempted'||!['delivered','uncertain'].includes(status))throw new Error('Saved private reply attempt required');return save({...row,reply:status});});}
   function reconcile(ref,{check,readEvidence}){return tx(check,()=>{
     const row=required(ref),proof=typeof readEvidence==='function'?structuredClone(readEvidence(ref)):null,b=row.binding,r=proof?.receipt;
-    if(!['native_death_interaction_receipt','native_cost_interaction_receipt','native_roll_interaction_receipt','native_incoming_interaction_receipt','native_help_interaction_receipt'].includes(proof?.kind)||proof.bindingHash!==row.bindingHash||proof.campaignId!==b.campaignId||proof.sceneId!==b.sceneId||proof.actorId!==b.actorId||proof.ownerUserId!==b.principal||!id(proof.sourceRef)||!id(proof.sourceRevision)||!r||Object.keys(r).sort().join(',')!=='hash,id'||!id(r.id)||typeof r.hash!=='string'||!/^[a-f0-9]{64}$/.test(r.hash)||row.receipt&&hash(row.receipt)!==hash(r)||row.reconciliation&&hash(row.reconciliation)!==hash(proof))throw new Error('Exact canonical native interaction receipt required');
+    const admission=proof?.kind==='native_character_admission_interaction_receipt';
+    if(admission&&(b.kind!=='discord_command'||b.sceneId!=='pc-sheet-import'||b.requestRef!=='native-character-import'||b.actorId!=='human-gm:'+b.principal||row.ack!=='deferred'||!['pending','held','committed'].includes(row.processing)||row.processing==='held'&&!['effects','receipt','closed'].includes(row.hold)))throw Error('Exact saved native admission interaction required');
+    if(!['native_character_admission_interaction_receipt','native_death_interaction_receipt','native_cost_interaction_receipt','native_roll_interaction_receipt','native_incoming_interaction_receipt','native_help_interaction_receipt'].includes(proof?.kind)||proof.bindingHash!==row.bindingHash||proof.campaignId!==b.campaignId||proof.sceneId!==b.sceneId||proof.actorId!==b.actorId||(admission?proof.principal:proof.ownerUserId)!==b.principal||!id(proof.sourceRef)||!id(proof.sourceRevision)||!r||Object.keys(r).sort().join(',')!=='hash,id'||!id(r.id)||typeof r.hash!=='string'||!/^[a-f0-9]{64}$/.test(r.hash)||row.receipt&&hash(row.receipt)!==hash(r)||row.reconciliation&&hash(row.reconciliation)!==hash(proof))throw new Error('Exact canonical native interaction receipt required');
     if(hash(readEvidence(ref))!==hash(proof))throw new Error('Native reconciliation evidence changed');
     return save({...row,processing:'committed',receipt:r,reconciliation:proof,reply:row.reply==='not_started'?'withheld':row.reply==='attempted'?'uncertain':row.reply});
   });}
-  return Object.freeze({read,recentUncertain(campaignId,principal,channelId){
+  // Existing committed transport receipts corroborate protected private source
+  // records; this lookup does not authorize a new import, review or disclosure.
+  function verifyPrivateExportSource({campaignId,principal,sourceRef,requestRef,receiptId,actorId,receiptHash}){
+    const rows=db.prepare("SELECT id,data FROM vk3_native_interactions WHERE json_extract(data,'$.receipt.id')=? LIMIT 2").all(receiptId);
+    if(rows.length!==1)return false;const r=JSON.parse(rows[0].data),b=r.binding,owner=requestRef==='private-canon-proposal';
+    if(!owner&&requestRef!=='gm-hook-import'&&!requestRef.startsWith('canon-review:'))return false;
+    return b?.id===rows[0].id&&b.kind==='discord_command'&&b.campaignId===campaignId&&b.principal===principal&&b.actorId===actorId&&b.requestRef===requestRef&&r.bindingHash===hash(b)&&r.ack==='deferred'&&r.processing==='committed'&&r.receipt?.id===receiptId&&r.receipt.hash===receiptHash&&sourceRef===(owner?'owner-canon:':'discord-gm:')+hash([campaignId,b.id]);
+  }
+  return Object.freeze({read,verifyPrivateExportSource,recentUncertain(campaignId,principal,channelId){
     if(![campaignId,principal,channelId].every(id))throw new Error('Native owner interaction scope required');
     return db.prepare("SELECT data FROM vk3_native_interactions WHERE json_extract(data,'$.binding.campaignId')=? AND json_extract(data,'$.binding.principal')=? AND json_extract(data,'$.binding.channelId')=? AND (json_extract(data,'$.processing')='held' OR json_extract(data,'$.reply') IN ('attempted','uncertain') OR json_extract(data,'$.ack')='uncertain') ORDER BY rowid DESC LIMIT 101").all(campaignId,principal,channelId).map(r=>JSON.parse(r.data));
   },claim,acknowledge,complete,hold,claimReply,finishReply,reconcile,close:()=>db.close()});

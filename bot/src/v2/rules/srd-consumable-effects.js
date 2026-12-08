@@ -2,9 +2,11 @@
 // SRD 2.0 pp. 80-84: consumables
 // pp. 47-50: rolls and resources
 // p. 53: spending/stacking.
-import {nativeResourcePlan,hopeCapacityPlan} from './native-resource-plan.js';
+import {nativeResourcePlan,hopeCapacityPlan,markedSlotRecoveryPlan} from './native-resource-plan.js';
 import {parseDice} from './dice.js';
 import {tierForLevel} from '../../frameworks/daggerheart/encounter-budget.js';
+import {equipmentOperationSource} from '../../frameworks/daggerheart/feature-operation-descriptors.js';
+import {inventoryExchangeCatalog} from './inventory-catalog.js';
 
 // Daggerheart SRD 2.0, Consumables. Only immediate owner-pool effects here.
 const effects=new Map([
@@ -72,7 +74,21 @@ const effects=new Map([
  // not a point of Hope. Use the existing canonical Hope pool.
  ['Snakeskin Spirit',{healScars:1}]
 ]);
-const effectFor=name=>typeof name==='string'?effects.get(name.replaceAll('’',"'")):undefined;
+function effectFor(name){
+ if(typeof name!=='string')return undefined;
+ const normalized=name.replaceAll('’',"'"),previous=effects.get(normalized);
+ const row=inventoryExchangeCatalog(normalized);
+ const source=row?.name===normalized?equipmentOperationSource(row,'consumable_recovery'):null;
+ const descriptor=source?.descriptor;
+ // SRD 2.0 pp. 80-81: preserve the projected dice and clear terms of
+ // existing requests. Keep the six historical values as compatibility checks.
+ if(!descriptor)return previous?.dice&&previous.clear?undefined:previous;
+ if(Object.keys(descriptor).length!==3||!['hp','stress'].includes(descriptor.resource)||
+  !['1d4','1d4+1','1d4+2'].includes(descriptor.dice)||
+  previous&&(previous.clear!==descriptor.resource||previous.dice!==descriptor.dice))throw Error('Exact printed consumable recovery required');
+ const {id,itemHash,sourceRevision}=source;
+ return {clear:descriptor.resource,dice:descriptor.dice,recoverySource:{id,itemHash,sourceRevision}};
+}
 
 export const transmutationConsumable=name=>effectFor(name)?.transmute===true;
 
@@ -129,9 +145,9 @@ export function planConsumable(name,amount,pc,rng){
  const pools={hp:defenses.hp,stress:life.stress,armor:defenses.armorSlots,hope:{current:hope.hope,max:hope.cap}};
  if(effect.selectRecovery){
   const option=effect.selectRecovery.find(option=>option.choice===amount),pool=pools[option.resource];
-  plans[option.resource]=nativeResourcePlan(pool,-Math.min(pool.current,option.amount));
+  plans[option.resource]=markedSlotRecoveryPlan(pool,option.amount);
  }
- for(const name of effect.clearAll??[])plans[name]=nativeResourcePlan(pools[name],-pools[name].current);
+ for(const name of effect.clearAll??[])plans[name]=markedSlotRecoveryPlan(pools[name],pools[name].current);
  let roll;
  if(effect.outcomes){
   for(const resource of new Set(effect.outcomes.map(v=>v.clear).filter(Boolean)))nativeResourcePlan(pools[resource],0);
@@ -141,14 +157,14 @@ export function planConsumable(name,amount,pc,rng){
   const outcome=effect.outcomes.find(v=>v.faces.includes(roll.total));
   if(!outcome)throw Error('Exact printed consumable die outcome required');
   if(outcome.scar)plans.hopeCap=hopeCapacityPlan(hope.cap,-outcome.scar);
-  else plans[outcome.clear]=nativeResourcePlan(pools[outcome.clear],-Math.min(pools[outcome.clear].current,outcome.amount));
+  else plans[outcome.clear]=markedSlotRecoveryPlan(pools[outcome.clear],outcome.amount);
  }else if(effect.dice){
   const pool=pools[effect.gainHope?'hope':effect.clear];
   nativeResourcePlan(pool,0);
-  if(rng===undefined)return {plans,draw:{expression:effect.dice,...(effect.gainHope?{gain:'hope',clearAll:effect.clearAll}:{clear:effect.clear})}};
+  if(rng===undefined)return {plans,draw:{expression:effect.dice,...(effect.gainHope?{gain:'hope',clearAll:effect.clearAll}:{clear:effect.clear})},...(effect.recoverySource?{recoverySource:effect.recoverySource}:{})};
   roll=parseDice(effect.dice,rng);
   if(effect.gainHope)plans.hope=nativeResourcePlan(pool,roll.total,{overflow:'cap'});
-  else plans[effect.clear]=nativeResourcePlan(pool,-Math.min(pool.current,roll.total));
+  else plans[effect.clear]=markedSlotRecoveryPlan(pool,roll.total);
  }
  if(effect.selectHope){
   plans.hope=nativeResourcePlan({current:hope.hope,max:hope.cap},-amount);
@@ -156,7 +172,7 @@ export function planConsumable(name,amount,pc,rng){
  }
  if(effect.hope)plans.hope=nativeResourcePlan({current:hope.hope,max:hope.cap},effect.hope,{overflow:'cap'});
  if(effect.stress)plans.stress=nativeResourcePlan(life.stress,effect.stress);
- if(effect.hp)plans.hp=nativeResourcePlan(defenses.hp,-Math.min(defenses.hp.current,-effect.hp));
+ if(effect.hp)plans.hp=markedSlotRecoveryPlan(defenses.hp,-effect.hp);
 
  // SRD pp. 49, 53, 83: six Hope slots, with scars represented by a reduced cap.
  if(effect.healScars){

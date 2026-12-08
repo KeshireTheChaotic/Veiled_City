@@ -1,3 +1,5 @@
+import {DatabaseSync} from 'node:sqlite';
+import {join} from 'node:path';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {nativeCostFixture} from './helpers/native-cost-root-fixture.mjs';
 async function fixture(t,{text='Ilex says, "The parcel is harmless."',sendFailure=false,publicationEnabled=true,extra=[],author=true,authoredQuote=undefined,renderedPassage=undefined,directorEnabled=false,failPlanning=false}={}){
@@ -106,4 +108,50 @@ test('recovered delivery records NPC speech without inferring who heard it',asyn
  assert.deepEqual(f.root.knowledgeStore.npcKnownRefs('c','s','guard'),[],'no hearing is inferred for a recovered delivery');
  const event=f.root.knowledgeStore.proposal('c',spoken[0]);assert.deepEqual(event.listeners,[]);assert.equal(event.recovered,true);
  f.restart();await f.dispatch();assert.deepEqual(f.refs(),spoken,'replay records nothing new');
+});
+
+// A journaled, delivered quote can outlive a failed speech-memory write.
+// Cold replay may recover exact self-testimony, never new hearing evidence.
+test('published NPC speech recovers after an interrupted self-memory write without later hearing',async t=>{
+ const f=await fixture(t),db=new DatabaseSync(join(f.directory,'knowledge.sqlite'));let source;
+ try{
+  db.exec("CREATE TRIGGER nc4_speech_fault BEFORE INSERT ON vk2_knowledge_history WHEN json_extract(NEW.data,'$.origin.kind')='native_npc_speech' BEGIN SELECT RAISE(ABORT,'NC4 interrupted NPC speech memory'); END");
+  await f.dispatch();source=f.packets[0].context.source_ref;
+  assert.equal(f.sent.length,1);assert.ok(f.errors.some(e=>e.message.includes('NC4 interrupted NPC speech memory')));
+  assert.deepEqual(f.refs(),[]);assert.equal(f.root.knowledgeStore.npcSpeechEventRefs('c',source).length,1);
+ }finally{db.exec('DROP TRIGGER IF EXISTS nc4_speech_fault');db.close();}
+ const store=f.root.knowledgeStore,[ref]=store.npcSpeechEventRefs('c',source),event=store.proposal('c',ref),calls=f.packets.length;
+ assert.deepEqual(event.listeners,[]);assert.equal(store.evidence('c',ref),null);
+ senses(f);f.restart();f.errors.length=0;await f.dispatch();
+ const current=f.root.knowledgeStore,row=current.evidence('c',ref);
+ assert.ok(row);assert.equal(f.root.npcSpeech.validate(row),true);assert.deepEqual(row.knownBy,['clerk']);assert.equal(current.readText('c',ref,row.revision).text,'The parcel is harmless.');
+ assert.deepEqual(current.proposal('c',ref),event);assert.deepEqual(current.npcKnownRefs('c','s','guard'),[]);assert.equal(f.sent.length,1);assert.equal(f.packets.length,calls);assert.deepEqual(f.errors,[]);
+ f.restart();await f.dispatch();assert.deepEqual(f.root.knowledgeStore.evidence('c',ref),row);assert.equal(f.root.knowledgeStore.history('c',ref).length,1);assert.deepEqual(f.root.knowledgeStore.npcKnownRefs('c','s','guard'),[]);assert.equal(f.sent.length,1);assert.equal(f.packets.length,calls);
+});
+
+test('recorded event recovers only its original listener after hearing-memory interruption and changed perception',async t=>{
+ const f=await fixture(t);senses(f);const db=new DatabaseSync(join(f.directory,'knowledge.sqlite'));let source;
+ try{
+  db.exec("CREATE TRIGGER nc4_hearing_fault BEFORE INSERT ON vk2_knowledge_history WHEN json_extract(NEW.data,'$.origin.kind')='native_npc_hearing' BEGIN SELECT RAISE(ABORT,'NC4 interrupted NPC hearing memory'); END");
+  await f.dispatch();source=f.packets[0].context.source_ref;
+  assert.equal(f.sent.length,1);assert.ok(f.errors.some(e=>e.message.includes('NC4 interrupted NPC hearing memory')));assert.deepEqual(f.root.knowledgeStore.npcKnownRefs('c','s','guard'),[]);
+ }finally{db.exec('DROP TRIGGER IF EXISTS nc4_hearing_fault');db.close();}
+ const store=f.root.knowledgeStore,[ref]=store.npcSpeechEventRefs('c',source),event=store.proposal('c',ref),row=store.evidence('c',ref),calls=f.packets.length;
+ assert.equal(event.listeners.length,1);assert.equal(event.listeners[0].actor.id,'guard');assert.ok(f.root.npcSpeech.validate(row));
+ // The historical listener has since moved, and the speaker has changed name.
+ const frame=f.root.sceneStore.readers.readPerception('c','guard'),{revision:pr,...perception}=frame,a=f.root.sceneStore.readers.readActor('c','clerk'),{revision:ar,controlRevision,...actor}=a;
+ f.root.sceneStore.commitSnapshot({campaignId:'c',principal:'gm',sourceRef:'later-perception-and-rename',records:[{kind:'perception',expectedRevision:Number(pr),data:{...perception,auditoryZone:'elsewhere'}},{kind:'actor',expectedRevision:Number(ar),data:{...actor,name:'Ilex of the Gate'}}]},{check(){}});
+ // A changed event receipt must not grant missing hearing. Restore exact bytes.
+ const corrupt=new DatabaseSync(join(f.directory,'knowledge.sqlite')),stored=corrupt.prepare('SELECT data FROM vk2_knowledge_proposals WHERE campaign=? AND id=?').get('c',ref);
+ try{
+  corrupt.prepare('UPDATE vk2_knowledge_proposals SET data=? WHERE campaign=? AND id=?').run(JSON.stringify({...event,receiptHash:'0'.repeat(64)}),'c',ref);
+  f.restart();f.errors.length=0;await f.dispatch();assert.ok(f.errors.some(e=>e.message==='Exact recorded NPC speech required for recovery'));assert.deepEqual(f.root.knowledgeStore.npcKnownRefs('c','s','guard'),[]);
+  corrupt.prepare('UPDATE vk2_knowledge_proposals SET data=? WHERE campaign=? AND id=?').run(stored.data,'c',ref);
+ }finally{corrupt.close();}
+ f.restart();f.errors.length=0;await f.dispatch();
+ const current=f.root.knowledgeStore,[heard]=current.npcKnownRefs('c','s','guard'),memory=current.evidence('c',heard);assert.ok(heard.startsWith('npc-heard:'));assert.equal(f.root.npcSpeech.validate(memory),true);assert.equal(f.root.npcSpeech.knownOrigin(memory,'guard'),true);assert.deepEqual(current.proposal('c',ref),event);assert.deepEqual(current.evidence('c',ref),row);
+ assert.equal(current.readText('c',heard,memory.revision).text,'The parcel is harmless.');assert.deepEqual(memory.recipientIds,[]);assert.deepEqual(f.errors,[]);assert.equal(f.sent.length,1);assert.equal(f.packets.length,calls);
+ // Retraction is not undone by another replay.
+ current.append({campaignId:'c',id:heard,expectedRevision:memory.revision,evidenceRef:'retired-hearing',metadata:{...memory,status:'retracted'},body:'The parcel is harmless.'});
+ f.restart();await f.dispatch();assert.equal(f.root.knowledgeStore.metadata('c',heard).status,'retracted');assert.equal(f.root.knowledgeStore.history('c',heard).length,2);assert.deepEqual(f.root.knowledgeStore.evidence('c',heard),memory);assert.equal(f.sent.length,1);assert.equal(f.packets.length,calls);assert.deepEqual(f.errors,[]);
 });

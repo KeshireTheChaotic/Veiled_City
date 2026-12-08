@@ -1,6 +1,6 @@
 # NC0 coordination handoff — 2026-12-04
 
-**Current status:** The owner approved superseding the unfinished P0-02-M queue, designated NC0 sole integration owner, and confirmed the legacy writers stopped. The queue retirement and [transfer ledger](NC_TRANSFER_LEDGER.json) are in place locally. Lane writes still await the common integration commit in [NC_BASELINE](NC_BASELINE.md). See [NC_CONTRACTS](NC_CONTRACTS.md) for exact proposed claims, integration ownership, and readiness.
+**Current status:** The owner approved superseding the unfinished P0-02-M queue, designated NC0 sole integration owner, and confirmed the legacy writers stopped. The queue retirement and [transfer ledger](NC_TRANSFER_LEDGER.json) are in place locally. Gate A is released from `d16f892b8e660b726f04ad37f56c18ada48e1d65`. See [NC_BASELINE](NC_BASELINE.md) for the pinned evidence and [NC_CONTRACTS](NC_CONTRACTS.md) for exact claims, integration ownership, and readiness.
 
 The sections through “Coordinator recheck” record the pre-approval inventory and its observations. The ownership and queue status there are historical.
 

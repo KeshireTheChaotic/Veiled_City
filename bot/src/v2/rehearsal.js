@@ -11,8 +11,11 @@ import {createRecallPlanner} from './recall-planner.js';
 import {createPrivatePlanner} from './private-planner.js';
 
 /** Explicit no-send composition. Providers/readers are native dependencies, never model-supplied. */
-export function createRehearsal({readers,records,provider,selectContext=()=>[],onContextError=()=>{},rules=[],knowledge:knowledgeConfig=null,recall:recallConfig=null,planning=null,proseReview=null,actionAuthority=null,adjudicateIntent=null}){
+export function createRehearsal({readers,records,provider,selectContext=()=>[],onContextError=()=>{},rules=[],knowledge:knowledgeConfig=null,recall:recallConfig=null,planning=null,proseReview=null,actionAuthority=null,adjudicateIntent=null,commitTerminal=null,pendingContextRefs=[]}){
   if(typeof selectContext!=='function'||typeof onContextError!=='function')throw new TypeError('Native context selector required');
+  // Only code-owned, authenticated queued statement refs from this turn.
+  if(!Array.isArray(pendingContextRefs)||pendingContextRefs.length>8||pendingContextRefs.some(ref=>typeof ref!=='string'||!ref))throw new TypeError('Bounded pending context references required');
+  const pendingRefs=new Set(pendingContextRefs);
   const authority=createSourceAuthority(readers),journal=createMemoryJournal();
   const context=createContextAuthority({sourceAuthority:authority,records:records??knowledgeConfig?.store,readActor:readers.readActor});
   const recall=recallConfig?createRecallPlanner({...recallConfig,contextAuthority:context}):null;
@@ -43,7 +46,7 @@ export function createRehearsal({readers,records,provider,selectContext=()=>[],o
     for(const receipt of receipts)rememberReceipt(source,receipt);
     return packet;
   }
-  const nativeActions=actionAuthority?{...(typeof actionAuthority.context==='function'?{context:source=>actionAuthority.context(source)}:{}),...(typeof actionAuthority.targets==='function'?{targets:scopedTargets}:{}),supports:kind=>actionAuthority.supports(kind),describe:()=>actionAuthority.describe(),propose:(source,input)=>{if(adjudicateIntent&&actionAuthority.readRollPlan?.(source))throw Error("Current declaration already has an Action Roll plan");if(adjudicateIntent&&noRollKind(input.action?.kind))throw Error("No-roll decisions belong to native intent adjudication");return rememberReceipt(source,actionAuthority.propose(source,input));},inspect:(source,ref)=>rememberReceipt(source,actionAuthority.inspect(source,ref))}:null;
+  const nativeActions=actionAuthority?{...(typeof actionAuthority.context==='function'?{context:source=>actionAuthority.context(source)}:{}),...(typeof actionAuthority.targets==='function'?{targets:scopedTargets}:{}),supports:kind=>actionAuthority.supports(kind),describe:()=>actionAuthority.describe(),propose:(source,input)=>{if(adjudicateIntent&&(actionAuthority.readRollPlan?.(source)||actionAuthority.readPendingPeerAttack?.(source)))throw Error("Current declaration already has an Action Roll plan");if(adjudicateIntent&&noRollKind(input.action?.kind))throw Error("No-roll decisions belong to native intent adjudication");return rememberReceipt(source,actionAuthority.propose(source,input));},inspect:(source,ref)=>rememberReceipt(source,actionAuthority.inspect(source,ref))}:null;
   function receiptDependencies(source){
     const result=[];
     for(const [receiptRef,receiptHash] of receiptReads.get(JSON.stringify([source.id,source.revision]))??[]){if(actionAuthority.inspect(source,receiptRef).receipt_hash!==receiptHash)throw new Error('Native receipt dependency changed');result.push({receiptRef,receiptHash});}
@@ -72,6 +75,9 @@ export function createRehearsal({readers,records,provider,selectContext=()=>[],o
     const grant=context.issue(source,references,{provenance});
     const extraGrants=[];contextGrants=()=>[grant,...extraGrants];
     const capabilities=kernel.bind(handle,{contextReader:{read(nativeSource,ref){
+      // The initial grant already retains queued declarations and their causal
+      // dependencies. Do not reclassify one as past testimony via a tool read.
+      if(pendingRefs.has(ref))throw new Error('Pending declaration is not conversation history');
       const extra=context.issue(nativeSource,[ref]);extraGrants.push(extra);return context.inspect(extra);
     }}});
     const validateContext=()=>{for(const extra of extraGrants)context.inspect(extra);receiptDependencies(source);};
@@ -80,10 +86,12 @@ export function createRehearsal({readers,records,provider,selectContext=()=>[],o
       if(!noRollKind(proposal.action?.kind))throw Error('Native intent operation required');
       // The code-owned dispatcher checks the exact source and actor binding;
       // the existing operation revalidates authority and commits atomically.
-      let result;try{result=decision?.decision==="roll"?actionAuthority.prepareRolled(source,proposal,decision):actionAuthority.propose(source,proposal);}catch(error){if(actionAuthority.readRollPlan?.(source)||actionAuthority.readNoRollReceipt?.(source))throw error;return {status:'blocked'};}
+      if(proposal.action.kind==='blaze.final_action'&&commitTerminal){if(decision?.decision!=='resolve')throw Error('Exact terminal intent required');return rememberReceipt(source,commitTerminal(source,proposal));}
+      let result;try{result=decision?.decision==="roll"?actionAuthority.prepareRolled(source,proposal,decision):actionAuthority.propose(source,proposal);}catch(error){if(actionAuthority.readRollPlan?.(source)||actionAuthority.readNoRollReceipt?.(source)||actionAuthority.readPendingPeerAttack?.(source))throw error;return {status:'blocked'};}
       return rememberReceipt(source,result);
     }}):null;
     const intentElapsed=performance.now()-intentStart;
+    if(commitTerminal&&intent?.status==='committed'&&intent.receipt?.operation==='blaze_final_action')return Object.freeze({terminalReceipt:intent.receipt,metrics:Object.freeze({modelCalls:1,toolCalls:0,elapsedMs:intentElapsed})});
     // Read after adjudication so a committed clear cannot invalidate its own snapshot.
     const conditionState=adjudicateIntent?rememberReceipt(source,actionAuthority.readNoRollConditionState?.(source)??null):null;
     const draft=await gateway.generate(grant,{signal,capabilities,validateContext,intent,conditionState});

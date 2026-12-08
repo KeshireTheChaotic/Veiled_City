@@ -106,6 +106,12 @@ function armorFamily(name,evasion,values,traits=null,effects={}){
 
 export function armorProfile(item){
  let profile=profiles.get(item?.name);
+ // Explicit provenance corroborates the canonical catalog; native loot keeps
+ // page/House source on its receipt, so omission on the owned row is valid.
+ if(profile){
+  const printed=inventoryExchangeCatalog(item.name);
+  if(printed?.category!=='armor'||printed.tier!==profile.tier||['page','house'].some(k=>Object.hasOwn(item,k)&&(!Object.hasOwn(printed,k)||item[k]!==printed[k])))return null;
+ }
  // SRD p. 75: Valorstone grants the existing Resilient feature to featureless Armor.
  if(item?.attachment){const attachment=equipmentAttachment(item);if(attachment.target!=='armor'||!profile)throw Error('Exact attached Armor required');profile={...profile,lastSlotWaiver:true};}
  return profile&&item.category==='armor'&&item.tier===profile.tier&&item.active!==true&&

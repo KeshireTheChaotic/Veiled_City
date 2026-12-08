@@ -1,15 +1,67 @@
 import {readFileSync,writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {join} from 'node:path';
 const dir=fileURLToPath(new URL('../../../docs/veilkeeper2/',import.meta.url));
 const read=name=>readFileSync(join(dir,name),'utf8').replace(/\r\n/g,'\n');
 const files={packages:read('PRIORITY_WORK_PACKAGES.md'),parents:read('PRIORITY_ITEMS.md'),handoff:read('RESUME_HANDOFF.md')};
 const require=(ok,message)=>{if(!ok)throw Error(message);};
-const packageRows=[...files.packages.matchAll(/^\| (P\d-\d+-[A-Z]) \| (Closed|In progress|Open|Superseded) \|/gm)].map(m=>({id:m[1],parent:m[1].slice(0,5),status:m[2]}));
+// Active NC package IDs replace former P-package IDs in place; retain original parents for accounting.
+const activePackageRenames=[
+ {
+  "id": "NC4-01",
+  "formerId": "P0-02-N",
+  "owner": "NC4",
+  "parent": "P0-02",
+  "title": "Shared/public reaction depiction",
+  "dependencies": [
+   "NC5",
+   "NC6",
+   "NC7"
+  ]
+ },
+ {
+  "id": "NC5-01",
+  "formerId": "P2-04-E",
+  "owner": "NC5",
+  "parent": "P2-04",
+  "title": "Native deployment topology and performance",
+  "dependencies": [
+   "NC6",
+   "NC7"
+  ]
+ },
+ {
+  "id": "NC7-01",
+  "formerId": "P2-04-F",
+  "owner": "NC7",
+  "parent": "P2-04",
+  "title": "Live native multiplayer qualification",
+  "dependencies": [
+   "NC5",
+   "NC6"
+  ]
+ },
+ {
+  "id": "NC7-02",
+  "formerId": "P2-04-G",
+  "owner": "NC7",
+  "parent": "P2-04",
+  "title": "Independent native release acceptance",
+  "dependencies": [
+   "NC5",
+   "NC6"
+  ]
+ }
+];
+const activePackageById=new Map(activePackageRenames.map(row=>[row.id,row]));
+const packageRows=[...files.packages.matchAll(/^\| (P\d-\d+-[A-Z]|NC\d-\d{2}) \| (Closed|In progress|Open|Superseded) \|/gm)].map(m=>({id:m[1],parent:activePackageById.get(m[1])?.parent??m[1].slice(0,5),status:m[2]}));
 const parentRows=[...files.parents.matchAll(/^\| (P\d-\d+) \| [^|]+ \| (Complete(?: \([^)]*\))?|Partial|Outstanding) \|/gm)].map(m=>({id:m[1],status:m[2]}));
 const unique=(rows,label)=>require(rows.length&&new Set(rows.map(r=>r.id)).size===rows.length,'Missing or duplicate '+label+' IDs');
 unique(packageRows,'package');unique(parentRows,'parent');
-const rawPackages=[...files.packages.matchAll(/^\| (P\d-\d+-[A-Z]) \|/gm)];require(rawPackages.length===packageRows.length,'Unknown package status');
+const rawPackages=[...files.packages.matchAll(/^\| (P\d-\d+-[A-Z]|NC\d-\d{2}) \|/gm)];require(rawPackages.length===packageRows.length,'Unknown package status');
+require(activePackageRenames.every(row=>packageRows.some(p=>p.id===row.id)&&!packageRows.some(p=>p.id===row.formerId)),'NC package rename reverted, missing or duplicated');
+require(packageRows.filter(row=>row.id.startsWith('NC')).every(row=>activePackageById.has(row.id)),'Unknown active NC package');
 const rawParents=[...files.parents.matchAll(/^\| (P\d-\d+) \|/gm)];require(rawParents.length===parentRows.length,'Unknown parent status');
 const groups=new Map(parentRows.map(p=>[p.id,[]]));
 for(const row of packageRows){require(groups.has(row.parent),'Unknown parent '+row.parent);groups.get(row.parent).push(row);}
@@ -41,21 +93,50 @@ for(const n of nested){const p=subitems.find(r=>r.id===n.parent);require(p,'Unkn
 const acceptanceCounts=Object.fromEntries([...new Set(nested.map(r=>r.parent))].map(id=>[id,coverage(nested.filter(r=>r.parent===id))]));
 const allQueueRows=[...packageRows,...subitems,...nested];
 const supersededRows=allQueueRows.filter(row=>row.status==='Superseded');
+// Owner-approved terminal scope exclusion is separate from the historical NC transfer inventory.
+const scopeSupersededIds=new Set(['P2-04-D']);
 for(const row of allQueueRows){
  const parentId=row.packageId??(row.id.includes('.')?row.parent:null);
  const parent=allQueueRows.find(candidate=>candidate.id===parentId);
  require(parent?.status!=='Superseded'||!isRunnable(row),'Superseded parent has runnable work: '+row.id);
  require(row.status!=='Superseded'||!parent||parent.status==='Superseded','Superseded row has active parent: '+row.id);
 }
-if(supersededRows.length){
+// NC0: a restored legacy register must not disable the approved transition guard.
+{
  const ledger=JSON.parse(read('NC_TRANSFER_LEDGER.json'));
- const ids=new Set(ledger.transfers.map(entry=>entry.originalId));
- require(ids.size===ledger.transfers.length&&ids.size===supersededRows.length
-  &&supersededRows.every(row=>ids.has(row.id)),'Superseded queue and NC transfer ledger differ');
+ const snapshot=JSON.parse(read('NC0_COORDINATION_INVENTORY_20261204.json'));
+ require(JSON.stringify(ledger.activePackageRenames)===JSON.stringify(activePackageRenames),'Missing or altered NC package rename mapping');
+ require(JSON.stringify(ledger.scopeSupersededPackages)===JSON.stringify([{id:'P2-04-D',status:'Superseded',authority:'Owner scope ruling 2026-12-06',reason:'No live game has run; legacy data, migration and backward compatibility are out of scope.'}])&&ledger.policy.some(p=>p.startsWith('Owner scope ruling 2026-12-06: Migration, legacy and backward compatibility,')),'Missing or altered owner scope supersession');
+ require([...scopeSupersededIds].every(id=>packageRows.find(row=>row.id===id)?.status==='Superseded'),'Owner scope supersession reverted: P2-04-D');
+ const historical=snapshot.registerRows;
+ // Pin the approved historical requirement rows from d16f892b, not a mutable replacement inventory.
+ require(createHash('sha256').update(JSON.stringify(historical)).digest('hex')==='4f0fa7e35c823503b58793fb6c40242403a1a04cfb1649c4fa234b6b668ff45c','NC approved historical inventory drift');
+ const unfinished=historical.filter(row=>['Open','In progress'].includes(row.oldStatus));
+ const preserved=historical.filter(row=>['Closed','Excluded'].includes(row.oldStatus));
+ unique(historical,'NC original requirement');
+ require(unfinished.length+preserved.length===historical.length,'Unknown NC historical status');
+ const queue=new Map(allQueueRows.map(row=>[row.id,row.status]));
+ const originalIds=new Set(historical.map(row=>row.id));
+ require(allQueueRows.filter(row=>/^P0-02-M(?:\.|$)/.test(row.id)).every(row=>originalIds.has(row.id)),'Unexpected old NC queue ID');
+ for(const row of unfinished)require(queue.get(row.id)==='Superseded','NC transition reverted or incomplete: '+row.id);
+ for(const row of preserved)require(queue.get(row.id)===row.oldStatus,'NC historical disposition changed: '+row.id);
+ const rawRows=new Map(files.packages.split('\n').flatMap(line=>{const match=/^\| (P0-02-M(?:\.\d+){0,2}) \| /.exec(line);return match?[[match[1],line]]:[];}));
+ for(const row of historical){
+  const expected=unfinished.includes(row)?row.rawRow.replace(' | '+row.oldStatus+' | ',' | Superseded | '):row.rawRow;
+  require(rawRows.get(row.id)===expected,'NC historical register evidence changed: '+row.id);
+ }
+ const transfers=new Map(ledger.transfers.map(row=>[row.originalId,row]));
+ const retained=new Map(ledger.retained.map(row=>[row.originalId,row]));
+ require(transfers.size===ledger.transfers.length&&transfers.size===unfinished.length
+  &&supersededRows.filter(row=>!scopeSupersededIds.has(row.id)).length===transfers.size&&supersededRows.every(row=>transfers.has(row.id)||scopeSupersededIds.has(row.id))
+  &&unfinished.every(row=>transfers.get(row.id)?.previousStatus===row.oldStatus),'Superseded queue and NC transfer ledger differ');
+ require(retained.size===ledger.retained.length&&retained.size===preserved.length
+  &&preserved.every(row=>retained.get(row.id)?.status===row.oldStatus),'NC retained evidence differs from baseline');
  for(const entry of ledger.transfers){
-  require(['Open','In progress'].includes(entry.previousStatus)&&entry.sourceRefs?.length
-    &&entry.currentEvidence&&entry.gap&&entry.disposition&&entry.owner&&entry.acceptance,
-    'Incomplete NC transfer: '+entry.originalId);
+  require(entry.sourceRefs?.length&&entry.currentEvidence&&entry.gap&&entry.acceptance
+    &&/^NC[1-7]$/.test(entry.owner)&&Array.isArray(entry.dependencies)&&entry.dependencies.every(lane=>/^NC[1-7]$/.test(lane))
+    &&entry.disposition==='Transferred; qualification outstanding',
+    'Incomplete or unauthorized NC transfer: '+entry.originalId);
  }
 }
 const runnable=allQueueRows.filter(isRunnable).map(row=>row.id);
@@ -64,13 +145,36 @@ require(weaponRows.length===nested.filter(r=>r.parent==='P0-02-M.02').length,'M.
 let weaponAcceptance=null;
 if(weaponRows.length){
  const features=weaponRows.filter(r=>r.source!=='Shared acceptance'),gates=weaponRows.filter(r=>r.source==='Shared acceptance');
- const catalog=JSON.parse(readFileSync(new URL('../../src/v2/rules/srd-inventory-catalog.json',import.meta.url),'utf8')).filter(w=>w.category==='weapon');
+ // NC0/NC1: preserve historical acceptance; source imports are not inherited execution passes.
+ const manifest=JSON.parse(read('NC_CATALOG_SOURCE_DELTA.json'));
+ const current=JSON.parse(readFileSync(new URL('../../src/v2/rules/srd-inventory-catalog.json',import.meta.url),'utf8'));
+ const key=r=>JSON.stringify([r.category,r.name]);
+ const digest=r=>createHash('sha256').update(JSON.stringify(r)).digest('hex');
+ const additions=manifest.sourceDelta.profiles, delta=new Map(additions.map(r=>[key(r),r]));
+ require(manifest.version===1&&manifest.sourceDelta.status==='reviewed_source_not_execution_qualified'&&delta.size===additions.length&&additions.every(r=>r.category==='weapon'&&r.disposition==='qualification_outstanding'&&r.source?.ref&&r.source?.hash&&r.owner&&r.acceptance),'Invalid NC catalog source delta');
+ // Validate source evidence even before the reviewed profiles enter the runtime catalog.
+ for(const addition of additions){
+  const match=/^(content\/SRD\/[\w-]+\.md)#page=(\d+)$/.exec(addition.source.ref);
+  require(match&&addition.source.edition==='Daggerheart SRD 2.0 (2026-08-25)','Invalid reviewed source locator: '+addition.name);
+  const lines=readFileSync(new URL('../../../'+match[1],import.meta.url),'utf8').split(/\r?\n/);
+  let page=null;
+  const matches=lines.filter(line=>{const marker=/^<!-- SRD page (\d+) -->$/.exec(line);if(marker)page=marker[1];return page===match[2]&&digest(line)===addition.source.hash;});
+  require(matches.length===1&&/^[a-f0-9]{64}$/.test(addition.profileHash)&&Array.isArray(addition.features)&&addition.features.length>0,'Reviewed source evidence drift: '+addition.name);
+ }
+ require(new Set(current.map(key)).size===current.length,'Duplicate current inventory identity');
+ const historical=current.filter(r=>!delta.has(key(r))), present=current.filter(r=>delta.has(key(r)));
+ require(historical.length===manifest.historical.profileCount&&digest(historical)===manifest.historical.orderedProfileHash,'Historical inventory catalog drift or unreviewed source delta');
+ require(present.length===0||present.length===delta.size,'Partial NC catalog source delta');
+ for(const row of present)require(digest(row)===delta.get(key(row)).profileHash,'Unreviewed weapon source delta: '+row.name);
+ const catalog=historical.filter(w=>w.category==='weapon');
+ require(catalog.length===manifest.historical.weaponCount,'Historical weapon profile count drift');
+ const sourceDelta={reviewedProfiles:additions.length,addedProfiles:present.length,unqualifiedProfiles:additions.length,featureOccurrences:Object.fromEntries([...new Set(additions.flatMap(r=>r.features))].sort().map(f=>[f,additions.filter(r=>r.features.includes(f)).length]))};
  const catalogFeatures=[...new Set(catalog.flatMap(w=>w.features??[]))];
  require(new Set(features.map(r=>r.feature)).size===features.length,'Duplicate M.02 feature');
  require(features.length===catalogFeatures.length+1&&catalogFeatures.every(f=>features.some(r=>r.feature===f))&&features.some(r=>r.feature==='Six Shot'&&r.status==='Excluded'),'M.02 catalog feature coverage drift');
  for(const r of features){require(Number(r.profiles)===catalog.filter(w=>w.features?.includes(r.feature)).length,'M.02 profile count drift: '+r.feature);require((r.status==='Excluded')===['Reloading','Six Shot'].includes(r.feature),'Unexpected M.02 exclusion: '+r.feature);}
  require(gates.every(r=>r.status!=='Excluded'&&r.profiles==='-'),'M.02 shared gate excluded or misclassified');
- weaponAcceptance={catalogProfiles:catalog.length,distinctCatalogFeatures:catalogFeatures.length,features:coverage(features),sharedGates:coverage(gates),overall:coverage(weaponRows)};
+ weaponAcceptance={catalogProfiles:catalog.length,currentCatalogProfiles:catalog.length+present.length,sourceDelta,distinctCatalogFeatures:catalogFeatures.length,features:coverage(features),sharedGates:coverage(gates),overall:coverage(weaponRows)};
 }
 // M.04 coverage counts actual printed profiles/items separately from shared gates.
 // SRD pp. 72-84; Modern Equipment House Rules: catalog and field-gear source.

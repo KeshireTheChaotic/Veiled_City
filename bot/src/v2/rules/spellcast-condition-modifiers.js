@@ -4,7 +4,7 @@
 import {createHash} from 'node:crypto';
 import {featureRollSource} from './feature-roll-source.js';
 import {armorSpellcastBonus,armorPaidSpellcastOdds} from './srd-armor-profiles.js';
-import {createHistoricalConditionReader,npcVulnerabilitySources} from './condition-history.js';
+import {createConditionSourceReader,npcVulnerabilitySources} from './condition-history.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 /** Compulsory Spellcast modifiers. Condition inspection must validate committed ancestry;
  * this adapter never treats sheet strings or model classifications as native evidence.
@@ -55,9 +55,9 @@ export function createSpellcastConditionModifiers({catalog,readRollIdentity,read
 }
 
 /** Actual legacy family binding. Native snapshots never leave this adapter as model context. */
-export function createLegacySpellcastConditionModifiers({repository,catalog,adjudications,sourceAuthority,readActorSnapshot}){
+export function createLegacySpellcastConditionModifiers({repository,catalog,adjudications,sourceAuthority,readActorSnapshot,actionStore}){
  if(typeof adjudications?.readRollIdentity!=='function'||typeof sourceAuthority?.revalidate!=='function'||typeof readActorSnapshot!=='function')throw new TypeError('Native persisted roll identity, source and actor authorities required');
- const history=createHistoricalConditionReader(repository),modifiers=createSpellcastConditionModifiers({catalog,readRollIdentity:adjudications.readRollIdentity,readConditionWindow:history.inspectPcConditionWindow});
+ const history=createConditionSourceReader(repository,actionStore),modifiers=createSpellcastConditionModifiers({catalog,readRollIdentity:adjudications.readRollIdentity,readConditionWindow:history.inspectPcConditionWindow});
  function run(source,a,actor,inspect){
   if(!sourceAuthority.revalidate(source))throw new Error('Current native roll source required');
   const current=readActorSnapshot(source.campaign,a.actorId);
@@ -78,7 +78,7 @@ export function createLegacySpellcastConditionModifiers({repository,catalog,adju
  * classification or unscoped target body can become an advantage source. */
 export function createNativeFeatureConditionModifiers({repository,catalog,adjudications,sourceAuthority,readActorSnapshot,actionStore,inspectTarget}){
  if(typeof adjudications?.readTargetIdentity!=='function'||typeof actionStore?.readNativeNpcConditionWindow!=='function'||typeof inspectTarget!=='function')throw new TypeError('Native target identity and condition authorities required');
- const legacy=createLegacySpellcastConditionModifiers({repository,catalog,adjudications,sourceAuthority,readActorSnapshot}),history=createHistoricalConditionReader(repository);
+ const legacy=createLegacySpellcastConditionModifiers({repository,catalog,adjudications,sourceAuthority,readActorSnapshot,actionStore}),history=createConditionSourceReader(repository,actionStore);
  function targetOdds(source,a,actor,previewTarget=null){
   if(sourceAuthority.revalidate(source)!==true||a.campaignId!==source.campaign||a.sceneId!==source.scene||a.sourceRef!==source.id||a.sourceRevision!==source.revision||!source.actors.includes(a.actorId))throw new Error('Current native target condition source required');
   const current=readActorSnapshot(source.campaign,a.actorId);
@@ -93,8 +93,8 @@ export function createNativeFeatureConditionModifiers({repository,catalog,adjudi
   return {refs:sources.length?[ref]:[],modifier:{id:ref,revision:fingerprint,stackKey:'target-vulnerable:'+a.id,kind:'advantage',amount:1,evidenceHash:fingerprint}};
  }
  return Object.freeze({
-  readMandatoryRefs(s,a,actor){return [...legacy.readMandatoryRefs(s,a,actor),...targetOdds(s,a,actor).refs];},
-  inspectModifier(s,a,ref,actor){if(!ref.startsWith('target-condition-odds:'))return legacy.inspectModifier(s,a,ref,actor);const v=targetOdds(s,a,actor);if(v.refs.length!==1||v.refs[0]!==ref)throw new Error('Current mandatory target condition modifier required');return v.modifier;},
+  readMandatoryRefs(s,a,actor){return [...legacy.readMandatoryRefs(s,a,actor),...targetOdds(s,a,actor).refs,...(actionStore.readFeatureExperienceModifiers?.(s,a,actor)??[]).map(v=>v.id)];},
+  inspectModifier(s,a,ref,actor){if(ref.startsWith('owner-action-experience:')){const row=actionStore.readFeatureExperienceModifiers?.(s,a,actor).find(v=>v.id===ref);if(!row)throw Error('Exact paid feature Experience reference required');return row;}if(!ref.startsWith('target-condition-odds:'))return legacy.inspectModifier(s,a,ref,actor);const v=targetOdds(s,a,actor);if(v.refs.length!==1||v.refs[0]!==ref)throw new Error('Current mandatory target condition modifier required');return v.modifier;},
   previewMandatoryRefs(s,a,locator,{targetRef}={}){if(typeof targetRef!=='string')throw new Error('Native target reference for condition preview required');return [...legacy.previewMandatoryRefs(s,a,locator),...targetOdds(s,a,null,targetRef).refs];},
   readHistoricalPcConditionWindow:history.inspectPcConditionWindow,readHistoricalNpcConditionWindow:history.inspectNpcConditionWindow
  });

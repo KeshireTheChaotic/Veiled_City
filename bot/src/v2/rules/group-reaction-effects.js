@@ -33,10 +33,15 @@ function outcome(feature,result,choice,before){
  const after={...before,life:stress?.stressMarked?{...before.life,stress:stress.stress,revision:before.life.revision+1}:before.life,defenses:stress?.hpMarked?{...before.defenses,hp:stress.hp,revision:before.defenses.revision+1}:before.defenses};
  return {plan,stress,after};
 }
-export function createGroupReactionEffects({db,tx,encounter,readPcLife,readAction,readPlan,readActiveTrigger,readActivation,reactions,actionRolls,recordFinalHpEligibility,readDeathOutcome}){
+export function createGroupReactionEffects({db,tx,encounter,targeting,readPcLife,readAction,readPlan,readActiveTrigger,readActivation,reactions,actionRolls,recordFinalHpEligibility,readDeathOutcome}){
  const event=(c,k)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,k));
  const put=(c,r)=>db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,r.id,JSON.stringify(r));
- const read=(c,ref)=>event(c,effectKey(ref));
+ const read=(c,ref)=>{
+  const r=reactions.readGroupReactionRollRequest(c,ref),root=r?childKey(r.parentRef,r.actorId):ref,row=event(c,effectKey(root));
+  if(!row||row.requestRef===ref)return row;
+  if(r&&reactions.readCurrentGroupReactionRollRef(c,root)!==ref&&row.requestRef===reactions.readCurrentGroupReactionRollRef(c,root))return null;
+  throw Error('Native reaction consequence ancestry requires reconciliation');
+ };
  const terminal=(c,q)=>event(c,terminalKey(q));
  function ancestry(c,q){
   const trigger=readActiveTrigger(c,q),plan=trigger&&readPlan(c,trigger.request.planRef),paid=readActivation(c,q);
@@ -58,7 +63,7 @@ export function createGroupReactionEffects({db,tx,encounter,readPcLife,readActio
   const immunity=base.plan.frame.targets.find(t=>t.actorId===r.actorId)?.conditionImmunity;
   if(immunity&&immunity.amount===policy.condition)return null;
   if(!policy.condition||!['next_spotlight','until_cleared'].includes(policy.expiry))throw new Error('Qualified reaction condition duration required');
-  return {id:'pc-reaction-condition:'+hash(r.id),kind:'native_pc_reaction_condition',campaignId:c,sceneId:r.sceneId,actorId:r.actorId,ownerUserId:r.ownerUserId,npcId:base.trigger.npcId,encounterId:base.trigger.encounterId,condition:policy.condition,expiry:policy.expiry,...(policy.maxMovement?{maxMovement:policy.maxMovement}:{}),...(base.trigger.postHit?{recovery:policy.recovery}:{castSpotlight:base.paid.spotlight.count}),effectRef:effectKey(r.id),requestRef:r.id};
+  return {id:'pc-reaction-condition:'+hash(r.id),kind:'native_pc_reaction_condition',campaignId:c,sceneId:r.sceneId,actorId:r.actorId,ownerUserId:r.ownerUserId,npcId:base.trigger.npcId,encounterId:base.trigger.encounterId,condition:policy.condition,expiry:policy.expiry,...(policy.maxMovement?{maxMovement:policy.maxMovement}:{}),...(base.trigger.postHit?{recovery:policy.recovery}:{castSpotlight:base.paid.spotlight.count}),effectRef:effectKey(childKey(r.parentRef,r.actorId)),requestRef:r.id};
  }
  // SRD pp. 48, 51-52, 94; Veiled City River Hound / Drag Down.
  // The saved reaction determines the branch. The prequalified range
@@ -93,7 +98,7 @@ export function createGroupReactionEffects({db,tx,encounter,readPcLife,readActio
   const receipt=read(c,ref);
   if(!receipt)return null;
   const r=reactions.readGroupReactionRollRequest(c,ref),result=reactions.readGroupReactionRollResult(c,ref),base=r&&ancestry(c,r.parentRef);
-  if(!r||!result||!base||receipt.kind!=='native_group_reaction_effect'||receipt.id!==effectKey(ref)||receipt.campaignId!==c||receipt.requestRef!==ref||receipt.parentRef!==r.parentRef||receipt.actorId!==r.actorId||receipt.ownerUserId!==r.ownerUserId||r.termProof.activationHash!==hash(base.paid)||r.termProof.targetHash!==hash(base.plan.frame.targets.find(t=>t.actorId===r.actorId))||receipt.originHash!==hash([base,r,result])||receipt.effectsCommitted!==true||receipt.publicationAuthority!==false||receipt.before?.life?.actorId!==r.actorId||receipt.before.life.ownerUserId!==r.ownerUserId||receipt.before.life.controlRevision!==r.controlRevision||hash(receipt.before)!==base.plan.frame.targets.find(t=>t.actorId===r.actorId)?.lifeHash)throw new Error('Native reaction consequence ancestry requires reconciliation');
+  if(!r||!result||!base||receipt.kind!=='native_group_reaction_effect'||receipt.id!==effectKey(childKey(r.parentRef,r.actorId))||receipt.campaignId!==c||receipt.requestRef!==ref||receipt.parentRef!==r.parentRef||receipt.actorId!==r.actorId||receipt.ownerUserId!==r.ownerUserId||r.termProof.activationHash!==hash(base.paid)||r.termProof.targetHash!==hash(base.plan.frame.targets.find(t=>t.actorId===r.actorId))||receipt.originHash!==hash([base,r,result])||receipt.effectsCommitted!==true||receipt.publicationAuthority!==false||receipt.before?.life?.actorId!==r.actorId||receipt.before.life.ownerUserId!==r.ownerUserId||receipt.before.life.controlRevision!==r.controlRevision||!reactions.matchesGroupReactionLife(c,r,receipt.before,base.plan.frame.targets.find(t=>t.actorId===r.actorId)?.lifeHash))throw new Error('Native reaction consequence ancestry requires reconciliation');
   const derived=outcome(base.plan.request.feature,result,receipt.choice?.choice??null,receipt.before);
   if(receipt.choice&&(!id(receipt.choice.sourceRef)||!id(receipt.choice.sourceRevision)||receipt.choice.resultHash!==hash(result))||hash(derived.after)!==hash(receipt.after)||hash(derived.plan)!==hash(receipt.plan)||hash(derived.stress)!==hash(receipt.stress)||hash(conditionFor(c,r,base,derived.plan))!==hash(receipt.condition)||hash(movementFor(base,result))!==hash(receipt.forcedMovement??null)||receipt.condition&&hash(event(c,receipt.condition.id))!==hash(receipt.condition))throw new Error('Native reaction consequence history changed');
   verifyDeathCause(c,r,receipt);
@@ -205,6 +210,16 @@ export function createGroupReactionEffects({db,tx,encounter,readPcLife,readActio
    return {...row,status,...(cleared?{clearRef:cleared.id}:{})};
   }),...readEnvironmentalConditions(db,c,a,'pc')]};
  }
+ const sightKey=ref=>'reaction-event-sight:'+hash(ref);
+ // Only a fresh committed effect may create this candidate. Historical lookup never acquires sight.
+ function readReactionEventSight(c,ref){
+  const row=event(c,sightKey(ref));if(!row)return null;
+  const effect=inspectHistorical(c,ref),r=reactions.readGroupReactionRollRequest(c,ref),result=reactions.readGroupReactionRollResult(c,ref),owner=reactions.readGroupReactionOwnerSource(c,ref),frame=row.frame;
+  if(!effect||!r||!result||!owner||row.id!==sightKey(ref)||row.kind!=='native_reaction_event_sight'||row.campaignId!==c||row.requestRef!==ref||row.effectRef!==effect.id||row.effectHash!==hash(effect)||row.resultHash!==hash(result)||row.ownerSourceHash!==hash(owner)||row.frameHash!==hash(frame)||frame?.campaignId!==c||frame.sceneId!==r.sceneId||frame.subjectActorId!==r.actorId||frame.subjectControlRevision!==r.controlRevision||frame.reactionWitnessed!==false||frame.publicationAuthority!==false||!Array.isArray(frame.contacts)||!frame.contacts.length||frame.contacts.length>31||effect.forcedMovement||effect.deathRequestRef)throw Error('Exact reaction event sight ancestry required');
+  if(new Set(frame.contacts.map(v=>v.recipientId)).size!==frame.contacts.length)throw Error('Unique reaction observer evidence required');
+  for(const v of frame.contacts){const h=targeting.readTargetingAdjudication(c,v.receiptRef);if(!h||h.id!==v.receiptRef||hash(h)!==v.receiptHash||h.campaignId!==c||h.sceneId!==r.sceneId||h.openingRevision!==frame.openingRevision||h.observerActorId!==v.observerActorId||h.controllerUserId!==v.recipientId||h.targetActorId!==r.actorId||h.targetKind!=='pc'||h.availability!=='available'||h.sense!=='sight'||h.targetControlRevision!==r.controlRevision||h.observerControlRevision!==v.observerControlRevision||h.observerAttendanceRevision!==v.observerAttendanceRevision||h.targetAttendanceRevision!==v.targetAttendanceRevision||h.rangeHash!==v.rangeHash||v.recipientId===r.ownerUserId)throw Error('Exact reaction observer receipt required');}
+  return row;
+ }
  function settle(input,o){
   if(!exact(input,'campaignId,choiceSourceRef,choiceSourceRevision,requestRef')||![input.campaignId,input.requestRef].every(id)||!(input.choiceSourceRef===null&&input.choiceSourceRevision===null||id(input.choiceSourceRef)&&id(input.choiceSourceRevision))||typeof o?.check!=='function')throw new Error('Closed native reaction consequence request required');
   const {campaignId:c,requestRef:ref}=input,signature=hash(input);
@@ -240,10 +255,15 @@ export function createGroupReactionEffects({db,tx,encounter,readPcLife,readActio
    const owner=derived.stress?.deathChoiceRequired?reactions.readGroupReactionOwnerSource(c,ref):null;
    if(derived.stress?.deathChoiceRequired){if(!owner)throw new Error('Reaction final HP requires qualified owner death cause; no effect committed');inspectOwnerReceiptSource(o.sourceAuthority,owner,{campaignId:c,sceneId:r.sceneId,actorId:r.actorId,ownerUserId:r.ownerUserId},{privateAudience:true});}
    check();
-   saved={id:effectKey(ref),kind:'native_group_reaction_effect',campaignId:c,...(base.trigger.postHit?{sceneId:r.sceneId}:{}),requestRef:ref,parentRef:r.parentRef,actorId:r.actorId,ownerUserId:r.ownerUserId,originHash:hash([base,r,result]),choice,plan:derived.plan,stress:derived.stress,before,after:derived.after,condition,...(movement?{forcedMovement:movement}:{}),...(derived.stress?.deathChoiceRequired?{deathRequestRef:'incoming-death:'+effectKey(ref)}:{}),effectsCommitted:true,publicationAuthority:false};
+   // SRD pp48,51-52: only current independently verified sight at the actual settlement, not a later look.
+   // A failed optional perception read must not prevent the owner's mechanical result.
+   const captureSight=()=>{try{if(movement||derived.stress?.deathChoiceRequired||!targeting)return null;const source=reactions.readGroupReactionOwnerSource(c,ref);if(!source)return null;inspectOwnerReceiptSource(o.sourceAuthority,source,{campaignId:c,sceneId:r.sceneId,actorId:r.actorId,ownerUserId:r.ownerUserId},{privateAudience:true});if(choice)inspectOwnerReceiptSource(o.sourceAuthority,choice,{campaignId:c,sceneId:r.sceneId,actorId:r.actorId,ownerUserId:r.ownerUserId},{privateAudience:true});return targeting.captureReactionSight(r,o);}catch{return null;}};
+   const sightBefore=captureSight();
+   saved={id:effectKey(childKey(r.parentRef,r.actorId)),kind:'native_group_reaction_effect',campaignId:c,...(base.trigger.postHit?{sceneId:r.sceneId}:{}),requestRef:ref,parentRef:r.parentRef,actorId:r.actorId,ownerUserId:r.ownerUserId,originHash:hash([base,r,result]),choice,plan:derived.plan,stress:derived.stress,before,after:derived.after,condition,...(movement?{forcedMovement:movement}:{}),...(derived.stress?.deathChoiceRequired?{deathRequestRef:'incoming-death:'+effectKey(childKey(r.parentRef,r.actorId))}:{}),effectsCommitted:true,publicationAuthority:false};
    if(derived.stress?.stressMarked)db.prepare('UPDATE vk3_pc_life SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(saved.after.life),c,r.actorId);
    if(derived.stress?.hpMarked)db.prepare('UPDATE vk3_pc_defenses SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(saved.after.defenses),c,r.actorId);
    if(condition)put(c,condition);put(c,saved);
+   if(sightBefore&&hash(captureSight())===hash(sightBefore)){const sight={id:sightKey(ref),kind:'native_reaction_event_sight',campaignId:c,requestRef:ref,effectRef:saved.id,effectHash:hash(saved),resultHash:hash(result),ownerSourceHash:hash(reactions.readGroupReactionOwnerSource(c,ref)),frame:sightBefore,frameHash:hash(sightBefore)};put(c,sight);readReactionEventSight(c,ref);}
    if(movement)encounter.recordEffectMovement(saved,o);
    if(derived.stress?.deathChoiceRequired){
     const cause=deathCause(c,r,saved,owner);put(c,cause);recordFinalHpEligibility(c,saved.id,cause);
@@ -254,7 +274,7 @@ export function createGroupReactionEffects({db,tx,encounter,readPcLife,readActio
  function capture(c,q){
    const base=ancestry(c,q);
    const children=base.plan.frame.targets.map(t=>{
-    const ref=childKey(q,t.actorId),effect=inspectHistorical(c,ref);
+    const ref=reactions.readCurrentGroupReactionRollRef(c,childKey(q,t.actorId)),effect=inspectHistorical(c,ref);
     if(!effect)return {ref,status:'pending'};
     if(effect.deathRequestRef){
      const death=readDeathOutcome(c,effect.id);
@@ -280,7 +300,7 @@ export function createGroupReactionEffects({db,tx,encounter,readPcLife,readActio
    if(target.controlRevision!==controlRevision||n.channelHash!==channelHash)continue;
    const announcement={campaignId:c,requestRef:q,actorId:a,attemptId:n.attemptId,channelId,ownerUserId:owner,messageId:n.response?.messageId,content:n.content,audienceFingerprint:n.audienceFingerprint};
    if(!id(n.attemptId)||!id(n.response?.messageId)||n.status!=='delivered'||hash(announcement)!==n.noticeHash)throw new Error('Exact private reaction announcement history required');
-   const ref=childKey(q,a);
+   const ref=reactions.readCurrentGroupReactionRollRef(c,childKey(q,a));
    let status='awaiting_activation',entropyStatus='not_claimed',deathRequestRef=null;
    if(row.status==='committed'){
     ancestry(c,q);
@@ -329,5 +349,5 @@ export function createGroupReactionEffects({db,tx,encounter,readPcLife,readActio
    put(c,saved);if(!saved.postHit)db.prepare('UPDATE vk3_actions SET data=? WHERE campaign=? AND id=?').run(JSON.stringify(saved.actionAfter),c,q);return saved;
   });
  }
- return Object.freeze({recordIncomingWeaponCondition,inspectIncomingWeaponConditionDelivery,settleGroupReactionEffect:settle,readGroupReactionEffect:inspectHistorical,readGroupReactionDeathCause:readDeathCause,readNativePcReactionConditionWindow:window,commitNativePcConditionClear:(r,o)=>clearCondition(r,o),previewNativePcConditionClear:(r,o)=>clearCondition(r,o,true),resolvePlannedCondition:clearCondition,completeGroupReaction:complete,readGroupReactionCompletion:inspectCompletion,pendingGroupReactionMetadata:pending});
+ return Object.freeze({recordIncomingWeaponCondition,inspectIncomingWeaponConditionDelivery,settleGroupReactionEffect:settle,readGroupReactionEffect:inspectHistorical,readReactionEventSight,readGroupReactionDeathCause:readDeathCause,readNativePcReactionConditionWindow:window,commitNativePcConditionClear:(r,o)=>clearCondition(r,o),previewNativePcConditionClear:(r,o)=>clearCondition(r,o,true),resolvePlannedCondition:clearCondition,completeGroupReaction:complete,readGroupReactionCompletion:inspectCompletion,pendingGroupReactionMetadata:pending});
 }

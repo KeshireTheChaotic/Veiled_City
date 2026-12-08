@@ -1,0 +1,17 @@
+﻿# NC5 compulsory Stress composition checkpoint
+
+Base 139440412a1e0f7ce5d8d58a8a0fa06ef2d98737; NC2 reviewed c85055496e3096d36515e155c59738fa87d795d9. Immutable common baseline d16f892b unchanged. Coordinator integrates the first bounded NC2 helper and exactly two existing settlement loops. No other NC2 helper, source definition or lifecycle change.
+
+## Implementation
+
+SRD 2.0 pp. 50, 93; local content/SRD/12-combat-stress-attacking.md Stress section: compulsory unpayable Stress instruction marks one HP instead; voluntary cost cannot overflow. Copy imposedStressBatchPlan unchanged from NC2, composing imposedStressPlan in the existing order. Incoming PC damage supplies unmarked HP capacity (hp.max-afterHp); NPC damage supplies remaining HP (hp.current). Preserve separate batches, no partial unaffordable batch, actual capped HP overflow, later Stress evaluation at HP saturation, and zero-batch bypass. Retain pre-damage Draining, separate area receipts, post-Armor rider ordering, source/owner checks, actual death predicate, same state and receipt projection and no extra entropy. This is consolidation of existing arithmetic, not a new mechanic or authority. No existing test removed.
+
+## Verification
+
+- node --test --test-concurrency=2 bot/tests/veilkeeper2/r3-incoming-damage.test.mjs bot/tests/veilkeeper2/r3-pc-attack-damage-mitigation.test.mjs bot/tests/veilkeeper2/r3-incoming-damage-store.test.mjs bot/tests/veilkeeper2/p0-02-m02-source-damage.test.mjs: 58 passed, 0 failed, 0 skipped/cancelled, 1554.8661 ms, exit 0. Actual runtime source, no module override. Covers mitigation, compulsory overflow, Armor riders, SQLite reopen/replay, rollback, owner death choice and source qualification.
+- Reused the first four unchanged NC2 tests from c8505549 nc02-execution.test.mjs in a local ignored verification file nc05-stress-batch-verification.test.mjs, ending before imports of helpers not yet adopted. 4 passed, 0 failed, 76.0284 ms. Includes 10,647 bounded ordered-sequence comparisons against both historical loops, invalid batches and voluntary cost rejection. The remaining NC2 tests depend on unintegrated helpers; no claim of full NC2 suite. Do not commit the copied subset as a second permanent suite; preserve the NC2-owned original for full integration.
+- 62 distinct passing top-level cases, separate runs. Priority accounting zero drift. No actual model, live Discord, or populated migration tests. Independent NC6 qualification of this candidate remains due.
+
+## Handoff
+
+NC6 verify this commit with affected fixed-input settlements and receipt equality; prior 58-case process-local probe is superseded by actual coordinator execution but not independent sign-off. NC6 2050dbfd reports delivered private notice invalidation after equipment burden changes on the earlier 82c2b5b3 candidate; that evidence does not qualify the newer Quick adapter or this slice. Next bounded integration: NC2 markedSlotRecoveryPlan in conditional recovery and existing consumable/PC resource adapters, preserving exact paid Armor Stitcher exchange, Hope capacity/scars and distinct rest attendance/refresh. PostSeverityDamagePlan and additional-target composition remain separate pending changes. Mixed NPC/PC cohorts, immediate reaction and self-lethal Fear continuation, source extensibility, and gameplay hold still open. No transferred ID closed, no handler retirement, no deployment. Rollback: revert this scoped commit only; no persisted schema migration.

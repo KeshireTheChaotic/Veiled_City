@@ -11,7 +11,7 @@ const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 /** Native GM adjudication and no-dice Critical only. No effect/consent grant and
  * no final death without a separately verified terminal action.
  */
-export function createBlazeOfGlory({db,tx,readPcLife,rawOutcome,deathEvent,damageEvent}){
+export function createBlazeOfGlory({db,tx,readPcLife,rawOutcome,deathEvent,damageEvent,afterDeathResolved=()=>{}}){
   function ownerBinding(c,a,{sourceAuthority,readActorSnapshot,readOwnerAction,actionRef},terminal=false){
     if(typeof sourceAuthority?.inspectReference!=='function'||[readActorSnapshot,readOwnerAction].some(f=>typeof f!=='function')||!id(actionRef))throw new Error('Native owner action and current source readers required');
     const initial=rawOutcome(c,a),choice=deathEvent(c,a,'choice'),review=deathEvent(c,a,'review'),cause=damageEvent(c,a),e=choice?.evidence;
@@ -28,9 +28,9 @@ export function createBlazeOfGlory({db,tx,readPcLife,rawOutcome,deathEvent,damag
     const actual=structuredClone(readOwnerAction(c,actionRef));
     if(!actual||!(terminal?['accepted','resolved']:['accepted']).includes(actual.status))throw new Error('Current native final action stage required');
     const raw={...actual,status:'accepted'};
-    if(!raw||Object.keys(raw).sort().join(',')!=='actorId,campaignId,controlRevision,id,kind,ownerUserId,parametersHash,revision,sceneId,sourceRef,sourceRevision,status'||!Object.values(raw).every(id)||raw.id!==actionRef||raw.campaignId!==c||raw.sceneId!==e.sceneId||raw.actorId!==e.actorId||raw.ownerUserId!==e.ownerUserId||raw.controlRevision!==e.controlRevision||raw.status!=='accepted'||!['ordinary_action','pvp_attack'].includes(raw.kind)||!/^[a-f0-9]{64}$/.test(raw.parametersHash))throw new Error('Exact independently owner-authored native final action required');
+    if(!raw||Object.keys(raw).sort().join(',')!==(Object.hasOwn(raw,'declaration')?'actorId,campaignId,controlRevision,declaration,id,kind,ownerUserId,parametersHash,revision,sceneId,sourceRef,sourceRevision,status':'actorId,campaignId,controlRevision,id,kind,ownerUserId,parametersHash,revision,sceneId,sourceRef,sourceRevision,status')||!Object.entries(raw).every(([k,v])=>k==='declaration'?raw.kind==='ordinary_action'&&typeof v==='string'&&!!v.trim()&&v.length<=16000:id(v))||raw.id!==actionRef||raw.campaignId!==c||raw.sceneId!==e.sceneId||raw.actorId!==e.actorId||raw.ownerUserId!==e.ownerUserId||raw.controlRevision!==e.controlRevision||raw.status!=='accepted'||!['ordinary_action','pvp_attack'].includes(raw.kind)||!/^[a-f0-9]{64}$/.test(raw.parametersHash))throw new Error('Exact independently owner-authored native final action required');
     if(receiptOnly)inspectOwnerReceiptSource(sourceAuthority,raw,scope);
-    else{const p=sourceAuthority.inspectReference(raw.sourceRef,raw.sourceRevision);if(p.campaign!==c||p.scene!==e.sceneId||p.principal!==e.ownerUserId||!p.actors.includes(e.actorId))throw new Error('Final action must retain its actual owner source');}
+    else{const p=sourceAuthority.inspectReference(raw.sourceRef,raw.sourceRevision);if(p.campaign!==c||p.scene!==e.sceneId||p.principal!==e.ownerUserId||!p.actors.includes(e.actorId)||Object.hasOwn(raw,'declaration')&&(typeof p.text!=='string'||!p.text.includes(raw.declaration)||p.text.indexOf(raw.declaration)!==p.text.lastIndexOf(raw.declaration)||raw.parametersHash!==hash(['blaze_final_action',raw.sourceRef,raw.sourceRevision,raw.declaration])))throw new Error('Final action must retain its actual owner source');}
     return {campaignId:c,sceneId:e.sceneId,requestRef:initial.requestRef,actorId:e.actorId,ownerUserId:e.ownerUserId,controlRevision:e.controlRevision,outcomeHash:hash(initial),actorSnapshotHash:hash(initial.actorAfter),stateHash:hash(initial.after),action:raw};
   }
   function binding(c,a,options,terminal=false){
@@ -86,7 +86,7 @@ export function createBlazeOfGlory({db,tx,readPcLife,rawOutcome,deathEvent,damag
     const life={...before.life,status:'dead',deathState:{...before.life.deathState,status:'dead'},revision:before.life.revision+1},after={...before,life},actorAfter={...actor,status:'dead',data:{...actor.data,death_state:life.deathState}};
     const receipt={id:`incoming-death-blaze-final:${a}`,outcomeHash:hash(initial),approvalRef:approved.id,approvalHash:hash(approved),proof,before,after,actorAfter,effectsCommitted:true};
     if(hash(options.inspectTerminalAction(c,b.action.id))!==hash(proof)||hash(options.readActorSnapshot(c,b.actorId))!==hash(actor)||hash(binding(c,a,{...options,actionRef:b.action.id,approvalRef:b.gmApproval.id},true))!==hash(b))throw new Error('Blaze terminal authority changed');
-    db.prepare('UPDATE vk3_pc_life SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(life),c,b.actorId);db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,receipt.id,JSON.stringify(receipt));return receipt;
+    db.prepare('UPDATE vk3_pc_life SET data=? WHERE campaign=? AND actor=?').run(JSON.stringify(life),c,b.actorId);db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,receipt.id,JSON.stringify(receipt));afterDeathResolved(c,a);return receipt;
   });}
   function approvalView(c,a){const approved=deathEvent(c,a,'blaze-approval'),final=deathEvent(c,a,'blaze-final');if(!final)return approved;if(!approved||final.approvalHash!==hash(approved)||final.effectsCommitted!==true)throw new Error('Exact consumed native Blaze approval required');return {...approved,status:'consumed',completionRef:final.id};}
   const costs=createBlazeCosts({db,tx,readPcLife,rawOutcome,deathEvent,binding});
