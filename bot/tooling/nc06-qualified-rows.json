@@ -1,0 +1,50 @@
+{
+ "P0-02-M.04.153": {
+  "source": "SRD 2.0 p.77 (content/SRD/23-loot-and-items.md): attach to a weapon; use Agility when attacking with that weapon",
+  "clause": "Exact printed effect; authorized identity; consumption (gem moves onto weapon); no expiry printed; unauthorized input; durable settlement; residual gap \"conversational integration pending\"",
+  "commit": "4c557429 on base 5b08ccb5 (merge 7f432a4e)",
+  "test": "bot/tests/veilkeeper2/nc06-source-parity.test.mjs :: NC6 P0-02-M.04.153 Gem of Alacrity: registered attach then fixed-dice Agility attack (SRD p.77) + NC6 trait gems reject forged, unowned and unqualified-trait inputs through the registered path",
+  "result": "6/6 positive pass 305958.92 ms exit 0 (final bytes); negative 1/1 pass 58001.44 ms exit 0",
+  "settlement": "Discord message -> equipment.offer_attach -> private owner button (wrong owner rejected, restart replay idempotent) -> conversational attack.npc roll with Agility -> owner roll button (wrong owner no draw) -> faces Hope4/Fear3 hit Difficulty10 only via gem trait 3 (printed Battleaxe trait -2 would total 5) -> damage 6+3=9 -> restart replay no new draws"
+ },
+ "P0-02-M.04.154": {
+  "source": "SRD 2.0 p.77 (content/SRD/23-loot-and-items.md): attach to a weapon; use Strength when attacking with that weapon",
+  "clause": "Exact printed effect; authorized identity; consumption (gem moves onto weapon); no expiry printed; unauthorized input; durable settlement; residual gap \"conversational integration pending\"",
+  "commit": "4c557429 on base 5b08ccb5 (merge 7f432a4e)",
+  "test": "bot/tests/veilkeeper2/nc06-source-parity.test.mjs :: NC6 P0-02-M.04.154 Gem of Might: registered attach then fixed-dice Strength attack (SRD p.77) + NC6 trait gems reject forged, unowned and unqualified-trait inputs through the registered path",
+  "result": "6/6 positive pass 305958.92 ms exit 0 (final bytes); negative 1/1 pass 58001.44 ms exit 0",
+  "settlement": "Discord message -> equipment.offer_attach -> private owner button (wrong owner rejected, restart replay idempotent) -> conversational attack.npc roll with Strength -> owner roll button (wrong owner no draw) -> faces Hope4/Fear3 hit Difficulty10 only via gem trait 3 (printed Longsword trait -2 would total 5) -> damage 6+3=9 -> restart replay no new draws"
+ },
+ "P0-02-M.04.155": {
+  "source": "SRD 2.0 p.77 (content/SRD/23-loot-and-items.md): attach to a weapon; use Finesse when attacking with that weapon",
+  "clause": "Exact printed effect; authorized identity; consumption (gem moves onto weapon); no expiry printed; unauthorized input; durable settlement; residual gap \"conversational integration pending\"",
+  "commit": "4c557429 on base 5b08ccb5 (merge 7f432a4e)",
+  "test": "bot/tests/veilkeeper2/nc06-source-parity.test.mjs :: NC6 P0-02-M.04.155 Gem of Precision: registered attach then fixed-dice Finesse attack (SRD p.77) + NC6 trait gems reject forged, unowned and unqualified-trait inputs through the registered path",
+  "result": "6/6 positive pass 305958.92 ms exit 0 (final bytes); negative 1/1 pass 58001.44 ms exit 0",
+  "settlement": "Discord message -> equipment.offer_attach -> private owner button (wrong owner rejected, restart replay idempotent) -> conversational attack.npc roll with Finesse -> owner roll button (wrong owner no draw) -> faces Hope4/Fear3 hit Difficulty10 only via gem trait 3 (printed Longsword trait -2 would total 5) -> damage 6+3=9 -> restart replay no new draws"
+ },
+ "P0-02-M.04.156": {
+  "source": "SRD 2.0 p.77 (content/SRD/23-loot-and-items.md): attach to a weapon; use Instinct when attacking with that weapon",
+  "clause": "Exact printed effect; authorized identity; consumption (gem moves onto weapon); no expiry printed; unauthorized input; durable settlement; residual gap \"conversational integration pending\"",
+  "commit": "4c557429 on base 5b08ccb5 (merge 7f432a4e)",
+  "test": "bot/tests/veilkeeper2/nc06-source-parity.test.mjs :: NC6 P0-02-M.04.156 Gem of Insight: registered attach then fixed-dice Instinct attack (SRD p.77) + NC6 trait gems reject forged, unowned and unqualified-trait inputs through the registered path",
+  "result": "6/6 positive pass 305958.92 ms exit 0 (final bytes); negative 1/1 pass 58001.44 ms exit 0",
+  "settlement": "Discord message -> equipment.offer_attach -> private owner button (wrong owner rejected, restart replay idempotent) -> conversational attack.npc roll with Instinct -> owner roll button (wrong owner no draw) -> faces Hope4/Fear3 hit Difficulty10 only via gem trait 3 (printed Longsword trait -2 would total 5) -> damage 6+3=9 -> restart replay no new draws"
+ },
+ "P0-02-M.04.157": {
+  "source": "SRD 2.0 p.77 (content/SRD/23-loot-and-items.md): attach to a weapon; use Presence when attacking with that weapon",
+  "clause": "Exact printed effect; authorized identity; consumption (gem moves onto weapon); no expiry printed; unauthorized input; durable settlement; residual gap \"conversational integration pending\"",
+  "commit": "4c557429 on base 5b08ccb5 (merge 7f432a4e)",
+  "test": "bot/tests/veilkeeper2/nc06-source-parity.test.mjs :: NC6 P0-02-M.04.157 Gem of Audacity: registered attach then fixed-dice Presence attack (SRD p.77) + NC6 trait gems reject forged, unowned and unqualified-trait inputs through the registered path",
+  "result": "6/6 positive pass 305958.92 ms exit 0 (final bytes); negative 1/1 pass 58001.44 ms exit 0",
+  "settlement": "Discord message -> equipment.offer_attach -> private owner button (wrong owner rejected, restart replay idempotent) -> conversational attack.npc roll with Presence -> owner roll button (wrong owner no draw) -> faces Hope4/Fear3 hit Difficulty10 only via gem trait 3 (printed Longsword trait -2 would total 5) -> damage 6+3=9 -> restart replay no new draws"
+ },
+ "P0-02-M.04.158": {
+  "source": "SRD 2.0 p.77 (content/SRD/23-loot-and-items.md): attach to a weapon; use Knowledge when attacking with that weapon",
+  "clause": "Exact printed effect; authorized identity; consumption (gem moves onto weapon); no expiry printed; unauthorized input; durable settlement; residual gap \"conversational integration pending\"",
+  "commit": "4c557429 on base 5b08ccb5 (merge 7f432a4e)",
+  "test": "bot/tests/veilkeeper2/nc06-source-parity.test.mjs :: NC6 P0-02-M.04.158 Gem of Sagacity: registered attach then fixed-dice Knowledge attack (SRD p.77) + NC6 trait gems reject forged, unowned and unqualified-trait inputs through the registered path",
+  "result": "6/6 positive pass 305958.92 ms exit 0 (final bytes); negative 1/1 pass 58001.44 ms exit 0",
+  "settlement": "Discord message -> equipment.offer_attach -> private owner button (wrong owner rejected, restart replay idempotent) -> conversational attack.npc roll with Knowledge -> owner roll button (wrong owner no draw) -> faces Hope4/Fear3 hit Difficulty10 only via gem trait 3 (printed Longsword trait -2 would total 5) -> damage 6+3=9 -> restart replay no new draws"
+ }
+}
