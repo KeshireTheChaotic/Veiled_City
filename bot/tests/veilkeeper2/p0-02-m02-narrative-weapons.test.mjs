@@ -16,7 +16,9 @@ test('SRD pp. 58,61,65: all printed narrative weapons qualify for acquisition an
   assert.equal(plan.fieldUse.effect,item.feature);
   for(const bad of [{...item,equipped:false},{...item,damage_modifier:99},{...item,features:[]},{...item,disposition:'thrown'}])assert.throws(()=>planNarrativeEquipmentUse([bad],item.id,name),/Exact/);
   assert.throws(()=>planNarrativeEquipmentUse([item,item],item.id,name),/Exact/);
-  assert.throws(()=>planNarrativeEquipmentUse([item],item.id,'unrelated'),/Exact/);
+  assert.throws(()=>planNarrativeEquipmentUse([item],item.id,' '),/Exact/);
+  // An indirect declaration still binds the exact equipped instance; the GM and owner confirm it.
+  assert.equal(planNarrativeEquipmentUse([item],item.id,'I use the blade at my hip.').fieldUse.itemId,item.id);
  }
  assert.equal(narrativeEquipmentProfile('Singing Sword'),null);
 });

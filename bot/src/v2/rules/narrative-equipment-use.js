@@ -118,11 +118,13 @@ export function contextualWeaponRollProfile(name){
  if(source?.category!=='weapon'||source.house!=='content/PLAYER/MODERN_EQUIPMENT.md'||source.features?.length!==1||!contextualWeaponTasks.has(source.features[0]))return null;
  return {category:'weapon',task:contextualWeaponTasks.get(source.features[0]),feature:source.features[0],source};
 }
-export function equipmentContextualRollOptions(inventory,declaration){
+// The GM selects the exact carried instance from the declaration's meaning;
+// a display-name mention is neither required nor authority.
+export function equipmentContextualRollOptions(inventory){
  if(!Array.isArray(inventory))return [];
  return inventory.flatMap(item=>{
   const profile=contextualRollProfiles.get(normalize(item?.name))??contextualWeaponRollProfile(item?.name);
-  if(!profile||item.category!==profile.category||typeof item.id!=='string'||!item.id||inventory.filter(v=>v?.id===item.id).length!==1||item.storage||item.disposition||item.active===false||!Number.isSafeInteger(item.quantity??1)||(item.quantity??1)<1||!mentionsEquipment(declaration,item.name))return [];
+  if(!profile||item.category!==profile.category||typeof item.id!=='string'||!item.id||inventory.filter(v=>v?.id===item.id).length!==1||item.storage||item.disposition||item.active===false||!Number.isSafeInteger(item.quantity??1)||(item.quantity??1)<1)return [];
   if(profile.category==='weapon'&&(!printedWeaponFeatureDeclarationsMatch(item,profile.source)||['tier','weapon_slot','hands','trait','range','damage_die','damage_modifier','damage_type'].some(k=>item[k]!==profile.source[k])))return [];
   return [{itemId:item.id,name:normalize(item.name),task:profile.task,advantage:1,...(profile.feature?{feature:profile.feature}:{}),house:profile.category==='weapon'?'content/PLAYER/MODERN_EQUIPMENT.md':'content/PLAYER/MODERN_EQUIPMENT.md#consumables-and-field-gear'}];
  });
@@ -167,7 +169,7 @@ export function equipmentAttributeBonuses(profile,level,traitBasis){
 export const mentionsEquipment=(text,name)=>typeof text==='string'&&typeof name==='string'&&normalize(text).toLowerCase().includes(normalize(name).toLowerCase());
 export function planNarrativeEquipmentUse(inventory,itemId,declaration,sourceRef=null){
  const rows=inventory.filter(v=>v?.id===itemId),item=rows[0],profile=narrativeEquipmentProfile(item?.name);
- if(rows.length!==1||!profile||item.category!==profile.category||item.storage||item.disposition||item.active===false||!mentionsEquipment(declaration,item.name)||!Number.isSafeInteger(item.quantity??1)||(item.quantity??1)<1)throw Error('Exact carried narrative equipment and declaration required');
+ if(rows.length!==1||!profile||item.category!==profile.category||item.storage||item.disposition||item.active===false||typeof declaration!=='string'||!declaration.trim()||!Number.isSafeInteger(item.quantity??1)||(item.quantity??1)<1)throw Error('Exact carried narrative equipment and declaration required');
  // SRD pp. 55,58,61,65: use only the actual carried, equipped printed weapon.
  if(profile.category==='weapon'){
   const source=inventoryExchangeCatalog(item.name);

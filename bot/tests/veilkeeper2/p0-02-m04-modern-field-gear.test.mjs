@@ -15,7 +15,9 @@ test('source-bound narrative gear use conserves only quantities the house rules 
   assert.throws(()=>planNarrativeEquipmentUse([{...original,storage:'stowed'}],original.id,name),/Exact carried/);
   assert.throws(()=>planNarrativeEquipmentUse([{...original,active:false}],original.id,name),/Exact carried/);
   assert.throws(()=>planNarrativeEquipmentUse([original,original],original.id,name),/Exact carried/);
-  assert.throws(()=>planNarrativeEquipmentUse([original],original.id,'unrelated'),/Exact carried/);
+  assert.throws(()=>planNarrativeEquipmentUse([original],original.id,' '),/Exact carried/);
+  // An exact owned instance with an indirect declaration remains plannable; the GM and owner confirm it.
+  assert.equal(planNarrativeEquipmentUse(inventory,original.id,'I use the thing from my kit.').fieldUse.itemId,original.id);
  }
  assert.throws(()=>planNarrativeEquipmentUse([{...inventory[0],quantity:6}],inventory[0].id,entries[0]),/quantity/);
  for(const name of ['Red Thread Kit','Veil Chalk','Glass Market Scrip','Mnemonic Gum'])assert.equal(narrativeEquipmentProfile(name),null);

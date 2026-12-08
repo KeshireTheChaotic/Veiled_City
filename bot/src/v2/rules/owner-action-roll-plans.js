@@ -63,7 +63,7 @@ export function createOwnerActionRollPlans({db,tx,verifyRecoveredEntropy=()=>{},
   // SRD p. 49 advantage term; the exact item and declaration are revalidated.
   let gear=null;
   if(input.effect.kind==='equipment_context'){
-   const matches=equipmentContextualRollOptions(o.readActorSnapshot(request.campaignId,request.actorId)?.data?.inventory,input.declaration).filter(v=>v.itemId===request.itemId);
+   const matches=equipmentContextualRollOptions(o.readActorSnapshot(request.campaignId,request.actorId)?.data?.inventory).filter(v=>v.itemId===request.itemId);
    if(matches.length!==1)throw Error('Exact carried contextual roll equipment required');
    gear={id:'equipment-context-odds:'+hash(ref),revision:'1',stackKey:'equipment:context-odds',kind:'advantage',amount:1,evidenceHash:hash([matches[0],request.sourceRef,request.sourceRevision,input.declaration])};
   }
@@ -128,7 +128,7 @@ export function createOwnerActionRollPlans({db,tx,verifyRecoveredEntropy=()=>{},
   if(input.effect.kind==='equipment_context'){
    if(!exact(r,'actorId,campaignId,gmSourceRef,gmSourceRevision,itemId,resolution,sceneId,sourceRef,sourceRevision'))throw Error('Closed contextual equipment terms required');
    inspectOwnerNoRoll(r,o,readPcLife,{preview:true});
-   const gear=equipmentContextualRollOptions(sheet?.inventory,q).filter(v=>v.itemId===r.itemId);
+   const gear=equipmentContextualRollOptions(sheet?.inventory).filter(v=>v.itemId===r.itemId);
    if(gear.length!==1)throw Error('Exact current contextual gear required');
    equipmentPreview={status:'preview',effectsCommitted:false,gear:gear[0]};
   }
