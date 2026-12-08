@@ -472,7 +472,8 @@ test('candidate descriptors match current attack, armor and recovery adapter out
   const row=inventoryExchangeCatalog(def.name);
   for(const {kind,...spec} of def.descriptors){
    if(kind==='additional_attack_target'&&spec.feature==='Quick'){
-    assert.equal(hasQuick(weaponProjection(row)),row.page!==70); // Wheelchair Quick remains an explicit legacy-adapter gap.
+    // Adopted descriptor-driven hasQuick (coordinator 5b08ccb5) resolves every catalog Quick row, wheelchairs included.
+    assert.equal(hasQuick(weaponProjection(row)),true);
    }else if(kind==='alternate_attack'){
     const {feature,...fields}=spec;
     const base=weaponProjection(row);
@@ -522,7 +523,8 @@ test('isolated candidate Quick lookup supports a printed source outside the lega
  const rows=new Map([[id,row]]),defs={[id]:def},item={...row,id:'owned-fixture',equipped:true};
  const resolve=(entries=defs,items=[item],itemId=item.id)=>candidateQuick(rows,entries,id,{itemId,inventory:items});
  assert.deepEqual(data.equipment.definitions[id],def);
- assert.equal(hasQuick(weaponProjection(row)),false);
+ // Content independence: Light-Frame Wheelchair is absent from the legacy Quick allowlist yet resolves from this data row alone.
+ assert.equal(hasQuick(weaponProjection(row)),true);
  assert.deepEqual(resolve(),spec);
  assert.equal(resolve({},[item]),null);
  for(const patch of [{hands:2},{features:['Unprinted']},{weapon_slot:'secondary'},{storage:'stowed'},{name:'Katana'}]){
@@ -906,8 +908,8 @@ test('all twelve combat wheelchair rows preserve printed identity and explicit a
   const item={...row,id:'acquired:wheelchair-fixture',equipped:true};
   assert.equal(printedWeaponFeatureDeclarationsMatch({...item,features:['Unprinted']},row),false);
   if(row.features[0]==='Quick'){
-   assert.equal(hasQuick(weaponProjection(row)),false);
-   assert.equal(acquiredWeaponEquipQualified(item),false);
+   assert.equal(hasQuick(weaponProjection(row)),true);
+   assert.equal(acquiredWeaponEquipQualified(item),true); // descriptor-only admission on adopted runtime
    assert.equal(holds.equipment.weaponDispositions.find(d=>d.id===id)?.originalId,'P0-02-M.02.66');
    const catalog=new Map([[id,row]]);
    assert.deepEqual(candidateQuick(catalog,{[id]:def},id,{itemId:item.id,inventory:[item]}),def.descriptors[0]);
