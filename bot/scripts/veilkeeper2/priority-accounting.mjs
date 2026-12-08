@@ -101,6 +101,19 @@ for(const row of allQueueRows){
  require(parent?.status!=='Superseded'||!isRunnable(row),'Superseded parent has runnable work: '+row.id);
  require(row.status!=='Superseded'||!parent||parent.status==='Superseded','Superseded row has active parent: '+row.id);
 }
+// NC0 closure guard: a transfer may leave "qualification outstanding" only with evidence recorded by the coordinator.
+// "NC qualified" needs the adopted integration commit and an independent NC6 commit on that runtime, plus the passing tests.
+// "Owner deferred" needs the owner's actual words and date; the unresolved scope stays in the gap field.
+const sha40=/^[0-9a-f]{40}$/,isoDate=/^\d{4}-\d{2}-\d{2}$/;
+const transferDispositionValid=entry=>{
+ const q=entry.qualification,o=entry.ownerApproval;
+ if(entry.disposition==='Transferred; qualification outstanding')return q===undefined&&o===undefined;
+ if(entry.disposition==='NC qualified')return o===undefined&&sha40.test(q?.adoptedSha)&&sha40.test(q?.independentSha)&&q.adoptedSha!==q.independentSha
+  &&Array.isArray(q.tests)&&q.tests.length>0&&q.tests.every(t=>typeof t==='string'&&t.trim())&&q.recordedBy==='NC0'&&isoDate.test(q.date);
+ if(entry.disposition==='Owner deferred')return q===undefined&&typeof o?.quote==='string'&&o.quote.trim().length>0&&isoDate.test(o.date);
+ return false;
+};
+let ncTransfers=null;
 // NC0: a restored legacy register must not disable the approved transition guard.
 {
  const ledger=JSON.parse(read('NC_TRANSFER_LEDGER.json'));
@@ -135,9 +148,10 @@ for(const row of allQueueRows){
  for(const entry of ledger.transfers){
   require(entry.sourceRefs?.length&&entry.currentEvidence&&entry.gap&&entry.acceptance
     &&/^NC[1-7]$/.test(entry.owner)&&Array.isArray(entry.dependencies)&&entry.dependencies.every(lane=>/^NC[1-7]$/.test(lane))
-    &&entry.disposition==='Transferred; qualification outstanding',
+    &&transferDispositionValid(entry),
     'Incomplete or unauthorized NC transfer: '+entry.originalId);
  }
+ ncTransfers=Object.fromEntries(['Transferred; qualification outstanding','NC qualified','Owner deferred'].map(d=>[d,ledger.transfers.filter(e=>e.disposition===d).length]));
 }
 const runnable=allQueueRows.filter(isRunnable).map(row=>row.id);
 const weaponRows=[...files.packages.matchAll(/^\| (P0-02-M\.02\.\d{2,3}) \| (Closed|In progress|Open|Superseded|Excluded) \| ([^|]+) \| ([^|]+) \| ([^|]+) \| ([^|]+) \|$/gm)].map(m=>({id:m[1],status:m[2],feature:m[3].trim(),source:m[4].trim(),profiles:m[5].trim()}));
@@ -222,5 +236,5 @@ const names={packages:'PRIORITY_WORK_PACKAGES.md',parents:'PRIORITY_ITEMS.md',ha
 const drift=Object.keys(files).filter(k=>files[k]!==expected[k]);
 if(process.argv.includes('--write')){for(const k of drift)writeFileSync(join(dir,names[k]),expected[k]);}
 else if(drift.length){console.error('Accounting drift: '+drift.map(k=>names[k]).join(', '));process.exitCode=1;}
-const result={packages:detail(packageRows),runnable,parents:{closed:parentCounts[0],partial:parentCounts[1],outstanding:parentCounts[2]},subitems:subitemCounts,acceptance:acceptanceCounts,...(weaponAcceptance?{weaponAcceptance}:{}),...(equipmentAcceptance?{equipmentAcceptance}:{}),drift:drift.map(k=>names[k])};
+const result={packages:detail(packageRows),runnable,parents:{closed:parentCounts[0],partial:parentCounts[1],outstanding:parentCounts[2]},subitems:subitemCounts,acceptance:acceptanceCounts,...(weaponAcceptance?{weaponAcceptance}:{}),...(equipmentAcceptance?{equipmentAcceptance}:{}),...(ncTransfers?{ncTransfers}:{}),drift:drift.map(k=>names[k])};
 console.log(JSON.stringify(process.argv.includes('--runnable')?runnable:result,null,2));
