@@ -120,7 +120,13 @@ export function installRestrictedDiscordQualification({client,scope,reviewedPack
   if(u.origin!=='https://discord.com'||u.username||u.password||u.hash||!path||path.includes('%')||path.includes('\\'))throw stop();
   const keys=[...u.searchParams.keys()];if(new Set(keys).size!==keys.length)throw stop();
   if(metadata(path,method,keys))return raw(url,request);
-  const x=await freshDispatch(),i=x.identity;
+  // A deferred ephemeral acknowledgement (type 5) carries no content and is sent
+  // on the complete audience check made at event entry. The second complete
+  // refresh then runs before deferReply resolves, so before any effect, reply,
+  // state write or original-message edit. Content acknowledgements keep the
+  // fresh check before dispatch.
+  const pending=dispatch(),deferOnly=Boolean(pending.identity.token)&&method==='POST'&&path==='/interactions/'+pending.identity.id+'/'+pending.identity.token+'/callback'&&!pending.ackAttempted&&body(request)?.type===5;
+  const x=deferOnly?pending:await freshDispatch(),i=x.identity;
   let write=false,ack=false;
   const messages='/channels/'+c+'/messages',messageId=path.startsWith(messages+'/')?path.slice(messages.length+1):null;
   if(method==='GET'&&id(messageId)&&keys.length===0){/* exact in-channel readback */}
@@ -137,6 +143,7 @@ export function installRestrictedDiscordQualification({client,scope,reviewedPack
    const response=await raw(url,request);responded=true;
    checkActive();
    if(write&&(!response||response.status<200||response.status>=300)){const first=firstStop===null;stop(ack?'rest_ack_response':'rest_write_response',httpClass(response));if(ack&&first)firstAck=await ackDetail(response);throw failed();}
+   if(deferOnly){await verify();if(dispatch()!==x)throw stop();}
    if(ack)x.ack=true;
    return response;
   }catch(error){const failure=stop(ack?(error?.name==='TimeoutError'?'rest_ack_timeout':'rest_ack_request'):'rest_request');if(ack)failure.qualificationBoundary=responded?'after_response':'awaiting_response';throw failure;}

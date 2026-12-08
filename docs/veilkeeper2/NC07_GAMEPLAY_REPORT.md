@@ -1,0 +1,31 @@
+# NC7 gameplay report (cc branch checkpoint)
+
+Lane history lives on `nc/07-gameplay` (36ab2015). This file holds only the cc-branch checkpoint.
+
+## NC7-01 live acknowledgement attempt, 2026-12-08 — partial (human side blocked)
+
+Base 5b08ccb5. Scope: test guild 1467249344947159291, #gm-log, synthetic archivist packet (sha256 75ee3d2e…), fresh isolated native dir under the worktree's `.reports/nc07-cc-live-01/` (ignored), shared guild lease, ChatGPT OAuth selected (gpt-6.2-sol medium, cap 10). Codex usage before start: primary 0%, secondary 75%.
+
+What ran (real Discord, no model calls):
+- Native bot started from this worktree with the restricted qualification guard (timing-only wrapper, committed as `bot/scripts/veilkeeper2/nc07-cc-live-timing.mjs`; no source change). Login plus first guard audience read: guild GET 206 ms, then parallel channel/members/roles about 200 ms, so one full read took 419 ms. Guard `active`, no interactions, closed cleanly after 417 s. Model calls 0; messages sent 0.
+- Read-only REST copy of one full audience read (forced guild GET, then parallel channel, member list, roles), run twice back to back 10 times: single read min/median/max 277/349/616 ms; two reads 568/726/1103 ms; all 200.
+- Member-list rate limit: 10 requests per 10 s (bucket header). Each full audience read uses one request. Exhausting it gives the guard stage `rest_rate_limit`, not `rest_ack_response`, so a rate limit does not explain the Review-09 stage.
+
+Not achieved: no interaction was sent, so no live intake-to-deferReply timing and no direct check of the acknowledgement.
+- Chrome is signed in as a guild member who cannot see #gm-log (view denied for @everyone). The authorized reader is the guild owner account. The guard requires #gm-log and that exact reader list, so the Chrome account cannot be used.
+- Computer-use access to the Discord desktop app got no response: the approval card timed out with the owner away.
+- The built-in browser is not signed in. No channel permissions were changed.
+
+Finding: real two-refresh cost (median 0.73 s, max 1.1 s) leaves about 1.9 s of the 3 s interaction deadline. Two refreshes on their own are not supported as the cause. Expiry would need a further stall of about 2 s (SDK queue, synchronous SQLite work, or gateway lag). Another live possibility: a second gateway session using the same token (the legacy bot shares the `.env` token) acknowledges first, giving 400/40060. The retained `4xx` class cannot tell these apart.
+
+Proposal e234af27 (`NC7 proposal:`): on the first acknowledgement failure, keep the exact 4xx status and an allowlisted Discord error code (10062, 40060, 50035, 50001, 50013). No body, URL, token or IDs are kept. No retry, authority or timeout change. Keep the second refresh. Tests: `node --test --test-timeout=120000 --test-concurrency=1 tests/veilkeeper2/nc05-restricted-discord-qualification.test.mjs` passed 35/35 (3 new cases). The 10 other guard-dependent nc05/nc06 restricted suites passed 29/29.
+
+Next: with the owner at the desktop app (or the owner account signed in to a browser), from `bot`, run `NC7_OUT=<ignored .reports dir> NC7_RUN=<fresh> node scripts/veilkeeper2/nc07-cc-live-timing.mjs`, run `/vc-gm qualification-import snapshot:75ee3d2e…` in #gm-log, and read `timing.jsonl` plus the retained status/code. Before launch, confirm no other process uses the bot token.
+
+## Checkpoint cc-02 — live owner-driven run (2026-12-08, coordinator-driven)
+Owner instruction: use the keshire account (512114528889339919) and automate via the Discord desktop app. Launcher `nc07-cc-live-timing.mjs` at fa6c247c (readers = keshire only; keshirechaotic overwrite added then removed same day), fresh native dir `.reports/nc07-cc-live-02/native-a`, no other bot process, 0 model calls.
+- `/vc-gm qualification-import` (reviewed snapshot 75ee3d2e…): acknowledged at 1,756 ms (callback 204), private reply at 5,396 ms; sheet admitted.
+- `/vc-session start` (no options): acknowledged at 1,388 ms (204), reply at 5,372 ms; session and restricted party channel saved. First live pass of the step that held in review-08.
+- `/vc-gm register-character`: first audience read `GET guild` took 2,213 ms; guard passed at 2,559 ms; second full audience refresh before the callback; callback sent at 3,057 ms → 404 (expired interaction), guard stopped fail-closed (`defer`, `after_response`). Discord showed "The application did not respond". No retry.
+- Cause demonstrated: two serial full audience reads before the acknowledgement leave ~1.3–2 s of slack; one slow Discord read exceeds the 3 s deadline. Normal reads are 110–430 ms.
+- Remedy to propose (NC5-owned file): acknowledge (ephemeral defer) as soon as the first complete audience check passes, and keep the second full refresh before any effect, reply or state write. Authority is unchanged; only the order of the invisible defer moves. Needs NC6 independent check, then a fresh live run.
