@@ -1333,9 +1333,9 @@
         "content/SRD/12-combat-stress-attacking.md",
         "content/SRD/20-equipment-and-weapons.md"
       ],
-      "currentEvidence": "INDEPENDENT_POST_HIT_COST_CHECKPOINT; ORDERED_POST_HIT_REVIEWS_CHECKPOINT: no-cost optional relocation with bundled travel; independent damage type + one cost through ordered private review slots; 10 focused integration regressions. POST_HIT_AFFORDABILITY_ALTERNATIVES_CHECKPOINT: actual outcome affordability and exclusive Grappling branches (NPC/peer); 12 distinct focused tests. INDEPENDENT_PAYMENT_COMPOSITION_CHECKPOINT: independently elect Hope/Stress hit costs (Impact Gauntlet + Hatchet), 7 NPC + 4 peer + 1 burden tests. SHARED_RESOURCE_AND_RECOVERY_CHECKPOINT: aggregate independent Hope costs and fixed recovery before optional election; focused NPC/peer regressions. BUNDLED_HIT_ELECTION_INFERENCE_CHECKPOINT: non-relocation optional hit costs qualify at actual attack position with bundled approach/retreat; 12/12 deterministic and actual-model 7/7 synthetic intent. Compound pre-roll costs, free relocation, forced relocation/travel and broader geometry remain | NC0 reconciliation 2026-12-05: NC3 8cb80897 optional-choice and movement-ordering handoff; adopted exact 319c4e0e via be45b723 includes affected ordinary movement/Help controls; NC6 12acf397 scoped movement/clearance/Fear/peer/incidental controls. | NC0 7212d883 reconciliation: NC5 adopted 7212d883 exact 4f2443ce; NC6 6d14834d independent 9/9 (six registered stationary two-NPC selected-primary paid condition cases including three coordinator-overlap, plus three existing Quick/Entangling controls). Exact runtime/test/content/package equality verified. One pre-roll Stress and optional private Hope only on actual selected hit; partial/all miss/critical, decline, foreign refusal and cold replay checked.",
+      "currentEvidence": "INDEPENDENT_POST_HIT_COST_CHECKPOINT; ORDERED_POST_HIT_REVIEWS_CHECKPOINT: no-cost optional relocation with bundled travel; independent damage type + one cost through ordered private review slots; 10 focused integration regressions. POST_HIT_AFFORDABILITY_ALTERNATIVES_CHECKPOINT: actual outcome affordability and exclusive Grappling branches (NPC/peer); 12 distinct focused tests. INDEPENDENT_PAYMENT_COMPOSITION_CHECKPOINT: independently elect Hope/Stress hit costs (Impact Gauntlet + Hatchet), 7 NPC + 4 peer + 1 burden tests. SHARED_RESOURCE_AND_RECOVERY_CHECKPOINT: aggregate independent Hope costs and fixed recovery before optional election; focused NPC/peer regressions. BUNDLED_HIT_ELECTION_INFERENCE_CHECKPOINT: non-relocation optional hit costs qualify at actual attack position with bundled approach/retreat; 12/12 deterministic and actual-model 7/7 synthetic intent. Compound pre-roll costs, free relocation, forced relocation/travel and broader geometry remain | NC0 reconciliation 2026-12-05: NC3 8cb80897 optional-choice and movement-ordering handoff; adopted exact 319c4e0e via be45b723 includes affected ordinary movement/Help controls; NC6 12acf397 scoped movement/clearance/Fear/peer/incidental controls. | NC0 7212d883 reconciliation: NC5 adopted 7212d883 exact 4f2443ce; NC6 6d14834d independent 9/9 (six registered stationary two-NPC selected-primary paid condition cases including three coordinator-overlap, plus three existing Quick/Entangling controls). Exact runtime/test/content/package equality verified. One pre-roll Stress and optional private Hope only on actual selected hit; partial/all miss/critical, decline, foreign refusal and cold replay checked. | NC6 0f0ab77c checkpoint 149: independent 14/14 on NC3 f775a8ab (runtime 5b08ccb5). Source revocation covered via post-claim authority rollback.",
       "gap": "Outstanding acceptance for Independent optional post-hit elections: Compound pre-roll costs, free relocation, forced relocation/travel and broader geometry remain. | Current remaining boundary (2026-12-05): Ordinary movement evidence is not compound pre-roll/independent post-hit election coverage. Require actual combined affordable and declined choices, free/forced relocation, travel and geometry at attack position; remaining mixed targets and comparative parity belong to NC2/NC5/NC6. | Current boundary: Compound costs/geometry, free/forced relocation, interrupted review/rollback, source revocation and wider independent elections remain.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain.",
         "Standard PvP has no bilateral consent, agreement, or consent receipt and grants no player resources from PvP resolution. Preserve normal costs, compulsory consequences, owner-authorized voluntary choices, private defense, and death."
@@ -1347,7 +1347,16 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Exercise compound pre-roll costs, independent affordable post-hit choices, declined choices, free/forced movement and bundled travel at the actual attack position."
+      "acceptance": "Exercise compound pre-roll costs, independent affordable post-hit choices, declined choices, free/forced movement and bundled travel at the actual attack position.",
+      "qualification": {
+        "adoptedSha": "5b08ccb5da71094231d70ec9305f9ade050d1ac6",
+        "independentSha": "0f0ab77cbd963d86b8cf6dfda10a792060ca5342",
+        "tests": [
+          "node --test --test-name-pattern=<M.02.98 set> bot/tests/veilkeeper2/nc03-lifecycle.test.mjs: 14/14 pass (NC6 on NC3 f775a8ab; compound pre-roll costs, accept/decline/capacity/miss elections, travel, optional Hooked pull, atomic rollback and retry)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-08"
+      }
     },
     {
       "originalId": "P0-02-M.02.99",
