@@ -3017,9 +3017,9 @@
         "content/SRD/23-loot-and-items.md",
         "content/SRD/24-consumables-and-gold.md"
       ],
-      "currentEvidence": "Sharp/gems checkpoint: attachment/selected trait qualify; conversational integration pending",
+      "currentEvidence": "Sharp/gems checkpoint: attachment/selected trait qualify; conversational integration pending | NC6 4c557429/caeb5446 on adopted 5b08ccb5: SRD 2.0 p.77 exact trait substitution via registered Discord attach offer, private owner confirmation, conversational attack and owner roll; negatives and restart replay.",
       "gap": "Outstanding acceptance for Gem of Alacrity (Loot): conversational integration pending.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
       ],
@@ -3031,7 +3031,17 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Exercise the exact Gem of Alacrity (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement."
+      "acceptance": "Exercise the exact Gem of Alacrity (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement.",
+      "qualification": {
+        "adoptedSha": "5b08ccb5da71094231d70ec9305f9ade050d1ac6",
+        "independentSha": "4c5574297bfd5ffb94c8c0f027d1edfbcba66325",
+        "tests": [
+          "node --test --test-timeout=300000 --test-name-pattern=\"Gem of\" bot/tests/veilkeeper2/nc06-source-parity.test.mjs: 6/6 pass (NC6, registered attach/owner/attack/restart)",
+          "--test-name-pattern=\"trait gems reject\": 1/1 pass (forged, unowned, unattached trait)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-08"
+      }
     },
     {
       "originalId": "P0-02-M.04.154",
@@ -3046,9 +3056,9 @@
         "content/SRD/23-loot-and-items.md",
         "content/SRD/24-consumables-and-gold.md"
       ],
-      "currentEvidence": "Sharp/gems checkpoint: attachment/selected trait qualify; conversational integration pending",
+      "currentEvidence": "Sharp/gems checkpoint: attachment/selected trait qualify; conversational integration pending | NC6 4c557429/caeb5446 on adopted 5b08ccb5: SRD 2.0 p.77 exact trait substitution via registered Discord attach offer, private owner confirmation, conversational attack and owner roll; negatives and restart replay.",
       "gap": "Outstanding acceptance for Gem of Might (Loot): conversational integration pending.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
       ],
@@ -3060,7 +3070,17 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Exercise the exact Gem of Might (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement."
+      "acceptance": "Exercise the exact Gem of Might (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement.",
+      "qualification": {
+        "adoptedSha": "5b08ccb5da71094231d70ec9305f9ade050d1ac6",
+        "independentSha": "4c5574297bfd5ffb94c8c0f027d1edfbcba66325",
+        "tests": [
+          "node --test --test-timeout=300000 --test-name-pattern=\"Gem of\" bot/tests/veilkeeper2/nc06-source-parity.test.mjs: 6/6 pass (NC6, registered attach/owner/attack/restart)",
+          "--test-name-pattern=\"trait gems reject\": 1/1 pass (forged, unowned, unattached trait)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-08"
+      }
     },
     {
       "originalId": "P0-02-M.04.155",
@@ -3075,9 +3095,9 @@
         "content/SRD/23-loot-and-items.md",
         "content/SRD/24-consumables-and-gold.md"
       ],
-      "currentEvidence": "Sharp/gems checkpoint: attachment/selected trait qualify; conversational integration pending",
+      "currentEvidence": "Sharp/gems checkpoint: attachment/selected trait qualify; conversational integration pending | NC6 4c557429/caeb5446 on adopted 5b08ccb5: SRD 2.0 p.77 exact trait substitution via registered Discord attach offer, private owner confirmation, conversational attack and owner roll; negatives and restart replay.",
       "gap": "Outstanding acceptance for Gem of Precision (Loot): conversational integration pending.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
       ],
@@ -3089,7 +3109,17 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Exercise the exact Gem of Precision (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement."
+      "acceptance": "Exercise the exact Gem of Precision (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement.",
+      "qualification": {
+        "adoptedSha": "5b08ccb5da71094231d70ec9305f9ade050d1ac6",
+        "independentSha": "4c5574297bfd5ffb94c8c0f027d1edfbcba66325",
+        "tests": [
+          "node --test --test-timeout=300000 --test-name-pattern=\"Gem of\" bot/tests/veilkeeper2/nc06-source-parity.test.mjs: 6/6 pass (NC6, registered attach/owner/attack/restart)",
+          "--test-name-pattern=\"trait gems reject\": 1/1 pass (forged, unowned, unattached trait)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-08"
+      }
     },
     {
       "originalId": "P0-02-M.04.156",
@@ -3104,9 +3134,9 @@
         "content/SRD/23-loot-and-items.md",
         "content/SRD/24-consumables-and-gold.md"
       ],
-      "currentEvidence": "Sharp/gems checkpoint: attachment/selected trait qualify; conversational integration pending",
+      "currentEvidence": "Sharp/gems checkpoint: attachment/selected trait qualify; conversational integration pending | NC6 4c557429/caeb5446 on adopted 5b08ccb5: SRD 2.0 p.77 exact trait substitution via registered Discord attach offer, private owner confirmation, conversational attack and owner roll; negatives and restart replay.",
       "gap": "Outstanding acceptance for Gem of Insight (Loot): conversational integration pending.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
       ],
@@ -3118,7 +3148,17 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Exercise the exact Gem of Insight (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement."
+      "acceptance": "Exercise the exact Gem of Insight (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement.",
+      "qualification": {
+        "adoptedSha": "5b08ccb5da71094231d70ec9305f9ade050d1ac6",
+        "independentSha": "4c5574297bfd5ffb94c8c0f027d1edfbcba66325",
+        "tests": [
+          "node --test --test-timeout=300000 --test-name-pattern=\"Gem of\" bot/tests/veilkeeper2/nc06-source-parity.test.mjs: 6/6 pass (NC6, registered attach/owner/attack/restart)",
+          "--test-name-pattern=\"trait gems reject\": 1/1 pass (forged, unowned, unattached trait)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-08"
+      }
     },
     {
       "originalId": "P0-02-M.04.157",
@@ -3133,9 +3173,9 @@
         "content/SRD/23-loot-and-items.md",
         "content/SRD/24-consumables-and-gold.md"
       ],
-      "currentEvidence": "Sharp/gems checkpoint: attachment/selected trait qualify; conversational integration pending",
+      "currentEvidence": "Sharp/gems checkpoint: attachment/selected trait qualify; conversational integration pending | NC6 4c557429/caeb5446 on adopted 5b08ccb5: SRD 2.0 p.77 exact trait substitution via registered Discord attach offer, private owner confirmation, conversational attack and owner roll; negatives and restart replay.",
       "gap": "Outstanding acceptance for Gem of Audacity (Loot): conversational integration pending.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
       ],
@@ -3147,7 +3187,17 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Exercise the exact Gem of Audacity (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement."
+      "acceptance": "Exercise the exact Gem of Audacity (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement.",
+      "qualification": {
+        "adoptedSha": "5b08ccb5da71094231d70ec9305f9ade050d1ac6",
+        "independentSha": "4c5574297bfd5ffb94c8c0f027d1edfbcba66325",
+        "tests": [
+          "node --test --test-timeout=300000 --test-name-pattern=\"Gem of\" bot/tests/veilkeeper2/nc06-source-parity.test.mjs: 6/6 pass (NC6, registered attach/owner/attack/restart)",
+          "--test-name-pattern=\"trait gems reject\": 1/1 pass (forged, unowned, unattached trait)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-08"
+      }
     },
     {
       "originalId": "P0-02-M.04.158",
@@ -3162,9 +3212,9 @@
         "content/SRD/23-loot-and-items.md",
         "content/SRD/24-consumables-and-gold.md"
       ],
-      "currentEvidence": "Sharp/gems checkpoint: attachment/selected trait qualify; conversational integration pending",
+      "currentEvidence": "Sharp/gems checkpoint: attachment/selected trait qualify; conversational integration pending | NC6 4c557429/caeb5446 on adopted 5b08ccb5: SRD 2.0 p.77 exact trait substitution via registered Discord attach offer, private owner confirmation, conversational attack and owner roll; negatives and restart replay.",
       "gap": "Outstanding acceptance for Gem of Sagacity (Loot): conversational integration pending.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
       ],
@@ -3176,7 +3226,17 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Exercise the exact Gem of Sagacity (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement."
+      "acceptance": "Exercise the exact Gem of Sagacity (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement.",
+      "qualification": {
+        "adoptedSha": "5b08ccb5da71094231d70ec9305f9ade050d1ac6",
+        "independentSha": "4c5574297bfd5ffb94c8c0f027d1edfbcba66325",
+        "tests": [
+          "node --test --test-timeout=300000 --test-name-pattern=\"Gem of\" bot/tests/veilkeeper2/nc06-source-parity.test.mjs: 6/6 pass (NC6, registered attach/owner/attack/restart)",
+          "--test-name-pattern=\"trait gems reject\": 1/1 pass (forged, unowned, unattached trait)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-08"
+      }
     },
     {
       "originalId": "P0-02-M.04.159",
