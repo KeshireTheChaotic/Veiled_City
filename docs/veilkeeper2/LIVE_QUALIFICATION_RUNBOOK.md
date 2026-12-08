@@ -4,6 +4,8 @@
 
 ## Controlling current-native restricted online authorization (2026-12-06)
 
+**Owner authorization for automated testing (2026-12-08).** The authorized Discord participant is Keshire, user ID `512114528889339919`, for the existing restricted test-guild `#gm-log` scope. Bind the expected actor to that ID and verify current guild membership, administrator status and channel audience before any live run. Use a supported authenticated interaction or owner-operated input. Automated checks and the native bot may operate within the released scope. Account tokens, self-bot access, fabricated human events and cross-channel use remain outside it. The identity authorization does not reopen the consumed Review09 release. The import acknowledgement hold, independent acceptance, and a fresh named release still govern the next run.
+
 **Current gameplay gate:** Review09 consumed; actual import HTTP4xx, exact status and age unknown, independent terminal73/73 accepted. NC7 36ab2015 controlled registered timing5/5 (8.250s), fixture/output hashes verified: fast dispatch179ms accepted, slow two-refresh3234ms simulated404, aged+synthetic queue callback1405ms/age3205ms simulated404, injected429 at185ms, second-refresh drift denied before callback. No real Discord latency, SDK queue measurement or proof of historical expiry. Two full fresh audience checks remain required unless equivalent current authority proven; second catches drift. NC5/NC7 exact status, bounded import stage and actual SDK queue/predispatch timing instrumentation and source-equivalent remedy outstanding; no cache, retry, replay, scope widening or timeout relaxation. No new designated live product or release. No owner decision.
 
 
