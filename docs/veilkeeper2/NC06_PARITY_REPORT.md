@@ -1814,3 +1814,12 @@ Each check ran on its exact SHA (base 5b08ccb5) in a detached worktree, from bot
   - The probes show that readback followed by generate costs +2 full reads. Audience drift after a readback blocks inference (the provider is never called) and blocks the party write, and later readback is refused once stopped.
   - A message-list GET and another channel's GET are refused with `rest_scope` before transport. Readback outside a dispatch is refused. NC7's cases cover 429 → `rest_rate_limit`.
 - NC1 9b237faf (contains 7d73de41): source-damage 25/25 (the Arcane-Frame Wheelchair regression is fixed), nc01-catalog 27/27, narrative-weapons 5/5, narrative-consumables 5/5, srd-field-applications 24/24, modern-field-gear 2/2, environmental-equipment 3/3.
+
+## Checkpoint 151: NC7 686bc13a member-read reuse (complete)
+- On 686bc13a: `nc07-restricted-turn-member-reads` 1/1 (4 member-list reads per turn). `nc05-restricted-discord-qualification` 44/44. `node --test tests/veilkeeper2/nc06-restricted-member-reuse.test.mjs` 7/7.
+- Fresh REST reads still happen before and after `provider.generate` and before a content ack. A native read after generate reuses the snapshot taken after generate.
+- A guildMemberUpdate, roleUpdate or channelUpdate during a dispatch stops the guard. A later native read goes to REST, so the change is visible, and the write is refused.
+- A wrong guild or another channel goes to REST.
+- Documented reuse window: if the audience changes through REST with no gateway event, a reused read shows the pinned audience. The next inference or write then refreshes and stops with `audience_changed`, and nothing is sent.
+- A continuation that outlives its dispatch keeps reusing that dispatch's snapshot until a stop. Its write still refreshes and is refused after drift, and after the stop its read goes to REST.
+- Residual (not introduced by this change): discord.js emits `guildMemberAvailable`, not `guildMemberUpdate`, for an uncached member. The guard does not listen for it.
