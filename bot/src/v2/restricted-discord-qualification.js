@@ -4,7 +4,7 @@ import {AsyncLocalStorage} from 'node:async_hooks';
 import {createHash} from 'node:crypto';
 import {characterSheetImportInput} from './character-sheet-import-input.js';
 import {ChannelType} from 'discord.js';
-import {createDiscordAudienceReader} from './discord-audience-reader.js';
+import {createDiscordAudienceReader,bindDispatchAudience} from './discord-audience-reader.js';
 
 const id=v=>typeof v==='string'&&/^\d{5,25}$/.test(v);
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -40,6 +40,12 @@ export function installRestrictedDiscordQualification({client,scope,reviewedPack
  if(scope.reviewedImport?(!approvedBytes||approvedBytes.length<1||approvedBytes.length>65536||createHash('sha256').update(approvedBytes).digest('hex')!==scope.reviewedImport.sha256):approvedBytes!==null)throw unavailable();
  const context=new AsyncLocalStorage(),jobs=new Set(),options=client.rest.options,raw=options.makeRequest.bind(options),emit=client.emit.bind(client),audiences=createDiscordAudienceReader({client});
  const partyBindings=new WeakSet();
+ // Native audience reads inside a verified dispatch reuse that dispatch's latest
+ // fresh snapshot. Every guard verify must equal the pinned fingerprint and any
+ // relevant gateway change stops the guard, so a fresh read could only return
+ // the same audience or stop. Writes, acknowledgements and provider calls still
+ // refresh first; nothing is shared across dispatches.
+ bindDispatchAudience(client,(guildId,channelId)=>{if(guildId!==g||channelId!==c||!inDispatch())return null;return context.getStore().snapshot??null;});
  let active=false,stopped=false,pinned=null,pinnedWriters=null,sceneStore=null,importAttempted=false,firstStop=null,firstHttpClass=null,firstAck={};
  // Retain only a fixed, non-sensitive first-failure category; subsequent failures cannot overwrite it.
  const failed=()=>Object.assign(unavailable(firstStop??'guard_state',firstHttpClass),firstAck);
@@ -49,12 +55,14 @@ export function installRestrictedDiscordQualification({client,scope,reviewedPack
  // A current complete audience includes operational observers, not just PC
  // recipients. The explicit reader roster is an external test constraint,
  // never used to grant native character or world knowledge.
- async function verify(initial=false){
+ async function verify(initial=false,x=null){
   if(stopped||(!initial&&!active)||client.user?.id!==botId||client.user?.bot!==true)throw stop();
   try{
-   const a=await audiences.read({guildId:g,channelId:c,sceneId:'qualification',mode:'party',participantIds:readers,expectedChannelName:'gm-log'});
+   const {audience:a,snapshot}=await audiences.readFresh({guildId:g,channelId:c,sceneId:'qualification',mode:'party',participantIds:readers,expectedChannelName:'gm-log'});
    if(stopped||client.user?.id!==botId||client.user?.bot!==true||!equal(a.channelRecord.recipientIds,readers)||a.privilegedObserverIds.length||actors.some(v=>!a.channelRecord.writerIds.includes(v))||(!initial&&a.fingerprint!==pinned))throw stop('audience_changed');
    if(initial){if(pinned!==null)throw stop();pinned=a.fingerprint;pinnedWriters=[...a.channelRecord.writerIds];}
+   // Latest fresh pinned-equal snapshot of this dispatch, for its own native reads only.
+   if(x)x.snapshot=snapshot;
    return a;
   }catch{throw stop('audience_read_failed');}
  }
@@ -70,7 +78,7 @@ export function installRestrictedDiscordQualification({client,scope,reviewedPack
   if(!x)throw stop('dispatch_context');if(!equal(eventIdentity(x.identity.name,x.event),x.identity))throw stop('dispatch_identity');
   return x;
  }
- async function freshDispatch(){const x=dispatch();await verify();if(dispatch()!==x)throw stop();return x;}
+ async function freshDispatch(){const x=dispatch();await verify(false,x);if(dispatch()!==x)throw stop();return x;}
  function inDispatch(){try{return !stopped&&active&&Boolean(context.getStore())&&equal(eventIdentity(context.getStore().identity.name,context.getStore().event),context.getStore().identity);}catch{return false;}}
  // Block before *all* native listeners (including independent cost/death
  // listeners and observed-event WeakSets), not only the main router.
@@ -90,7 +98,7 @@ export function installRestrictedDiscordQualification({client,scope,reviewedPack
   }
   if(stopped||!active)return false;
   const event=args[0];let identity;try{identity=eventIdentity(name,event);}catch{return false;}if(!identity)return false;
-  const job=(async()=>{try{await verify();if(!equal(eventIdentity(name,event),identity))throw stop();context.run({identity,event,ack:false,ackAttempted:false},()=>emit(name,...args));}catch{report();}})();
+  const job=(async()=>{try{const x={identity,event,ack:false,ackAttempted:false,snapshot:null};await verify(false,x);if(!equal(eventIdentity(name,event),identity))throw stop();context.run(x,()=>emit(name,...args));}catch{report();}})();
   jobs.add(job);void job.finally(()=>jobs.delete(job));return true;
  };
  const metadata=(path,method,keys)=>{
@@ -149,7 +157,7 @@ export function installRestrictedDiscordQualification({client,scope,reviewedPack
    const response=await raw(url,request);responded=true;
    checkActive();
    if(write&&(!response||response.status<200||response.status>=300)){const first=firstStop===null;stop(ack?'rest_ack_response':'rest_write_response',httpClass(response));if(ack&&first)firstAck=await ackDetail(response);throw failed();}
-   if(deferOnly){await verify();if(dispatch()!==x)throw stop();}
+   if(deferOnly){await verify(false,x);if(dispatch()!==x)throw stop();}
    if(ack)x.ack=true;
    return response;
   }catch(error){const failure=stop(ack?(error?.name==='TimeoutError'?'rest_ack_timeout':'rest_ack_request'):'rest_request');if(ack)failure.qualificationBoundary=responded?'after_response':'awaiting_response';throw failure;}
@@ -164,7 +172,7 @@ export function installRestrictedDiscordQualification({client,scope,reviewedPack
   async preparePartyBinding(event,sceneId){
    if(!scope.reviewedImport)return null;
    const x=await freshDispatch();if(x.event!==event||x.identity.name!=='interactionCreate'||typeof sceneId!=='string'||!sceneId||sceneId.length>256)throw stop();
-   const audience=await verify();const check=()=>{if(dispatch()!==x||x.event!==event)throw stop();};check();
+   const audience=await verify(false,x);const check=()=>{if(dispatch()!==x||x.event!==event)throw stop();};check();
    const binding=Object.freeze({channelRecord:Object.freeze({...audience.channelRecord,sceneId}),check});partyBindings.add(binding);return binding;
   },
   checkPartyBinding(binding,proof){

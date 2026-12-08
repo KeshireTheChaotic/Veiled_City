@@ -247,3 +247,24 @@ test('NC7 an actual SDK 429 rejection carries the guard diagnostic',async t=>{
   await assert.rejects(()=>f.client.rest.get(Routes.channelMessage(C,ID)),e=>e.qualificationStage==='rest_rate_limit'&&e.message==='Restricted Discord qualification scope unavailable');});
  assert.equal(f.raw.length,1);assert.equal(f.guard.status(),'stopped');
 });
+
+// NC7 proposal: native audience reads inside one verified dispatch reuse its latest fresh snapshot.
+test('NC7 native audience reads reuse the dispatch snapshot; writes refresh; nothing crosses dispatches',async t=>{
+ const {createDiscordAudienceReader}=await import('../../src/v2/discord-audience-reader.js');
+ const f=await fixture(t),reader=createDiscordAudienceReader({client:f.client}),req={guildId:G,channelId:C,sceneId:'s',mode:'party',participantIds:[A,R]};
+ let before=f.reads();
+ const outside=await reader.read(req);assert.equal(f.reads(),before+1,'outside a dispatch: complete REST read');
+ before=f.reads();
+ await run(f,'messageCreate',f.message(),async()=>{
+  const a=await reader.read(req),b=await reader.read(req);
+  assert.equal(f.reads(),before+1,'only the event-entry check');assert.equal(a.fingerprint,outside.fingerprint);assert.equal(b.fingerprint,a.fingerprint);
+  await f.client.rest.post(Routes.channelMessages(C),{body:{content:'synthetic'}});assert.equal(f.reads(),before+2,'write keeps its fresh check');
+  await reader.read(req);assert.equal(f.reads(),before+2);
+  await reader.read({...req,channelId:OTHER}).catch(()=>{});assert.equal(f.reads(),before+3,'other channel never reuses');
+ });
+ before=f.reads();
+ await run(f,'messageCreate',f.message({id:'10011'}),async()=>{await reader.read(req);});
+ assert.equal(f.reads(),before+1,'next dispatch makes its own fresh entry check');
+ f.client.emit('guildMemberAdd',{id:OTHER,guild:{id:G}});
+ assert.equal(f.guard.status(),'stopped');before=f.reads();await reader.read(req).catch(()=>{});assert.equal(f.reads(),before+1,'a stopped guard supplies no snapshot');
+});
