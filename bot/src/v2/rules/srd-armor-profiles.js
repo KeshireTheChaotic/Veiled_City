@@ -87,6 +87,16 @@ const profiles=new Map([
  // Veiled City House Rules: content/PLAYER/MODERN_EQUIPMENT.md, Armor table.
  // Consensus Harness (Very Heavy): -2 Evasion, -1 Agility.
  ['Consensus Harness',Object.freeze({tier:4,major:16,severe:43,score:7,evasion:-2,traits:Object.freeze({Agility:-1})})],
+ // SRD 2.0 pp. 72-74 and MODERN_EQUIPMENT.md Armor table: printed base
+ // thresholds and score. Each feature is an optional owner choice, a
+ // contextual bonus or fiction with no mandatory penalty, so it is held
+ // (heldFeature) and nothing executes it; the base Armor is still usable.
+ ...[
+  ['Warded Coat',1,5,12,3,'Insulated'],['Ghostglass Coat',3,11,29,5,'Phase-Lined'],
+  ["Hawkguard's Mantle",2,9,20,4,'Gliding'],['Rosewild Armor',2,11,23,5,'Hopeful'],['Gilded Sunplate',2,12,26,5,'Resplendent'],
+  ['Cloverweave Cloak',3,11,27,5,'Fortune-Favored'],['Dragonscale Armor',3,11,27,5,'Impenetrable'],['Deep-Forged Coral Armor',3,13,35,6,'Aquatic'],
+  ['Darkweave Shroud',4,13,36,5,'Ghostwalker'],['Veritas Opal Armor',4,13,36,6,'Truthseeking'],['Resonant Harness',4,15,40,7,'Vitreous']
+ ].map(([name,tier,major,severe,score,heldFeature])=>[name,Object.freeze({tier,major,severe,score,evasion:0,heldFeature})]),
  // Only profiles whose entire feature is a static Evasion adjustment (or none).
  ...[
   ['Reinforced Streetwear',1,5,11,3,1],
