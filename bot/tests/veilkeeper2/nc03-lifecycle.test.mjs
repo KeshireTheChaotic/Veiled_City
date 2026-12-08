@@ -347,8 +347,16 @@ async function exerciseNpcClearTravel(t,{terminalFault=false,passOnly=false}={})
   const db=new DatabaseSync(join(root.directory,'actions.sqlite'));try{db.exec('DROP TRIGGER nc3_npc_clear_terminal_fault');}finally{db.close();}
   const sent=root.sent.length,replies=root.replies.length;root.errors.length=0;
   f.restart();assert.deepEqual(snapshot(),held);root.client.emit('messageCreate',message);await root.root.drain();assert.deepEqual(root.errors,[]);
-  assert.deepEqual(snapshot(),held);assert.equal(clearSelections,1);assert.equal(reactions,1);assert.equal(draws,0);assert.equal(root.sent.length,sent);assert.equal(root.replies.length,replies);assert.equal(notices().length,1);
-  console.log('NC3 NPC clearance held after cold duplicate '+JSON.stringify({stage:held.stage.id,pass:held.pass.move,terminal:held.journal.length,range:held.ranges[0].band,clearanceNotice:held.delivery.messageId}));
+  // Adopted runtime (NC5 saved-pass recovery): once the fault is removed, a
+  // cold duplicate completes the exact recorded pass exactly once, with no
+  // new inference, reaction, dice, Stress or second clearance notice.
+  const recovered=snapshot(),[resolution,terminal]=recovered.journal.map(v=>JSON.parse(v.data));
+  assert.equal(recovered.journal.length,2);assert.equal(resolution.move,'pass');assert.equal(resolution.decisionHash,hash(held.pass));assert.equal(resolution.reactionRef,null);
+  assert.ok(recovered.move);assert.equal(terminal.effectsCommitted,true);assert.equal(terminal.movementRef,recovered.move.id);assert.equal(terminal.band,'Very Close');
+  for(const k of ['clear','stage','reaction','condition','life','fear','npc','spot','clearingSpot','op','pass','notice','delivery'])assert.deepEqual(recovered[k],held[k],k);
+  assert.equal(recovered.ranges[0].band,'Very Close');assert.equal(root.sent.length,sent+1);assert.match(root.sent.at(-1).content,/moves to Very Close range/);assert.equal(clearSelections,1);assert.equal(reactions,1);assert.equal(draws,0);assert.equal(notices().length,1);
+  f.restart();root.client.emit('messageCreate',message);await root.root.drain();assert.deepEqual(root.errors,[]);assert.deepEqual(snapshot(),recovered);assert.equal(root.sent.length,sent+1);assert.equal(clearSelections,1);assert.equal(reactions,1);assert.equal(draws,0);assert.equal(notices().length,1);
+  console.log('NC3 NPC clearance recovered after cold duplicate '+JSON.stringify({stage:held.stage.id,pass:held.pass.move,terminal:recovered.journal.length,range:recovered.ranges[0].band,sentDelta:root.sent.length-sent,repliesDelta:root.replies.length-replies}));
   return;
  }
  assert.ok(receipt);assert.equal(receipt.cost.npcStress,1);assert.equal(receipt.cost.fear,0);
