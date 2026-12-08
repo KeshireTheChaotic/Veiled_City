@@ -26,7 +26,7 @@ export function createNpcPortrayalContext({sceneStore,sourceRegistry,sourceAutho
   const origin=gm.inspectReference(basis.sourceRef,basis.sourceRevision);
   if(origin.scene!==s||origin.campaign!==c||hash(origin.actors)!==hash([actorId])||!mind.entitled(origin,planRef,{actorId})||!basis.records.every(e=>hash(store.metadata(c,e.ref))===e.metadataHash)||!row.sourceRefs.every(ref=>basis.records.some(e=>e.ref===ref)))throw new Error('Current private plan lineage required');
   const body=store.readText(c,planRef,row.revision)?.text,prefix='Unexecuted NPC proposal (not an action, speech event or elapsed time):\n';
-  if(typeof body!=='string'||!body.startsWith(prefix)||hash([basis,body.slice(prefix.length),row.portrayalCue,...(row.portrayalSubjectRef?[row.portrayalSubjectRef]:[])])!==planRef.slice('npc-plan:'.length))throw new Error('Exact retained structured plan cue required');
+  if(typeof body!=='string'||!body.startsWith(prefix)||hash([basis,body.slice(prefix.length),row.portrayalCue,...(row.portrayalSubjectRef?[row.portrayalSubjectRef]:[]),...(row.portrayalTopic?[{topic:row.portrayalTopic}]:[])])!==planRef.slice('npc-plan:'.length))throw new Error('Exact retained structured plan cue required');
   const subjectRef=row.portrayalSubjectRef;
   if(subjectRef!==undefined&&(typeof subjectRef!=='string'||!row.sourceRefs.includes(subjectRef)||!basis.records.some(e=>e.ref===subjectRef)))throw Error('Exact retained private subject required');
   if(projectSubject&&(!subjectRef||!audience.entitled(source,subjectRef)))throw Error('Current audience-entitled subject required');
@@ -40,7 +40,7 @@ export function createNpcPortrayalContext({sceneStore,sourceRegistry,sourceAutho
    return {pc,frame};
   });
   if(source.actors.some(ref=>!listeners.some(l=>l.pc.id===ref)))throw new Error('Current acting audience listener required');
-  return {planRef,planHash:hash(row),speechRef,speechHash:hash(spoken),actorId,cue:row.portrayalCue,...(projectSubject?{subjectRef}:{}),scopeHash:hash([source.id,source.revision,source.recipients,scene,a,voice,listeners])};
+  return {planRef,planHash:hash(row),speechRef,speechHash:hash(spoken),actorId,cue:row.portrayalCue,...(projectSubject?{subjectRef}:{}),...(row.portrayalTopic?{topic:row.portrayalTopic}:{}),scopeHash:hash([source.id,source.revision,source.recipients,scene,a,voice,listeners])};
  }
  function select(source,visibleRecords){
   if(!Array.isArray(visibleRecords))return null;
@@ -59,7 +59,7 @@ export function createNpcPortrayalContext({sceneStore,sourceRegistry,sourceAutho
     const row={id:offerRef(planRef),kind:'native_npc_portrayal_offer',campaignId:source.campaign,sceneId:source.scene,sourceRef:source.id,sourceRevision:source.revision,basis,publicationAuthority:false,effectsCommitted:false};
     const check=()=>{if(hash(capture(source,planRef,visible.ref,!!basis.subjectRef))!==hash(basis))throw new Error('NPC portrayal context changed');};
     if(!store.propose(row,{check,claim:true}).created)continue;
-    return {manifest:{offerRef:row.id,offerHash:hash(row)},cue:{actor_ref:actorId,speech_direction:basis.cue,...(basis.subjectRef?{subject_ref:basis.subjectRef}:{})}};
+    return {manifest:{offerRef:row.id,offerHash:hash(row)},cue:{actor_ref:actorId,speech_direction:basis.cue,...(basis.subjectRef?{subject_ref:basis.subjectRef}:{}),...(basis.topic?{speech_topic:basis.topic}:{})}};
    }
   }
   return null;
