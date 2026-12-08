@@ -216,3 +216,34 @@ test('NC7 duplicate acknowledgement of one interaction is still refused before t
  await run(f,'interactionCreate',f.event(),async e=>{await defer(e);await assert.rejects(()=>defer(e),qualificationStage('rest_scope'));});
  assert.equal(f.raw.length,1);assert.equal(f.guard.status(),'stopped');
 });
+
+// NC7 proposal: message intake readback and rate-limit diagnostic (live cc-03).
+test('NC7 exact in-channel message readback reuses the dispatch audience; writes still refresh',async t=>{
+ const f=await fixture(t),before=f.reads();
+ await run(f,'messageCreate',f.message(),async()=>{
+  await f.client.rest.get(Routes.channelMessage(C,ID));
+  assert.equal(f.reads(),before+1,'only the event-entry check before readback');
+  await f.client.rest.post(Routes.channelMessages(C),{body:{content:'synthetic'}});
+  assert.equal(f.reads(),before+2,'party write keeps its fresh check');
+ });
+ assert.equal(f.raw.length,2);assert.equal(f.raw[0].method,'GET');assert.equal(f.guard.status(),'active');
+ // Other channel histories and list reads are still refused.
+ await assert.rejects(()=>run(f,'messageCreate',f.message({id:'10010'}),()=>f.client.rest.get(Routes.channelMessages(C),{query:new URLSearchParams({limit:'50'})})),qualificationStage('rest_scope'));
+ assert.equal(f.raw.length,2);
+});
+test('NC7 readback after the guard stops is refused before transport',async t=>{
+ const f=await fixture(t);
+ await run(f,'messageCreate',f.message(),async()=>{f.client.emit('guildMemberRemove',{id:OTHER,guild:{id:G}});await assert.rejects(()=>f.client.rest.get(Routes.channelMessage(C,ID)),qualificationStage('gateway_invalidated'));});
+ assert.deepEqual(f.raw,[]);
+});
+test('NC7 rate limit surfaces the guard diagnostic, not an empty SDK error',async t=>{
+ const f=await fixture(t);
+ await assert.rejects(async()=>f.client.rest.options.rejectOnRateLimit({route:'/guilds/:id/members',global:false}),qualificationStage('rest_rate_limit'));
+ assert.equal(f.guard.status(),'stopped');
+});
+test('NC7 an actual SDK 429 rejection carries the guard diagnostic',async t=>{
+ const f=await fixture(t);
+ await run(f,'messageCreate',f.message(),async()=>{f.mutate({responseStatus:429,responseBody:{message:'You are being rate limited.',retry_after:1,global:false}});
+  await assert.rejects(()=>f.client.rest.get(Routes.channelMessage(C,ID)),e=>e.qualificationStage==='rest_rate_limit'&&e.message==='Restricted Discord qualification scope unavailable');});
+ assert.equal(f.raw.length,1);assert.equal(f.guard.status(),'stopped');
+});
