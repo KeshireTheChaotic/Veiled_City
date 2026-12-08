@@ -2633,11 +2633,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=75",
           "hash": "52490af193d1c43d7a7c8455a024e92af3659e4327ef6193ba3b775db5836239"
         },
-        "classification": "F/H",
+        "classification": "F",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.102",
         "sourceRequirement": "This handcrafted whistle has a distinctive sound. When you blow this whistle, its piercing tone can be heard within a 1-mile radius.",
-        "missing": "Full source qualification for Piper Whistle (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
       },
       {
         "id": "equipment:item:charging-quiver",
@@ -2665,11 +2665,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=75",
           "hash": "77b26efd83fceb7fe7daebfe66a1f3489fb0334167f9f6eee108c78383cce547"
         },
-        "classification": "F/H",
+        "classification": "F",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.104",
         "sourceRequirement": "You can light this magic torch at will. The flame's light fills a much larger space than it should, enough to illuminate a cave bright as day.",
-        "missing": "Full source qualification for Alistair's Torch (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
       },
       {
         "id": "equipment:item:speaking-orbs",
@@ -2681,11 +2681,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=75",
           "hash": "deb97620e869b6e65d6aad49b3a1389761f1b36adcb79c6174098bffd806e898"
         },
-        "classification": "F/H",
+        "classification": "F",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.105",
         "sourceRequirement": "This pair of orbs allows any creatures holding them to communicate with each other across any distance.",
-        "missing": "Full source qualification for Speaking Orbs (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
       },
       {
         "id": "equipment:item:manacles",
@@ -2697,11 +2697,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=75",
           "hash": "10f45f18220a7d7a6cef07d6e39e2976398d64042428b91a49dd6d8adf8ae167"
         },
-        "classification": "F/H",
+        "classification": "F",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.106",
         "sourceRequirement": "This pair of locking cuffs comes with a key.",
-        "missing": "Full source qualification for Manacles (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
       },
       {
         "id": "equipment:item:arcane-cloak",
@@ -2713,11 +2713,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=75",
           "hash": "80c5371674c2bd4020b0d9851481224d82a94766b17c3bf310393517fb4ac7a0"
         },
-        "classification": "F/H",
+        "classification": "F",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.107",
         "sourceRequirement": "A creature with a Spellcast trait wearing this cloak can adjust its color, texture, and size at will.",
-        "missing": "Full source qualification for Arcane Cloak (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
       },
       {
         "id": "equipment:item:woven-net",
@@ -2761,11 +2761,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=75",
           "hash": "d915bf6b56520fddb6e2f82b8a9ef27d4d8bfd08f6a74029a527b68be739363a"
         },
-        "classification": "F/H",
+        "classification": "F",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.110",
         "sourceRequirement": "This flat rod is inscribed with runes. When you activate the rod, it is immediately suspended in place. Until the rod is deactivated, it can't move, doesn't abide by the rules of gravity, and remains in place.",
-        "missing": "Full source qualification for Suspended Rod (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
       },
       {
         "id": "equipment:item:glamour-stone",
@@ -2793,11 +2793,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=75",
           "hash": "a8392431e409f85fb0dcea038f1c4a691c3d7cad98c2de49288e1808440f4684"
         },
-        "classification": "F/H",
+        "classification": "F",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.112",
         "sourceRequirement": "This magical chest appears empty. When you speak a specific trigger word or action and open the chest, you can see the items stored within it.",
-        "missing": "Full source qualification for Empty Chest (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
       },
       {
         "id": "equipment:item:companion-case",
@@ -2905,11 +2905,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=76",
           "hash": "caa969f75c65c640d01e7159f057ea535a61bc557163e144ac8212827a869cff"
         },
-        "classification": "F/H",
+        "classification": "F",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.120",
         "sourceRequirement": "These two compasses point toward each other no matter how far apart they are.",
-        "missing": "Full source qualification for Homing Compasses (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
       },
       {
         "id": "equipment:item:corrector-sprite",
@@ -2937,11 +2937,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=76",
           "hash": "019e341d583ebb6159e420a2108326cd2bbceb349e825fb69ecc920e98b9a221"
         },
-        "classification": "F/H",
+        "classification": "F",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.122",
         "sourceRequirement": "You can climb up vertical surfaces and across ceilings.",
-        "missing": "Full source qualification for Gecko Gloves (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
       },
       {
         "id": "equipment:item:lorekeeper",
@@ -3033,11 +3033,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=76",
           "hash": "93c235bec173bc40623470b6025ece4ce0bcacdc94f2ec3978bdf273e446fff4"
         },
-        "classification": "F/H",
+        "classification": "F",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.130",
         "sourceRequirement": "This flask can hold two different liquids. You can swap between them by flipping a small switch on the flask's side.",
-        "missing": "Full source qualification for Dual Flask (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
       },
       {
         "id": "equipment:item:bag-of-ficklesand",
@@ -3177,11 +3177,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=76",
           "hash": "157732bdeaa51941fc160004b0d2982a427f5e8c313929f41f08d88136296caa"
         },
-        "classification": "F/H",
+        "classification": "F",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.140",
         "sourceRequirement": "When you store items in this bag, they are kept in a pocket dimension that never runs out of space. You can retrieve an item at any time.",
-        "missing": "Full source qualification for Infinite Bag (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
       },
       {
         "id": "equipment:item:honing-relic",
@@ -3209,11 +3209,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=77",
           "hash": "f544f1bad9b8f9dfff7a0abc2be299783be447c1367275e249865e735abdf75e"
         },
-        "classification": "F/H",
+        "classification": "F",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.149",
         "sourceRequirement": "You can walk on the surface of water as if it were soft ground.",
-        "missing": "Full source qualification for Lakestrider Boots (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
       },
       {
         "id": "equipment:item:clay-companion",
@@ -3225,11 +3225,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=77",
           "hash": "a83b45a6cbde9be24b94a32b0c966b401d991b82d7dbf6a1e849f532ca5514d6"
         },
-        "classification": "F/H",
+        "classification": "F",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.150",
         "sourceRequirement": "When you sculpt this ball of clay into a clay animal companion, it behaves as that animal. For example, a clay spider can spin clay webs, while a clay bird can fly. The clay companion retains memory and identity across different shapes, but they can adopt new mannerisms with each form.",
-        "missing": "Full source qualification for Clay Companion (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
       },
       {
         "id": "equipment:item:mythic-dust-recipe",
@@ -3433,11 +3433,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=77",
           "hash": "867d63a9fba4b41276a1f448e378e0b1b46cd89c0bc09050931c32fe80bfad95"
         },
-        "classification": "F/H",
+        "classification": "F",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.163",
         "sourceRequirement": "This pouch contains perfectly smooth metal spheres.",
-        "missing": "Full source qualification for Ball Bearings (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
       },
       {
         "id": "equipment:item:box-of-dragon-dust",
@@ -3449,11 +3449,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=77",
           "hash": "860daed1796491354806403a59a03e30a7117014fef4b1d869fa79339e21cb59"
         },
-        "classification": "F/H",
+        "classification": "F",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.164",
         "sourceRequirement": "This snuffbox is filled with combustible powder.",
-        "missing": "Full source qualification for Box of Dragon Dust (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
       },
       {
         "id": "equipment:item:nighthawkers-ring",
@@ -3481,11 +3481,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=77",
           "hash": "8169509bbfb83724e5dc290aa13324232a7ad70521703209680a9b543b01605b"
         },
-        "classification": "F/H",
+        "classification": "F",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.166",
         "sourceRequirement": "You can use this spyglass to magnify your vision a hundredfold.",
-        "missing": "Full source qualification for Elven Spyglass (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
       },
       {
         "id": "equipment:item:gourmet-granules",
@@ -3497,11 +3497,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=77",
           "hash": "205a74945af5ff0d13f700846d5d44d8486262ff8acae7b63aca708b3dee0317"
         },
-        "classification": "F/H",
+        "classification": "F",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.167",
         "sourceRequirement": "This savory powder makes any food it's sprinkled on delicious and healthy, no matter how bland or rotten it is.",
-        "missing": "Full source qualification for Gourmet Granules (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
       },
       {
         "id": "equipment:item:collapsible-pole",
@@ -3513,11 +3513,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=77",
           "hash": "8ddc3a6c020dd23695d464c1370215fc1d4e34ec634cdf7727dd287b32ffaeb4"
         },
-        "classification": "F/H",
+        "classification": "F",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.168",
         "sourceRequirement": "You can break down this 18-foot pole into six interlinked 3-foot segments.",
-        "missing": "Full source qualification for Collapsible Pole (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
       },
       {
         "id": "equipment:item:blackwing-quill",
@@ -3529,11 +3529,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=77",
           "hash": "9293b3a7be935510f999729e7fef894fb3ebc5498648712209e7568b2c1bf816"
         },
-        "classification": "F/H",
+        "classification": "F",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.169",
         "sourceRequirement": "This writing quill never runs out of ink or needs to be sharpened.",
-        "missing": "Full source qualification for Blackwing Quill (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
       },
       {
         "id": "equipment:item:silees-folding-knife",
@@ -3545,11 +3545,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=77",
           "hash": "db5066db3f086050fbec6bedc0caf03a595633e4d2035387e0ae1f97956c713c"
         },
-        "classification": "F/H",
+        "classification": "F",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.170",
         "sourceRequirement": "This 3-inch blade has an edge that easily cuts through anything except the handle it's stored in.",
-        "missing": "Full source qualification for Silee's Folding Knife (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
       },
       {
         "id": "equipment:item:windup-toy",
@@ -3561,11 +3561,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=78",
           "hash": "9f795a30cab0c7ac3217c5f55b73b197e06a0704c37be12b715f965ded25946a"
         },
-        "classification": "F/H",
+        "classification": "F",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.171",
         "sourceRequirement": "This small mechanical device is shaped like a strixwolf pup and can be programmed to perform simple tricks.",
-        "missing": "Full source qualification for Windup Toy (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
       },
       {
         "id": "equipment:item:loaded-dice",
@@ -3593,11 +3593,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=78",
           "hash": "bf97f1bb27acc1e5a2d448f7e234fe620bc6e438f8a3a043b0f8d019cfe51464"
         },
-        "classification": "F/H",
+        "classification": "F",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.173",
         "sourceRequirement": "You can blow this horn to summon a small woodland creature to perform a simple task.",
-        "missing": "Full source qualification for Hollowbark Horn (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
       },
       {
         "id": "equipment:item:self-tying-rope",
@@ -3609,11 +3609,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=78",
           "hash": "c25488c5989ff616712857f60fd02b629da69190d87d381014ba979913c471b0"
         },
-        "classification": "F/H",
+        "classification": "F",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.174",
         "sourceRequirement": "You can command this rope to tie or untie itself.",
-        "missing": "Full source qualification for Self-Tying Rope (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
       },
       {
         "id": "equipment:item:thiefs-compass",
@@ -3625,11 +3625,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=78",
           "hash": "9edf03b9006fbf0866afb21c2c8f451360db19c189dd3fea5c307d3bc2d16d68"
         },
-        "classification": "F/H",
+        "classification": "F",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.175",
         "sourceRequirement": "This compass points the way toward the nearest exit while indoors and the closest entrance while outdoors.",
-        "missing": "Full source qualification for Thief's Compass (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
       },
       {
         "id": "equipment:item:travelers-bell",
@@ -3657,11 +3657,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=78",
           "hash": "62265f60266c1b8399d617516bf0420bae1adc09ff81a506a308e320c74211e7"
         },
-        "classification": "F/H",
+        "classification": "F",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.177",
         "sourceRequirement": "This torch gives off light only the bearer can see.",
-        "missing": "Full source qualification for Mandragorian Torch (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
       },
       {
         "id": "equipment:item:boots-of-supple-mystique",
@@ -3673,11 +3673,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=78",
           "hash": "1d545e36630dcd47855125ac7068ee5e75934d39988ab0fb9abe5a6532563a4d"
         },
-        "classification": "F/H",
+        "classification": "F",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.178",
         "sourceRequirement": "While wearing these boots, you don't leave tracks or footprints.",
-        "missing": "Full source qualification for Boots of Supple Mystique (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
       },
       {
         "id": "equipment:item:zephyrs-jar",
@@ -3689,11 +3689,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=78",
           "hash": "5e0c81b3bdc91e2753f7275c902b75b6cde7ea78a2faf0e421227bf5b995ccb5"
         },
-        "classification": "F/H",
+        "classification": "F",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.179",
         "sourceRequirement": "You can open this empty jar during inclement weather to capture the storm and leave behind clear skies. The storm remains inside until unleashed by reopening the jar.",
-        "missing": "Full source qualification for Zephyr's Jar (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
       },
       {
         "id": "equipment:item:returning-ring",
@@ -3753,11 +3753,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=78",
           "hash": "326e69fddef6d3af974c69f2ad246c863a8a704d4adb71c502ee9e365e541698"
         },
-        "classification": "F/H",
+        "classification": "F",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.183",
         "sourceRequirement": "This chain-link head covering renders the wearer invisible to fey creatures.",
-        "missing": "Full source qualification for Iron Veil (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
       },
       {
         "id": "equipment:item:furball-bag",
@@ -3785,11 +3785,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=78",
           "hash": "d8953afa8d8372ac7afb5ea90c16af6f4d6c278c01d9cbe29dae93f8aa058409"
         },
-        "classification": "F/H",
+        "classification": "F",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.185",
         "sourceRequirement": "This anklet makes your steps silent as long as you don't move faster than walking speed.",
-        "missing": "Full source qualification for Whisperstep Anklet (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
       },
       {
         "id": "equipment:item:enchanters-loupe",
@@ -3801,11 +3801,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=78",
           "hash": "1f368135ff3c3bb7691e288dbfda258fc1b2a1e2dfbefd28fa884dfa61de0793"
         },
-        "classification": "F/H",
+        "classification": "F",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.186",
         "sourceRequirement": "You can use this loupe to see through illusions and enchantments.",
-        "missing": "Full source qualification for Enchanter's Loupe (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
       },
       {
         "id": "equipment:item:eschers-mirrorball",
@@ -3849,11 +3849,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=78",
           "hash": "e26c0e4ccf2a59fb3383eafadf0e5d0e3db310117a47cdbfaa614ed12091bed5"
         },
-        "classification": "F/H",
+        "classification": "F",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.189",
         "sourceRequirement": "This bell rings when a ghost or undead creature moves within Far range of it.",
-        "missing": "Full source qualification for Gravewarden's Bell (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
       },
       {
         "id": "equipment:item:map-of-revelation",
@@ -3865,11 +3865,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=78",
           "hash": "7b26836a1910be06e01b5649ae3241f064959fd9e26bdd4d2d59ca510589a0ca"
         },
-        "classification": "F/H",
+        "classification": "F",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.191",
         "sourceRequirement": "You can attune this map to one creature at a time. The map always shows the attuned creature's location.",
-        "missing": "Full source qualification for Map of Revelation (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
       },
       {
         "id": "equipment:item:dagginaes-obsidian-slate",
@@ -3881,11 +3881,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=78",
           "hash": "f84bf309bed5de5c42882e9c83e266e6decf08f17135b6d0e13f6fb198b211c5"
         },
-        "classification": "F/H",
+        "classification": "F",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.192",
         "sourceRequirement": "This wafer-thin sheet of volcanic glass is used by archivists to keep notes. Any information etched onto its surface disappears but can be recalled via a command you set.",
-        "missing": "Full source qualification for Dagginae's Obsidian Slate (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
       },
       {
         "id": "equipment:item:gadimans-backpack",
@@ -3995,11 +3995,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=78",
           "hash": "6411455258327f07394d8104a4ea6c194faba4e8ef5b71ddf7868a2e42486a79"
         },
-        "classification": "F/H",
+        "classification": "F",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.199",
         "sourceRequirement": "This saddle grants any animal it's strapped onto the ability to understand their rider's commands.",
-        "missing": "Full source qualification for Wildrider's Saddle (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
       },
       {
         "id": "equipment:item:soul-twin-circlets",
@@ -4091,11 +4091,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=79",
           "hash": "02f47f0fca69c43753a0ad7176eb3a89e868fb15ba3ddfbca5b7c4263dded6d9"
         },
-        "classification": "F/H",
+        "classification": "F",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.205",
         "sourceRequirement": "This shimmering two-dimensional disc of magical force has a 4-foot diameter and is magically tethered to a pebble. The disc always floats 3 feet north of, and at the same elevation as, the pebble. The pebble has a mass equal to one-hundredth of the total mass carried by the disc.",
-        "missing": "Full source qualification for Force Disc (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
       },
       {
         "id": "equipment:item:molepaw-mittens",
@@ -4139,11 +4139,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=79",
           "hash": "b199892c7282d18b1d5cca77fb7b1a0542b23e46807abeba46bb1794d1151c02"
         },
-        "classification": "F/H",
+        "classification": "F",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.209",
         "sourceRequirement": "An animal who wears this collar gains the ability to speak and understand common speech.",
-        "missing": "Full source qualification for Collar of Ascendancy (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
       },
       {
         "id": "equipment:item:temporal-sanctuary",
@@ -4283,11 +4283,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=79",
           "hash": "d93fb16fb19678e2042325224a0f3b350ca6c73c2c7b7c2579bc468bc688d8b8"
         },
-        "classification": "F/H",
+        "classification": "F",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.218",
         "sourceRequirement": "This pair of small ornate frames, one red and one blue, are connected. Anything that passes into one exits from the other.",
-        "missing": "Full source qualification for Portal Frames (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
       },
       {
         "id": "equipment:item:communion-relic",

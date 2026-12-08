@@ -3266,6 +3266,38 @@
           }
         ]
       },
+      "equipment:item:alistairs-torch": {
+        "name": "Alistair's Torch",
+        "category": "item",
+        "itemHash": "388639b78d1a0f098593d837d0da3c10ba6793805c0e8d07f1d0ffffea9bd952",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "77b26efd83fceb7fe7daebfe66a1f3489fb0334167f9f6eee108c78383cce547"
+        },
+        "descriptors": [
+          {
+            "kind": "fiction_permission",
+            "text": "You can light this magic torch at will. The flame's light fills a much larger space than it should, enough to illuminate a cave bright as day."
+          }
+        ]
+      },
+      "equipment:item:arcane-cloak": {
+        "name": "Arcane Cloak",
+        "category": "item",
+        "itemHash": "0f6b063b0ad14dbc28cce73ea45967df7070432633cdfc9c128a16a8086361bd",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "80c5371674c2bd4020b0d9851481224d82a94766b17c3bf310393517fb4ac7a0"
+        },
+        "descriptors": [
+          {
+            "kind": "fiction_permission",
+            "text": "A creature with a Spellcast trait wearing this cloak can adjust its color, texture, and size at will."
+          }
+        ]
+      },
       "equipment:item:attune-relic": {
         "name": "Attune Relic",
         "category": "item",
@@ -3281,6 +3313,38 @@
             "trigger": "attribute:instinct",
             "amount": 1,
             "relic": true
+          }
+        ]
+      },
+      "equipment:item:ball-bearings": {
+        "name": "Ball Bearings",
+        "category": "item",
+        "itemHash": "870740ffee408addd3ac7a1815c5489fa6a4fc89e9707aaa7671473786b24e69",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "867d63a9fba4b41276a1f448e378e0b1b46cd89c0bc09050931c32fe80bfad95"
+        },
+        "descriptors": [
+          {
+            "kind": "fiction_permission",
+            "text": "This pouch contains perfectly smooth metal spheres."
+          }
+        ]
+      },
+      "equipment:item:blackwing-quill": {
+        "name": "Blackwing Quill",
+        "category": "item",
+        "itemHash": "a1036ecd8f2a8ce903fefc2547ac7eecd5ec70478ae3995850c18e82bc8735a9",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "9293b3a7be935510f999729e7fef894fb3ebc5498648712209e7568b2c1bf816"
+        },
+        "descriptors": [
+          {
+            "kind": "fiction_permission",
+            "text": "This writing quill never runs out of ink or needs to be sharpened."
           }
         ]
       },
@@ -3319,6 +3383,38 @@
           }
         ]
       },
+      "equipment:item:boots-of-supple-mystique": {
+        "name": "Boots of Supple Mystique",
+        "category": "item",
+        "itemHash": "c027af97407141e462883b031afb89dacae32ef88a6ff7046172b1c2158afc9a",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "1d545e36630dcd47855125ac7068ee5e75934d39988ab0fb9abe5a6532563a4d"
+        },
+        "descriptors": [
+          {
+            "kind": "fiction_permission",
+            "text": "While wearing these boots, you don't leave tracks or footprints."
+          }
+        ]
+      },
+      "equipment:item:box-of-dragon-dust": {
+        "name": "Box of Dragon Dust",
+        "category": "item",
+        "itemHash": "ac891a72d6c9b5405feb1008a7360cf0fc1d042c7f4ec1f2b370213b7dc879a1",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "860daed1796491354806403a59a03e30a7117014fef4b1d869fa79339e21cb59"
+        },
+        "descriptors": [
+          {
+            "kind": "fiction_permission",
+            "text": "This snuffbox is filled with combustible powder."
+          }
+        ]
+      },
       "equipment:item:charm-relic": {
         "name": "Charm Relic",
         "category": "item",
@@ -3337,6 +3433,22 @@
           }
         ]
       },
+      "equipment:item:clay-companion": {
+        "name": "Clay Companion",
+        "category": "item",
+        "itemHash": "30fbcfe790039f53d0d2886cccefc46c207b9579e2dca6661e8561ef2ce504e1",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "a83b45a6cbde9be24b94a32b0c966b401d991b82d7dbf6a1e849f532ca5514d6"
+        },
+        "descriptors": [
+          {
+            "kind": "fiction_permission",
+            "text": "When you sculpt this ball of clay into a clay animal companion, it behaves as that animal. For example, a clay spider can spin clay webs, while a clay bird can fly. The clay companion retains memory and identity across different shapes, but they can adopt new mannerisms with each form."
+          }
+        ]
+      },
       "equipment:item:cold-iron-nails": {
         "name": "Cold-Iron Nails",
         "category": "item",
@@ -3350,6 +3462,38 @@
           {
             "kind": "fiction_permission",
             "text": "establish a crude Very Close anti-fae boundary during a moment of preparation; it inconveniences rather than absolutely bars powerful entities."
+          }
+        ]
+      },
+      "equipment:item:collapsible-pole": {
+        "name": "Collapsible Pole",
+        "category": "item",
+        "itemHash": "b2a0a3da15dbcc92d2ab0690c1ffbad86f0e0571547343282bc9199188d72860",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "8ddc3a6c020dd23695d464c1370215fc1d4e34ec634cdf7727dd287b32ffaeb4"
+        },
+        "descriptors": [
+          {
+            "kind": "fiction_permission",
+            "text": "You can break down this 18-foot pole into six interlinked 3-foot segments."
+          }
+        ]
+      },
+      "equipment:item:collar-of-ascendancy": {
+        "name": "Collar of Ascendancy",
+        "category": "item",
+        "itemHash": "b7e2447ca4fa32b4f6e7e6ff876666685913e5d78c911db1f2e7eea7fad8f9e0",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "b199892c7282d18b1d5cca77fb7b1a0542b23e46807abeba46bb1794d1151c02"
+        },
+        "descriptors": [
+          {
+            "kind": "fiction_permission",
+            "text": "An animal who wears this collar gains the ability to speak and understand common speech."
           }
         ]
       },
@@ -3390,6 +3534,54 @@
           }
         ]
       },
+      "equipment:item:dagginaes-obsidian-slate": {
+        "name": "Dagginae's Obsidian Slate",
+        "category": "item",
+        "itemHash": "1286f94735f561cce67ab5f0cc4392a58d8b6952f7f96cf56dc3a643581ea6ed",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "f84bf309bed5de5c42882e9c83e266e6decf08f17135b6d0e13f6fb198b211c5"
+        },
+        "descriptors": [
+          {
+            "kind": "fiction_permission",
+            "text": "This wafer-thin sheet of volcanic glass is used by archivists to keep notes. Any information etched onto its surface disappears but can be recalled via a command you set."
+          }
+        ]
+      },
+      "equipment:item:dual-flask": {
+        "name": "Dual Flask",
+        "category": "item",
+        "itemHash": "f6d1919c7492d13fb72e9cf7df73c1377dc78eb853ba463bd3257b9984d96999",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "93c235bec173bc40623470b6025ece4ce0bcacdc94f2ec3978bdf273e446fff4"
+        },
+        "descriptors": [
+          {
+            "kind": "fiction_permission",
+            "text": "This flask can hold two different liquids. You can swap between them by flipping a small switch on the flask's side."
+          }
+        ]
+      },
+      "equipment:item:elven-spyglass": {
+        "name": "Elven Spyglass",
+        "category": "item",
+        "itemHash": "2d8cddcbfe97afbbb1b4f6753bd6f19b188f7423995558966bc7c142e9999282",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "8169509bbfb83724e5dc290aa13324232a7ad70521703209680a9b543b01605b"
+        },
+        "descriptors": [
+          {
+            "kind": "fiction_permission",
+            "text": "You can use this spyglass to magnify your vision a hundredfold."
+          }
+        ]
+      },
       "equipment:item:emergency-ward-strip": {
         "name": "Emergency Ward Strip",
         "category": "item",
@@ -3410,6 +3602,38 @@
           {
             "kind": "fiction_permission",
             "text": "apply to a doorway; the first hostile supernatural creature crossing it becomes Vulnerable until its next spotlight."
+          }
+        ]
+      },
+      "equipment:item:empty-chest": {
+        "name": "Empty Chest",
+        "category": "item",
+        "itemHash": "0862b0bbd9ec185be6b221cbd3ba3c4eeaa195a296a328dd6a188f54a20992e7",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "a8392431e409f85fb0dcea038f1c4a691c3d7cad98c2de49288e1808440f4684"
+        },
+        "descriptors": [
+          {
+            "kind": "fiction_permission",
+            "text": "This magical chest appears empty. When you speak a specific trigger word or action and open the chest, you can see the items stored within it."
+          }
+        ]
+      },
+      "equipment:item:enchanters-loupe": {
+        "name": "Enchanter's Loupe",
+        "category": "item",
+        "itemHash": "339922e8f9cd42f42a6836393c6b7679681a0cf5bfcc8c8b73d8679a3684c4d6",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "1f368135ff3c3bb7691e288dbfda258fc1b2a1e2dfbefd28fa884dfa61de0793"
+        },
+        "descriptors": [
+          {
+            "kind": "fiction_permission",
+            "text": "You can use this loupe to see through illusions and enchantments."
           }
         ]
       },
@@ -3446,6 +3670,38 @@
             "trigger": "physical_melee_reach",
             "amount": 1,
             "nonstacking": true
+          }
+        ]
+      },
+      "equipment:item:force-disc": {
+        "name": "Force Disc",
+        "category": "item",
+        "itemHash": "099f670f8ac8b161ee19914e0e06ed0fea928b475df52057a809f020a4235171",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "02f47f0fca69c43753a0ad7176eb3a89e868fb15ba3ddfbca5b7c4263dded6d9"
+        },
+        "descriptors": [
+          {
+            "kind": "fiction_permission",
+            "text": "This shimmering two-dimensional disc of magical force has a 4-foot diameter and is magically tethered to a pebble. The disc always floats 3 feet north of, and at the same elevation as, the pebble. The pebble has a mass equal to one-hundredth of the total mass carried by the disc."
+          }
+        ]
+      },
+      "equipment:item:gecko-gloves": {
+        "name": "Gecko Gloves",
+        "category": "item",
+        "itemHash": "8b6567e10414906d065a43143de4c6bd3c5224c6c721e3db7f91497cc4b3a653",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "019e341d583ebb6159e420a2108326cd2bbceb349e825fb69ecc920e98b9a221"
+        },
+        "descriptors": [
+          {
+            "kind": "fiction_permission",
+            "text": "You can climb up vertical surfaces and across ceilings."
           }
         ]
       },
@@ -3589,6 +3845,38 @@
           }
         ]
       },
+      "equipment:item:gourmet-granules": {
+        "name": "Gourmet Granules",
+        "category": "item",
+        "itemHash": "06ee9191d018544ab3644d19de532922d591f8fb97af0590ebe9b23a33d1c15e",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "205a74945af5ff0d13f700846d5d44d8486262ff8acae7b63aca708b3dee0317"
+        },
+        "descriptors": [
+          {
+            "kind": "fiction_permission",
+            "text": "This savory powder makes any food it's sprinkled on delicious and healthy, no matter how bland or rotten it is."
+          }
+        ]
+      },
+      "equipment:item:gravewardens-bell": {
+        "name": "Gravewarden's Bell",
+        "category": "item",
+        "itemHash": "db9cff82392e714de211c8584f1faf4896fa5cb26994944af98dbc66b9d2d2b9",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "e26c0e4ccf2a59fb3383eafadf0e5d0e3db310117a47cdbfaa614ed12091bed5"
+        },
+        "descriptors": [
+          {
+            "kind": "fiction_permission",
+            "text": "This bell rings when a ghost or undead creature moves within Far range of it."
+          }
+        ]
+      },
       "equipment:item:greatstone": {
         "name": "Greatstone",
         "category": "item",
@@ -3603,6 +3891,38 @@
             "kind": "equipment_attachment",
             "grantedFeature": "Powerful",
             "target": "weapon"
+          }
+        ]
+      },
+      "equipment:item:hollowbark-horn": {
+        "name": "Hollowbark Horn",
+        "category": "item",
+        "itemHash": "a0d708585aaddb416bc82847d4a54c69ba0e59ee3fa522b71c95fac06b355026",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "bf97f1bb27acc1e5a2d448f7e234fe620bc6e438f8a3a043b0f8d019cfe51464"
+        },
+        "descriptors": [
+          {
+            "kind": "fiction_permission",
+            "text": "You can blow this horn to summon a small woodland creature to perform a simple task."
+          }
+        ]
+      },
+      "equipment:item:homing-compasses": {
+        "name": "Homing Compasses",
+        "category": "item",
+        "itemHash": "dc0e482be16d0c2fbc81cb11ac278c5df0eaaf9e389619f7e50f75fb903816ca",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "caa969f75c65c640d01e7159f057ea535a61bc557163e144ac8212827a869cff"
+        },
+        "descriptors": [
+          {
+            "kind": "fiction_permission",
+            "text": "These two compasses point toward each other no matter how far apart they are."
           }
         ]
       },
@@ -3621,6 +3941,102 @@
             "selection": "experience",
             "amount": 1,
             "relic": true
+          }
+        ]
+      },
+      "equipment:item:infinite-bag": {
+        "name": "Infinite Bag",
+        "category": "item",
+        "itemHash": "039af41dfd1f32a9f188bdef7fa6aa8d710ee5d646195f901326fc1a4b308e1a",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "157732bdeaa51941fc160004b0d2982a427f5e8c313929f41f08d88136296caa"
+        },
+        "descriptors": [
+          {
+            "kind": "fiction_permission",
+            "text": "When you store items in this bag, they are kept in a pocket dimension that never runs out of space. You can retrieve an item at any time."
+          }
+        ]
+      },
+      "equipment:item:iron-veil": {
+        "name": "Iron Veil",
+        "category": "item",
+        "itemHash": "d6823561f7a78d35250cd46f274596f5d70167a8cb6ee598c6be3980b3cef952",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "326e69fddef6d3af974c69f2ad246c863a8a704d4adb71c502ee9e365e541698"
+        },
+        "descriptors": [
+          {
+            "kind": "fiction_permission",
+            "text": "This chain-link head covering renders the wearer invisible to fey creatures."
+          }
+        ]
+      },
+      "equipment:item:lakestrider-boots": {
+        "name": "Lakestrider Boots",
+        "category": "item",
+        "itemHash": "bdaabec0cfa9975c6b6c94f3cb1b285166b921771d88021abbf8bf98b479c57a",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "f544f1bad9b8f9dfff7a0abc2be299783be447c1367275e249865e735abdf75e"
+        },
+        "descriptors": [
+          {
+            "kind": "fiction_permission",
+            "text": "You can walk on the surface of water as if it were soft ground."
+          }
+        ]
+      },
+      "equipment:item:manacles": {
+        "name": "Manacles",
+        "category": "item",
+        "itemHash": "65fee4488689d677ad73581eb5eef33d7f26d03ddcacc96e08ada544d532b851",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "10f45f18220a7d7a6cef07d6e39e2976398d64042428b91a49dd6d8adf8ae167"
+        },
+        "descriptors": [
+          {
+            "kind": "fiction_permission",
+            "text": "This pair of locking cuffs comes with a key."
+          }
+        ]
+      },
+      "equipment:item:mandragorian-torch": {
+        "name": "Mandragorian Torch",
+        "category": "item",
+        "itemHash": "8a5d49262ba745adb7031cb191f646bc4a255c160476c36c80d12bfbbb929169",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "62265f60266c1b8399d617516bf0420bae1adc09ff81a506a308e320c74211e7"
+        },
+        "descriptors": [
+          {
+            "kind": "fiction_permission",
+            "text": "This torch gives off light only the bearer can see."
+          }
+        ]
+      },
+      "equipment:item:map-of-revelation": {
+        "name": "Map of Revelation",
+        "category": "item",
+        "itemHash": "9ec0ba8279e020cc6993490a47f0820bfcf4b1424f6d2f8590702c5d2592f2fb",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "7b26836a1910be06e01b5649ae3241f064959fd9e26bdd4d2d59ca510589a0ca"
+        },
+        "descriptors": [
+          {
+            "kind": "fiction_permission",
+            "text": "You can attune this map to one creature at a time. The map always shows the attuned creature's location."
           }
         ]
       },
@@ -3721,6 +4137,38 @@
           }
         ]
       },
+      "equipment:item:piper-whistle": {
+        "name": "Piper Whistle",
+        "category": "item",
+        "itemHash": "cc524464a2d0617f94ff3b0bf7d8e249a5e4ce51166d80a494f5c8fda46bef5b",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "52490af193d1c43d7a7c8455a024e92af3659e4327ef6193ba3b775db5836239"
+        },
+        "descriptors": [
+          {
+            "kind": "fiction_permission",
+            "text": "This handcrafted whistle has a distinctive sound. When you blow this whistle, its piercing tone can be heard within a 1-mile radius."
+          }
+        ]
+      },
+      "equipment:item:portal-frames": {
+        "name": "Portal Frames",
+        "category": "item",
+        "itemHash": "46510dec21e83df1a692a86015211d99a09b56c8a6a967a85749c692d5f80ca3",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "d93fb16fb19678e2042325224a0f3b350ca6c73c2c7b7c2579bc468bc688d8b8"
+        },
+        "descriptors": [
+          {
+            "kind": "fiction_permission",
+            "text": "This pair of small ornate frames, one red and one blue, are connected. Anything that passes into one exits from the other."
+          }
+        ]
+      },
       "equipment:item:premium-bedroll": {
         "name": "Premium Bedroll",
         "category": "item",
@@ -3778,6 +4226,54 @@
           }
         ]
       },
+      "equipment:item:self-tying-rope": {
+        "name": "Self-Tying Rope",
+        "category": "item",
+        "itemHash": "ecb0d7185e61af405c4346a482b14d3594cbf09229886d4e70559bab2b615fd9",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "c25488c5989ff616712857f60fd02b629da69190d87d381014ba979913c471b0"
+        },
+        "descriptors": [
+          {
+            "kind": "fiction_permission",
+            "text": "You can command this rope to tie or untie itself."
+          }
+        ]
+      },
+      "equipment:item:silees-folding-knife": {
+        "name": "Silee's Folding Knife",
+        "category": "item",
+        "itemHash": "54531a04c52f5167359ca56931d57d9fe80063f70def945348c1cdb42dbcf595",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "db5066db3f086050fbec6bedc0caf03a595633e4d2035387e0ae1f97956c713c"
+        },
+        "descriptors": [
+          {
+            "kind": "fiction_permission",
+            "text": "This 3-inch blade has an edge that easily cuts through anything except the handle it's stored in."
+          }
+        ]
+      },
+      "equipment:item:speaking-orbs": {
+        "name": "Speaking Orbs",
+        "category": "item",
+        "itemHash": "cf9dcfd1a1c0142bd45199c7a42edaa4c47da8c627391f9e9a35ad894646dac5",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "deb97620e869b6e65d6aad49b3a1389761f1b36adcb79c6174098bffd806e898"
+        },
+        "descriptors": [
+          {
+            "kind": "fiction_permission",
+            "text": "This pair of orbs allows any creatures holding them to communicate with each other across any distance."
+          }
+        ]
+      },
       "equipment:item:static-coin": {
         "name": "Static Coin",
         "category": "item",
@@ -3809,6 +4305,38 @@
             "trigger": "attribute:agility",
             "amount": 1,
             "relic": true
+          }
+        ]
+      },
+      "equipment:item:suspended-rod": {
+        "name": "Suspended Rod",
+        "category": "item",
+        "itemHash": "7b85d975e2fff0c8995c0af9433e00473d4ff3422de87d21d34468f5c6e73560",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "d915bf6b56520fddb6e2f82b8a9ef27d4d8bfd08f6a74029a527b68be739363a"
+        },
+        "descriptors": [
+          {
+            "kind": "fiction_permission",
+            "text": "This flat rod is inscribed with runes. When you activate the rod, it is immediately suspended in place. Until the rod is deactivated, it can't move, doesn't abide by the rules of gravity, and remains in place."
+          }
+        ]
+      },
+      "equipment:item:thiefs-compass": {
+        "name": "Thief's Compass",
+        "category": "item",
+        "itemHash": "1242c6663c99984ab2bcdc9f15557bac1e02b5deb5cf412d8495f90aae9a8553",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "9edf03b9006fbf0866afb21c2c8f451360db19c189dd3fea5c307d3bc2d16d68"
+        },
+        "descriptors": [
+          {
+            "kind": "fiction_permission",
+            "text": "This compass points the way toward the nearest exit while indoors and the closest entrance while outdoors."
           }
         ]
       },
@@ -3883,6 +4411,70 @@
             "moves": 1,
             "output": "Vial of Darksmoke",
             "stress": 1
+          }
+        ]
+      },
+      "equipment:item:whisperstep-anklet": {
+        "name": "Whisperstep Anklet",
+        "category": "item",
+        "itemHash": "9de220b438a1bbbda186e16cc048e11b3ac2b688862d12aa5f6b8240f776b3c7",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "d8953afa8d8372ac7afb5ea90c16af6f4d6c278c01d9cbe29dae93f8aa058409"
+        },
+        "descriptors": [
+          {
+            "kind": "fiction_permission",
+            "text": "This anklet makes your steps silent as long as you don't move faster than walking speed."
+          }
+        ]
+      },
+      "equipment:item:wildriders-saddle": {
+        "name": "Wildrider's Saddle",
+        "category": "item",
+        "itemHash": "a0212822aca3112a24ef3b9b6ed582f8c233f43899ac1ee6fae2c802df4dc80f",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "6411455258327f07394d8104a4ea6c194faba4e8ef5b71ddf7868a2e42486a79"
+        },
+        "descriptors": [
+          {
+            "kind": "fiction_permission",
+            "text": "This saddle grants any animal it's strapped onto the ability to understand their rider's commands."
+          }
+        ]
+      },
+      "equipment:item:windup-toy": {
+        "name": "Windup Toy",
+        "category": "item",
+        "itemHash": "a1fe1eec92b595a2e8dd34ac42ed3d49dd7622e60a7cf59bc21c9efa800ace44",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "9f795a30cab0c7ac3217c5f55b73b197e06a0704c37be12b715f965ded25946a"
+        },
+        "descriptors": [
+          {
+            "kind": "fiction_permission",
+            "text": "This small mechanical device is shaped like a strixwolf pup and can be programmed to perform simple tricks."
+          }
+        ]
+      },
+      "equipment:item:zephyrs-jar": {
+        "name": "Zephyr's Jar",
+        "category": "item",
+        "itemHash": "72fac7bc2e0f2e4a139864dbbe427fc93a525b85bd553ad8e5d211a45b426f4f",
+        "source": {
+          "edition": "Daggerheart SRD 2.0 (2026-08-25)",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "5e0c81b3bdc91e2753f7275c902b75b6cde7ea78a2faf0e421227bf5b995ccb5"
+        },
+        "descriptors": [
+          {
+            "kind": "fiction_permission",
+            "text": "You can open this empty jar during inclement weather to capture the storm and leave behind clear skies. The storm remains inside until unleashed by reopening the jar."
           }
         ]
       },

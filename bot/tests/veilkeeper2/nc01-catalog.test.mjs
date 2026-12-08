@@ -409,7 +409,8 @@ function verifyDescriptor(spec,row,printed){
   assert.deepEqual(spec,{kind:'loot_selectable_bonus',selection:'experience',amount:1,relic:true});assert.match(printed,/Experience of your choice/);assert.match(printed,/only carry one relic/);break;
  case 'fiction_permission':
   keys(spec,'kind text');
-  assert.ok(spec.text&&printed.endsWith(spec.text));break;
+  // House bullets end with the text; SRD loot table rows (pp.75-79) carry it as the whole description cell.
+  assert.ok(spec.text&&(printed.endsWith(spec.text)||printed.startsWith('|')&&normalize(printed.split('|')[3]).replace(/_/g,'')===spec.text));break;
  case 'consumable_use':
   keys(spec,'kind quantity');assert.equal(row.category,'consumable');assert.equal(spec.quantity,1);break;
  case 'contextual_advantage':
@@ -425,8 +426,8 @@ function verifyDescriptor(spec,row,printed){
 test('equipment descriptors are bounded and pin exact catalog rows and printed source',()=>{
  assert.equal(data.equipment.version,1);
  const entries=Object.entries(data.equipment.definitions);
- assert.equal(entries.length,414);
- assert.equal(entries.reduce((sum,[,def])=>sum+def.descriptors.length,0),436);
+ assert.equal(entries.length,451);
+ assert.equal(entries.reduce((sum,[,def])=>sum+def.descriptors.length,0),473);
  for(const [id,def] of entries){
   keys(def,'name category itemHash source descriptors');
   assert.equal(id,idFor(def.name,def.category));
@@ -990,12 +991,15 @@ test('all 120 printed loot items retain exact source, transfer or excluded dispo
    keys(d,'id name category itemHash source classification disposition originalId sourceRequirement missing');
    assert.equal(d.disposition,'qualification_outstanding');assert.equal(transfers.find(t=>t.originalId===d.originalId)?.requirement,d.name+' (Loot)');
    assert.equal(d.sourceRequirement,normalize(printed.split('|')[3]).replace(/_/g,''));assert.ok(d.missing);
-   oneOf(d.classification,['D/G','F/H','H']);
+   oneOf(d.classification,['D/G','F','H']);
+   const def=data.equipment.definitions[d.id];
+   if(d.classification==='F')assert.deepEqual(def.descriptors,[{kind:'fiction_permission',text:d.sourceRequirement}]);
+   else assert.equal(Boolean(def),d.classification==='D/G',d.name);
   }
  }
  const represented=rows.filter(r=>data.equipment.definitions[idFor(r.name,r.category)]);
- assert.equal(represented.length,27);
- assert.equal(dispositions.filter(d=>data.equipment.definitions[d.id]).length,13);
+ assert.equal(represented.length,64);
+ assert.equal(dispositions.filter(d=>data.equipment.definitions[d.id]).length,50);
  assert.ok(rows.every(r=>data.equipment.definitions[idFor(r.name,r.category)]||dispositions.some(d=>d.id===idFor(r.name,r.category))));
  assert.ok(transfers.every(t=>dispositions.some(d=>d.originalId===t.originalId)));
 });
@@ -1332,4 +1336,109 @@ test('all transferred obligations retain a source link or explicit shared qualif
  assert.deepEqual([...linked].sort(),[...transfers.keys()].sort());
  assert.match(holds.equipment.pendingQualification.find(r=>r.name==="Night Hag's Dust").missing,/using PC's next long rest/);
  assert.match(holds.equipment.pendingQualification.find(r=>r.name==='Tears of the Undying Hero').missing,/would mark their last HP/);
+});
+
+// NC1 ledger catalog map: every P0-02-M.02.xx / M.04.xxx row -> catalog ID, exact source, classification, existing family.
+const ledgerMap=load('docs/veilkeeper2/NC01_LEDGER_CATALOG_MAP.json');
+const runtimeText=(()=>{const out=[];const walk=dir=>{for(const e of readdirSync(new URL('../../../'+dir,import.meta.url),{withFileTypes:true})){
+ const p=dir+'/'+e.name;if(e.isDirectory())walk(p);else if(p.endsWith('.js'))out.push(read(p));}};walk('bot/src');return out.join('\n');})();
+// Contract: descriptor kind -> existing native family that projects it today (proven by the equivalence tests above).
+const kindFamilies={armor_profile:['armor_profile'],throw_profile:['weapon_throw'],weapon_group_attack:['weapon_attack','targeting'],
+ weapon_paid_defense:['armor_profile'],weapon_static_modifier:['weapon_static'],weapon_conditional_rider:['weapon_attack'],
+ weapon_paid_modifier:['weapon_attack','resource_plan'],consumable_contextual_use:['narrative_equipment'],consumable_weapon_coating:['consumable_effects'],
+ rest_consumable:['rest_recipes'],loot_rest_recipe:['rest_recipes'],loot_limited_advantage:['owned_item_effects'],
+ loot_selectable_bonus:['owned_item_effects'],equipment_attachment:['equipment_attachment'],fiction_permission:['narrative_equipment']};
+const familiesForKind=(kind,feature)=>kind==='additional_attack_target'?[feature==='Quick'?'weapon_quick':'weapon_throw']:kindFamilies[kind];
+const holdRecords=()=>Object.values(holds.equipment).filter(Array.isArray).flat();
+const sourceLabel=ref=>{const loc=ref.split('#')[1];return loc.startsWith('page=')?'SRD 2.0 p.'+loc.slice(5):'Modern Equipment House Rules §'+loc;};
+
+function validateMapRow(row,transfer){
+ keys(row,'originalId requirement ledgerOwner status classification catalog descriptorKinds runtimeReadsDescriptor families nc2 hold');
+ assert.ok(transfer,row.originalId);
+ assert.deepEqual([row.requirement,row.ledgerOwner],[transfer.requirement,transfer.owner]);
+ oneOf(row.status,['descriptor','partial','hold','shared_gate']);
+ for(const f of row.families)assert.ok(ledgerMap.families[f],f);
+ assert.equal(new Set(row.families).size,row.families.length);
+ if(row.status==='shared_gate'){
+  assert.ok(holds.transferReconciliation.sharedQualificationIds.includes(row.originalId));
+  assert.deepEqual([row.classification,row.catalog,row.descriptorKinds,row.families,row.nc2,row.runtimeReadsDescriptor],[null,[],[],[],null,false]);
+  return;
+ }
+ assert.match(row.classification,/^[GDFEHX](\/[GDFEHX])*$/);
+ assert.ok(row.catalog.length>0);
+ const weapons=row.originalId.startsWith('P0-02-M.02.')?inventory.filter(r=>r.category==='weapon'&&r.features?.includes(row.requirement)):null;
+ if(weapons)assert.deepEqual(row.catalog.map(c=>c.id),weapons.map(r=>idFor(r.name,r.category)));
+ const kinds=new Set();
+ for(const entry of row.catalog){
+  keys(entry,'id source ref hash');
+  const def=data.equipment.definitions[entry.id],record=def??holdRecords().find(h=>h.id===entry.id);
+  assert.ok(record,entry.id);
+  const catalogRow=inventoryExchangeCatalog(record.name);
+  assert.equal(entry.id,idFor(catalogRow.name,catalogRow.category));
+  verifySource(record,catalogRow);
+  assert.deepEqual([entry.ref,entry.hash,entry.source],[record.source.ref,record.source.hash,sourceLabel(record.source.ref)]);
+  if(!weapons)assert.ok(transfer.requirement.startsWith(catalogRow.name+' ('),entry.id);
+  for(const spec of def?.descriptors??[])if(!weapons||spec.feature===row.requirement)kinds.add(spec.feature&&weapons?spec.kind+'|'+spec.feature:spec.kind);
+ }
+ assert.deepEqual([...kinds].sort(),[...row.descriptorKinds].sort());
+ const pending=holds.equipment.pendingQualification.some(p=>p.originalId===row.originalId);
+ assert.equal(row.status,!kinds.size?'hold':pending?'partial':'descriptor');
+ assert.equal(row.runtimeReadsDescriptor,kinds.size>0&&[...kinds].every(k=>runtimeText.includes("'"+k.split('|')[0]+"'")));
+ const projected=[...kinds].flatMap(k=>familiesForKind(...k.split('|')));
+ if(row.status==='descriptor')assert.deepEqual([...row.families].sort(),[...new Set(projected)].sort());
+ else{
+  for(const f of projected)assert.ok(row.families.includes(f),f);
+  assert.ok(row.hold,row.originalId);
+  // A hold names either the existing families that would execute it or the concrete missing mechanic.
+  assert.ok(row.families.length>0||row.nc2,row.originalId);
+  assert.ok(row.nc2===null||typeof row.nc2==='string'&&row.nc2.length>20);
+ }
+}
+
+test('ledger catalog map covers every M.02/M.04 transfer with exact source, classification and existing family',()=>{
+ const ledger=load('docs/veilkeeper2/NC_TRANSFER_LEDGER.json');
+ const transfers=new Map(ledger.transfers.filter(t=>/^P0-02-M\.0[24]\./.test(t.originalId)).map(t=>[t.originalId,t]));
+ keys(ledgerMap,'version authority description ledger families rows');
+ assert.deepEqual([ledgerMap.version,ledgerMap.authority],[1,'audit_only_no_execution_or_publication_grant']);
+ assert.equal(transfers.size,211);assert.equal(ledgerMap.ledger.rowCount,211);
+ assert.deepEqual(ledgerMap.rows.map(r=>r.originalId),[...transfers.keys()]);
+ for(const [name,family] of Object.entries(ledgerMap.families)){
+  keys(family,'modules scope');assert.ok(family.modules.length&&family.scope,name);
+  for(const m of family.modules)assert.ok(read(m).length>0,m);
+ }
+ for(const row of ledgerMap.rows)validateMapRow(row,transfers.get(row.originalId));
+ const count=status=>ledgerMap.rows.filter(r=>r.status===status).length;
+ assert.deepEqual([count('descriptor'),count('partial'),count('hold'),count('shared_gate')],[77,1,124,9]);
+ assert.equal(ledgerMap.rows.filter(r=>r.status==='hold'&&!r.families.length).length,2);
+ assert.deepEqual(ledgerMap.rows.filter(r=>r.runtimeReadsDescriptor).map(r=>r.originalId),['P0-02-M.02.59','P0-02-M.02.66']);
+});
+
+test('ledger catalog map rejects forged source, identity, classification, family and descriptor claims for every row',()=>{
+ const ledger=load('docs/veilkeeper2/NC_TRANSFER_LEDGER.json');
+ const transfers=new Map(ledger.transfers.map(t=>[t.originalId,t]));
+ const clone=value=>JSON.parse(JSON.stringify(value));
+ let checked=0;
+ for(const row of ledgerMap.rows.filter(r=>r.status!=='shared_gate')){
+  const forged=[
+   r=>{r.catalog[0].hash='0'.repeat(64);},
+   r=>{r.catalog[0].ref=r.catalog[0].ref.replace(/#.*/,m=>m.startsWith('#page=')?'#page='+(Number(m.slice(6))+1):m==='#Armor'?'#Consumables':'#Armor');},
+   r=>{r.catalog[0].id=r.catalog[0].id+'-alias';},
+   r=>{r.catalog[0].source='SRD 2.0 p.1';},
+   r=>{r.classification='Z';},
+   r=>{r.families=[...r.families,'scripted_executor'];},
+   r=>{r.descriptorKinds=[...r.descriptorKinds,'unprinted_effect'];},
+   r=>{r.status=r.status==='hold'?'descriptor':'hold';},
+   r=>{r.runtimeReadsDescriptor=!r.runtimeReadsDescriptor;},
+   r=>{r.requirement=r.requirement+' (renamed)';},
+   r=>{r.catalog=r.catalog.slice(1);}
+  ];
+  if(row.status==='hold')forged.push(r=>{r.families=[];r.nc2=null;});
+  else forged.push(r=>{r.families=r.families.slice(1);});
+  for(const mutate of forged){
+   const copy=clone(row);mutate(copy);
+   assert.throws(()=>validateMapRow(copy,transfers.get(copy.originalId)),undefined,row.originalId+' '+mutate);
+   checked++;
+  }
+ }
+ assert.equal(checked,202*12);
 });
