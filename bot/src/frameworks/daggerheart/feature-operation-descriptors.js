@@ -28,7 +28,7 @@ export function planFeatureRecovery(feature,balance,{eligible=true}={}){
 const equipmentHash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const equipmentDefinitions=Object.entries(data.equipment?.definitions??{});
 const sourceCache=new Map();
-const sourceName=value=>value.replace(/<br>/g,' ').replace(/\*/g,'').replace(/[??]/g,"'").replace(/\s+/g,' ').trim();
+const sourceName=value=>value.replace(/<br>/g,' ').replace(/\*/g,'').replace(/[\u2018\u2019]/g,"'").replace(/\s+/g,' ').trim();
 function equipmentSourceMatches(def,row){
  const source=def.source,locator=/^(content\/SRD\/[\w-]+\.md)#page=(\d+)$/.exec(source?.ref??'');
  if(!locator||source.edition!=='Daggerheart SRD 2.0 (2026-08-25)'||Number(locator[2])!==row.page)return false;
@@ -66,6 +66,17 @@ export function equipmentOperationSource(row,kind,feature){
  if(specs.length!==1)return null;
  const sourceRevision=equipmentHash(origin===def?[def.source,specs[0]]:[def.origin,origin.source,specs[0],id,def.itemHash]);
  return {id,itemHash:def.itemHash,sourceRevision,descriptor:specs[0]};
+}
+// SRD 2.0 pp. 75-79: loot whose only catalog descriptor is the exact printed
+// fictional permission. Name alone is not admission: the row hash and printed
+// source must match; origin aliases and mixed-mechanic items are refused.
+export function equipmentFictionPermission(row){
+ if(data.equipment?.version!==1||row?.category!=='item')return null;
+ const matching=equipmentDefinitions.filter(([,def])=>def.name===row.name&&def.category==='item');
+ if(matching.length!==1)return null;
+ const def=matching[0][1];
+ if(Object.hasOwn(def,'origin')||def.itemHash!==equipmentHash(row)||!equipmentSourceMatches(def,row))return null;
+ return def.descriptors.length===1&&def.descriptors[0].kind==='fiction_permission'?def.descriptors[0]:null;
 }
 export function equipmentOperationDescriptor(row,kind,feature){
  return equipmentOperationSource(row,kind,feature)?.descriptor??null;

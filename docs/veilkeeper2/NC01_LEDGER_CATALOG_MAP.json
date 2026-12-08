@@ -1433,7 +1433,7 @@
       "descriptorKinds": [
         "fiction_permission"
       ],
-      "runtimeReadsDescriptor": false,
+      "runtimeReadsDescriptor": true,
       "families": [
         "narrative_equipment"
       ],
@@ -1480,7 +1480,7 @@
       "descriptorKinds": [
         "fiction_permission"
       ],
-      "runtimeReadsDescriptor": false,
+      "runtimeReadsDescriptor": true,
       "families": [
         "narrative_equipment"
       ],
@@ -1504,7 +1504,7 @@
       "descriptorKinds": [
         "fiction_permission"
       ],
-      "runtimeReadsDescriptor": false,
+      "runtimeReadsDescriptor": true,
       "families": [
         "narrative_equipment"
       ],
@@ -1528,7 +1528,7 @@
       "descriptorKinds": [
         "fiction_permission"
       ],
-      "runtimeReadsDescriptor": false,
+      "runtimeReadsDescriptor": true,
       "families": [
         "narrative_equipment"
       ],
@@ -1552,7 +1552,7 @@
       "descriptorKinds": [
         "fiction_permission"
       ],
-      "runtimeReadsDescriptor": false,
+      "runtimeReadsDescriptor": true,
       "families": [
         "narrative_equipment"
       ],
@@ -1621,7 +1621,7 @@
       "descriptorKinds": [
         "fiction_permission"
       ],
-      "runtimeReadsDescriptor": false,
+      "runtimeReadsDescriptor": true,
       "families": [
         "narrative_equipment"
       ],
@@ -1668,7 +1668,7 @@
       "descriptorKinds": [
         "fiction_permission"
       ],
-      "runtimeReadsDescriptor": false,
+      "runtimeReadsDescriptor": true,
       "families": [
         "narrative_equipment"
       ],
@@ -1829,7 +1829,7 @@
       "descriptorKinds": [
         "fiction_permission"
       ],
-      "runtimeReadsDescriptor": false,
+      "runtimeReadsDescriptor": true,
       "families": [
         "narrative_equipment"
       ],
@@ -1877,7 +1877,7 @@
       "descriptorKinds": [
         "fiction_permission"
       ],
-      "runtimeReadsDescriptor": false,
+      "runtimeReadsDescriptor": true,
       "families": [
         "narrative_equipment"
       ],
@@ -2015,7 +2015,7 @@
       "descriptorKinds": [
         "fiction_permission"
       ],
-      "runtimeReadsDescriptor": false,
+      "runtimeReadsDescriptor": true,
       "families": [
         "narrative_equipment"
       ],
@@ -2223,7 +2223,7 @@
       "descriptorKinds": [
         "fiction_permission"
       ],
-      "runtimeReadsDescriptor": false,
+      "runtimeReadsDescriptor": true,
       "families": [
         "narrative_equipment"
       ],
@@ -2271,7 +2271,7 @@
       "descriptorKinds": [
         "fiction_permission"
       ],
-      "runtimeReadsDescriptor": false,
+      "runtimeReadsDescriptor": true,
       "families": [
         "narrative_equipment"
       ],
@@ -2295,7 +2295,7 @@
       "descriptorKinds": [
         "fiction_permission"
       ],
-      "runtimeReadsDescriptor": false,
+      "runtimeReadsDescriptor": true,
       "families": [
         "narrative_equipment"
       ],
@@ -2603,7 +2603,7 @@
       "descriptorKinds": [
         "fiction_permission"
       ],
-      "runtimeReadsDescriptor": false,
+      "runtimeReadsDescriptor": true,
       "families": [
         "narrative_equipment"
       ],
@@ -2627,7 +2627,7 @@
       "descriptorKinds": [
         "fiction_permission"
       ],
-      "runtimeReadsDescriptor": false,
+      "runtimeReadsDescriptor": true,
       "families": [
         "narrative_equipment"
       ],
@@ -2674,7 +2674,7 @@
       "descriptorKinds": [
         "fiction_permission"
       ],
-      "runtimeReadsDescriptor": false,
+      "runtimeReadsDescriptor": true,
       "families": [
         "narrative_equipment"
       ],
@@ -2698,7 +2698,7 @@
       "descriptorKinds": [
         "fiction_permission"
       ],
-      "runtimeReadsDescriptor": false,
+      "runtimeReadsDescriptor": true,
       "families": [
         "narrative_equipment"
       ],
@@ -2722,7 +2722,7 @@
       "descriptorKinds": [
         "fiction_permission"
       ],
-      "runtimeReadsDescriptor": false,
+      "runtimeReadsDescriptor": true,
       "families": [
         "narrative_equipment"
       ],
@@ -2746,7 +2746,7 @@
       "descriptorKinds": [
         "fiction_permission"
       ],
-      "runtimeReadsDescriptor": false,
+      "runtimeReadsDescriptor": true,
       "families": [
         "narrative_equipment"
       ],
@@ -2770,7 +2770,7 @@
       "descriptorKinds": [
         "fiction_permission"
       ],
-      "runtimeReadsDescriptor": false,
+      "runtimeReadsDescriptor": true,
       "families": [
         "narrative_equipment"
       ],
@@ -2794,7 +2794,7 @@
       "descriptorKinds": [
         "fiction_permission"
       ],
-      "runtimeReadsDescriptor": false,
+      "runtimeReadsDescriptor": true,
       "families": [
         "narrative_equipment"
       ],
@@ -2840,7 +2840,7 @@
       "descriptorKinds": [
         "fiction_permission"
       ],
-      "runtimeReadsDescriptor": false,
+      "runtimeReadsDescriptor": true,
       "families": [
         "narrative_equipment"
       ],
@@ -2864,7 +2864,7 @@
       "descriptorKinds": [
         "fiction_permission"
       ],
-      "runtimeReadsDescriptor": false,
+      "runtimeReadsDescriptor": true,
       "families": [
         "narrative_equipment"
       ],
@@ -2888,7 +2888,7 @@
       "descriptorKinds": [
         "fiction_permission"
       ],
-      "runtimeReadsDescriptor": false,
+      "runtimeReadsDescriptor": true,
       "families": [
         "narrative_equipment"
       ],
@@ -2935,7 +2935,7 @@
       "descriptorKinds": [
         "fiction_permission"
       ],
-      "runtimeReadsDescriptor": false,
+      "runtimeReadsDescriptor": true,
       "families": [
         "narrative_equipment"
       ],
@@ -2959,7 +2959,7 @@
       "descriptorKinds": [
         "fiction_permission"
       ],
-      "runtimeReadsDescriptor": false,
+      "runtimeReadsDescriptor": true,
       "families": [
         "narrative_equipment"
       ],
@@ -2983,7 +2983,7 @@
       "descriptorKinds": [
         "fiction_permission"
       ],
-      "runtimeReadsDescriptor": false,
+      "runtimeReadsDescriptor": true,
       "families": [
         "narrative_equipment"
       ],
@@ -3075,7 +3075,7 @@
       "descriptorKinds": [
         "fiction_permission"
       ],
-      "runtimeReadsDescriptor": false,
+      "runtimeReadsDescriptor": true,
       "families": [
         "narrative_equipment"
       ],
@@ -3122,7 +3122,7 @@
       "descriptorKinds": [
         "fiction_permission"
       ],
-      "runtimeReadsDescriptor": false,
+      "runtimeReadsDescriptor": true,
       "families": [
         "narrative_equipment"
       ],
@@ -3146,7 +3146,7 @@
       "descriptorKinds": [
         "fiction_permission"
       ],
-      "runtimeReadsDescriptor": false,
+      "runtimeReadsDescriptor": true,
       "families": [
         "narrative_equipment"
       ],
@@ -3216,7 +3216,7 @@
       "descriptorKinds": [
         "fiction_permission"
       ],
-      "runtimeReadsDescriptor": false,
+      "runtimeReadsDescriptor": true,
       "families": [
         "narrative_equipment"
       ],
@@ -3240,7 +3240,7 @@
       "descriptorKinds": [
         "fiction_permission"
       ],
-      "runtimeReadsDescriptor": false,
+      "runtimeReadsDescriptor": true,
       "families": [
         "narrative_equipment"
       ],
@@ -3264,7 +3264,7 @@
       "descriptorKinds": [
         "fiction_permission"
       ],
-      "runtimeReadsDescriptor": false,
+      "runtimeReadsDescriptor": true,
       "families": [
         "narrative_equipment"
       ],
@@ -3403,7 +3403,7 @@
       "descriptorKinds": [
         "fiction_permission"
       ],
-      "runtimeReadsDescriptor": false,
+      "runtimeReadsDescriptor": true,
       "families": [
         "narrative_equipment"
       ],
@@ -3541,7 +3541,7 @@
       "descriptorKinds": [
         "fiction_permission"
       ],
-      "runtimeReadsDescriptor": false,
+      "runtimeReadsDescriptor": true,
       "families": [
         "narrative_equipment"
       ],
@@ -3612,7 +3612,7 @@
       "descriptorKinds": [
         "fiction_permission"
       ],
-      "runtimeReadsDescriptor": false,
+      "runtimeReadsDescriptor": true,
       "families": [
         "narrative_equipment"
       ],
@@ -3818,7 +3818,7 @@
       "descriptorKinds": [
         "fiction_permission"
       ],
-      "runtimeReadsDescriptor": false,
+      "runtimeReadsDescriptor": true,
       "families": [
         "narrative_equipment"
       ],

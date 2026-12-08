@@ -24,6 +24,7 @@ import {availableRestItems,planRestRecipes,countRestMoves,effectiveRestMoves,ava
 import {levelupEquipmentOptions,planNativeLevelup} from '../../src/v2/rules/party-advancement.js';
 import {ownedItemEffect,ownedItemActivationOptions,ownedItemAttributeDeltas,planOwnedItemSelection,ownedItemExperienceDeltas} from '../../src/v2/rules/owned-item-effects.js';
 import {narrativeEquipmentProfile,planNarrativeEquipmentUse,equipmentAttributeBonuses,contextualWeaponRollProfile,narrativeWeaponProfile} from '../../src/v2/rules/narrative-equipment-use.js';
+import {equipmentFictionPermission} from '../../src/frameworks/daggerheart/feature-operation-descriptors.js';
 import {planConsumable,consumableChoices,consumableTraitBonus,consumableRestBonus,consumableDamageCoating,transmutationConsumable} from '../../src/v2/rules/srd-consumable-effects.js';
 
 const read=path=>readFileSync(new URL('../../../'+path,import.meta.url),'utf8');
@@ -1410,7 +1411,8 @@ test('ledger catalog map covers every M.02/M.04 transfer with exact source, clas
  const count=status=>ledgerMap.rows.filter(r=>r.status===status).length;
  assert.deepEqual([count('descriptor'),count('partial'),count('hold'),count('shared_gate')],[77,1,124,9]);
  assert.equal(ledgerMap.rows.filter(r=>r.status==='hold'&&!r.families.length).length,2);
- assert.deepEqual(ledgerMap.rows.filter(r=>r.runtimeReadsDescriptor).map(r=>r.originalId),['P0-02-M.02.59','P0-02-M.02.66']);
+ assert.deepEqual(ledgerMap.rows.filter(r=>r.runtimeReadsDescriptor&&r.descriptorKinds[0]!=='fiction_permission').map(r=>r.originalId),['P0-02-M.02.59','P0-02-M.02.66']);
+ assert.equal(ledgerMap.rows.filter(r=>r.runtimeReadsDescriptor).length,39);
 });
 
 test('ledger catalog map rejects forged source, identity, classification, family and descriptor claims for every row',()=>{
@@ -1441,4 +1443,22 @@ test('ledger catalog map rejects forged source, identity, classification, family
   }
  }
  assert.equal(checked,202*12);
+});
+
+test('fiction-only SRD loot is admitted from its catalog descriptor, not a name list',()=>{
+ const defs=Object.entries(data.equipment.definitions).filter(([,d])=>d.category==='item'&&d.descriptors.length===1&&d.descriptors[0].kind==='fiction_permission'&&d.source.ref.startsWith('content/SRD/'));
+ assert.equal(defs.length,37);
+ for(const [id,def] of defs){
+  const row=inventoryExchangeCatalog(def.name),text=def.descriptors[0].text;
+  assert.deepEqual(narrativeEquipmentProfile(def.name),{category:'item',consume:false,page:row.page,effect:text});
+  const item={...row,id:'owned:'+id,quantity:1},inventory=[item];
+  const plan=planNarrativeEquipmentUse(inventory,item.id,'I use the '+def.name+' here.');
+  assert.equal(plan.inventoryAfter,inventory);assert.equal(plan.fieldUse.effect,text);assert.equal(plan.fieldUse.consume,false);
+  assert.throws(()=>planNarrativeEquipmentUse([{...item,storage:'stowed'}],item.id,'I use the '+def.name+'.'));
+  assert.throws(()=>planNarrativeEquipmentUse([item,item],item.id,'I use the '+def.name+'.'));
+  for(const forged of [{...row,page:row.page+1},{...row,name:row.name+' Replica'},{...row,category:'consumable'}])assert.equal(equipmentFictionPermission(forged),null);
+ }
+ // Mixed-mechanic or held loot is never admitted as a bare fictional permission.
+ for(const name of ['Honing Relic','Charging Quiver','Gem of Might','Minor Health Potion Recipe'])assert.equal(equipmentFictionPermission(inventoryExchangeCatalog(name)),null,name);
+ assert.equal(narrativeEquipmentProfile('Charging Quiver'),null);
 });

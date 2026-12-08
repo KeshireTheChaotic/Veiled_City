@@ -5,6 +5,7 @@
 import {createHash} from 'node:crypto';
 import {inventoryExchangeCatalog,printedWeaponFeatureDeclarationsMatch} from './inventory-catalog.js';
 import {tierForLevel} from '../../frameworks/daggerheart/encounter-budget.js';
+import {equipmentFictionPermission} from '../../frameworks/daggerheart/feature-operation-descriptors.js';
 // SRD pp. 58, 61 (Retractable), 65 (Hot): fictional permissions, not
 // automatic success or additional dice modifiers. Reuse the field-use receipt.
 const narrativeWeaponFeatures=new Set(['Retractable','Hot','Ethereal']);
@@ -136,6 +137,10 @@ export const narrativeEquipmentProfile=name=>{
   if(source?.category!=='consumable'||source.page!==srd.page)throw Error('Exact printed consumable source required');
   return {category:'consumable',consume:true,...structuredClone(srd)};
  }
+ // SRD 2.0 pp. 75-79: reusable fiction-only loot reads the catalog
+ // fiction_permission descriptor; nothing is consumed and the GM adjudicates.
+ const loot=inventoryExchangeCatalog(normalized),permission=equipmentFictionPermission(loot);
+ if(permission)return {category:'item',consume:false,page:loot.page,effect:permission.text};
  return narrativeWeaponProfile(name);
 };
 // SRD pp. 50,53,83-84: capture the printed amount using the level at use.

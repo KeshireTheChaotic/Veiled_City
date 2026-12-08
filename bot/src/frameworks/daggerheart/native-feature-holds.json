@@ -2637,7 +2637,7 @@
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.102",
         "sourceRequirement": "This handcrafted whistle has a distinctive sound. When you blow this whistle, its piercing tone can be heard within a 1-mile radius.",
-        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
       },
       {
         "id": "equipment:item:charging-quiver",
@@ -2669,7 +2669,7 @@
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.104",
         "sourceRequirement": "You can light this magic torch at will. The flame's light fills a much larger space than it should, enough to illuminate a cave bright as day.",
-        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
       },
       {
         "id": "equipment:item:speaking-orbs",
@@ -2685,7 +2685,7 @@
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.105",
         "sourceRequirement": "This pair of orbs allows any creatures holding them to communicate with each other across any distance.",
-        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
       },
       {
         "id": "equipment:item:manacles",
@@ -2701,7 +2701,7 @@
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.106",
         "sourceRequirement": "This pair of locking cuffs comes with a key.",
-        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
       },
       {
         "id": "equipment:item:arcane-cloak",
@@ -2717,7 +2717,7 @@
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.107",
         "sourceRequirement": "A creature with a Spellcast trait wearing this cloak can adjust its color, texture, and size at will.",
-        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
       },
       {
         "id": "equipment:item:woven-net",
@@ -2765,7 +2765,7 @@
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.110",
         "sourceRequirement": "This flat rod is inscribed with runes. When you activate the rod, it is immediately suspended in place. Until the rod is deactivated, it can't move, doesn't abide by the rules of gravity, and remains in place.",
-        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
       },
       {
         "id": "equipment:item:glamour-stone",
@@ -2797,7 +2797,7 @@
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.112",
         "sourceRequirement": "This magical chest appears empty. When you speak a specific trigger word or action and open the chest, you can see the items stored within it.",
-        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
       },
       {
         "id": "equipment:item:companion-case",
@@ -2909,7 +2909,7 @@
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.120",
         "sourceRequirement": "These two compasses point toward each other no matter how far apart they are.",
-        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
       },
       {
         "id": "equipment:item:corrector-sprite",
@@ -2941,7 +2941,7 @@
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.122",
         "sourceRequirement": "You can climb up vertical surfaces and across ceilings.",
-        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
       },
       {
         "id": "equipment:item:lorekeeper",
@@ -3037,7 +3037,7 @@
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.130",
         "sourceRequirement": "This flask can hold two different liquids. You can swap between them by flipping a small switch on the flask's side.",
-        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
       },
       {
         "id": "equipment:item:bag-of-ficklesand",
@@ -3181,7 +3181,7 @@
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.140",
         "sourceRequirement": "When you store items in this bag, they are kept in a pocket dimension that never runs out of space. You can retrieve an item at any time.",
-        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
       },
       {
         "id": "equipment:item:honing-relic",
@@ -3213,7 +3213,7 @@
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.149",
         "sourceRequirement": "You can walk on the surface of water as if it were soft ground.",
-        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
       },
       {
         "id": "equipment:item:clay-companion",
@@ -3229,7 +3229,7 @@
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.150",
         "sourceRequirement": "When you sculpt this ball of clay into a clay animal companion, it behaves as that animal. For example, a clay spider can spin clay webs, while a clay bird can fly. The clay companion retains memory and identity across different shapes, but they can adopt new mannerisms with each form.",
-        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
       },
       {
         "id": "equipment:item:mythic-dust-recipe",
@@ -3437,7 +3437,7 @@
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.163",
         "sourceRequirement": "This pouch contains perfectly smooth metal spheres.",
-        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
       },
       {
         "id": "equipment:item:box-of-dragon-dust",
@@ -3453,7 +3453,7 @@
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.164",
         "sourceRequirement": "This snuffbox is filled with combustible powder.",
-        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
       },
       {
         "id": "equipment:item:nighthawkers-ring",
@@ -3485,7 +3485,7 @@
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.166",
         "sourceRequirement": "You can use this spyglass to magnify your vision a hundredfold.",
-        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
       },
       {
         "id": "equipment:item:gourmet-granules",
@@ -3501,7 +3501,7 @@
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.167",
         "sourceRequirement": "This savory powder makes any food it's sprinkled on delicious and healthy, no matter how bland or rotten it is.",
-        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
       },
       {
         "id": "equipment:item:collapsible-pole",
@@ -3517,7 +3517,7 @@
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.168",
         "sourceRequirement": "You can break down this 18-foot pole into six interlinked 3-foot segments.",
-        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
       },
       {
         "id": "equipment:item:blackwing-quill",
@@ -3533,7 +3533,7 @@
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.169",
         "sourceRequirement": "This writing quill never runs out of ink or needs to be sharpened.",
-        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
       },
       {
         "id": "equipment:item:silees-folding-knife",
@@ -3549,7 +3549,7 @@
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.170",
         "sourceRequirement": "This 3-inch blade has an edge that easily cuts through anything except the handle it's stored in.",
-        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
       },
       {
         "id": "equipment:item:windup-toy",
@@ -3565,7 +3565,7 @@
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.171",
         "sourceRequirement": "This small mechanical device is shaped like a strixwolf pup and can be programmed to perform simple tricks.",
-        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
       },
       {
         "id": "equipment:item:loaded-dice",
@@ -3597,7 +3597,7 @@
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.173",
         "sourceRequirement": "You can blow this horn to summon a small woodland creature to perform a simple task.",
-        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
       },
       {
         "id": "equipment:item:self-tying-rope",
@@ -3613,7 +3613,7 @@
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.174",
         "sourceRequirement": "You can command this rope to tie or untie itself.",
-        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
       },
       {
         "id": "equipment:item:thiefs-compass",
@@ -3629,7 +3629,7 @@
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.175",
         "sourceRequirement": "This compass points the way toward the nearest exit while indoors and the closest entrance while outdoors.",
-        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
       },
       {
         "id": "equipment:item:travelers-bell",
@@ -3661,7 +3661,7 @@
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.177",
         "sourceRequirement": "This torch gives off light only the bearer can see.",
-        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
       },
       {
         "id": "equipment:item:boots-of-supple-mystique",
@@ -3677,7 +3677,7 @@
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.178",
         "sourceRequirement": "While wearing these boots, you don't leave tracks or footprints.",
-        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
       },
       {
         "id": "equipment:item:zephyrs-jar",
@@ -3693,7 +3693,7 @@
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.179",
         "sourceRequirement": "You can open this empty jar during inclement weather to capture the storm and leave behind clear skies. The storm remains inside until unleashed by reopening the jar.",
-        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
       },
       {
         "id": "equipment:item:returning-ring",
@@ -3757,7 +3757,7 @@
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.183",
         "sourceRequirement": "This chain-link head covering renders the wearer invisible to fey creatures.",
-        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
       },
       {
         "id": "equipment:item:furball-bag",
@@ -3789,7 +3789,7 @@
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.185",
         "sourceRequirement": "This anklet makes your steps silent as long as you don't move faster than walking speed.",
-        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
       },
       {
         "id": "equipment:item:enchanters-loupe",
@@ -3805,7 +3805,7 @@
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.186",
         "sourceRequirement": "You can use this loupe to see through illusions and enchantments.",
-        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
       },
       {
         "id": "equipment:item:eschers-mirrorball",
@@ -3853,7 +3853,7 @@
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.189",
         "sourceRequirement": "This bell rings when a ghost or undead creature moves within Far range of it.",
-        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
       },
       {
         "id": "equipment:item:map-of-revelation",
@@ -3869,7 +3869,7 @@
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.191",
         "sourceRequirement": "You can attune this map to one creature at a time. The map always shows the attuned creature's location.",
-        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
       },
       {
         "id": "equipment:item:dagginaes-obsidian-slate",
@@ -3885,7 +3885,7 @@
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.192",
         "sourceRequirement": "This wafer-thin sheet of volcanic glass is used by archivists to keep notes. Any information etched onto its surface disappears but can be recalled via a command you set.",
-        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
       },
       {
         "id": "equipment:item:gadimans-backpack",
@@ -3999,7 +3999,7 @@
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.199",
         "sourceRequirement": "This saddle grants any animal it's strapped onto the ability to understand their rider's commands.",
-        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
       },
       {
         "id": "equipment:item:soul-twin-circlets",
@@ -4095,7 +4095,7 @@
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.205",
         "sourceRequirement": "This shimmering two-dimensional disc of magical force has a 4-foot diameter and is magically tethered to a pebble. The disc always floats 3 feet north of, and at the same elevation as, the pebble. The pebble has a mass equal to one-hundredth of the total mass carried by the disc.",
-        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
       },
       {
         "id": "equipment:item:molepaw-mittens",
@@ -4143,7 +4143,7 @@
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.209",
         "sourceRequirement": "An animal who wears this collar gains the ability to speak and understand common speech.",
-        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
       },
       {
         "id": "equipment:item:temporal-sanctuary",
@@ -4287,7 +4287,7 @@
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.218",
         "sourceRequirement": "This pair of small ornate frames, one red and one blue, are connected. Anything that passes into one exits from the other.",
-        "missing": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
       },
       {
         "id": "equipment:item:communion-relic",
