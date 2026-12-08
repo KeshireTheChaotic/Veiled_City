@@ -112,7 +112,8 @@ export function installRestrictedDiscordQualification({client,scope,reviewedPack
  // discord.js REST options.makeRequest is the actual HTTP dispatch after
  // queue/rate-limit resolution. Every content read or write is rechecked here.
  // No automatic retry, alternate destination, or token-bearing error logging.
- options.retries=0;options.rejectOnRateLimit=()=>{stop('rest_rate_limit');return true;};
+ // Throw the guard's own diagnostic: the SDK RateLimitError carries an empty message.
+ options.retries=0;options.rejectOnRateLimit=()=>{throw stop('rest_rate_limit');};
  options.makeRequest=async function(url,request){
   if(stopped)throw failed();
   let u;try{u=new URL(url);}catch{throw stop();}
@@ -126,10 +127,15 @@ export function installRestrictedDiscordQualification({client,scope,reviewedPack
   // state write or original-message edit. Content acknowledgements keep the
   // fresh check before dispatch.
   const pending=dispatch(),deferOnly=Boolean(pending.identity.token)&&method==='POST'&&path==='/interactions/'+pending.identity.id+'/'+pending.identity.token+'/callback'&&!pending.ackAttempted&&body(request)?.type===5;
-  const x=deferOnly?pending:await freshDispatch(),i=x.identity;
-  let write=false,ack=false;
   const messages='/channels/'+c+'/messages',messageId=path.startsWith(messages+'/')?path.slice(messages.length+1):null;
-  if(method==='GET'&&id(messageId)&&keys.length===0){/* exact in-channel readback */}
+  // Exact single-message readback in the pinned channel reveals nothing to any
+  // Discord user, and its content reaches no write, reply or provider call
+  // without a later fresh check (every write and provider.generate refresh).
+  // It reuses this dispatch's verified audience instead of a full refresh.
+  const readback=method==='GET'&&id(messageId)&&keys.length===0;
+  const x=deferOnly||readback?pending:await freshDispatch(),i=x.identity;
+  let write=false,ack=false;
+  if(readback){/* exact in-channel readback */}
   else if(method==='POST'&&path===messages&&keys.length===0){partyRoute();const payload=body(request);if(typeof request.body!=='string'||!payload||payload.message_reference||payload.attachments?.length)throw stop();write=true;}
   else if(i.token&&method==='POST'&&path==='/interactions/'+i.id+'/'+i.token+'/callback'&&keys.every(k=>k==='with_response')&&!x.ackAttempted){
    const payload=body(request);if(![4,5].includes(payload?.type)||!ephemeral(payload.data?.flags))throw stop('rest_ack_payload');
