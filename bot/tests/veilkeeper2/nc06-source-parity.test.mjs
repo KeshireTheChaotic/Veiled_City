@@ -4,6 +4,8 @@ import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs'
 import {fixtureDefinitions,inventoryInstance,installInventory} from './helpers/nc06-source-fixtures.mjs';
 import {createNativeNoRollAuthority} from '../../src/v2/native-no-roll-authority.js';
 import {inventoryExchangeCatalog} from '../../src/v2/rules/inventory-catalog.js';
+import {sheetWeapons,weaponAttackTraitOptions} from '../../src/v2/rules/pc-attack.js';
+import {planEquipmentAttachment} from '../../src/v2/rules/equipment-attachment.js';
 
 test('NC6 fixture sources pin printed Quick, Health Potion and Entangling without admitting fixture-only identities',()=>{
  const definitions=fixtureDefinitions();
@@ -320,4 +322,130 @@ test('NC6 packaged Quick adapter rejects malformed descriptor and source variant
   const {hasQuick}=await import(pathToFileURL(join(dir,adapter)).href);
   assert.equal(hasQuick(weapon,{inventory:[item]}),accepted,label);
  }
+});
+
+// NC6 source-parity family: SRD 2.0 p. 77 trait gems (P0-02-M.04.153-158).
+// Printed effect: "attach this gem to a weapon, allowing you to use your <Trait>
+// when making an attack with that weapon." Exercises the registered
+// conversational attach offer, private owner confirmation and a fixed-dice
+// attack whose hit depends on the gem trait (printed weapon trait would miss).
+const gemRows=[
+ ['P0-02-M.04.153','Gem of Alacrity','Agility','Battleaxe'],
+ ['P0-02-M.04.154','Gem of Might','Strength','Longsword'],
+ ['P0-02-M.04.155','Gem of Precision','Finesse','Longsword'],
+ ['P0-02-M.04.156','Gem of Insight','Instinct','Longsword'],
+ ['P0-02-M.04.157','Gem of Audacity','Presence','Longsword'],
+ ['P0-02-M.04.158','Gem of Sagacity','Knowledge','Longsword']
+];
+const allTraits=['Agility','Strength','Finesse','Instinct','Presence','Knowledge'];
+const quietPurposes=context=>{
+ if(context.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
+ if(context.purpose==='npc_spotlight')return {text:'{"move":"pass"}'};
+ if(context.purpose==='native_environmental_equipment')return {text:'{"events":[],"applications":[]}'};
+ if(context.purpose==='fear_arbitration')return {text:'{"npcId":null}'};
+ if(context.purpose==='native_pending_action_review')return {text:'{"material_claims":[]}'};
+ if(context.purpose==='post_roll_gm_move')return {text:'{"move":"fiction_only"}'};
+ return null;
+};
+async function gemFixture(t,{weaponName,inventory,traits}){
+ const f=await nativeFeatureUseFixture(t,{initialRange:'Melee'}),root=f.f,old=root.repository.getCharacter;
+ root.repository.getCharacter=id=>{const pc=old(id);if(id==='pc')pc.data={...pc.data,inventory,proficiency:1,traits};return pc;};
+ for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
+ const state={phase:'attach',draws:0,faces:[],source:null,attackTrait:null,attach:null};
+ root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;
+ root.rootOptions.rng=()=>{if(state.phase!=='attack')throw Error('No dice outside the attack roll');return state.faces[state.draws++];};
+ root.rootOptions.provider={async generate({context,history}){
+  if(state.phase==='attack'&&context.purpose==='native_intent_adjudication'){
+   const option=context.options.find(v=>v.kind==='attack.npc'&&v.parameters.weapon===weaponName&&v.parameters.target_ref===f.contact.targetRef);assert.ok(option,'registered attack option offered');
+   return {text:JSON.stringify({decision:'roll',option:option.index,declaration:state.source.text,distance:null,bands:[],trait:state.attackTrait,difficulty:10,stakes:'The strike may hit or miss.'})};
+  }
+  if(context.purpose==='native_intent_adjudication')return {text:'{"decision":"none","option":null,"declaration":null,"distance":null,"bands":[]}'};
+  const quiet=quietPurposes(context);if(quiet)return quiet;
+  if(state.phase==='attack')return {text:'The blade swings.',materialClaims:[]};
+  if(!history?.length)return {toolCalls:[{id:'options',name:'context_read',arguments:{topic:'actions'}}]};
+  if(history.length===1)return state.attach(history[0].toolResults[0].result.operations);
+  state.proposalResult=history[1].toolResults[0].result;
+  return {text:'Confirm the attachment.',materialClaims:[]};
+ }};
+ f.restart();
+ const snapshot=()=>f.options.readActorSnapshot('c','pc').data,weapon=()=>sheetWeapons(snapshot()).find(w=>w.name===weaponName);
+ const say=async text=>{const source=await f.authoredSource('pc',text),origin=f.options.sourceAuthority.eventForReference(source.id),start=root.sent.length;state.source=source;
+  root.client.emit('messageCreate',{id:origin.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:source.text,webhookId:null,system:false});await root.root.drain();return root.sent.slice(start);};
+ const press=async (message,customId,id,user='u',extra={})=>{root.client.emit('interactionCreate',{id,client:root.client,guildId:'c',channelId:'private',user:{id:user,bot:false},message,customId,isButton:()=>true,deferReply:async()=>{},editReply:async p=>root.replies.push(p),...extra});await root.root.drain();};
+ async function attack(trait,faces){
+  state.phase='attack';state.attackTrait=trait;state.faces=faces;state.draws=0;
+  await say('I attack the thrall with my '+weaponName+'.');assert.deepEqual(root.errors,[]);assert.equal(state.draws,0,'no draw before owner roll');
+  const q=f.rules.readNativeOwnerActionRollPlan('c',state.source.id).prospectiveRequest.id;
+  const notice=root.sent.find(m=>m.components?.some(r=>r.components.some(b=>b.custom_id==='vk2roll:'+q)));assert.ok(notice,'private owner roll notice');notice.createdTimestamp=10000;
+  await press(notice,'vk2roll:'+q,'roll-wrong-'+trait,'other',{createdTimestamp:20000});assert.equal(state.draws,0,'wrong owner cannot roll');root.errors.length=0;
+  await press(notice,'vk2roll:'+q,'roll-'+trait,'u',{createdTimestamp:20000});assert.deepEqual(root.errors,[]);
+  return {q,roll:f.rules.rolls.readResultForRequest('c',q),hit:f.rules.readPcAttack('c',q)};
+ }
+ return {f,root,state,snapshot,weapon,say,press,attack};
+}
+const printedWeapon=name=>{const {page,house,...w}=inventoryExchangeCatalog(name);return {...w,id:'blade',equipped:true};};
+for(const [ledgerId,gemName,gemTrait,weaponName] of gemRows)test('NC6 '+ledgerId+' '+gemName+': registered attach then fixed-dice '+gemTrait+' attack (SRD p.77)',async t=>{
+ const w=printedWeapon(weaponName);assert.notEqual(w.trait,gemTrait);assert.deepEqual(w.features??[],[]);
+ const traits=Object.fromEntries(allTraits.map(k=>[k,k===gemTrait?3:k===w.trait?-2:0]));
+ const x=await gemFixture(t,{weaponName,traits,inventory:[w,{id:'gem',name:gemName,category:'item',quantity:1}]});
+ x.state.attach=operations=>{
+  const options=operations.filter(v=>v.action.kind==='equipment.offer_attach');assert.equal(options.length,1);
+  const {reason,...proposal}=options[0];assert.match(reason,new RegExp('Grants Attack with '+gemTrait));
+  proposal.action.parameters={...proposal.action.parameters,pressure:'calm',declaration:x.state.source.text};
+  return {toolCalls:[{id:'offer',name:'action_propose',arguments:proposal}]};
+ };
+ const sent=await x.say('I attach the '+gemName+' to my '+weaponName+'.');assert.deepEqual(x.root.errors,[]);
+ const notice=sent.find(m=>m.content?.startsWith('Attach '+gemName+' to '+weaponName+' to grant Attack with '+gemTrait+'?'));assert.ok(notice,'private attach confirmation');
+ assert.equal(x.state.proposalResult.effects_committed,false);
+ assert.deepEqual(weaponAttackTraitOptions(x.snapshot(),x.weapon()),[]);
+ const id=notice.components[0].components[0].custom_id;
+ await x.press(notice,id,'attach-wrong','other');assert.equal(x.root.errors.length,1,'wrong owner rejected');x.root.errors.length=0;
+ assert.equal(x.snapshot().inventory.find(v=>v.id==='gem')?.quantity,1);
+ await x.press(notice,id,'attach');assert.deepEqual(x.root.errors,[]);
+ assert.equal(x.snapshot().inventory.find(v=>v.id==='gem'),undefined,'gem moved onto weapon');
+ assert.deepEqual(x.weapon().features??[],[],'printed weapon features unchanged');
+ assert.deepEqual(weaponAttackTraitOptions(x.snapshot(),x.weapon()),[gemTrait]);
+ x.f.restart();await x.press(notice,id,'attach');assert.deepEqual(x.root.errors,[]);assert.deepEqual(weaponAttackTraitOptions(x.snapshot(),x.weapon()),[gemTrait],'replay after restart is idempotent');
+ // Hope 4 + Fear 3 + gem trait 3 = 10 meets Pale Court Thrall Difficulty 10; printed trait -2 would give 5.
+ const {q,roll,hit}=await x.attack(gemTrait,[4,3,6]);
+ assert.deepEqual([roll.hope,roll.fear],[4,3]);
+ assert.equal(x.state.draws,3);assert.ok(hit,'attack hit through registered settlement');
+ assert.equal(hit.request.attackTrait,gemTrait);assert.equal(hit.weapon.trait,w.trait,'printed weapon trait preserved');
+ assert.equal(hit.damage.total,6+w.damage_modifier,'printed damage d10+3 at Proficiency 1');
+ // Durable settlement: the same owner control after restart replays without new dice or a second settlement.
+ x.f.restart();
+ const notice2=x.root.sent.find(m=>m.components?.some(r=>r.components.some(b=>b.custom_id==='vk2roll:'+q)));
+ await x.press(notice2,'vk2roll:'+q,'roll-'+gemTrait,'u',{createdTimestamp:20000});assert.deepEqual(x.root.errors,[]);
+ assert.equal(x.state.draws,3,'no new draws on replay');assert.deepEqual(x.f.rules.readPcAttack('c',q),hit);
+});
+
+// Negative family cases on the same registered path: forged names and an
+// unowned item receive no attach offer and a forged proposal commits nothing;
+// a model-chosen trait without a matching attached gem keeps the printed trait.
+test('NC6 trait gems reject forged, unowned and unqualified-trait inputs through the registered path',async t=>{
+ const w=printedWeapon('Longsword');
+ const attached=planEquipmentAttachment([w,{id:'real',name:'Gem of Might',category:'item',quantity:1}],'real','blade').inventoryAfter[0];
+ const forged=[{id:'fake',name:'Gem of Mightt',category:'item',quantity:1},{id:'lower',name:'gem of might',category:'item',quantity:1},{id:'wrongcat',name:'Gem of Might',category:'consumable',quantity:1}];
+ const traits=Object.fromEntries(allTraits.map(k=>[k,k==='Knowledge'?3:k==='Agility'?-2:0]));
+ const x=await gemFixture(t,{weaponName:'Longsword',traits,inventory:[attached,...forged]});
+ assert.deepEqual(weaponAttackTraitOptions(x.snapshot(),x.weapon()),['Strength']);
+ for(const item of ['ghost','fake']){
+  x.state.attach=operations=>{
+   assert.deepEqual(operations.filter(v=>v.action.kind==='equipment.offer_attach'),[],'no attach offer for forged or unowned gems');
+   return {toolCalls:[{id:'forged',name:'action_propose',arguments:{source_ref:x.state.source.id,expected_revision:x.state.source.revision,actor_ref:'pc',action:{kind:'equipment.offer_attach',parameters:{item,target_item:'blade',pressure:'calm',declaration:x.state.source.text}}}}]};
+  };
+  x.state.proposalResult=undefined;
+  const sent=await x.say('I attach the Gem of Might to my Longsword.');
+  assert.ok(!sent.some(m=>m.content?.startsWith('Attach ')),'no private attach confirmation for '+item);
+  assert.equal(x.state.proposalResult?.status,'blocked');
+  x.root.errors.length=0;
+ }
+ assert.deepEqual(x.snapshot().inventory.map(v=>v.id).sort(),['blade','fake','lower','wrongcat']);
+ assert.deepEqual(weaponAttackTraitOptions(x.snapshot(),x.weapon()),['Strength']);
+ // Model asks for Knowledge (3) but only Strength is attached: printed Agility -2 applies, 4+3-2=5 misses Difficulty 10.
+ const {q,hit}=await x.attack('Knowledge',[4,3]);
+ const plan=x.f.rules.readNativeOwnerActionRollPlan('c',x.state.source.id);
+ assert.equal(plan.input.trait,'Agility');assert.equal(Object.hasOwn(plan.input.effect.request,'attackTrait'),false);
+ assert.equal(x.state.draws,2);assert.equal(hit,null,'unqualified trait cannot convert the miss into a hit');
+ assert.ok(q);
 });
