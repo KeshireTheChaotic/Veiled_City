@@ -1793,3 +1793,17 @@ Base: coordinator 5b08ccb5 merged with lane 766ce35d (7f432a4e, additions only).
 - Qualified on 5b08ccb5: P0-02-M.04.153-158. Evidence: bot/tooling/nc06-qualified-rows.json.
 - Blocked (no native effect): Communion Relic and Augur's Relic (only the one-relic limit is counted); Vial of Darksmoke (recipe output only); 11 of 15 Armor rows; most loot and consumables. Open gaps on narrative consumables (Warding Candle, Slayer's Salt, etc.) need authoritative world-state mechanics; no test can close them.
 - Independent checks: NC7 e234af27 35/35, plus 6 scratch cases 11/11 (non-allowlisted 4xx code, unparseable and empty body, string code: no code recorded). Note: an allowlisted code is also kept on 5xx, where no status is recorded. NC1 e1ff6cbf RED: p0-02-m02-source-damage "every catalog weapon parses" fails on the four Arcane-Frame Wheelchair rows (Spellcast/Far; sheetWeapons yields none). This failure does not occur on 5b08ccb5. af03-shared-effects 23!==20 fails on 5b08ccb5 too (already failing). 75/77 total.
+
+## Checkpoint 149 - round-2 independent checks (NC3, NC2, NC7)
+
+Each check ran on its exact SHA (base 5b08ccb5) in a detached worktree, from bot/. These are independent NC6 judgements.
+- NC3 f775a8ab, `node --test --test-name-pattern=<row pattern> tests/veilkeeper2/nc03-lifecycle.test.mjs`:
+  - P0-02-M.02.98: 14/14 pass, 514.36 s. **QUALIFIED.** Covers compound pre-roll cost; accept, decline, capacity and miss elections; approach and retreat travel at the attack position; Hooked pull with travel; atomic rollback and retry.
+  - P0-02-M.02.99: 4/4 pass, 223.22 s. **Open.** No wrong-owner negative for private authority.
+  - P0-02-M.04.387: 8/8 pass, 555.98 s. **Open.** Normal payment, rollback and repeat claim are tested at store level only; accompanying movement and multi-owner Experience are not exercised.
+  - P0-02-M.03.16: 1/1 pass, 25.36 s. **Open.** No recovery variants.
+- NC2 859fb1db (adopted as 0b409dd5): `node --test tests/veilkeeper2/nc06-held-armor-base.test.mjs` 11/11, 295.96 s, on the registered incoming-damage path.
+  - Only the Armor and no-Armor buttons are offered; Armor reduces base severity by one step and marks one slot; Stress and Hope are unchanged.
+  - `p0-02-m04-armor-equipment` + `p0-02-m04-armor-mobility` 8/8. This unblocks the base profile only; the 11 rows stay open.
+- NC2 fd5f9804: the four field-gear and consumable suites 34/34, 83.86 s. A direct probe of all 35 names (not through Discord) passes. Adoption is deferred to an adapter.
+- NC7 40788d08: `nc05-restricted-discord-qualification` 39/39. `node --test tests/veilkeeper2/nc06-restricted-defer.test.mjs` 5/5 (also 5/5 at 40788d08). Covers drift after the ack, drift before the ack, a non-ephemeral type 5, a duplicate type 4, and a concurrent reply only after verification.
