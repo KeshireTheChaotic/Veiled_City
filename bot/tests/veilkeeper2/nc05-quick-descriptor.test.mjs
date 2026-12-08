@@ -14,9 +14,9 @@ const expected={kind:'additional_attack_target',feature:'Quick',cost:{resource:'
 
 test('NC5 Quick: every historical printed source uses the reviewed bounded descriptor, not feature text alone',()=>{
  const rows=catalog.filter(r=>r.category==='weapon'&&r.features?.includes('Quick'));
- assert.equal(rows.length,12);
+ assert.equal(rows.length,16); // SRD 2.0 p.70 adds four Light-Frame Wheelchair rows (NC1 catalog)
  const definitions=Object.values(registry.equipment.definitions);
- assert.equal(definitions.filter(d=>d.descriptors.some(s=>s.kind==='additional_attack_target'&&s.feature==='Quick')).length,12);
+ assert.equal(definitions.filter(d=>d.descriptors.some(s=>s.kind==='additional_attack_target'&&s.feature==='Quick')).length,16);
  for(const row of rows){
   const spec=equipmentOperationDescriptor(row,'additional_attack_target','Quick');
   assert.deepEqual(spec,expected);assert.ok(Object.isFrozen(spec)&&Object.isFrozen(spec.cost));
@@ -29,7 +29,7 @@ test('NC5 Quick: every historical printed source uses the reviewed bounded descr
   assert.equal(equipmentOperationDescriptor(row,'modifier','Quick'),null);
  }
  assert.equal(equipmentOperationDescriptor({...rows[0],name:'Unadmitted Quick'},'additional_attack_target','Quick'),null);
- assert.equal(inventoryExchangeCatalog('Light-Frame Wheelchair'),null);
+ assert.equal(inventoryExchangeCatalog('Light-Frame Wheelchair')?.page,70);
 });
 
 test('NC5 Quick: owned projection rejects duplicate, inactive, stored and changed instances; legacy omissions remain compatible',()=>{

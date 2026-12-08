@@ -1,0 +1,5159 @@
+{
+  "version": 1,
+  "authority": "audit_only_no_execution_or_publication_grant",
+  "description": "Per-ledger-row map for P0-02-M.02.xx and P0-02-M.04.xxx: catalog stable IDs, exact source, G/D/F/E/H/X classification and the existing native family (bot/src/v2/rules) that would execute the printed rule. nc2 null with families present means existing families suffice and only composition/qualification remains; a non-null nc2 names the concrete missing mechanic. A descriptor is catalog data, not execution or closure.",
+  "ledger": {
+    "path": "docs/veilkeeper2/NC_TRANSFER_LEDGER.json",
+    "rowCount": 211
+  },
+  "families": {
+    "armor_profile": {
+      "modules": [
+        "bot/src/v2/rules/srd-armor-profiles.js"
+      ],
+      "scope": "Armor thresholds, score and printed armor feature projection; Deflecting paid defense"
+    },
+    "incoming_damage": {
+      "modules": [
+        "bot/src/v2/rules/incoming-damage.js",
+        "bot/src/v2/rules/incoming-damage-authority.js"
+      ],
+      "scope": "incoming damage, Armor Slot marking, owner damage choices, retaliation (Accursed path)"
+    },
+    "damage_severity": {
+      "modules": [
+        "bot/src/v2/rules/damage-severity.js"
+      ],
+      "scope": "damage thresholds and severity arithmetic"
+    },
+    "weapon_attack": {
+      "modules": [
+        "bot/src/v2/rules/pc-attack.js"
+      ],
+      "scope": "weapon attack terms, damage rules, riders, paid modifiers, group attacks, range and trait limits"
+    },
+    "weapon_quick": {
+      "modules": [
+        "bot/src/v2/rules/srd-quick-weapon-profiles.js"
+      ],
+      "scope": "Quick one-Stress additional target (reads catalog descriptor)"
+    },
+    "weapon_throw": {
+      "modules": [
+        "bot/src/v2/rules/srd-throw-profiles.js"
+      ],
+      "scope": "thrown weapon profiles, retention and Ricochet target"
+    },
+    "weapon_static": {
+      "modules": [
+        "bot/src/v2/rules/weapon-static-attributes.js"
+      ],
+      "scope": "static weapon modifiers"
+    },
+    "forced_movement": {
+      "modules": [
+        "bot/src/v2/rules/forced-movement-rules.js",
+        "bot/src/v2/rules/movement-reaction-rules.js"
+      ],
+      "scope": "forced movement, area relocation, movement reactions"
+    },
+    "group_reaction": {
+      "modules": [
+        "bot/src/v2/rules/group-reaction-plan.js",
+        "bot/src/v2/rules/group-reaction-rolls.js",
+        "bot/src/v2/rules/group-reaction-effects.js"
+      ],
+      "scope": "multi-target reaction rolls and outcomes"
+    },
+    "consumable_effects": {
+      "modules": [
+        "bot/src/v2/rules/srd-consumable-effects.js",
+        "bot/src/v2/rules/weapon-consumable-damage.js",
+        "bot/src/v2/rules/trait-consumable-bonuses.js"
+      ],
+      "scope": "immediate consumables, weapon coatings, next-roll trait bonuses"
+    },
+    "narrative_equipment": {
+      "modules": [
+        "bot/src/v2/rules/narrative-equipment-use.js"
+      ],
+      "scope": "GM-adjudicated fictional permissions, contextual rolls and contextual consumables"
+    },
+    "rest_recipes": {
+      "modules": [
+        "bot/src/v2/rules/rest-item-recipes.js"
+      ],
+      "scope": "rest crafting, rest consumables and rest move counts"
+    },
+    "owned_item_effects": {
+      "modules": [
+        "bot/src/v2/rules/owned-item-effects.js"
+      ],
+      "scope": "owned loot passives, limited activations, selectable bonuses"
+    },
+    "equipment_attachment": {
+      "modules": [
+        "bot/src/v2/rules/equipment-attachment.js"
+      ],
+      "scope": "gem/charm attachment to an owned weapon"
+    },
+    "resource_plan": {
+      "modules": [
+        "bot/src/v2/rules/native-resource-plan.js",
+        "bot/src/v2/rules/hope-cost-authority.js",
+        "bot/src/v2/rules/pc-resources.js"
+      ],
+      "scope": "Hope, Stress, HP and Armor Slot costs and gains (Option A PvP gain suppression applies)"
+    },
+    "modifier_plan": {
+      "modules": [
+        "bot/src/v2/rules/native-modifier-plan.js",
+        "bot/src/v2/rules/roll-terms.js"
+      ],
+      "scope": "roll bonuses, advantage and Evasion modifiers"
+    },
+    "feature_conditions": {
+      "modules": [
+        "bot/src/v2/rules/feature-conditions.js"
+      ],
+      "scope": "conditions (Vulnerable, Hidden, Restrained) and their durations"
+    },
+    "feature_usage": {
+      "modules": [
+        "bot/src/v2/rules/feature-usage.js"
+      ],
+      "scope": "per-scene, per-rest and per-session use limits"
+    },
+    "targeting": {
+      "modules": [
+        "bot/src/v2/rules/targeting-state.js"
+      ],
+      "scope": "target selection and range cohorts"
+    },
+    "domain_loadout": {
+      "modules": [
+        "bot/src/v2/rules/domain-loadout.js",
+        "bot/src/v2/rules/domain-card-catalog.js"
+      ],
+      "scope": "vault/loadout recall and domain card authority"
+    },
+    "death": {
+      "modules": [
+        "bot/src/v2/rules/pc-death-eligibility.js",
+        "bot/src/v2/rules/pc-death-outcomes.js"
+      ],
+      "scope": "last-HP death moves and outcomes"
+    },
+    "party_rest": {
+      "modules": [
+        "bot/src/v2/rules/party-rest.js"
+      ],
+      "scope": "rests and downtime moves"
+    },
+    "inventory": {
+      "modules": [
+        "bot/src/v2/rules/inventory-exchange.js"
+      ],
+      "scope": "owned inventory grants, removal and gold"
+    }
+  },
+  "rows": [
+    {
+      "originalId": "P0-02-M.02.01",
+      "requirement": "Accelerator",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:weapon:blitz-hammer",
+          "source": "SRD 2.0 p.61",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=61",
+          "hash": "82c7d0e11274c9442782ac23c1b531b040b82bce8ac1e703c1c33b5d6df4c2a6"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "weapon_attack",
+        "resource_plan",
+        "feature_usage",
+        "targeting"
+      ],
+      "nc2": null,
+      "hold": "Unqualified source behavior for Accelerator: Reuse native movement and duration/owner resource paths."
+    },
+    {
+      "originalId": "P0-02-M.02.05",
+      "requirement": "Bolstering",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:weapon:singing-sword",
+          "source": "SRD 2.0 p.61",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=61",
+          "hash": "0be9a8184941daa5d28a20c4c8487dd961296840b6131ce21ae850fcfea05630"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "resource_plan",
+        "targeting"
+      ],
+      "nc2": null,
+      "hold": "Unqualified source behavior for Bolstering: Reuse critical or success resource settlement, range and affected-owner delivery."
+    },
+    {
+      "originalId": "P0-02-M.02.07",
+      "requirement": "Bouncing",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:weapon:arc-wand",
+          "source": "SRD 2.0 p.62",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=62",
+          "hash": "0ebcc8bc767ddabfaa71c3eba3c6c06992273e7e7f8610a787ae5324d5da0bbd"
+        },
+        {
+          "id": "equipment:weapon:ricochet-axes",
+          "source": "SRD 2.0 p.64",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=64",
+          "hash": "3f59dffcfdb4913e877c7216597569736e864ed129abfd7c054cd7efb8403f1e"
+        },
+        {
+          "id": "equipment:weapon:storm-gods-greataxe",
+          "source": "SRD 2.0 p.65",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=65",
+          "hash": "d183ad2de9ff08362a23744a8031b94a259474b5dcb30273d021590f45157516"
+        }
+      ],
+      "descriptorKinds": [
+        "weapon_group_attack|Bouncing"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "weapon_attack",
+        "targeting"
+      ],
+      "nc2": null,
+      "hold": null
+    },
+    {
+      "originalId": "P0-02-M.02.08",
+      "requirement": "Braced",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:weapon:soldiers-pike",
+          "source": "SRD 2.0 p.61",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=61",
+          "hash": "3e545d654f8471ab18be48a19828eb12fedced61b70b3870afef6fd60588a611"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "incoming_damage",
+        "resource_plan"
+      ],
+      "nc2": null,
+      "hold": "Unqualified source behavior for Braced: Reuse incoming damage/reaction/Armor choice with actual source timing."
+    },
+    {
+      "originalId": "P0-02-M.02.13",
+      "requirement": "Catalytic",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:weapon:staff-of-augma",
+          "source": "SRD 2.0 p.63",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=63",
+          "hash": "baf105f8ec96e8b8e54351a1df9aecce49f7b55e398d8a465b2ec226179961b4"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "resource_plan",
+        "modifier_plan"
+      ],
+      "nc2": "Cross-owner pending +3 on an ally's next attack roll; existing next-roll bonuses are self-owned.",
+      "hold": "Unqualified source behavior for Catalytic: Reuse critical or success resource settlement, range and affected-owner delivery."
+    },
+    {
+      "originalId": "P0-02-M.02.15",
+      "requirement": "Cold Iron",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:weapon:cold-iron-crowbar",
+          "source": "Modern Equipment House Rules §Higher-tier modern armaments",
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md#Higher-tier modern armaments",
+          "hash": "03c7c5557807a5d2477eb2d062af81e766ad1bfe6541237242a1283435fe100e"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "weapon_attack",
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Unqualified source behavior for Cold Iron: Reuse world-backed contextual findings, conditional dice and compulsory Stress."
+    },
+    {
+      "originalId": "P0-02-M.02.18",
+      "requirement": "Consecrated",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:weapon:saints-emergency-hammer",
+          "source": "Modern Equipment House Rules §Higher-tier modern armaments",
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md#Higher-tier modern armaments",
+          "hash": "d689faad33ea9944bc483c6051a967518b6f9ee39350af0b3d5f837105fea62d"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "resource_plan",
+        "feature_usage",
+        "targeting"
+      ],
+      "nc2": null,
+      "hold": "Unqualified source behavior for Consecrated: Reuse critical or success resource settlement, range and affected-owner delivery."
+    },
+    {
+      "originalId": "P0-02-M.02.21",
+      "requirement": "Deflecting",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:weapon:eldritch-vambrace",
+          "source": "SRD 2.0 p.67",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=67",
+          "hash": "13fc3fd8a42646fd0f6251ee4c8b029dcb9f011c3cad4bd82546324414facb4a"
+        },
+        {
+          "id": "equipment:weapon:buckler",
+          "source": "SRD 2.0 p.68",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=68",
+          "hash": "e5252e757438389fff55dc9eef88fe4b57e1d2c22af5f9be3f15e518472e6ca9"
+        }
+      ],
+      "descriptorKinds": [
+        "weapon_paid_defense|Deflecting"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "armor_profile"
+      ],
+      "nc2": null,
+      "hold": null
+    },
+    {
+      "originalId": "P0-02-M.02.22",
+      "requirement": "Destructive",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:weapon:sledge-axe",
+          "source": "SRD 2.0 p.63",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=63",
+          "hash": "c3261669dcfde0d97bbbdfe9159c73a4228a8b96888dbc2d1eb55b3e8437e2d2"
+        },
+        {
+          "id": "equipment:weapon:severed-dragon-claw",
+          "source": "SRD 2.0 p.64",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=64",
+          "hash": "9c0491ecb0e767f33f093aa270b0631ff6c11e1b00ed02f811bde85d837e9d92"
+        }
+      ],
+      "descriptorKinds": [
+        "weapon_static_modifier|Destructive",
+        "weapon_conditional_rider|Destructive"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "weapon_static",
+        "weapon_attack"
+      ],
+      "nc2": null,
+      "hold": null
+    },
+    {
+      "originalId": "P0-02-M.02.24",
+      "requirement": "Disruptive",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:weapon:choirbreaker-rifle",
+          "source": "Modern Equipment House Rules §Higher-tier modern armaments",
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md#Higher-tier modern armaments",
+          "hash": "6d717116eb22db1196d7dc36175c668c8daac2497c888e925eeef2e215350850"
+        }
+      ],
+      "descriptorKinds": [
+        "weapon_conditional_rider|Disruptive"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "weapon_attack"
+      ],
+      "nc2": null,
+      "hold": null
+    },
+    {
+      "originalId": "P0-02-M.02.25",
+      "requirement": "Disturbing",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:weapon:demons-edge",
+          "source": "SRD 2.0 p.65",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=65",
+          "hash": "a5cbc7a4d9e624ca1a6a2957b34b0aeed80b4932d88fcb102c427fcc3cbffa39"
+        }
+      ],
+      "descriptorKinds": [
+        "weapon_conditional_rider|Disturbing"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "weapon_attack"
+      ],
+      "nc2": null,
+      "hold": null
+    },
+    {
+      "originalId": "P0-02-M.02.27",
+      "requirement": "Doubled Up",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:weapon:knuckle-claws",
+          "source": "SRD 2.0 p.69",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=69",
+          "hash": "4dcdb45fd26c79cc20c86086742b326986406c05adf2a2cc5a508836494208ea"
+        },
+        {
+          "id": "equipment:weapon:echo-blade",
+          "source": "SRD 2.0 p.69",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=69",
+          "hash": "4b9752ec9783a3b09c430f2b08dc33503fdd0f4c798cc9ddd27729f93dd5c005"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "weapon_attack",
+        "targeting"
+      ],
+      "nc2": "Printed text does not state how much damage the second Melee target takes; source ruling needed before composition.",
+      "hold": "Unqualified source behavior for Doubled Up: Reuse primary damage and secondary target selection; preserve distinct source timing."
+    },
+    {
+      "originalId": "P0-02-M.02.31",
+      "requirement": "Eruptive",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:weapon:hammer-of-exota",
+          "source": "SRD 2.0 p.60",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=60",
+          "hash": "63dd4a1d66c0d6504846783885dc98dcb2f51c67f9f079b6f6b5f40ae4304079"
+        }
+      ],
+      "descriptorKinds": [
+        "weapon_conditional_rider|Eruptive"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "weapon_attack"
+      ],
+      "nc2": null,
+      "hold": null
+    },
+    {
+      "originalId": "P0-02-M.02.36",
+      "requirement": "Formal",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:weapon:court-duelling-blade",
+          "source": "Modern Equipment House Rules §Higher-tier modern armaments",
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md#Higher-tier modern armaments",
+          "hash": "adaf12a70e8450c5e74882474e908e4af4742571a2bd1cc338dcfc26fe09278c"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "narrative_equipment",
+        "modifier_plan"
+      ],
+      "nc2": null,
+      "hold": "Unqualified source behavior for Formal: Exact accepted duel context, target-specific Evasion; no PvP consent gate."
+    },
+    {
+      "originalId": "P0-02-M.02.43",
+      "requirement": "Incendiary",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:weapon:black-powder-serpentine",
+          "source": "SRD 2.0 p.64",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=64",
+          "hash": "077d3feab727f260ebf4a84ca27334752444f648804c61aca57e4dbdd179e3f9"
+        }
+      ],
+      "descriptorKinds": [
+        "weapon_static_modifier|Incendiary",
+        "weapon_conditional_rider|Incendiary"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "weapon_static",
+        "weapon_attack"
+      ],
+      "nc2": null,
+      "hold": null
+    },
+    {
+      "originalId": "P0-02-M.02.47",
+      "requirement": "Locked On",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:weapon:primer-shard",
+          "source": "SRD 2.0 p.69",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=69",
+          "hash": "87c524a7105846b966f13401ead3005d339309fe6ec60056097042e2cb112902"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [],
+      "nc2": "Pending automatic success on the owner's next primary-weapon attack against the same target.",
+      "hold": "Unqualified source behavior for Locked On: Reuse native next-action feature duration, target binding and automatic-success settlement."
+    },
+    {
+      "originalId": "P0-02-M.02.48",
+      "requirement": "Long",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:weapon:extended-polearm",
+          "source": "SRD 2.0 p.64",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=64",
+          "hash": "1a607734abfb4337893ecfdbfa78458091f7497f56f64a8a1eb957a9ee64806b"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "weapon_attack",
+        "targeting"
+      ],
+      "nc2": null,
+      "hold": "Unqualified source behavior for Long: Requires exact directional cohort; reuse shared target group roll and complete geometry."
+    },
+    {
+      "originalId": "P0-02-M.02.49",
+      "requirement": "Magnetic",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:weapon:gravity-arbalest",
+          "source": "SRD 2.0 p.66",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=66",
+          "hash": "265a639f307901d0b5fabc0855763d208ff2254412876cb75a44980866e75122"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "resource_plan",
+        "group_reaction",
+        "forced_movement"
+      ],
+      "nc2": null,
+      "hold": "Unqualified source behavior for Magnetic: Requires source-triggered area reaction/forced movement or standalone cost and complete pairs."
+    },
+    {
+      "originalId": "P0-02-M.02.52",
+      "requirement": "Null",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:weapon:null-pistol",
+          "source": "Modern Equipment House Rules §Higher-tier modern armaments",
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md#Higher-tier modern armaments",
+          "hash": "f7d71562b1a8fa8078c340bd99d4e7fd07f12c3a757f99652554dc5787b60a64"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "feature_usage"
+      ],
+      "nc2": "Suppression of one revealed adversary feature until its next spotlight.",
+      "hold": "Unqualified source behavior for Null: Reuse revealed feature suppression, duration, owner cost and current intent authority."
+    },
+    {
+      "originalId": "P0-02-M.02.59",
+      "requirement": "Persuasive",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:weapon:wand-of-enthrallment",
+          "source": "SRD 2.0 p.60",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=60",
+          "hash": "ab131016b8546fc2006403efc72992a3f00d9d7f67a06d3ebf26706aaa626a17"
+        }
+      ],
+      "descriptorKinds": [
+        "weapon_paid_modifier|Persuasive"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "weapon_attack",
+        "resource_plan"
+      ],
+      "nc2": null,
+      "hold": null
+    },
+    {
+      "originalId": "P0-02-M.02.64",
+      "requirement": "Predictive",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:weapon:oracular-rail",
+          "source": "Modern Equipment House Rules §Higher-tier modern armaments",
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md#Higher-tier modern armaments",
+          "hash": "7fd8823faf2637bf1198de76d1ea3c1754c1d1ec315b0e1b0253ad5be6699c53"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "resource_plan",
+        "modifier_plan",
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Unqualified source behavior for Predictive: Reuse revealed feature suppression, duration, owner cost and current intent authority."
+    },
+    {
+      "originalId": "P0-02-M.02.66",
+      "requirement": "Quick",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:weapon:katana",
+          "source": "SRD 2.0 p.56",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=56",
+          "hash": "1e995eae43af82c82d27a9c00a45064a018cdfdf8f0f7b3c0ea2ac56619a03e9"
+        },
+        {
+          "id": "equipment:weapon:rapier",
+          "source": "SRD 2.0 p.56",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=56",
+          "hash": "91bfe40f0e2fc64b7dc611aa65a276cb1acdac994965904f245c04167f787a5c"
+        },
+        {
+          "id": "equipment:weapon:improved-katana",
+          "source": "SRD 2.0 p.57",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=57",
+          "hash": "03b5ea66016bbc3edeb60b9873875b7f43927b18b3e577a898d9a28e41d7946e"
+        },
+        {
+          "id": "equipment:weapon:improved-rapier",
+          "source": "SRD 2.0 p.57",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=57",
+          "hash": "b5506fb42a5927cfc43a3b831a322ce67cb447d0c6ae3824cdddc3986850efe0"
+        },
+        {
+          "id": "equipment:weapon:bladed-whip",
+          "source": "SRD 2.0 p.58",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=58",
+          "hash": "f01a6c8d2cd386af3ea07f23ba06efc65a50c59e3372931945c6bd1a4aed211f"
+        },
+        {
+          "id": "equipment:weapon:advanced-katana",
+          "source": "SRD 2.0 p.60",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=60",
+          "hash": "81afab4e96ac9005c52fa500544eb1f5fc2fa175a8d281cc868342b458422d78"
+        },
+        {
+          "id": "equipment:weapon:advanced-rapier",
+          "source": "SRD 2.0 p.60",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=60",
+          "hash": "28b24c538a1b302da454ca71bc2735c5ed2106d7270fa448992b5dbdf48118ab"
+        },
+        {
+          "id": "equipment:weapon:chained-scythe",
+          "source": "SRD 2.0 p.61",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=61",
+          "hash": "d9124eda22da578cd121b33e5f96ace39401c18d041d1eda985ffef27a411602"
+        },
+        {
+          "id": "equipment:weapon:legendary-katana",
+          "source": "SRD 2.0 p.63",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=63",
+          "hash": "085edd1155aac6732c443405eefc19aba993575949567302f783c9e9907d723a"
+        },
+        {
+          "id": "equipment:weapon:legendary-rapier",
+          "source": "SRD 2.0 p.63",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=63",
+          "hash": "5626ec50589d316b6f1227666a5f900ab04fa94571c7ec62ca17d7c03b2722e3"
+        },
+        {
+          "id": "equipment:weapon:dual-ended-sword",
+          "source": "SRD 2.0 p.63",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=63",
+          "hash": "57374081b9d876e56babf4724361711fd0aef33bba4844e35b5a9afa45ed8ffd"
+        },
+        {
+          "id": "equipment:weapon:clockwork-crossbow",
+          "source": "SRD 2.0 p.64",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=64",
+          "hash": "b5d41e04ec817f79d2ce1cdacb97347aaafc1ddd9f0d241f56b008ac0ab84dca"
+        },
+        {
+          "id": "equipment:weapon:light-frame-wheelchair",
+          "source": "SRD 2.0 p.70",
+          "ref": "content/SRD/21-combat-wheelchair.md#page=70",
+          "hash": "6afd6b2ffd7037f99091bfb2338bb9577cdc7a9e38401e95684df29c095abd09"
+        },
+        {
+          "id": "equipment:weapon:improved-light-frame-wheelchair",
+          "source": "SRD 2.0 p.70",
+          "ref": "content/SRD/21-combat-wheelchair.md#page=70",
+          "hash": "da3cd5c2023fdf920d2743bf69a19dfe0c9d811e7980aa97adac3126b8c5cca8"
+        },
+        {
+          "id": "equipment:weapon:advanced-light-frame-wheelchair",
+          "source": "SRD 2.0 p.70",
+          "ref": "content/SRD/21-combat-wheelchair.md#page=70",
+          "hash": "4e28c8ad036438b8ca4597ff75279993f0e3b4adcbd604b70530870f36114808"
+        },
+        {
+          "id": "equipment:weapon:legendary-light-frame-wheelchair",
+          "source": "SRD 2.0 p.70",
+          "ref": "content/SRD/21-combat-wheelchair.md#page=70",
+          "hash": "5acefd022a14e9b10ce3ac1f573801adf7a440a48770579c36b9e220a1dea22b"
+        }
+      ],
+      "descriptorKinds": [
+        "additional_attack_target|Quick"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "weapon_quick"
+      ],
+      "nc2": null,
+      "hold": null
+    },
+    {
+      "originalId": "P0-02-M.02.73",
+      "requirement": "Ricochet",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:weapon:enchanted-chakram",
+          "source": "SRD 2.0 p.57",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=57",
+          "hash": "211bb34c598393b7e003a4cfc4f8effd0a495f75ed178aa8709cb6bf8d059eb7"
+        },
+        {
+          "id": "equipment:weapon:improved-enchanted-chakram",
+          "source": "SRD 2.0 p.59",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=59",
+          "hash": "1fdbe900d59899360a38c8e3decb3cdd750f46379fffcbf2fe1acd8a893ec260"
+        },
+        {
+          "id": "equipment:weapon:advanced-enchanted-chakram",
+          "source": "SRD 2.0 p.62",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=62",
+          "hash": "4cebc1d21cf5b3e60abe2607382839542f0960d0dee15109b6422a4ab3ccb91c"
+        },
+        {
+          "id": "equipment:weapon:legendary-enchanted-chakram",
+          "source": "SRD 2.0 p.65",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=65",
+          "hash": "b34b524a1f5e3c732f41514abfac36061a9d91d6cf1eada0670c27452fbb8c7f"
+        }
+      ],
+      "descriptorKinds": [
+        "throw_profile|Ricochet",
+        "additional_attack_target|Ricochet"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "weapon_throw"
+      ],
+      "nc2": null,
+      "hold": null
+    },
+    {
+      "originalId": "P0-02-M.02.74",
+      "requirement": "Ritual Precision",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:weapon:ritual-focus",
+          "source": "Modern Equipment House Rules §Tier 1 primary weapons",
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md#Tier 1 primary weapons",
+          "hash": "f4fdffb7e77fa3eb61326e4abbdd70849160cc03e0dcbefcba5401630b83d9f7"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "narrative_equipment",
+        "modifier_plan"
+      ],
+      "nc2": null,
+      "hold": "Unqualified source behavior for Ritual Precision: Source-qualified contextual rolls: ritual setup, mundane barrier, routine search."
+    },
+    {
+      "originalId": "P0-02-M.02.77",
+      "requirement": "Scattershot",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:weapon:pump-shotgun",
+          "source": "Modern Equipment House Rules §Tier 1 primary weapons",
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md#Tier 1 primary weapons",
+          "hash": "1db247e5c2c4b0aa741967e910e3e1a73d402b9e4a18d4b004c61b3cc2779e1f"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "weapon_attack",
+        "targeting"
+      ],
+      "nc2": null,
+      "hold": "Unqualified source behavior for Scattershot: Requires exact directional cohort; reuse shared target group roll and complete geometry."
+    },
+    {
+      "originalId": "P0-02-M.02.80",
+      "requirement": "Sheltering",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:weapon:braveshield",
+          "source": "SRD 2.0 p.69",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=69",
+          "hash": "bbaa586734f1b8ffa28dd8a2a2ee29e52b4697713b684030b4dbcab33fba47ac"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "incoming_damage"
+      ],
+      "nc2": "One Armor Slot reduction applied to every ally within Melee who took the same damage.",
+      "hold": "Unqualified source behavior for Sheltering: Reuse incoming damage/reaction/Armor choice with actual source timing."
+    },
+    {
+      "originalId": "P0-02-M.02.81",
+      "requirement": "Silvered",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:weapon:silver-jacket-service-pistol",
+          "source": "Modern Equipment House Rules §Higher-tier modern armaments",
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md#Higher-tier modern armaments",
+          "hash": "f7fdc6e10a37e8832c7a7821d5c2aeab713c51a1c1327926afa6daff882fc56b"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "weapon_attack",
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Unqualified source behavior for Silvered: Reuse world-backed contextual findings, conditional dice and compulsory Stress."
+    },
+    {
+      "originalId": "P0-02-M.02.85",
+      "requirement": "Targeted",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:weapon:vorpal-shard",
+          "source": "SRD 2.0 p.68",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=68",
+          "hash": "ad9bf4c957e190ca5b3de6da2de76b7684833eb35b3d7c969361a4e266f18eae"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "resource_plan"
+      ],
+      "nc2": "Pending automatic success on the next weapon attack after a failed one.",
+      "hold": "Unqualified source behavior for Targeted: Reuse native next-action feature duration, target binding and automatic-success settlement."
+    },
+    {
+      "originalId": "P0-02-M.02.86",
+      "requirement": "Timebending",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:weapon:wand-of-essek",
+          "source": "SRD 2.0 p.66",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=66",
+          "hash": "348f3b386e4e991a8f5350d3062cf9f221a9f2f5eb3bb90a59b783160571e9c6"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "weapon_attack",
+        "targeting"
+      ],
+      "nc2": "Post-roll target binding; targets are currently bound before the attack roll.",
+      "hold": "Unqualified source behavior for Timebending: Reuse owner post-roll review with prequalified target set."
+    },
+    {
+      "originalId": "P0-02-M.02.90",
+      "requirement": "Volleyed",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:weapon:splintershaft-bow",
+          "source": "SRD 2.0 p.60",
+          "ref": "content/SRD/20-equipment-and-weapons.md#page=60",
+          "hash": "0c8c0f564f18d2d1a03576d4257901301317411b1c4420317ef30040e9535d45"
+        }
+      ],
+      "descriptorKinds": [
+        "weapon_group_attack|Volleyed"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "weapon_attack",
+        "targeting"
+      ],
+      "nc2": null,
+      "hold": null
+    },
+    {
+      "originalId": "P0-02-M.02.97",
+      "requirement": "Mixed PC/NPC and PC-to-PC group attacks",
+      "ledgerOwner": "NC2",
+      "status": "shared_gate",
+      "classification": null,
+      "catalog": [],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [],
+      "nc2": null,
+      "hold": "Shared qualification gate; no single catalog descriptor applies."
+    },
+    {
+      "originalId": "P0-02-M.02.98",
+      "requirement": "Independent optional post-hit elections",
+      "ledgerOwner": "NC3",
+      "status": "shared_gate",
+      "classification": null,
+      "catalog": [],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [],
+      "nc2": null,
+      "hold": "Shared qualification gate; no single catalog descriptor applies."
+    },
+    {
+      "originalId": "P0-02-M.02.99",
+      "requirement": "Lethal Fear continuation and terminal lifecycle",
+      "ledgerOwner": "NC3",
+      "status": "shared_gate",
+      "classification": null,
+      "catalog": [],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [],
+      "nc2": null,
+      "hold": "Shared qualification gate; no single catalog descriptor applies."
+    },
+    {
+      "originalId": "P0-02-M.02.100",
+      "requirement": "Final weapon comparative, actual-model and integration qualification",
+      "ledgerOwner": "NC6",
+      "status": "shared_gate",
+      "classification": null,
+      "catalog": [],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [],
+      "nc2": null,
+      "hold": "Shared qualification gate; no single catalog descriptor applies."
+    },
+    {
+      "originalId": "P0-02-M.04.004",
+      "requirement": "Warded Coat (Armor)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:armor:warded-coat",
+          "source": "Modern Equipment House Rules §Armor",
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md#Armor",
+          "hash": "1f8b87d084efbf6b426de18f7d98411673180ed7104660f80fac5ec6113e0004"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "armor_profile",
+        "modifier_plan",
+        "group_reaction"
+      ],
+      "nc2": "armorProfile returns null for the whole item while its feature is unqualified, so base thresholds/score are unavailable too.",
+      "hold": "Qualify a reaction to magical environmental effects before applying the printed +1."
+    },
+    {
+      "originalId": "P0-02-M.04.011",
+      "requirement": "Ghostglass Coat (Armor)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:armor:ghostglass-coat",
+          "source": "Modern Equipment House Rules §Armor",
+          "ref": "content/PLAYER/MODERN_EQUIPMENT.md#Armor",
+          "hash": "b7c9ea0c687dd5db5e76d8c41fe1285581906e2417b11f99c961b9ee08474ffc"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "armor_profile",
+        "resource_plan",
+        "feature_usage",
+        "modifier_plan"
+      ],
+      "nc2": "armorProfile returns null for the whole item while its feature is unqualified.",
+      "hold": "Qualify the optional Armor Slot cost and once-per-rest Agility reaction advantage."
+    },
+    {
+      "originalId": "P0-02-M.04.031",
+      "requirement": "Hawkguard's Mantle (Armor)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "F/G",
+      "catalog": [
+        {
+          "id": "equipment:armor:hawkguards-mantle",
+          "source": "SRD 2.0 p.72",
+          "ref": "content/SRD/22-armor.md#page=72",
+          "hash": "66ac6b5dae4a573b77f366739c39f4b87cc84ca7df30066cba9968c2394182b5"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "armor_profile",
+        "incoming_damage",
+        "narrative_equipment"
+      ],
+      "nc2": "armorProfile returns null; falling-damage immunity needs a typed damage-source exemption.",
+      "hold": "Qualify Far gliding and falling-damage immunity."
+    },
+    {
+      "originalId": "P0-02-M.04.037",
+      "requirement": "Runetan Floating Armor (Armor)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:armor:runetan-floating-armor",
+          "source": "SRD 2.0 p.73",
+          "ref": "content/SRD/22-armor.md#page=73",
+          "hash": "50444174e3c3174d41e90ff4147180f91806a8adc313b9d3d61f8954dce99dec"
+        }
+      ],
+      "descriptorKinds": [
+        "armor_profile"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "armor_profile"
+      ],
+      "nc2": null,
+      "hold": null
+    },
+    {
+      "originalId": "P0-02-M.04.040",
+      "requirement": "Rosewild Armor (Armor)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:armor:rosewild-armor",
+          "source": "SRD 2.0 p.73",
+          "ref": "content/SRD/22-armor.md#page=73",
+          "hash": "20640dcd18bd10b3afa8872509c6eb4a09176a1c23f89b67c976f6a475461b56"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "armor_profile",
+        "resource_plan"
+      ],
+      "nc2": "armorProfile returns null; Armor Slot substitution for any Hope cost.",
+      "hold": "Qualify the owner-elected Armor Slot substitution for a Hope cost."
+    },
+    {
+      "originalId": "P0-02-M.04.042",
+      "requirement": "Gilded Sunplate (Armor)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:armor:gilded-sunplate",
+          "source": "SRD 2.0 p.73",
+          "ref": "content/SRD/22-armor.md#page=73",
+          "hash": "6302f9fd6cdb75eb2978518805075bff6cd694f8fd11aede2e351ec0d4080b33"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "armor_profile",
+        "resource_plan",
+        "feature_usage"
+      ],
+      "nc2": "armorProfile returns null; Armor Slot clear triggered by an actual Hope spend.",
+      "hold": "Qualify once-per-scene Armor Slot recovery triggered by an actual Hope spend."
+    },
+    {
+      "originalId": "P0-02-M.04.055",
+      "requirement": "Cloverweave Cloak (Armor)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:armor:cloverweave-cloak",
+          "source": "SRD 2.0 p.73",
+          "ref": "content/SRD/22-armor.md#page=73",
+          "hash": "552953edcbbc8a243b761a974bdd7953d6a5f4b946709aff3fc656dab8976dcb"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "armor_profile",
+        "feature_usage"
+      ],
+      "nc2": "Owner conversion of a failure with Hope into a success with Fear (roll outcome conversion).",
+      "hold": "Qualify the owner-elected, once-per-scene change from failure with Hope to success with Fear."
+    },
+    {
+      "originalId": "P0-02-M.04.056",
+      "requirement": "Dragonscale Armor (Armor)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:armor:dragonscale-armor",
+          "source": "SRD 2.0 p.73",
+          "ref": "content/SRD/22-armor.md#page=73",
+          "hash": "35c95e4df8b41db230d79397f93ca69c656dc0d4cd3b744b657f64621381b2e0"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "armor_profile",
+        "incoming_damage",
+        "feature_usage"
+      ],
+      "nc2": "armorProfile returns null; last-HP mark replaced by a Stress mark.",
+      "hold": "Qualify the once-per-short-rest replacement of the last HP mark with a Stress mark."
+    },
+    {
+      "originalId": "P0-02-M.04.059",
+      "requirement": "Deep-Forged Coral Armor (Armor)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "F/D",
+      "catalog": [
+        {
+          "id": "equipment:armor:deep-forged-coral-armor",
+          "source": "SRD 2.0 p.73",
+          "ref": "content/SRD/22-armor.md#page=73",
+          "hash": "8c912407ef60474a54ce7338ec6df0573d2b2f25b3570f4cb1db58cbfcd330c5"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "armor_profile",
+        "narrative_equipment",
+        "modifier_plan"
+      ],
+      "nc2": "armorProfile returns null for the whole item while its feature is unqualified.",
+      "hold": "Qualify submerged Agility advantage and underwater breathing through the applicable evidence paths."
+    },
+    {
+      "originalId": "P0-02-M.04.062",
+      "requirement": "Runes of Fortification (Armor)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:armor:runes-of-fortification",
+          "source": "SRD 2.0 p.73",
+          "ref": "content/SRD/22-armor.md#page=73",
+          "hash": "1c3e14e125f50df3fb41a33550b920a0966081eab3a2daa6183122d6e5894c16"
+        }
+      ],
+      "descriptorKinds": [
+        "armor_profile"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "armor_profile"
+      ],
+      "nc2": null,
+      "hold": null
+    },
+    {
+      "originalId": "P0-02-M.04.073",
+      "requirement": "Darkweave Shroud (Armor)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G/F",
+      "catalog": [
+        {
+          "id": "equipment:armor:darkweave-shroud",
+          "source": "SRD 2.0 p.74",
+          "ref": "content/SRD/22-armor.md#page=74",
+          "hash": "1a2899c59f3ce3d6442bbd0762114a9dbc021dc29b6ae9246c6b40756366d202"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "armor_profile",
+        "resource_plan",
+        "feature_usage",
+        "narrative_equipment"
+      ],
+      "nc2": "armorProfile returns null for the whole item while its feature is unqualified.",
+      "hold": "Qualify the once-per-rest Stress cost and movement through solid objects."
+    },
+    {
+      "originalId": "P0-02-M.04.076",
+      "requirement": "Veritas Opal Armor (Armor)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "F",
+      "catalog": [
+        {
+          "id": "equipment:armor:veritas-opal-armor",
+          "source": "SRD 2.0 p.74",
+          "ref": "content/SRD/22-armor.md#page=74",
+          "hash": "067d8ecc2d0e91d3cf3b40f125422ae95af2507998f4245e98a6113990471a62"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "armor_profile",
+        "narrative_equipment"
+      ],
+      "nc2": "armorProfile returns null for the whole item while its feature is unqualified.",
+      "hold": "Qualify the observable glow from a Close-range lie without granting privileged truth knowledge."
+    },
+    {
+      "originalId": "P0-02-M.04.077",
+      "requirement": "Circle-Forged Dreadplate (Armor)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:armor:circle-forged-dreadplate",
+          "source": "SRD 2.0 p.74",
+          "ref": "content/SRD/22-armor.md#page=74",
+          "hash": "7bfa8e6ea5ede76d962a99d72c4bcde48d6b67402ef5e445042c3bed1fecbfbc"
+        }
+      ],
+      "descriptorKinds": [
+        "armor_profile"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "armor_profile"
+      ],
+      "nc2": null,
+      "hold": null
+    },
+    {
+      "originalId": "P0-02-M.04.079",
+      "requirement": "Dunamis Silkchain (Armor)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:armor:dunamis-silkchain",
+          "source": "SRD 2.0 p.74",
+          "ref": "content/SRD/22-armor.md#page=74",
+          "hash": "9b15c0a859f8838e56e3f3a950d542470a5cfad8e4465d881d37be86d4e44b59"
+        }
+      ],
+      "descriptorKinds": [
+        "armor_profile"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "armor_profile"
+      ],
+      "nc2": null,
+      "hold": null
+    },
+    {
+      "originalId": "P0-02-M.04.081",
+      "requirement": "Resonant Harness (Armor)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:armor:resonant-harness",
+          "source": "SRD 2.0 p.74",
+          "ref": "content/SRD/22-armor.md#page=74",
+          "hash": "cf7c9a460212119f18284c842fdc664c2e34fc3444e82b53fbff0208b1c7c0f3"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "armor_profile",
+        "incoming_damage",
+        "damage_severity",
+        "party_rest"
+      ],
+      "nc2": "armorProfile returns null; persistent -5 threshold penalty cleared only by the Repair Armor downtime move.",
+      "hold": "Qualify the two-slot damage negation and threshold penalty through the chosen Repair Armor downtime move."
+    },
+    {
+      "originalId": "P0-02-M.04.102",
+      "requirement": "Piper Whistle (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "F",
+      "catalog": [
+        {
+          "id": "equipment:item:piper-whistle",
+          "source": "SRD 2.0 p.75",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "52490af193d1c43d7a7c8455a024e92af3659e4327ef6193ba3b775db5836239"
+        }
+      ],
+      "descriptorKinds": [
+        "fiction_permission"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+    },
+    {
+      "originalId": "P0-02-M.04.103",
+      "requirement": "Charging Quiver (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:charging-quiver",
+          "source": "SRD 2.0 p.75",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "496f2374bb27632a4d26980c3524e500be0bf9030d5a665019d3c770690a51f0"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "weapon_attack",
+        "owned_item_effects"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Charging Quiver (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.104",
+      "requirement": "Alistair's Torch (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "F",
+      "catalog": [
+        {
+          "id": "equipment:item:alistairs-torch",
+          "source": "SRD 2.0 p.75",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "77b26efd83fceb7fe7daebfe66a1f3489fb0334167f9f6eee108c78383cce547"
+        }
+      ],
+      "descriptorKinds": [
+        "fiction_permission"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+    },
+    {
+      "originalId": "P0-02-M.04.105",
+      "requirement": "Speaking Orbs (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "F",
+      "catalog": [
+        {
+          "id": "equipment:item:speaking-orbs",
+          "source": "SRD 2.0 p.75",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "deb97620e869b6e65d6aad49b3a1389761f1b36adcb79c6174098bffd806e898"
+        }
+      ],
+      "descriptorKinds": [
+        "fiction_permission"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+    },
+    {
+      "originalId": "P0-02-M.04.106",
+      "requirement": "Manacles (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "F",
+      "catalog": [
+        {
+          "id": "equipment:item:manacles",
+          "source": "SRD 2.0 p.75",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "10f45f18220a7d7a6cef07d6e39e2976398d64042428b91a49dd6d8adf8ae167"
+        }
+      ],
+      "descriptorKinds": [
+        "fiction_permission"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+    },
+    {
+      "originalId": "P0-02-M.04.107",
+      "requirement": "Arcane Cloak (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "F",
+      "catalog": [
+        {
+          "id": "equipment:item:arcane-cloak",
+          "source": "SRD 2.0 p.75",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "80c5371674c2bd4020b0d9851481224d82a94766b17c3bf310393517fb4ac7a0"
+        }
+      ],
+      "descriptorKinds": [
+        "fiction_permission"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+    },
+    {
+      "originalId": "P0-02-M.04.108",
+      "requirement": "Woven Net (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:woven-net",
+          "source": "SRD 2.0 p.75",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "abefecd096924eb97870db257cde27e66755e49d1bdfb70b82bf530b89004e60"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": "\"Trapped\" with an Attack Roll (16) to break free is not a printed condition; needs GM fiction or source ruling.",
+      "hold": "Outstanding acceptance for Woven Net (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.109",
+      "requirement": "Fire Jar (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:fire-jar",
+          "source": "SRD 2.0 p.75",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "fbda1fd987b18aafffb6f858ff404445b9cee05c8d4af01b6dc6feff776cea90"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "narrative_equipment",
+        "feature_usage"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Fire Jar (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.110",
+      "requirement": "Suspended Rod (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "F",
+      "catalog": [
+        {
+          "id": "equipment:item:suspended-rod",
+          "source": "SRD 2.0 p.75",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "d915bf6b56520fddb6e2f82b8a9ef27d4d8bfd08f6a74029a527b68be739363a"
+        }
+      ],
+      "descriptorKinds": [
+        "fiction_permission"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+    },
+    {
+      "originalId": "P0-02-M.04.111",
+      "requirement": "Glamour Stone (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:glamour-stone",
+          "source": "SRD 2.0 p.75",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "25cfa8b7503a25ee966d27793e952a6bd6e51cc8077bcc6a7d089bf49a08260f"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "resource_plan",
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Glamour Stone (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.112",
+      "requirement": "Empty Chest (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "F",
+      "catalog": [
+        {
+          "id": "equipment:item:empty-chest",
+          "source": "SRD 2.0 p.75",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "a8392431e409f85fb0dcea038f1c4a691c3d7cad98c2de49288e1808440f4684"
+        }
+      ],
+      "descriptorKinds": [
+        "fiction_permission"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+    },
+    {
+      "originalId": "P0-02-M.04.113",
+      "requirement": "Companion Case (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:companion-case",
+          "source": "SRD 2.0 p.75",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "19ff2dc7fd4fbd0b9e978d6d437841aaa30961eb8a67ee8d1525b6a566548c2c"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [],
+      "nc2": "Damage and harmful-effect immunity for a contained animal companion; companions are not native actors.",
+      "hold": "Outstanding acceptance for Companion Case (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.114",
+      "requirement": "Piercing Arrows (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:piercing-arrows",
+          "source": "SRD 2.0 p.75",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "2195795900a68b942f6490e8becd5d330ecf3d02d2398cbccdc15a8574b02355"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "weapon_attack",
+        "feature_usage"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Piercing Arrows (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.116",
+      "requirement": "Skeleton Key (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:skeleton-key",
+          "source": "SRD 2.0 p.75",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "464aa67ea4374d40f51a096a1b038dbfcaf78835d5e3dd2e445c507bb3ba7b82"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "narrative_equipment",
+        "modifier_plan"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Skeleton Key (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.117",
+      "requirement": "Arcane Prism (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:arcane-prism",
+          "source": "SRD 2.0 p.75",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "9dada80793b1c795fb57e9f30ac625cc511ab8ddce8a39c84cc72324b9f6b39d"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "modifier_plan",
+        "targeting"
+      ],
+      "nc2": "Placed persistent area aura (+1 Spellcast to allies within Close of a fixed point).",
+      "hold": "Outstanding acceptance for Arcane Prism (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.118",
+      "requirement": "Minor Stamina Potion Recipe (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:item:minor-stamina-potion-recipe",
+          "source": "SRD 2.0 p.75",
+          "ref": "content/SRD/23-loot-and-items.md#page=75",
+          "hash": "bd9c5189448f9d35e8f6a3a9fd80fcb68fac4c4f41e9bea86c846815ca0f73cd"
+        }
+      ],
+      "descriptorKinds": [
+        "loot_rest_recipe"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "rest_recipes"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Minor Stamina Potion Recipe (Loot): remaining guaranteed-recovery preflight and conversational qualification."
+    },
+    {
+      "originalId": "P0-02-M.04.119",
+      "requirement": "Minor Health Potion Recipe (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:item:minor-health-potion-recipe",
+          "source": "SRD 2.0 p.76",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "19dda5a5f9df0ac8cb40d92181b0a02c4f70362c60b23da459b087046a0d755d"
+        }
+      ],
+      "descriptorKinds": [
+        "loot_rest_recipe"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "rest_recipes"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Minor Health Potion Recipe (Loot): remaining guaranteed-recovery preflight and conversational qualification."
+    },
+    {
+      "originalId": "P0-02-M.04.120",
+      "requirement": "Homing Compasses (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "F",
+      "catalog": [
+        {
+          "id": "equipment:item:homing-compasses",
+          "source": "SRD 2.0 p.76",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "caa969f75c65c640d01e7159f057ea535a61bc557163e144ac8212827a869cff"
+        }
+      ],
+      "descriptorKinds": [
+        "fiction_permission"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+    },
+    {
+      "originalId": "P0-02-M.04.121",
+      "requirement": "Corrector Sprite (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:item:corrector-sprite",
+          "source": "SRD 2.0 p.76",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "6b55041fe8175a38147362e80951ebe2d87970b1af6aa550c59664b22795755e"
+        }
+      ],
+      "descriptorKinds": [
+        "loot_limited_advantage"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "owned_item_effects"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Corrector Sprite (Loot): private conversational combination qualification remains."
+    },
+    {
+      "originalId": "P0-02-M.04.122",
+      "requirement": "Gecko Gloves (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "F",
+      "catalog": [
+        {
+          "id": "equipment:item:gecko-gloves",
+          "source": "SRD 2.0 p.76",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "019e341d583ebb6159e420a2108326cd2bbceb349e825fb69ecc920e98b9a221"
+        }
+      ],
+      "descriptorKinds": [
+        "fiction_permission"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+    },
+    {
+      "originalId": "P0-02-M.04.123",
+      "requirement": "Lorekeeper (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:lorekeeper",
+          "source": "SRD 2.0 p.76",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "af35b0905560997c7016ab8c0f7a0eab475788790687eb008465a6cb23ba0bbc"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "modifier_plan"
+      ],
+      "nc2": "Persistent list of up to three named hostile creatures granting +1 to action rolls against them.",
+      "hold": "Outstanding acceptance for Lorekeeper (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.124",
+      "requirement": "Vial of Darksmoke Recipe (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:item:vial-of-darksmoke-recipe",
+          "source": "SRD 2.0 p.76",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "d7084f90c5cc26486634a0a1a1577b29160c099daa8f47506f9f6f0c8f74503c"
+        }
+      ],
+      "descriptorKinds": [
+        "loot_rest_recipe"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "rest_recipes"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Vial of Darksmoke Recipe (Loot): remaining guaranteed-recovery preflight and conversational qualification."
+    },
+    {
+      "originalId": "P0-02-M.04.127",
+      "requirement": "Glider (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:glider",
+          "source": "SRD 2.0 p.76",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "0b9a91e99fa937f32d2e4149117f1bd6be7c2f2cf397f6c06345f82177f0e796"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "resource_plan",
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Glider (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.128",
+      "requirement": "Ring of Silence (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:ring-of-silence",
+          "source": "SRD 2.0 p.76",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "34614a09798b0fa0419305a6ba314b398f44c797e29f59fc17b4a1627de8a156"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "resource_plan",
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Ring of Silence (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.129",
+      "requirement": "Calming Pendant (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:calming-pendant",
+          "source": "SRD 2.0 p.76",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "558fe575d2905c8fd8d8d01ec141057bee9ae9373680b42f379a3b618170c52f"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "resource_plan"
+      ],
+      "nc2": "d6 save that intercepts marking the last Stress.",
+      "hold": "Outstanding acceptance for Calming Pendant (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.130",
+      "requirement": "Dual Flask (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "F",
+      "catalog": [
+        {
+          "id": "equipment:item:dual-flask",
+          "source": "SRD 2.0 p.76",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "93c235bec173bc40623470b6025ece4ce0bcacdc94f2ec3978bdf273e446fff4"
+        }
+      ],
+      "descriptorKinds": [
+        "fiction_permission"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+    },
+    {
+      "originalId": "P0-02-M.04.131",
+      "requirement": "Bag of Ficklesand (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:bag-of-ficklesand",
+          "source": "SRD 2.0 p.76",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "be68e392b9d815870a9293eff99c2fc7ebf5db028fb6e047c14fa4b8753758d9"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "feature_conditions",
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Bag of Ficklesand (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.132",
+      "requirement": "Ring of Resistance (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:ring-of-resistance",
+          "source": "SRD 2.0 p.76",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "098b9a194d12fb53f7437f867177b87f7972544de53b05b56e0b330f1ea837fd"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "incoming_damage",
+        "feature_usage"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Ring of Resistance (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.134",
+      "requirement": "Box of Many Goods (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:box-of-many-goods",
+          "source": "SRD 2.0 p.76",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "506a9bf89117e54d66d16c3e79fa83e726d44065c73a02ee1a9d6f8807cbc097"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "feature_usage",
+        "inventory"
+      ],
+      "nc2": "Dice-driven grant of random common consumables.",
+      "hold": "Outstanding acceptance for Box of Many Goods (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.135",
+      "requirement": "Airblade Charm (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:item:airblade-charm",
+          "source": "SRD 2.0 p.76",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "3aee1e3cdf98844ad189742be4c127de5ee3835394d8e4fa062d6b0d0fa47adb"
+        }
+      ],
+      "descriptorKinds": [
+        "equipment_attachment"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "equipment_attachment"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Airblade Charm (Loot): private conversational combination qualification remains."
+    },
+    {
+      "originalId": "P0-02-M.04.136",
+      "requirement": "Portal Seed (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:portal-seed",
+          "source": "SRD 2.0 p.76",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "616c62d901260698ac75773d49d5eff09cd83b44670ac12b3b1843dd2ad2b395"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Portal Seed (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.137",
+      "requirement": "Paragon's Chain (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:paragons-chain",
+          "source": "SRD 2.0 p.76",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "fdddc52645eb13d402cf107b64bd66ec996607e9615f03381c89001e4be0b4cf"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "resource_plan",
+        "feature_usage"
+      ],
+      "nc2": "d20 substituted as the Hope Die for principle-aligned rolls.",
+      "hold": "Outstanding acceptance for Paragon's Chain (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.138",
+      "requirement": "Elusive Amulet (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:elusive-amulet",
+          "source": "SRD 2.0 p.76",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "9cd96894ea7fccb6c542607b6ed9b055b7bc31c66fe296dee81fe1e35accda30"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "feature_conditions",
+        "feature_usage"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Elusive Amulet (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.139",
+      "requirement": "Hopekeeper Locket (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:hopekeeper-locket",
+          "source": "SRD 2.0 p.76",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "51d40e79cb890d3a46c185275ff6181d7fb43ae54985ab95d8082e5b2e4c0c17"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "resource_plan",
+        "party_rest"
+      ],
+      "nc2": "Stored item charge (imbued Hope) persisting across rests.",
+      "hold": "Outstanding acceptance for Hopekeeper Locket (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.140",
+      "requirement": "Infinite Bag (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "F",
+      "catalog": [
+        {
+          "id": "equipment:item:infinite-bag",
+          "source": "SRD 2.0 p.76",
+          "ref": "content/SRD/23-loot-and-items.md#page=76",
+          "hash": "157732bdeaa51941fc160004b0d2982a427f5e8c313929f41f08d88136296caa"
+        }
+      ],
+      "descriptorKinds": [
+        "fiction_permission"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+    },
+    {
+      "originalId": "P0-02-M.04.147",
+      "requirement": "Honing Relic (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:item:honing-relic",
+          "source": "SRD 2.0 p.77",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "6b0473a21147b676a774e867c9568306b377899d285f444a8e8cdcd9c0756be6"
+        }
+      ],
+      "descriptorKinds": [
+        "loot_selectable_bonus"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "owned_item_effects"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Honing Relic (Loot): advancement-created Experience source needs qualification."
+    },
+    {
+      "originalId": "P0-02-M.04.149",
+      "requirement": "Lakestrider Boots (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "F",
+      "catalog": [
+        {
+          "id": "equipment:item:lakestrider-boots",
+          "source": "SRD 2.0 p.77",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "f544f1bad9b8f9dfff7a0abc2be299783be447c1367275e249865e735abdf75e"
+        }
+      ],
+      "descriptorKinds": [
+        "fiction_permission"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+    },
+    {
+      "originalId": "P0-02-M.04.150",
+      "requirement": "Clay Companion (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "F",
+      "catalog": [
+        {
+          "id": "equipment:item:clay-companion",
+          "source": "SRD 2.0 p.77",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "a83b45a6cbde9be24b94a32b0c966b401d991b82d7dbf6a1e849f532ca5514d6"
+        }
+      ],
+      "descriptorKinds": [
+        "fiction_permission"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+    },
+    {
+      "originalId": "P0-02-M.04.151",
+      "requirement": "Mythic Dust Recipe (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:item:mythic-dust-recipe",
+          "source": "SRD 2.0 p.77",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "6cffc7cbd11ac76a999c270e2de733c031448a49d6a13ffe9f135c78f085ce16"
+        }
+      ],
+      "descriptorKinds": [
+        "loot_rest_recipe"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "rest_recipes"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Mythic Dust Recipe (Loot): remaining guaranteed-recovery preflight and conversational qualification."
+    },
+    {
+      "originalId": "P0-02-M.04.152",
+      "requirement": "Shard of Memory (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:shard-of-memory",
+          "source": "SRD 2.0 p.77",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "75a2dc854918f6809c4ea66162fd5969aae320d25eeb6ec5be72cad99c07c54a"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "domain_loadout",
+        "resource_plan",
+        "feature_usage"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Shard of Memory (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.153",
+      "requirement": "Gem of Alacrity (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:item:gem-of-alacrity",
+          "source": "SRD 2.0 p.77",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "820aece14e0308b982f354623b01bd5f912757248350d7dd2389e91605c4f455"
+        }
+      ],
+      "descriptorKinds": [
+        "equipment_attachment"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "equipment_attachment"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Gem of Alacrity (Loot): conversational integration pending."
+    },
+    {
+      "originalId": "P0-02-M.04.154",
+      "requirement": "Gem of Might (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:item:gem-of-might",
+          "source": "SRD 2.0 p.77",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "2aef4896de456a85cdbb74ecd2e5fdf30f985ad561f7a1dc72c4017784d480d3"
+        }
+      ],
+      "descriptorKinds": [
+        "equipment_attachment"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "equipment_attachment"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Gem of Might (Loot): conversational integration pending."
+    },
+    {
+      "originalId": "P0-02-M.04.155",
+      "requirement": "Gem of Precision (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:item:gem-of-precision",
+          "source": "SRD 2.0 p.77",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "f1f34207547fee562ea9868f9c5a2d4c1b8af81e307947d19336fb14850d98db"
+        }
+      ],
+      "descriptorKinds": [
+        "equipment_attachment"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "equipment_attachment"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Gem of Precision (Loot): conversational integration pending."
+    },
+    {
+      "originalId": "P0-02-M.04.156",
+      "requirement": "Gem of Insight (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:item:gem-of-insight",
+          "source": "SRD 2.0 p.77",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "4fdd3324e26f1d448f8f2b79a6236153865219a273fd2dc7a5ef6f1dd6104155"
+        }
+      ],
+      "descriptorKinds": [
+        "equipment_attachment"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "equipment_attachment"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Gem of Insight (Loot): conversational integration pending."
+    },
+    {
+      "originalId": "P0-02-M.04.157",
+      "requirement": "Gem of Audacity (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:item:gem-of-audacity",
+          "source": "SRD 2.0 p.77",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "3f579f98090954bd2942ad7e54a6081d0e5fa52430c43c441432d8ca9353b66f"
+        }
+      ],
+      "descriptorKinds": [
+        "equipment_attachment"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "equipment_attachment"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Gem of Audacity (Loot): conversational integration pending."
+    },
+    {
+      "originalId": "P0-02-M.04.158",
+      "requirement": "Gem of Sagacity (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:item:gem-of-sagacity",
+          "source": "SRD 2.0 p.77",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "616e54ad81071ff1e74706c56af885953c48b33869c872422258e54ad7468ed1"
+        }
+      ],
+      "descriptorKinds": [
+        "equipment_attachment"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "equipment_attachment"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Gem of Sagacity (Loot): conversational integration pending."
+    },
+    {
+      "originalId": "P0-02-M.04.159",
+      "requirement": "Ring of Unbreakable Resolve (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:ring-of-unbreakable-resolve",
+          "source": "SRD 2.0 p.77",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "a10731156f46405e74ffa93a416546bab64f13a896596108724874cda19408b8"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "resource_plan",
+        "feature_usage"
+      ],
+      "nc2": "Cancelling the effects of a spent GM Fear.",
+      "hold": "Outstanding acceptance for Ring of Unbreakable Resolve (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.160",
+      "requirement": "Belt of Unity (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:belt-of-unity",
+          "source": "SRD 2.0 p.77",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "f6c22b85f8c068a00a03358f7a38a731a5d2d87c9e93c525385857f8c9634231"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "resource_plan",
+        "feature_usage"
+      ],
+      "nc2": "Tag Team Roll (no native Tag Team implementation found).",
+      "hold": "Outstanding acceptance for Belt of Unity (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.161",
+      "requirement": "Caltrops (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:caltrops",
+          "source": "SRD 2.0 p.77",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "a1409194453a24896ec7c75db78f347858489607f9108051e842c3fa6c035d38"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "resource_plan",
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Caltrops (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.162",
+      "requirement": "Grapnel (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:grapnel",
+          "source": "SRD 2.0 p.77",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "0ed3b2cf08be6e8be9135bafff2a9a3042ba8443ded8d3f076351fb28624eae8"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "narrative_equipment",
+        "modifier_plan"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Grapnel (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.163",
+      "requirement": "Ball Bearings (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "F",
+      "catalog": [
+        {
+          "id": "equipment:item:ball-bearings",
+          "source": "SRD 2.0 p.77",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "867d63a9fba4b41276a1f448e378e0b1b46cd89c0bc09050931c32fe80bfad95"
+        }
+      ],
+      "descriptorKinds": [
+        "fiction_permission"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+    },
+    {
+      "originalId": "P0-02-M.04.164",
+      "requirement": "Box of Dragon Dust (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "F",
+      "catalog": [
+        {
+          "id": "equipment:item:box-of-dragon-dust",
+          "source": "SRD 2.0 p.77",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "860daed1796491354806403a59a03e30a7117014fef4b1d869fa79339e21cb59"
+        }
+      ],
+      "descriptorKinds": [
+        "fiction_permission"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+    },
+    {
+      "originalId": "P0-02-M.04.165",
+      "requirement": "Nighthawker's Ring (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:nighthawkers-ring",
+          "source": "SRD 2.0 p.77",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "a8c5e75b8f7b3536f63009b56d59908a3529f835c3295dc37fce1bcd86b5505b"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "resource_plan",
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Nighthawker's Ring (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.166",
+      "requirement": "Elven Spyglass (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "F",
+      "catalog": [
+        {
+          "id": "equipment:item:elven-spyglass",
+          "source": "SRD 2.0 p.77",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "8169509bbfb83724e5dc290aa13324232a7ad70521703209680a9b543b01605b"
+        }
+      ],
+      "descriptorKinds": [
+        "fiction_permission"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+    },
+    {
+      "originalId": "P0-02-M.04.167",
+      "requirement": "Gourmet Granules (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "F",
+      "catalog": [
+        {
+          "id": "equipment:item:gourmet-granules",
+          "source": "SRD 2.0 p.77",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "205a74945af5ff0d13f700846d5d44d8486262ff8acae7b63aca708b3dee0317"
+        }
+      ],
+      "descriptorKinds": [
+        "fiction_permission"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+    },
+    {
+      "originalId": "P0-02-M.04.168",
+      "requirement": "Collapsible Pole (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "F",
+      "catalog": [
+        {
+          "id": "equipment:item:collapsible-pole",
+          "source": "SRD 2.0 p.77",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "8ddc3a6c020dd23695d464c1370215fc1d4e34ec634cdf7727dd287b32ffaeb4"
+        }
+      ],
+      "descriptorKinds": [
+        "fiction_permission"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+    },
+    {
+      "originalId": "P0-02-M.04.169",
+      "requirement": "Blackwing Quill (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "F",
+      "catalog": [
+        {
+          "id": "equipment:item:blackwing-quill",
+          "source": "SRD 2.0 p.77",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "9293b3a7be935510f999729e7fef894fb3ebc5498648712209e7568b2c1bf816"
+        }
+      ],
+      "descriptorKinds": [
+        "fiction_permission"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+    },
+    {
+      "originalId": "P0-02-M.04.170",
+      "requirement": "Silee's Folding Knife (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "F",
+      "catalog": [
+        {
+          "id": "equipment:item:silees-folding-knife",
+          "source": "SRD 2.0 p.77",
+          "ref": "content/SRD/23-loot-and-items.md#page=77",
+          "hash": "db5066db3f086050fbec6bedc0caf03a595633e4d2035387e0ae1f97956c713c"
+        }
+      ],
+      "descriptorKinds": [
+        "fiction_permission"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+    },
+    {
+      "originalId": "P0-02-M.04.171",
+      "requirement": "Windup Toy (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "F",
+      "catalog": [
+        {
+          "id": "equipment:item:windup-toy",
+          "source": "SRD 2.0 p.78",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "9f795a30cab0c7ac3217c5f55b73b197e06a0704c37be12b715f965ded25946a"
+        }
+      ],
+      "descriptorKinds": [
+        "fiction_permission"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+    },
+    {
+      "originalId": "P0-02-M.04.172",
+      "requirement": "Loaded Dice (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:loaded-dice",
+          "source": "SRD 2.0 p.78",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "731e32fef0b2ced0e06a6b85fa1b25332e33dda36175ea2ef7e3bcbfc72b8f6a"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Loaded Dice (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.173",
+      "requirement": "Hollowbark Horn (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "F",
+      "catalog": [
+        {
+          "id": "equipment:item:hollowbark-horn",
+          "source": "SRD 2.0 p.78",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "bf97f1bb27acc1e5a2d448f7e234fe620bc6e438f8a3a043b0f8d019cfe51464"
+        }
+      ],
+      "descriptorKinds": [
+        "fiction_permission"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+    },
+    {
+      "originalId": "P0-02-M.04.174",
+      "requirement": "Self-Tying Rope (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "F",
+      "catalog": [
+        {
+          "id": "equipment:item:self-tying-rope",
+          "source": "SRD 2.0 p.78",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "c25488c5989ff616712857f60fd02b629da69190d87d381014ba979913c471b0"
+        }
+      ],
+      "descriptorKinds": [
+        "fiction_permission"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+    },
+    {
+      "originalId": "P0-02-M.04.175",
+      "requirement": "Thief's Compass (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "F",
+      "catalog": [
+        {
+          "id": "equipment:item:thiefs-compass",
+          "source": "SRD 2.0 p.78",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "9edf03b9006fbf0866afb21c2c8f451360db19c189dd3fea5c307d3bc2d16d68"
+        }
+      ],
+      "descriptorKinds": [
+        "fiction_permission"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+    },
+    {
+      "originalId": "P0-02-M.04.176",
+      "requirement": "Traveler's Bell (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:travelers-bell",
+          "source": "SRD 2.0 p.78",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "4004912e6d275448ede64eb3dd964b037cbfdb73810707d2239e7a9de73e5f4c"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "narrative_equipment",
+        "feature_usage"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Traveler's Bell (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.177",
+      "requirement": "Mandragorian Torch (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "F",
+      "catalog": [
+        {
+          "id": "equipment:item:mandragorian-torch",
+          "source": "SRD 2.0 p.78",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "62265f60266c1b8399d617516bf0420bae1adc09ff81a506a308e320c74211e7"
+        }
+      ],
+      "descriptorKinds": [
+        "fiction_permission"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+    },
+    {
+      "originalId": "P0-02-M.04.178",
+      "requirement": "Boots of Supple Mystique (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "F",
+      "catalog": [
+        {
+          "id": "equipment:item:boots-of-supple-mystique",
+          "source": "SRD 2.0 p.78",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "1d545e36630dcd47855125ac7068ee5e75934d39988ab0fb9abe5a6532563a4d"
+        }
+      ],
+      "descriptorKinds": [
+        "fiction_permission"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+    },
+    {
+      "originalId": "P0-02-M.04.179",
+      "requirement": "Zephyr's Jar (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "F",
+      "catalog": [
+        {
+          "id": "equipment:item:zephyrs-jar",
+          "source": "SRD 2.0 p.78",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "5e0c81b3bdc91e2753f7275c902b75b6cde7ea78a2faf0e421227bf5b995ccb5"
+        }
+      ],
+      "descriptorKinds": [
+        "fiction_permission"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+    },
+    {
+      "originalId": "P0-02-M.04.180",
+      "requirement": "Returning Ring (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:returning-ring",
+          "source": "SRD 2.0 p.78",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "35456e4be319fb1c7a012c989752f57e4b20ff3121a4e62ea95cdd38da33f97f"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "weapon_throw"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Returning Ring (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.181",
+      "requirement": "Kingfisher's Net (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:kingfishers-net",
+          "source": "SRD 2.0 p.78",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "01b8c7f26ca276dd93c65daeed5b4c04270dc50f05d03da7aa9dfee499ef79d3"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "narrative_equipment",
+        "feature_usage"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Kingfisher's Net (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.182",
+      "requirement": "Titan's Girdle (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:titans-girdle",
+          "source": "SRD 2.0 p.78",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "3180117105302817d59e64174f4c166d11c9c74442b176d1533ec55ce537d828"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "weapon_attack",
+        "feature_usage"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Titan's Girdle (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.183",
+      "requirement": "Iron Veil (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "F",
+      "catalog": [
+        {
+          "id": "equipment:item:iron-veil",
+          "source": "SRD 2.0 p.78",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "326e69fddef6d3af974c69f2ad246c863a8a704d4adb71c502ee9e365e541698"
+        }
+      ],
+      "descriptorKinds": [
+        "fiction_permission"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+    },
+    {
+      "originalId": "P0-02-M.04.184",
+      "requirement": "Furball Bag (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:furball-bag",
+          "source": "SRD 2.0 p.78",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "091906232126a0fe37a03e34abb8f478465d8766277f276d29634340c3e9e733"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "narrative_equipment",
+        "feature_usage"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Furball Bag (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.185",
+      "requirement": "Whisperstep Anklet (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "F",
+      "catalog": [
+        {
+          "id": "equipment:item:whisperstep-anklet",
+          "source": "SRD 2.0 p.78",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "d8953afa8d8372ac7afb5ea90c16af6f4d6c278c01d9cbe29dae93f8aa058409"
+        }
+      ],
+      "descriptorKinds": [
+        "fiction_permission"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+    },
+    {
+      "originalId": "P0-02-M.04.186",
+      "requirement": "Enchanter's Loupe (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "F",
+      "catalog": [
+        {
+          "id": "equipment:item:enchanters-loupe",
+          "source": "SRD 2.0 p.78",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "1f368135ff3c3bb7691e288dbfda258fc1b2a1e2dfbefd28fa884dfa61de0793"
+        }
+      ],
+      "descriptorKinds": [
+        "fiction_permission"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+    },
+    {
+      "originalId": "P0-02-M.04.187",
+      "requirement": "Escher's Mirrorball (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:eschers-mirrorball",
+          "source": "SRD 2.0 p.78",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "acd7e3f2bbbd5f6c2e04ccc3bcb325ef73fa77acc5faa1fbe95805e652677063"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "narrative_equipment",
+        "feature_usage"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Escher's Mirrorball (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.188",
+      "requirement": "Cheater's Coin (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:cheaters-coin",
+          "source": "SRD 2.0 p.78",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "6a5a7c3889157301a74dac90c40778fb70f694bd51fbb38f9d3831367c43a43e"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "resource_plan",
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Cheater's Coin (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.189",
+      "requirement": "Gravewarden's Bell (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "F",
+      "catalog": [
+        {
+          "id": "equipment:item:gravewardens-bell",
+          "source": "SRD 2.0 p.78",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "e26c0e4ccf2a59fb3383eafadf0e5d0e3db310117a47cdbfaa614ed12091bed5"
+        }
+      ],
+      "descriptorKinds": [
+        "fiction_permission"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+    },
+    {
+      "originalId": "P0-02-M.04.191",
+      "requirement": "Map of Revelation (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "F",
+      "catalog": [
+        {
+          "id": "equipment:item:map-of-revelation",
+          "source": "SRD 2.0 p.78",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "7b26836a1910be06e01b5649ae3241f064959fd9e26bdd4d2d59ca510589a0ca"
+        }
+      ],
+      "descriptorKinds": [
+        "fiction_permission"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+    },
+    {
+      "originalId": "P0-02-M.04.192",
+      "requirement": "Dagginae's Obsidian Slate (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "F",
+      "catalog": [
+        {
+          "id": "equipment:item:dagginaes-obsidian-slate",
+          "source": "SRD 2.0 p.78",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "f84bf309bed5de5c42882e9c83e266e6decf08f17135b6d0e13f6fb198b211c5"
+        }
+      ],
+      "descriptorKinds": [
+        "fiction_permission"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+    },
+    {
+      "originalId": "P0-02-M.04.193",
+      "requirement": "Gadiman's Backpack (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:gadimans-backpack",
+          "source": "SRD 2.0 p.78",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "4b3f0b3669e3a2220fa275535f892c4af15d4e80c48f9d3721591d1ec34ad30f"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "resource_plan",
+        "feature_usage",
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Gadiman's Backpack (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.194",
+      "requirement": "Eclipse Coin (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:eclipse-coin",
+          "source": "SRD 2.0 p.78",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "bd9d39037ef507e390eb2857a3aecc9870e2b98e7432e9f9cc3a5fe9bed9cd3c"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "modifier_plan",
+        "feature_usage"
+      ],
+      "nc2": "Coin-flip bonus that ends on a later event (next successful attack / next failed attack against you).",
+      "hold": "Outstanding acceptance for Eclipse Coin (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.195",
+      "requirement": "Sorcerer's Hat (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:sorcerers-hat",
+          "source": "SRD 2.0 p.78",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "a269f1ce9e42f8986cd7e672cf7431f0b0602e4f81ec8673d7a750a8586f97df"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "domain_loadout",
+        "feature_usage"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Sorcerer's Hat (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.196",
+      "requirement": "Ghoulskin Gloves (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:ghoulskin-gloves",
+          "source": "SRD 2.0 p.78",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "0e4d2c15305f2641d5dde0f71eb87428d70e21dd342c891b30525cca9513f04d"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "weapon_attack"
+      ],
+      "nc2": "Damage counted as both physical and magic at once.",
+      "hold": "Outstanding acceptance for Ghoulskin Gloves (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.198",
+      "requirement": "Insomniac's Periapt (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:insomniacs-periapt",
+          "source": "SRD 2.0 p.78",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "86d3284eead73f345af630a4625cfaf78fc2af10af4a7a17962280f1f52998bc"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "party_rest",
+        "modifier_plan"
+      ],
+      "nc2": "Bonus conditioned on a rest that cleared no HP or Stress, lasting until the next rest.",
+      "hold": "Outstanding acceptance for Insomniac's Periapt (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.199",
+      "requirement": "Wildrider's Saddle (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "F",
+      "catalog": [
+        {
+          "id": "equipment:item:wildriders-saddle",
+          "source": "SRD 2.0 p.78",
+          "ref": "content/SRD/23-loot-and-items.md#page=78",
+          "hash": "6411455258327f07394d8104a4ea6c194faba4e8ef5b71ddf7868a2e42486a79"
+        }
+      ],
+      "descriptorKinds": [
+        "fiction_permission"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+    },
+    {
+      "originalId": "P0-02-M.04.200",
+      "requirement": "Soul-Twin Circlets (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:soul-twin-circlets",
+          "source": "SRD 2.0 p.79",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "c2bf5c8ad4afe8bf6a1ae7d13b7d49b7524eb2108c27b8ea46e4acedbdd82802"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "resource_plan",
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Soul-Twin Circlets (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.201",
+      "requirement": "Namer's Oracle (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:namers-oracle",
+          "source": "SRD 2.0 p.79",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "d4c46a5422347edeaad340d70a4f9e484bce5f514d6d2b11acda3411f0a75771"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "narrative_equipment",
+        "feature_usage"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Namer's Oracle (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.202",
+      "requirement": "Crucible Frames (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:crucible-frames",
+          "source": "SRD 2.0 p.79",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "838f77b10fe6621472e650724ea016da04a83bd855b8e4f7ea33c285b005da82"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "owned_item_effects",
+        "resource_plan"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Crucible Frames (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.203",
+      "requirement": "Two-Faced Aegis Brooch (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:two-faced-aegis-brooch",
+          "source": "SRD 2.0 p.79",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "c3fd4c2cf24c4b073297d9e673ffdcc2a720948507b9f6b345f4336659d5c6b6"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "incoming_damage",
+        "feature_usage"
+      ],
+      "nc2": "Coin-flip typed immunity to the next damage instance.",
+      "hold": "Outstanding acceptance for Two-Faced Aegis Brooch (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.204",
+      "requirement": "Knockback Bracelets (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:knockback-bracelets",
+          "source": "SRD 2.0 p.79",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "77ecd1e5132536ff139dfd3c08fc34c286b9d4e94ad61baa53d84b9933e2873b"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "forced_movement"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Knockback Bracelets (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.205",
+      "requirement": "Force Disc (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "F",
+      "catalog": [
+        {
+          "id": "equipment:item:force-disc",
+          "source": "SRD 2.0 p.79",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "02f47f0fca69c43753a0ad7176eb3a89e868fb15ba3ddfbca5b7c4263dded6d9"
+        }
+      ],
+      "descriptorKinds": [
+        "fiction_permission"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+    },
+    {
+      "originalId": "P0-02-M.04.206",
+      "requirement": "Molepaw Mittens (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:molepaw-mittens",
+          "source": "SRD 2.0 p.79",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "32344cead2614165b3e1638eb6293c3c267c729de674b91d5f3db744fc097ecf"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "resource_plan",
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Molepaw Mittens (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.208",
+      "requirement": "Iron Dagger Pendant (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:iron-dagger-pendant",
+          "source": "SRD 2.0 p.79",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "5fe0ed7b46dbfc6d6872c1e3ccf9f674059a42f10de9f395774f831eb7f08b64"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "resource_plan",
+        "narrative_equipment",
+        "feature_usage"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Iron Dagger Pendant (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.209",
+      "requirement": "Collar of Ascendancy (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "F",
+      "catalog": [
+        {
+          "id": "equipment:item:collar-of-ascendancy",
+          "source": "SRD 2.0 p.79",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "b199892c7282d18b1d5cca77fb7b1a0542b23e46807abeba46bb1794d1151c02"
+        }
+      ],
+      "descriptorKinds": [
+        "fiction_permission"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+    },
+    {
+      "originalId": "P0-02-M.04.210",
+      "requirement": "Temporal Sanctuary (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:temporal-sanctuary",
+          "source": "SRD 2.0 p.79",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "112c33bb662f7190ad04e2a9ba898e6d60018fba19f677946b832e26396cdfc2"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "party_rest",
+        "rest_recipes"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Temporal Sanctuary (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.211",
+      "requirement": "Hero's Helm (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:heros-helm",
+          "source": "SRD 2.0 p.79",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "82583415a6a9186663afea15e2e87bf82c013e26c51c98881f33f20db856ce93"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "resource_plan",
+        "targeting"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Hero's Helm (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.212",
+      "requirement": "Rings of Friendship (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:rings-of-friendship",
+          "source": "SRD 2.0 p.79",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "ec59cc7b8df510c0fa1cd2fbb1d7ebc8addc95e602bcd834f9e0f207ac500739"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "resource_plan"
+      ],
+      "nc2": "Paired-item binding letting one wearer spend the other wearer's Hope with permission.",
+      "hold": "Outstanding acceptance for Rings of Friendship (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.213",
+      "requirement": "Rings of Camaraderie (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:rings-of-camaraderie",
+          "source": "SRD 2.0 p.79",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "d275b8585b56ac5153bfbfcbf32f306337fd71e09c26db4d9e6a3529ad24b37c"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "resource_plan"
+      ],
+      "nc2": "Paired-item binding letting one wearer mark the other wearer's Stress with permission.",
+      "hold": "Outstanding acceptance for Rings of Camaraderie (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.214",
+      "requirement": "Rings of Alliance (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:rings-of-alliance",
+          "source": "SRD 2.0 p.79",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "0e18dbeb662cc50791ef64c8733db98904a6bd57e725796ea54adc195ce6f953"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "feature_usage"
+      ],
+      "nc2": "Tag Team Roll (no native Tag Team implementation found).",
+      "hold": "Outstanding acceptance for Rings of Alliance (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.215",
+      "requirement": "Phobophage's Circlet (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:phobophages-circlet",
+          "source": "SRD 2.0 p.79",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "b48b53c701b68ce5e93e4cbf3595eb205201b104c059060c20df0ba7ef951cfa"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "resource_plan",
+        "feature_usage"
+      ],
+      "nc2": "Owner d4 roll triggered by a GM Fear spend.",
+      "hold": "Outstanding acceptance for Phobophage's Circlet (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.216",
+      "requirement": "Quillshawl (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:quillshawl",
+          "source": "SRD 2.0 p.79",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "3c021cfef66a5379585623b7a04d3275d0327c9b165ec88c9b8ca1280382bafc"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "incoming_damage",
+        "group_reaction"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Quillshawl (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.217",
+      "requirement": "Warp Pendant (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:warp-pendant",
+          "source": "SRD 2.0 p.79",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "aeda686154a03170bc28d7839dd03a7876db89e37768362b9e74bac9a3dab073"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "resource_plan",
+        "feature_usage",
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Outstanding acceptance for Warp Pendant (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.218",
+      "requirement": "Portal Frames (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "F",
+      "catalog": [
+        {
+          "id": "equipment:item:portal-frames",
+          "source": "SRD 2.0 p.79",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "d93fb16fb19678e2042325224a0f3b350ca6c73c2c7b7c2579bc468bc688d8b8"
+        }
+      ],
+      "descriptorKinds": [
+        "fiction_permission"
+      ],
+      "runtimeReadsDescriptor": true,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+    },
+    {
+      "originalId": "P0-02-M.04.219",
+      "requirement": "Communion Relic (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:communion-relic",
+          "source": "SRD 2.0 p.79",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "01be1a46a289531583d62599a6ae21af18d47460ed6f2725f32855a52d5aaa44"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "resource_plan",
+        "feature_usage"
+      ],
+      "nc2": "Using another PC's Experience as one's own.",
+      "hold": "Outstanding acceptance for Communion Relic (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.220",
+      "requirement": "Augur's Relic (Loot)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "H",
+      "catalog": [
+        {
+          "id": "equipment:item:augurs-relic",
+          "source": "SRD 2.0 p.79",
+          "ref": "content/SRD/23-loot-and-items.md#page=79",
+          "hash": "30e748bd91e3bda87c3014952e815b7f30aa2e9dbeb6a2f805b93fa1cb01dd5e"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "resource_plan",
+        "feature_usage"
+      ],
+      "nc2": "Hope-feature activation with its Hope cost waived across class Hope features.",
+      "hold": "Outstanding acceptance for Augur's Relic (Loot): Printed effect not yet qualified."
+    },
+    {
+      "originalId": "P0-02-M.04.312",
+      "requirement": "Unstable Arcane Shard (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:consumable:unstable-arcane-shard",
+          "source": "SRD 2.0 p.80",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=80",
+          "hash": "fa467081dbc96a98a22cce4b0f315ec4e9f31d90caaef7932f48751ba2356b68"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "consumable_effects",
+        "group_reaction",
+        "targeting"
+      ],
+      "nc2": null,
+      "hold": "Finesse roll against group within Far; 1d20 magic on successful targets; exact consumption and multi-target settlement"
+    },
+    {
+      "originalId": "P0-02-M.04.316",
+      "requirement": "Vial of Darksmoke (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:consumable:vial-of-darksmoke",
+          "source": "SRD 2.0 p.80",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=80",
+          "hash": "a13a74b78499d85951b08e5d09643641e0fe3903acbc557d8dd85ac53eb89854"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "consumable_effects",
+        "modifier_plan"
+      ],
+      "nc2": "Interrupt on an incoming adversary attack adding the highest of Agility-count d6 to Evasion.",
+      "hold": "Adversary attack interrupt; roll Agility-count d6s, highest result to Evasion for that attack"
+    },
+    {
+      "originalId": "P0-02-M.04.317",
+      "requirement": "Jumping Root (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G/F",
+      "catalog": [
+        {
+          "id": "equipment:consumable:jumping-root",
+          "source": "SRD 2.0 p.80",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=80",
+          "hash": "2b44a1b67e63f619fc0ecb60eb47379a5ead26098028cc44f9da7b8763e3df2c"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "consumable_effects",
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "One no-roll leap up to Far; valid destination, movement authority, consumption"
+    },
+    {
+      "originalId": "P0-02-M.04.323",
+      "requirement": "Replication Parchment (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "F/D",
+      "catalog": [
+        {
+          "id": "equipment:consumable:replication-parchment",
+          "source": "SRD 2.0 p.80",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=80",
+          "hash": "9b31ad05967c7e0f428c67f4ec562545f71edd2953095758c915064093dab3bc"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "narrative_equipment",
+        "inventory"
+      ],
+      "nc2": null,
+      "hold": "Exact second parchment and authorized copy, mundane paper conversion, disclosure and consumption"
+    },
+    {
+      "originalId": "P0-02-M.04.324",
+      "requirement": "Improved Arcane Shard (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:consumable:improved-arcane-shard",
+          "source": "SRD 2.0 p.80",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=80",
+          "hash": "efc9c7a021d8c4a0a7fa749d30363c74b52f77025270de0f3ecb4f3f1e1545c8"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "consumable_effects",
+        "group_reaction",
+        "targeting"
+      ],
+      "nc2": null,
+      "hold": "Finesse roll against group within Far; 2d20 magic on successful targets"
+    },
+    {
+      "originalId": "P0-02-M.04.331",
+      "requirement": "Blood of the Yorgi (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G/F",
+      "catalog": [
+        {
+          "id": "equipment:consumable:blood-of-the-yorgi",
+          "source": "SRD 2.0 p.81",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "46789f38be60ba35be1123b5242557bf5f285bef162a41501a4c362cff5e64e7"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "consumable_effects",
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Immediate relocation to visible point within Very Far; movement authority and visibility"
+    },
+    {
+      "originalId": "P0-02-M.04.334",
+      "requirement": "Channelstone (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:consumable:channelstone",
+          "source": "SRD 2.0 p.81",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "cf77f2dbbbf97f9f368244fac664ec7dd6650968883c7aea987419d3eded6333"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "domain_loadout",
+        "consumable_effects"
+      ],
+      "nc2": null,
+      "hold": "One use of vault spell or grimoire; return to vault; actual feature authority"
+    },
+    {
+      "originalId": "P0-02-M.04.337",
+      "requirement": "Hopehold Flare (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:consumable:hopehold-flare",
+          "source": "SRD 2.0 p.81",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "d650a4bd2cd1efd781ec5cd82473548b52d614f67567ae9dacaeb1ca1e44c536"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "resource_plan",
+        "targeting"
+      ],
+      "nc2": "Scene-long aura rolling a d6 on each ally Hope spend.",
+      "hold": "Close allies, scene lifetime, d6 on each Hope spend; on 6 effect without spend"
+    },
+    {
+      "originalId": "P0-02-M.04.338",
+      "requirement": "Major Arcane Shard (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:consumable:major-arcane-shard",
+          "source": "SRD 2.0 p.81",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "d1befda7029d73a3780b2754347f7a88a2cf876ad82125888894e187aed4835c"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "consumable_effects",
+        "group_reaction",
+        "targeting"
+      ],
+      "nc2": null,
+      "hold": "Finesse roll against group within Far; 4d20 magic on successful targets"
+    },
+    {
+      "originalId": "P0-02-M.04.340",
+      "requirement": "Circle of the Void (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G/F",
+      "catalog": [
+        {
+          "id": "equipment:consumable:circle-of-the-void",
+          "source": "SRD 2.0 p.81",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "78674c97ada893571024ba85f60c9cc48159b10447dcb8bfe7975fa7ea1ad365"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "resource_plan",
+        "narrative_equipment",
+        "incoming_damage"
+      ],
+      "nc2": "Placed zone with spellcasting prohibition and magic-damage immunity.",
+      "hold": "Stress cost, void up to Far, no casting inside and magic-damage immunity; actual spatial qualification"
+    },
+    {
+      "originalId": "P0-02-M.04.342",
+      "requirement": "Dripfang Poison (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:consumable:dripfang-poison",
+          "source": "SRD 2.0 p.81",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "eecfbdd64d6d2f9010a00408d547c339d0310f4d8ea6a71e406eae17308930da"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "consumable_effects",
+        "incoming_damage"
+      ],
+      "nc2": null,
+      "hold": "Actual consumption by affected creature; 8d10 direct magic damage"
+    },
+    {
+      "originalId": "P0-02-M.04.347",
+      "requirement": "Jar of Lost Voices (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G/F",
+      "catalog": [
+        {
+          "id": "equipment:consumable:jar-of-lost-voices",
+          "source": "SRD 2.0 p.81",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "6d1014cefe0c69031e446851898f135ecabb93eccc6be0f17fc0cdeffefafbd0"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "consumable_effects",
+        "targeting",
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Unprepared creatures within Far, 6d8 magic, fictional Instinct-minute duration"
+    },
+    {
+      "originalId": "P0-02-M.04.348",
+      "requirement": "Dragonbloom Tea (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:consumable:dragonbloom-tea",
+          "source": "SRD 2.0 p.81",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "8a7d0c5118979824df34aa78076094d58fff348340ed50d3222ec49d0933d8e9"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "consumable_effects",
+        "weapon_attack",
+        "targeting"
+      ],
+      "nc2": null,
+      "hold": "Instinct roll against adversaries in front within Close; successful targets take d20 physical using Proficiency"
+    },
+    {
+      "originalId": "P0-02-M.04.350",
+      "requirement": "Sleeping Sap (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "partial",
+      "classification": "D/G/F",
+      "catalog": [
+        {
+          "id": "equipment:consumable:sleeping-sap",
+          "source": "SRD 2.0 p.81",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "5f621c182ca48ab1d755b0cde6c32abb9d8228737e0f2d63e988333ae868ff09"
+        }
+      ],
+      "descriptorKinds": [
+        "rest_consumable"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "rest_recipes",
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Existing full-night long-rest supplement retained; independent sleep/waking outside party rest unqualified"
+    },
+    {
+      "originalId": "P0-02-M.04.353",
+      "requirement": "Shrinking Potion (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/F",
+      "catalog": [
+        {
+          "id": "equipment:consumable:shrinking-potion",
+          "source": "SRD 2.0 p.81",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "dbdfdff445e1319ecb1f9387bc0da62521419a97eeb568d009a8e3c11bc72723"
+        }
+      ],
+      "descriptorKinds": [
+        "consumable_contextual_use"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": null
+    },
+    {
+      "originalId": "P0-02-M.04.355",
+      "requirement": "Knowledge Stone (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:consumable:knowledge-stone",
+          "source": "SRD 2.0 p.81",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "f906d92f7bbf304e4b04d55118581587efc300ca174ef7eb88ad811250351101"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "death",
+        "domain_loadout"
+      ],
+      "nc2": "On-death transfer of a loadout card to an ally.",
+      "hold": "On death while holding, ally chooses card from loadout into loadout or vault; crumble after transfer"
+    },
+    {
+      "originalId": "P0-02-M.04.357",
+      "requirement": "Blinding Orb (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:consumable:blinding-orb",
+          "source": "SRD 2.0 p.81",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "a42685691f602e6157df7ef2d9f86f1a01572e1fe8c63aec9718a6dbf9e489e5"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "feature_conditions",
+        "targeting"
+      ],
+      "nc2": null,
+      "hold": "All targets within Close become Vulnerable until their HP mark"
+    },
+    {
+      "originalId": "P0-02-M.04.358",
+      "requirement": "Death Tea (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "E/G",
+      "catalog": [
+        {
+          "id": "equipment:consumable:death-tea",
+          "source": "SRD 2.0 p.81",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "af834a7a1a025711d23b30316c5f443f56aac95cee63ebb521a3405e850231e8"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "death",
+        "weapon_attack"
+      ],
+      "nc2": "Instant kill on a critical attack and owner death if none before the next long rest.",
+      "hold": "Critical attack instant kill; if no critical before next long rest owner dies; death authority and ordering"
+    },
+    {
+      "originalId": "P0-02-M.04.359",
+      "requirement": "Mirror of Marigold (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:consumable:mirror-of-marigold",
+          "source": "SRD 2.0 p.81",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "2ee0e3aaa0769b4402bd9de317e831812fc7a58ea9a49033d2b208e03a51f1e8"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "incoming_damage",
+        "resource_plan"
+      ],
+      "nc2": null,
+      "hold": "Owner Hope election on taking damage; negate damage then shatter"
+    },
+    {
+      "originalId": "P0-02-M.04.360",
+      "requirement": "Stardrop (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:consumable:stardrop",
+          "source": "SRD 2.0 p.81",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=81",
+          "hash": "eea8f55cc25994aba7c0de46c7afed13ec28b27f03c51c3d6f402f236ec628ae"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "consumable_effects",
+        "targeting",
+        "incoming_damage"
+      ],
+      "nc2": null,
+      "hold": "8d20 physical to all targets within Very Far; mixed-target damage authority"
+    },
+    {
+      "originalId": "P0-02-M.04.361",
+      "requirement": "Warding Candle (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/F",
+      "catalog": [
+        {
+          "id": "equipment:consumable:warding-candle",
+          "source": "SRD 2.0 p.82",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "3b3d61eb26f0c1ddb597ef59c6e8150f060449d9dc740d4ec0c25d3bbc90b9cc"
+        }
+      ],
+      "descriptorKinds": [
+        "consumable_contextual_use"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": null
+    },
+    {
+      "originalId": "P0-02-M.04.362",
+      "requirement": "Iridian Dust (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G/F",
+      "catalog": [
+        {
+          "id": "equipment:consumable:iridian-dust",
+          "source": "SRD 2.0 p.82",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "94af7a44004b467e3623c1ec017a978f0d64dce97a32218f3925552507b5d1b4"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "feature_conditions",
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Covered creatures cannot become Hidden; actual coverage evidence"
+    },
+    {
+      "originalId": "P0-02-M.04.364",
+      "requirement": "Cupbearer's Bezoar (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/F",
+      "catalog": [
+        {
+          "id": "equipment:consumable:cupbearers-bezoar",
+          "source": "SRD 2.0 p.82",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "b33eecbb641bed47a98ef5d7d42387982407f71a39bb599410db67044b539a7b"
+        }
+      ],
+      "descriptorKinds": [
+        "consumable_contextual_use"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": null
+    },
+    {
+      "originalId": "P0-02-M.04.367",
+      "requirement": "Vial of Featherfall (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G/F",
+      "catalog": [
+        {
+          "id": "equipment:consumable:vial-of-featherfall",
+          "source": "SRD 2.0 p.82",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "2eb16072c5c071b3fb1f2fc50bacded363292f50a7b9b7976a51bcd16869b173"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "incoming_damage",
+        "narrative_equipment"
+      ],
+      "nc2": "Falling-damage-only immunity for ten fictional minutes (typed damage-source exemption).",
+      "hold": "Falling damage immunity for ten fictional minutes; distinguish from blanket damage immunity"
+    },
+    {
+      "originalId": "P0-02-M.04.368",
+      "requirement": "Chimeric Saliva (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:consumable:chimeric-saliva",
+          "source": "SRD 2.0 p.82",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "2e1abcece2a3a4b1464ee0bbbb2fd3744895e6dc4c14220d442d44f1e76de932"
+        }
+      ],
+      "descriptorKinds": [
+        "consumable_weapon_coating"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "consumable_effects"
+      ],
+      "nc2": null,
+      "hold": null
+    },
+    {
+      "originalId": "P0-02-M.04.371",
+      "requirement": "Deathseer's Powder (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/F",
+      "catalog": [
+        {
+          "id": "equipment:consumable:deathseers-powder",
+          "source": "SRD 2.0 p.82",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "d6ea2b8abeb5efe7dfe0eb539814c9b27ea9c87e6121936700c64c9e9d577916"
+        }
+      ],
+      "descriptorKinds": [
+        "consumable_contextual_use"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": null
+    },
+    {
+      "originalId": "P0-02-M.04.372",
+      "requirement": "Slayer's Salt (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/F",
+      "catalog": [
+        {
+          "id": "equipment:consumable:slayers-salt",
+          "source": "SRD 2.0 p.82",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "9f0b30176edc7b63c618d41ab2b92536242dabaa84f7a6d63f8e9af8a27f3b68"
+        }
+      ],
+      "descriptorKinds": [
+        "consumable_contextual_use"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": null
+    },
+    {
+      "originalId": "P0-02-M.04.375",
+      "requirement": "Red Ooze Oil (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:consumable:red-ooze-oil",
+          "source": "SRD 2.0 p.82",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "2b1999f33211b5e4a2d0bb63493d2e9ca3c4c517fe9471c47edc8e70f0d0cccd"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "consumable_effects",
+        "feature_conditions"
+      ],
+      "nc2": null,
+      "hold": "Next successful weapon attack extra 1d8 magic; temporary Ignited, 1d4 magic at affected target spotlight"
+    },
+    {
+      "originalId": "P0-02-M.04.378",
+      "requirement": "Ciscan Fog Bottle (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G/F",
+      "catalog": [
+        {
+          "id": "equipment:consumable:ciscan-fog-bottle",
+          "source": "SRD 2.0 p.82",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "363d273daa720c670915be8fd460ca89bd12654cca74b484e9b217c8f3834be3"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "resource_plan",
+        "feature_conditions",
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Close mist; entering creature clears Stress and becomes Hidden; qualifying entry evidence"
+    },
+    {
+      "originalId": "P0-02-M.04.379",
+      "requirement": "Snapthorn Seed (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G/F",
+      "catalog": [
+        {
+          "id": "equipment:consumable:snapthorn-seed",
+          "source": "SRD 2.0 p.82",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "e53e93d11ddf703baefeebb799e832447bcc15936c1d1200f5cb187d3bc5c4bd"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "feature_conditions",
+        "targeting",
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Visible point; creatures within Close temporarily Restrained"
+    },
+    {
+      "originalId": "P0-02-M.04.380",
+      "requirement": "Sprite Bottle (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:consumable:sprite-bottle",
+          "source": "SRD 2.0 p.82",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "e1242c3e01f4fbc786e380b1bfc446749b625de44ed6f276db02663a634252d9"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "death",
+        "resource_plan"
+      ],
+      "nc2": null,
+      "hold": "Last HP mark triggers bottle shatter and clear all HP; death sequencing"
+    },
+    {
+      "originalId": "P0-02-M.04.381",
+      "requirement": "Gravity Bomb (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G/F",
+      "catalog": [
+        {
+          "id": "equipment:consumable:gravity-bomb",
+          "source": "SRD 2.0 p.82",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "7d4784e79867410b532696aa68d31c0ce1d01c8ec32566f716ab7e8d32149b4d"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "forced_movement",
+        "targeting"
+      ],
+      "nc2": null,
+      "hold": "Far point, pull all creatures and objects within Close to Melee of it"
+    },
+    {
+      "originalId": "P0-02-M.04.382",
+      "requirement": "Gossip Flower (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/F",
+      "catalog": [
+        {
+          "id": "equipment:consumable:gossip-flower",
+          "source": "SRD 2.0 p.82",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "deba9ebf73adbcbeabdf75e94c30d44162d6500379611fc64f9f5f7e4faaa787"
+        }
+      ],
+      "descriptorKinds": [
+        "consumable_contextual_use"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": null
+    },
+    {
+      "originalId": "P0-02-M.04.383",
+      "requirement": "Displacement Token (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G/F",
+      "catalog": [
+        {
+          "id": "equipment:consumable:displacement-token",
+          "source": "SRD 2.0 p.82",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "1c60c210be2fca41f88954705975f4a0a4cfe7e49f2a27fd51b355826e8dcd62"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Two controlled illusions; each ends on damage or next rest; no unauthorized PC actions"
+    },
+    {
+      "originalId": "P0-02-M.04.384",
+      "requirement": "Night Hag's Dust (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G/F",
+      "catalog": [
+        {
+          "id": "equipment:consumable:night-hags-dust",
+          "source": "SRD 2.0 p.82",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=82",
+          "hash": "722aef58a1ba07ac6ac58ee5f826f69cf4e5064929296223fbc583f6a911c044"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "resource_plan",
+        "feature_conditions"
+      ],
+      "nc2": "Target cannot clear Stress until the using PC's next long rest (cross-actor recovery block).",
+      "hold": "Target adversary cannot clear Stress until the using PC's next long rest; bind exact target and originating owner."
+    },
+    {
+      "originalId": "P0-02-M.04.387",
+      "requirement": "Mnemonic Potion (Consumable)",
+      "ledgerOwner": "NC3",
+      "status": "descriptor",
+      "classification": "D/F",
+      "catalog": [
+        {
+          "id": "equipment:consumable:mnemonic-potion",
+          "source": "SRD 2.0 p.83",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=83",
+          "hash": "92758e03b0929c41cb8fd38a304e9578ad5db360d95568895b04ff5f265cf0c1"
+        }
+      ],
+      "descriptorKinds": [
+        "consumable_contextual_use"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": null
+    },
+    {
+      "originalId": "P0-02-M.04.388",
+      "requirement": "Salamander Salve (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/F",
+      "catalog": [
+        {
+          "id": "equipment:consumable:salamander-salve",
+          "source": "SRD 2.0 p.83",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=83",
+          "hash": "3311425fd6568421f338d19dba76d234de6adf7c22bf15c246703d9aa50ed4a2"
+        }
+      ],
+      "descriptorKinds": [
+        "consumable_contextual_use"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": null
+    },
+    {
+      "originalId": "P0-02-M.04.389",
+      "requirement": "Green Ooze Oil (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:consumable:green-ooze-oil",
+          "source": "SRD 2.0 p.83",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=83",
+          "hash": "5604470505940c34d8a4ba579e2b409e673f4d72a37beab80145de68dc6675cb"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "consumable_effects",
+        "feature_conditions",
+        "damage_severity"
+      ],
+      "nc2": null,
+      "hold": "Next successful weapon attack extra 1d8 magic and temporary Corroded, minus 2 thresholds"
+    },
+    {
+      "originalId": "P0-02-M.04.393",
+      "requirement": "Staff of Reversal (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G/F",
+      "catalog": [
+        {
+          "id": "equipment:consumable:staff-of-reversal",
+          "source": "SRD 2.0 p.83",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=83",
+          "hash": "3680f6171e092b6d4ae6c0515f76d8c2d009c9cdb6c60e3bf3f5585eef0ca5f7"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Reverse one magical transformation or effect within Far; eligible effect identity"
+    },
+    {
+      "originalId": "P0-02-M.04.395",
+      "requirement": "Emberite Shard (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:consumable:emberite-shard",
+          "source": "SRD 2.0 p.83",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=83",
+          "hash": "9f526b41f3a411e58fd408c8b0a1aa0e625fb4bc7aa5b32ef68c4bf48fa5e55a"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "group_reaction",
+        "feature_conditions",
+        "consumable_effects"
+      ],
+      "nc2": null,
+      "hold": "Far point, Close targets reaction 16 or 3d6 magic and Ablaze; action d4 triggers HP mark or condition clearance"
+    },
+    {
+      "originalId": "P0-02-M.04.396",
+      "requirement": "Arcticite Shard (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:consumable:arcticite-shard",
+          "source": "SRD 2.0 p.83",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=83",
+          "hash": "d33234caf6f29c408233a762e960ed36a2df025cef44f2f0d737be4043ff5794"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "group_reaction",
+        "feature_conditions",
+        "consumable_effects"
+      ],
+      "nc2": null,
+      "hold": "Far point, Close targets reaction 16 or 3d6 magic and temporary Restrained"
+    },
+    {
+      "originalId": "P0-02-M.04.397",
+      "requirement": "Fulgurite Shard (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:consumable:fulgurite-shard",
+          "source": "SRD 2.0 p.83",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=83",
+          "hash": "8dcf85bf0e184635cdecf8eb6b74213b4e5da8da3b8cb2c50defdc71b4db509a"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "group_reaction",
+        "resource_plan",
+        "consumable_effects"
+      ],
+      "nc2": null,
+      "hold": "Far point, Close targets reaction 16 or 3d6 magic and 1d4 Stress"
+    },
+    {
+      "originalId": "P0-02-M.04.401",
+      "requirement": "Cacophonous Concoction (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "F/D",
+      "catalog": [
+        {
+          "id": "equipment:consumable:cacophonous-concoction",
+          "source": "SRD 2.0 p.83",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=83",
+          "hash": "66b3beef98b150cc405e4ad3e28408f63bcf39ad60c1ea83eac104dc4e32217f"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "One fictional hour, witness recounting becomes garbled; audience and knowledge not automatically erased"
+    },
+    {
+      "originalId": "P0-02-M.04.402",
+      "requirement": "Nightmare Mead (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G/F",
+      "catalog": [
+        {
+          "id": "equipment:consumable:nightmare-mead",
+          "source": "SRD 2.0 p.83",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=83",
+          "hash": "8c7fa08f0121fb4f4a164c105b3ec4e0cbfe3d6a69a186ed6b4447a29995123b"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "narrative_equipment",
+        "resource_plan"
+      ],
+      "nc2": null,
+      "hold": "Next eye contact discovers deepest fear; GM gains Fear when this happens; entitled disclosure"
+    },
+    {
+      "originalId": "P0-02-M.04.403",
+      "requirement": "Stake of Abjuration (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G/F",
+      "catalog": [
+        {
+          "id": "equipment:consumable:stake-of-abjuration",
+          "source": "SRD 2.0 p.83",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=83",
+          "hash": "64fae849e02e6e17819188cdbdafe7f6515a4a68e3b739255fb621abf8693a73"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "resource_plan",
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": "Proclamation, qualifying transgression within Far marks Stress; expires and shatters next rest"
+    },
+    {
+      "originalId": "P0-02-M.04.404",
+      "requirement": "Psychopomp's Shroud (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/F",
+      "catalog": [
+        {
+          "id": "equipment:consumable:psychopomps-shroud",
+          "source": "SRD 2.0 p.83",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=83",
+          "hash": "11582521883678bbcc2a9688c108df7325c641cae04e3fa0a2c6f841e0576340"
+        }
+      ],
+      "descriptorKinds": [
+        "consumable_contextual_use"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": null
+    },
+    {
+      "originalId": "P0-02-M.04.407",
+      "requirement": "Invisibility Potion (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:consumable:invisibility-potion",
+          "source": "SRD 2.0 p.83",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=83",
+          "hash": "132fb2dcd28ffc790eb94b86cf6797c87d8c2cf02886a0d783eb889231a351d8"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "feature_conditions"
+      ],
+      "nc2": null,
+      "hold": "Hidden until dealing damage to another creature or next rest"
+    },
+    {
+      "originalId": "P0-02-M.04.412",
+      "requirement": "Magic-User's Malison (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:consumable:magic-users-malison",
+          "source": "SRD 2.0 p.84",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=84",
+          "hash": "bb439eea2328bc02587371854bc10fcb7aeb6bb5b3d3f3b7997829175d728912"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "domain_loadout"
+      ],
+      "nc2": null,
+      "hold": "One vault spell as loadout; permanently vaulted cards excluded"
+    },
+    {
+      "originalId": "P0-02-M.04.413",
+      "requirement": "Quintessential Severant (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/F",
+      "catalog": [
+        {
+          "id": "equipment:consumable:quintessential-severant",
+          "source": "SRD 2.0 p.84",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=84",
+          "hash": "d4b57b72484acbc292cc8813364d2983fe953453779b1200516371c63ddfebac"
+        }
+      ],
+      "descriptorKinds": [
+        "consumable_contextual_use"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": null
+    },
+    {
+      "originalId": "P0-02-M.04.415",
+      "requirement": "Necroprancer's Bell (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "descriptor",
+      "classification": "D/F",
+      "catalog": [
+        {
+          "id": "equipment:consumable:necroprancers-bell",
+          "source": "SRD 2.0 p.84",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=84",
+          "hash": "a38fe0323b2f61681fb5b80a28166005cd92ef7befa9b877c3c30859507c8f6c"
+        }
+      ],
+      "descriptorKinds": [
+        "consumable_contextual_use"
+      ],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "narrative_equipment"
+      ],
+      "nc2": null,
+      "hold": null
+    },
+    {
+      "originalId": "P0-02-M.04.417",
+      "requirement": "Gambler's Fallacy (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "D/G",
+      "catalog": [
+        {
+          "id": "equipment:consumable:gamblers-fallacy",
+          "source": "SRD 2.0 p.84",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=84",
+          "hash": "fb25ef891c850717f621bc7225aca3a086222c0fb8b0714904d60914c0abe0aa"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "inventory",
+        "consumable_effects",
+        "targeting"
+      ],
+      "nc2": null,
+      "hold": "Chosen handfuls of gold destroyed; Far point, Close creatures 1d20 magic per handful"
+    },
+    {
+      "originalId": "P0-02-M.04.419",
+      "requirement": "Tears of the Undying Hero (Consumable)",
+      "ledgerOwner": "NC2",
+      "status": "hold",
+      "classification": "E/G",
+      "catalog": [
+        {
+          "id": "equipment:consumable:tears-of-the-undying-hero",
+          "source": "SRD 2.0 p.84",
+          "ref": "content/SRD/24-consumables-and-gold.md#page=84",
+          "hash": "66bb41e1ea4ae8af4174775e24358193c826ec80d0bb4117ebc8dd5079275d75"
+        }
+      ],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [
+        "death",
+        "resource_plan"
+      ],
+      "nc2": "Final action roll substituted for the death move, then slumber until an ally's Tend to Wounds.",
+      "hold": "Until the using PC's next long rest, when they would mark their last HP, substitute one final action roll for the death move, then dreamless slumber until an ally chooses Tend to Wounds to clear HP; preserve exact pre-terminal ordering."
+    },
+    {
+      "originalId": "P0-02-M.04.607",
+      "requirement": "Equipment effect composition and stacking (Shared gate)",
+      "ledgerOwner": "NC2",
+      "status": "shared_gate",
+      "classification": null,
+      "catalog": [],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [],
+      "nc2": null,
+      "hold": "Shared qualification gate; no single catalog descriptor applies."
+    },
+    {
+      "originalId": "P0-02-M.04.608",
+      "requirement": "Private natural-language owner controls and exact effect ancestry (Shared gate)",
+      "ledgerOwner": "NC3",
+      "status": "shared_gate",
+      "classification": null,
+      "catalog": [],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [],
+      "nc2": null,
+      "hold": "Shared qualification gate; no single catalog descriptor applies."
+    },
+    {
+      "originalId": "P0-02-M.04.609",
+      "requirement": "Canonical import/export and legacy reconciliation (Shared gate)",
+      "ledgerOwner": "NC5",
+      "status": "shared_gate",
+      "classification": null,
+      "catalog": [],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [],
+      "nc2": null,
+      "hold": "Shared qualification gate; no single catalog descriptor applies."
+    },
+    {
+      "originalId": "P0-02-M.04.612",
+      "requirement": "All-source coverage and full native/legacy mechanical parity (Shared gate)",
+      "ledgerOwner": "NC6",
+      "status": "shared_gate",
+      "classification": null,
+      "catalog": [],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [],
+      "nc2": null,
+      "hold": "Shared qualification gate; no single catalog descriptor applies."
+    },
+    {
+      "originalId": "P0-02-M.04.613",
+      "requirement": "Actual-model conversational qualification (Shared gate)",
+      "ledgerOwner": "NC7",
+      "status": "shared_gate",
+      "classification": null,
+      "catalog": [],
+      "descriptorKinds": [],
+      "runtimeReadsDescriptor": false,
+      "families": [],
+      "nc2": null,
+      "hold": "Shared qualification gate; no single catalog descriptor applies."
+    }
+  ]
+}

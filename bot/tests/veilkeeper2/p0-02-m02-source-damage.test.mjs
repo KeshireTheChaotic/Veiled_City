@@ -306,9 +306,15 @@ test('exact printed weapon attack features survive missing imported text',async(
   const {readFileSync}=await import('node:fs');
   const catalog=JSON.parse(readFileSync(new URL('../../src/v2/rules/srd-inventory-catalog.json',import.meta.url),'utf8')).filter(p=>p.category==='weapon');
   const auto=new Set(['Reliable','Powerful','Massive','Brutal','Serrated','Piercing','Deadly','Scary','Sharpwing','Devastating','Bouncing','Extending','Aimed','Hooked']);
+  // SRD 2.0 p.71: Arcane-Frame Wheelchair attacks with Spellcast, which comes from the subclass. NC1 holds exactly
+  // these rows in sourceImportQualification; they must not project as an ordinary-trait sheet weapon.
+  const held=new Set(JSON.parse(readFileSync(new URL('../../src/frameworks/daggerheart/native-feature-holds.json',import.meta.url),'utf8'))
+   .equipment.sourceImportQualification.map(h=>h.name));
+  assert.deepEqual([...held].sort(),catalog.filter(e=>e.trait==='Spellcast').map(e=>e.name).sort());
   for(const entry of catalog){
    const item={...entry,id:'acquired:fixture',equipped:true};
    const w=sheetWeapons({inventory:[item]}).find(w=>w.itemHash);
+   if(held.has(entry.name)){assert.equal(w,undefined,entry.name);continue;}
    assert.ok(w,entry.name);
    assert.deepEqual(new Set(w.features),new Set((entry.features??[]).filter(f=>auto.has(f))),entry.name);
   }
