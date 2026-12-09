@@ -35,3 +35,10 @@ Fresh dir `.reports/nc07-cc-live-03/native-a`, keshire via Discord desktop app, 
 - Acknowledged (ms after gateway): qualification-import 1,179; session start 1,243; register-character 825 (previous run: expired at 3,057). Bootstrap-preview, bootstrap-review (snapshot 1a3ec1a0…) and session present also succeeded. All callbacks 204, no guard errors through attendance.
 - Player message in #gm-log: guard passed at 1,289 ms. Intake then made 12 channel-history reads, each wrapped in full audience refreshes (134 REST reads in 32 s: guild 40, channel 40, members 27, roles 27). Four reads took 1.6–2.6 s, consistent with member-list rate pressure (10 per 10 s). At 32.5 s, `native_error` stage `message_intake` with an empty message; guard stopped; no provider call, no reply. Bot closed cleanly.
 - Next: diagnose why message intake loops over channel history and what failed at 32.5 s. Hypotheses: the history read loop does not terminate, or each read re-runs the full audience check so a rate-limited read exceeds an intake budget. No retry was made.
+
+## Checkpoint cc-06 — first live GM reply (2026-12-08, NC0, complete)
+Coordinator 7b44de35: NC7 686bc13a and b05f1760, plus NC6's epoch fix (NC6 checks 0a0d928d and cb5fa1aa). Fresh dir `.reports/nc07-cc-live-06/native-a`. Owner account keshire, sending through Claude in Chrome on the local Windows Chrome; replies read as page text. 1 model call (ChatGPT OAuth).
+- All six setup commands acknowledged (callbacks 204) and replied: import, session start, register-character, bootstrap-preview (snapshot 2690dbcd…), bootstrap-review, present.
+- Player message (synthetic archive line): the GM reply was posted 7.6 s after gateway arrival, a grounded attendant scene with no mechanics invented. Discord REST for the turn: 1 message GET, 1 POST, 5 guild, 5 channel, 4 member lists, 4 roles. No non-2xx, no rate-limit events, no native errors. Closed cleanly via STOP.
+- Prior runs: cc-04 hit the member-list rate limit; cc-05 hit the message-GET limit after the model call.
+- Next: multi-turn play including a roll and an owned-item use, within ≤30 model calls.
