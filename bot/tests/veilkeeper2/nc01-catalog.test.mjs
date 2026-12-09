@@ -992,9 +992,9 @@ test('all 120 printed loot items retain exact source, transfer or excluded dispo
    keys(d,'id name category itemHash source classification disposition originalId sourceRequirement missing');
    assert.equal(d.disposition,'qualification_outstanding');assert.equal(transfers.find(t=>t.originalId===d.originalId)?.requirement,d.name+' (Loot)');
    assert.equal(d.sourceRequirement,normalize(printed.split('|')[3]).replace(/_/g,''));assert.ok(d.missing);
-   oneOf(d.classification,['D/G','F','H']);
+   oneOf(d.classification,['D/G','F','F/H','H']);
    const def=data.equipment.definitions[d.id];
-   if(d.classification==='F')assert.deepEqual(def.descriptors,[{kind:'fiction_permission',text:d.sourceRequirement}]);
+   if(['F','F/H'].includes(d.classification))assert.deepEqual(def.descriptors,[{kind:'fiction_permission',text:d.sourceRequirement}]);
    else assert.equal(Boolean(def),d.classification==='D/G',d.name);
   }
  }
@@ -1382,7 +1382,9 @@ function validateMapRow(row,transfer){
   for(const spec of def?.descriptors??[])if(!weapons||spec.feature===row.requirement)kinds.add(spec.feature&&weapons?spec.kind+'|'+spec.feature:spec.kind);
  }
  assert.deepEqual([...kinds].sort(),[...row.descriptorKinds].sort());
- const pending=holds.equipment.pendingQualification.some(p=>p.originalId===row.originalId);
+ const partialLoot=holds.equipment.lootDispositions.find(p=>p.originalId===row.originalId&&p.classification==='F/H');
+ const pending=holds.equipment.pendingQualification.some(p=>p.originalId===row.originalId)||!!partialLoot;
+ if(partialLoot){assert.equal(row.classification,'F/H');assert.ok(row.nc2&&partialLoot.missing.endsWith(row.nc2));}
  assert.equal(row.status,!kinds.size?'hold':pending?'partial':'descriptor');
  assert.equal(row.runtimeReadsDescriptor,kinds.size>0&&[...kinds].every(k=>runtimeText.includes("'"+k.split('|')[0]+"'")));
  const projected=[...kinds].flatMap(k=>familiesForKind(...k.split('|')));
@@ -1409,10 +1411,13 @@ test('ledger catalog map covers every M.02/M.04 transfer with exact source, clas
  }
  for(const row of ledgerMap.rows)validateMapRow(row,transfers.get(row.originalId));
  const count=status=>ledgerMap.rows.filter(r=>r.status===status).length;
- assert.deepEqual([count('descriptor'),count('partial'),count('hold'),count('shared_gate')],[77,1,124,9]);
+ assert.deepEqual([count('descriptor'),count('partial'),count('hold'),count('shared_gate')],[71,7,124,9]);
  assert.equal(ledgerMap.rows.filter(r=>r.status==='hold'&&!r.families.length).length,2);
  assert.deepEqual(ledgerMap.rows.filter(r=>r.runtimeReadsDescriptor&&r.descriptorKinds[0]!=='fiction_permission').map(r=>r.originalId),['P0-02-M.02.59','P0-02-M.02.66']);
  assert.equal(ledgerMap.rows.filter(r=>r.runtimeReadsDescriptor).length,39);
+ const partialLoot=ledgerMap.rows.filter(r=>r.status==='partial'&&r.descriptorKinds.includes('fiction_permission'));
+ assert.deepEqual(partialLoot.map(r=>r.originalId),['106','107','140','164','179','183'].map(v=>'P0-02-M.04.'+v));
+ for(const r of partialLoot){assert.equal(r.classification,'F/H');assert.equal(r.runtimeReadsDescriptor,true);assert.equal(transfers.get(r.originalId).disposition,'Transferred; qualification outstanding');}
 });
 
 test('ledger catalog map rejects forged source, identity, classification, family and descriptor claims for every row',()=>{
@@ -1445,7 +1450,7 @@ test('ledger catalog map rejects forged source, identity, classification, family
  assert.equal(checked,202*12);
 });
 
-test('fiction-only SRD loot is admitted from its catalog descriptor, not a name list',()=>{
+test('SRD loot fiction permission is admitted from its catalog descriptor, not a name list',()=>{
  const defs=Object.entries(data.equipment.definitions).filter(([,d])=>d.category==='item'&&d.descriptors.length===1&&d.descriptors[0].kind==='fiction_permission'&&d.source.ref.startsWith('content/SRD/'));
  assert.equal(defs.length,37);
  for(const [id,def] of defs){

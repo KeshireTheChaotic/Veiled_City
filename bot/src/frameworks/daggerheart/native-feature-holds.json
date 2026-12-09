@@ -2697,11 +2697,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=75",
           "hash": "10f45f18220a7d7a6cef07d6e39e2976398d64042428b91a49dd6d8adf8ae167"
         },
-        "classification": "F",
+        "classification": "F/H",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.106",
         "sourceRequirement": "This pair of locking cuffs comes with a key.",
-        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
+        "missing": "NC6 checkpoint 152: scoped reusable permission receipt verified; mechanical qualification outstanding. GM-adjudicated application, removal and escape from the exact owned cuffs; reuse native Restrained only when the fiction and applicable rules warrant it, not automatically on recording use. No printed Difficulty or automatic condition."
       },
       {
         "id": "equipment:item:arcane-cloak",
@@ -2713,11 +2713,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=75",
           "hash": "80c5371674c2bd4020b0d9851481224d82a94766b17c3bf310393517fb4ac7a0"
         },
-        "classification": "F",
+        "classification": "F/H",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.107",
         "sourceRequirement": "A creature with a Spellcast trait wearing this cloak can adjust its color, texture, and size at will.",
-        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
+        "missing": "NC6 checkpoint 152: scoped reusable permission receipt verified; mechanical qualification outstanding. Verify current wearer, exact cloak and source-qualified Spellcast trait before its at-will color, texture or size change. No invented modifier, cost or automatic disguise success."
       },
       {
         "id": "equipment:item:woven-net",
@@ -3177,11 +3177,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=76",
           "hash": "157732bdeaa51941fc160004b0d2982a427f5e8c313929f41f08d88136296caa"
         },
-        "classification": "F",
+        "classification": "F/H",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.140",
         "sourceRequirement": "When you store items in this bag, they are kept in a pocket dimension that never runs out of space. You can retrieve an item at any time.",
-        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
+        "missing": "NC6 checkpoint 152: scoped reusable permission receipt verified; mechanical qualification outstanding. Preserve contained item identities, ownership and pocket-dimension storage/retrieval state; honor printed unlimited capacity and retrieval without inventing a capacity or use limit. Prevent duplicate or unauthorized transfers."
       },
       {
         "id": "equipment:item:honing-relic",
@@ -3449,11 +3449,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=77",
           "hash": "860daed1796491354806403a59a03e30a7117014fef4b1d869fa79339e21cb59"
         },
-        "classification": "F",
+        "classification": "F/H",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.164",
         "sourceRequirement": "This snuffbox is filled with combustible powder.",
-        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
+        "missing": "NC6 checkpoint 152: scoped reusable permission receipt verified; mechanical qualification outstanding. Reuse GM-adjudicated consequences if the powder is used to cause harm; the printed source specifies no damage die, range, target count, charge count or automatic ignition. A use receipt cannot establish these."
       },
       {
         "id": "equipment:item:nighthawkers-ring",
@@ -3689,11 +3689,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=78",
           "hash": "5e0c81b3bdc91e2753f7275c902b75b6cde7ea78a2faf0e421227bf5b995ccb5"
         },
-        "classification": "F",
+        "classification": "F/H",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.179",
         "sourceRequirement": "You can open this empty jar during inclement weather to capture the storm and leave behind clear skies. The storm remains inside until unleashed by reopening the jar.",
-        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
+        "missing": "NC6 checkpoint 152: scoped reusable permission receipt verified; mechanical qualification outstanding. Verify jar state and inclement weather for capture; retain the storm until reopening, then clear its contents once. GM adjudicates environmental consequences without invented hazard statistics, charges or expiry."
       },
       {
         "id": "equipment:item:returning-ring",
@@ -3753,11 +3753,11 @@
           "ref": "content/SRD/23-loot-and-items.md#page=78",
           "hash": "326e69fddef6d3af974c69f2ad246c863a8a704d4adb71c502ee9e365e541698"
         },
-        "classification": "F",
+        "classification": "F/H",
         "disposition": "qualification_outstanding",
         "originalId": "P0-02-M.04.183",
         "sourceRequirement": "This chain-link head covering renders the wearer invisible to fey creatures.",
-        "missing": "narrative-equipment-use.js admits this item from its fiction_permission descriptor (equipmentFictionPermission, NC1 proposal); GM adjudicates use. Integrated qualification outstanding."
+        "missing": "NC6 checkpoint 152: scoped reusable permission receipt verified; mechanical qualification outstanding. Verify wearing and source-qualified fey observer context before applying printed invisibility to observation or targeting; no universal invisibility, automatic Hidden condition or unrelated modifier."
       },
       {
         "id": "equipment:item:furball-bag",

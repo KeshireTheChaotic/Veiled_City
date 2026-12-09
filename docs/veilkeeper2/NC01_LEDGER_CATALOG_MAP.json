@@ -1515,8 +1515,8 @@
       "originalId": "P0-02-M.04.106",
       "requirement": "Manacles (Loot)",
       "ledgerOwner": "NC2",
-      "status": "descriptor",
-      "classification": "F",
+      "status": "partial",
+      "classification": "F/H",
       "catalog": [
         {
           "id": "equipment:item:manacles",
@@ -1530,17 +1530,19 @@
       ],
       "runtimeReadsDescriptor": true,
       "families": [
-        "narrative_equipment"
+        "narrative_equipment",
+        "feature_conditions",
+        "targeting"
       ],
-      "nc2": null,
-      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+      "nc2": "GM-adjudicated application, removal and escape from the exact owned cuffs; reuse native Restrained only when the fiction and applicable rules warrant it, not automatically on recording use. No printed Difficulty or automatic condition.",
+      "hold": "NC6 checkpoint 152 (57765b3b), adopted 582b0974: source-backed permission receipt only; remaining mechanical obligation held. No execution or publication grant."
     },
     {
       "originalId": "P0-02-M.04.107",
       "requirement": "Arcane Cloak (Loot)",
       "ledgerOwner": "NC2",
-      "status": "descriptor",
-      "classification": "F",
+      "status": "partial",
+      "classification": "F/H",
       "catalog": [
         {
           "id": "equipment:item:arcane-cloak",
@@ -1554,10 +1556,11 @@
       ],
       "runtimeReadsDescriptor": true,
       "families": [
-        "narrative_equipment"
+        "narrative_equipment",
+        "inventory"
       ],
-      "nc2": null,
-      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+      "nc2": "Verify current wearer, exact cloak and source-qualified Spellcast trait before its at-will color, texture or size change. No invented modifier, cost or automatic disguise success.",
+      "hold": "NC6 checkpoint 152 (57765b3b), adopted 582b0974: source-backed permission receipt only; remaining mechanical obligation held. No execution or publication grant."
     },
     {
       "originalId": "P0-02-M.04.108",
@@ -2210,8 +2213,8 @@
       "originalId": "P0-02-M.04.140",
       "requirement": "Infinite Bag (Loot)",
       "ledgerOwner": "NC2",
-      "status": "descriptor",
-      "classification": "F",
+      "status": "partial",
+      "classification": "F/H",
       "catalog": [
         {
           "id": "equipment:item:infinite-bag",
@@ -2225,10 +2228,11 @@
       ],
       "runtimeReadsDescriptor": true,
       "families": [
-        "narrative_equipment"
+        "narrative_equipment",
+        "inventory"
       ],
-      "nc2": null,
-      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+      "nc2": "Preserve contained item identities, ownership and pocket-dimension storage/retrieval state; honor printed unlimited capacity and retrieval without inventing a capacity or use limit. Prevent duplicate or unauthorized transfers.",
+      "hold": "NC6 checkpoint 152 (57765b3b), adopted 582b0974: source-backed permission receipt only; remaining mechanical obligation held. No execution or publication grant."
     },
     {
       "originalId": "P0-02-M.04.147",
@@ -2614,8 +2618,8 @@
       "originalId": "P0-02-M.04.164",
       "requirement": "Box of Dragon Dust (Loot)",
       "ledgerOwner": "NC2",
-      "status": "descriptor",
-      "classification": "F",
+      "status": "partial",
+      "classification": "F/H",
       "catalog": [
         {
           "id": "equipment:item:box-of-dragon-dust",
@@ -2629,10 +2633,11 @@
       ],
       "runtimeReadsDescriptor": true,
       "families": [
-        "narrative_equipment"
+        "narrative_equipment",
+        "incoming_damage"
       ],
-      "nc2": null,
-      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+      "nc2": "Reuse GM-adjudicated consequences if the powder is used to cause harm; the printed source specifies no damage die, range, target count, charge count or automatic ignition. A use receipt cannot establish these.",
+      "hold": "NC6 checkpoint 152 (57765b3b), adopted 582b0974: source-backed permission receipt only; remaining mechanical obligation held. No execution or publication grant."
     },
     {
       "originalId": "P0-02-M.04.165",
@@ -2970,8 +2975,8 @@
       "originalId": "P0-02-M.04.179",
       "requirement": "Zephyr's Jar (Loot)",
       "ledgerOwner": "NC2",
-      "status": "descriptor",
-      "classification": "F",
+      "status": "partial",
+      "classification": "F/H",
       "catalog": [
         {
           "id": "equipment:item:zephyrs-jar",
@@ -2985,10 +2990,11 @@
       ],
       "runtimeReadsDescriptor": true,
       "families": [
-        "narrative_equipment"
+        "narrative_equipment",
+        "inventory"
       ],
-      "nc2": null,
-      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+      "nc2": "Verify jar state and inclement weather for capture; retain the storm until reopening, then clear its contents once. GM adjudicates environmental consequences without invented hazard statistics, charges or expiry.",
+      "hold": "NC6 checkpoint 152 (57765b3b), adopted 582b0974: source-backed permission receipt only; remaining mechanical obligation held. No execution or publication grant."
     },
     {
       "originalId": "P0-02-M.04.180",
@@ -3062,8 +3068,8 @@
       "originalId": "P0-02-M.04.183",
       "requirement": "Iron Veil (Loot)",
       "ledgerOwner": "NC2",
-      "status": "descriptor",
-      "classification": "F",
+      "status": "partial",
+      "classification": "F/H",
       "catalog": [
         {
           "id": "equipment:item:iron-veil",
@@ -3077,10 +3083,11 @@
       ],
       "runtimeReadsDescriptor": true,
       "families": [
-        "narrative_equipment"
+        "narrative_equipment",
+        "targeting"
       ],
-      "nc2": null,
-      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+      "nc2": "Verify wearing and source-qualified fey observer context before applying printed invisibility to observation or targeting; no universal invisibility, automatic Hidden condition or unrelated modifier.",
+      "hold": "NC6 checkpoint 152 (57765b3b), adopted 582b0974: source-backed permission receipt only; remaining mechanical obligation held. No execution or publication grant."
     },
     {
       "originalId": "P0-02-M.04.184",
