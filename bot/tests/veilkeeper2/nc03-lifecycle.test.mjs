@@ -371,11 +371,11 @@ test('NPC clearance explicit pass commits original staged movement exactly once'
 // M.03.16: House ADVERSARY_COMPENDIUM.md, River Hound / Drag Down.
  // A selected post-attack voluntary move cannot consume the hit geometry
  // before the separate Fear-funded affected-owner reaction settles.
-async function exerciseBundledDragDown(t,{mnemonic=false,conversation=false,critical=false,rejectExperience=false,approvalFault=null,recovery=false}={}){
+async function exerciseBundledDragDown(t,{mnemonic=false,conversation=false,critical=false,rejectExperience=false,approvalFault=null,recovery=false,reactionPaid=false,reactionRollback=false}={}){
  const {nativeFeatureUseFixture}=await import('./helpers/native-feature-use-fixture.mjs');
  const {readDeliveredNarrative}=await import('../../src/v2/publication-memory.js');
- const f=await nativeFeatureUseFixture(t,{profileRef:'adversary:river-hound',initialRange:'Melee',armorMarked:0,...(critical?{stressMarked:2}:{}),...(mnemonic?{hope:0}:{})}),root=f.f,old=root.repository.getCharacter;
- root.repository.getCharacter=id=>{const pc=old(id);pc.data={...pc.data,evasion:12,thresholds:{major:5,severe:10},traits:{...pc.data.traits,Strength:1},...(mnemonic?{inventory:[{id:'reaction-mnemonic',name:'Mnemonic Potion',category:'consumable',quantity:1}],experiences:[{name:'River Rescue',modifier:3}]}:{})};return pc;};
+ const f=await nativeFeatureUseFixture(t,{profileRef:'adversary:river-hound',initialRange:'Melee',armorMarked:0,...(critical?{stressMarked:2}:{}),...(mnemonic?{hope:reactionPaid?1:0}:{})}),root=f.f,old=root.repository.getCharacter;
+ root.repository.getCharacter=id=>{const pc=old(id);pc.data={...pc.data,evasion:12,thresholds:{major:5,severe:10},traits:{...pc.data.traits,Strength:1},...(mnemonic?{inventory:reactionPaid?[]:[{id:'reaction-mnemonic',name:'Mnemonic Potion',category:'consumable',quantity:1}],experiences:[{name:'River Rescue',modifier:3}]}:{})};return pc;};
  for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
  const gm=f.options.gmSourceAuthority.authenticate(f.options.gmSourceAuthority.issueFrame({campaignId:'c',sceneId:'s',actorIds:['npc']}));
  f.rules.recordEncounterAttackAccess({campaignId:'c',sceneId:'s',id:'drag-bundled-access',sourceRef:gm.id,sourceRevision:gm.revision,npcId:'npc',actorId:'pc',availability:'available',expectedRevision:0},f.options);
@@ -410,7 +410,7 @@ async function exerciseBundledDragDown(t,{mnemonic=false,conversation=false,crit
   return {text,materialClaims:[]};
  }};
  f.restart();
- if(mnemonic){
+ if(mnemonic&&!reactionPaid){
   dosePhase=true;dose=await f.authoredSource('pc','I drink my Mnemonic Potion.');const d=f.options.sourceAuthority.eventForReference(dose.id);
   root.client.emit('messageCreate',{id:d.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:dose.text,webhookId:null,system:false});await root.root.drain();assert.deepEqual(root.errors,[]);
   const notice=root.sent.find(m=>m.content?.startsWith('Use one Mnemonic Potion?'));assert.ok(notice);
@@ -443,7 +443,7 @@ async function exerciseBundledDragDown(t,{mnemonic=false,conversation=false,crit
  const customId=msg.components[0].components.find(b=>b.custom_id.startsWith('vk2react:')).custom_id,ref=customId.slice('vk2react:'.length);
  if(mnemonic){
   const before=f.rules.readPcLife('c','pc'),activation=f.rules.readGroupReactionActivation('c',parent),waivers=f.rules.readPendingExperienceWaivers('c','pc','u'),originalRequest=f.rules.readGroupReactionRollRequest('c',ref);
-  assert.equal(before.hope.hope,0);assert.equal(waivers.length,1);assert.equal(draws,2);
+  assert.equal(before.hope.hope,reactionPaid?1:0);assert.equal(waivers.length,reactionPaid?0:1);assert.equal(draws,2);
   msg.createdTimestamp=Date.now()-1000;f.restart();
   const sentBeforeChoice=root.sent.length;let choice;
   if(conversation){
@@ -458,6 +458,18 @@ async function exerciseBundledDragDown(t,{mnemonic=false,conversation=false,crit
    await click(offer,'vk2ef:'+ref,'reaction-experience-followup');choice=interactions.get('reaction-experience-followup');
   }else{
    choice={id:'reaction-experience-choice',client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},commandName:'vc-roll',options:{getSubcommand:()=> 'experience',getString:n=>({request:ref,name:'River Rescue',reason:'My training in rescuing people from rivers helps me resist being dragged into the water.'})[n]},isChatInputCommand:()=>true,createdTimestamp:Date.now(),deferReply:async()=>{},editReply:async b=>root.replies.push(b)};
+   if(reactionRollback){
+    // Registered rollback: abort the Reaction replacement write inside the
+    // payment transaction. Dose, Hope and the original owner Roll survive.
+    const {DatabaseSync}=await import('node:sqlite'),{join}=await import('node:path'),file=join(root.directory,'actions.sqlite');
+    let db=new DatabaseSync(file);try{db.exec("CREATE TRIGGER nc3_reaction_replacement_fault BEFORE INSERT ON vk3_action_events WHEN NEW.source LIKE 'reaction-experience-replacement:%' BEGIN SELECT RAISE(ABORT,'NC3 Reaction replacement write fault'); END;");}finally{db.close();}
+    root.client.emit('interactionCreate',choice);await root.root.drain();
+    assert.match(root.errors.map(v=>v.message).join(' '),/NC3 Reaction replacement write fault/);root.errors.length=0;
+    assert.equal(draws,2);assert.deepEqual(f.rules.readPcLife('c','pc'),before);assert.deepEqual(f.rules.readPendingExperienceWaivers('c','pc','u'),waivers);assert.deepEqual(f.rules.readGroupReactionActivation('c',parent),activation);
+    assert.equal(f.rules.readCurrentGroupReactionRollRef('c',ref),ref);assert.deepEqual(f.rules.readGroupReactionRollRequest('c',ref),originalRequest);assert.equal(f.rules.readGroupReactionRollAttempt('c',ref),null);assert.equal(f.rules.readNpcSpotlightMovement('c',q),null);
+    db=new DatabaseSync(file);try{db.exec('DROP TRIGGER nc3_reaction_replacement_fault');}finally{db.close();}
+    f.restart();choice={...choice,id:'reaction-experience-choice-retry'};
+   }
    root.client.emit('interactionCreate',choice);await root.root.drain();
   }
   if(rejectExperience||approvalFault){
@@ -479,22 +491,30 @@ async function exerciseBundledDragDown(t,{mnemonic=false,conversation=false,crit
    f.restart();await click(msg,customId,'drag-bundled-rejected-experience-owner');assert.equal(draws,4);assert.equal(relevance,1);assert.equal(selections,1);assert.deepEqual(snapshot(),settled);assert.deepEqual(f.rules.readGroupReactionEffect('c',ref),effect);assert.deepEqual(f.rules.readGroupReactionCompletion('c',parent),terminal);
    return;
   }
-  assert.equal(draws,2);assert.deepEqual(f.rules.readPcLife('c','pc').hope,before.hope);assert.deepEqual(f.rules.readGroupReactionActivation('c',parent),activation);
+  const paidHope=f.rules.readPcLife('c','pc').hope;assert.equal(draws,2);assert.equal(paidHope.hope,before.hope.hope-(reactionPaid?1:0),JSON.stringify(root.errors));if(!reactionPaid)assert.deepEqual(paidHope,before.hope);assert.deepEqual(f.rules.readGroupReactionActivation('c',parent),activation);
   assert.equal(f.rules.readPendingExperienceWaivers('c','pc','u').length,0,'owner-approved relevant Reaction Roll Experience must consume the exact waiver, not Hope: '+JSON.stringify(root.errors));
-  assert.deepEqual(root.errors,[]);assert.equal(relevance,conversation?0:1);
+  assert.deepEqual(root.errors,[]);assert.equal(relevance,conversation?0:reactionRollback?2:1);
   const nextRef=f.rules.readCurrentGroupReactionRollRef('c',ref),next=f.rules.readGroupReactionRollRequest('c',nextRef);
   assert.notEqual(nextRef,ref);assert.ok(next);assert.equal(next.experience,3);
   for(const key of ['campaignId','sceneId','actorId','ownerUserId','controlRevision','sourceRef','sourceRevision','parentRef','channelId','difficulty','stakes','modifier','advantage','disadvantage'])assert.deepEqual(next[key],originalRequest[key],key);
   assert.deepEqual(f.rules.readGroupReactionRollRequest('c',ref),originalRequest);
-  const paid=next.termProof.modifiers.filter(v=>v.kind==='experience');assert.equal(paid.length,1);assert.equal(paid[0].stackKey,'owner-experience:River Rescue');assert.equal(paid[0].amount,3);assert.match(paid[0].revision,/^waived:/);
+  const paid=next.termProof.modifiers.filter(v=>v.kind==='experience');assert.equal(paid.length,1);assert.equal(paid[0].stackKey,'owner-experience:River Rescue');assert.equal(paid[0].amount,3);if(reactionPaid)assert.doesNotMatch(String(paid[0].revision),/^waived:/);else assert.match(paid[0].revision,/^waived:/);
   const {hash:termHash,...material}=next.termProof;assert.equal(termHash,hash(material));
   assert.equal(f.rules.readGroupReactionRollAttempt('c',ref),null);assert.equal(f.rules.readGroupReactionRollAttempt('c',nextRef),null);
   const revised=root.sent.find(m=>m.components?.some(row=>row.components.some(b=>b.custom_id==='vk2react:'+nextRef)));
   assert.ok(revised,'replacement must deliver a fresh affected-owner Roll control');assert.equal(revised.channelId,'private');assert.match(revised.content,/Experience \+3/);assert.doesNotMatch(revised.content,/PRIVATE_NPC_CANARY/);
   const delivery=f.rules.readGroupReactionRollDelivery('c',next.noticeRef);assert.equal(delivery.messageId,revised.id);assert.deepEqual(delivery.recipientIds,['u']);assert.equal(delivery.termHash,termHash);
   const countAfterPayment=root.sent.length;
-  f.restart();root.client.emit('interactionCreate',choice);await root.root.drain();assert.deepEqual(root.errors,[]);assert.equal(draws,2);assert.equal(relevance,conversation?0:1);assert.equal(f.rules.readPendingExperienceWaivers('c','pc','u').length,0);assert.deepEqual(f.rules.readPcLife('c','pc').hope,before.hope);assert.deepEqual(f.rules.readGroupReactionActivation('c',parent),activation);
+  f.restart();root.client.emit('interactionCreate',choice);await root.root.drain();assert.deepEqual(root.errors,[]);assert.equal(draws,2);assert.equal(relevance,conversation?0:reactionRollback?2:1);assert.equal(f.rules.readPendingExperienceWaivers('c','pc','u').length,0);assert.deepEqual(f.rules.readPcLife('c','pc').hope,paidHope);assert.deepEqual(f.rules.readGroupReactionActivation('c',parent),activation);
   assert.equal(root.sent.length,countAfterPayment);assert.equal(f.rules.readCurrentGroupReactionRollRef('c',ref),nextRef);assert.deepEqual(f.rules.readGroupReactionRollRequest('c',nextRef),next);
+  if(reactionPaid||reactionRollback){
+   // Repeat claim on the replacement Roll: the dose or the single Hope is
+   // spent, so no second Experience is paid, rolled or delivered.
+   const life=f.rules.readPcLife('c','pc'),sent=root.sent.length;
+   root.client.emit('interactionCreate',{...choice,id:'reaction-experience-repeat',options:{getSubcommand:()=> 'experience',getString:n=>({request:nextRef,name:'River Rescue',reason:'My training in rescuing people from rivers helps me resist being dragged into the water.'})[n]}});await root.root.drain();root.errors.length=0;
+   assert.equal(draws,2);assert.deepEqual(f.rules.readPcLife('c','pc'),life);assert.equal(life.hope.hope,0);assert.equal(f.rules.readPendingExperienceWaivers('c','pc','u').length,0);
+   assert.equal(f.rules.readCurrentGroupReactionRollRef('c',ref),nextRef);assert.deepEqual(f.rules.readGroupReactionRollRequest('c',nextRef),next);assert.equal(f.rules.readGroupReactionRollAttempt('c',nextRef),null);assert.equal(root.sent.length,sent);
+  }
   await click(revised,'vk2react:'+nextRef,'drag-bundled-revised-owner');assert.equal(draws,4);
   const result=f.rules.readGroupReactionRollResult('c',nextRef),effect=f.rules.readGroupReactionEffect('c',nextRef),terminal=f.rules.readGroupReactionCompletion('c',parent),movement=f.rules.readNpcSpotlightMovement('c',q);
   assert.equal(result.total,critical?28:7);assert.equal(result.critical,critical);assert.equal(result.success,critical);assert.equal(result.metacurrencyCommitted,false);
@@ -505,7 +525,7 @@ async function exerciseBundledDragDown(t,{mnemonic=false,conversation=false,crit
   const readTravel=()=>{const db=new DatabaseSync(join(root.directory,'actions.sqlite'),{readOnly:true});try{return JSON.parse(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get('c','npc-post-attack-terminal:'+hash(q)).data);}finally{db.close();}};
   const travelTerminal=readTravel();assert.equal(travelTerminal.effectsCommitted,!!movement);assert.equal(travelTerminal.reason,movement?null:'current_movement_authority_changed');
   const finalLife=f.rules.readPcLife('c','pc'),pool=f.rules.fear.readPool('c'),sent=root.sent.length;
-  assert.deepEqual(finalLife.hope,before.hope);assert.equal(finalLife.life.stress.current,before.life.stress.current);assert.equal(pool.amount,fear-2);
+  assert.deepEqual(finalLife.hope,paidHope);assert.equal(finalLife.life.stress.current,before.life.stress.current);assert.equal(pool.amount,fear-2);
   assert.deepEqual(f.rules.readGroupReactionActivation('c',parent),activation);assert.equal(f.rules.readGroupReactionRollAttempt('c',ref),null);assert.equal(f.rules.readGroupReactionRollResult('c',ref),null);
   f.restart();await click(revised,'vk2react:'+nextRef,'drag-bundled-revised-owner');assert.equal(draws,4);assert.equal(selections,1);assert.equal(root.sent.length,sent);
   assert.deepEqual(readTravel(),travelTerminal);assert.deepEqual(f.rules.readGroupReactionRollResult('c',nextRef),result);assert.deepEqual(f.rules.readGroupReactionEffect('c',nextRef),effect);assert.deepEqual(f.rules.readGroupReactionCompletion('c',parent),terminal);assert.deepEqual(f.rules.readNpcSpotlightMovement('c',q),movement);assert.deepEqual(f.rules.readPcLife('c','pc'),finalLife);assert.deepEqual(f.rules.fear.readPool('c'),pool);
@@ -545,6 +565,9 @@ test('Drag Down owner Reaction denies another user and recovers an interrupted t
 // but may not generate metacurrency, trigger another GM move or grant Help.
 test('Mnemonic Potion authorizes an affected owner Reaction Roll Experience at zero Hope',t=>exerciseBundledDragDown(t,{mnemonic:true}));
 test('Mnemonic Potion offers an affected owner conversational Reaction Roll Experience before payment',t=>exerciseBundledDragDown(t,{mnemonic:true,conversation:true,critical:true}));
+// SRD pp. 49,83: without an eligible dose the Reaction Experience costs one Hope.
+test('Reaction Roll Experience without a dose pays one Hope and refuses a repeat claim',t=>exerciseBundledDragDown(t,{mnemonic:true,reactionPaid:true}));
+test('Mnemonic Reaction Experience payment rolls back on write fault, then spends the dose once',t=>exerciseBundledDragDown(t,{mnemonic:true,reactionRollback:true}));
 test('rejected Reaction Experience preserves exact waiver and original owner Roll',t=>exerciseBundledDragDown(t,{mnemonic:true,rejectExperience:true}));
 test('malformed Reaction Experience approval preserves exact waiver and original owner Roll',t=>exerciseBundledDragDown(t,{mnemonic:true,approvalFault:'malformed'}));
 test('changed Reaction notice during relevance preserves exact waiver and original owner Roll',t=>exerciseBundledDragDown(t,{mnemonic:true,approvalFault:'notice'}));
@@ -897,9 +920,8 @@ test('Mnemonic Spellcast Experience payment rolls back on write fault, then spen
  // M.04.608, Modern Equipment / Consumables and field gear:
  // Black Salt Ampoule reveals actual invisible footprints/crossings in
  // Very Close for a few fictional minutes. Confirmation is not discovery.
-// Waiting on NC4 proposal e9e20731 (read-only owned_items GM context); the mock GM
-// must read owned_items once adopted. Literal mentionsEquipment check fails today.
-test('owned field gear accepts a paraphrased request without disclosing another owner application',{todo:'waiting on NC4 e9e20731'},async t=>{
+// Paraphrased selection uses the read-only owned_items GM context (NC4 e9e20731).
+test('owned field gear accepts a paraphrased request without disclosing another owner application',async t=>{
  const {nativeFeatureUseFixture}=await import('./helpers/native-feature-use-fixture.mjs');
  const name='Black Salt Ampoule',item={id:'owner-salt',name,category:'consumable',quantity:2},peerItem={id:'peer-salt',name,category:'consumable',quantity:1};
  const extraPc={id:'pc2',guild_id:'c',owner_user_id:'u2',status:'active',name:'Other Owner',data:{level:2,inventory:[peerItem],resources:{hp:{current:0,max:6},armor:{current:3,max:3},stress:{current:0,max:6},hope:3,hope_max:6}}};
@@ -930,6 +952,11 @@ test('owned field gear accepts a paraphrased request without disclosing another 
    }
    assert.ok(opts.every(v=>v.action.parameters.item!==peerItem.id));
    offered=opts.find(v=>v.action.parameters.item===item.id)??null;
+   // A paraphrase need not name the item: read the owner's read-only
+   // owned_items context (NC4 e9e20731) and select the exact instance.
+   const owned=packet.owned_items?.items?.find(v=>v.item_ref===item.id);
+   assert.ok(!packet.owned_items?.items?.some(v=>v.item_ref===peerItem.id));
+   if(!offered&&phase==='paraphrase'&&owned?.field_use_action)offered={source_ref:source.id,actor_ref:'pc',expected_revision:source.revision,action:structuredClone(owned.field_use_action)};
    if(!offered)return {text:'The vial is within reach.',materialClaims:[]};
    const {reason,...proposal}=structuredClone(offered);proposal.action.parameters={...proposal.action.parameters,pressure:'calm',declaration:source.text};
    return {toolCalls:[{id:'use',name:'action_propose',arguments:proposal}]};
