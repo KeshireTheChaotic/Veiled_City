@@ -73,7 +73,8 @@ export function createDiscordInteractionRouter({client,nativeDeath,nativeRoll=nu
         if(attendance){const claimedAttendance=attendance.claimsRoute(event),attended=await attendance.handle(event);if(attended)return;if(claimedAttendance){await deny(event);return;}}
         if(playerChannel&&playerChannel.claimsRoute(event)){await playerChannel.handle(event);return;}
         if(gmSession&&gmSession.claimsRoute(event)){await gmSession.handle(event);return;}
-        if(!closed)await handleOtherCommand(event,{signal:controller.signal});
+        // A registered command no native handler claims still needs its 3 s acknowledgement.
+        if(!closed&&!await handleOtherCommand(event,{signal:controller.signal}))await deny(event);
       }else if(typeof event.customId==='string'){
         if(event.customId.startsWith(advancementControlPrefix)){if(rollService?.advancement)await rollService.advancement.handle(event,{signal:controller.signal});else await deny(event);return;}
         if(event.customId.startsWith(partyRestControlPrefix)){if(rollService?.partyRests)await rollService.partyRests.handle(event,{signal:controller.signal});else await deny(event);return;}

@@ -147,7 +147,8 @@ test('Veiled City Modern Equipment Armor static profiles use existing level and 
  assert.equal(armorProfile({...equipped,tier:4}),null);
  }
  assert.deepEqual(armorProfile(item('Consensus Harness',4)).traits,{Agility:-1});
- assert.equal(armorProfile(item('Warded Coat',1)),null,'reaction feature not silently omitted');
+ // NC2 proposal: base Armor is usable; the optional reaction feature is explicitly held, not executed.
+ assert.equal(armorProfile(item('Warded Coat',1)).heldFeature,'Insulated');
 });
 
 test('static SRD Armor traits project from the exact baseline without stacking on repeated changes',()=>{

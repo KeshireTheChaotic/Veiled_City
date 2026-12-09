@@ -232,7 +232,17 @@ export function createNativeWeaponSwapOffers({client,sceneStore,actionStore,sour
   const retained=actionStore.readRetainedConversations?.(source.campaign,actorId,source.principal,turnStore)??[];
   if(retained.length+equipmentUses.length>16)throw Error('Owner equipment context requires curation');
   equipmentUses.push(...retained.map(v=>({name:v.name,status:v.status==='retained'?'retained_conversation':v.status==='capturing'?'conversation_capture_in_progress':v.status==='requires_reconciliation'?'conversation_capture_unresolved':'awaiting_next_conversation',until:'long_rest',receipt_ref:v.ref,...(v.status==='retained'?{transcript:v.transcript}:{})})));
-  return {status:'available',effects_committed:false,operations,...(equipmentUses.length?{equipment_uses:equipmentUses}:{})};
+  // SRD pp. 75-84; MODERN_EQUIPMENT.md field gear: the owner's carried
+  // source-profiled items and their printed effect (NC1 fiction_permission
+  // descriptors included), so the GM can interpret an indirect or unusual
+  // use by exact instance. Read-only; listing grants no effect or consent.
+  const owned=inventory.filter(v=>typeof v?.id==='string'&&v.id&&!v.storage&&!v.disposition&&v.active!==false&&(v.quantity??1)>=1&&inventory.filter(o=>o?.id===v.id).length===1).flatMap(v=>{
+   let profile=null;try{profile=narrativeEquipmentProfile(v.name);}catch{}
+   if(!profile||profile.category!==v.category||typeof profile.effect!=='string')return [];
+   return [{item_ref:v.id,name:v.name,source:profile.page?'SRD 2.0 p. '+profile.page:profile.house,printed:profile.effect,...(authorities.gmSourceAuthority?{field_use_action:{kind:fieldUseOperation,parameters:{item:v.id,pressure:null,declaration:null}}}:{})}];
+  });
+  const ownedItems=owned.length?{owned_items:{complete:owned.length<=32,items:owned.slice(0,32)}}:{};
+  return {status:'available',effects_committed:false,operations,...ownedItems,...(equipmentUses.length?{equipment_uses:equipmentUses}:{})};
  }
  function propose(source,input){
   const actorId=owner(source),p=input.action.parameters,recovery=input.action.kind===recoveryOperation,directEquip=input.action.kind===equipOperation,armor=input.action.kind===armorOperation,consume=input.action.kind===consumableOperation,recall=input.action.kind===recallOperation,exchange=input.action.kind===exchangeOperation,attach=input.action.kind===attachOperation,selectItem=input.action.kind===selectOperation,use=input.action.kind===fieldUseOperation;

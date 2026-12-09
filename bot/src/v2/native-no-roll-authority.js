@@ -180,7 +180,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
    if(bundledMove)decision={...decision,stakes:decision.stakes+' Move '+bundledMove.distance+(movementAfter?' after':' before')+' the recovery attempt. '+(movementOnSuccess?'Movement occurs only on successful recovery.':'This movement happens whether recovery succeeds or fails.')};
   }else if(kind===equipmentRollKind){
    // Veiled City Modern Equipment: a relevant field tool modifies one ordinary Action Roll.
-   if(movement!==undefined||!exact(p,'item')||!equipmentContextualRollOptions(o.readActorSnapshot(s.campaign,a.id)?.data?.inventory,decision.declaration).some(v=>v.itemId===p.item))throw Error('Exact owned contextual equipment roll required');
+   if(movement!==undefined||!exact(p,'item')||!equipmentContextualRollOptions(o.readActorSnapshot(s.campaign,a.id)?.data?.inventory).some(v=>v.itemId===p.item))throw Error('Exact owned contextual equipment roll required');
    effect={kind:'equipment_context',request:{...base,itemId:p.item}};
   }else if(kind===projectKind){
    // SRD 2.0 pp. 52, 91, 184: a confirmed complex project uses a normal Action Roll.
@@ -483,7 +483,9 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   for(const v of areaMoveOptions(s,a))result.operations.push({...base,action:{kind:areaMoveKind,parameters:{item:v.item.id,geometry_hash:hash(v.geometry),pairs:[],context_targets:[]}},reason:'Only for the explicit current use of '+v.item.name+' / '+v.rule.feature+', not an attack or hypothetical. Mark 1 Stress and force all adversaries at Melee back to Close. Select resolve, distance:null,bands:[]. The independent GM separately adjudicates any non-anchor pair geometry or terrain; no hidden identities are disclosed.'});
   // Veiled City Modern Equipment (field gear, Breaching, Concealable); SRD p. 49:
   // the GM qualifies the specific non-attack task; the owner rolls.
-  for(const gear of equipmentContextualRollOptions(o.readActorSnapshot(s.campaign,a.id)?.data?.inventory,s.text))result.operations.push({...base,action:{kind:equipmentRollKind,parameters:{item:gear.itemId}},reason:'Only select roll for an explicit current attempt with '+gear.name+' to '+gear.task+' Do not offer for questions, irrelevant tasks, attacks, or another action. The printed advantage is applied natively; adjudicate trait, Difficulty and stakes. Do not duplicate this advantage as contextual odds.'});
+  // One discovery option per printed profile bounds capacity; any exact
+  // eligible instance still validates at proposal, preparation and replay.
+  for(const gear of equipmentContextualRollOptions(o.readActorSnapshot(s.campaign,a.id)?.data?.inventory).filter((v,i,all)=>all.findIndex(w=>w.name===v.name)===i))result.operations.push({...base,action:{kind:equipmentRollKind,parameters:{item:gear.itemId}},reason:'Only select roll for an explicit current attempt with '+gear.name+' to '+gear.task+' Do not offer for questions, irrelevant tasks, attacks, or another action. The printed advantage is applied natively; adjudicate trait, Difficulty and stakes. Do not duplicate this advantage as contextual odds.'});
   // SRD pp. 52, 184: offer only the owner's already-confirmed long-rest move.
   for(const p of actionStore.readPendingProjectRolls?.(s.campaign,a.id,s.principal)??[])result.operations.push({...base,action:{kind:projectKind,parameters:{project_roll_ref:p.id}},reason:'Only when the owner explicitly declares resolving their confirmed project work: '+p.title+' ('+p.remaining+' countdown remaining). Choose roll, relevant trait, Difficulty and stakes; no movement or additional downtime move. Native progress is calculated from the settled Duality roll.'});
   let rows=[];try{rows=ranges(s,a);}catch{}

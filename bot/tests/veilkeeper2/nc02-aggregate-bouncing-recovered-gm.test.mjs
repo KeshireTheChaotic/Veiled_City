@@ -7,7 +7,7 @@ import {nativeFeatureUseFixture} from './helpers/nc02-typed-defense-fixture.mjs'
 import {inventoryExchangeCatalog} from '../../src/v2/rules/inventory-catalog.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const equipped=(name,id)=>({...inventoryExchangeCatalog(name),id,equipped:true});
-for(const mode of ['retain','drift'])test('NC2 recovered aggregate GM selection '+mode,async t=>{
+for(const mode of ['retain','drift','defer'])test('NC2 recovered aggregate GM selection '+mode,async t=>{
  const pc=(id,user,armor,level,major,severe,max,marked,weapon)=>({id,guild_id:'c',owner_user_id:user,status:'active',name:id+' figure',data:{level,proficiency:1,resources:{hp:{current:id==='pc3'?5:0,max:6},armor:{current:marked,max},stress:{current:id==='pc3'?6:0,max:6},hope:3,hope_max:6},evasion:12,thresholds:{major,severe},inventory:[equipped(armor,'armor-'+id),...(weapon?[equipped(weapon,'secondary-'+id)]:[])]}});
  const f=await nativeFeatureUseFixture(t,{extraPc:pc('pc2','u2','Godbound Laminar',8,21,44,6,2,'Eldritch Vambrace'),extraPcs:[pc('pc3','u3','Runes of Fortification',5,22,48,6,4,'Buckler')],stressMarked:2,hope:3,level:8,profileRef:'adversary:pale-court-fixer',initialRange:'Melee',pairwiseRanges:['pc2','pc3'].map(id=>({first:'npc',second:id,band:'Melee'}))});
  const root=f.f,old=root.repository.getCharacter,item=equipped('Arc Wand','canonical-bouncing');
@@ -32,7 +32,7 @@ for(const mode of ['retain','drift'])test('NC2 recovered aggregate GM selection 
    assert.deepEqual(c.qualifiedCohort,[{kind:'npc',difficulty:15,recovered:false},{kind:'pc',difficulty:18,recovered:false},{kind:'pc',difficulty:13,recovered:true}]);
    assert.doesNotMatch(JSON.stringify(c),/ownerUserId|armorSlots|scopeHash|deathRef|paymentHash|private-pc[23]/);
    if(mode==='drift')driftChannel.permissionsFor=()=>({has:()=>false});
-   return {text:'{"decision":"retain"}'};
+   return {text:mode==='defer'?'{"decision":"defer"}':'{"decision":"retain"}'};
   }
   if(c.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
   if(c.purpose==='npc_spotlight')return {text:'{"move":"pass"}'};
@@ -119,7 +119,7 @@ for(const mode of ['retain','drift'])test('NC2 recovered aggregate GM selection 
   assert.equal(claim.kind,'native_gm_recovered_peer_adjudication');assert.equal(claim.status,'claimed');assert.equal(claim.requestRef,parent.id);assert.equal(claim.sourceRef,source.id);assert.equal(claim.executionAuthority,false);assert.equal(claim.publicationAuthority,false);
   assert.equal(packets.filter(v=>v.purpose==='native_recovered_peer_adjudication').length,1);
   if(mode==='drift'){assert.equal(decision,null);assert.ok(root.errors.length);}
-  else{assert.deepEqual(root.errors,[]);assert.ok(decision);assert.equal(decision.kind,'native_gm_recovered_peer_selection');assert.equal(decision.decision,'retain');assert.equal(decision.claimHash,hash(claim));assert.equal(decision.evidenceHash,claim.evidenceHash);assert.equal(decision.effectsCommitted,false);assert.equal(decision.executionAuthority,false);assert.doesNotMatch(root.replies.at(-1).content,/Difficulty|13|pc2|u2|deathRef/);}
+  else{assert.deepEqual(root.errors,[]);assert.ok(decision);assert.equal(decision.kind,'native_gm_recovered_peer_selection');assert.equal(decision.decision,mode==='defer'?'defer':'retain');if(mode==='defer')assert.match(root.replies.at(-1).content,/GM has deferred the original attempt/);assert.equal(decision.claimHash,hash(claim));assert.equal(decision.evidenceHash,claim.evidenceHash);assert.equal(decision.effectsCommitted,false);assert.equal(decision.executionAuthority,false);assert.doesNotMatch(root.replies.at(-1).content,/Difficulty|13|pc2|u2|deathRef/);}
   unchanged(1);
   assert.throws(()=>f.rules.previewPcAttack(parent.request,opts()),/death interruption requires fresh adjudication/);
   assert.equal(f.rules.readNativeOwnerActionRollPlan('c',source.id),null);

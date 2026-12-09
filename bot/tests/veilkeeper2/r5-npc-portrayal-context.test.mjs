@@ -9,11 +9,11 @@ import {createNpcDecisionPlanner} from '../../src/v2/npc-decision-planner.js';
 import {join} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
-async function fixture(t,{perception=true,reviseDuring=null,ignoreCue=false,failSend=false}={}){
+async function fixture(t,{perception=true,reviseDuring=null,ignoreCue=false,failSend=false,topic=undefined}={}){
  const packets=[],messages=new Map();let f;
  const provider={generate:async p=>{
   packets.push(p);
-  if(p.context.visibility==='npc_private')return {text:JSON.stringify({portrayal:'question',proposal:'Ilex wants to test the courier without revealing PRIVATE-GOAL-CANARY or NPC-SECRET-CANARY.'})};
+  if(p.context.visibility==='npc_private')return {text:JSON.stringify({portrayal:'question',proposal:'Ilex wants to test the courier without revealing PRIVATE-GOAL-CANARY or NPC-SECRET-CANARY.',...(topic===undefined?{}:{spoken_topic:topic})})};
   const cue=p.context.npc_speech_opportunity;
   if(cue&&reviseDuring){await reviseDuring(f);return {text:'Rain strikes the counter.'};}
   const quote=p.context.utterance==='Good evening.'?'Good evening.':cue&&!ignoreCue?'Who sent you this evening?':null;
@@ -48,6 +48,16 @@ test('retained independent NPC plan influences ordinary audience narration once;
  assert.equal(offer.sourceRef,source);assert.equal(spoken.kind,'native_npc_portrayal_speech');assert.equal(spoken.objectiveAchieved,false);assert.equal(spoken.effectsCommitted,false);assert.equal(spoken.speechRefs.length,1);assert.equal(store.readText('c',spoken.speechRefs[0],store.metadata('c',spoken.speechRefs[0]).revision).text,'Who sent you this evening?');assert.equal(store.metadata('c',f.planRef).disposition,'unexecuted');assert.equal(f.root.actionStore.readHope('c','pc').hope,3);
  f.restart();await f.dispatch('next','I wait by the counter.');assert.equal(f.sent.length,2);assert.equal(f.packets.length,before+2);
  await f.dispatch('later','I look around.');assert.equal(f.packets.at(-1).context.npc_speech_opportunity,undefined);assert.equal(f.sent.length,3);assert.deepEqual(f.errors,[]);
+});
+test('NC4 proposal: an NPC-chosen spoken topic reaches the audience without private plan text',async t=>{
+ const f=await fixture(t,{topic:'whether the relief clerk was seen at the docks'});f.restart();const before=f.packets.length;await f.dispatch('next','I wait by the counter.');
+ assert.deepEqual(f.errors,[]);assert.equal(f.root.knowledgeStore.metadata('c',f.planRef).portrayalTopic,'whether the relief clerk was seen at the docks');
+ const p=f.packets.slice(before)[0];assert.deepEqual(p.context.npc_speech_opportunity,{actor_ref:'clerk',speech_direction:'question',speech_topic:'whether the relief clerk was seen at the docks'});
+ for(const canary of ['PRIVATE-GOAL-CANARY','NPC-SECRET-CANARY',f.planRef,'test the courier'])assert.ok(!JSON.stringify(p).includes(canary),canary);
+ assert.equal(f.root.knowledgeStore.metadata('c',f.planRef).disposition,'unexecuted');
+});
+for(const topic of ['x'.repeat(161),'  ',7])test('NC4 proposal: an unbounded or malformed spoken topic is not retained ('+String(topic).length+')',async t=>{
+ await assert.rejects(fixture(t,{topic}));
 });
 test('co-presence without audibility does not expose even the speech inclination',async t=>{
  const f=await fixture(t,{perception:false});await f.dispatch('next','I wait.');

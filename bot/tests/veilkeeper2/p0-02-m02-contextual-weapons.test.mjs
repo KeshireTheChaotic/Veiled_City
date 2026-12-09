@@ -16,7 +16,8 @@ test('contextual equipment options are exact carried source profiles, not arbitr
   assert.equal(acquiredWeaponEquipQualified({...item,features:['Invented']}),false);
   for(const bad of [{...item,damage_die:20},{...item,features:['Invented']},{...item,tier:4}])assert.deepEqual(equipmentContextualRollOptions([bad],text),[]);
   for(const inventory of [[],[{...item,storage:'stowed'}],[{...item,active:false}],[{...item,quantity:0}],[item,item],[{...item,category:'consumable'}]])assert.deepEqual(equipmentContextualRollOptions(inventory,text),[]);
-  assert.deepEqual(equipmentContextualRollOptions([item],'An unrelated attempt.'),[]);
+  // The GM, not a display-name match, decides whether a declaration is the printed task.
+  assert.deepEqual(equipmentContextualRollOptions([item]),equipmentContextualRollOptions([item],'An indirect attempt that never names the item.'));
  }
 });
 for(const [name,declaration] of cases)test(name+' uses owner-confirmed ordinary advantage and no invented resource cost',async t=>{

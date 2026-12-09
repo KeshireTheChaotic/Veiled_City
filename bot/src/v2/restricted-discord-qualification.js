@@ -4,13 +4,21 @@ import {AsyncLocalStorage} from 'node:async_hooks';
 import {createHash} from 'node:crypto';
 import {characterSheetImportInput} from './character-sheet-import-input.js';
 import {ChannelType} from 'discord.js';
-import {createDiscordAudienceReader} from './discord-audience-reader.js';
+import {createDiscordAudienceReader,bindDispatchAudience} from './discord-audience-reader.js';
 
 const id=v=>typeof v==='string'&&/^\d{5,25}$/.test(v);
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const sorted=values=>[...values].sort();
 const tokenOk=v=>typeof v==='string'&&/^[A-Za-z0-9_.-]{1,512}$/.test(v);
 const unavailable=(qualificationStage='configuration',qualificationHttpClass=null)=>Object.assign(new Error('Restricted Discord qualification scope unavailable'),{qualificationStage,...(qualificationHttpClass?{qualificationHttpClass}:{})});
+// Allowlisted Discord JSON error codes only (no body, URL, token or IDs):
+// 10062 unknown/expired interaction, 40060 already acknowledged, 50035 invalid form body, 50001/50013 access/permissions.
+const ackCodes=new Set([10062,40060,50035,50001,50013]);
+async function ackDetail(response){
+ const d={};if(Number.isInteger(response?.status)&&response.status>=400&&response.status<500)d.qualificationHttpStatus=response.status;
+ try{const code=(await response.clone().json())?.code;if(ackCodes.has(code))d.qualificationDiscordCode=code;}catch{}
+ return d;
+}
 const httpClass=response=>Number.isInteger(response?.status)&&response.status>=100&&response.status<600?`${Math.floor(response.status/100)}xx`:'unknown';
 export function restrictedQualificationOptions(env,guildId){
  const fields=['VK2_QUALIFICATION_CHANNEL_ID','VK2_QUALIFICATION_BOT_ID','VK2_QUALIFICATION_READER_IDS','VK2_QUALIFICATION_ACTOR_IDS'];
@@ -32,20 +40,40 @@ export function installRestrictedDiscordQualification({client,scope,reviewedPack
  if(scope.reviewedImport?(!approvedBytes||approvedBytes.length<1||approvedBytes.length>65536||createHash('sha256').update(approvedBytes).digest('hex')!==scope.reviewedImport.sha256):approvedBytes!==null)throw unavailable();
  const context=new AsyncLocalStorage(),jobs=new Set(),options=client.rest.options,raw=options.makeRequest.bind(options),emit=client.emit.bind(client),audiences=createDiscordAudienceReader({client});
  const partyBindings=new WeakSet();
- let active=false,stopped=false,pinned=null,pinnedWriters=null,sceneStore=null,importAttempted=false,firstStop=null,firstHttpClass=null;
+ // Native audience reads inside a verified dispatch reuse that dispatch's latest
+ // fresh snapshot. Every guard verify must equal the pinned fingerprint and any
+ // relevant gateway change stops the guard, so a fresh read could only return
+ // the same audience or stop. Writes, acknowledgements and provider calls still
+ // refresh first; nothing is shared across dispatches.
+ // Within the same dispatch an exact message readback is reused until the
+ // gateway reports any message update or deletion (raw packets, so uncached
+ // messages count too); then the next read goes to REST again.
+ let messageEpoch=0;
+ bindDispatchAudience(client,(guildId,channelId)=>{
+  if(guildId!==g||channelId!==c||!inDispatch())return null;
+  const x=context.getStore();if(!x.snapshot)return null;
+  return Object.freeze({snapshot:x.snapshot,
+   readMessage(id){const r=x.messages?.get(id);return r&&r.epoch===messageEpoch?r.message:null;},
+   epoch:()=>messageEpoch,
+   keepMessage(id,message,epoch){if(epoch===messageEpoch)(x.messages??=new Map()).set(id,{epoch,message});}});
+ });
+ let active=false,stopped=false,pinned=null,pinnedWriters=null,sceneStore=null,importAttempted=false,firstStop=null,firstHttpClass=null,firstAck={};
  // Retain only a fixed, non-sensitive first-failure category; subsequent failures cannot overwrite it.
- const stop=(stage='guard_state',statusClass=null)=>{if(firstStop===null){firstStop=stage;firstHttpClass=statusClass;}stopped=true;active=false;return unavailable(firstStop,firstHttpClass);};
+ const failed=()=>Object.assign(unavailable(firstStop??'guard_state',firstHttpClass),firstAck);
+ const stop=(stage='guard_state',statusClass=null)=>{if(firstStop===null){firstStop=stage;firstHttpClass=statusClass;}stopped=true;active=false;return failed();};
  const checkActive=()=>{if(stopped||!active||client.user?.id!==botId||client.user?.bot!==true)throw stop();};
- const report=()=>{try{onError(unavailable(firstStop??'guard_state',firstHttpClass),{stage:'restricted_discord_qualification'});}catch{}};
+ const report=()=>{try{onError(failed(),{stage:'restricted_discord_qualification'});}catch{}};
  // A current complete audience includes operational observers, not just PC
  // recipients. The explicit reader roster is an external test constraint,
  // never used to grant native character or world knowledge.
- async function verify(initial=false){
+ async function verify(initial=false,x=null){
   if(stopped||(!initial&&!active)||client.user?.id!==botId||client.user?.bot!==true)throw stop();
   try{
-   const a=await audiences.read({guildId:g,channelId:c,sceneId:'qualification',mode:'party',participantIds:readers,expectedChannelName:'gm-log'});
+   const {audience:a,snapshot}=await audiences.readFresh({guildId:g,channelId:c,sceneId:'qualification',mode:'party',participantIds:readers,expectedChannelName:'gm-log'});
    if(stopped||client.user?.id!==botId||client.user?.bot!==true||!equal(a.channelRecord.recipientIds,readers)||a.privilegedObserverIds.length||actors.some(v=>!a.channelRecord.writerIds.includes(v))||(!initial&&a.fingerprint!==pinned))throw stop('audience_changed');
    if(initial){if(pinned!==null)throw stop();pinned=a.fingerprint;pinnedWriters=[...a.channelRecord.writerIds];}
+   // Latest fresh pinned-equal snapshot of this dispatch, for its own native reads only.
+   if(x)x.snapshot=snapshot;
    return a;
   }catch{throw stop('audience_read_failed');}
  }
@@ -61,12 +89,13 @@ export function installRestrictedDiscordQualification({client,scope,reviewedPack
   if(!x)throw stop('dispatch_context');if(!equal(eventIdentity(x.identity.name,x.event),x.identity))throw stop('dispatch_identity');
   return x;
  }
- async function freshDispatch(){const x=dispatch();await verify();if(dispatch()!==x)throw stop();return x;}
+ async function freshDispatch(){const x=dispatch();await verify(false,x);if(dispatch()!==x)throw stop();return x;}
  function inDispatch(){try{return !stopped&&active&&Boolean(context.getStore())&&equal(eventIdentity(context.getStore().identity.name,context.getStore().event),context.getStore().identity);}catch{return false;}}
  // Block before *all* native listeners (including independent cost/death
  // listeners and observed-event WeakSets), not only the main router.
  client.emit=function(name,...args){
   if(name!=='messageCreate'&&name!=='interactionCreate'){
+   if(name==='raw'&&['MESSAGE_UPDATE','MESSAGE_DELETE','MESSAGE_DELETE_BULK'].includes(args[0]?.t))messageEpoch++;
    // Relevant gateway changes invalidate even a previously valid REST snapshot
    // which is still in flight. Do not attempt to reconcile contradictory views.
    const memberChange=['guildMemberAdd','guildMemberRemove','guildMemberUpdate'].includes(name);
@@ -81,7 +110,7 @@ export function installRestrictedDiscordQualification({client,scope,reviewedPack
   }
   if(stopped||!active)return false;
   const event=args[0];let identity;try{identity=eventIdentity(name,event);}catch{return false;}if(!identity)return false;
-  const job=(async()=>{try{await verify();if(!equal(eventIdentity(name,event),identity))throw stop();context.run({identity,event,ack:false,ackAttempted:false},()=>emit(name,...args));}catch{report();}})();
+  const job=(async()=>{try{const x={identity,event,ack:false,ackAttempted:false,snapshot:null};await verify(false,x);if(!equal(eventIdentity(name,event),identity))throw stop();context.run(x,()=>emit(name,...args));}catch{report();}})();
   jobs.add(job);void job.finally(()=>jobs.delete(job));return true;
  };
  const metadata=(path,method,keys)=>{
@@ -103,18 +132,30 @@ export function installRestrictedDiscordQualification({client,scope,reviewedPack
  // discord.js REST options.makeRequest is the actual HTTP dispatch after
  // queue/rate-limit resolution. Every content read or write is rechecked here.
  // No automatic retry, alternate destination, or token-bearing error logging.
- options.retries=0;options.rejectOnRateLimit=()=>{stop('rest_rate_limit');return true;};
+ // Throw the guard's own diagnostic: the SDK RateLimitError carries an empty message.
+ options.retries=0;options.rejectOnRateLimit=()=>{throw stop('rest_rate_limit');};
  options.makeRequest=async function(url,request){
-  if(stopped)throw unavailable(firstStop??'guard_state',firstHttpClass);
+  if(stopped)throw failed();
   let u;try{u=new URL(url);}catch{throw stop();}
   const prefix='/api/v10',method=request?.method,path=u.pathname.startsWith(prefix+'/')?u.pathname.slice(prefix.length).replace(/\/messages\/%40original$/,'/messages/@original'):null;
   if(u.origin!=='https://discord.com'||u.username||u.password||u.hash||!path||path.includes('%')||path.includes('\\'))throw stop();
   const keys=[...u.searchParams.keys()];if(new Set(keys).size!==keys.length)throw stop();
   if(metadata(path,method,keys))return raw(url,request);
-  const x=await freshDispatch(),i=x.identity;
-  let write=false,ack=false;
+  // A deferred ephemeral acknowledgement (type 5) carries no content and is sent
+  // on the complete audience check made at event entry. The second complete
+  // refresh then runs before deferReply resolves, so before any effect, reply,
+  // state write or original-message edit. Content acknowledgements keep the
+  // fresh check before dispatch.
+  const pending=dispatch(),deferOnly=Boolean(pending.identity.token)&&method==='POST'&&path==='/interactions/'+pending.identity.id+'/'+pending.identity.token+'/callback'&&!pending.ackAttempted&&body(request)?.type===5;
   const messages='/channels/'+c+'/messages',messageId=path.startsWith(messages+'/')?path.slice(messages.length+1):null;
-  if(method==='GET'&&id(messageId)&&keys.length===0){/* exact in-channel readback */}
+  // Exact single-message readback in the pinned channel reveals nothing to any
+  // Discord user, and its content reaches no write, reply or provider call
+  // without a later fresh check (every write and provider.generate refresh).
+  // It reuses this dispatch's verified audience instead of a full refresh.
+  const readback=method==='GET'&&id(messageId)&&keys.length===0;
+  const x=deferOnly||readback?pending:await freshDispatch(),i=x.identity;
+  let write=false,ack=false;
+  if(readback){/* exact in-channel readback */}
   else if(method==='POST'&&path===messages&&keys.length===0){partyRoute();const payload=body(request);if(typeof request.body!=='string'||!payload||payload.message_reference||payload.attachments?.length)throw stop();write=true;}
   else if(i.token&&method==='POST'&&path==='/interactions/'+i.id+'/'+i.token+'/callback'&&keys.every(k=>k==='with_response')&&!x.ackAttempted){
    const payload=body(request);if(![4,5].includes(payload?.type)||!ephemeral(payload.data?.flags))throw stop('rest_ack_payload');
@@ -127,7 +168,8 @@ export function installRestrictedDiscordQualification({client,scope,reviewedPack
   try{
    const response=await raw(url,request);responded=true;
    checkActive();
-   if(write&&(!response||response.status<200||response.status>=300))throw stop(ack?'rest_ack_response':'rest_write_response',httpClass(response));
+   if(write&&(!response||response.status<200||response.status>=300)){const first=firstStop===null;stop(ack?'rest_ack_response':'rest_write_response',httpClass(response));if(ack&&first)firstAck=await ackDetail(response);throw failed();}
+   if(deferOnly){await verify(false,x);if(dispatch()!==x)throw stop();}
    if(ack)x.ack=true;
    return response;
   }catch(error){const failure=stop(ack?(error?.name==='TimeoutError'?'rest_ack_timeout':'rest_ack_request'):'rest_request');if(ack)failure.qualificationBoundary=responded?'after_response':'awaiting_response';throw failure;}
@@ -142,7 +184,7 @@ export function installRestrictedDiscordQualification({client,scope,reviewedPack
   async preparePartyBinding(event,sceneId){
    if(!scope.reviewedImport)return null;
    const x=await freshDispatch();if(x.event!==event||x.identity.name!=='interactionCreate'||typeof sceneId!=='string'||!sceneId||sceneId.length>256)throw stop();
-   const audience=await verify();const check=()=>{if(dispatch()!==x||x.event!==event)throw stop();};check();
+   const audience=await verify(false,x);const check=()=>{if(dispatch()!==x||x.event!==event)throw stop();};check();
    const binding=Object.freeze({channelRecord:Object.freeze({...audience.channelRecord,sceneId}),check});partyBindings.add(binding);return binding;
   },
   checkPartyBinding(binding,proof){

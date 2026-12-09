@@ -172,12 +172,28 @@ test('approved NC transition fails closed after legacy restore or invalid ledger
   const mutations=[
    [ledger=>{ledger.retained=ledger.retained.filter(row=>row.originalId!=='P0-02-M.01')},/NC retained evidence differs/],
    [ledger=>{ledger.transfers.find(row=>row.originalId==='P0-02-M.08').owner='NC99'},/Incomplete or unauthorized NC transfer/],
-   [ledger=>{ledger.transfers.find(row=>row.originalId==='P0-02-M.08').disposition='Complete'},/Incomplete or unauthorized NC transfer/]
+   [ledger=>{ledger.transfers.find(row=>row.originalId==='P0-02-M.08').disposition='Complete'},/Incomplete or unauthorized NC transfer/],
+   // Closure dispositions need coordinator-recorded evidence; anything less fails closed.
+   [ledger=>{ledger.transfers.find(row=>row.originalId==='P0-02-M.08').disposition='NC qualified'},/Incomplete or unauthorized NC transfer/],
+   [ledger=>{Object.assign(ledger.transfers.find(row=>row.originalId==='P0-02-M.08'),{disposition:'NC qualified',qualification:{adoptedSha:'a'.repeat(40),independentSha:'a'.repeat(40),tests:['x'],recordedBy:'NC0',date:'2026-12-08'}})},/Incomplete or unauthorized NC transfer/],
+   [ledger=>{Object.assign(ledger.transfers.find(row=>row.originalId==='P0-02-M.08'),{disposition:'NC qualified',qualification:{adoptedSha:'a'.repeat(40),independentSha:'b'.repeat(40),tests:[],recordedBy:'NC0',date:'2026-12-08'}})},/Incomplete or unauthorized NC transfer/],
+   [ledger=>{Object.assign(ledger.transfers.find(row=>row.originalId==='P0-02-M.08'),{disposition:'NC qualified',qualification:{adoptedSha:'a'.repeat(40),independentSha:'b'.repeat(40),tests:['x'],recordedBy:'NC6',date:'2026-12-08'}})},/Incomplete or unauthorized NC transfer/],
+   [ledger=>{Object.assign(ledger.transfers.find(row=>row.originalId==='P0-02-M.08'),{disposition:'Owner deferred',ownerApproval:{quote:' ',date:'2026-12-08'}})},/Incomplete or unauthorized NC transfer/],
+   [ledger=>{ledger.transfers.find(row=>row.originalId==='P0-02-M.08').qualification={}},/Incomplete or unauthorized NC transfer/]
   ];
   for(const [mutate,error] of mutations){
    const ledger=JSON.parse(read(ledgerPath));mutate(ledger);writeFileSync(join(fixture,ledgerPath),JSON.stringify(ledger));
    const result=run(fixture,'--runnable');assert.notEqual(result.status,0);assert.match(result.stderr,error);assert.equal(result.stdout,'');
   }
+  // Evidence-bearing closures are accepted, counted, and never make superseded work runnable.
+  const closed=JSON.parse(read(ledgerPath));
+  Object.assign(closed.transfers.find(row=>row.originalId==='P0-02-M.08'),{disposition:'NC qualified',qualification:{adoptedSha:'a'.repeat(40),independentSha:'b'.repeat(40),tests:['node --test bot/tests/veilkeeper2/example.test.mjs: 1/1 pass'],recordedBy:'NC0',date:'2026-12-08'}});
+  Object.assign(closed.transfers.find(row=>row.originalId==='P0-02-M.07'),{disposition:'Owner deferred',ownerApproval:{quote:'Defer this.',date:'2026-12-08'}});
+  writeFileSync(join(fixture,ledgerPath),JSON.stringify(closed));
+  const counted=run(fixture);assert.equal(counted.status,0,counted.stderr);
+  const counts=JSON.parse(counted.stdout);
+  assert.deepEqual(counts.ncTransfers,{'Transferred; qualification outstanding':closed.transfers.length-2,'NC qualified':1,'Owner deferred':1});
+  assert.deepEqual(counts.runnable,['NC4-01','NC5-01','NC7-01','NC7-02']);
   writeFileSync(join(fixture,ledgerPath),read(ledgerPath));
   // A coherent deletion from all mutable inputs must not shrink the approved denominator.
   const omittedId='P0-02-M.03.16';

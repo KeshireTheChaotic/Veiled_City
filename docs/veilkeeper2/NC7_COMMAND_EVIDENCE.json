@@ -1,0 +1,65 @@
+{
+  "candidate": "9961614ba2959138ffb0bf0c7be3aa0ec233d4df",
+  "productSha": "15310af4a85007f77066cefcc31bb685bed110a1",
+  "provenance": {
+    "productCommit": "15310af4a85007f77066cefcc31bb685bed110a1",
+    "productTree": "3f8cf50dc2d695b01e58897f04d2bc287bc9df51",
+    "nc6Commit": "a6ad25c6329d645ec8468a70cbfcb52a91530a31",
+    "nc6ReportSha256": "f62aa28df9c3a133e7e51e0f4c5bd05cbce5795a66c54624b368d77c830924c4",
+    "overlayPaths": [
+      "bot/scripts/veilkeeper2/nc07-gameplay-qualification.mjs",
+      "docs/veilkeeper2/NC07_GAMEPLAY_REPORT.md"
+    ],
+    "scope": "Byte provenance only; review the named NC5 handoff and matching NC6 acceptance before qualification."
+  },
+  "commandScope": {
+    "guildId": "1467249344947159291",
+    "applicationId": "1555295975042457702",
+    "commandId": "1556672419391864939"
+  },
+  "scope": "Protected journal and exact trusted Git-ref mutation lifecycle, disposable repositories and simulated HTTP only; no actual release",
+  "results": [
+    {
+      "name": "fixed_preflight_and_verified_cycle",
+      "pass": true
+    },
+    {
+      "name": "fixed_preflight_missing_release_no_attempt",
+      "pass": true
+    },
+    {
+      "name": "fixed_preflight_revoked_before_attempt",
+      "pass": true
+    },
+    {
+      "name": "fixed_preflight_replaced_authorization_before_attempt",
+      "pass": true
+    },
+    {
+      "name": "fixed_preflight_foreign_permissions_and_unverified_restore",
+      "pass": true
+    },
+    {
+      "name": "fixed_preflight_existing_partial_attempt_no_reuse",
+      "pass": true
+    },
+    {
+      "name": "fixed_stale_runtime_before_preflight_no_attempt",
+      "pass": true
+    },
+    {
+      "name": "fixed_runtime_drift_after_durable_attempt_no_patch",
+      "pass": true
+    },
+    {
+      "name": "fixed_docs_only_and_test_only_changes_permitted",
+      "pass": true
+    },
+    {
+      "name": "fixed_restore_stale_runtime_no_second_patch",
+      "pass": true
+    }
+  ],
+  "actualRequests": 0,
+  "actualMutations": 0
+}

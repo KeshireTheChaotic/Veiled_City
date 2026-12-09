@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-import {createDiscordAudienceReader} from './discord-audience-reader.js';
+import {createDiscordAudienceReader,dispatchScope} from './discord-audience-reader.js';
 const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 
 export function matchesDeliveredBotMessage(message,{guildId,channelId},messageId,botUserId){
@@ -14,10 +14,14 @@ export function createDiscordMessageReader({client}){
   async function read(request,{signal}={}){
     signal?.throwIfAborted();
     if(!request||![request.guildId,request.channelId,request.messageId,request.userId,request.sceneId].every(id))throw new Error('Native Discord message identity required');
-    const guild=await client.guilds.fetch({guild:request.guildId,force:true});
-    const channel=await guild.channels.fetch(request.channelId,{force:true});
+    // Restricted qualification: inside a verified dispatch, reuse its fresh guild/channel snapshot and this dispatch's readback.
+    const scope=dispatchScope(client,request.guildId,request.channelId);
+    const guild=scope?scope.snapshot.guild:await client.guilds.fetch({guild:request.guildId,force:true});
+    const channel=scope?scope.snapshot.channel:await guild.channels.fetch(request.channelId,{force:true});
     if(guild.id!==request.guildId||channel?.guildId!==request.guildId||channel.id!==request.channelId||typeof channel.messages?.fetch!=='function')throw new Error('Native message channel unavailable');
-    const message=await channel.messages.fetch({message:request.messageId,force:true});
+    const epoch=scope?.epoch(),cached=scope?.readMessage(request.messageId)??null;
+    const message=cached??await channel.messages.fetch({message:request.messageId,force:true});
+    if(!cached)scope?.keepMessage(request.messageId,message,epoch);
     signal?.throwIfAborted();
     if(message?.id!==request.messageId||message.guildId!==request.guildId||message.channelId!==request.channelId||message.author?.id!==request.userId
       ||message.author.bot!==false||message.webhookId||message.system||typeof message.content!=='string'||!message.content.trim()||message.content.length>16000)throw new Error('Authenticated authored Discord message required');
