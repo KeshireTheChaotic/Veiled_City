@@ -82,8 +82,8 @@ test('outside an encounter, declining the ordinary offer by withdrawing it chang
 });
 // In an encounter the ordinary roll sits beside the attack and movement options; it carries no target,
 // weapon or movement, so attacks keep the attack path and a misrouted attack could deal no damage.
-async function guardScene(t,declaration,choose,{faces=[8,4]}={}){
- const f=await nativeFeatureUseFixture(t,{initialRange:'Melee'}),root=f.f;installInventory(f,[{...inventoryExchangeCatalog('Rapier'),id:'primary',equipped:true}]);
+async function guardScene(t,declaration,choose,{faces=[8,4],weapon=true}={}){
+ const f=await nativeFeatureUseFixture(t,{initialRange:'Melee'}),root=f.f;installInventory(f,weapon?[{...inventoryExchangeCatalog('Rapier'),id:'primary',equipped:true}]:[]);
  const get=root.repository.getCharacter;root.repository.getCharacter=id=>{const pc=get(id);return id==='pc'?{...pc,data:{...pc.data,traits:{...pc.data.traits,Strength:1,Presence:2}}}:pc;};
  for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
  assert.ok(f.rules.readEncounter('c','s',f.options));
@@ -126,10 +126,39 @@ test('in an encounter, an attack declaration still prepares the weapon attack, n
  });
  assert.ok(plan);assert.equal(plan.input.effect.kind,'attack');assert.equal(plan.input.effect.request.npcId,'npc');assert.equal(plan.input.effect.request.weapon.name,'Rapier');
 });
+// Owner ruling: the ordinary roll is the arbitrator's guaranteed catch-all. It has no target and reveals
+// no roster, so it stays listed when the roster is withheld and is appended after the 16-option cap.
+test('the ordinary roll survives a full 16-option window and an incomplete hidden roster',async t=>{
+ const f=await nativeFeatureUseFixture(t,{deferEncounter:true}),source=await f.authoredSource('pc','I try to finish all of my projects at once.');
+ const projects=n=>Array.from({length:n},(_,i)=>({id:'project-'+i,title:'Project '+i,remaining:2}));
+ const authority=n=>createNativeNoRollAuthority({actionStore:{...f.rules,readPendingProjectRolls:()=>projects(n)},authorities:f.options});
+ const kinds=authority(16).context(source).operations.map(v=>v.action.kind);
+ assert.equal(kinds.length,17);assert.equal(kinds.filter(k=>k==='downtime.roll_project').length,16);assert.equal(kinds.at(-1),'action.roll_ordinary');
+ assert.throws(()=>authority(17).context(source),/requires curation/);
+ const hidden=await nativeFeatureUseFixture(t,{additionalNpcs:[{actorId:'hidden',profileRef:'adversary:pale-court-thrall'}],pairwiseRanges:[{first:'pc',second:'hidden',band:'Far'}]});
+ const context=createNativeNoRollAuthority({actionStore:hidden.rules,authorities:hidden.options}).context(await hidden.authoredSource('pc','I scramble up the collapsing wall.'));
+ assert.deepEqual(context.operations.map(v=>v.action.kind),['action.roll_ordinary']);assert.deepEqual(context.operations[0].action.parameters,{});
+ assert.doesNotMatch(JSON.stringify(context),/hidden|PRIVATE_NPC/);
+});
+test('an improvised shove with only unarmed strikes listed is a private ordinary roll that never moves or harms the NPC',async t=>{
+ const declaration='I shove the thrall back into the shelving to make room.';
+ let before=null;
+ const {f,root,state,plan}=await guardScene(t,declaration,(options,source)=>{
+  const attacks=options.filter(v=>v.kind==='attack.npc');assert.ok(attacks.length&&attacks.every(v=>v.parameters.weapon.startsWith('Unarmed')),'only unarmed strikes, no weapon attack');
+  const option=options.at(-1);assert.equal(option.kind,'action.roll_ordinary');
+  return {decision:'roll',option:option.index,declaration:source.text,distance:null,bands:[],trait:'Strength',difficulty:12,stakes:'Success: the thrall staggers into the shelving in the fiction. Failure: it holds its ground. No native damage, condition or movement.'};
+ },{weapon:false});
+ assert.ok(plan);assert.equal(plan.input.effect.kind,'ordinary');assert.equal(plan.input.trait,'Strength');
+ const q=plan.prospectiveRequest.id,notice=root.sent.find(m=>m.components?.some(r=>r.components.some(b=>b.custom_id==='vk2roll:'+q)));assert.ok(notice);assert.equal(notice.channelId,'private');notice.createdTimestamp=10000;
+ before={target:f.rules.inspectTarget(f.source,f.contact.targetRef,f.options),range:f.rules.inspectEncounterRange('c','s','pc','npc',f.options)};
+ root.client.emit('interactionCreate',{id:'shove-roll',client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},message:notice,customId:'vk2roll:'+q,isButton:()=>true,createdTimestamp:20000,deferReply:async()=>{},editReply:async b=>root.replies.push(b)});
+ await root.root.drain();assert.deepEqual(root.errors,[]);assert.equal(state.draws,2);
+ const result=f.rules.readNativeOwnerActionIntrinsic('c',q);assert.equal(result.effectRef,null);assert.equal(result.result.success,true);
+ assert.deepEqual({target:f.rules.inspectTarget(f.source,f.contact.targetRef,f.options),range:f.rules.inspectEncounterRange('c','s','pc','npc',f.options)},before);
+});
 // A PC alone in an encounter: the roster record is complete but holds no other eligible actor (the only NPC
-// is human-controlled, so it is no GM target). A risky environmental action still gets the private roll;
-// a hidden, incomplete roster still withholds it.
-test('a PC alone in a complete encounter roster gets the private ordinary roll; a hidden roster withholds it',async t=>{
+// is human-controlled, so it is no GM target). A risky environmental action still gets the private roll.
+test('a PC alone in a complete encounter roster gets the private ordinary roll',async t=>{
  const f=await nativeFeatureUseFixture(t),declaration='I scramble up the collapsing wall before it gives way.',source=await f.authoredSource('pc',declaration);
  const readActor=(c,id)=>{const a=f.options.readActor(c,id);return id==='npc'&&a?{...a,controllerUserId:'u2'}:a;};
  const authorities=new Proxy(f.options,{get:(o,k)=>k==='readActor'?readActor:o[k]});
@@ -139,6 +168,4 @@ test('a PC alone in a complete encounter roster gets the private ordinary roll; 
  const offer=authority.prepareRolled(source,structuredClone(operations[0]),{decision:'roll',option:0,declaration,distance:null,bands:[],trait:'Instinct',difficulty:14,stakes:'Success: you reach the top. Failure: the wall drops you back with it.'});
  assert.equal(offer.operation,'owner_action_roll_preparation');assert.equal(offer.effects_committed,false);assert.deepEqual(offer.disclosure.recipient_ids,['u']);
  assert.equal(f.rules.readNativeOwnerActionRollPlan('c',source.id).input.effect.kind,'ordinary');
- const hidden=await nativeFeatureUseFixture(t,{additionalNpcs:[{actorId:'hidden',profileRef:'adversary:pale-court-thrall'}],pairwiseRanges:[{first:'pc',second:'hidden',band:'Far'}]});
- assert.deepEqual(createNativeNoRollAuthority({actionStore:hidden.rules,authorities:hidden.options}).context(await hidden.authoredSource('pc',declaration)).operations,[]);
 });

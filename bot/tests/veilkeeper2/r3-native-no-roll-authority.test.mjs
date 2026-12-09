@@ -42,7 +42,8 @@ test('default root resolves owner movement through separate intent adjudication 
 test('movement discovery withholds incomplete hidden roster and rejects forged range references',async t=>{
  const f=await nativeFeatureUseFixture(t,{additionalNpcs:[{actorId:'hidden',profileRef:'adversary:pale-court-thrall'}],pairwiseRanges:[{first:'pc',second:'hidden',band:'Far'}]}),source=await f.authoredSource('pc','I move away from the figure.'),authority=createNativeNoRollAuthority({actionStore:f.rules,authorities:f.options});
  const context=authority.context(source),target=f.rules.describeTargets(source,f.options).targets[0].target_ref;
- assert.deepEqual(context.operations,[]);assert.doesNotMatch(JSON.stringify(context),/hidden|PRIVATE_NPC/);
+ // Owner ruling: only the targetless ordinary Action Roll remains; movement and attacks stay withheld.
+ assert.deepEqual(context.operations.map(v=>v.action.kind),['action.roll_ordinary']);assert.doesNotMatch(JSON.stringify(context),/hidden|PRIVATE_NPC/);
  assert.throws(()=>authority.propose(source,{source_ref:source.id,actor_ref:'pc',action:{kind:'movement.resolve_no_roll',parameters:{distance:'Very Close',updates:[{target_ref:target,band:'Far'},{target_ref:'hidden',band:'Far'}]}}}),/entitled movement terms/);
  assert.equal(f.rules.readNativePcNoRoll('c',source.id),null);
 });
@@ -89,7 +90,7 @@ test('conversational movement discovers entitled peer ranges and invalidates sta
  assert.equal(f.rules.describePcTargets(source,f.options).targets.length,0);
  assert.deepEqual(authority.propose(source,proposal),projection);
  const fresh=await f.authoredSource('pc','I move again.');
- assert.equal(authority.context(fresh).operations.length,0);
+ assert.deepEqual(authority.context(fresh).operations.map(v=>v.action.kind),['action.roll_ordinary']); // owner ruling: targetless catch-all only
  f.restart();authority=createNativeNoRollAuthority({actionStore:f.rules,authorities:f.options});
  assert.deepEqual(authority.propose(source,proposal),projection);
  assert.throws(()=>authority.propose(source,{...proposal,action:{...proposal.action,parameters:{...proposal.action.parameters,updates:[{target_ref:'target:forged',band:'Far'}]}}}),/already resolved/);

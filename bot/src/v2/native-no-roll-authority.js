@@ -69,18 +69,15 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   // sight authority. This is the same completeness gate as settlement.
   const active=new Set(encounter.actorIds),scene=complete?o.readScene(s.campaign,s.scene):null;
   const roster=complete?actionStore.readEncounterRoster(s.campaign,s.scene,scene.authorityRevision??scene.revision):null;
-  // An incomplete entitled roster is marked, unlike an encounter with no other eligible actor.
-  const withheld=()=>Object.assign([],{withheld:true});
-  if(complete&&!roster)return withheld();
+  if(complete&&!roster)return [];
   const peers=complete?[...new Set(roster.ranges.flatMap(({first,second})=>first===a.id&&active.has(second)&&o.readActor(s.campaign,second)?.kind==='pc'?[second]:second===a.id&&active.has(first)&&o.readActor(s.campaign,first)?.kind==='pc'?[first]:[]))]:[];
   if(peers.length)contacts.push(...actionStore.describePcTargets(s,o).targets.map(t=>actionStore.inspectPcTarget(s,t.target_ref,o)));
   const eligible=complete?[...new Set([...npcs,...peers])]:npcs.filter(npcId=>contacts.some(t=>t.targetActorId===npcId));
-  if(complete&&eligible.length>16)return withheld();
-  if(!eligible.length)return [];
+  if(!eligible.length||complete&&eligible.length>16)return [];
   const rows=[];
   for(const npcId of eligible){
    const matches=contacts.filter(t=>t.targetActorId===npcId);
-   if(matches.length!==1){if(complete)return withheld();continue;}
+   if(matches.length!==1){if(complete)return [];continue;}
    const target=matches[0];let range;
    try{range=actionStore.inspectEncounterRange(s.campaign,s.scene,a.id,npcId,o);}catch(error){if(complete)throw error;continue;}
    rows.push({npcId,targetRef:target.targetRef,label:target.label,range});
@@ -496,9 +493,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   for(const gear of equipmentContextualRollOptions(o.readActorSnapshot(s.campaign,a.id)?.data?.inventory).filter((v,i,all)=>all.findIndex(w=>w.name===v.name)===i))result.operations.push({...base,action:{kind:equipmentRollKind,parameters:{item:gear.itemId}},reason:'Only select roll for an explicit current attempt with '+gear.name+' to '+gear.task+' Do not offer for questions, irrelevant tasks, attacks, or another action. The printed advantage is applied natively; adjudicate trait, Difficulty and stakes. Do not duplicate this advantage as contextual odds.'});
   // SRD pp. 52, 184: offer only the owner's already-confirmed long-rest move.
   for(const p of actionStore.readPendingProjectRolls?.(s.campaign,a.id,s.principal)??[])result.operations.push({...base,action:{kind:projectKind,parameters:{project_roll_ref:p.id}},reason:'Only when the owner explicitly declares resolving their confirmed project work: '+p.title+' ('+p.remaining+' countdown remaining). Choose roll, relevant trait, Difficulty and stakes; no movement or additional downtime move. Native progress is calculated from the settled Duality roll.'});
-  // The ordinary roll is withheld exactly when movement discovery finds the entitled roster missing,
-  // hidden or unreadable; outside an encounter, or with no other eligible actor, it is offered.
-  let rows=[],roster=true;try{rows=ranges(s,a);roster=rows.withheld!==true;}catch{roster=false;}
+  let rows=[];try{rows=ranges(s,a);}catch{}
   const travelMax=actionTravelBands(s).at(-1);
   if(rows.length)result.operations.push({...base,action:{kind:move,parameters:{distance:null,updates:rows.map(v=>({target_ref:v.targetRef,band:v.range.band}))}},reason:'Only for the current explicit owner movement declaration when the GM adjudicates whether it needs a roll. If the owner also explicitly declares a separate ordinary action with no printed feature mechanic, and that other action requires a roll but the travel up to '+travelMax+' is already legal, select roll with incidental_movement:true. Do not use this to bypass a printed feature or attack. Set distance to the actual travel band and update every listed target range based on the established fiction. Current targets: '+(armorWallWalking(o.readActorSnapshot(s.campaign,a.id)?.data)?'Equipped Wall-Crawling allows walking on walls as easily as on the ground. Use the ordinary movement adjudication and range terms. ':'')+rows.map(v=>v.targetRef+' = '+v.label+' ('+v.range.band+')').join('; ')});
   // Attacks are offered for each visible target within reach of a sheet weapon.
@@ -731,12 +726,13 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   try{for(const v of clearable(s,a))result.operations.push({...base,action:{kind:clear,parameters:{condition_ref:v.id}},reason:'Only for an explicit owner attempt to recover from '+v.condition+(v.recovery?' by meeting the printed requirement: '+v.recovery:'')+' when the GM adjudicates whether it needs a roll.'});}catch{}
   result.operations=result.operations.filter(v=>v.reason.length<=2000);
   if(result.operations.length>16)throw Error('Native no-roll opportunity window requires curation');
-  // SRD 2.0 pp. 47-48: an explicit risky non-attack attempt, in or out of an encounter, is one ordinary
-  // Action Roll (Duality Dice + trait vs Difficulty). p. 49: a relevant Experience costs 1 Hope only if used.
-  // The notice is private to the owner and dice are native. Attack and movement options stay authoritative.
-  // Listed last so specific option indexes are unchanged; withheld like the others when the entitled
-  // encounter roster is incomplete, and never past the curation cap.
-  if(roster&&result.operations.length<16)result.operations.push({...base,action:{kind:ordinaryRollKind,parameters:{}},reason:'Only for an explicit current attempt by this character whose outcome is uncertain and meaningful and that no other listed option covers: not a question, hypothetical or routine task, and never an attack, harm to a target, or movement, which use their own listed options. Choose roll with the relevant trait, a Difficulty and concrete success and failure stakes; distance:null and bands:[]. Offer a relevant listed Experience only through experience_offer. The owner rolls through the native notice; never ask for a player-reported total.'});
+  // Owner ruling: the AI arbitrator decides whether any out-of-the-box attempt needs a roll, so the
+  // ordinary Action Roll (SRD 2.0 pp. 47-48: Duality Dice + trait vs Difficulty, called when failure or
+  // success with a cost is interesting; p. 49: an Experience costs 1 Hope) is always the catch-all.
+  // It has no target and reveals no roster, so it is listed last even when the entitled roster is
+  // withheld, and it is appended after the unchanged 16-option cap (up to 17 in all); its notice is
+  // private to the owner and its dice are native.
+  result.operations.push({...base,action:{kind:ordinaryRollKind,parameters:{}},reason:'For any explicit current attempt by this character whose outcome is uncertain and meaningful, when no more specific listed option fits it. Call for the roll when failure or success with a cost would be interesting; decide none when no roll is needed. When an attack or movement option fits the attempt, use that option instead. An improvised action against a creature or object (shoving, grappling, tripping, throwing sand, intimidating mid-fight) may use this roll when no listed attack option fits. Its consequences are narrated only: it never applies HP damage, conditions or movement to a target natively, so state the stakes accordingly. Choose roll with the relevant trait, a Difficulty and concrete success and failure stakes; distance:null and bands:[]. Offer a relevant listed Experience only through experience_offer. The owner rolls through the native notice; never ask for a player-reported total.'});
   return result;
  }
  function authorizeMaterial(candidate){
