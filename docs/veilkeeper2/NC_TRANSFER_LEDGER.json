@@ -1868,7 +1868,7 @@
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
       "gap": "Full source qualification for Piper Whistle (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
       ],
@@ -1880,7 +1880,16 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Exercise the exact Piper Whistle (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement."
+      "acceptance": "Exercise the exact Piper Whistle (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement.",
+      "qualification": {
+        "adoptedSha": "582b0974ad7c78cd94597b5453bcf53217bca843",
+        "independentSha": "57765b3bc9ad26b111151a49cf1accdef6cf1de2",
+        "tests": [
+          "node --test bot/tests/veilkeeper2/nc06-fiction-loot.test.mjs: 3/3 pass (NC6 checkpoint 152 on 582b0974; exact printed SRD text from content/SRD/23-loot-and-items.md with no mechanical keys, registered Discord owner offer and \"Use recorded\", other-user refusal, no consumption/pool change/dice, restart replay inert, unowned/stowed/renamed/forged negatives)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-08"
+      }
     },
     {
       "originalId": "P0-02-M.04.103",
@@ -1926,7 +1935,7 @@
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
       "gap": "Full source qualification for Alistair's Torch (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
       ],
@@ -1938,7 +1947,16 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Exercise the exact Alistair's Torch (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement."
+      "acceptance": "Exercise the exact Alistair's Torch (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement.",
+      "qualification": {
+        "adoptedSha": "582b0974ad7c78cd94597b5453bcf53217bca843",
+        "independentSha": "57765b3bc9ad26b111151a49cf1accdef6cf1de2",
+        "tests": [
+          "node --test bot/tests/veilkeeper2/nc06-fiction-loot.test.mjs: 3/3 pass (NC6 checkpoint 152 on 582b0974; exact printed SRD text from content/SRD/23-loot-and-items.md with no mechanical keys, registered Discord owner offer and \"Use recorded\", other-user refusal, no consumption/pool change/dice, restart replay inert, unowned/stowed/renamed/forged negatives)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-08"
+      }
     },
     {
       "originalId": "P0-02-M.04.105",
@@ -1955,7 +1973,7 @@
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
       "gap": "Full source qualification for Speaking Orbs (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
       ],
@@ -1967,7 +1985,16 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Exercise the exact Speaking Orbs (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement."
+      "acceptance": "Exercise the exact Speaking Orbs (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement.",
+      "qualification": {
+        "adoptedSha": "582b0974ad7c78cd94597b5453bcf53217bca843",
+        "independentSha": "57765b3bc9ad26b111151a49cf1accdef6cf1de2",
+        "tests": [
+          "node --test bot/tests/veilkeeper2/nc06-fiction-loot.test.mjs: 3/3 pass (NC6 checkpoint 152 on 582b0974; exact printed SRD text from content/SRD/23-loot-and-items.md with no mechanical keys, registered Discord owner offer and \"Use recorded\", other-user refusal, no consumption/pool change/dice, restart replay inert, unowned/stowed/renamed/forged negatives)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-08"
+      }
     },
     {
       "originalId": "P0-02-M.04.106",
@@ -2100,7 +2127,7 @@
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
       "gap": "Full source qualification for Suspended Rod (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
       ],
@@ -2112,7 +2139,16 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Exercise the exact Suspended Rod (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement."
+      "acceptance": "Exercise the exact Suspended Rod (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement.",
+      "qualification": {
+        "adoptedSha": "582b0974ad7c78cd94597b5453bcf53217bca843",
+        "independentSha": "57765b3bc9ad26b111151a49cf1accdef6cf1de2",
+        "tests": [
+          "node --test bot/tests/veilkeeper2/nc06-fiction-loot.test.mjs: 3/3 pass (NC6 checkpoint 152 on 582b0974; exact printed SRD text from content/SRD/23-loot-and-items.md with no mechanical keys, registered Discord owner offer and \"Use recorded\", other-user refusal, no consumption/pool change/dice, restart replay inert, unowned/stowed/renamed/forged negatives)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-08"
+      }
     },
     {
       "originalId": "P0-02-M.04.111",
@@ -2158,7 +2194,7 @@
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
       "gap": "Full source qualification for Empty Chest (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
       ],
@@ -2170,7 +2206,16 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Exercise the exact Empty Chest (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement."
+      "acceptance": "Exercise the exact Empty Chest (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement.",
+      "qualification": {
+        "adoptedSha": "582b0974ad7c78cd94597b5453bcf53217bca843",
+        "independentSha": "57765b3bc9ad26b111151a49cf1accdef6cf1de2",
+        "tests": [
+          "node --test bot/tests/veilkeeper2/nc06-fiction-loot.test.mjs: 3/3 pass (NC6 checkpoint 152 on 582b0974; exact printed SRD text from content/SRD/23-loot-and-items.md with no mechanical keys, registered Discord owner offer and \"Use recorded\", other-user refusal, no consumption/pool change/dice, restart replay inert, unowned/stowed/renamed/forged negatives)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-08"
+      }
     },
     {
       "originalId": "P0-02-M.04.113",
@@ -2361,7 +2406,7 @@
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
       "gap": "Full source qualification for Homing Compasses (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
       ],
@@ -2373,7 +2418,16 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Exercise the exact Homing Compasses (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement."
+      "acceptance": "Exercise the exact Homing Compasses (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement.",
+      "qualification": {
+        "adoptedSha": "582b0974ad7c78cd94597b5453bcf53217bca843",
+        "independentSha": "57765b3bc9ad26b111151a49cf1accdef6cf1de2",
+        "tests": [
+          "node --test bot/tests/veilkeeper2/nc06-fiction-loot.test.mjs: 3/3 pass (NC6 checkpoint 152 on 582b0974; exact printed SRD text from content/SRD/23-loot-and-items.md with no mechanical keys, registered Discord owner offer and \"Use recorded\", other-user refusal, no consumption/pool change/dice, restart replay inert, unowned/stowed/renamed/forged negatives)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-08"
+      }
     },
     {
       "originalId": "P0-02-M.04.121",
@@ -2419,7 +2473,7 @@
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
       "gap": "Full source qualification for Gecko Gloves (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
       ],
@@ -2431,7 +2485,16 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Exercise the exact Gecko Gloves (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement."
+      "acceptance": "Exercise the exact Gecko Gloves (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement.",
+      "qualification": {
+        "adoptedSha": "582b0974ad7c78cd94597b5453bcf53217bca843",
+        "independentSha": "57765b3bc9ad26b111151a49cf1accdef6cf1de2",
+        "tests": [
+          "node --test bot/tests/veilkeeper2/nc06-fiction-loot.test.mjs: 3/3 pass (NC6 checkpoint 152 on 582b0974; exact printed SRD text from content/SRD/23-loot-and-items.md with no mechanical keys, registered Discord owner offer and \"Use recorded\", other-user refusal, no consumption/pool change/dice, restart replay inert, unowned/stowed/renamed/forged negatives)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-08"
+      }
     },
     {
       "originalId": "P0-02-M.04.123",
@@ -2593,7 +2656,7 @@
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
       "gap": "Full source qualification for Dual Flask (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
       ],
@@ -2605,7 +2668,16 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Exercise the exact Dual Flask (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement."
+      "acceptance": "Exercise the exact Dual Flask (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement.",
+      "qualification": {
+        "adoptedSha": "582b0974ad7c78cd94597b5453bcf53217bca843",
+        "independentSha": "57765b3bc9ad26b111151a49cf1accdef6cf1de2",
+        "tests": [
+          "node --test bot/tests/veilkeeper2/nc06-fiction-loot.test.mjs: 3/3 pass (NC6 checkpoint 152 on 582b0974; exact printed SRD text from content/SRD/23-loot-and-items.md with no mechanical keys, registered Discord owner offer and \"Use recorded\", other-user refusal, no consumption/pool change/dice, restart replay inert, unowned/stowed/renamed/forged negatives)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-08"
+      }
     },
     {
       "originalId": "P0-02-M.04.131",
@@ -2912,7 +2984,7 @@
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
       "gap": "Full source qualification for Lakestrider Boots (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
       ],
@@ -2924,7 +2996,16 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Exercise the exact Lakestrider Boots (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement."
+      "acceptance": "Exercise the exact Lakestrider Boots (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement.",
+      "qualification": {
+        "adoptedSha": "582b0974ad7c78cd94597b5453bcf53217bca843",
+        "independentSha": "57765b3bc9ad26b111151a49cf1accdef6cf1de2",
+        "tests": [
+          "node --test bot/tests/veilkeeper2/nc06-fiction-loot.test.mjs: 3/3 pass (NC6 checkpoint 152 on 582b0974; exact printed SRD text from content/SRD/23-loot-and-items.md with no mechanical keys, registered Discord owner offer and \"Use recorded\", other-user refusal, no consumption/pool change/dice, restart replay inert, unowned/stowed/renamed/forged negatives)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-08"
+      }
     },
     {
       "originalId": "P0-02-M.04.150",
@@ -2941,7 +3022,7 @@
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
       "gap": "Full source qualification for Clay Companion (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
       ],
@@ -2953,7 +3034,16 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Exercise the exact Clay Companion (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement."
+      "acceptance": "Exercise the exact Clay Companion (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement.",
+      "qualification": {
+        "adoptedSha": "582b0974ad7c78cd94597b5453bcf53217bca843",
+        "independentSha": "57765b3bc9ad26b111151a49cf1accdef6cf1de2",
+        "tests": [
+          "node --test bot/tests/veilkeeper2/nc06-fiction-loot.test.mjs: 3/3 pass (NC6 checkpoint 152 on 582b0974; exact printed SRD text from content/SRD/23-loot-and-items.md with no mechanical keys, registered Discord owner offer and \"Use recorded\", other-user refusal, no consumption/pool change/dice, restart replay inert, unowned/stowed/renamed/forged negatives)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-08"
+      }
     },
     {
       "originalId": "P0-02-M.04.151",
@@ -3378,7 +3468,7 @@
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
       "gap": "Full source qualification for Ball Bearings (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
       ],
@@ -3390,7 +3480,16 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Exercise the exact Ball Bearings (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement."
+      "acceptance": "Exercise the exact Ball Bearings (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement.",
+      "qualification": {
+        "adoptedSha": "582b0974ad7c78cd94597b5453bcf53217bca843",
+        "independentSha": "57765b3bc9ad26b111151a49cf1accdef6cf1de2",
+        "tests": [
+          "node --test bot/tests/veilkeeper2/nc06-fiction-loot.test.mjs: 3/3 pass (NC6 checkpoint 152 on 582b0974; exact printed SRD text from content/SRD/23-loot-and-items.md with no mechanical keys, registered Discord owner offer and \"Use recorded\", other-user refusal, no consumption/pool change/dice, restart replay inert, unowned/stowed/renamed/forged negatives)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-08"
+      }
     },
     {
       "originalId": "P0-02-M.04.164",
@@ -3465,7 +3564,7 @@
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
       "gap": "Full source qualification for Elven Spyglass (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
       ],
@@ -3477,7 +3576,16 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Exercise the exact Elven Spyglass (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement."
+      "acceptance": "Exercise the exact Elven Spyglass (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement.",
+      "qualification": {
+        "adoptedSha": "582b0974ad7c78cd94597b5453bcf53217bca843",
+        "independentSha": "57765b3bc9ad26b111151a49cf1accdef6cf1de2",
+        "tests": [
+          "node --test bot/tests/veilkeeper2/nc06-fiction-loot.test.mjs: 3/3 pass (NC6 checkpoint 152 on 582b0974; exact printed SRD text from content/SRD/23-loot-and-items.md with no mechanical keys, registered Discord owner offer and \"Use recorded\", other-user refusal, no consumption/pool change/dice, restart replay inert, unowned/stowed/renamed/forged negatives)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-08"
+      }
     },
     {
       "originalId": "P0-02-M.04.167",
@@ -3494,7 +3602,7 @@
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
       "gap": "Full source qualification for Gourmet Granules (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
       ],
@@ -3506,7 +3614,16 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Exercise the exact Gourmet Granules (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement."
+      "acceptance": "Exercise the exact Gourmet Granules (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement.",
+      "qualification": {
+        "adoptedSha": "582b0974ad7c78cd94597b5453bcf53217bca843",
+        "independentSha": "57765b3bc9ad26b111151a49cf1accdef6cf1de2",
+        "tests": [
+          "node --test bot/tests/veilkeeper2/nc06-fiction-loot.test.mjs: 3/3 pass (NC6 checkpoint 152 on 582b0974; exact printed SRD text from content/SRD/23-loot-and-items.md with no mechanical keys, registered Discord owner offer and \"Use recorded\", other-user refusal, no consumption/pool change/dice, restart replay inert, unowned/stowed/renamed/forged negatives)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-08"
+      }
     },
     {
       "originalId": "P0-02-M.04.168",
@@ -3523,7 +3640,7 @@
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
       "gap": "Full source qualification for Collapsible Pole (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
       ],
@@ -3535,7 +3652,16 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Exercise the exact Collapsible Pole (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement."
+      "acceptance": "Exercise the exact Collapsible Pole (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement.",
+      "qualification": {
+        "adoptedSha": "582b0974ad7c78cd94597b5453bcf53217bca843",
+        "independentSha": "57765b3bc9ad26b111151a49cf1accdef6cf1de2",
+        "tests": [
+          "node --test bot/tests/veilkeeper2/nc06-fiction-loot.test.mjs: 3/3 pass (NC6 checkpoint 152 on 582b0974; exact printed SRD text from content/SRD/23-loot-and-items.md with no mechanical keys, registered Discord owner offer and \"Use recorded\", other-user refusal, no consumption/pool change/dice, restart replay inert, unowned/stowed/renamed/forged negatives)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-08"
+      }
     },
     {
       "originalId": "P0-02-M.04.169",
@@ -3552,7 +3678,7 @@
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
       "gap": "Full source qualification for Blackwing Quill (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
       ],
@@ -3564,7 +3690,16 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Exercise the exact Blackwing Quill (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement."
+      "acceptance": "Exercise the exact Blackwing Quill (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement.",
+      "qualification": {
+        "adoptedSha": "582b0974ad7c78cd94597b5453bcf53217bca843",
+        "independentSha": "57765b3bc9ad26b111151a49cf1accdef6cf1de2",
+        "tests": [
+          "node --test bot/tests/veilkeeper2/nc06-fiction-loot.test.mjs: 3/3 pass (NC6 checkpoint 152 on 582b0974; exact printed SRD text from content/SRD/23-loot-and-items.md with no mechanical keys, registered Discord owner offer and \"Use recorded\", other-user refusal, no consumption/pool change/dice, restart replay inert, unowned/stowed/renamed/forged negatives)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-08"
+      }
     },
     {
       "originalId": "P0-02-M.04.170",
@@ -3581,7 +3716,7 @@
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
       "gap": "Full source qualification for Silee's Folding Knife (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
       ],
@@ -3593,7 +3728,16 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Exercise the exact Silee's Folding Knife (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement."
+      "acceptance": "Exercise the exact Silee's Folding Knife (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement.",
+      "qualification": {
+        "adoptedSha": "582b0974ad7c78cd94597b5453bcf53217bca843",
+        "independentSha": "57765b3bc9ad26b111151a49cf1accdef6cf1de2",
+        "tests": [
+          "node --test bot/tests/veilkeeper2/nc06-fiction-loot.test.mjs: 3/3 pass (NC6 checkpoint 152 on 582b0974; exact printed SRD text from content/SRD/23-loot-and-items.md with no mechanical keys, registered Discord owner offer and \"Use recorded\", other-user refusal, no consumption/pool change/dice, restart replay inert, unowned/stowed/renamed/forged negatives)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-08"
+      }
     },
     {
       "originalId": "P0-02-M.04.171",
@@ -3610,7 +3754,7 @@
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
       "gap": "Full source qualification for Windup Toy (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
       ],
@@ -3622,7 +3766,16 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Exercise the exact Windup Toy (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement."
+      "acceptance": "Exercise the exact Windup Toy (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement.",
+      "qualification": {
+        "adoptedSha": "582b0974ad7c78cd94597b5453bcf53217bca843",
+        "independentSha": "57765b3bc9ad26b111151a49cf1accdef6cf1de2",
+        "tests": [
+          "node --test bot/tests/veilkeeper2/nc06-fiction-loot.test.mjs: 3/3 pass (NC6 checkpoint 152 on 582b0974; exact printed SRD text from content/SRD/23-loot-and-items.md with no mechanical keys, registered Discord owner offer and \"Use recorded\", other-user refusal, no consumption/pool change/dice, restart replay inert, unowned/stowed/renamed/forged negatives)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-08"
+      }
     },
     {
       "originalId": "P0-02-M.04.172",
@@ -3668,7 +3821,7 @@
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
       "gap": "Full source qualification for Hollowbark Horn (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
       ],
@@ -3680,7 +3833,16 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Exercise the exact Hollowbark Horn (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement."
+      "acceptance": "Exercise the exact Hollowbark Horn (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement.",
+      "qualification": {
+        "adoptedSha": "582b0974ad7c78cd94597b5453bcf53217bca843",
+        "independentSha": "57765b3bc9ad26b111151a49cf1accdef6cf1de2",
+        "tests": [
+          "node --test bot/tests/veilkeeper2/nc06-fiction-loot.test.mjs: 3/3 pass (NC6 checkpoint 152 on 582b0974; exact printed SRD text from content/SRD/23-loot-and-items.md with no mechanical keys, registered Discord owner offer and \"Use recorded\", other-user refusal, no consumption/pool change/dice, restart replay inert, unowned/stowed/renamed/forged negatives)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-08"
+      }
     },
     {
       "originalId": "P0-02-M.04.174",
@@ -3697,7 +3859,7 @@
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
       "gap": "Full source qualification for Self-Tying Rope (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
       ],
@@ -3709,7 +3871,16 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Exercise the exact Self-Tying Rope (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement."
+      "acceptance": "Exercise the exact Self-Tying Rope (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement.",
+      "qualification": {
+        "adoptedSha": "582b0974ad7c78cd94597b5453bcf53217bca843",
+        "independentSha": "57765b3bc9ad26b111151a49cf1accdef6cf1de2",
+        "tests": [
+          "node --test bot/tests/veilkeeper2/nc06-fiction-loot.test.mjs: 3/3 pass (NC6 checkpoint 152 on 582b0974; exact printed SRD text from content/SRD/23-loot-and-items.md with no mechanical keys, registered Discord owner offer and \"Use recorded\", other-user refusal, no consumption/pool change/dice, restart replay inert, unowned/stowed/renamed/forged negatives)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-08"
+      }
     },
     {
       "originalId": "P0-02-M.04.175",
@@ -3726,7 +3897,7 @@
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
       "gap": "Full source qualification for Thief's Compass (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
       ],
@@ -3738,7 +3909,16 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Exercise the exact Thief's Compass (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement."
+      "acceptance": "Exercise the exact Thief's Compass (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement.",
+      "qualification": {
+        "adoptedSha": "582b0974ad7c78cd94597b5453bcf53217bca843",
+        "independentSha": "57765b3bc9ad26b111151a49cf1accdef6cf1de2",
+        "tests": [
+          "node --test bot/tests/veilkeeper2/nc06-fiction-loot.test.mjs: 3/3 pass (NC6 checkpoint 152 on 582b0974; exact printed SRD text from content/SRD/23-loot-and-items.md with no mechanical keys, registered Discord owner offer and \"Use recorded\", other-user refusal, no consumption/pool change/dice, restart replay inert, unowned/stowed/renamed/forged negatives)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-08"
+      }
     },
     {
       "originalId": "P0-02-M.04.176",
@@ -3784,7 +3964,7 @@
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
       "gap": "Full source qualification for Mandragorian Torch (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
       ],
@@ -3796,7 +3976,16 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Exercise the exact Mandragorian Torch (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement."
+      "acceptance": "Exercise the exact Mandragorian Torch (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement.",
+      "qualification": {
+        "adoptedSha": "582b0974ad7c78cd94597b5453bcf53217bca843",
+        "independentSha": "57765b3bc9ad26b111151a49cf1accdef6cf1de2",
+        "tests": [
+          "node --test bot/tests/veilkeeper2/nc06-fiction-loot.test.mjs: 3/3 pass (NC6 checkpoint 152 on 582b0974; exact printed SRD text from content/SRD/23-loot-and-items.md with no mechanical keys, registered Discord owner offer and \"Use recorded\", other-user refusal, no consumption/pool change/dice, restart replay inert, unowned/stowed/renamed/forged negatives)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-08"
+      }
     },
     {
       "originalId": "P0-02-M.04.178",
@@ -3813,7 +4002,7 @@
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
       "gap": "Full source qualification for Boots of Supple Mystique (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
       ],
@@ -3825,7 +4014,16 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Exercise the exact Boots of Supple Mystique (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement."
+      "acceptance": "Exercise the exact Boots of Supple Mystique (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement.",
+      "qualification": {
+        "adoptedSha": "582b0974ad7c78cd94597b5453bcf53217bca843",
+        "independentSha": "57765b3bc9ad26b111151a49cf1accdef6cf1de2",
+        "tests": [
+          "node --test bot/tests/veilkeeper2/nc06-fiction-loot.test.mjs: 3/3 pass (NC6 checkpoint 152 on 582b0974; exact printed SRD text from content/SRD/23-loot-and-items.md with no mechanical keys, registered Discord owner offer and \"Use recorded\", other-user refusal, no consumption/pool change/dice, restart replay inert, unowned/stowed/renamed/forged negatives)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-08"
+      }
     },
     {
       "originalId": "P0-02-M.04.179",
@@ -4016,7 +4214,7 @@
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
       "gap": "Full source qualification for Whisperstep Anklet (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
       ],
@@ -4028,7 +4226,16 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Exercise the exact Whisperstep Anklet (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement."
+      "acceptance": "Exercise the exact Whisperstep Anklet (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement.",
+      "qualification": {
+        "adoptedSha": "582b0974ad7c78cd94597b5453bcf53217bca843",
+        "independentSha": "57765b3bc9ad26b111151a49cf1accdef6cf1de2",
+        "tests": [
+          "node --test bot/tests/veilkeeper2/nc06-fiction-loot.test.mjs: 3/3 pass (NC6 checkpoint 152 on 582b0974; exact printed SRD text from content/SRD/23-loot-and-items.md with no mechanical keys, registered Discord owner offer and \"Use recorded\", other-user refusal, no consumption/pool change/dice, restart replay inert, unowned/stowed/renamed/forged negatives)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-08"
+      }
     },
     {
       "originalId": "P0-02-M.04.186",
@@ -4045,7 +4252,7 @@
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
       "gap": "Full source qualification for Enchanter's Loupe (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
       ],
@@ -4057,7 +4264,16 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Exercise the exact Enchanter's Loupe (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement."
+      "acceptance": "Exercise the exact Enchanter's Loupe (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement.",
+      "qualification": {
+        "adoptedSha": "582b0974ad7c78cd94597b5453bcf53217bca843",
+        "independentSha": "57765b3bc9ad26b111151a49cf1accdef6cf1de2",
+        "tests": [
+          "node --test bot/tests/veilkeeper2/nc06-fiction-loot.test.mjs: 3/3 pass (NC6 checkpoint 152 on 582b0974; exact printed SRD text from content/SRD/23-loot-and-items.md with no mechanical keys, registered Discord owner offer and \"Use recorded\", other-user refusal, no consumption/pool change/dice, restart replay inert, unowned/stowed/renamed/forged negatives)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-08"
+      }
     },
     {
       "originalId": "P0-02-M.04.187",
@@ -4132,7 +4348,7 @@
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
       "gap": "Full source qualification for Gravewarden's Bell (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
       ],
@@ -4144,7 +4360,16 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Exercise the exact Gravewarden's Bell (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement."
+      "acceptance": "Exercise the exact Gravewarden's Bell (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement.",
+      "qualification": {
+        "adoptedSha": "582b0974ad7c78cd94597b5453bcf53217bca843",
+        "independentSha": "57765b3bc9ad26b111151a49cf1accdef6cf1de2",
+        "tests": [
+          "node --test bot/tests/veilkeeper2/nc06-fiction-loot.test.mjs: 3/3 pass (NC6 checkpoint 152 on 582b0974; exact printed SRD text from content/SRD/23-loot-and-items.md with no mechanical keys, registered Discord owner offer and \"Use recorded\", other-user refusal, no consumption/pool change/dice, restart replay inert, unowned/stowed/renamed/forged negatives)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-08"
+      }
     },
     {
       "originalId": "P0-02-M.04.191",
@@ -4161,7 +4386,7 @@
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
       "gap": "Full source qualification for Map of Revelation (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
       ],
@@ -4173,7 +4398,16 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Exercise the exact Map of Revelation (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement."
+      "acceptance": "Exercise the exact Map of Revelation (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement.",
+      "qualification": {
+        "adoptedSha": "582b0974ad7c78cd94597b5453bcf53217bca843",
+        "independentSha": "57765b3bc9ad26b111151a49cf1accdef6cf1de2",
+        "tests": [
+          "node --test bot/tests/veilkeeper2/nc06-fiction-loot.test.mjs: 3/3 pass (NC6 checkpoint 152 on 582b0974; exact printed SRD text from content/SRD/23-loot-and-items.md with no mechanical keys, registered Discord owner offer and \"Use recorded\", other-user refusal, no consumption/pool change/dice, restart replay inert, unowned/stowed/renamed/forged negatives)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-08"
+      }
     },
     {
       "originalId": "P0-02-M.04.192",
@@ -4190,7 +4424,7 @@
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
       "gap": "Full source qualification for Dagginae's Obsidian Slate (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
       ],
@@ -4202,7 +4436,16 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Exercise the exact Dagginae's Obsidian Slate (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement."
+      "acceptance": "Exercise the exact Dagginae's Obsidian Slate (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement.",
+      "qualification": {
+        "adoptedSha": "582b0974ad7c78cd94597b5453bcf53217bca843",
+        "independentSha": "57765b3bc9ad26b111151a49cf1accdef6cf1de2",
+        "tests": [
+          "node --test bot/tests/veilkeeper2/nc06-fiction-loot.test.mjs: 3/3 pass (NC6 checkpoint 152 on 582b0974; exact printed SRD text from content/SRD/23-loot-and-items.md with no mechanical keys, registered Discord owner offer and \"Use recorded\", other-user refusal, no consumption/pool change/dice, restart replay inert, unowned/stowed/renamed/forged negatives)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-08"
+      }
     },
     {
       "originalId": "P0-02-M.04.193",
@@ -4364,7 +4607,7 @@
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
       "gap": "Full source qualification for Wildrider's Saddle (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
       ],
@@ -4376,7 +4619,16 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Exercise the exact Wildrider's Saddle (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement."
+      "acceptance": "Exercise the exact Wildrider's Saddle (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement.",
+      "qualification": {
+        "adoptedSha": "582b0974ad7c78cd94597b5453bcf53217bca843",
+        "independentSha": "57765b3bc9ad26b111151a49cf1accdef6cf1de2",
+        "tests": [
+          "node --test bot/tests/veilkeeper2/nc06-fiction-loot.test.mjs: 3/3 pass (NC6 checkpoint 152 on 582b0974; exact printed SRD text from content/SRD/23-loot-and-items.md with no mechanical keys, registered Discord owner offer and \"Use recorded\", other-user refusal, no consumption/pool change/dice, restart replay inert, unowned/stowed/renamed/forged negatives)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-08"
+      }
     },
     {
       "originalId": "P0-02-M.04.200",
@@ -4538,7 +4790,7 @@
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
       "gap": "Full source qualification for Force Disc (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
       ],
@@ -4550,7 +4802,16 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Exercise the exact Force Disc (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement."
+      "acceptance": "Exercise the exact Force Disc (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement.",
+      "qualification": {
+        "adoptedSha": "582b0974ad7c78cd94597b5453bcf53217bca843",
+        "independentSha": "57765b3bc9ad26b111151a49cf1accdef6cf1de2",
+        "tests": [
+          "node --test bot/tests/veilkeeper2/nc06-fiction-loot.test.mjs: 3/3 pass (NC6 checkpoint 152 on 582b0974; exact printed SRD text from content/SRD/23-loot-and-items.md with no mechanical keys, registered Discord owner offer and \"Use recorded\", other-user refusal, no consumption/pool change/dice, restart replay inert, unowned/stowed/renamed/forged negatives)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-08"
+      }
     },
     {
       "originalId": "P0-02-M.04.206",
@@ -4625,7 +4886,7 @@
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
       "gap": "Full source qualification for Collar of Ascendancy (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
       ],
@@ -4637,7 +4898,16 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Exercise the exact Collar of Ascendancy (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement."
+      "acceptance": "Exercise the exact Collar of Ascendancy (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement.",
+      "qualification": {
+        "adoptedSha": "582b0974ad7c78cd94597b5453bcf53217bca843",
+        "independentSha": "57765b3bc9ad26b111151a49cf1accdef6cf1de2",
+        "tests": [
+          "node --test bot/tests/veilkeeper2/nc06-fiction-loot.test.mjs: 3/3 pass (NC6 checkpoint 152 on 582b0974; exact printed SRD text from content/SRD/23-loot-and-items.md with no mechanical keys, registered Discord owner offer and \"Use recorded\", other-user refusal, no consumption/pool change/dice, restart replay inert, unowned/stowed/renamed/forged negatives)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-08"
+      }
     },
     {
       "originalId": "P0-02-M.04.210",
@@ -4886,7 +5156,7 @@
       ],
       "currentEvidence": "Ordinary GM fiction/knowledge/placement candidate; source entitlement and persistence not separately qualified (no per-item engine presumed)",
       "gap": "Full source qualification for Portal Frames (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
       ],
@@ -4898,7 +5168,16 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Exercise the exact Portal Frames (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement."
+      "acceptance": "Exercise the exact Portal Frames (Loot) printed or house effect and every incomplete variant in the recorded evidence. Check authorized identity, costs/consumption if applicable, trigger/expiry, unauthorized input, and durable settlement.",
+      "qualification": {
+        "adoptedSha": "582b0974ad7c78cd94597b5453bcf53217bca843",
+        "independentSha": "57765b3bc9ad26b111151a49cf1accdef6cf1de2",
+        "tests": [
+          "node --test bot/tests/veilkeeper2/nc06-fiction-loot.test.mjs: 3/3 pass (NC6 checkpoint 152 on 582b0974; exact printed SRD text from content/SRD/23-loot-and-items.md with no mechanical keys, registered Discord owner offer and \"Use recorded\", other-user refusal, no consumption/pool change/dice, restart replay inert, unowned/stowed/renamed/forged negatives)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-08"
+      }
     },
     {
       "originalId": "P0-02-M.04.219",
