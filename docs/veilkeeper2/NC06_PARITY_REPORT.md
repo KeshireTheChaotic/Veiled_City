@@ -1888,3 +1888,15 @@ Each check ran on its exact SHA (base 5b08ccb5) in a detached worktree, from bot
   - hidden versus entitled context: the peer's items stay out of the owner's context and the owner's out of the peer's;
   - the first receipt and its ownership are unchanged, and restart replay is inert.
 - Note: the contextual weapon features (Breaching, Concealable) use the same contextual-roll path but were not run separately for paraphrase.
+
+## Checkpoint 157: NC7 8afd37e3 unhandled-command denial (complete)
+- On 8afd37e3, all passing:
+  - `nc07-unhandled-command-ack` 1/1;
+  - the router suite `r3-discord-death-decisions` 60/60;
+  - `r6-character-exports` 11/11, which uses the fallback fixture;
+  - `node --test tests/veilkeeper2/nc06-unhandled-command-fallback.test.mjs` 2/2.
+- The fallback only fires after every native handler has declined. A claimed command returns earlier: an export gets no fallback call and no denial.
+- The denial is private (ephemeral, no mentions) and is fixed text. A canary placed in the request does not appear in it.
+- A repeated interaction is denied once (the router keeps a set of denied interaction IDs), and nothing is replied twice.
+- Under the restricted guard the denial is a type 4 interaction callback with content, so it goes through `freshDispatch`. This is the same path that showed one extra full audience read in nc06-restricted-readback (checkpoint 150).
+- Production `handleOtherCommand` always returns false (native-start.js). The deny path's `editReply` branch would only overwrite an earlier reply if a custom handler acknowledged and then returned false, which no supported workflow does.
