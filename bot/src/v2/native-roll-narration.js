@@ -154,7 +154,7 @@ export function createNativeRollNarration({client,sceneStore,actionStore,sourceA
    ...(movement?{movement:movement.request.distance,...(plan?.input.effect.movementAfter?{movementTiming:'after'}:{})}:{})};
   // Veiled City Modern Equipment / SRD pp. 47-49: the equipment skill roll resolves
   // the agreed fictional stakes, not an invented condition or inventory mutation.
-  if(plan?.input.effect.kind==='equipment_context'){
+  if(plan?.input.effect.kind==='equipment_context'||plan?.input.effect.kind==='ordinary'){
    if(consequence.effectRef!==null||consequence.effectHash!==null)throw Error('Unexpected intrinsic equipment skill effect');
    return null;
   }

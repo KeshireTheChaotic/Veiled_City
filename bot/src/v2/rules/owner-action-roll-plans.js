@@ -29,10 +29,12 @@ const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 // SRD p. 60: bind a paid trait option to an ordinary non-attack Action
 // Roll without changing the movement, recovery or project request shape.
 const paymentRequest=input=>input.paidTraitBonus?{...input.effect.request,paidTraitBonus:input.paidTraitBonus}:input.effect.request;
+// SRD pp. 47-49: a fiction-only Action Roll resolves the agreed stakes with no intrinsic state patch.
+const fictionOnlyEffect=kind=>kind==='equipment_context'||kind==='ordinary';
 function validEffect(effect){
- if(!['movement','condition_recovery','attack','project','equipment_context'].includes(effect?.kind))return false;
+ if(!['movement','condition_recovery','attack','project','equipment_context','ordinary'].includes(effect?.kind))return false;
  if(exact(effect,'kind,request'))return true;
- if(effect.kind==='project'||effect.kind==='equipment_context')return false;
+ if(effect.kind==='project'||fictionOnlyEffect(effect.kind))return false;
  // SRD p. 51: ordinary Close travel may accompany another Action Roll.
  if(effect.kind==='movement')return exact(effect,'kind,moveSilently,request')&&effect.moveSilently===true||exact(effect,'incidental,kind,request')&&effect.incidental===true&&['Melee','Very Close','Close','Far'].includes(effect.request.distance);
  // SRD p. 51: for travel after a possible pull/push, the GM adjudicates
@@ -131,6 +133,11 @@ export function createOwnerActionRollPlans({db,tx,verifyRecoveredEntropy=()=>{},
    const gear=equipmentContextualRollOptions(sheet?.inventory).filter(v=>v.itemId===r.itemId);
    if(gear.length!==1)throw Error('Exact current contextual gear required');
    equipmentPreview={status:'preview',effectsCommitted:false,gear:gear[0]};
+  }else if(input.effect.kind==='ordinary'){
+   // SRD pp. 47-49: an ordinary trait roll outside an encounter; the same owner and GM source terms, no item.
+   if(!exact(r,'actorId,campaignId,gmSourceRef,gmSourceRevision,resolution,sceneId,sourceRef,sourceRevision'))throw Error('Closed ordinary action roll terms required');
+   inspectOwnerNoRoll(r,o,readPcLife,{preview:true});
+   equipmentPreview={status:'preview',effectsCommitted:false};
   }
   const heldMixed=input.effect.kind==='attack'&&pcAttack.previewMixedCohort(r,o,qRef);
   if(heldMixed&&(movement||input.experienceOffer||input.contextual))throw Error('Mixed cohort requires separate native continuation qualification');
@@ -567,7 +574,7 @@ export function createOwnerActionRollPlans({db,tx,verifyRecoveredEntropy=()=>{},
  function readIntrinsic(c,q){
   const row=read(c,resultKey(q));if(!row)return null;
   const b=readBinding(c,q),settlement=read(c,'action-roll:'+q),dice=rollStore.readResultForRequest(c,q),effect=row.effectRef?read(c,row.effectRef):null;
-  const fictionOnly=planForRequest(c,q)?.input.effect.kind==='equipment_context';
+  const fictionOnly=fictionOnlyEffect(planForRequest(c,q)?.input.effect.kind);
   if(!b||!settlement||!dice||row.kind!=='native_owner_action_intrinsic'||row.id!==resultKey(q)||row.campaignId!==c||row.requestRef!==q||row.sourceRef!==b.sourceRef||row.sourceRevision!==b.sourceRevision||row.actorId!==b.actorId||row.bindingHash!==hash(b)||row.settlementHash!==hash(settlement)||row.request.rollRef!==dice.id||row.result.success!==settlement.evidence.result.success||row.result.duality!==settlement.evidence.result.duality||row.effectsCommitted!==true||row.allActionConsequencesCommitted!==(row.result.success&&['Hope','Critical'].includes(row.result.duality)&&!effect?.peerTarget&&!effect?.peerChildRefs?.length)||Boolean(!fictionOnly&&(row.result.success||effect?.kind==='native_project_roll'||effect?.kind==='native_pc_movement'&&planForRequest(c,q)?.input.effect.incidental)) !==!!effect||effect&&(hash(effect)!==row.effectHash||!verifyOwnerRolledEffect(db,effect)))throw Error('Native owner Action Roll intrinsic ancestry requires reconciliation');
   checkReplacementChain(c,q,b);
   const boundPlan=planForRequest(c,q),plannedEffect=boundPlan?.input.effect,planned=row.result.success&&postHitCostOption(boundPlan)?postHitAttackRequest(boundPlan,rollStore.readReviewNotice(c,q,'success_cost'),rollStore.readReviewChoice(c,q,'success_cost'),rollStore.readOriginalRoll(c,q)):plannedEffect?.request;
@@ -682,7 +689,7 @@ export function createOwnerActionRollPlans({db,tx,verifyRecoveredEntropy=()=>{},
    const proof={requestRef:q,rollRef:dice.id,planHash:hash(p),settlementHash:hash(settlement),choiceHash:binding.bindingHash};
    const movementContext={requestRef:q,proof,sideEffect:!attack};
    let move=movement&&!movementAfter?commitMovement(movement,o,movementContext):null;
-   const effect=p.input.effect.kind==='equipment_context'?null:project?projectRolls.commit(p.input.effect.request,o,proof,projectPreview):!result.success&&!incidental?null:attack?pcAttack.commitPcAttack(attackRequest,{...o,readPcLife},{requestRef:q,proof,critical:result.duality==='Critical',total:result.total,duality:result.duality,movementReceipt:move}):(p.input.effect.kind==='movement'?commitMovement:commitClear)(p.input.effect.request,o,{requestRef:q,proof});
+   const effect=fictionOnlyEffect(p.input.effect.kind)?null:project?projectRolls.commit(p.input.effect.request,o,proof,projectPreview):!result.success&&!incidental?null:attack?pcAttack.commitPcAttack(attackRequest,{...o,readPcLife},{requestRef:q,proof,critical:result.duality==='Critical',total:result.total,duality:result.duality,movementReceipt:move}):(p.input.effect.kind==='movement'?commitMovement:commitClear)(p.input.effect.request,o,{requestRef:q,proof});
    let staged=null;
    if(movementOnSuccess&&result.success){
     staged={id:clearPlanKey(q),kind:'native_pc_post_clear_plan',campaignId:c,requestRef:q,planHash:hash(p),clearRef:effect.id,clearHash:hash(effect),request:p.input.effect.movement,requestHash:hash(p.input.effect.movement),proof};
