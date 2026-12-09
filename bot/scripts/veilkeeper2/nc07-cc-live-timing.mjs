@@ -36,6 +36,7 @@ function createClient(){
   else if(p?.t==='MESSAGE_CREATE')rec({ev:'gateway_message',mid:p.d.id.slice(-6),bot:!!p.d.author?.bot});});
  const inner=client.emit.bind(client); // becomes the qualification guard's inner emit
  client.emit=(name,...a)=>{if(name==='interactionCreate')rec({ev:'guard_passed_interaction',iid:a[0]?.id?.slice(-6)});if(name==='messageCreate')rec({ev:'guard_passed_message'});return inner(name,...a);};
+ client.rest.on('rateLimited',d=>rec({ev:'sdk_rate_limited',route:d.route,method:d.method,limit:d.limit,timeToReset:d.timeToReset,global:d.global}));
  const o=client.rest.options,raw=o.makeRequest.bind(o);
  o.makeRequest=async(url,req)=>{const n=++ctr,u=new URL(url),r=route(u.pathname,req?.method);const s=performance.now();rec({ev:'http_start',n,r});
   try{const res=await raw(url,req);rec({ev:'http_end',n,r,status:res?.status,ms:+(performance.now()-s).toFixed(1),date:res?.headers?.get?.('date')});return res;}
@@ -44,7 +45,7 @@ function createClient(){
 }
 rec({ev:'start',dir:dir.split('/').pop()});
 const loadEnvFile=f=>{for(const [k,v] of Object.entries(parseEnv(readFileSync(f,'utf8'))))if(env[k]===undefined)env[k]=v;};
-const app=await startNative({env,createClient,loadEnvFile,onError:(e,ctx)=>{rec({ev:'native_error',msg:String(e?.message).slice(0,160),stage:ctx?.stage,boundary:e?.qualificationBoundary});console.error('native-error',e?.message,ctx?.stage??'');}});
+const app=await startNative({env,createClient,loadEnvFile,onError:(e,ctx)=>{rec({ev:'native_error',msg:String(e?.message).slice(0,160),stage:ctx?.stage,boundary:e?.qualificationBoundary,qstage:e?.qualificationStage,qhttp:e?.qualificationHttpStatus,qcode:e?.qualificationDiscordCode});console.error('native-error',e?.message,ctx?.stage??'');}});
 // Outer wrapper: entry into guard makeRequest (after SDK queue, before second audience refresh)
 const o=app.client.rest.options,guard=o.makeRequest.bind(o);
 o.makeRequest=async(url,req)=>{const u=new URL(url),r=route(u.pathname,req?.method);if(r==='interaction_callback'||r.startsWith('webhook')||r.startsWith('channel_messages'))rec({ev:'guard_request_entry',r});return guard(url,req);};

@@ -96,12 +96,13 @@ for(const mode of ['stable'])test('NC7 registered party turn member-list reads '
   assert.equal(app.qualification.status(),'stopped');assert.equal(row(),null);assert.equal(packets.length,0);assert.equal(writes().length,0);return;
  }
  if(mode==='lost-send')f.mutate({fail:true});
- const readsBefore=f.reads();
+ const readsBefore=f.reads(),rawBefore=f.raw.length;let guildFetches=0;const gf=f.client.guilds.fetch;f.client.guilds.fetch=async(...a)=>{guildFetches++;return gf(...a);};
  await issue('messageCreate',m);
- const turnMemberReads=f.reads()-readsBefore;
+ const turnMemberReads=f.reads()-readsBefore,turnMessageGets=f.raw.slice(rawBefore).filter(r=>r.method==='GET'&&r.path.includes('/messages/')).length;f.client.guilds.fetch=gf;
  const saved=row();
- console.log('NC7_TURN_MEMBER_READS',JSON.stringify({mode,turnMemberReads,status:saved?.status,guard:app.qualification.status(),calls:packets.length,writes:writes().length,errors}));
+ console.log('NC7_TURN_MEMBER_READS',JSON.stringify({mode,turnMemberReads,turnMessageGets,guildFetches,status:saved?.status,guard:app.qualification.status(),calls:packets.length,writes:writes().length,errors}));
   assert.ok(saved);assert.equal(packets.length,1);
+ assert.ok(turnMessageGets<=1,'one exact message readback per turn, was '+turnMessageGets);assert.ok(guildFetches<=5,'guild reads per turn, was '+guildFetches);
  assert.ok(turnMemberReads<=4,'one complete turn (intake, one provider call, publication) uses at most 4 member-list reads, was '+turnMemberReads);
  if(mode!=='revoked-inference'){assert.deepEqual(saved.data.draft.audience.recipients,[A,R]);assert.equal(saved.data.draft.delivery.channelId,C);assert.equal(saved.data.draft.delivery.mode,'party');}
  const testimonies=()=>app.root.knowledgeStore.candidateRefs(G,'s').map(id=>app.root.knowledgeStore.metadata(G,id)).filter(v=>v.origin?.kind==='native_gm_statement'&&v.origin.sourceRef===ref);

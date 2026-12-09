@@ -268,3 +268,19 @@ test('NC7 native audience reads reuse the dispatch snapshot; writes refresh; not
  f.client.emit('guildMemberAdd',{id:OTHER,guild:{id:G}});
  assert.equal(f.guard.status(),'stopped');before=f.reads();await reader.read(req).catch(()=>{});assert.equal(f.reads(),before+1,'a stopped guard supplies no snapshot');
 });
+test('NC7 message reader reuses the dispatch channel and readback until a gateway message update',async t=>{
+ const {createDiscordMessageReader}=await import('../../src/v2/discord-message-reader.js');
+ const f=await fixture(t),reader=createDiscordMessageReader({client:f.client});let gets=0,guilds=0;
+ f.channel.messages={fetch:async({message})=>{gets++;await f.client.rest.get(Routes.channelMessage(C,message));return {id:message,guildId:G,channelId:C,author:{id:A,bot:false},content:'Synthetic line.',editedTimestamp:null};}};
+ const gf=f.client.guilds.fetch;f.client.guilds.fetch=async(...a)=>{guilds++;return gf(...a);};
+ const req={guildId:G,channelId:C,messageId:'10012',userId:A,sceneId:'s',mode:'party',participantIds:[A,R]};
+ await run(f,'messageCreate',f.message(),async()=>{
+  const g0=guilds,a=await reader.read(req),b=await reader.read(req);
+  assert.equal(gets,1);assert.equal(guilds,g0,'no guild/channel refetch inside the dispatch');assert.equal(a.fingerprint,b.fingerprint);
+  f.client.emit('raw',{t:'MESSAGE_UPDATE',d:{id:'10012',channel_id:C}});
+  await reader.read(req);assert.equal(gets,2,'gateway message update forces a REST readback');
+ });
+ await run(f,'messageCreate',f.message({id:'10013'}),async()=>{await reader.read(req);});
+ assert.equal(gets,3,'a new dispatch never reuses an earlier readback');
+ const g1=guilds;await assert.rejects(()=>reader.read(req),qualificationStage('dispatch_context'));assert.ok(guilds>g1,'outside a dispatch: REST guild/channel, and the guard refuses the readback');
+});

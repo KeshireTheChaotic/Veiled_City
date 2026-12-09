@@ -35,6 +35,8 @@ export function bindDispatchAudience(client,source){
   if(dispatchSnapshots.has(client)||typeof source!=='function')throw new TypeError('Single dispatch audience source required');
   dispatchSnapshots.set(client,source);
 }
+/** The current guard dispatch scope for this pinned guild/channel, or null. */
+export function dispatchScope(client,guildId,channelId){return dispatchSnapshots.get(client)?.(guildId,channelId)??null;}
 export function createDiscordAudienceReader({client}){
   if(typeof client?.guilds?.fetch!=='function')throw new TypeError('Native Discord client required');
   async function fetchSnapshot({guildId,channelId},signal){
@@ -53,7 +55,7 @@ export function createDiscordAudienceReader({client}){
   }
   async function read(request,{signal}={}){
     signal?.throwIfAborted();
-    const verified=dispatchSnapshots.get(client)?.(request.guildId,request.channelId)??null;
+    const verified=dispatchScope(client,request.guildId,request.channelId)?.snapshot??null;
     return inspect(verified??await fetchSnapshot(request,signal),request);
   }
   /** Always a complete REST read; returns the snapshot for the guard. */

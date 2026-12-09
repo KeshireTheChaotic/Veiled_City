@@ -58,7 +58,7 @@ test('NC5 registered restricted party messages commit only while route authority
  f.channel.messages={async fetch({message:id}){
   await f.client.rest.get(Routes.channelMessage(C,id));
   reads.set(id,(reads.get(id)??0)+1);
-  if(id===revokedId&&reads.get(id)===2){entered();await gate;revoked=true;f.client.emit('channelUpdate',f.channel,{...f.channel,name:'changed-route'});}
+  if(id===revokedId&&reads.get(id)===1){entered();await gate;revoked=true;f.client.emit('channelUpdate',f.channel,{...f.channel,name:'changed-route'});}
   return byId.get(id);
  }};
  guard=installRestrictedDiscordQualification({client:f.client,scope:restrictedQualificationOptions(env,G),onError:e=>errors.push(e.message)});
@@ -67,14 +67,14 @@ test('NC5 registered restricted party messages commit only while route authority
  const msg=id=>{const m=f.message({id,content:'Synthetic declaration '+id});byId.set(id,m);return m;};
  const read=id=>root.sceneStore.readers.readMessage(G,id);
  f.client.emit('messageCreate',msg(stableId));await guard.drain();await root.drain();
- assert.equal(read(stableId)?.text,'Synthetic declaration '+stableId,errors.join(';'));assert.equal(reads.get(stableId),2);
+ assert.equal(read(stableId)?.text,'Synthetic declaration '+stableId,errors.join(';'));assert.equal(reads.get(stableId),1); // NC7: second intake read reuses this dispatch's readback
  const saved=read(stableId);
  f.client.emit('messageCreate',msg(revokedId));await guard.drain();
  await Promise.race([atBarrier,root.drain().then(()=>{throw Error('Second source read not reached: '+errors.join(';'));})]);
  f.client.emit('messageCreate',msg(queuedId));await guard.drain();blocked();await root.drain();
  assert.equal(revoked,true);assert.equal(guard.status(),'stopped');
  assert.deepEqual(read(stableId),saved);assert.equal(read(revokedId),null);assert.equal(read(queuedId),null);assert.equal(reads.has(queuedId),false);
- assert.equal(f.raw.length,4);assert.ok(f.raw.every(r=>r.method==='GET'));
+ assert.equal(f.raw.length,2);assert.ok(f.raw.every(r=>r.method==='GET'));
  assert.ok(errors.some(e=>/scope unavailable/.test(e)));
  console.log('NC5_RESTRICTED_REGISTERED_PARTY',JSON.stringify({captured:1,revokedCaptured:0,queuedCaptured:0,rawReads:f.raw.length,guard:guard.status()}));
 });

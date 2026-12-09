@@ -45,7 +45,17 @@ export function installRestrictedDiscordQualification({client,scope,reviewedPack
  // relevant gateway change stops the guard, so a fresh read could only return
  // the same audience or stop. Writes, acknowledgements and provider calls still
  // refresh first; nothing is shared across dispatches.
- bindDispatchAudience(client,(guildId,channelId)=>{if(guildId!==g||channelId!==c||!inDispatch())return null;return context.getStore().snapshot??null;});
+ // Within the same dispatch an exact message readback is reused until the
+ // gateway reports any message update or deletion (raw packets, so uncached
+ // messages count too); then the next read goes to REST again.
+ let messageEpoch=0;
+ bindDispatchAudience(client,(guildId,channelId)=>{
+  if(guildId!==g||channelId!==c||!inDispatch())return null;
+  const x=context.getStore();if(!x.snapshot)return null;
+  return Object.freeze({snapshot:x.snapshot,
+   readMessage(id){const r=x.messages?.get(id);return r&&r.epoch===messageEpoch?r.message:null;},
+   keepMessage(id,message){(x.messages??=new Map()).set(id,{epoch:messageEpoch,message});}});
+ });
  let active=false,stopped=false,pinned=null,pinnedWriters=null,sceneStore=null,importAttempted=false,firstStop=null,firstHttpClass=null,firstAck={};
  // Retain only a fixed, non-sensitive first-failure category; subsequent failures cannot overwrite it.
  const failed=()=>Object.assign(unavailable(firstStop??'guard_state',firstHttpClass),firstAck);
@@ -84,6 +94,7 @@ export function installRestrictedDiscordQualification({client,scope,reviewedPack
  // listeners and observed-event WeakSets), not only the main router.
  client.emit=function(name,...args){
   if(name!=='messageCreate'&&name!=='interactionCreate'){
+   if(name==='raw'&&['MESSAGE_UPDATE','MESSAGE_DELETE','MESSAGE_DELETE_BULK'].includes(args[0]?.t))messageEpoch++;
    // Relevant gateway changes invalidate even a previously valid REST snapshot
    // which is still in flight. Do not attempt to reconcile contradictory views.
    const memberChange=['guildMemberAdd','guildMemberRemove','guildMemberUpdate'].includes(name);
