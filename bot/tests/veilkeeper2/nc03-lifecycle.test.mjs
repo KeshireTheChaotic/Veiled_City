@@ -690,9 +690,9 @@ test('Hooked activation retries exact rolled-back request and rejects fresh reus
 // Veiled City MULTIPLAYER_GM_RULES.md sections 4-6: another Discord user
 // replaying an owner's private control is denied with no entropy, spend or
 // state change, and receives no private stakes.
-async function intrudeOwnerControl(root,e,read,privateText){
+async function intrudeOwnerControl(root,e,read,privateText,userId='intruder'){
  const before=read(),replies=[],sent=root.sent.length;
- root.client.emit('interactionCreate',{...e,id:e.id+':intruder',user:{id:'intruder',bot:false},deferReply:async()=>{},editReply:async b=>replies.push(b),reply:async b=>replies.push(b)});
+ root.client.emit('interactionCreate',{...e,id:e.id+':'+userId,user:{id:userId,bot:false},deferReply:async()=>{},editReply:async b=>replies.push(b),reply:async b=>replies.push(b)});
  await root.root.drain();root.errors.length=0;
  assert.deepEqual(read(),before);assert.equal(root.sent.length,sent);
  for(const r of replies)assert.doesNotMatch(JSON.stringify(r),privateText);
@@ -983,9 +983,104 @@ test('owned field gear accepts a paraphrased request without disclosing another 
  f.restart();await emit(choice);assert.deepEqual(root.errors,[]);assert.equal(inv()[0].quantity,1);assert.deepEqual(f.rules.readFieldApplications('c','pc','u','s',epoch,f.turns),[app]);
  phase='paraphrase';const next=await say('pc','I crack my remaining little vial of black salt to reveal unseen footprints in the vestibule.');
  assert.ok(offered,'exact owned field gear must be discoverable for an unambiguous paraphrase');
- assert.ok(next);assert.equal(inv()[0].quantity,1);await emit(click(next,'salt-paraphrase'));assert.deepEqual(root.errors,[]);assert.equal(inv().length,0);
+ assert.ok(next);assert.equal(inv()[0].quantity,1);
+ // Another owner, or an unrelated user, cannot confirm this owner's offer.
+ const offerState=()=>({inv:inv(),peer:f.options.readActorSnapshot('c','pc2').data.inventory,uses:f.rules.readEquipmentUseHistory('c','pc','s','u',epoch),peerUses:f.rules.readEquipmentUseHistory('c','pc2','s','u2',epoch),life:f.rules.readPcLife('c','pc')});
+ for(const user of ['u2','intruder'])await intrudeOwnerControl(root,click(next,'salt-paraphrase'),offerState,/blue-tiled vestibule|owner-salt|footprints|Black Salt/,user);
+ await emit(click(next,'salt-paraphrase'));assert.deepEqual(root.errors,[]);assert.equal(inv().length,0);
  const uses=f.rules.readEquipmentUseHistory('c','pc','s','u',epoch);assert.equal(uses.length,2);assert.notEqual(uses[0].receipt_ref,first.receipt_ref);assert.equal(uses[1].receipt_hash,first.receipt_hash);
  assert.deepEqual(f.rules.readPcLife('c','pc'),before);assert.deepEqual(f.rules.readFieldApplications('c','pc','u','s',epoch,f.turns),[app]);assert.equal(f.options.readActorSnapshot('c','pc2').data.inventory[0].quantity,1);
+});
+
+// M.04.608 negatives: an ambiguous paraphrase is never resolved by the
+// runtime. A display name, another owner's instance or a missing instance
+// produces no offer and no receipt; only an exact owned item_ref can.
+test('ambiguous owned field gear paraphrase is never resolved by display name or another owner instance',async t=>{
+ const {nativeFeatureUseFixture}=await import('./helpers/native-feature-use-fixture.mjs');
+ const name='Black Salt Ampoule',items=[{id:'salt-a',name,category:'consumable',quantity:1},{id:'salt-b',name,category:'consumable',quantity:1}],peerItem={id:'peer-salt',name,category:'consumable',quantity:1};
+ const extraPc={id:'pc2',guild_id:'c',owner_user_id:'u2',status:'active',name:'Other Owner',data:{level:2,inventory:[peerItem],resources:{hp:{current:0,max:6},armor:{current:3,max:3},stress:{current:0,max:6},hope:3,hope_max:6}}};
+ const f=await nativeFeatureUseFixture(t,{extraPc}),root=f.f,old=root.repository.getCharacter;
+ root.repository.getCharacter=id=>{const pc=old(id);if(id==='pc')pc.data={...pc.data,inventory:items};return pc;};
+ for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
+ let source,variant=null,seen=null;
+ root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=()=>{throw Error('No dice for narrative field use');};
+ root.rootOptions.provider={async generate({context:c,history}){
+  if(c.purpose==='native_intent_adjudication')return {text:'{"decision":"none","option":null,"declaration":null,"distance":null,"bands":[]}'};
+  if(c.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
+  if(c.purpose==='npc_spotlight')return {text:'{"move":"pass"}'};
+  if(c.purpose==='native_pending_action_review')return {text:'{"material_claims":[]}'};
+  if(c.purpose==='native_environmental_equipment')return {text:'{"events":[],"applications":[]}'};
+  if(!history?.length)return {toolCalls:[{id:'options',name:'context_read',arguments:{topic:'actions'}}]};
+  if(history.length===1){
+   const packet=history[0].toolResults[0].result,owned=packet.owned_items?.items??[];seen=owned.map(v=>v.item_ref).sort();
+   assert.doesNotMatch(JSON.stringify(packet),/peer-salt/);
+   if(variant==='clarify')return {text:'Which of your two vials do you mean?',materialClaims:[]};
+   const kind=owned[0].field_use_action.kind,item=variant==='display'?name:variant==='peer'?'peer-salt':variant==='missing'?null:'salt-b';
+   return {toolCalls:[{id:'use',name:'action_propose',arguments:{source_ref:source.id,actor_ref:'pc',expected_revision:source.revision,action:{kind,parameters:{item,pressure:'calm',declaration:source.text}}}}]};
+  }
+  return {text:'The vials stay in your pocket.',materialClaims:[]};
+ }};
+ f.restart();
+ const say=async text=>{source=await f.authoredSource('pc',text);const origin=f.options.sourceAuthority.eventForReference(source.id),start=root.sent.length;
+  root.client.emit('messageCreate',{id:origin.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:source.text,webhookId:null,system:false});await root.root.drain();root.errors.length=0;
+  return root.sent.slice(start).find(m=>m.content?.startsWith('Use one '));};
+ const scene=root.root.sceneStore.readers.readScene('c','s'),epoch=scene.authorityRevision??scene.revision;
+ const state=()=>({inv:f.options.readActorSnapshot('c','pc').data.inventory,peer:f.options.readActorSnapshot('c','pc2').data.inventory,uses:f.rules.readEquipmentUseHistory('c','pc','s','u',epoch),life:f.rules.readPcLife('c','pc')});
+ const initial=state();
+ for(const v of ['clarify','display','peer','missing']){
+  variant=v;const notice=await say('I crack one of my little vials of black salt to look for unseen footprints.');
+  assert.deepEqual(seen,['salt-a','salt-b'],v);assert.equal(notice,undefined,v);assert.deepEqual(state(),initial,v);
+ }
+ variant='exact';const notice=await say('I crack the second little vial of black salt to look for unseen footprints.');
+ assert.ok(notice);assert.deepEqual(state(),initial);
+});
+
+// M.04.608 printed context beyond field use: a paraphrased contextual-roll
+// request (Veiled City MODERN_EQUIPMENT.md, Veil Chalk; SRD p. 49 advantage)
+// is selected by exact owned instance, offered privately, refused to other
+// users, and its receipt stays with the owner. Ambiguity selects nothing.
+test('paraphrased contextual-roll gear uses the exact owned instance through private confirmation',async t=>{
+ const {nativeFeatureUseFixture}=await import('./helpers/native-feature-use-fixture.mjs');
+ const chalk={id:'own-chalk',name:'Veil Chalk',category:'item',quantity:1},thread={id:'own-thread',name:'Red Thread Kit',category:'item',quantity:1},peerChalk={id:'peer-chalk',name:'Veil Chalk',category:'item',quantity:1};
+ const extraPc={id:'pc2',guild_id:'c',owner_user_id:'u2',status:'active',name:'Other Owner',data:{level:2,inventory:[peerChalk],resources:{hp:{current:0,max:6},armor:{current:3,max:3},stress:{current:0,max:6},hope:3,hope_max:6}}};
+ const f=await nativeFeatureUseFixture(t,{extraPc}),root=f.f,old=root.repository.getCharacter;
+ root.repository.getCharacter=id=>{const pc=old(id);if(id==='pc')pc.data={...pc.data,inventory:[chalk,thread]};return pc;};
+ for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
+ let draws=0,pick=null,declaration=null,offered=null;const faces=[10,2,5],stakes='Success completes the declared task; failure leaves it incomplete.';
+ root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=()=>faces[draws++];
+ root.rootOptions.provider={async generate(p){const c=p.context;
+  if(c.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
+  if(c.purpose==='native_intent_adjudication'){
+   offered=c.options.filter(v=>v.kind==='equipment.roll_context').map(v=>v.parameters.item).sort();
+   assert.doesNotMatch(JSON.stringify(c),/peer-chalk/);
+   const option=c.options.find(v=>v.kind==='equipment.roll_context'&&v.parameters.item===pick);
+   if(!option)return {text:'{"decision":"none","option":null,"declaration":null,"distance":null,"bands":[]}'};
+   return {text:JSON.stringify({decision:'roll',option:option.index,declaration,distance:null,bands:[],trait:'Instinct',difficulty:15,stakes})};
+  }
+  if(c.purpose==='native_pending_action_review')return {text:'{"material_claims":[]}'};
+  if(c.purpose==='npc_spotlight')return {text:'{"move":"pass"}'};
+  if(c.purpose==='post_roll_gm_move')return {text:'{"move":"fiction_only"}'};
+  if(c.purpose==='post_roll_consequence')return {text:'The circle holds.',materialClaims:[]};
+  return {text:'The outcome is uncertain.',materialClaims:[]};
+ }};
+ f.restart();
+ const say=async text=>{declaration=text;const source=await f.authoredSource('pc',text),e=f.options.sourceAuthority.eventForReference(source.id);
+  root.client.emit('messageCreate',{id:e.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:text,webhookId:null,system:false});await root.root.drain();assert.deepEqual(root.errors,[]);return source;};
+ // Ambiguous: two eligible owned items, the GM clarifies; nothing is planned.
+ pick=null;const vague=await say('I reach for my occult supplies to mark out some protection.');
+ assert.deepEqual(offered,['own-chalk','own-thread']);assert.equal(f.rules.readNativeOwnerActionRollPlan('c',vague.id),null);assert.equal(draws,0);
+ // Paraphrase without the printed name, exact instance selected by the GM.
+ pick='own-chalk';const source=await say('I sketch a pale powder ring on the floor as a temporary occult boundary.');
+ const plan=f.rules.readNativeOwnerActionRollPlan('c',source.id);assert.ok(plan);const q=plan.prospectiveRequest.id;
+ assert.equal(plan.prospectiveRequest.advantage,1);assert.equal(plan.prospectiveRequest.termProof.modifiers.filter(m=>m.stackKey==='equipment:context-odds').length,1);assert.equal(draws,0);
+ const notice=root.sent.at(-1);assert.equal(notice.channelId,'private');assert.match(notice.content,/Advantage applies/);notice.createdTimestamp=10000;
+ const choice={id:'chalk-roll-choice',client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},message:notice,customId:'vk2roll:'+q,isButton:()=>true,createdTimestamp:20000,deferReply:async()=>{},editReply:async b=>root.replies.push(b),reply:async b=>root.replies.push(b)};
+ const rollState=()=>({draws,plan:f.rules.readNativeOwnerActionRollPlan('c',source.id),intrinsic:f.rules.readNativeOwnerActionIntrinsic('c',q),life:f.rules.readPcLife('c','pc'),peer:f.options.readActorSnapshot('c','pc2').data.inventory});
+ for(const user of ['u2','intruder'])await intrudeOwnerControl(root,choice,rollState,/pale powder|own-chalk|Advantage/,user);
+ f.restart();root.client.emit('interactionCreate',choice);await root.root.drain();assert.deepEqual(root.errors,[]);assert.equal(draws,3);
+ const result=f.rules.readNativeOwnerActionIntrinsic('c',q);assert.equal(result.actorId,'pc');assert.equal(result.result.success,true);
+ assert.deepEqual(f.options.readActorSnapshot('c','pc').data.inventory,[chalk,thread]);
+ f.restart();root.client.emit('interactionCreate',choice);await root.root.drain();assert.deepEqual(root.errors,[]);assert.equal(draws,3);assert.deepEqual(f.rules.readNativeOwnerActionIntrinsic('c',q),result);
 });
 
 // M.03.18: House ADVERSARY_COMPENDIUM.md / No Appeal; SRD pp.51-52,94.
