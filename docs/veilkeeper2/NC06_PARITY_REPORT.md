@@ -1877,3 +1877,14 @@ Each check ran on its exact SHA (base 5b08ccb5) in a detached worktree, from bot
   - a wrong-user confirmation of the paraphrase offer;
   - an ambiguous paraphrase (two eligible owned items) negative;
   - "other printed contexts" beyond Black Salt, such as a contextual-roll paraphrase on the registered path.
+
+## Checkpoint 156: NC3 51f5eee0, M.04.608 (complete)
+- On 51f5eee0 (test-only on a07f2f27), I ran only the M.04.608-related tests by name: `node --test --test-name-pattern="owned field gear accepts a paraphrased|ambiguous owned field gear paraphrase|paraphrased contextual-roll gear" tests/veilkeeper2/nc03-lifecycle.test.mjs`. Result: 3/3, 53 s. The rest of the file is unchanged since the 215/215 run at checkpoint 155.
+- **M.04.608: qualified.** All of these run on the registered path:
+  - a printed-name request, and a paraphrase that does not name the item, for field use (Black Salt, through `owned_items`);
+  - a paraphrase for a contextual roll (Veil Chalk): Advantage is applied once, the exact owned instance is used, and nothing is consumed;
+  - wrong-user confirmations from the other owner and from an unrelated user, refused for both the field-use offer and the roll control with no leak of private text;
+  - an ambiguous paraphrase: when the GM asks for clarification, or proposes by display name, by the other owner's instance or with no instance, there is no offer and no state change. Only the exact item reference gets an offer;
+  - hidden versus entitled context: the peer's items stay out of the owner's context and the owner's out of the peer's;
+  - the first receipt and its ownership are unchanged, and restart replay is inert.
+- Note: the contextual weapon features (Breaching, Concealable) use the same contextual-roll path but were not run separately for paraphrase.
