@@ -6294,7 +6294,7 @@
       ],
       "currentEvidence": "Owner-confirmed one-use Experience Hope waiver, zero-Hope contextual Action Roll, independent doses, replay and transaction rollback qualified. Dedicated feature Spellcast and reaction Experience controllers still lack equivalent payment qualification. See Experience waiver checkpoint. | NC0 reconciliation 2026-12-05: Dedicated Spellcast adopted f1899315 after independent NC6 3380d7cb 22/22 and scoped combined checks; Action/Spellcast shared payment adopted. NC3 8cb80897 retains two-connection stale approval/rollback ab5c5b75 and NC6 8312bb27 scoped registered stale-control evidence on isolated Reaction successor 6e57e05f. | NC5 reconciled61a28d89 exact prior Reaction Experience changes atop adopted7212d883, six named registered cases passed: paid/waived, receipt fault, revoked original source, stale ordinary button and actual fresh separately authorized NPC movement after stale travel terminal. Fresh move normal distinct1 Fear, original remains uncommitted; no extra dice or duplicate movement. | NC5 adopted82c8d6d6 exact61a28d89 after independent NC6 4817233a fourteen named passes incl cumulative two paid Experiences, waived failure/decline and five existing group lifecycle controls. Reconciled mixed terminal bb2762f9 retains affected waived Critical registered pass.",
       "gap": "Outstanding acceptance for Mnemonic Potion (Consumable): Dedicated feature Spellcast and reaction Experience controllers still lack equivalent payment qualification. | Current remaining boundary (2026-12-05): Reaction successor is still isolated; require current exact source/owner/notice authority, eligible zero-Hope versus normal payment, claim/replay/rollback and reachable competing cross-family waiver tests (or source-backed exclusion of unreachable cases). No completion from sequential controls alone. | Current boundary: reconciled Reaction candidate awaits independent NC6; fresh independent spotlight succeeds, not free original accompanying movement resumption, legal simultaneous competition/source-backed exclusion and broader authority/recovery remain. | Current boundary: scoped Reaction Experience adopted; legitimate simultaneous competition or source-backed exclusion, original accompanying movement recovery/retirement, multi-owner Experience and remaining clauses still outstanding.",
-      "disposition": "Transferred; qualification outstanding",
+      "disposition": "NC qualified",
       "exclusionsOrDeferrals": [
         "The Modern Equipment House Rules exclude ammunition tracking and ammunition-based reloads, including Six Shot, Reloading, and the ammunition-dependent Gloves of Alacrity effect. Ordinary attacks remain."
       ],
@@ -6305,7 +6305,16 @@
         "NC6",
         "NC5"
       ],
-      "acceptance": "Use the exact Mnemonic Potion dose in dedicated Spellcast and Reaction Roll Experience offers. Check voluntary choice, eligible zero-Hope settlement, normal payment when not eligible, rollback and repeat claim."
+      "acceptance": "Use the exact Mnemonic Potion dose in dedicated Spellcast and Reaction Roll Experience offers. Check voluntary choice, eligible zero-Hope settlement, normal payment when not eligible, rollback and repeat claim.",
+      "qualification": {
+        "adoptedSha": "0ac55179da2ca1fd641550321c7ebde63c6cb3a3",
+        "independentSha": "3b743d839e29733432b2bc94e2fb32f6fa7c4905",
+        "tests": [
+          "node --test bot/tests/veilkeeper2/nc03-lifecycle.test.mjs: 215/215 pass (NC6 3b743d83 on NC3 18e67f2f over 2e0d8182; Spellcast and Reaction Roll Experience offers: no-dose 1 Hope payment, zero-Hope dose settlement, write-fault rollback, single dose spend, repeat claim refused, rejection)"
+        ],
+        "recordedBy": "NC0",
+        "date": "2026-12-09"
+      }
     },
     {
       "originalId": "P0-02-M.04.388",
