@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs';
 import {installInventory} from './helpers/nc06-source-fixtures.mjs';
 import {inventoryExchangeCatalog} from '../../src/v2/rules/inventory-catalog.js';
+import {createNativeNoRollAuthority} from '../../src/v2/native-no-roll-authority.js';
 // Live run nc07-cc-live-07, turn 4: an archive scene with no encounter and no field gear offered no
 // native option, so the GM asked for a player-reported Knowledge roll. SRD 2.0 pp. 47-48: an Action
 // Roll is Duality Dice + trait vs the GM's Difficulty; p. 49: an Experience costs 1 Hope when used.
@@ -124,4 +125,20 @@ test('in an encounter, an attack declaration still prepares the weapon attack, n
   return {decision:'roll',option:option.index,declaration:source.text,distance:null,bands:[],trait:'Presence',difficulty:10,stakes:'Hit the thrall or leave an opening.'};
  });
  assert.ok(plan);assert.equal(plan.input.effect.kind,'attack');assert.equal(plan.input.effect.request.npcId,'npc');assert.equal(plan.input.effect.request.weapon.name,'Rapier');
+});
+// A PC alone in an encounter: the roster record is complete but holds no other eligible actor (the only NPC
+// is human-controlled, so it is no GM target). A risky environmental action still gets the private roll;
+// a hidden, incomplete roster still withholds it.
+test('a PC alone in a complete encounter roster gets the private ordinary roll; a hidden roster withholds it',async t=>{
+ const f=await nativeFeatureUseFixture(t),declaration='I scramble up the collapsing wall before it gives way.',source=await f.authoredSource('pc',declaration);
+ const readActor=(c,id)=>{const a=f.options.readActor(c,id);return id==='npc'&&a?{...a,controllerUserId:'u2'}:a;};
+ const authorities=new Proxy(f.options,{get:(o,k)=>k==='readActor'?readActor:o[k]});
+ assert.ok(f.rules.readEncounter('c','s',f.options).actorIds.includes('pc'));
+ const authority=createNativeNoRollAuthority({actionStore:f.rules,authorities}),operations=authority.context(source).operations;
+ assert.deepEqual(operations.map(v=>v.action.kind),['action.roll_ordinary']);
+ const offer=authority.prepareRolled(source,structuredClone(operations[0]),{decision:'roll',option:0,declaration,distance:null,bands:[],trait:'Instinct',difficulty:14,stakes:'Success: you reach the top. Failure: the wall drops you back with it.'});
+ assert.equal(offer.operation,'owner_action_roll_preparation');assert.equal(offer.effects_committed,false);assert.deepEqual(offer.disclosure.recipient_ids,['u']);
+ assert.equal(f.rules.readNativeOwnerActionRollPlan('c',source.id).input.effect.kind,'ordinary');
+ const hidden=await nativeFeatureUseFixture(t,{additionalNpcs:[{actorId:'hidden',profileRef:'adversary:pale-court-thrall'}],pairwiseRanges:[{first:'pc',second:'hidden',band:'Far'}]});
+ assert.deepEqual(createNativeNoRollAuthority({actionStore:hidden.rules,authorities:hidden.options}).context(await hidden.authoredSource('pc',declaration)).operations,[]);
 });

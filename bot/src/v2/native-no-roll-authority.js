@@ -69,15 +69,18 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   // sight authority. This is the same completeness gate as settlement.
   const active=new Set(encounter.actorIds),scene=complete?o.readScene(s.campaign,s.scene):null;
   const roster=complete?actionStore.readEncounterRoster(s.campaign,s.scene,scene.authorityRevision??scene.revision):null;
-  if(complete&&!roster)return [];
+  // An incomplete entitled roster is marked, unlike an encounter with no other eligible actor.
+  const withheld=()=>Object.assign([],{withheld:true});
+  if(complete&&!roster)return withheld();
   const peers=complete?[...new Set(roster.ranges.flatMap(({first,second})=>first===a.id&&active.has(second)&&o.readActor(s.campaign,second)?.kind==='pc'?[second]:second===a.id&&active.has(first)&&o.readActor(s.campaign,first)?.kind==='pc'?[first]:[]))]:[];
   if(peers.length)contacts.push(...actionStore.describePcTargets(s,o).targets.map(t=>actionStore.inspectPcTarget(s,t.target_ref,o)));
   const eligible=complete?[...new Set([...npcs,...peers])]:npcs.filter(npcId=>contacts.some(t=>t.targetActorId===npcId));
-  if(!eligible.length||complete&&eligible.length>16)return [];
+  if(complete&&eligible.length>16)return withheld();
+  if(!eligible.length)return [];
   const rows=[];
   for(const npcId of eligible){
    const matches=contacts.filter(t=>t.targetActorId===npcId);
-   if(matches.length!==1){if(complete)return [];continue;}
+   if(matches.length!==1){if(complete)return withheld();continue;}
    const target=matches[0];let range;
    try{range=actionStore.inspectEncounterRange(s.campaign,s.scene,a.id,npcId,o);}catch(error){if(complete)throw error;continue;}
    rows.push({npcId,targetRef:target.targetRef,label:target.label,range});
@@ -493,9 +496,9 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   for(const gear of equipmentContextualRollOptions(o.readActorSnapshot(s.campaign,a.id)?.data?.inventory).filter((v,i,all)=>all.findIndex(w=>w.name===v.name)===i))result.operations.push({...base,action:{kind:equipmentRollKind,parameters:{item:gear.itemId}},reason:'Only select roll for an explicit current attempt with '+gear.name+' to '+gear.task+' Do not offer for questions, irrelevant tasks, attacks, or another action. The printed advantage is applied natively; adjudicate trait, Difficulty and stakes. Do not duplicate this advantage as contextual odds.'});
   // SRD pp. 52, 184: offer only the owner's already-confirmed long-rest move.
   for(const p of actionStore.readPendingProjectRolls?.(s.campaign,a.id,s.principal)??[])result.operations.push({...base,action:{kind:projectKind,parameters:{project_roll_ref:p.id}},reason:'Only when the owner explicitly declares resolving their confirmed project work: '+p.title+' ('+p.remaining+' countdown remaining). Choose roll, relevant trait, Difficulty and stakes; no movement or additional downtime move. Native progress is calculated from the settled Duality roll.'});
-  let rows=[];try{rows=ranges(s,a);}catch{}
-  // Inside an encounter the ordinary roll needs the same complete entitled roster as movement.
-  let roster=rows.length>0;if(!roster)try{roster=!actionStore.readEncounter(s.campaign,s.scene,o)?.actorIds.includes(a.id);}catch{}
+  // The ordinary roll is withheld exactly when movement discovery finds the entitled roster missing,
+  // hidden or unreadable; outside an encounter, or with no other eligible actor, it is offered.
+  let rows=[],roster=true;try{rows=ranges(s,a);roster=rows.withheld!==true;}catch{roster=false;}
   const travelMax=actionTravelBands(s).at(-1);
   if(rows.length)result.operations.push({...base,action:{kind:move,parameters:{distance:null,updates:rows.map(v=>({target_ref:v.targetRef,band:v.range.band}))}},reason:'Only for the current explicit owner movement declaration when the GM adjudicates whether it needs a roll. If the owner also explicitly declares a separate ordinary action with no printed feature mechanic, and that other action requires a roll but the travel up to '+travelMax+' is already legal, select roll with incidental_movement:true. Do not use this to bypass a printed feature or attack. Set distance to the actual travel band and update every listed target range based on the established fiction. Current targets: '+(armorWallWalking(o.readActorSnapshot(s.campaign,a.id)?.data)?'Equipped Wall-Crawling allows walking on walls as easily as on the ground. Use the ordinary movement adjudication and range terms. ':'')+rows.map(v=>v.targetRef+' = '+v.label+' ('+v.range.band+')').join('; ')});
   // Attacks are offered for each visible target within reach of a sheet weapon.
