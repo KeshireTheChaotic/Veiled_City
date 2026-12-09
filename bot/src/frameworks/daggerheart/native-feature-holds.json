@@ -11269,17 +11269,17 @@
       {
         "originalId": "P0-02-M.04.004",
         "sourceId": "equipment:armor:warded-coat",
-        "kind": "existing_acquisition_hold"
+        "kind": "candidate_descriptor"
       },
       {
         "originalId": "P0-02-M.04.011",
         "sourceId": "equipment:armor:ghostglass-coat",
-        "kind": "existing_acquisition_hold"
+        "kind": "candidate_descriptor"
       },
       {
         "originalId": "P0-02-M.04.031",
         "sourceId": "equipment:armor:hawkguards-mantle",
-        "kind": "existing_acquisition_hold"
+        "kind": "candidate_descriptor"
       },
       {
         "originalId": "P0-02-M.04.037",
@@ -11289,27 +11289,27 @@
       {
         "originalId": "P0-02-M.04.040",
         "sourceId": "equipment:armor:rosewild-armor",
-        "kind": "existing_acquisition_hold"
+        "kind": "candidate_descriptor"
       },
       {
         "originalId": "P0-02-M.04.042",
         "sourceId": "equipment:armor:gilded-sunplate",
-        "kind": "existing_acquisition_hold"
+        "kind": "candidate_descriptor"
       },
       {
         "originalId": "P0-02-M.04.055",
         "sourceId": "equipment:armor:cloverweave-cloak",
-        "kind": "existing_acquisition_hold"
+        "kind": "candidate_descriptor"
       },
       {
         "originalId": "P0-02-M.04.056",
         "sourceId": "equipment:armor:dragonscale-armor",
-        "kind": "existing_acquisition_hold"
+        "kind": "candidate_descriptor"
       },
       {
         "originalId": "P0-02-M.04.059",
         "sourceId": "equipment:armor:deep-forged-coral-armor",
-        "kind": "existing_acquisition_hold"
+        "kind": "candidate_descriptor"
       },
       {
         "originalId": "P0-02-M.04.062",
@@ -11319,12 +11319,12 @@
       {
         "originalId": "P0-02-M.04.073",
         "sourceId": "equipment:armor:darkweave-shroud",
-        "kind": "existing_acquisition_hold"
+        "kind": "candidate_descriptor"
       },
       {
         "originalId": "P0-02-M.04.076",
         "sourceId": "equipment:armor:veritas-opal-armor",
-        "kind": "existing_acquisition_hold"
+        "kind": "candidate_descriptor"
       },
       {
         "originalId": "P0-02-M.04.077",
@@ -11339,7 +11339,7 @@
       {
         "originalId": "P0-02-M.04.081",
         "sourceId": "equipment:armor:resonant-harness",
-        "kind": "existing_acquisition_hold"
+        "kind": "candidate_descriptor"
       },
       {
         "originalId": "P0-02-M.04.353",
