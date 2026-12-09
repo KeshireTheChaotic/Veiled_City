@@ -42,3 +42,21 @@ Coordinator 7b44de35: NC7 686bc13a and b05f1760, plus NC6's epoch fix (NC6 check
 - Player message (synthetic archive line): the GM reply was posted 7.6 s after gateway arrival, a grounded attendant scene with no mechanics invented. Discord REST for the turn: 1 message GET, 1 POST, 5 guild, 5 channel, 4 member lists, 4 roles. No non-2xx, no rate-limit events, no native errors. Closed cleanly via STOP.
 - Prior runs: cc-04 hit the member-list rate limit; cc-05 hit the message-GET limit after the model call.
 - Next: multi-turn play including a roll and an owned-item use, within ≤30 model calls.
+
+## Checkpoint cc-07 — live run 07 diagnosis (2026-12-09, NC7, complete)
+Coordinator 2e0d8182, evidence `.reports/nc07-cc-live-07` (timing.jsonl, console-a.txt, native-a). The bot was not run for this diagnosis.
+- Turns 1–4 published, turn 5 published_notice. Discord transport stayed healthy (no rate limits, no guard stops).
+- B, `/vc-roll pending` not acknowledged: runtime defect, router scope. `pending` is a baseline schema subcommand that no native handler claims. `discord-interaction-router.js:76` handed it to `handleOtherCommand`, which native-start (`native-start.js:130`) sets to `async()=>false`, so nothing replied. The timing log shows no request after the guard passed. NC7 proposal 8afd37e3 sends the router's existing private denial when the fallback returns falsy. Test nc07-unhandled-command-ack fails before the fix and passes after. 201/201 regression tests pass. Follow-up for the coordinator: drop the unhandled baseline `vc-roll` subcommands (pending, menu, result, request, duality, damage) from `command-definitions.js`.
+- A, no native roll offer: runtime gap (coordinator-owned authority), plus a prompt gap (NC4).
+  - In `native-no-roll-authority.js:475` `context()`, the only owner-roll options are movement, attack, condition recovery, field-gear, project and Blaze. Movement and attack need an encounter, and `ranges()` returns [] without one (line 64).
+  - The archive scene had no encounter and the PC had no field gear, so the option list was empty. `native-intent-adjudication.js:18` then returned null without making an intent call, and no ordinary roll could be prepared.
+  - The narration model then improvised a dice request in prose. `conversation-instructions.js:10` forbids fabricated dice but not asking the player to roll and report a total.
+  - Change needed: add a generic ordinary action-roll option (trait, Difficulty, stakes, Experience offer) for an explicit uncertain owner action outside encounters, routed through the existing adjudication → `ordinary_roll.prepare`. NC4 adds an instruction: never ask for player-reported dice; without a native roll, leave the attempt open.
+- C, potion use gives the notice: test-harness scope. The likely cause is the inference call budget, not paraphrase.
+  - The launcher defaults to `VK2_MAX_TURNS=10` (`nc07-cc-live-timing.mjs:31`).
+  - World authoring used 2 calls (recorded in knowledge.sqlite metrics). Turns 1–4 then used the remaining 8.
+  - On turn 5, `provider-budget.js:8` threw. `discord-turn-runner.js:197` turned the error into the operational notice without reporting it. The turn took 4.2 s with no provider latency (other turns took 6–24 s).
+  - Also, HP is 0 marked, so a Minor Health Potion has nothing to clear.
+  - Changes needed: raise `VK2_MAX_TURNS` for multi-turn runs (still ≤30), and let the runner report the swallowed generation error (stage `native_generation`) via `onRelatedError`. Rerun the potion use with HP marked.
+- Model calls in run 07: 10 (at the budget). The databases record only the 2 world-authoring calls; the 8 turn calls are inferred because the turn runner does not persist `metrics.modelCalls`.
+- Next: rerun on a coordinator build with 8afd37e3, VK2_MAX_TURNS 20–30, a marked HP box, and an encounter or a registered ordinary-roll path.
