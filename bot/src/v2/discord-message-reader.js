@@ -19,8 +19,9 @@ export function createDiscordMessageReader({client}){
     const guild=scope?scope.snapshot.guild:await client.guilds.fetch({guild:request.guildId,force:true});
     const channel=scope?scope.snapshot.channel:await guild.channels.fetch(request.channelId,{force:true});
     if(guild.id!==request.guildId||channel?.guildId!==request.guildId||channel.id!==request.channelId||typeof channel.messages?.fetch!=='function')throw new Error('Native message channel unavailable');
-    const message=scope?.readMessage(request.messageId)??await channel.messages.fetch({message:request.messageId,force:true});
-    scope?.keepMessage(request.messageId,message);
+    const epoch=scope?.epoch(),cached=scope?.readMessage(request.messageId)??null;
+    const message=cached??await channel.messages.fetch({message:request.messageId,force:true});
+    if(!cached)scope?.keepMessage(request.messageId,message,epoch);
     signal?.throwIfAborted();
     if(message?.id!==request.messageId||message.guildId!==request.guildId||message.channelId!==request.channelId||message.author?.id!==request.userId
       ||message.author.bot!==false||message.webhookId||message.system||typeof message.content!=='string'||!message.content.trim()||message.content.length>16000)throw new Error('Authenticated authored Discord message required');

@@ -63,7 +63,7 @@ test('NC6 an edit after the cached readback forces REST and the new text is retu
   const b=await reader.read(req);assert.equal(s.gets,2);assert.match(JSON.stringify(b),/Edited line\./);assert.doesNotMatch(JSON.stringify(b),/Original line\./);
  });
 });
-test('NC6 an edit that lands while the REST readback is in flight must not leave the pre-edit text cached',{todo:'fails on NC7 b05f1760: readback cached under the post-edit epoch; passes with epoch captured before the fetch'},async t=>{
+test('NC6 an edit that lands while the REST readback is in flight must not leave the pre-edit text cached',async t=>{
  const f=await fixture(t),s=messages(f),reader=createDiscordMessageReader({client:f.client});
  const result=await run(f,'messageCreate',f.message(),async()=>{
   s.during=async()=>edit(f,s,'Edited during fetch.');

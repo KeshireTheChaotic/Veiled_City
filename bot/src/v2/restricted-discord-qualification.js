@@ -54,7 +54,8 @@ export function installRestrictedDiscordQualification({client,scope,reviewedPack
   const x=context.getStore();if(!x.snapshot)return null;
   return Object.freeze({snapshot:x.snapshot,
    readMessage(id){const r=x.messages?.get(id);return r&&r.epoch===messageEpoch?r.message:null;},
-   keepMessage(id,message){(x.messages??=new Map()).set(id,{epoch:messageEpoch,message});}});
+   epoch:()=>messageEpoch,
+   keepMessage(id,message,epoch){if(epoch===messageEpoch)(x.messages??=new Map()).set(id,{epoch,message});}});
  });
  let active=false,stopped=false,pinned=null,pinnedWriters=null,sceneStore=null,importAttempted=false,firstStop=null,firstHttpClass=null,firstAck={};
  // Retain only a fixed, non-sensitive first-failure category; subsequent failures cannot overwrite it.
