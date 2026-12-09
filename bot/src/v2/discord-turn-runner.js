@@ -12,6 +12,13 @@ const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 // Diagnostic-only stage labels. Preserve the original thrown value and
 // existing fail-closed path; never carry source IDs, prose or error text.
 const reviewFailureStages=new WeakMap();
+// A fixed category for the operator: never the provider message, prompt or draft text.
+export function nativeGenerationFailureCategory(error){
+ if(/^Inference call budget of \d+ exhausted$/.test(error?.message))return 'call_budget_exhausted';
+ if(error?.name==='TimeoutError'||error?.name==='AbortError')return 'deadline';
+ if(error?.name==='SyntaxError')return 'invalid_model_output';
+ return 'generation_failed';
+}
 export function publicationReviewFailureStage(error){return error!==null&&(typeof error==='object'||typeof error==='function')?reviewFailureStages.get(error)??null:null;}
 /** Every turn owns its audience application. Durable publication grants are
  * native-only, refreshed and independent of Human-GM narrative approval.
@@ -195,6 +202,7 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
       }catch(error){
         if(!operationalNotices||!claim||input.context?.repair||signal?.aborted||input.signal?.aborted)throw error;
         generationFailed=true;pendingReviewDependency=null;result={text:failureNotice,materialClaims:[]};
+        {const category=nativeGenerationFailureCategory(error);try{onRelatedError(Object.assign(new Error('Native generation failed: '+category),{category}),'native_generation');}catch{}}
       }
       await refresh();validate();await refreshContext?.(source,refs,{signal});validate();return result;
     }}});

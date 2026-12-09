@@ -19,7 +19,7 @@ import {successfulAttackRiderStakes,criticalConversionStakes} from './rules/equi
 import {sourcedThrowProfile} from './rules/srd-throw-profiles.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const exact=(v,k)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===k;
-const prefix='pc-no-roll:',move='movement.resolve_no_roll',clear='condition.clear_no_roll',blazeKind='blaze.final_action',attackKind='attack.npc',projectKind='downtime.roll_project',equipmentRollKind='equipment.roll_context',areaMoveKind='weapon.area_movement';
+const prefix='pc-no-roll:',move='movement.resolve_no_roll',clear='condition.clear_no_roll',blazeKind='blaze.final_action',attackKind='attack.npc',projectKind='downtime.roll_project',equipmentRollKind='equipment.roll_context',ordinaryRollKind='action.roll_ordinary',areaMoveKind='weapon.area_movement';
 /** One generic no-roll family using existing owner/GM adjudication and native
  * consequences. Model selects fictional terms, never raw actor or range IDs. */
 /** Stable read-only preparation projection, never an executed action. */
@@ -182,6 +182,11 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
    // Veiled City Modern Equipment: a relevant field tool modifies one ordinary Action Roll.
    if(movement!==undefined||!exact(p,'item')||!equipmentContextualRollOptions(o.readActorSnapshot(s.campaign,a.id)?.data?.inventory).some(v=>v.itemId===p.item))throw Error('Exact owned contextual equipment roll required');
    effect={kind:'equipment_context',request:{...base,itemId:p.item}};
+  }else if(kind===ordinaryRollKind){
+   // SRD 2.0 pp. 47-48: Duality Dice plus the trait against the GM-set Difficulty; fiction-only stakes.
+   // No target, weapon, damage or movement: attacks and movement keep their own options.
+   if(movement!==undefined||!exact(p,''))throw Error('Closed ordinary Action Roll terms required');
+   effect={kind:'ordinary',request:base};
   }else if(kind===projectKind){
    // SRD 2.0 pp. 52, 91, 184: a confirmed complex project uses a normal Action Roll.
    if(movement!==undefined||!exact(p,'project_roll_ref')||!actionStore.readPendingProjectRolls(s.campaign,a.id,s.principal).some(v=>v.id===p.project_roll_ref))throw Error('Exact pending project work required');
@@ -489,6 +494,8 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   // SRD pp. 52, 184: offer only the owner's already-confirmed long-rest move.
   for(const p of actionStore.readPendingProjectRolls?.(s.campaign,a.id,s.principal)??[])result.operations.push({...base,action:{kind:projectKind,parameters:{project_roll_ref:p.id}},reason:'Only when the owner explicitly declares resolving their confirmed project work: '+p.title+' ('+p.remaining+' countdown remaining). Choose roll, relevant trait, Difficulty and stakes; no movement or additional downtime move. Native progress is calculated from the settled Duality roll.'});
   let rows=[];try{rows=ranges(s,a);}catch{}
+  // Inside an encounter the ordinary roll needs the same complete entitled roster as movement.
+  let roster=rows.length>0;if(!roster)try{roster=!actionStore.readEncounter(s.campaign,s.scene,o)?.actorIds.includes(a.id);}catch{}
   const travelMax=actionTravelBands(s).at(-1);
   if(rows.length)result.operations.push({...base,action:{kind:move,parameters:{distance:null,updates:rows.map(v=>({target_ref:v.targetRef,band:v.range.band}))}},reason:'Only for the current explicit owner movement declaration when the GM adjudicates whether it needs a roll. If the owner also explicitly declares a separate ordinary action with no printed feature mechanic, and that other action requires a roll but the travel up to '+travelMax+' is already legal, select roll with incidental_movement:true. Do not use this to bypass a printed feature or attack. Set distance to the actual travel band and update every listed target range based on the established fiction. Current targets: '+(armorWallWalking(o.readActorSnapshot(s.campaign,a.id)?.data)?'Equipped Wall-Crawling allows walking on walls as easily as on the ground. Use the ordinary movement adjudication and range terms. ':'')+rows.map(v=>v.targetRef+' = '+v.label+' ('+v.range.band+')').join('; ')});
   // Attacks are offered for each visible target within reach of a sheet weapon.
@@ -721,6 +728,12 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   try{for(const v of clearable(s,a))result.operations.push({...base,action:{kind:clear,parameters:{condition_ref:v.id}},reason:'Only for an explicit owner attempt to recover from '+v.condition+(v.recovery?' by meeting the printed requirement: '+v.recovery:'')+' when the GM adjudicates whether it needs a roll.'});}catch{}
   result.operations=result.operations.filter(v=>v.reason.length<=2000);
   if(result.operations.length>16)throw Error('Native no-roll opportunity window requires curation');
+  // SRD 2.0 pp. 47-48: an explicit risky non-attack attempt, in or out of an encounter, is one ordinary
+  // Action Roll (Duality Dice + trait vs Difficulty). p. 49: a relevant Experience costs 1 Hope only if used.
+  // The notice is private to the owner and dice are native. Attack and movement options stay authoritative.
+  // Listed last so specific option indexes are unchanged; withheld like the others when the entitled
+  // encounter roster is incomplete, and never past the curation cap.
+  if(roster&&result.operations.length<16)result.operations.push({...base,action:{kind:ordinaryRollKind,parameters:{}},reason:'Only for an explicit current attempt by this character whose outcome is uncertain and meaningful and that no other listed option covers: not a question, hypothetical or routine task, and never an attack, harm to a target, or movement, which use their own listed options. Choose roll with the relevant trait, a Difficulty and concrete success and failure stakes; distance:null and bands:[]. Offer a relevant listed Experience only through experience_offer. The owner rolls through the native notice; never ask for a player-reported total.'});
   return result;
  }
  function authorizeMaterial(candidate){
@@ -756,5 +769,5 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   if(!(exact(terms,'updates')||exact(terms,'context,updates'))||!Array.isArray(terms.updates)||terms.updates.length!==contacts.length||new Set(terms.updates.map(u=>u.target_ref)).size!==contacts.length||terms.updates.some(u=>!exact(u,'band,target_ref')||!RANGE_BANDS.includes(u.band)))throw Error('Complete forced feature geometry required');
   return {...(terms.context?{context:terms.context}:{}),updates:contacts.map(v=>{const u=terms.updates.find(u=>u.target_ref===v.target_ref);if(!u)throw Error('Current entitled forced feature contact required');return {actorId:v.actorId,band:u.band,expectedRangeHash:hash(v.range)};})};
  }
- return Object.freeze({privateAreaMovement,actionTravelBands,featureMovementTargets,compileFeatureMovement,featureForcedTargets,compileFeatureForcedMovement,supports:k=>k===move||k===clear||k===blazeKind||k===attackKind||k===projectKind||k===equipmentRollKind||k===areaMoveKind,describe:()=>[move,clear,blazeKind,attackKind,projectKind,equipmentRollKind,areaMoveKind].map(kind=>({kind,version:'1'})),context,propose,inspect,authorizeMaterial,conditionState,prepareRolled,experienceOptions,helpContext:s=>help?.context(s)??null,prepareHelp:(s,d,scope)=>help.prepare(s,d,scope),followupContext:s=>followup?.context(s)??null,prepareFollowup:(s,index,scope)=>followup.prepare(s,index,scope),readPendingPeerAttack:s=>owner(s)&&peerPreAttack?!!peerPreAttack.read(s):false,readRollPlan:s=>owner(s)?actionStore.readNativeOwnerActionRollPlan(s.campaign,s.id):null,readNoRollReceipt:s=>owner(s)?actionStore.readNativePcNoRoll(s.campaign,s.id):null});
+ return Object.freeze({privateAreaMovement,actionTravelBands,featureMovementTargets,compileFeatureMovement,featureForcedTargets,compileFeatureForcedMovement,supports:k=>k===move||k===clear||k===blazeKind||k===attackKind||k===projectKind||k===equipmentRollKind||k===ordinaryRollKind||k===areaMoveKind,describe:()=>[move,clear,blazeKind,attackKind,projectKind,equipmentRollKind,ordinaryRollKind,areaMoveKind].map(kind=>({kind,version:'1'})),context,propose,inspect,authorizeMaterial,conditionState,prepareRolled,experienceOptions,helpContext:s=>help?.context(s)??null,prepareHelp:(s,d,scope)=>help.prepare(s,d,scope),followupContext:s=>followup?.context(s)??null,prepareFollowup:(s,index,scope)=>followup.prepare(s,index,scope),readPendingPeerAttack:s=>owner(s)&&peerPreAttack?!!peerPreAttack.read(s):false,readRollPlan:s=>owner(s)?actionStore.readNativeOwnerActionRollPlan(s.campaign,s.id):null,readNoRollReceipt:s=>owner(s)?actionStore.readNativePcNoRoll(s.campaign,s.id):null});
 }

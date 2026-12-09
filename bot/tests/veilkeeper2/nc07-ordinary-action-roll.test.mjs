@@ -1,0 +1,127 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs';
+import {installInventory} from './helpers/nc06-source-fixtures.mjs';
+import {inventoryExchangeCatalog} from '../../src/v2/rules/inventory-catalog.js';
+// Live run nc07-cc-live-07, turn 4: an archive scene with no encounter and no field gear offered no
+// native option, so the GM asked for a player-reported Knowledge roll. SRD 2.0 pp. 47-48: an Action
+// Roll is Duality Dice + trait vs the GM's Difficulty; p. 49: an Experience costs 1 Hope when used.
+const declaration='I lift the brass weight and read the filing marks before the attendant turns back. I\'ll roll Knowledge for it and use my Archivist experience.';
+const stakes='Success: you read the night-request filing marks unseen. Failure: the attendant turns while the weight is raised.';
+async function archiveScene(t,{faces=[3,9]}={}){
+ const f=await nativeFeatureUseFixture(t,{deferEncounter:true}),root=f.f,original=root.repository.getCharacter;
+ root.repository.getCharacter=id=>{const pc=original(id);return id==='pc'?{...pc,data:{...pc.data,traits:{...pc.data.traits,Knowledge:1},experiences:[{name:'Archivist',modifier:2}]}}:pc;};
+ for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
+ assert.equal(f.rules.readEncounter('c','s',f.options),null);
+ const source=await f.authoredSource('pc',declaration),event=f.options.sourceAuthority.eventForReference(source.id);
+ const state={draws:0,intents:0,outcome:null,narrations:[]};
+ root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=()=>faces[state.draws++];
+ root.rootOptions.provider={async generate(p){
+  const purpose=p.context.purpose;
+  if(purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
+  if(purpose==='native_intent_adjudication'){
+   state.intents++;
+   const kinds=p.context.options.map(v=>v.kind),option=p.context.options.find(v=>v.kind==='action.roll_ordinary');
+   assert.deepEqual(kinds,['action.roll_ordinary']);assert.deepEqual(option.parameters,{});
+   const experience=p.context.experiences.findIndex(v=>v.name==='Archivist');assert.ok(experience>=0);
+   return {text:JSON.stringify({decision:'roll',option:option.index,declaration,distance:null,bands:[],trait:'Knowledge',difficulty:12,stakes,experience_offer:experience})};
+  }
+  if(purpose==='native_pending_action_review')return {text:'{"material_claims":[]}'};
+  if(purpose==='npc_spotlight')return {text:'{"move":"pass"}'};
+  if(purpose==='post_roll_gm_move')return {text:'{"move":"fiction_only"}'};
+  if(purpose==='post_roll_consequence'){state.outcome=p.context.outcome;return {text:'The marks resolve into a date and a shelf number.',materialClaims:[]};}
+  if(purpose)return {text:'{}'};
+  assert.equal(p.context.native_intent_resolution.status,'awaiting_roll');state.narrations.push(p);
+  return {text:'The attendant\'s scanner hums; the tray sits within reach.',materialClaims:[]};
+ }};
+ f.restart();
+ root.client.emit('messageCreate',{id:event.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:declaration,webhookId:null,system:false});
+ await root.root.drain();assert.deepEqual(root.errors,[]);
+ const plan=f.rules.readNativeOwnerActionRollPlan('c',source.id);assert.ok(plan,'native owner roll plan');
+ const q=plan.prospectiveRequest.id,notice=root.sent.at(-1);notice.createdTimestamp=10000;
+ const emit=async e=>{root.client.emit('interactionCreate',e);await root.root.drain();};
+ const click=(id,customId,user='u',message=notice)=>({id,client:root.client,guildId:'c',channelId:'private',user:{id:user,bot:false},message,customId,isButton:()=>true,createdTimestamp:20000,deferReply:async()=>{},editReply:async body=>root.replies.push(body)});
+ return {f,root,source,plan,q,notice,state,emit,click};
+}
+test('archive scene with no encounter gets a private native Knowledge offer, Experience Hope is paid once, replay is inert',async t=>{
+ const {f,root,plan,q,notice,state,emit,click}=await archiveScene(t);
+ assert.equal(state.intents,1);assert.equal(state.draws,0);
+ assert.equal(plan.input.effect.kind,'ordinary');assert.equal(plan.input.trait,'Knowledge');assert.equal(plan.prospectiveRequest.difficulty,12);
+ assert.equal(plan.prospectiveRequest.ownerUserId,'u');assert.equal(notice.channelId,'private');
+ assert.doesNotMatch(notice.content,/total|\/vc-roll/i);
+ const control=notice.components[0].components.find(v=>v.custom_id==='vk2exp:'+q);assert.ok(control);assert.match(control.label,/Archivist.*1 Hope/);
+ const life=f.rules.readPcLife('c','pc'),count=root.sent.length;
+ // Wrong user: refused, nothing paid or rolled.
+ await emit(click('archive-foreign','vk2exp:'+q,'outsider'));
+ assert.ok(root.errors.length);root.errors.length=0;assert.equal(state.draws,0);assert.equal(root.sent.length,count);
+ assert.deepEqual(f.rules.readPcLife('c','pc'),life);assert.equal(f.rules.readNativeOwnerActionReplacement('c',q),null);
+ // Owner uses Archivist: exactly 1 Hope, a revised private notice, still no dice.
+ await emit(click('archive-experience','vk2exp:'+q));assert.deepEqual(root.errors,[]);
+ const next=f.rules.readNativeOwnerActionReplacement('c',q).newRequestRef,paid=f.rules.readNativeOwnerActionExperience('c',next),revised=root.sent.at(-1);
+ assert.equal(paid.hopeSpent,1);assert.equal(paid.experience.amount,2);assert.equal(f.rules.readPcLife('c','pc').hope.hope,life.hope.hope-1);assert.equal(state.draws,0);
+ f.restart();await emit(click('archive-experience-repeat','vk2exp:'+q));assert.deepEqual(root.errors,[]);
+ assert.equal(f.rules.readPcLife('c','pc').hope.hope,life.hope.hope-1);assert.equal(root.sent.length,count+1);
+ // Native roll: 3 (Hope) + 9 (Fear) + Knowledge 1 + Archivist 2 = 15 vs 12, success with Fear.
+ revised.createdTimestamp=10000;const roll=click('archive-roll','vk2roll:'+next,'u',revised);
+ await emit(roll);assert.deepEqual(root.errors,[]);assert.equal(state.draws,2);
+ assert.equal(state.outcome.total,15);assert.equal(state.outcome.success,true);
+ const result=f.rules.readNativeOwnerActionIntrinsic('c',next);assert.equal(result.effectRef,null);assert.equal(result.result.success,true);
+ assert.equal(f.rules.readPcLife('c','pc').hope.hope,life.hope.hope-1);
+ // Replay of the roll control is inert: no new dice, Hope or result.
+ f.restart();await emit(roll);assert.deepEqual(root.errors,[]);assert.equal(state.draws,2);
+ assert.deepEqual(f.rules.readNativeOwnerActionIntrinsic('c',next),result);assert.equal(f.rules.readPcLife('c','pc').hope.hope,life.hope.hope-1);
+});
+test('outside an encounter, declining the ordinary offer by withdrawing it changes no Hope, dice or effects',async t=>{
+ const {f,root,q,state,emit}=await archiveScene(t);
+ const life=f.rules.readPcLife('c','pc'),fear=f.rules.fear.read('c');
+ const command=(id,user='u')=>({id,client:root.client,guildId:'c',channelId:'private',user:{id:user,bot:false},commandName:'vc-roll',options:{getSubcommand:()=>'withdraw',getSubcommandGroup:()=>null,getString:()=>q},isChatInputCommand:()=>true,createdTimestamp:30000,deferReply:async()=>{},editReply:async b=>root.replies.push(b),reply:async b=>root.replies.push(b)});
+ await emit(command('archive-withdraw'));assert.deepEqual(root.errors,[]);assert.match(root.replies.at(-1).content,/withdrawn/);
+ assert.equal(f.rules.read('c',q).status,'cancelled');assert.equal(state.draws,0);
+ assert.deepEqual(f.rules.readPcLife('c','pc'),life);assert.deepEqual(f.rules.fear.read('c'),fear);assert.equal(f.rules.readNativeOwnerActionIntrinsic('c',q),null);
+});
+// In an encounter the ordinary roll sits beside the attack and movement options; it carries no target,
+// weapon or movement, so attacks keep the attack path and a misrouted attack could deal no damage.
+async function guardScene(t,declaration,choose,{faces=[8,4]}={}){
+ const f=await nativeFeatureUseFixture(t,{initialRange:'Melee'}),root=f.f;installInventory(f,[{...inventoryExchangeCatalog('Rapier'),id:'primary',equipped:true}]);
+ const get=root.repository.getCharacter;root.repository.getCharacter=id=>{const pc=get(id);return id==='pc'?{...pc,data:{...pc.data,traits:{...pc.data.traits,Strength:1,Presence:2}}}:pc;};
+ for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
+ assert.ok(f.rules.readEncounter('c','s',f.options));
+ const source=await f.authoredSource('pc',declaration),state={draws:0,options:null};
+ root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=()=>faces[state.draws++];
+ root.rootOptions.provider={async generate({context:c}){
+  if(c.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
+  if(c.purpose==='npc_spotlight')return {text:'{"move":"pass"}'};
+  if(c.purpose==='native_intent_adjudication'){state.options=c.options;return {text:JSON.stringify(choose(c.options,source))};}
+  if(c.purpose==='native_pending_action_review')return {text:'{"material_claims":[]}'};
+  if(c.purpose==='fear_arbitration')return {text:'{"npcId":null}'};
+  if(c.purpose==='post_roll_gm_move')return {text:JSON.stringify({move:c.options.includes('fiction_only')?'fiction_only':c.options[0]})};
+  if(c.purpose)return {text:'{}'};
+  return {text:'The thrall lurches closer across the flagstones.',materialClaims:[]};
+ }};
+ f.restart();const origin=f.options.sourceAuthority.eventForReference(source.id);
+ root.client.emit('messageCreate',{id:origin.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:source.text,webhookId:null,system:false});
+ await root.root.drain();assert.deepEqual(root.errors,[]);
+ return {f,root,source,state,plan:f.rules.readNativeOwnerActionRollPlan('c',source.id)};
+}
+test('in an encounter, forcing a jammed door is an ordinary native Strength roll beside the attack and movement options',async t=>{
+ const {f,root,state,plan}=await guardScene(t,'I throw my shoulder against the jammed door to force it before the thrall reaches me.',(options,source)=>{
+  const option=options.find(v=>v.kind==='action.roll_ordinary');assert.ok(option);
+  return {decision:'roll',option:option.index,declaration:source.text,distance:null,bands:[],trait:'Strength',difficulty:13,stakes:'Success: the door gives way. Failure: it holds and the thrall closes in.'};
+ });
+ const kinds=new Set(state.options.map(v=>v.kind));assert.ok(kinds.has('attack.npc'));assert.ok(kinds.has('movement.resolve_no_roll'));
+ assert.equal(state.options.filter(v=>v.kind==='action.roll_ordinary').length,1);
+ assert.ok(plan);assert.equal(plan.input.effect.kind,'ordinary');assert.equal(plan.input.trait,'Strength');assert.equal(plan.input.effect.request.npcId,undefined);
+ const q=plan.prospectiveRequest.id,notice=root.sent.find(m=>m.components?.some(r=>r.components.some(b=>b.custom_id==='vk2roll:'+q)));assert.ok(notice);assert.equal(notice.channelId,'private');notice.createdTimestamp=10000;
+ const npc=f.rules.inspectTarget(f.source,f.contact.targetRef,f.options);
+ root.client.emit('interactionCreate',{id:'door-roll',client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},message:notice,customId:'vk2roll:'+q,isButton:()=>true,createdTimestamp:20000,deferReply:async()=>{},editReply:async b=>root.replies.push(b)});
+ await root.root.drain();assert.deepEqual(root.errors,[]);assert.equal(state.draws,2);
+ const result=f.rules.readNativeOwnerActionIntrinsic('c',q);assert.equal(result.effectRef,null);assert.equal(result.result.success,true);
+ assert.deepEqual(f.rules.inspectTarget(f.source,f.contact.targetRef,f.options),npc);
+});
+test('in an encounter, an attack declaration still prepares the weapon attack, not the ordinary roll',async t=>{
+ const {f,plan}=await guardScene(t,'I lunge at the thrall with my Rapier.',(options,source)=>{
+  const option=options.find(v=>v.kind==='attack.npc'&&v.parameters.weapon==='Rapier'&&Object.keys(v.parameters).sort().join(',')==='target_ref,weapon');assert.ok(option,JSON.stringify(options.map(v=>v.kind)));
+  return {decision:'roll',option:option.index,declaration:source.text,distance:null,bands:[],trait:'Presence',difficulty:10,stakes:'Hit the thrall or leave an opening.'};
+ });
+ assert.ok(plan);assert.equal(plan.input.effect.kind,'attack');assert.equal(plan.input.effect.request.npcId,'npc');assert.equal(plan.input.effect.request.weapon.name,'Rapier');
+});
