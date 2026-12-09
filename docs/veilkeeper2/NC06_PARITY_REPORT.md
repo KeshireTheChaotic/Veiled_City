@@ -1865,3 +1865,15 @@ Each check ran on its exact SHA (base 5b08ccb5) in a detached worktree, from bot
   - M.03.16: qualified. Covers the bundled interrupted hit, the separate owner Reaction, a wrong user, terminal-write recovery without a redraw, and restart.
   - M.03.18: qualified. Covers bundled clearance and travel, stale and fresh geometry, Fear order, terminal fault and restart.
   - M.04.387: open. The Spellcast offer is complete. The Reaction Roll Experience offer still lacks normal payment without a dose, payment rollback and repeat claim on the registered path.
+
+## Checkpoint 155: NC3 18e67f2f on 2e0d8182 (complete)
+- `node --test tests/veilkeeper2/nc03-lifecycle.test.mjs` on 18e67f2f (test-only on 2e0d8182): 215/215, 0 todo, 3684 s.
+- **M.04.387: qualified.** The Reaction Roll Experience offer now has normal payment without a dose: one Hope is spent and the modifier is not marked as waived. A repeat claim is refused with no draw, no payment and no delivery. A write fault rolls back the payment while the dose, Hope, the original Roll and the activation survive. The retry spends the dose once and a repeat is refused. With the Spellcast cases and the existing zero-Hope and rejection cases, the clause is complete for both offers.
+- **M.04.608: partial.** The registered path covers:
+  - the printed-name request and a paraphrase that does not name the item, through `owned_items`, private confirmation and the exact instance;
+  - hidden versus entitled context: the peer sees neither the owner's item nor the application, and the owner's packet excludes the peer's item;
+  - an unchanged first receipt, and restart replay.
+- Still missing for M.04.608:
+  - a wrong-user confirmation of the paraphrase offer;
+  - an ambiguous paraphrase (two eligible owned items) negative;
+  - "other printed contexts" beyond Black Salt, such as a contextual-roll paraphrase on the registered path.
