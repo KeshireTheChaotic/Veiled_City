@@ -148,3 +148,28 @@ test('NC4 indirect Veil Chalk reference keeps one printed Advantage and one disc
  assert.equal(draws,3);
  assert.deepEqual(f.options.readActorSnapshot('c','pc').data.inventory.map(v=>v.quantity),[1,1]);
 });
+
+// Live run 07: with no native roll prepared, the narration asked the player to
+// roll Knowledge and report the total and Hope/Fear. The GM prompt forbids that.
+test('NC4 proposal: narration never asks the player to roll or report dice when no native roll exists',async t=>{
+ const {gmConversationInstructions}=await import('../../src/v2/conversation-instructions.js');
+ const rule=/Never ask a player to roll physical dice or to report dice, a total, or a Hope or Fear result; only native roll controls draw dice\. If no native roll was prepared for an uncertain attempt, describe the situation and leave the attempt open, without naming a trait, Difficulty or result\./;
+ assert.match(gmConversationInstructions({utterance:'I search the archive shelves for the missing ledger.'}),rule);
+ const f=await useFixture(t,()=>[]),root=f.f,seen=[];
+ root.rootOptions.rng=()=>{throw Error('No native roll was prepared');};
+ root.rootOptions.provider={async generate(input){
+  const p=input.context?.purpose;
+  if(p==='native_intent_adjudication')return {text:'{"decision":"none","option":null,"declaration":null,"distance":null,"bands":[]}'};
+  if(p==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
+  if(p==='native_environmental_equipment')return {text:'{"events":[],"applications":[]}'};
+  if(p==='npc_spotlight')return {text:'{"move":"pass"}'};
+  if(p==='native_pending_action_review')return {text:'{"material_claims":[]}'};
+  seen.push(input.instructions);
+  return {text:'Dust lies thick on the archive shelves; the ledger could be anywhere among them.',materialClaims:[]};
+ }};
+ f.restart();
+ const source=await f.authoredSource('pc','I search the archive shelves for the missing ledger.');
+ await send(f,source);
+ assert.equal(f.rules.readNativeOwnerActionRollPlan('c',source.id),null);
+ assert.ok(seen.length>=1);for(const instructions of seen)assert.match(instructions,rule);
+});
