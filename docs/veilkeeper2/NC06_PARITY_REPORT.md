@@ -1900,3 +1900,12 @@ Each check ran on its exact SHA (base 5b08ccb5) in a detached worktree, from bot
 - A repeated interaction is denied once (the router keeps a set of denied interaction IDs), and nothing is replied twice.
 - Under the restricted guard the denial is a type 4 interaction callback with content, so it goes through `freshDispatch`. This is the same path that showed one extra full audience read in nc06-restricted-readback (checkpoint 150).
 - Production `handleOtherCommand` always returns false (native-start.js). The deny path's `editReply` branch would only overwrite an earlier reply if a custom handler acknowledged and then returned false, which no supported workflow does.
+
+## Checkpoint 158: NC4 07c5c372 no-physical-dice rule (complete)
+- On 07c5c372 (mocked provider, no real-model calls), all passing:
+  - `nc04-fiction-delegation` 4/4;
+  - `r4-conversation-path` 9/9;
+  - `node --test tests/veilkeeper2/nc06-native-roll-wording.test.mjs` 1/1.
+- **Registered path:** NC4's test sends a Discord message through the native path with no roll plan, and every narration call's instructions contain the rule.
+- **Fails without the rule:** with the parent's conversation-instructions.js, NC4's test goes 0/1 and the NC6 wording test 0/1. Restored afterwards.
+- **No conflict:** the rule says only native roll controls draw dice. Its ban on naming a trait or Difficulty applies only when no native roll was prepared. The awaiting-roll guidance ("the separate native roll notice presents the exact approved stakes and terms") is still composed with it, and nothing bans pointing to a prepared native roll.
