@@ -1838,3 +1838,19 @@ Each check ran on its exact SHA (base 5b08ccb5) in a detached worktree, from bot
   - .164 Box of Dragon Dust: combustible, so harm or damage.
   - .179 Zephyr's Jar: a captured storm released as a hazard.
   - .183 Iron Veil: invisibility to fey has combat effects.
+
+## Checkpoint 153: NC7 b05f1760 message readback reuse (complete; not adoptable as-is)
+- On b05f1760:
+  - `nc07-restricted-turn-member-reads` 1/1 (member lists 4, message GETs 1, guild fetches 5).
+  - `nc05-restricted-discord-qualification` 45/45.
+  - `nc05-restricted-registered-party` 1/1.
+  - `nc06-restricted-member-reuse` 7/7.
+  - `nc06-restricted-message-reuse` 6 pass, 1 todo.
+- **Defect: an edit that arrives during the fetch leaves stale text cached.** If the gateway's MESSAGE_UPDATE arrives while the REST readback is in flight, the pre-edit body is cached under the post-edit epoch. Every later read in that dispatch, including the intake's evidence-unchanged second read and the post-model reads, returns the stale text.
+- **Proposed fix:** capture the epoch before the fetch and store the readback only if the epoch is unchanged. This is 5 lines in discord-message-reader.js and restricted-discord-qualification.js. With it, all five suites pass (7/7, 7/7, 1/1, 45/45, 1/1).
+- **Confirmed behaviour:**
+  - An edit or delete after the readback is cached forces REST.
+  - An edit during inference is seen by the post-model read.
+  - Fresh checks before and after inference and before writes are unchanged.
+  - A channelUpdate, guildUpdate or guildMemberUpdate after the first readback stops the guard. The next readback and the write are then refused before transport.
+- **NC5 registered-party edit:** revocation coverage is narrower. Revocation during the only readback is still covered. Revocation between the intake's two reads now depends on the guard stop, which the NC6 reader probes cover. NC5 should keep a registered variant that revokes between the reads.
