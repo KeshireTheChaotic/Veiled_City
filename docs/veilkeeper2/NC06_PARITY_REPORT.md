@@ -1854,3 +1854,14 @@ Each check ran on its exact SHA (base 5b08ccb5) in a detached worktree, from bot
   - Fresh checks before and after inference and before writes are unchanged.
   - A channelUpdate, guildUpdate or guildMemberUpdate after the first readback stops the guard. The next readback and the write are then refused before transport.
 - **NC5 registered-party edit:** revocation coverage is narrower. Revocation during the only readback is still covered. Revocation between the intake's two reads now depends on the guard stop, which the NC6 reader probes cover. NC5 should keep a registered variant that revokes between the reads.
+
+## Checkpoint 154: NC4 48c9ef1e and NC3 235a296b (complete)
+- NC4 on 48c9ef1e, base 582b0974:
+  - Suites: nc04-fiction-delegation 3/3, r5-npc-portrayal-context 14/14, contextual-weapons 4/4, narrative-weapons 5/5, contextual-field-rolls 3/3, modern-field-gear 2/2. On this branch, nc06-fiction-loot's catalog and negative cases pass 2/2.
+  - Pre-existing failures confirmed: r3-native-owner-action-runtime 52/57 and r3-native-pc-attack 171/173 with 1 failing. These are the same 6 failing tests, by name, on clean 582b0974 and on 48c9ef1e.
+  - Fiction rows: NC4 classes all 37 as F. NC6 holds 6 of them (.106, .107, .140, .164, .179, .183; see checkpoint 152).
+- NC3 on 235a296b (test-only on 582b0974): `nc03-lifecycle` 212 pass, 0 fail, 1 todo (M.04.608).
+  - M.02.99: qualified. Recovery, Avoid Death, terminal Risk It All, preserved fictional consequence, intruder denial and restart are all exercised.
+  - M.03.16: qualified. Covers the bundled interrupted hit, the separate owner Reaction, a wrong user, terminal-write recovery without a redraw, and restart.
+  - M.03.18: qualified. Covers bundled clearance and travel, stale and fresh geometry, Fear order, terminal fault and restart.
+  - M.04.387: open. The Spellcast offer is complete. The Reaction Roll Experience offer still lacks normal payment without a dose, payment rollback and repeat claim on the registered path.
