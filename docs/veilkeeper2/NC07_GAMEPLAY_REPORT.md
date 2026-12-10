@@ -99,3 +99,39 @@ Run nc07-cc-live-09 on coordinator 11c21aeb (VK2_MAX_TURNS=25, session started w
   - r3-native-roll-narration: 34/34, 3840 s.
   - The same second-attempt test in a private channel already passed before the fix.
 - Next: live run 10 on this proposal, with turn 3/4-style follow-up attempts after a Fear result.
+
+## Checkpoint cc-10 — live runs 10 and 10b diagnosis (2026-12-10, NC7, complete)
+Runs on coordinator 69ba6387. Diagnosed from the stored state; the live bot was not rerun.
+
+### Run 10b: no follow-up roll offer
+- Not ordering, and not the GM consequence.
+  - The roll's GM consequence ran synchronously inside the Roll interaction (discord-roll-commands.js:166). It recorded a `native_gm_consequence_opportunity` and a `native_gm_consequence_selection` with move fiction_only, plus a `native_gm_roll_fiction` event.
+  - The action went to `resolved` (revision 7) before the consequence narration was posted at about 233 s. Turn 2 arrived at 268.6 s.
+  - `vk3_requests.status: awaiting_notice` is the immutable request snapshot. It does not gate anything; pending rolls are read from `vk3_actions`.
+- Offline replay: the stored native-a was copied and a native root opened on it with a stub Discord client and a recording provider. A new owner message got an intent call listing `action.roll_ordinary`.
+- So the pending request did not cause turn 2 to skip intent adjudication. The intent call most likely ran (turn 2 took 23.6 s against 16 s for turn 1), and the arbitrator chose none or unresolved.
+  - That decision is not persisted, so there are no fields to quote.
+  - The instruction listed `unresolved` without defining it, and its internal reason is `uncertain_or_risky`.
+  - Run 9 turn 3 also opened with quoted speech, and the instruction says to use none for speech.
+- Proposal 9c133455:
+  - The intent instruction now reserves `unresolved` for an ambiguous attempt or target, never for an uncertain, opposed or risky outcome. A message that includes speech still counts as an attempt.
+  - Turn metrics now carry the intent `{status, reason}` (no text), and the `native-turn` console line prints `intent=` and `calls=`. The next run can then tell a skipped call from the model's choice.
+  - Tests: nc07-ordinary-action-roll 12/12, r3-native-intent-adjudication 13/13, r1-discord-chain 6/6, nc07-generation-failure-report 2/2.
+
+### Run 10: the guard stopped on a local rate limit
+- register-character started world authoring alongside the guard's audience reads.
+- members_list hit the SDK's own pre-request bucket (limit 10, 157 ms). `rejectOnRateLimit` threw unconditionally, so world authoring failed (`private_planning_failed`), the defer failed (`rest_rate_limit`) and the guard stopped.
+- Fail-closed adds no safety here: nothing is sent during the wait, and the guard still checks the request when it is actually dispatched.
+- Proposal 24271305:
+  - Only a wait that the SDK announced with its `rateLimited` event before sending (non-global, ≤1 s) proceeds.
+  - Any 429 response, global limit or longer wait still stops the guard.
+  - Tests: nc05-restricted-discord-qualification 46/46.
+
+### REST tallies (all 2xx)
+- Run 10b: 289 requests.
+  - Reads: guild 69, channel 68, roles 61, members_list 53, member_get 10, channel_messages_GET 9, other_GET 1.
+  - Writes (18): channel_messages_POST 4, interaction_callback 7, webhook_original_PATCH 7.
+- Run 10: 91 requests before the stop.
+
+### Next
+Live run 11 on these proposals. Check the console `intent=` value on each follow-up attempt.
