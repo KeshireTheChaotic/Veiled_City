@@ -27,7 +27,7 @@ async function archiveScene(t,{faces=[3,9],party=false}={}){
    const kinds=p.context.options.map(v=>v.kind),option=p.context.options.find(v=>v.kind==='action.roll_ordinary');
    assert.deepEqual(kinds,['action.roll_ordinary']);assert.deepEqual(option.parameters,{});
    const experience=p.context.experiences.findIndex(v=>v.name==='Archivist');assert.ok(experience>=0);
-   return {text:JSON.stringify({decision:'roll',option:option.index,declaration,distance:null,bands:[],trait:'Knowledge',difficulty:12,stakes,experience_offer:experience})};
+   return {text:JSON.stringify({decision:'roll',option:option.index,declaration:p.context.utterance,distance:null,bands:[],trait:'Knowledge',difficulty:12,stakes,experience_offer:experience})};
   }
   if(purpose==='native_pending_action_review')return {text:'{"material_claims":[]}'};
   if(purpose==='npc_spotlight')return {text:'{"move":"pass"}'};
@@ -200,4 +200,17 @@ test('in a shared party channel with two players, no owner roll is offered and n
  assert.deepEqual(root.root.sceneStore.readers.readChannel('c','private').recipientIds,['u','u2']);
  assert.equal(state.intents,0);assert.equal(f.rules.readNativeOwnerActionRollPlan('c',sourceRef),null);
  assert.ok(root.sent.length>0);assert.ok(root.sent.every(m=>!m.components?.length));assert.equal(state.draws,0);
+});
+// Live run nc07-cc-live-09: after a Success with Fear in the sole-owner party channel the GM consequence
+// never settled, the request stayed awaiting_consequence, and every later attempt got no roll offer.
+test('in a party channel, a second risky attempt after a settled Success with Fear still gets the ordinary roll offer',async t=>{
+ const {f,root,q,notice,state,emit,click}=await archiveScene(t,{party:true});
+ await emit(click('second-roll','vk2roll:'+q,'u',notice));assert.deepEqual(root.errors,[]);
+ assert.equal(state.outcome.duality??(state.outcome.fear>state.outcome.hope?'Fear':'Hope'),'Fear');assert.equal(state.outcome.success,true);
+ assert.deepEqual(f.rules.pendingRollMetadata('c','u','s','pc'),[]);
+ const second={id:'second-declaration',guildId:'c',channelId:'private',author:{id:'u',bot:false},content:'I tear the leaf free along the stitching in one quick pull before the attendant reaches the desk.',webhookId:null,system:false},fetch=root.channel.messages.fetch;
+ root.channel.messages.fetch=async m=>m.message===second.id?second:fetch(m);
+ root.client.emit('messageCreate',second);await root.root.drain();assert.deepEqual(root.errors,[]);
+ assert.equal(state.intents,2);
+ assert.ok(f.rules.readNativeOwnerActionRollPlan('c','source:'+createHash('sha256').update(JSON.stringify(['c',second.id,'pc'])).digest('hex')));
 });
