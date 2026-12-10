@@ -105,7 +105,7 @@ export async function startNative({env=process.env,createClient=()=>new Client({
   if(!/^\d{5,25}$/.test(guildId??''))throw new Error('VK2_ALLOWED_GUILD_ID (the single guild to serve) is required');
   const qualificationScope=restrictedQualificationOptions(env,guildId);
   if(qualificationScope&&(env.VK2_RESUME!=='0'||existsSync(join(directory,'runtime.sqlite'))))throw Error('Restricted online qualification requires a fresh isolated native directory');
-  if(qualificationScope&&settings.inference&&(!/^(?:[1-9]|10)$/.test(env.VK2_MAX_TURNS??'')||env.VK2_CONTINUOUS_LOCAL==='1'))throw Error('Restricted online qualification requires an explicit bounded inference budget of 1-10 calls');
+  if(qualificationScope&&settings.inference&&(!/^(?:[1-9]|1\d|2[0-5])$/.test(env.VK2_MAX_TURNS??'')||env.VK2_CONTINUOUS_LOCAL==='1'))throw Error('Restricted online qualification requires an explicit bounded inference budget of 1-25 calls');
   let reviewedPacket=null;
   if(qualificationScope?.reviewedImport){
     const {path,sha256}=qualificationScope.reviewedImport;

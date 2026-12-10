@@ -133,7 +133,9 @@ test('exact allowlisted metadata reads are supported; unrelated content and alte
 test('restricted startup refuses unbounded inference and existing runtime before login',async t=>{
  const dir=mkdtempSync(join(tmpdir(),'nc5-gm-log-budget-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
  const config={...env,VK2_NATIVE_DIR:join(dir,'native'),VK2_GUILD_LEASE_DIR:join(dir,'leases'),VK2_ALLOWED_GUILD_ID:G,VK2_GM_ROLE_ID:'10008',VK2_RESUME:'0',DISCORD_TOKEN:'fixture-not-live'};
- for(const extra of [{},{VK2_MAX_TURNS:'11'},{VK2_MAX_TURNS:'10',VK2_CONTINUOUS_LOCAL:'1'}])await assert.rejects(()=>startNative({env:{...config,...extra},createClient(){assert.fail('client must not be constructed');}}),/explicit bounded inference budget/);
+ for(const extra of [{},{VK2_MAX_TURNS:''},{VK2_MAX_TURNS:'0'},{VK2_MAX_TURNS:'26'},{VK2_MAX_TURNS:'100'},{VK2_MAX_TURNS:'2.5'},{VK2_MAX_TURNS:'twenty'},{VK2_MAX_TURNS:'25',VK2_CONTINUOUS_LOCAL:'1'}])await assert.rejects(()=>startNative({env:{...config,...extra},createClient(){assert.fail('client must not be constructed');}}),/explicit bounded inference budget of 1-25 calls/);
+ // Owner direction for live run 8: 25 passes the budget guard and startup proceeds to the next step.
+ for(const turns of ['1','25'])await assert.rejects(()=>startNative({env:{...config,VK2_NATIVE_DIR:join(dir,'native-'+turns),VK2_MAX_TURNS:turns},createClient(){throw Error('budget guard passed');}}),/budget guard passed/);
  await assert.rejects(()=>startNative({env:{...config,VK2_RESUME:'1',VK2_INFERENCE:'0'},createClient(){assert.fail('client must not be constructed');}}),/fresh isolated native directory/);
 });
 
