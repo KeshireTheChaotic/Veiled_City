@@ -26,7 +26,9 @@ test('crowded attack discovery retains every seen primary target in one weapon c
  const source=await f.authoredSource('pc','I shoot the guard on the far end of the line with my pistol.');
  const authority=createNativeNoRollAuthority({actionStore:f.rules,authorities:f.options});
  const options=authority.context(source).operations;
- assert.equal(options.length,3);
+ // Owner ruling: the targetless action.roll_ordinary catch-all is always the single extra, last option.
+ assert.equal(options.length,4);assert.equal(options.filter(v=>v.action.kind==='attack.npc').length,3);assert.deepEqual(options.slice(0,3).map(v=>v.action.kind),['attack.npc','attack.npc','attack.npc']);
+ assert.equal(options[3].action.kind,'action.roll_ordinary');assert.deepEqual(options[3].action.parameters,{});
  const {targets}=options[0].action.parameters;
  assert.equal(targets.length,17);
  for(const contact of seen)assert.ok(targets.some(v=>v.target_ref===contact.targetRef));
@@ -35,7 +37,7 @@ test('crowded attack discovery retains every seen primary target in one weapon c
  const run=target_ref=>adjudicateNativeIntent({source,authority,packet:{visibility:'recipients'},
   generate:async input=>{
    const variants=nativeResponseSchema(input.context,false).anyOf;
-   const roll=variants.find(v=>v.properties.decision.enum.includes('roll'));
+   const roll=variants.find(v=>v.properties.decision.enum.includes('roll')&&v.properties.option.enum.includes(0)); // the grouped attack, not the catch-all
    assert.deepEqual(roll.properties.target_ref.enum,targets.map(v=>v.target_ref));
    return {text:JSON.stringify({decision:'roll',option:0,target_ref,declaration:source.text,distance:null,bands:[],trait:'Agility',difficulty:25,stakes:'A clean hit can stop the guard.'})};
   },refresh:async()=>{},validate(){},commit(proposal,decision){
