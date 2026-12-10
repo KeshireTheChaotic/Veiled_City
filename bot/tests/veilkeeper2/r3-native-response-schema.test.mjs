@@ -90,3 +90,7 @@ test('encounter adjudication grammar limits contacts and access to entitled cand
  const fresh=nativeResponseSchema({purpose:'encounter_adjudication',visibility:'gm_private',existingEncounter:null,independentNpcs:[{actorId:'npc'}],candidateContacts:['npc'],profiles:[{profileRef:'adversary:x'}]},false);
  assert.deepEqual(fresh.properties.npcs.items.properties.profileRef.enum,['adversary:x']);assert.deepEqual(fresh.properties.contacts.items.properties.actorId.enum,['npc']);assert.deepEqual(fresh.properties.attackAccess.items.properties.actorId.enum,['npc']);
 });
+test('intent schema covers 16 specific options plus the ordinary-roll catch-all, not more',()=>{
+ const window=n=>({...context,options:Array.from({length:n},(_,index)=>({index,kind:index===n-1?'action.roll_ordinary':'downtime.roll_project'}))});
+ assert.ok(nativeResponseSchema(window(17),false));assert.equal(nativeResponseSchema(window(18),false),null);
+});
