@@ -141,6 +141,8 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
       return {speaker,controlledActors,gmControlledNpcs,rosterComplete};
     };
     const invocations={intent:0,narration:0,review:0,repair:0},providerUsage={};
+    // Status and reason only (no text): lets a live run tell a skipped intent call from the arbitrator's own choice.
+    let intentOutcome=null;
     const invoke=async(kind,input)=>{
       invocations[kind]++;
       const result=await provider.generate(input);
@@ -148,7 +150,7 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
       return result;
     };
     const refresh=()=>intake.ingest(nativeRequest,{signal});
-    const app=createApplication({...applicationOptions,...(terminalReceiptPublication&&claim&&typeof applicationOptions.actionAuthority?.commitTerminal==='function'?{commitTerminal:(s,p)=>applicationOptions.actionAuthority.commitTerminal(s,p)}:{}),...(noRollAuthority?{adjudicateIntent:async args=>{const result=await adjudicateNativeIntent({...args,authority:noRollAuthority,refresh:async()=>{await refresh();validate();const refs=app.contextReferences();await refreshContext?.(source,refs,{signal});validate();deadline?.throwIfAborted();},generate:async input=>{if(inferenceDeadlineMs!==null){deadline??=AbortSignal.timeout(inferenceDeadlineMs);deadline.throwIfAborted();input={...input,signal:input.signal?AbortSignal.any([input.signal,deadline]):deadline};}const output=await invoke("intent",input);input.signal?.throwIfAborted();return output;}});if(result?.status==='unresolved'&&result.receipt===undefined&&['adjudication_unavailable','invalid_terms','unsupported'].includes(result.reason))readOnlyFallback=true;return result;}}:{}),...(relatedRefs.length?{selectContext,pendingContextRefs:relatedRefs}:{}),provider:{async generate(input){
+    const app=createApplication({...applicationOptions,...(terminalReceiptPublication&&claim&&typeof applicationOptions.actionAuthority?.commitTerminal==='function'?{commitTerminal:(s,p)=>applicationOptions.actionAuthority.commitTerminal(s,p)}:{}),...(noRollAuthority?{adjudicateIntent:async args=>{const result=await adjudicateNativeIntent({...args,authority:noRollAuthority,refresh:async()=>{await refresh();validate();const refs=app.contextReferences();await refreshContext?.(source,refs,{signal});validate();deadline?.throwIfAborted();},generate:async input=>{if(inferenceDeadlineMs!==null){deadline??=AbortSignal.timeout(inferenceDeadlineMs);deadline.throwIfAborted();input={...input,signal:input.signal?AbortSignal.any([input.signal,deadline]):deadline};}const output=await invoke("intent",input);input.signal?.throwIfAborted();return output;}});intentOutcome=Object.freeze({status:result?.status??'no_offer',...(typeof result?.reason==='string'?{reason:result.reason}:{})});if(result?.status==='unresolved'&&result.receipt===undefined&&['adjudication_unavailable','invalid_terms','unsupported'].includes(result.reason))readOnlyFallback=true;return result;}}:{}),...(relatedRefs.length?{selectContext,pendingContextRefs:relatedRefs}:{}),provider:{async generate(input){
       const refs=refreshContext?(typeof app.contextReferences==='function'?app.contextReferences():inputRefs(input)):[];await refresh();validate();await refreshContext?.(source,refs,{signal});validate();let result;
       // Authenticated pending declarations remain causal dependencies of the
       // draft, but must not appear as already-recalled conversation history.
@@ -211,7 +213,7 @@ export function createDiscordTurnRunner({intake,provider,applicationOptions,crea
     await refresh();const publication=app.inspectPublication(result.publication.id);
     if(generationFailed&&publication.text!==failureNotice)throw new Error('Exact native operational notice required');
     if(claim)turnStore.saveDraft(claim,{...publication,...(pendingReviewDependency?{pendingReviewDependency}:{}),...(portrayal?{npcPortrayalDependency:portrayal.manifest}:{}),...(generationFailed?{operationalNotice:true}:readOnlyFallback?{readOnlyFallback:true}:{}),delivery:{channelId:nativeRequest.channelId,messageId:nativeRequest.messageId,mode:nativeRequest.mode}},{check:()=>{validate();app.inspectPublication(result.publication.id);}});
-    pending.set(result.publication.id,{app,id:result.publication.id,source,request:nativeRequest,claim,validate,reviewSequence:0});return Object.freeze({...result,metrics:Object.freeze({...result.metrics,modelCalls:Object.values(invocations).reduce((n,v)=>n+v,0),providerCalls:Object.freeze({...invocations}),usage:Object.freeze({...providerUsage})})});
+    pending.set(result.publication.id,{app,id:result.publication.id,source,request:nativeRequest,claim,validate,reviewSequence:0});return Object.freeze({...result,metrics:Object.freeze({...result.metrics,modelCalls:Object.values(invocations).reduce((n,v)=>n+v,0),providerCalls:Object.freeze({...invocations}),usage:Object.freeze({...providerUsage}),...(intentOutcome?{intent:intentOutcome}:{})})});
   }
   async function inspectPublication(id,{signal}={}){
     const entry=pending.get(id);if(!entry)throw new Error('Publication not available');

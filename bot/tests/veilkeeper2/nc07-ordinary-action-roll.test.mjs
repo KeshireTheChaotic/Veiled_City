@@ -17,13 +17,14 @@ async function archiveScene(t,{faces=[3,9],party=false}={}){
  for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
  assert.equal(f.rules.readEncounter('c','s',f.options),null);
  const source=party?null:await f.authoredSource('pc',declaration),event=party?{messageId:'party-declaration'}:f.options.sourceAuthority.eventForReference(source.id);
- const state={draws:0,intents:0,outcome:null,narrations:[]};
+ const state={draws:0,intents:0,outcome:null,narrations:[],intentInstructions:[],drafts:[]};
  root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=()=>faces[state.draws++];
+ root.rootOptions.onDraft=turn=>{state.drafts.push(turn);};
  root.rootOptions.provider={async generate(p){
   const purpose=p.context.purpose;
   if(purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
   if(purpose==='native_intent_adjudication'){
-   state.intents++;
+   state.intents++;state.intentInstructions.push(p.instructions);
    const kinds=p.context.options.map(v=>v.kind),option=p.context.options.find(v=>v.kind==='action.roll_ordinary');
    assert.deepEqual(kinds,['action.roll_ordinary']);assert.deepEqual(option.parameters,{});
    const experience=p.context.experiences.findIndex(v=>v.name==='Archivist');assert.ok(experience>=0);
@@ -213,4 +214,18 @@ test('in a party channel, a second risky attempt after a settled Success with Fe
  root.client.emit('messageCreate',second);await root.root.drain();assert.deepEqual(root.errors,[]);
  assert.equal(state.intents,2);
  assert.ok(f.rules.readNativeOwnerActionRollPlan('c','source:'+createHash('sha256').update(JSON.stringify(['c',second.id,'pc'])).digest('hex')));
+});
+// Live run nc07-cc-live-10b: the stored state offers action.roll_ordinary for the follow-up attempt (offline replay),
+// so the stall was the arbitrator's own choice. The instruction now limits unresolved to ambiguity, and the turn
+// metrics carry the intent status (no text) so a live run can tell a skipped call from a decision.
+test('the intent instruction reserves unresolved for ambiguity and each turn reports its intent status',async t=>{
+ const {root,q,notice,state,emit,click}=await archiveScene(t,{party:true});
+ assert.match(state.intentInstructions[0],/never because the outcome is uncertain, opposed or risky/);
+ assert.match(state.intentInstructions[0],/also contains speech is still an attempt/);
+ assert.deepEqual(state.drafts.map(d=>d.metrics?.intent),[{status:'awaiting_roll'}]);
+ await emit(click('status-roll','vk2roll:'+q,'u',notice));assert.deepEqual(root.errors,[]);
+ const second={id:'status-declaration',guildId:'c',channelId:'private',author:{id:'u',bot:false},content:'"A reporter," I murmur, and I try to slip the ledger page out from under her finger.',webhookId:null,system:false},fetch=root.channel.messages.fetch;
+ root.channel.messages.fetch=async m=>m.message===second.id?second:fetch(m);
+ root.client.emit('messageCreate',second);await root.root.drain();assert.deepEqual(root.errors,[]);
+ assert.deepEqual(state.drafts.at(-1).metrics.intent,{status:'awaiting_roll'});assert.equal(state.intents,2);
 });
