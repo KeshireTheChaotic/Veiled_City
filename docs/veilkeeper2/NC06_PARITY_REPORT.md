@@ -1969,3 +1969,15 @@ Each check ran on its exact SHA (base 5b08ccb5) in a detached worktree, from bot
   - "none" is still the instruction for questions, speech and OOC messages.
   - Independent test `nc06-intent-status-metrics` 2/2: no player, stakes or narration text appears in the metrics.
 - **At 8b0b2e77:** nc05-restricted-discord-qualification 46/46, r3-native-intent-adjudication 13/13, r1-discord-chain 6/6, r1-discord-turn-runner 4/4, nc07-generation-failure-report 2/2, nc07-ordinary-action-roll 12/12.
+
+## Checkpoint 165: NC7 06017aee publicationMemory restored for contextual odds (complete)
+- **The fix:** `publicationMemory` goes back into the native-feature-rolls options. NC0 d16f892b had dropped it, along with the actionStore argument it is created with.
+- **No other option was dropped:** comparing the native-feature-rolls option keys before and after d16f892b, `publicationMemory` is the only one. The other identifiers d16f892b removed are rule refactors, and the gold-transfer nonce now lives in native-private-offer-delivery.js.
+- **At 622d20f4:**
+  - `nc07-ordinary-action-roll` 13/13;
+  - `r3-native-owner-action-runtime` 57/57 (the 5 contextual-odds failures from earlier runs now pass);
+  - `nc06-intent-status-metrics` 2/2.
+- **Fails without the fix:** with native-feature-rolls.js from dfcea9b5, NC7's new test fails, and so does my control case (the genuine delivered statement).
+- **Independent test `nc06-contextual-odds-entitlement` 2/2:**
+  - Citing a forged or altered record ref, or a quotation that is not in the delivered statement, gives no plan (the intent is unresolved). The genuine delivered statement gives Advantage.
+  - `publicationMemory.entitled` refuses another player, a wider audience and another campaign.
