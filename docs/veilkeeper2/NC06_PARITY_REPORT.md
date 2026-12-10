@@ -1935,3 +1935,12 @@ Each check ran on its exact SHA (base 5b08ccb5) in a detached worktree, from bot
   - `createCallBudget`, limited to 1-1000;
   - the launcher `nc07-cc-live-timing.mjs`, which uses 10 only as a default when the variable is unset;
   - the local Ollama qualification script `online-qualification.mjs`, which fixes its own value of '10'.
+
+## Checkpoint 162: NC7 f438c04c sole-owner party channel as roll audience (complete)
+- **Review:** `scope()` admits a party channel only if it is the channel the notice was published to, and it keeps the one-recipient check equal to the clicker. The private branch is unchanged. Recovery, renewal and narration choose the party mode only when the owner is the sole reader, renewal requires the original delivery mode, and the narration audience check now also checks the channel kind and scene.
+- **Independent test `nc06-party-sole-owner-roll` 4/4** (published to a sole-owner party channel):
+  - A click from another sole-owner party channel is refused.
+  - Adding a second reader to the channel after the notice refuses both the owner and the new member.
+  - The roll draws once; a replay and a new click on the same notice draw nothing more and change no Hope.
+  - A click arriving from the owner's own private channel is refused ("Exact delivered current owner roll choice required").
+- **At ab7992f7:** nc07-ordinary-action-roll 10/10, r3-discord-roll-notices 10/10. Not rerun: roll-narration (the private path only gained checks; NC7 reports 34/34).
