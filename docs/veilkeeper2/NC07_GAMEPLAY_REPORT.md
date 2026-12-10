@@ -78,3 +78,24 @@ Run nc07-cc-live-08b on coordinator a38aadb0 (VK2_MAX_TURNS=25). The live bot wa
   - r3-native-owner-action-runtime: 52/57. The 5 failures are the contextual Advantage/Disadvantage and revoked-evidence cases, which fail identically at baseline a38aadb0 (0/5) in this environment.
   - No model calls.
 - Next: live run 9 on this proposal, with `campaign-roster` set at session start.
+
+## Checkpoint cc-09 — live run 09 diagnosis (2026-12-10, NC7, complete)
+Run nc07-cc-live-09 on coordinator 11c21aeb (VK2_MAX_TURNS=25, session started with `campaign-roster`). Diagnosed from the stored state in native-a; the live bot was not rerun.
+- Worked: turn 1, the full ordinary-roll loop in the sole-owner party channel (catch-all → Use Archivist for 1 Hope → Roll Instinct 22 vs 10, Success with Fear, Fear pool 2).
+- Defect: turns 3 and 4 got no roll offer.
+  - (a) `action.roll_ordinary` was not in the option list, and intent adjudication did not run. `native-no-roll-authority.js` `context()` returns no options while the owner has a pending ordinary roll (`pendingRollMetadata`), and `native-intent-adjudication.js` then makes no call.
+  - (b) No arbitrator decision exists; this is not the model's choice.
+  - (c) The turn-1 request stayed `awaiting_consequence`. `native-gm-roll-consequence.js` settle() returned null before the GM move inference, because it required the turn's narration delivery to be in mode `private`. No `gm-stress-selection` opportunity or decision exists in knowledge.sqlite. The fiction-only commit in `rules/gm-roll-consequences.js` delivered() had the same private-only check. So the open GM consequence blocked every later owner roll offer. Fear itself does not gate offers; the one-pending-roll rule is intended.
+- Fix: GM consequence settlement accepts the sole-owner party channel, keeping its mode. All single-recipient, channel and exact-delivery checks are kept. This was the remaining gap after cc-08.
+- The stress-consequence (`mark_stress`) path in the party channel has not been exercised live.
+- REST tally (timing.jsonl): 361 requests, all 2xx.
+  - Reads: guild 85, channel 84, roles 73, members_list 65, channel_messages_GET 20, member_get 10, other_GET 1.
+  - Writes (23): channel_messages_POST 7, interaction_callback 8 (204), webhook_original_PATCH 8.
+  - 8 interactions, 4 owner messages, 4 published turns.
+- Model calls: not persisted. Estimated 6–8: world authoring, turn-1 intent and narration, post-roll narration, and turns 2–4 narration only. No GM move call ran, and no turn 2–4 intent call ran.
+- Tests:
+  - nc07-ordinary-action-roll: 11/11. The new case is a second risky attempt after a settled Success with Fear in the party channel; it fails before the fix and passes after. The intent mock now echoes the current utterance as the declaration.
+  - nc06-party-sole-owner-roll: 4/4.
+  - r3-native-roll-narration: 34/34, 3840 s.
+  - The same second-attempt test in a private channel already passed before the fix.
+- Next: live run 10 on this proposal, with turn 3/4-style follow-up attempts after a Fear result.
