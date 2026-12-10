@@ -135,3 +135,22 @@ Runs on coordinator 69ba6387. Diagnosed from the stored state; the live bot was 
 
 ### Next
 Live run 11 on these proposals. Check the console `intent=` value on each follow-up attempt.
+
+## Checkpoint cc-11 — live run 11 diagnosis (2026-12-10, NC7, complete)
+Run nc07-cc-live-11 on coordinator dfcea9b5. Diagnosed from the stored state; the live bot was not rerun.
+- Turns 1 and 2 work live, including the cc-10 instruction fix: intent=awaiting_roll on both, Success with Hope, then Failure with Hope.
+- Turn 3 ended `unresolved/native_resolution_blocked`.
+  - This reason means the arbitrator chose a listed option, but the native preparation threw. `rehearsal.js` swallows that error and returns `blocked`, so no error is logged.
+  - It was not a pending consequence. Both roll requests are `resolved`, and the turn-2 GM consequence settled with move fiction_only (`native_gm_roll_fiction`).
+- Cause: a contextual odds term.
+  - Offline replay of a copy of native-a: a plain ordinary roll decision prepares fine, Experience offers prepare fine, but any odds citing a delivered GM statement throws "Current entitled delivered GM statement required for contextual odds".
+  - `native-feature-rolls.js` options lost `publicationMemory` in NC0 d16f892b, so `owner-contextual-odds.js` could never accept a term.
+  - The same gap explains the 5 contextual Advantage/Disadvantage failures in r3-native-owner-action-runtime, which failed at every baseline.
+- Fix 06017aee: restore `publicationMemory` in the options (no check changes).
+  - Tests: nc07-ordinary-action-roll 13/13 (the new case fails before the fix), r3-native-owner-action-runtime 57/57, nc06-intent-status-metrics 2/2.
+- Blocked-turn notice: proposed, not implemented. The smallest useful change is for `rehearsal.js` to report the swallowed preparation error through the existing related-error report. A blocked turn would then log its cause. The narration could then state plainly that the action could not be set up rather than stall.
+- Not done: renaming the `uncertain_or_risky` reason. It does not reach narration, and the rename would require editing NC6's nc06-intent-status-metrics reason set.
+- REST tally: 375 requests, all 2xx, no SDK rate-limit events.
+  - Reads: guild 90, channel 89, roles 76, members_list 68, channel_messages_GET 18, member_get 10, other_GET 1.
+  - Writes (23): channel_messages_POST 7, interaction_callback 8, webhook_original_PATCH 8.
+- Model calls: 9 for the three turns (calls=3 each), plus world authoring and the GM move call.
