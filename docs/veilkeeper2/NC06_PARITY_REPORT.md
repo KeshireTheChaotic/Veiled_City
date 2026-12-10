@@ -1909,3 +1909,9 @@ Each check ran on its exact SHA (base 5b08ccb5) in a detached worktree, from bot
 - **Registered path:** NC4's test sends a Discord message through the native path with no roll plan, and every narration call's instructions contain the rule.
 - **Fails without the rule:** with the parent's conversation-instructions.js, NC4's test goes 0/1 and the NC6 wording test 0/1. Restored afterwards.
 - **No conflict:** the rule says only native roll controls draw dice. Its ban on naming a trait or Difficulty applies only when no native roll was prepared. The awaiting-roll guidance ("the separate native roll notice presents the exact approved stakes and terms") is still composed with it, and nothing bans pointing to a prepared native roll.
+
+## Checkpoint 159: NC7 931b98ae..a20b85c5 ordinary Action Roll and generation-failure report (complete)
+- Independent tests at e7ab7411 (mocked provider): `nc06-ordinary-action-roll` 5/5, `nc06-ordinary-roll-lone-pc` 1/1 (fails at 3ee3e44f, passes from b5000877), `nc06-generation-failure-report` 4/4.
+- At a20b85c5: nc07-ordinary-action-roll 7/7, nc07-generation-failure-report 2/2, r1-discord-turn-runner and r3-native-intent-adjudication 13/13 pass, r3-native-roll-narration 34/34.
+- Same failures as 931b98ae (not from NC7): no-roll-authority 44/64 (all 20 "Peer paid rider" cases), owner-action-roll-plans 63/67, owner-action-runtime 52/57 (the 5 contextual-odds cases).
+- r3-native-pc-attack: no hang. In side-by-side per-test timing runs, a20b85c5 and 931b98ae went at the same speed (113 and 111 tests started in 58 minutes) until they were stopped. One new failure: "crowded attack discovery" expects 3 options and gets 4, because the always-offered ordinary roll is not reflected in the test's expectation.
