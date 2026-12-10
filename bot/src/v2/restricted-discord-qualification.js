@@ -133,7 +133,11 @@ export function installRestrictedDiscordQualification({client,scope,reviewedPack
  // queue/rate-limit resolution. Every content read or write is rechecked here.
  // No automatic retry, alternate destination, or token-bearing error logging.
  // Throw the guard's own diagnostic: the SDK RateLimitError carries an empty message.
- options.retries=0;options.rejectOnRateLimit=()=>{throw stop('rest_rate_limit');};
+ // Live run nc07-cc-live-10: a short local bucket wait (the SDK's own pre-request limiter, announced
+ // by its 'rateLimited' event before anything is sent) may pass; the request is still checked here
+ // when it is actually dispatched. Any 429 response, global limit or longer wait stops the guard.
+ const localWaits=new WeakSet();client.rest.on?.('rateLimited',d=>{if(d&&typeof d==='object')localWaits.add(d);});
+ options.retries=0;options.rejectOnRateLimit=d=>{if(localWaits.has(d)&&d.global===false&&Number.isFinite(d.timeToReset)&&d.timeToReset>=0&&d.timeToReset<=1000)return false;throw stop('rest_rate_limit');};
  options.makeRequest=async function(url,request){
   if(stopped)throw failed();
   let u;try{u=new URL(url);}catch{throw stop();}

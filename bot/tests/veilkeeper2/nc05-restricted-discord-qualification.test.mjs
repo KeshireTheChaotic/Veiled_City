@@ -243,6 +243,13 @@ test('NC7 rate limit surfaces the guard diagnostic, not an empty SDK error',asyn
  await assert.rejects(async()=>f.client.rest.options.rejectOnRateLimit({route:'/guilds/:id/members',global:false}),qualificationStage('rest_rate_limit'));
  assert.equal(f.guard.status(),'stopped');
 });
+test('NC7 a short local SDK bucket wait (run nc07-cc-live-10) passes without stopping the guard; long or global waits stop it',async t=>{
+ const f=await fixture(t),local=d=>{f.client.rest.emit('rateLimited',d);return f.client.rest.options.rejectOnRateLimit(d);};
+ assert.equal(await local({route:'/guilds/:id/members',global:false,limit:10,timeToReset:157}),false);assert.notEqual(f.guard.status(),'stopped');
+ await assert.rejects(async()=>f.client.rest.options.rejectOnRateLimit({route:'/guilds/:id/members',global:false,limit:10,timeToReset:157}),qualificationStage('rest_rate_limit'));
+ assert.equal(f.guard.status(),'stopped');
+ for(const d of [{route:'/guilds/:id/members',global:false,limit:10,timeToReset:1001},{route:'/guilds/:id/members',global:true,limit:50,timeToReset:100}]){const g=await fixture(t);g.client.rest.emit('rateLimited',d);await assert.rejects(async()=>g.client.rest.options.rejectOnRateLimit(d),qualificationStage('rest_rate_limit'));assert.equal(g.guard.status(),'stopped');}
+});
 test('NC7 an actual SDK 429 rejection carries the guard diagnostic',async t=>{
  const f=await fixture(t);
  await run(f,'messageCreate',f.message(),async()=>{f.mutate({responseStatus:429,responseBody:{message:'You are being rate limited.',retry_after:1,global:false}});
