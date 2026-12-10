@@ -28,7 +28,9 @@ async function archiveScene(t,{faces=[3,9],party=false}={}){
    const kinds=p.context.options.map(v=>v.kind),option=p.context.options.find(v=>v.kind==='action.roll_ordinary');
    assert.deepEqual(kinds,['action.roll_ordinary']);assert.deepEqual(option.parameters,{});
    const experience=p.context.experiences.findIndex(v=>v.name==='Archivist');assert.ok(experience>=0);
-   return {text:JSON.stringify({decision:'roll',option:option.index,declaration:p.context.utterance,distance:null,bands:[],trait:'Knowledge',difficulty:12,stakes,experience_offer:experience})};
+   const gm=state.oddsNext&&p.context.contextual_odds?(p.context.records??[]).find(r=>r.authorship?.kind==='gm_statement'&&r.text.startsWith('The attendant')):null;
+   if(state.oddsNext)state.oddsOffered=Boolean(gm);
+   return {text:JSON.stringify({decision:'roll',option:option.index,declaration:p.context.utterance,distance:null,bands:[],trait:'Knowledge',difficulty:12,stakes,experience_offer:experience,...(gm?{odds:{kind:'advantage',record_ref:gm.ref,excerpt:gm.text.slice(0,20)}}:{})})};
   }
   if(purpose==='native_pending_action_review')return {text:'{"material_claims":[]}'};
   if(purpose==='npc_spotlight')return {text:'{"move":"pass"}'};
@@ -228,4 +230,20 @@ test('the intent instruction reserves unresolved for ambiguity and each turn rep
  root.channel.messages.fetch=async m=>m.message===second.id?second:fetch(m);
  root.client.emit('messageCreate',second);await root.root.drain();assert.deepEqual(root.errors,[]);
  assert.deepEqual(state.drafts.at(-1).metrics.intent,{status:'awaiting_roll'});assert.equal(state.intents,2);
+});
+// Live run nc07-cc-live-11, turn 3: after a settled Failure with Hope the arbitrator chose the ordinary roll with
+// contextual odds citing a delivered GM statement, but native-feature-rolls no longer passed publicationMemory
+// (dropped in d16f892b), so every contextual odds term was refused and the turn was blocked.
+test('in a party channel, after a settled Failure with Hope the next attempt with contextual odds gets a roll plan',async t=>{
+ const {f,root,q,notice,state,emit,click}=await archiveScene(t,{party:true,faces:[4,1]});
+ await emit(click('fail-hope-roll','vk2roll:'+q,'u',notice));assert.deepEqual(root.errors,[]);
+ assert.equal(state.outcome.success,false);assert.ok(state.outcome.hope>state.outcome.fear);
+ assert.deepEqual(f.rules.pendingRollMetadata('c','u','s','pc'),[]);
+ state.oddsNext=true;
+ const next={id:'odds-declaration',guildId:'c',channelId:'private',author:{id:'u',bot:false},content:'"The clerk\'s last sign-out," I say, and I try to talk her into reading me the destination.',webhookId:null,system:false},fetch=root.channel.messages.fetch;
+ root.channel.messages.fetch=async m=>m.message===next.id?next:fetch(m);
+ root.client.emit('messageCreate',next);await root.root.drain();assert.deepEqual(root.errors,[]);
+ assert.equal(state.oddsOffered,true);assert.deepEqual(state.drafts.at(-1).metrics.intent,{status:'awaiting_roll'});
+ const plan=f.rules.readNativeOwnerActionRollPlan('c','source:'+createHash('sha256').update(JSON.stringify(['c',next.id,'pc'])).digest('hex'));
+ assert.ok(plan);assert.ok(plan.prospectiveRequest.termProof.modifiers.some(m=>m.kind==='advantage'));
 });
