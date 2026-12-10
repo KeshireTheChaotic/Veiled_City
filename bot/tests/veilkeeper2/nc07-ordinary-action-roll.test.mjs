@@ -1,4 +1,6 @@
 import test from 'node:test';
+import {createHash} from 'node:crypto';
+import {PermissionsBitField} from 'discord.js';
 import assert from 'node:assert/strict';
 import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs';
 import {installInventory} from './helpers/nc06-source-fixtures.mjs';
@@ -9,12 +11,12 @@ import {createNativeNoRollAuthority} from '../../src/v2/native-no-roll-authority
 // Roll is Duality Dice + trait vs the GM's Difficulty; p. 49: an Experience costs 1 Hope when used.
 const declaration='I lift the brass weight and read the filing marks before the attendant turns back. I\'ll roll Knowledge for it and use my Archivist experience.';
 const stakes='Success: you read the night-request filing marks unseen. Failure: the attendant turns while the weight is raised.';
-async function archiveScene(t,{faces=[3,9]}={}){
+async function archiveScene(t,{faces=[3,9],party=false}={}){
  const f=await nativeFeatureUseFixture(t,{deferEncounter:true}),root=f.f,original=root.repository.getCharacter;
  root.repository.getCharacter=id=>{const pc=original(id);return id==='pc'?{...pc,data:{...pc.data,traits:{...pc.data.traits,Knowledge:1},experiences:[{name:'Archivist',modifier:2}]}}:pc;};
  for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
  assert.equal(f.rules.readEncounter('c','s',f.options),null);
- const source=await f.authoredSource('pc',declaration),event=f.options.sourceAuthority.eventForReference(source.id);
+ const source=party?null:await f.authoredSource('pc',declaration),event=party?{messageId:'party-declaration'}:f.options.sourceAuthority.eventForReference(source.id);
  const state={draws:0,intents:0,outcome:null,narrations:[]};
  root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=()=>faces[state.draws++];
  root.rootOptions.provider={async generate(p){
@@ -32,13 +34,18 @@ async function archiveScene(t,{faces=[3,9]}={}){
   if(purpose==='post_roll_gm_move')return {text:'{"move":"fiction_only"}'};
   if(purpose==='post_roll_consequence'){state.outcome=p.context.outcome;return {text:'The marks resolve into a date and a shelf number.',materialClaims:[]};}
   if(purpose)return {text:'{}'};
-  assert.equal(p.context.native_intent_resolution.status,'awaiting_roll');state.narrations.push(p);
+  if(party!=='shared')assert.equal(p.context.native_intent_resolution.status,'awaiting_roll');state.narrations.push(p);
   return {text:'The attendant\'s scanner hums; the tray sits within reach.',materialClaims:[]};
  }};
  f.restart();
+ // Live run nc07-cc-live-08b: the restricted qualification binds one party channel whose only reader is the owner.
+ if(party==='shared'){root.members.set('u2',{id:'u2',permissions:new PermissionsBitField([]),roles:{cache:new Map()}});root.guild.memberCount=3;}
+ if(party){const message={id:event.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:declaration,webhookId:null,system:false},fetch=root.channel.messages.fetch;root.channel.messages.fetch=async q=>q.message===message.id?message:fetch(q);
+  const {revision,ownerUserId,...ch}=root.root.sceneStore.readers.readChannel('c','private');root.root.sceneStore.commitSnapshot({campaignId:'c',principal:'native-setup',sourceRef:'party-channel',records:[{kind:'channel',expectedRevision:Number(revision),data:{...ch,kind:'party'}}]},{check(){}});}
  root.client.emit('messageCreate',{id:event.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:declaration,webhookId:null,system:false});
  await root.root.drain();assert.deepEqual(root.errors,[]);
- const plan=f.rules.readNativeOwnerActionRollPlan('c',source.id);assert.ok(plan,'native owner roll plan');
+ if(party==='shared')return {f,root,state,sourceRef:'source:'+createHash('sha256').update(JSON.stringify(['c',event.messageId,'pc'])).digest('hex')};
+ const plan=f.rules.readNativeOwnerActionRollPlan('c',source?.id??'source:'+createHash('sha256').update(JSON.stringify(['c',event.messageId,'pc'])).digest('hex'));assert.ok(plan,'native owner roll plan');
  const q=plan.prospectiveRequest.id,notice=root.sent.at(-1);notice.createdTimestamp=10000;
  const emit=async e=>{root.client.emit('interactionCreate',e);await root.root.drain();};
  const click=(id,customId,user='u',message=notice)=>({id,client:root.client,guildId:'c',channelId:'private',user:{id:user,bot:false},message,customId,isButton:()=>true,createdTimestamp:20000,deferReply:async()=>{},editReply:async body=>root.replies.push(body)});
@@ -168,4 +175,29 @@ test('a PC alone in a complete encounter roster gets the private ordinary roll',
  const offer=authority.prepareRolled(source,structuredClone(operations[0]),{decision:'roll',option:0,declaration,distance:null,bands:[],trait:'Instinct',difficulty:14,stakes:'Success: you reach the top. Failure: the wall drops you back with it.'});
  assert.equal(offer.operation,'owner_action_roll_preparation');assert.equal(offer.effects_committed,false);assert.deepEqual(offer.disclosure.recipient_ids,['u']);
  assert.equal(f.rules.readNativeOwnerActionRollPlan('c',source.id).input.effect.kind,'ordinary');
+});
+test('in a party channel, the owner uses Archivist and rolls through the published notice buttons; another member is refused',async t=>{
+ const {f,root,q,notice,state,emit,click}=await archiveScene(t,{party:true});
+ assert.equal(root.root.sceneStore.readers.readChannel('c','private').kind,'party');assert.equal(notice.channelId,'private');
+ const life=f.rules.readPcLife('c','pc'),count=root.sent.length;
+ await emit(click('party-foreign','vk2roll:'+q,'outsider'));
+ assert.ok(root.errors.length);root.errors.length=0;assert.equal(state.draws,0);assert.equal(root.sent.length,count);
+ await emit(click('party-experience','vk2exp:'+q));assert.deepEqual(root.errors,[]);
+ const next=f.rules.readNativeOwnerActionReplacement('c',q).newRequestRef,revised=root.sent.at(-1);
+ assert.equal(f.rules.readPcLife('c','pc').hope.hope,life.hope.hope-1);assert.equal(state.draws,0);assert.equal(revised.channelId,'private');
+ revised.createdTimestamp=10000;await emit(click('party-roll','vk2roll:'+next,'u',revised));assert.deepEqual(root.errors,[]);
+ assert.equal(state.draws,2);assert.equal(state.outcome.total,15);assert.equal(f.rules.readNativeOwnerActionIntrinsic('c',next).result.success,true);
+});
+test('in a party channel, a failed ordinary roll with Fear settles and narrates without a private channel',async t=>{
+ const {f,root,q,notice,state,emit,click}=await archiveScene(t,{party:true,faces:[1,2]});
+ await emit(click('party-fail-roll','vk2roll:'+q,'u',notice));assert.deepEqual(root.errors,[]);
+ assert.equal(state.draws,2);assert.equal(state.outcome.success,false);assert.equal(f.rules.readNativeOwnerActionIntrinsic('c',q).result.success,false);
+});
+// native-no-roll-authority.js:46 offers owner-roll options only for a source whose sole reader is its
+// owner, so in a shared party channel no ordinary roll is prepared and no roll notice or button is sent.
+test('in a shared party channel with two players, no owner roll is offered and no roll button is published',async t=>{
+ const {f,root,state,sourceRef}=await archiveScene(t,{party:'shared'});
+ assert.deepEqual(root.root.sceneStore.readers.readChannel('c','private').recipientIds,['u','u2']);
+ assert.equal(state.intents,0);assert.equal(f.rules.readNativeOwnerActionRollPlan('c',sourceRef),null);
+ assert.ok(root.sent.length>0);assert.ok(root.sent.every(m=>!m.components?.length));assert.equal(state.draws,0);
 });

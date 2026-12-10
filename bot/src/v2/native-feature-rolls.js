@@ -225,10 +225,14 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
     controller=createOwnerRollController({actionStore,sourceAuthority,preparation,lifecycle,ownerInspector,notices,choices,featureOptions:{...options,readRollReviewInteraction:interactionReceipts.read},readContinuation:fearInterruption.inspectContinuation,readCommittedInteraction:interactionReceipts.read,beforePlannedDraw:(c,q,o)=>defense.refreshPaidPeerRoll(c,q,o),rng});
    }return controller;}
    const recoveryIntake=createDiscordIntake({sceneStore,messageReader:createDiscordMessageReader({client})});
+   // Owner rolls are private to their owner. A party channel whose sole reader is the
+   // owner (the restricted qualification #gm-log) keeps its own mode; never promoted or demoted.
+   function ownerRoute(b){const ch=sceneStore.readers.readChannel(b.campaignId,b.channelId),party=ch?.kind==='party'&&hash(ch.recipientIds)===hash([b.principal]);
+    return {guildId:b.campaignId,sceneId:b.sceneId,channelId:b.channelId,gmRoleId:readGmRoleId(b.campaignId),...(party?{mode:'party',ownerUserId:null,participantIds:[b.principal]}:{mode:'private',ownerUserId:b.principal})};}
    async function refreshRecovery(b,{signal}={}){
     check();const r=rollStore.readRequest(b.campaignId,b.requestRef),source=r&&sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision),origin=source&&sourceAuthority.eventForReference(source.id);
     if(!source||source.principal!==b.principal||source.scene!==b.sceneId||source.campaign!==b.campaignId||source.recipients.length!==1||source.recipients[0]!==b.principal||!source.actors.includes(b.actorId)||sceneStore.readers.readMessage(b.campaignId,origin.messageId)?.channelId!==b.channelId)throw new Error('Exact private native recovery source required');
-    await recoveryIntake.ingest({guildId:b.campaignId,sceneId:b.sceneId,channelId:b.channelId,mode:'private',ownerUserId:b.principal,gmRoleId:readGmRoleId(b.campaignId),messageId:origin.messageId,userId:origin.userId,actorId:origin.actorId},{signal});
+    await recoveryIntake.ingest({...ownerRoute(b),messageId:origin.messageId,userId:origin.userId,actorId:origin.actorId},{signal});
     signal?.throwIfAborted();check();if(!sourceAuthority.revalidate(source))throw new Error('Native recovery source changed');
    }
    const withdrawalAudiences=createDiscordAudienceReader({client});
@@ -287,8 +291,8 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
      if(!binding||!generic&&binding.requestHash!==hash({...r,status:'awaiting_notice'})||!deliveredFeaturePreparation(actionStore,turnStore,c,q)||delivery?.status!=='delivered'||delivery.channelId!==b.channelId||delivery.termHash!==r.termProof?.hash||publication?.status!=='delivered'||publication.response?.messageId!==delivery.messageId||publication.id!==delivery.publicationRef||publication.payloadHash!==delivery.payloadHash||hash(delivery.recipientIds)!==hash([b.principal]))throw new Error('Exact original delivered preparation and stakes required for renewal');
      if(later&&(later.requestHash!==hash(r)||later.bindingHash!==hash(binding)||later.noticeHash!==hash(delivery)||later.publicationHash!==hash(publication)))throw Error("Conversational Experience original terms changed");
      const prior=readDeliveredNarrative(turnStore,c,source.id);
-     if(prior.delivery.channelId!==b.channelId||prior.delivery.mode!=='private'||hash(prior.audience.recipients)!==hash([b.principal]))throw new Error('Private original preparation required for renewal');
-     const route={guildId:c,sceneId:b.sceneId,channelId:b.channelId,ownerUserId:b.principal,gmRoleId:readGmRoleId(c),mode:'private'};
+     const route=ownerRoute(b);
+     if(prior.delivery.channelId!==b.channelId||prior.delivery.mode!==route.mode||hash(prior.audience.recipients)!==hash([b.principal]))throw new Error('Private original preparation required for renewal');
      const audience=await withdrawalAudiences.read(route,{signal});
      if(audience.fingerprint!==publication.audienceFingerprint)throw new Error('Original roll audience changed');
      const guild=await client.guilds.fetch({guild:c,force:true}),channel=await guild.channels.fetch(b.channelId,{force:true});
