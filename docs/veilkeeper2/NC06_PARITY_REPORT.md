@@ -1915,3 +1915,12 @@ Each check ran on its exact SHA (base 5b08ccb5) in a detached worktree, from bot
 - At a20b85c5: nc07-ordinary-action-roll 7/7, nc07-generation-failure-report 2/2, r1-discord-turn-runner and r3-native-intent-adjudication 13/13 pass, r3-native-roll-narration 34/34.
 - Same failures as 931b98ae (not from NC7): no-roll-authority 44/64 (all 20 "Peer paid rider" cases), owner-action-roll-plans 63/67, owner-action-runtime 52/57 (the 5 contextual-odds cases).
 - r3-native-pc-attack: no hang. In side-by-side per-test timing runs, a20b85c5 and 931b98ae went at the same speed (113 and 111 tests started in 58 minutes) until they were stopped. One new failure: "crowded attack discovery" expects 3 options and gets 4, because the always-offered ordinary roll is not reflected in the test's expectation.
+
+## Checkpoint 160: NC7 b2e78f90 and 9b8e8a17 follow-ups (complete)
+- **b2e78f90 (test only):** the crowded-discovery test now expects 4 options: 3 attack.npc, then action.roll_ordinary last with empty parameters. Every other attack assertion is unchanged, and the scripted arbitrator picks the roll variant for option 0. Run on its own at 9b8e8a17: 1/1 (87 s).
+- **9b8e8a17:** the only change is the intent schema limit (`<=16` to `<=17`); the schema's other limits are untouched. At 9b8e8a17: r3-native-response-schema 9/9, r3-native-intent-adjudication 13/13.
+- **Independent test `nc06-intent-schema-catch-all` 1/1:**
+  - Setup: real no-roll authority, 4 extra NPCs, a pistol only. This gives 16 specific options plus the catch-all.
+  - The schema is closed, the catch-all index 16 is in a roll variant's option list, and no index is outside 0–16.
+  - Choosing option 16 creates an ordinary roll plan.
+  - It fails with the old `<=16` limit ("closed schema for 17 options").
