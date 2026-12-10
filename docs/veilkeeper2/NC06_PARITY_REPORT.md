@@ -1944,3 +1944,12 @@ Each check ran on its exact SHA (base 5b08ccb5) in a detached worktree, from bot
   - The roll draws once; a replay and a new click on the same notice draw nothing more and change no Hope.
   - A click arriving from the owner's own private channel is refused ("Exact delivered current owner roll choice required").
 - **At ab7992f7:** nc07-ordinary-action-roll 10/10, r3-discord-roll-notices 10/10. Not rerun: roll-narration (the private path only gained checks; NC7 reports 34/34).
+
+## Checkpoint 163: NC7 7ec97c93 GM roll consequences in a sole-owner party channel (complete)
+- **Review:**
+  - `settle()` now accepts narration delivered in party or private mode and keeps that mode on its route. It still requires the delivery channel to equal the receipt's bound channel, the source and the narration audience to be exactly the owner, and the same revision.
+  - `delivered()` now requires the current channel's kind to equal the delivery mode. Private channels must still be owned by the owner, and every channel must be verified with the owner as its only recipient. All other delivery checks are unchanged, so the private path is unchanged.
+- **Independent test `nc06-party-gm-consequence` 3/3** (all 3 fail with the old `settle`/`delivered`):
+  - A party-channel Success with Fear settles once (one GM move). A replay and a new click draw nothing and send nothing, PC life is unchanged, and a second risky declaration gets a plan.
+  - The `mark_stress` consequence is offered and marks Stress once in the party channel. A replay is inert and the next declaration gets a plan.
+  - If the channel gains a second reader before the consequence lands, it is refused ("Native source replay conflict"). No Stress is marked and the consequence stays pending.
