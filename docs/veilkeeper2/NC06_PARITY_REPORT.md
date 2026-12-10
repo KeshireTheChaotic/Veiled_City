@@ -1924,3 +1924,14 @@ Each check ran on its exact SHA (base 5b08ccb5) in a detached worktree, from bot
   - The schema is closed, the catch-all index 16 is in a roll variant's option list, and no index is outside 0–16.
   - Choosing option 16 creates an ordinary roll plan.
   - It fails with the old `<=16` limit ("closed schema for 17 options").
+
+## Checkpoint 161: NC7 2055619a qualification inference budget 1-25 (complete)
+- **The change is one line** (native-start.js:108): the regex becomes `^(?:[1-9]|1\d|2[0-5])$` and the message now says 1-25. The rest of the guard is unchanged: the qualification scope and inference conditions, the VK2_CONTINUOUS_LOCAL=1 refusal, and the check that runs before the client is built.
+- **Tests at 2055619a:**
+  - `nc06-qualification-budget-guard` 1/1. It accepts 1-25 and refuses 025, 01, 25.0, " 25", "25 ", "25\n", 2.5, 1e1, 0x19, +5, -1, 0, 26-1000, Arabic-Indic digits, a missing value, and continuous local play with 1, 10 or 25. With the old regex it fails at "accepts 11".
+  - NC7's `nc05-restricted-discord-qualification` 45/45.
+- **No other ceiling at 10.** The other places that set a call budget are:
+  - the general VK2_MAX_TURNS checks, limited to 1-100;
+  - `createCallBudget`, limited to 1-1000;
+  - the launcher `nc07-cc-live-timing.mjs`, which uses 10 only as a default when the variable is unset;
+  - the local Ollama qualification script `online-qualification.mjs`, which fixes its own value of '10'.
