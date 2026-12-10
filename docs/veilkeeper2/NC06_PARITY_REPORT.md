@@ -1953,3 +1953,19 @@ Each check ran on its exact SHA (base 5b08ccb5) in a detached worktree, from bot
   - A party-channel Success with Fear settles once (one GM move). A replay and a new click draw nothing and send nothing, PC life is unchanged, and a second risky declaration gets a plan.
   - The `mark_stress` consequence is offered and marks Stress once in the party channel. A replay is inert and the next declaration gets a plan.
   - If the channel gains a second reader before the consequence lands, it is refused ("Native source replay conflict"). No Stress is marked and the consequence stays pending.
+
+## Checkpoint 164: NC7 24271305 rate-limit wait and 9c133455 intent status (complete)
+- **24271305:**
+  - The guard waits only on the exact data object @discordjs/rest 2.6.3 passed to its `rateLimited` event, which it emits only on the pre-request local-limiter path. The limit must not be global and the reset must be 0–1000 ms. Every other case stops the guard: a 429 response (built fresh, never announced), a longer wait, a global limit, a copied object or a non-finite value.
+  - Waits cannot chain: each loop of the limiter makes a new object and lasts at most 1 s, and the bucket's reset passes during the wait.
+  - Independent test `nc06-qualification-rate-limit-wait` 5/5 through the real SDK limiter:
+    - nothing is sent during the wait;
+    - a reader who joins during the wait is caught at dispatch;
+    - waits of 1.5 s and 429 responses stop the guard;
+    - unannounced, copied or non-finite data stops it.
+  - The pass-through and join cases fail against the old guard.
+- **9c133455:**
+  - Turn metrics add only intent {status, reason}. The status and reason come from fixed lists, and the console line prints those and the call count.
+  - "none" is still the instruction for questions, speech and OOC messages.
+  - Independent test `nc06-intent-status-metrics` 2/2: no player, stakes or narration text appears in the metrics.
+- **At 8b0b2e77:** nc05-restricted-discord-qualification 46/46, r3-native-intent-adjudication 13/13, r1-discord-chain 6/6, r1-discord-turn-runner 4/4, nc07-generation-failure-report 2/2, nc07-ordinary-action-roll 12/12.
