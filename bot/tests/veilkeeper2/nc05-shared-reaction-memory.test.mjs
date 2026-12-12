@@ -64,7 +64,7 @@ async function rollReaction(f,q,actor,faces,{historical=false}={}){
 }
 const effectInput=(r,source=null)=>({campaignId:'c',requestRef:r.id,choiceSourceRef:source?.id??null,choiceSourceRevision:source?.revision??null});
 
-for(const mode of ['positive','ack-revoked','lost-response','before-send'])test('NC4 shared reaction candidate '+mode,async t=>{
+for(const mode of ['positive','ack-revoked','lost-response','before-send','no-witness'])test('NC4 shared reaction candidate '+mode,async t=>{
  const {ChannelType,PermissionFlagsBits:P,PermissionsBitField}=await import('discord.js');
  const quote='Mira stands directly in your line of sight.',visible='Mira is caught in the wall of pressure.',privateText='The pressure surrounds you.',packets=[],recallPackets=[];let peerLook=false;
  const {f,input}=await fixture(t,[1,2],LANES,{generate:async p=>{
@@ -88,6 +88,34 @@ for(const mode of ['positive','ack-revoked','lost-response','before-send'])test(
  assert.deepEqual(f.f.errors,[]);assert.equal(draws,2);assert.equal(packets.length,2);
  assert.deepEqual(f.f.sent.filter(m=>m.channelId==='party').map(m=>m.content),['positive','lost-response','ack-revoked'].includes(mode)?[visible]:[]);const proposalId='reaction-manifestation:'+createHash('sha256').update(JSON.stringify(r.id)).digest('hex'),proposal=f.f.root.knowledgeStore.proposal('c',proposalId);assert.ok(proposal);assert.equal(proposal.value.manifestation,mode==='unmatched-text'?'A new unobserved ripple.':visible);assert.equal(proposal.reactionWitnessed,false);assert.equal(proposal.publicationAuthority,false);const review=f.f.root.knowledgeStore.proposal('c',proposalId+':review');if(mode==='forged-witness')assert.equal(review,null);else{assert.equal(review.decision,'approve');assert.equal(review.publicationAuthority,false);assert.equal(review.reactionWitnessed,false);}const candidate=f.f.root.knowledgeStore.proposal('c',proposalId+':shared-candidate');if(['positive','lost-response','ack-revoked','before-send'].includes(mode)){assert.ok(candidate);assert.equal(candidate.channelId,'party');assert.deepEqual(candidate.recipientIds,['u','u2']);assert.equal(candidate.textHash,createHash('sha256').update(JSON.stringify(visible)).digest('hex'));assert.equal(candidate.publicationAuthority,false);assert.equal(candidate.knowledgeAuthority,false);assert.equal(candidate.reactionWitnessed,false);assert.doesNotMatch(JSON.stringify(candidate),/The pressure surrounds you/);}else assert.equal(candidate,null);assert.ok(f.f.sent.some(m=>m.channelId==='private'&&m.content.includes(privateText)));assert.equal(f.rules.read('c',q).status,'awaiting_consequence');
  const read=()=>f.turns.inspectNative('c',sharedRef);const expected=['positive','lost-response','ack-revoked','before-send'].includes(mode);if(expected){assert.equal(read().status,mode==='positive'?'published':mode==='before-send'?'draft_saved':'publication_uncertain');assert.equal(read().data.draft.text,visible);assert.equal(read().data.draft.audience.source_ref,sharedRef);assert.equal(read().data.draft.delivery.messageId,undefined);assert.equal(f.registry.get(sharedRef),null);assert.throws(()=>f.options.sourceAuthority.inspectReference(sharedRef,read().revision));assert.equal(read().data.draft.nativeReactionReceipt.requestRef,r.id);assert.equal(read().data.draft.receiptDependencies[0].receiptHash,read().revision);}else assert.equal(read(),null);
+ if(mode==='no-witness'){
+  // Directional sight and a proposed observer do not establish who saw this event.
+  assert.deepEqual(proposal.value.observers,[0]);
+  assert.deepEqual(review.witnessed,[]);
+  const peer=await f.authoredSource('pc2','What was visible at the reaction?');
+  f.restart();
+  const count=f.f.sent.length;
+  f.f.client.emit('interactionCreate',e);
+  await f.f.root.drain();
+  assert.equal(f.f.sent.length,count);
+  assert.equal(draws,2);
+  assert.equal(packets.length,2);
+  const ev=f.registry.get(peer.id).event;
+  f.f.client.emit('messageCreate',{id:ev.messageId,guildId:'c',channelId:'private-pc2',author:{id:'u2',bot:false},content:'What was visible at the reaction?',webhookId:null,system:false});
+  await f.f.root.drain();
+  assert.deepEqual(f.f.errors,[]);
+  assert.equal(read(),null);
+  assert.equal(f.f.root.knowledgeStore.proposal('c',proposalId+':shared-candidate'),null);
+  assert.equal(f.f.sent.some(m=>m.channelId==='party'),false);
+  const store=f.f.root.knowledgeStore;
+  assert.equal(store.candidateRefs('c','s').some(id=>store.metadata('c',id).origin?.kind==='native_shared_reaction_statement'),false);
+  assert.ok(recallPackets.length);
+  const records=recallPackets.at(-1).context.records;
+  assert.ok(Array.isArray(records));
+  assert.equal(records.some(v=>v.authorship?.kind==='gm_reaction_statement'),false);
+  for(const text of [privateText,visible])assert.equal(JSON.stringify(records).includes(text),false);
+  return;
+ }
  const {createReactionManifestationPlanner}=await import('../../src/v2/native-roll-narration.js'),{createDiscordTurnRunner}=await import('../../src/v2/discord-turn-runner.js'),{createAutonomousPublication}=await import('../../src/v2/autonomous-publication.js'),{createDiscordAudienceReader}=await import('../../src/v2/discord-audience-reader.js'),{readDeliveredNarrative}=await import('../../src/v2/publication-memory.js');
  const sharedRows=()=>f.f.root.knowledgeStore.candidateRefs('c','s').map(id=>f.f.root.knowledgeStore.metadata('c',id)).filter(row=>row.origin?.kind==='native_shared_reaction_statement');assert.equal(sharedRows().length,mode==='positive'?1:0);if(mode==='positive')assert.equal(read().data.sharedMemoryRef,sharedRows()[0].id);pause=false;party.permissionsFor=permissions;const oldPartyCount=f.f.sent.filter(m=>m.channelId==='party').length;f.restart();const audiences=createDiscordAudienceReader({client:f.f.client}),provider={generate(){throw Error('No inference permitted on shared receipt delivery');}},planner=createReactionManifestationPlanner({actionStore:f.rules,knowledgeStore:f.f.root.knowledgeStore,provider,authorities:f.options,witnessContext:{turnStore:f.turns,sceneStore:f.f.root.sceneStore,audiences,readGmRoleId:()=> 'gm'}}),turns=createDiscordTurnRunner({intake:{ingest(){throw Error('No player source may be fabricated');}},provider,turnStore:f.turns,readGmRoleId:()=> 'gm',applicationOptions:{readers:f.f.root.sceneStore.readers,records:f.f.root.knowledgeStore},nativeReceiptPublication:(c,ref,o)=>planner.inspectSharedPublication(c,ref,o)}),publisher=createAutonomousPublication({turns,sceneStore:f.f.root.sceneStore,audiences,readGmRoleId:()=> 'gm',readBotUserId:()=> 'bot',resolveChannel:async(c,id)=>f.f.guild.channels.fetch(id)});
  try{const prepared=await turns.registerReactionPublication('c',r.id);if(mode==='before-send'){assert.ok(prepared.publication);assert.equal((await publisher.publish(prepared.publication.id)).status,'published');}else if(mode==='ack-revoked'){assert.equal(prepared.status,'publication_uncertain');assert.equal(read().data.uncertain.observedParts.length,1);const fetch=party.messages.fetch;party.messages.fetch=async q=>({...await fetch(q),content:'tampered'});await assert.rejects(publisher.reconcile('c',sharedRef),/Exact recorded native narrative readback/);assert.equal(read().status,'publication_uncertain');party.messages.fetch=fetch;assert.equal((await publisher.reconcile('c',sharedRef)).status,'published');}else if(mode==='lost-response'){assert.equal(prepared.status,'publication_uncertain');assert.equal(read().data.uncertain.observedParts.length,0);assert.equal(await publisher.reconcile('c',sharedRef),null);assert.equal(read().status,'publication_uncertain');}else assert.equal(prepared.status,mode==='positive'?'published':'held');assert.equal(f.f.sent.filter(m=>m.channelId==='party').length,oldPartyCount+(mode==='before-send'?1:0));if(['positive','before-send','ack-revoked'].includes(mode)){const proof=readDeliveredNarrative(f.turns,'c',sharedRef);assert.equal(proof.text,visible);assert.deepEqual(proof.audience.recipients,['u','u2']);assert.equal((await turns.registerReactionPublication('c',r.id,{fresh:true})).status,'published');}if(mode==='lost-response')assert.equal((await turns.registerReactionPublication('c',r.id,{fresh:true})).status,'publication_uncertain');}finally{publisher.close();}
