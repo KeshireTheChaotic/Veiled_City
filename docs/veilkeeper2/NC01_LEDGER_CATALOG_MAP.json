@@ -1060,8 +1060,8 @@
       "originalId": "P0-02-M.04.004",
       "requirement": "Warded Coat (Armor)",
       "ledgerOwner": "NC2",
-      "status": "hold",
-      "classification": "D/G",
+      "status": "partial",
+      "classification": "D/H",
       "catalog": [
         {
           "id": "equipment:armor:warded-coat",
@@ -1070,22 +1070,24 @@
           "hash": "1f8b87d084efbf6b426de18f7d98411673180ed7104660f80fac5ec6113e0004"
         }
       ],
-      "descriptorKinds": [],
+      "descriptorKinds": [
+        "armor_profile"
+      ],
       "runtimeReadsDescriptor": false,
       "families": [
         "armor_profile",
         "modifier_plan",
         "group_reaction"
       ],
-      "nc2": "armorProfile returns null for the whole item while its feature is unqualified, so base thresholds/score are unavailable too.",
-      "hold": "Qualify a reaction to magical environmental effects before applying the printed +1."
+      "nc2": "Qualify a reaction to magical environmental effects before applying the printed +1.",
+      "hold": "Base Armor profile adopted at 0b409dd5; NC6 registered 11/11. Printed Insulated feature remains held: Qualify a reaction to magical environmental effects before applying the printed +1."
     },
     {
       "originalId": "P0-02-M.04.011",
       "requirement": "Ghostglass Coat (Armor)",
       "ledgerOwner": "NC2",
-      "status": "hold",
-      "classification": "D/G",
+      "status": "partial",
+      "classification": "D/H",
       "catalog": [
         {
           "id": "equipment:armor:ghostglass-coat",
@@ -1094,7 +1096,9 @@
           "hash": "b7c9ea0c687dd5db5e76d8c41fe1285581906e2417b11f99c961b9ee08474ffc"
         }
       ],
-      "descriptorKinds": [],
+      "descriptorKinds": [
+        "armor_profile"
+      ],
       "runtimeReadsDescriptor": false,
       "families": [
         "armor_profile",
@@ -1102,15 +1106,15 @@
         "feature_usage",
         "modifier_plan"
       ],
-      "nc2": "armorProfile returns null for the whole item while its feature is unqualified.",
-      "hold": "Qualify the optional Armor Slot cost and once-per-rest Agility reaction advantage."
+      "nc2": "Qualify the optional Armor Slot cost and once-per-rest Agility reaction advantage.",
+      "hold": "Base Armor profile adopted at 0b409dd5; NC6 registered 11/11. Printed Phase-Lined feature remains held: Qualify the optional Armor Slot cost and once-per-rest Agility reaction advantage."
     },
     {
       "originalId": "P0-02-M.04.031",
       "requirement": "Hawkguard's Mantle (Armor)",
       "ledgerOwner": "NC2",
-      "status": "hold",
-      "classification": "F/G",
+      "status": "partial",
+      "classification": "D/H",
       "catalog": [
         {
           "id": "equipment:armor:hawkguards-mantle",
@@ -1119,15 +1123,17 @@
           "hash": "66ac6b5dae4a573b77f366739c39f4b87cc84ca7df30066cba9968c2394182b5"
         }
       ],
-      "descriptorKinds": [],
+      "descriptorKinds": [
+        "armor_profile"
+      ],
       "runtimeReadsDescriptor": false,
       "families": [
         "armor_profile",
         "incoming_damage",
         "narrative_equipment"
       ],
-      "nc2": "armorProfile returns null; falling-damage immunity needs a typed damage-source exemption.",
-      "hold": "Qualify Far gliding and falling-damage immunity."
+      "nc2": "Qualify Far gliding and falling-damage immunity.",
+      "hold": "Base Armor profile adopted at 0b409dd5; NC6 registered 11/11. Printed Gliding feature remains held: Qualify Far gliding and falling-damage immunity."
     },
     {
       "originalId": "P0-02-M.04.037",
@@ -1157,8 +1163,8 @@
       "originalId": "P0-02-M.04.040",
       "requirement": "Rosewild Armor (Armor)",
       "ledgerOwner": "NC2",
-      "status": "hold",
-      "classification": "D/G",
+      "status": "partial",
+      "classification": "D/H",
       "catalog": [
         {
           "id": "equipment:armor:rosewild-armor",
@@ -1167,21 +1173,23 @@
           "hash": "20640dcd18bd10b3afa8872509c6eb4a09176a1c23f89b67c976f6a475461b56"
         }
       ],
-      "descriptorKinds": [],
+      "descriptorKinds": [
+        "armor_profile"
+      ],
       "runtimeReadsDescriptor": false,
       "families": [
         "armor_profile",
         "resource_plan"
       ],
-      "nc2": "armorProfile returns null; Armor Slot substitution for any Hope cost.",
-      "hold": "Qualify the owner-elected Armor Slot substitution for a Hope cost."
+      "nc2": "Qualify the owner-elected Armor Slot substitution for a Hope cost.",
+      "hold": "Base Armor profile adopted at 0b409dd5; NC6 registered 11/11. Printed Hopeful feature remains held: Qualify the owner-elected Armor Slot substitution for a Hope cost."
     },
     {
       "originalId": "P0-02-M.04.042",
       "requirement": "Gilded Sunplate (Armor)",
       "ledgerOwner": "NC2",
-      "status": "hold",
-      "classification": "D/G",
+      "status": "partial",
+      "classification": "D/H",
       "catalog": [
         {
           "id": "equipment:armor:gilded-sunplate",
@@ -1190,22 +1198,24 @@
           "hash": "6302f9fd6cdb75eb2978518805075bff6cd694f8fd11aede2e351ec0d4080b33"
         }
       ],
-      "descriptorKinds": [],
+      "descriptorKinds": [
+        "armor_profile"
+      ],
       "runtimeReadsDescriptor": false,
       "families": [
         "armor_profile",
         "resource_plan",
         "feature_usage"
       ],
-      "nc2": "armorProfile returns null; Armor Slot clear triggered by an actual Hope spend.",
-      "hold": "Qualify once-per-scene Armor Slot recovery triggered by an actual Hope spend."
+      "nc2": "Qualify once-per-scene Armor Slot recovery triggered by an actual Hope spend.",
+      "hold": "Base Armor profile adopted at 0b409dd5; NC6 registered 11/11. Printed Resplendent feature remains held: Qualify once-per-scene Armor Slot recovery triggered by an actual Hope spend."
     },
     {
       "originalId": "P0-02-M.04.055",
       "requirement": "Cloverweave Cloak (Armor)",
       "ledgerOwner": "NC2",
-      "status": "hold",
-      "classification": "H",
+      "status": "partial",
+      "classification": "D/H",
       "catalog": [
         {
           "id": "equipment:armor:cloverweave-cloak",
@@ -1214,21 +1224,23 @@
           "hash": "552953edcbbc8a243b761a974bdd7953d6a5f4b946709aff3fc656dab8976dcb"
         }
       ],
-      "descriptorKinds": [],
+      "descriptorKinds": [
+        "armor_profile"
+      ],
       "runtimeReadsDescriptor": false,
       "families": [
         "armor_profile",
         "feature_usage"
       ],
-      "nc2": "Owner conversion of a failure with Hope into a success with Fear (roll outcome conversion).",
-      "hold": "Qualify the owner-elected, once-per-scene change from failure with Hope to success with Fear."
+      "nc2": "Qualify the owner-elected, once-per-scene change from failure with Hope to success with Fear.",
+      "hold": "Base Armor profile adopted at 0b409dd5; NC6 registered 11/11. Printed Fortune-Favored feature remains held: Qualify the owner-elected, once-per-scene change from failure with Hope to success with Fear."
     },
     {
       "originalId": "P0-02-M.04.056",
       "requirement": "Dragonscale Armor (Armor)",
       "ledgerOwner": "NC2",
-      "status": "hold",
-      "classification": "D/G",
+      "status": "partial",
+      "classification": "D/H",
       "catalog": [
         {
           "id": "equipment:armor:dragonscale-armor",
@@ -1237,22 +1249,24 @@
           "hash": "35c95e4df8b41db230d79397f93ca69c656dc0d4cd3b744b657f64621381b2e0"
         }
       ],
-      "descriptorKinds": [],
+      "descriptorKinds": [
+        "armor_profile"
+      ],
       "runtimeReadsDescriptor": false,
       "families": [
         "armor_profile",
         "incoming_damage",
         "feature_usage"
       ],
-      "nc2": "armorProfile returns null; last-HP mark replaced by a Stress mark.",
-      "hold": "Qualify the once-per-short-rest replacement of the last HP mark with a Stress mark."
+      "nc2": "Qualify the once-per-short-rest replacement of the last HP mark with a Stress mark.",
+      "hold": "Base Armor profile adopted at 0b409dd5; NC6 registered 11/11. Printed Impenetrable feature remains held: Qualify the once-per-short-rest replacement of the last HP mark with a Stress mark."
     },
     {
       "originalId": "P0-02-M.04.059",
       "requirement": "Deep-Forged Coral Armor (Armor)",
       "ledgerOwner": "NC2",
-      "status": "hold",
-      "classification": "F/D",
+      "status": "partial",
+      "classification": "D/H",
       "catalog": [
         {
           "id": "equipment:armor:deep-forged-coral-armor",
@@ -1261,15 +1275,17 @@
           "hash": "8c912407ef60474a54ce7338ec6df0573d2b2f25b3570f4cb1db58cbfcd330c5"
         }
       ],
-      "descriptorKinds": [],
+      "descriptorKinds": [
+        "armor_profile"
+      ],
       "runtimeReadsDescriptor": false,
       "families": [
         "armor_profile",
         "narrative_equipment",
         "modifier_plan"
       ],
-      "nc2": "armorProfile returns null for the whole item while its feature is unqualified.",
-      "hold": "Qualify submerged Agility advantage and underwater breathing through the applicable evidence paths."
+      "nc2": "Qualify submerged Agility advantage and underwater breathing through the applicable evidence paths.",
+      "hold": "Base Armor profile adopted at 0b409dd5; NC6 registered 11/11. Printed Aquatic feature remains held: Qualify submerged Agility advantage and underwater breathing through the applicable evidence paths."
     },
     {
       "originalId": "P0-02-M.04.062",
@@ -1299,8 +1315,8 @@
       "originalId": "P0-02-M.04.073",
       "requirement": "Darkweave Shroud (Armor)",
       "ledgerOwner": "NC2",
-      "status": "hold",
-      "classification": "D/G/F",
+      "status": "partial",
+      "classification": "D/H",
       "catalog": [
         {
           "id": "equipment:armor:darkweave-shroud",
@@ -1309,7 +1325,9 @@
           "hash": "1a2899c59f3ce3d6442bbd0762114a9dbc021dc29b6ae9246c6b40756366d202"
         }
       ],
-      "descriptorKinds": [],
+      "descriptorKinds": [
+        "armor_profile"
+      ],
       "runtimeReadsDescriptor": false,
       "families": [
         "armor_profile",
@@ -1317,15 +1335,15 @@
         "feature_usage",
         "narrative_equipment"
       ],
-      "nc2": "armorProfile returns null for the whole item while its feature is unqualified.",
-      "hold": "Qualify the once-per-rest Stress cost and movement through solid objects."
+      "nc2": "Qualify the once-per-rest Stress cost and movement through solid objects.",
+      "hold": "Base Armor profile adopted at 0b409dd5; NC6 registered 11/11. Printed Ghostwalker feature remains held: Qualify the once-per-rest Stress cost and movement through solid objects."
     },
     {
       "originalId": "P0-02-M.04.076",
       "requirement": "Veritas Opal Armor (Armor)",
       "ledgerOwner": "NC2",
-      "status": "hold",
-      "classification": "F",
+      "status": "partial",
+      "classification": "D/H",
       "catalog": [
         {
           "id": "equipment:armor:veritas-opal-armor",
@@ -1334,14 +1352,16 @@
           "hash": "067d8ecc2d0e91d3cf3b40f125422ae95af2507998f4245e98a6113990471a62"
         }
       ],
-      "descriptorKinds": [],
+      "descriptorKinds": [
+        "armor_profile"
+      ],
       "runtimeReadsDescriptor": false,
       "families": [
         "armor_profile",
         "narrative_equipment"
       ],
-      "nc2": "armorProfile returns null for the whole item while its feature is unqualified.",
-      "hold": "Qualify the observable glow from a Close-range lie without granting privileged truth knowledge."
+      "nc2": "Qualify the observable glow from a Close-range lie without granting privileged truth knowledge.",
+      "hold": "Base Armor profile adopted at 0b409dd5; NC6 registered 11/11. Printed Truthseeking feature remains held: Qualify the observable glow from a Close-range lie without granting privileged truth knowledge."
     },
     {
       "originalId": "P0-02-M.04.077",
@@ -1395,8 +1415,8 @@
       "originalId": "P0-02-M.04.081",
       "requirement": "Resonant Harness (Armor)",
       "ledgerOwner": "NC2",
-      "status": "hold",
-      "classification": "D/G",
+      "status": "partial",
+      "classification": "D/H",
       "catalog": [
         {
           "id": "equipment:armor:resonant-harness",
@@ -1405,7 +1425,9 @@
           "hash": "cf7c9a460212119f18284c842fdc664c2e34fc3444e82b53fbff0208b1c7c0f3"
         }
       ],
-      "descriptorKinds": [],
+      "descriptorKinds": [
+        "armor_profile"
+      ],
       "runtimeReadsDescriptor": false,
       "families": [
         "armor_profile",
@@ -1413,8 +1435,8 @@
         "damage_severity",
         "party_rest"
       ],
-      "nc2": "armorProfile returns null; persistent -5 threshold penalty cleared only by the Repair Armor downtime move.",
-      "hold": "Qualify the two-slot damage negation and threshold penalty through the chosen Repair Armor downtime move."
+      "nc2": "Qualify the two-slot damage negation and threshold penalty through the chosen Repair Armor downtime move.",
+      "hold": "Base Armor profile adopted at 0b409dd5; NC6 registered 11/11. Printed Vitreous feature remains held: Qualify the two-slot damage negation and threshold penalty through the chosen Repair Armor downtime move."
     },
     {
       "originalId": "P0-02-M.04.102",
@@ -1515,8 +1537,8 @@
       "originalId": "P0-02-M.04.106",
       "requirement": "Manacles (Loot)",
       "ledgerOwner": "NC2",
-      "status": "descriptor",
-      "classification": "F",
+      "status": "partial",
+      "classification": "F/H",
       "catalog": [
         {
           "id": "equipment:item:manacles",
@@ -1530,17 +1552,19 @@
       ],
       "runtimeReadsDescriptor": true,
       "families": [
-        "narrative_equipment"
+        "narrative_equipment",
+        "feature_conditions",
+        "targeting"
       ],
-      "nc2": null,
-      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+      "nc2": "GM-adjudicated application, removal and escape from the exact owned cuffs; reuse native Restrained only when the fiction and applicable rules warrant it, not automatically on recording use. No printed Difficulty or automatic condition.",
+      "hold": "NC6 checkpoint 152 (57765b3b), adopted 582b0974: source-backed permission receipt only; remaining mechanical obligation held. No execution or publication grant."
     },
     {
       "originalId": "P0-02-M.04.107",
       "requirement": "Arcane Cloak (Loot)",
       "ledgerOwner": "NC2",
-      "status": "descriptor",
-      "classification": "F",
+      "status": "partial",
+      "classification": "F/H",
       "catalog": [
         {
           "id": "equipment:item:arcane-cloak",
@@ -1554,10 +1578,11 @@
       ],
       "runtimeReadsDescriptor": true,
       "families": [
-        "narrative_equipment"
+        "narrative_equipment",
+        "inventory"
       ],
-      "nc2": null,
-      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+      "nc2": "Verify current wearer, exact cloak and source-qualified Spellcast trait before its at-will color, texture or size change. No invented modifier, cost or automatic disguise success.",
+      "hold": "NC6 checkpoint 152 (57765b3b), adopted 582b0974: source-backed permission receipt only; remaining mechanical obligation held. No execution or publication grant."
     },
     {
       "originalId": "P0-02-M.04.108",
@@ -2210,8 +2235,8 @@
       "originalId": "P0-02-M.04.140",
       "requirement": "Infinite Bag (Loot)",
       "ledgerOwner": "NC2",
-      "status": "descriptor",
-      "classification": "F",
+      "status": "partial",
+      "classification": "F/H",
       "catalog": [
         {
           "id": "equipment:item:infinite-bag",
@@ -2225,10 +2250,11 @@
       ],
       "runtimeReadsDescriptor": true,
       "families": [
-        "narrative_equipment"
+        "narrative_equipment",
+        "inventory"
       ],
-      "nc2": null,
-      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+      "nc2": "Preserve contained item identities, ownership and pocket-dimension storage/retrieval state; honor printed unlimited capacity and retrieval without inventing a capacity or use limit. Prevent duplicate or unauthorized transfers.",
+      "hold": "NC6 checkpoint 152 (57765b3b), adopted 582b0974: source-backed permission receipt only; remaining mechanical obligation held. No execution or publication grant."
     },
     {
       "originalId": "P0-02-M.04.147",
@@ -2614,8 +2640,8 @@
       "originalId": "P0-02-M.04.164",
       "requirement": "Box of Dragon Dust (Loot)",
       "ledgerOwner": "NC2",
-      "status": "descriptor",
-      "classification": "F",
+      "status": "partial",
+      "classification": "F/H",
       "catalog": [
         {
           "id": "equipment:item:box-of-dragon-dust",
@@ -2629,10 +2655,11 @@
       ],
       "runtimeReadsDescriptor": true,
       "families": [
-        "narrative_equipment"
+        "narrative_equipment",
+        "incoming_damage"
       ],
-      "nc2": null,
-      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+      "nc2": "Reuse GM-adjudicated consequences if the powder is used to cause harm; the printed source specifies no damage die, range, target count, charge count or automatic ignition. A use receipt cannot establish these.",
+      "hold": "NC6 checkpoint 152 (57765b3b), adopted 582b0974: source-backed permission receipt only; remaining mechanical obligation held. No execution or publication grant."
     },
     {
       "originalId": "P0-02-M.04.165",
@@ -2970,8 +2997,8 @@
       "originalId": "P0-02-M.04.179",
       "requirement": "Zephyr's Jar (Loot)",
       "ledgerOwner": "NC2",
-      "status": "descriptor",
-      "classification": "F",
+      "status": "partial",
+      "classification": "F/H",
       "catalog": [
         {
           "id": "equipment:item:zephyrs-jar",
@@ -2985,10 +3012,11 @@
       ],
       "runtimeReadsDescriptor": true,
       "families": [
-        "narrative_equipment"
+        "narrative_equipment",
+        "inventory"
       ],
-      "nc2": null,
-      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+      "nc2": "Verify jar state and inclement weather for capture; retain the storm until reopening, then clear its contents once. GM adjudicates environmental consequences without invented hazard statistics, charges or expiry.",
+      "hold": "NC6 checkpoint 152 (57765b3b), adopted 582b0974: source-backed permission receipt only; remaining mechanical obligation held. No execution or publication grant."
     },
     {
       "originalId": "P0-02-M.04.180",
@@ -3062,8 +3090,8 @@
       "originalId": "P0-02-M.04.183",
       "requirement": "Iron Veil (Loot)",
       "ledgerOwner": "NC2",
-      "status": "descriptor",
-      "classification": "F",
+      "status": "partial",
+      "classification": "F/H",
       "catalog": [
         {
           "id": "equipment:item:iron-veil",
@@ -3077,10 +3105,11 @@
       ],
       "runtimeReadsDescriptor": true,
       "families": [
-        "narrative_equipment"
+        "narrative_equipment",
+        "targeting"
       ],
-      "nc2": null,
-      "hold": "Catalog fiction_permission descriptor pins the exact printed text. Runtime narrative-equipment-use.js still resolves fiction permissions from its own name map, so GM-adjudicated use is not admitted from this descriptor until an NC5 adapter reads it (NC4 delegation)."
+      "nc2": "Verify wearing and source-qualified fey observer context before applying printed invisibility to observation or targeting; no universal invisibility, automatic Hidden condition or unrelated modifier.",
+      "hold": "NC6 checkpoint 152 (57765b3b), adopted 582b0974: source-backed permission receipt only; remaining mechanical obligation held. No execution or publication grant."
     },
     {
       "originalId": "P0-02-M.04.184",

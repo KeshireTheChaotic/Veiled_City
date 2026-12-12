@@ -427,8 +427,8 @@ function verifyDescriptor(spec,row,printed){
 test('equipment descriptors are bounded and pin exact catalog rows and printed source',()=>{
  assert.equal(data.equipment.version,1);
  const entries=Object.entries(data.equipment.definitions);
- assert.equal(entries.length,451);
- assert.equal(entries.reduce((sum,[,def])=>sum+def.descriptors.length,0),473);
+ assert.equal(entries.length,462);
+ assert.equal(entries.reduce((sum,[,def])=>sum+def.descriptors.length,0),484);
  for(const [id,def] of entries){
   keys(def,'name category itemHash source descriptors');
   assert.equal(id,idFor(def.name,def.category));
@@ -443,12 +443,18 @@ test('equipment descriptors are bounded and pin exact catalog rows and printed s
  for(const def of holds.equipment.entries){
   keys(def,'id name category itemHash source missing');
   assert.equal(def.id,idFor(def.name,def.category));
-  assert.ok(def.missing&&!data.equipment.definitions[def.id]);
+  assert.ok(def.missing&&data.equipment.definitions[def.id]);
   const row=inventoryExchangeCatalog(def.name);
-  verifySource(def,row);
-  assert.equal(armorProfile(row),null);
+  const printed=verifySource(def,row),profile=armorProfile(row);
+  const {heldFeature,...base}=profile,match=printed.match(/(\d+)\s*\/\s*(\d+)\s*\|\s*(\d+)/);
+  assert.ok(heldFeature&&printed.includes(heldFeature+':')&&match,def.name);
+  const [major,severe,score]=match.slice(1).map(Number);
+  assert.deepEqual(base,{tier:row.tier,major,severe,score,evasion:0});
+  assert.deepEqual(data.equipment.definitions[def.id],{name:def.name,category:def.category,itemHash:def.itemHash,source:def.source,descriptors:[{kind:'armor_profile',major,severe,score,evasion:0}]});
+  for(const forged of [{...row,tier:row.tier===4?3:4},{...row,page:(row.page??72)+1},{...row,house:'contradictory'}])assert.equal(armorProfile(forged),null);
  }
- assert.equal(inventory.filter(row=>row.category==='armor').length,71+holds.equipment.entries.length);
+ assert.equal(inventory.filter(row=>row.category==='armor').length,82);
+ assert.equal(entries.filter(([,d])=>d.category==='armor').length,82);
 });
 
 test('actor operations and holds still bind exact registered occurrences',()=>{
@@ -485,7 +491,9 @@ test('candidate descriptors match current attack, armor and recovery adapter out
     assert.deepEqual([current.feature,current.throwTrait,current.throwRange,current.retention],
      [spec.feature,spec.trait,spec.range,spec.retention]);
    }else if(kind==='armor_profile'){
-    assert.deepEqual(armorProfile(row),{tier:row.tier,...spec});
+    const {heldFeature,...base}=armorProfile(row);
+    assert.equal(Boolean(heldFeature),holds.equipment.entries.some(h=>h.name===row.name));
+    assert.deepEqual(base,{tier:row.tier,...spec});
    }else if(kind==='consumable_recovery'){
     assert.deepEqual(planConsumable(row.name,null,pc).draw,{expression:spec.dice,clear:spec.resource});
     for(let face=1;face<=4;face++){
@@ -612,7 +620,10 @@ test('contextual consumables retain exact receipt terms and owner inventory boun
   }
   assert.throws(()=>planNarrativeEquipmentUse([item,item],item.id,declaration));
   assert.throws(()=>planNarrativeEquipmentUse([item],'other-owner-instance',declaration));
-  assert.throws(()=>planNarrativeEquipmentUse([item],item.id,'I wait.'));
+  // Exact owned instance selected by the GM; semantic relevance is checked upstream.
+  assert.throws(()=>planNarrativeEquipmentUse([item],item.id,'   '));
+  const paraphrase='I apply the selected dose.';
+  assert.deepEqual(planNarrativeEquipmentUse([item,other],item.id,paraphrase),{...result,fieldUse:{...result.fieldUse,declaration:paraphrase}});
   const printed=verifySource(def,row);
   for(const patch of [{unrestrictedStatePatch:{hp:0}},{hopeCost:2},{until:'arbitrary_event'},{traitDeltas:{agility:99}}]){
    assert.throws(()=>verifyDescriptor({...def.descriptors[0],...patch},row,printed));
@@ -992,9 +1003,9 @@ test('all 120 printed loot items retain exact source, transfer or excluded dispo
    keys(d,'id name category itemHash source classification disposition originalId sourceRequirement missing');
    assert.equal(d.disposition,'qualification_outstanding');assert.equal(transfers.find(t=>t.originalId===d.originalId)?.requirement,d.name+' (Loot)');
    assert.equal(d.sourceRequirement,normalize(printed.split('|')[3]).replace(/_/g,''));assert.ok(d.missing);
-   oneOf(d.classification,['D/G','F','H']);
+   oneOf(d.classification,['D/G','F','F/H','H']);
    const def=data.equipment.definitions[d.id];
-   if(d.classification==='F')assert.deepEqual(def.descriptors,[{kind:'fiction_permission',text:d.sourceRequirement}]);
+   if(['F','F/H'].includes(d.classification))assert.deepEqual(def.descriptors,[{kind:'fiction_permission',text:d.sourceRequirement}]);
    else assert.equal(Boolean(def),d.classification==='D/G',d.name);
   }
  }
@@ -1324,13 +1335,14 @@ test('all transferred obligations retain a source link or explicit shared qualif
   keys(entry,'originalId sourceId kind');assert.ok(!linked.has(entry.originalId));
   const transfer=transfers.get(entry.originalId);assert.ok(transfer);
   const def=data.equipment.definitions[entry.sourceId],held=holds.equipment.entries.find(e=>e.id===entry.sourceId);
-  assert.equal(Boolean(def),entry.kind==='candidate_descriptor');assert.equal(Boolean(held),entry.kind==='existing_acquisition_hold');
+  assert.equal(Boolean(def),entry.kind==='candidate_descriptor');
+  if(held){assert.equal(entry.kind,'candidate_descriptor');assert.equal(def.category,'armor');assert.deepEqual(def.descriptors.map(d=>d.kind),['armor_profile']);}
   const row=def??held;assert.ok(row);const category=row.category==='armor'?'Armor':'Consumable';
   assert.equal(transfer.requirement,row.name+' ('+category+')');
   verifySource(row,inventoryExchangeCatalog(row.name));
   linked.add(entry.originalId);counts[entry.kind]=(counts[entry.kind]??0)+1;
  }
- assert.deepEqual(counts,{existing_acquisition_hold:11,candidate_descriptor:16});
+ assert.deepEqual(counts,{candidate_descriptor:27});
  assert.equal(linked.size,207);
  assert.equal(audit.sharedQualificationIds.length,16);
  for(const id of audit.sharedQualificationIds){assert.ok(transfers.has(id)&&!linked.has(id));linked.add(id);}
@@ -1382,7 +1394,11 @@ function validateMapRow(row,transfer){
   for(const spec of def?.descriptors??[])if(!weapons||spec.feature===row.requirement)kinds.add(spec.feature&&weapons?spec.kind+'|'+spec.feature:spec.kind);
  }
  assert.deepEqual([...kinds].sort(),[...row.descriptorKinds].sort());
- const pending=holds.equipment.pendingQualification.some(p=>p.originalId===row.originalId);
+ const partialLoot=holds.equipment.lootDispositions.find(p=>p.originalId===row.originalId&&p.classification==='F/H');
+ const partialArmor=holds.equipment.entries.find(p=>row.catalog.some(c=>c.id===p.id));
+ const pending=holds.equipment.pendingQualification.some(p=>p.originalId===row.originalId)||!!partialLoot||!!partialArmor;
+ if(partialArmor){assert.equal(row.classification,'D/H');assert.equal(row.nc2,partialArmor.missing);assert.deepEqual(row.descriptorKinds,['armor_profile']);}
+ if(partialLoot){assert.equal(row.classification,'F/H');assert.ok(row.nc2&&partialLoot.missing.endsWith(row.nc2));}
  assert.equal(row.status,!kinds.size?'hold':pending?'partial':'descriptor');
  assert.equal(row.runtimeReadsDescriptor,kinds.size>0&&[...kinds].every(k=>runtimeText.includes("'"+k.split('|')[0]+"'")));
  const projected=[...kinds].flatMap(k=>familiesForKind(...k.split('|')));
@@ -1409,10 +1425,13 @@ test('ledger catalog map covers every M.02/M.04 transfer with exact source, clas
  }
  for(const row of ledgerMap.rows)validateMapRow(row,transfers.get(row.originalId));
  const count=status=>ledgerMap.rows.filter(r=>r.status===status).length;
- assert.deepEqual([count('descriptor'),count('partial'),count('hold'),count('shared_gate')],[77,1,124,9]);
+ assert.deepEqual([count('descriptor'),count('partial'),count('hold'),count('shared_gate')],[71,18,113,9]);
  assert.equal(ledgerMap.rows.filter(r=>r.status==='hold'&&!r.families.length).length,2);
  assert.deepEqual(ledgerMap.rows.filter(r=>r.runtimeReadsDescriptor&&r.descriptorKinds[0]!=='fiction_permission').map(r=>r.originalId),['P0-02-M.02.59','P0-02-M.02.66']);
  assert.equal(ledgerMap.rows.filter(r=>r.runtimeReadsDescriptor).length,39);
+ const partialLoot=ledgerMap.rows.filter(r=>r.status==='partial'&&r.descriptorKinds.includes('fiction_permission'));
+ assert.deepEqual(partialLoot.map(r=>r.originalId),['106','107','140','164','179','183'].map(v=>'P0-02-M.04.'+v));
+ for(const r of partialLoot){assert.equal(r.classification,'F/H');assert.equal(r.runtimeReadsDescriptor,true);assert.equal(transfers.get(r.originalId).disposition,'Transferred; qualification outstanding');}
 });
 
 test('ledger catalog map rejects forged source, identity, classification, family and descriptor claims for every row',()=>{
@@ -1445,7 +1464,7 @@ test('ledger catalog map rejects forged source, identity, classification, family
  assert.equal(checked,202*12);
 });
 
-test('fiction-only SRD loot is admitted from its catalog descriptor, not a name list',()=>{
+test('SRD loot fiction permission is admitted from its catalog descriptor, not a name list',()=>{
  const defs=Object.entries(data.equipment.definitions).filter(([,d])=>d.category==='item'&&d.descriptors.length===1&&d.descriptors[0].kind==='fiction_permission'&&d.source.ref.startsWith('content/SRD/'));
  assert.equal(defs.length,37);
  for(const [id,def] of defs){
