@@ -1,6 +1,6 @@
 # Veilkeeper 2 — Phase status
 
-**Active package names (2026-12-06):** NC4-01 (perception), NC5-01 (topology/performance), NC7-01 (live multiplayer), NC7-02 (release). Existing R-phase acceptance remains; old package aliases are not runnable.
+**Open packages** are NC5-01 (native host), NC7-01 (live multiplayer) and NC7-02 (independent release). NC4-01 closed for [witnessed reaction depiction](NC_CONTRACTS.md#shared-reaction-acceptance). The broader narrative, behavioral and R-phase gates remain open where previously required.
 
 The P0-02-M implementation queue is superseded. Follow [NC contracts and lane readiness](NC_CONTRACTS.md) and [the transfer ledger](NC_TRANSFER_LEDGER.json). P0-02 is still partial, with broader source coverage and fixed-RNG parity outstanding.
 

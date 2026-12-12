@@ -44,13 +44,13 @@ test('supersession preserves evidence, transfer parity, and unrelated runnable p
   assert.deepEqual(drift, []);
   assert.deepEqual({closed:packages.closed, runnable:packages.inProgress+packages.open,
     superseded:packages.superseded, total:packages.total, unqualified:packages.unqualified},
-  {closed:55, runnable:4, superseded:2, total:61, unqualified:6});
+  {closed:56, runnable:3, superseded:2, total:61, unqualified:5});
   assert.deepEqual(parents, {closed:11, partial:4, outstanding:0});
   assert.equal(subitems['P0-02-M'].unqualified, 7);
   assert.deepEqual(['02','03','04'].map(id => acceptance['P0-02-M.' + id].unqualified), [34,4,177]);
   const restarted = run(root, '--runnable');
   assert.equal(restarted.status, 0, restarted.stderr);
-  assert.deepEqual(JSON.parse(restarted.stdout), ['NC4-01','NC5-01','NC7-01','NC7-02']);
+  assert.deepEqual(JSON.parse(restarted.stdout), ['NC5-01','NC7-01','NC7-02']);
 });
 
 test('selection rejects reopened descendants and missing transfer rows', () => {
@@ -145,7 +145,7 @@ test('approved NC transition fails closed after legacy restore or invalid ledger
    const dest=join(fixture,p);mkdirSync(dirname(dest),{recursive:true});cpSync(join(root,p),dest);
   }
   const original=read(packageRegister);
-  for(const altered of [original.replace('| NC4-01 | Open |','| P0-02-N | Open |'),original.replace(/^\| NC5-01 \|[^\r\n]*\r?\n/m,''),original.replace(/^\| NC7-01 \|.*$/m,line=>line+'\n'+line.replace('| NC7-01 |','| P2-04-F |'))]){
+  for(const altered of [original.replace('| NC4-01 | Closed |','| P0-02-N | Closed |'),original.replace(/^\| NC5-01 \|[^\r\n]*\r?\n/m,''),original.replace(/^\| NC7-01 \|.*$/m,line=>line+'\n'+line.replace('| NC7-01 |','| P2-04-F |'))]){
    assert.notEqual(altered,original);
    writeFileSync(join(fixture,packageRegister),altered);
    const result=run(fixture,'--runnable');assert.notEqual(result.status,0);assert.match(result.stderr,/NC package rename reverted, missing or duplicated/);assert.equal(result.stdout,'');
@@ -187,13 +187,19 @@ test('approved NC transition fails closed after legacy restore or invalid ledger
   }
   // Evidence-bearing closures are accepted, counted, and never make superseded work runnable.
   const closed=JSON.parse(read(ledgerPath));
+  const initialCount=status=>closed.transfers.filter(row=>row.disposition===status).length;
+  const expectedCounts={
+   'Transferred; qualification outstanding':initialCount('Transferred; qualification outstanding')-2,
+   'NC qualified':initialCount('NC qualified')+1,
+   'Owner deferred':initialCount('Owner deferred')+1
+  };
   Object.assign(closed.transfers.find(row=>row.originalId==='P0-02-M.08'),{disposition:'NC qualified',qualification:{adoptedSha:'a'.repeat(40),independentSha:'b'.repeat(40),tests:['node --test bot/tests/veilkeeper2/example.test.mjs: 1/1 pass'],recordedBy:'NC0',date:'2026-12-08'}});
   Object.assign(closed.transfers.find(row=>row.originalId==='P0-02-M.07'),{disposition:'Owner deferred',ownerApproval:{quote:'Defer this.',date:'2026-12-08'}});
   writeFileSync(join(fixture,ledgerPath),JSON.stringify(closed));
   const counted=run(fixture);assert.equal(counted.status,0,counted.stderr);
   const counts=JSON.parse(counted.stdout);
-  assert.deepEqual(counts.ncTransfers,{'Transferred; qualification outstanding':closed.transfers.length-2,'NC qualified':1,'Owner deferred':1});
-  assert.deepEqual(counts.runnable,['NC4-01','NC5-01','NC7-01','NC7-02']);
+  assert.deepEqual(counts.ncTransfers,expectedCounts);
+  assert.deepEqual(counts.runnable,['NC5-01','NC7-01','NC7-02']);
   writeFileSync(join(fixture,ledgerPath),read(ledgerPath));
   // A coherent deletion from all mutable inputs must not shrink the approved denominator.
   const omittedId='P0-02-M.03.16';
@@ -219,6 +225,6 @@ test('approved NC transition fails closed after legacy restore or invalid ledger
   assert.equal(readFileSync(join(fixture,packageRegister),'utf8'),alteredRegister);
   writeFileSync(join(fixture,packageRegister),original);
   const valid=run(fixture,'--runnable');assert.equal(valid.status,0,valid.stderr);
-  assert.deepEqual(JSON.parse(valid.stdout),['NC4-01','NC5-01','NC7-01','NC7-02']);
+  assert.deepEqual(JSON.parse(valid.stdout),['NC5-01','NC7-01','NC7-02']);
  } finally {rmSync(fixture,{recursive:true,force:true});}
 });

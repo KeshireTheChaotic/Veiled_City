@@ -1,6 +1,6 @@
 # Native mechanics consolidation — lane contracts
 
-The owner approved retiring the unfinished P0-02-M queue and designated NC0 as the sole integration owner after confirming the legacy writers stopped. P0-02-M.01 and all recorded closed and excluded acceptance rows retain their original dispositions. All other old P0-02-M IDs are terminal Superseded. Their acceptance stays open in the [transfer ledger](NC_TRANSFER_LEDGER.json). P0-02, NC4-01, P0-05, R3, R8 and native release retain their own gates, subject to the later owner scope ruling below.
+The owner approved retiring the unfinished P0-02-M queue and designated NC0 as the sole integration owner after confirming the legacy writers stopped. P0-02-M.01 and all recorded closed and excluded acceptance rows retain their original dispositions. All other old P0-02-M IDs are terminal Superseded. The [transfer ledger](NC_TRANSFER_LEDGER.json) records each current disposition. NC4-01 has [scoped acceptance](#shared-reaction-acceptance). Parent, phase and release gates remain independent.
 
 ## Controlling owner scope ruling ? 2026-12-06
 
@@ -88,7 +88,7 @@ The transfer ledger remains the single requirement register for superseded work.
 - **Disposition change:** only the sole coordinator may record closure after reviewing the evidence above and confirming no required gap remains; an explicit owner-approved deferral must cite the actual approval and retain the unresolved scope, not masquerade as a pass. The accounting guard (NC0, 2026-12-08) accepts exactly three dispositions: `Transferred; qualification outstanding`; `NC qualified`, which requires a `qualification` object with the 40-hex adopted integration SHA, a different 40-hex independent NC6 SHA, at least one recorded passing test, `recordedBy: "NC0"` and an ISO date; and `Owner deferred`, which requires `ownerApproval` with the owner's actual words and date (the unresolved scope stays in `gap`). Counts are reported as `ncTransfers`. `nc00-priority-transition.test.mjs` covers each fail-closed case. Do not accept arbitrary Complete text, infer approval from inactivity, reopen legacy rows, or alter historical denominators. No closure candidate is asserted by this document.
 - **Stop rule:** if no new source obligation, accepted candidate or distinct demonstrated defect exists, hand off to the lane with the dependency. Reuse valid unchanged evidence; do not add per-item test permutations or report-only polling. No new runtime mechanic, scheduler or parallel ledger is warranted.
 
-Current handoff: adopted127f172b (exact expiry runtime4fd32d78 atop standing319c4e0e); NC3 final family handoff 8cb80897 remains dependency-blocked. NC6 169c26e6 independent expiry19/19 and NPC saved-pass4/4; NPC2d72f82a held for actual contact drift/empty scope/resume. NC6 dc7338a4 qualified original source-origin38e9564c; NC6 09e4e6b5 qualified final af65adac and NC5 adopted bc78d454. NPC saved-pass recovery ea85cf5d independently qualified by NC6 c9d60e0e six scoped cases and adopted56ac9c5e; remaining lifecycle gates separate. Bounded declared-primary two-NPC condition composition4f2443ce independently qualified by NC6 6d14834d 9/9 and adopted7212d883; remaining authority/rollback and broader effects held. Mixed-target owner policy resolved by approved Option A; actual execution remains unqualified. NC4 3798b8b9 private subject fidelity and NC7 integrated model/transport gates remain separate. All 223 transfer rows still outstanding; 252 historical rows preserved. Original runnable non-NC gates stay unchanged.
+Historical handoff before transfer dispositions: adopted127f172b (exact expiry runtime4fd32d78 atop standing319c4e0e); NC3 final family handoff 8cb80897 remains dependency-blocked. NC6 169c26e6 independent expiry19/19 and NPC saved-pass4/4; NPC2d72f82a held for actual contact drift/empty scope/resume. NC6 dc7338a4 qualified original source-origin38e9564c; NC6 09e4e6b5 qualified final af65adac and NC5 adopted bc78d454. NPC saved-pass recovery ea85cf5d independently qualified by NC6 c9d60e0e six scoped cases and adopted56ac9c5e; remaining lifecycle gates separate. Bounded declared-primary two-NPC condition composition4f2443ce independently qualified by NC6 6d14834d 9/9 and adopted7212d883; remaining authority/rollback and broader effects held. Mixed-target owner policy resolved by approved Option A; actual execution remains unqualified. NC4 3798b8b9 private subject fidelity and NC7 integrated model/transport gates remain separate. At that checkpoint all 223 transfer rows were outstanding and 252 historical rows were preserved.
 
 
 ### Mixed cohort admission checkpoint (2026-12-05)
@@ -100,22 +100,33 @@ NC2 d7369f42 delivers exact held candidate 4ec47581 (based on be45b723), not a r
 **Dependency handoff:** NC5 adopted source-origin/provenance bc78d454 (exact af65adac, NC6 09e4e6b5). NC2 may resume bounded mixed parent/child implementation proposals under approved Option A; NC5 owns shared integration, NC6 independent qualification. Reconcile held 4ec47581 with current adopted source; preserve NPC-only and single-peer receipts. NC2 d67b96fe held composition probe has bounded adopted successor4f2443ce at7212d883, independent NC6 6d14834d 9/9. NC2 619d1fc1 delivered held immutable mixed plan d98ddf27; NC5 reconciled it with composition and adopted recovery as isolated831381bf (31/31 affected tests). See [parent/defender integration handoff](NC05_MIXED_COMPOSITION_RECONCILIATION_20261205.md). Held831381bf superseded as development input by direct isolated6a1737c0. NC6 99f74759 scoped direct settlement/rollback passes but exposes Hope premature terminal. Registered ingress/adoption held. NC2/NC5 exact terminal successor next, then NC6 independent qualification. NC3 remains dependency-blocked on remaining lifecycle authority; ea85cf5d adopted56ac9c5e after NC6 c9d60e0e. No new transfer dispositions or mechanics in this checkpoint.
 
 
-### Current lane blockers and dependency owners (2026-12-09; coordinator 79b77129)
+### Shared reaction acceptance
 
-Current controlling snapshot. Ordinary roll and failure reporting adopted; next live binding and combined mechanical acceptance outstanding. No owner decision.
+NC4-01 (former P0-02-N) closed for the specific requirement split from [P0-02-K](P0_02_K_LETHAL_REACTION_NARRATION_REPORT.md). The autonomous GM records which character can see another. Event-time contacts restrict the eligible observers. The independent automated review selects witnesses from that set. The native publisher requires a matching delivered passage and an exact current audience of the subject and witnesses. It keeps private details and resource choices out of shared testimony. No human review or new mechanics were added.
 
-| Lane | Current blocking dependency | Next owner/action |
-| --- | --- | --- |
-| NC0 | Next exact gameplay binding/acceptance, current-base recovered execution acceptance and scoped adoption. | Material79b77129. |
-| NC1 | Independent six partial loot hold/map correction; remaining source descriptors for mechanical loot/weapon/Armor/wheelchair. | Source support. |
-| NC2 | Recovered activation and withdrawal integration, remaining lethal/paid dice variants, reusable loot limits and mixed/equipment families. | Generic execution. |
-| NC3 | Targeted lifecycle/timing/expiry/recovery evidence for unresolved mechanics. | Specific source gaps. |
-| NC4 | Actual conditional and explicit ordinary-roll narrative, private motives, selective memory, agency and mixed audience. | Actual model evidence. |
-| NC5 | Review current-base mechanical candidates, reconcile cp115 and remaining families; historical dependency retirement gates. | No wholesale merge. |
-| NC6 | Exact combined recovered plan/execution acceptance, next gameplay binding and actual terminal/behavioral evidence. | Independent affected qualification. |
-| NC7 | Next bounded multi-turn binding, applicable marked-HP item use and native roll, actual call accounting, delivery/restoration. | No new live release. |
+NC6 [checkpoint 116](NC06_PARITY_REPORT.md#checkpoint-116---registered-event-specific-shared-reaction-and-independently-omitted-witness) at 5ef01aaa exercised the registered two-owner workflow on 526846fa. The selected-witness and omitted-witness runs each passed 71 checks. Both archive manifest hashes matched. Both result files matched the recorded lengths and hashes. The three errors per run were the expected cross-owner and private-channel denials. The event planner, targeting, publication memory and autonomous publisher are unchanged on f0ecbe94. Changes to the surrounding delivery and adjudication code prompted these focused checks from the repository root.
 
-Critical path: next exact multi-turn gameplay binding and independent acceptance, actual gameplay and terminal/restoration; combined mechanical qualification in parallel. Opening Director post-NC.
+- `node --test --test-timeout=360000 --test-concurrency=2 bot/tests/veilkeeper2/nc05-shared-reaction-downstream.test.mjs bot/tests/veilkeeper2/nc05-shared-reaction-odds-boundary.test.mjs bot/tests/veilkeeper2/nc06-shared-reaction-retraction.test.mjs` passed 5/5 with exit 0 in 146.55 s. Historical reaction testimony cannot grant current odds. Retraction survives restart and excludes subsequent recall.
+- `node --test --test-timeout=360000 --test-concurrency=1 --test-name-pattern="^NC4 shared reaction candidate no-witness$" bot/tests/veilkeeper2/nc05-shared-reaction-memory.test.mjs` passed 1/1 with exit 0 in 83.53 s at 00a23cc3. A proposed observer with sight but no independently confirmed witness receives no shared passage or recall after restart. The private result remains delivered and replay adds no message or draw.
+
+These checks used controlled providers and synthetic transport. NC4 narrative quality and NC7 actual model and multiplayer evaluation remain separate. No transfer row or parent phase closed.
+
+### Current lane blockers and dependency owners
+
+The current product for offline gameplay review is f0ecbe9457d21708c362157aa04445ddc4a679e1. See the [runbook](LIVE_QUALIFICATION_RUNBOOK.md) for the active hold. These local pins have that product as first parent and grant no release authority.
+
+| Lane | Next action |
+| --- | --- |
+| NC0 | Review NC6 acceptance before adopting each pin. Keep the separate uncommitted multi-reader proposal outside this product. |
+| NC1 | Review remaining source obligations against refs/nc0-candidates/catalog-f0ecbe94 (192095c0a34d9c4bb9ab54b83a674b76b3b14a80). Preserve six partial loot holds and eleven Armor feature holds. |
+| NC2 | Compare activated withdrawal and mixed lethal plus paid die recovery with refs/nc0-candidates/recovered-execution-f0ecbe94 (b7ab8a59b26110268fc3af96aedc0d88d654af9e). Preserve exact paid choices and dice. |
+| NC3 | All six directly assigned rows have dispositions. Preserve lifecycle dependencies for changed consumers. |
+| NC4 | Keep the conditional question and explicit attempt distinct in actual evaluation. Retain private motives, selective memory, NPC initiative and audience checks. |
+| NC5 | Verify protected native state, common guild lease, recovery and attempted-call accounting on the final executable. Preserve original host evidence. |
+| NC6 | Independently check each named candidate and the exact NC7 workflow. Reuse unchanged evidence. Require numeric process results for the changed execution path. |
+| NC7 | Demonstrate registered setup through owner choice and consequence under the shared ten-attempt cap. Retain separate odds and potion cases. Actual acceptance, terminal review and restoration remain pending. |
+
+NC6 53567a68 supplied three clean process results and five passing terminal summaries on f2461564. NC0 verified all 29 archived files. The wrapper exited 5 after losing five child exit codes. Preserve those summaries as assertion evidence only. The new execution pin contains the same recovery patch on the newer roll and audience code. Neither candidate has been adopted. Opening Director remains post-NC.
 
 ### Fresh native campaign Fear initialization ? NC0 priority contract (2026-12-06)
 
