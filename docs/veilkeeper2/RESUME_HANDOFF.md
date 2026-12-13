@@ -6,8 +6,8 @@ Updated 2026-11-27. Read [PRIORITY_ITEMS.md](PRIORITY_ITEMS.md) for the parent b
 
 **Start with NC5-01 and NC7-01.** NC7-02 still needs independent fresh-native acceptance and separate deployment authority. NC4-01 closed for [shared reaction depiction](NC_CONTRACTS.md#shared-reaction-acceptance) at 00a23cc3 with NC6 5ef01aaa. Behavioral evaluation remains open. On the transfer ledger, 43 of 223 rows have NC qualification and 180 still require evidence. The 252 retained rows and all superseded IDs remain unchanged. No superseded task is runnable. The updated NC0 transition tests passed 4/4 with exit 0. Accounting reported zero drift.
 
-- Review product f0ecbe94 includes the contextual odds correction after cc-11. Its bot/src tree matches 622d20f4. NC7 42e53cfd is a locked offline packet. Follow the [current release hold](LIVE_QUALIFICATION_RUNBOOK.md#current-release-hold) before any operation. No Discord launch, command change, permission change or deployment follows from this checkpoint.
-- [Lane handoffs](NC_CONTRACTS.md#current-lane-blockers-and-dependency-owners) supersede older candidate pointers. Independent review targets are 192095c0 for the catalog and b7ab8a59 for recovered execution. Protect original evidence, the untracked NC05 report and separate worktrees.
+- NC0 adopted the reviewed catalog at 1ed8dc64 and the runtime from e55c95c1 for [shared ordinary rolls](NC_CONTRACTS.md#shared-ordinary-rolls). NC6 a2219687 accepted this scope. A controlled two-reader session reached the consequence and replay. Separate ChatGPT probes answered a hypothetical and resolved an actual attempt. The full behavioral sequence still needs one uninterrupted session.
+- Follow the [lane assignments](NC_CONTRACTS.md#current-lane-blockers-and-dependency-owners) and [release hold](LIVE_QUALIFICATION_RUNBOOK.md#current-release-hold). NC5 is measuring response delays and NC7 is preparing the registered behavioral check. Recovered execution b7ab8a59 has separate independent evidence. Review the combined source before adoption. Protect the original checkout, the untracked NC05 report, the draft and evidence worktrees.
 
 ## Earlier consolidation checkpoints
 

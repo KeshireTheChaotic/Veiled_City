@@ -3,6 +3,7 @@
 // pp. 86-87: GM moves and Fear
 // p. 90: adversary attacks. Veiled City content/ENGINE/MULTIPLAYER_GM_RULES.md sections 5, 7. Reservation, announcement and replay are native safeguards.
 import {createHash} from 'node:crypto';
+import {ownerAudience} from './shared-owner-audience.js';
 
 const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const id = value => typeof value === 'string' && value.length > 0 && value.length <= 256;
@@ -12,7 +13,7 @@ const passKey = requestRef => 'gm-roll-pass:' + hash(requestRef);
 /** A native GM selects the independent attacker. The delivered owner request
  * supplies the target. Fear, attack legality, defenses and dice remain with
  * their existing controllers. This is an internal authority, not an AI tool. */
-export function createGmAttackDecisions({db, tx, rollStore, readAction, readFeatureUseBinding}) {
+export function createGmAttackDecisions({db, tx, rollStore, readAction, readFeatureUseBinding, readOwnerActionPlan=()=>null}) {
   const read = (campaignId, requestRef) => {
     const row = db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(campaignId, key(requestRef));
     return row ? JSON.parse(row.data) : null;
@@ -188,7 +189,7 @@ export function createGmAttackDecisions({db, tx, rollStore, readAction, readFeat
     if(!request||request.campaignId!==c||request.sceneId!==source.scene||request.status!=='awaiting_player_roll'||notice?.status!=='delivered'||notice.requestRef!==q||notice.termHash!==request.termProof?.hash||!request.termProof||action?.kind!=='ordinary_roll'||action.status!=='awaiting_player_roll'||action.actorId!==request.actorId||action.sourceRef!==request.sourceRef||action.sourceRevision!==request.sourceRevision||binding?.requestRef!==q||binding.sourceRef!==request.sourceRef||binding.sourceRevision!==request.sourceRevision||binding.actorId!==request.actorId||binding.ownerUserId!==request.ownerUserId)throw new Error('Delivered current feature roll before native arbitration required');
     if(hold&&!['cancelled','completed'].includes(hold.status)||!hold&&read(c,q))throw new Error('Pending native Fear arbitration blocks the owner roll');
     const owner=sourceAuthority.inspectReference(request.sourceRef,request.sourceRevision),actor=readActor(c,request.actorId);
-    if(owner.campaign!==c||owner.scene!==source.scene||owner.principal!==request.ownerUserId||!owner.actors.includes(request.actorId)||owner.recipients.length!==1||owner.recipients[0]!==owner.principal||actor?.kind!=='pc'||actor.status!=='active'||actor.ownerUserId!==owner.principal||actor.controllerUserId!==owner.principal||actor.controlRole!=='owner'||actor.controlRevision!==request.controlRevision||actor.sceneId!==source.scene)throw new Error('Current native owner scope required for GM arbitration');
+    if(owner.campaign!==c||owner.scene!==source.scene||owner.principal!==request.ownerUserId||!owner.actors.includes(request.actorId)||!ownerAudience(owner.recipients,owner.principal,readOwnerActionPlan(c,owner.id),q)||actor?.kind!=='pc'||actor.status!=='active'||actor.ownerUserId!==owner.principal||actor.controllerUserId!==owner.principal||actor.controlRole!=='owner'||actor.controlRevision!==request.controlRevision||actor.sceneId!==source.scene)throw new Error('Current native owner scope required for GM arbitration');
     return {id:passKey(q),kind:'native_gm_roll_pass',status:'ready',campaignId:c,sceneId:source.scene,requestRef:q,sourceRef:request.sourceRef,sourceRevision:request.sourceRevision,termHash:request.termProof.hash,bindingHash:hash(binding),gmSourceRef:source.id,gmSourceRevision:source.revision,evidenceHash:hash([request,action,notice,hold,actor.controlRevision])};
   }
   function recordGmRollPass(source,input,options){

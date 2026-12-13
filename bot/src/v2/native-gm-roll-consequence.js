@@ -11,6 +11,7 @@ import {createDiscordMessageReader,matchesDeliveredBotMessage} from './discord-m
 import {createDiscordAudienceReader} from './discord-audience-reader.js';
 import {imposedStressOutcome} from './rules/pc-resources.js';
 import {inspectOwnerReceiptSource} from './rules/owner-receipt-source.js';
+import {ownerAudience} from './rules/shared-owner-audience.js';
 import {readTerminalPredecessor} from './native-blaze-final-action.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 export function createNativeGmRollConsequence({client,sceneStore,actionStore,authorities,knowledgeStore,turnStore,provider,readGmRoleId,inferenceDeadlineMs,interactionReceipts,reactions=null,sourceRegistry=null}){
@@ -49,9 +50,10 @@ export function createNativeGmRollConsequence({client,sceneStore,actionStore,aut
   // Do not restore a live source proof. Read only the verified historical
   // declaration and private delivered narrative for the recovered owner.
   const source=recovery||peerHistory?{id:historical.sourceRef,revision:historical.sourceRevision,scene:scope.sceneId,principal:scope.ownerUserId,recipients:historical.recipientIds,text:plan.input.declaration}:sourceAuthority.inspectReference(request.sourceRef,request.sourceRevision);
-  // The owner is the sole reader either way; a sole-owner party channel (restricted qualification #gm-log) keeps its mode.
-  const event=peerHistory?peerOrigin:recovery?recoveryOrigin:sourceAuthority.eventForReference(source.id),narration=readDeliveredNarrative(turnStore,c,source.id),party=narration.delivery.mode==='party',route={guildId:c,sceneId:source.scene,channelId:receipt.binding.channelId,gmRoleId:readGmRoleId(c),...(party?{mode:'party',ownerUserId:null,participantIds:[source.principal]}:{mode:'private',ownerUserId:source.principal})};
-  if(narration.delivery.channelId!==route.channelId||!['private','party'].includes(narration.delivery.mode)||source.recipients.length!==1||source.recipients[0]!==source.principal||narration.audience.recipients.length!==1||narration.audience.recipients[0]!==source.principal||narration.revision!==source.revision)return null;
+  // A party channel keeps its mode and exact source audience: the owner alone (restricted qualification #gm-log),
+  // or, for an ordinary Action Roll, every reader of the shared party channel (owner ruling 2026-12-10).
+  const event=peerHistory?peerOrigin:recovery?recoveryOrigin:sourceAuthority.eventForReference(source.id),narration=readDeliveredNarrative(turnStore,c,source.id),party=narration.delivery.mode==='party',route={guildId:c,sceneId:source.scene,channelId:receipt.binding.channelId,gmRoleId:readGmRoleId(c),...(party?{mode:'party',ownerUserId:null,participantIds:[...source.recipients]}:{mode:'private',ownerUserId:source.principal})};
+  if(narration.delivery.channelId!==route.channelId||!['private','party'].includes(narration.delivery.mode)||!ownerAudience(source.recipients,source.principal,recovery||peerHistory?null:actionStore.readNativeOwnerActionRollPlan(c,request.sourceRef),q)||source.recipients.length!==1&&!party||hash([...narration.audience.recipients].sort())!==hash([...source.recipients].sort())||narration.revision!==source.revision)return null;
   const originalRef='gm-stress-selection:'+hash([c,q]),originalOp=knowledgeStore.proposal(c,originalRef),originalChoice=knowledgeStore.proposal(c,originalRef+':decision');
   const recoveryBinding=recovery?{deathRef:recovery.id,deathHash:hash(recovery),originalOpportunityHash:hash(originalOp),originalSelectionHash:hash(originalChoice)}:null;
   if(recovery&&(!originalOp||originalOp.kind!=='native_gm_consequence_opportunity'||originalOp.requestRef!==q||originalOp.sourceRef!==source.id||originalOp.sourceRevision!==source.revision||originalChoice?.kind!=='native_gm_consequence_selection'||originalChoice.requestRef!==q||originalChoice.move!=='defer'||originalChoice.explicitDeathDefer!==true||originalChoice.executionAuthority!==false))return null;

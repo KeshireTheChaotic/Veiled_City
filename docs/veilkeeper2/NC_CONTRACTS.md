@@ -111,22 +111,28 @@ NC6 [checkpoint 116](NC06_PARITY_REPORT.md#checkpoint-116---registered-event-spe
 
 These checks used controlled providers and synthetic transport. NC4 narrative quality and NC7 actual model and multiplayer evaluation remain separate. No transfer row or parent phase closed.
 
-### Current lane blockers and dependency owners
+### Shared ordinary rolls
 
-The current product for offline gameplay review is f0ecbe9457d21708c362157aa04445ddc4a679e1. See the [runbook](LIVE_QUALIFICATION_RUNBOOK.md) for the active hold. These local pins have that product as first parent and grant no release authority.
+NC7-01 remains open. NC0 adopted the eleven runtime files from e55c95c1e71df5ecabf270d8afc016d4b55a19e8, parent 1ed8dc64, bot/src tree 4d1e2ae37e6561f39a67455cd59612a267590419. NC6 a2219687 [independently qualified the scoped route](NC06_SHARED_ORDINARY_ROLL_QUALIFICATION_20261212.md). The GM may select the ordinary Action Roll for a current declaration in a shared party channel. Bind the source, scene, plan, audience, owner and delivered notice. Only the acting owner can roll. Keep sheet Experiences and the mechanical reply private. The GM continues from the committed result. No new targeting, payment, damage or movement authority follows from this path.
+
+The NC7 7128cdc9 registered exercise verified two readers, one acting owner, a conditional with no roll, an explicit attempt, one owner choice and a published consequence. The other reader could not act. Seven interactions committed, four turns published, none unresolved. All ten controlled calls included setup and the GM move. Replay produced no extra sends, calls or dice. NC0 verified 27 artifacts and 1,524 product blobs. See the [runbook](LIVE_QUALIFICATION_RUNBOOK.md#current-release-hold) for timing and limits.
+
+NC0 passed five affected registered cases with exit 0 in 159.02 seconds on the integrated files. These exercised a reader joining after delivery, rejection of privately sourced odds and two sequential attempts. Failure with Hope revealed a public clue. The next roll used that exact quotation for Advantage and settled once across restart. The initial fixture wrapper correctly refused to reauthenticate its original private message after conversion to a party channel. The corrected test restarts the registered root and checks replay of the actual component.
+
+### Current lane blockers and dependency owners
 
 | Lane | Next action |
 | --- | --- |
-| NC0 | Review NC6 acceptance before adopting each pin. Keep the separate uncommitted multi-reader proposal outside this product. |
-| NC1 | Review remaining source obligations against refs/nc0-candidates/catalog-f0ecbe94 (192095c0a34d9c4bb9ab54b83a674b76b3b14a80). Preserve six partial loot holds and eleven Armor feature holds. |
-| NC2 | Compare activated withdrawal and mixed lethal plus paid die recovery with refs/nc0-candidates/recovered-execution-f0ecbe94 (b7ab8a59b26110268fc3af96aedc0d88d654af9e). Preserve exact paid choices and dice. |
-| NC3 | All six directly assigned rows have dispositions. Preserve lifecycle dependencies for changed consumers. |
-| NC4 | Keep the conditional question and explicit attempt distinct in actual evaluation. Retain private motives, selective memory, NPC initiative and audience checks. |
-| NC5 | Verify protected native state, common guild lease, recovery and attempted-call accounting on the final executable. Preserve original host evidence. |
-| NC6 | Independently check each named candidate and the exact NC7 workflow. Reuse unchanged evidence. Require numeric process results for the changed execution path. |
-| NC7 | Demonstrate registered setup through owner choice and consequence under the shared ten-attempt cap. Retain separate odds and potion cases. Actual acceptance, terminal review and restoration remain pending. |
+| NC0 | Retain the shared roll runtime while reviewing any combined recovery change. Validate scope, source and terminal evidence before naming a new operation. |
+| NC1 | Catalog 192095c0 was adopted at 1ed8dc64 after [independent review](NC06_CATALOG_QUALIFICATION_20261212.md). Preserve six partial loot holds and eleven Armor feature holds. Check source-backed trait and wearer proof in generic readers. |
+| NC2 | Keep the activated withdrawal fixture from 5ba01c29 with recovery. Mixed lethal and paid die increment f23b308e remains separate. Verify exact payment, original face and replay. |
+| NC3 | Preserve lifecycle checks for changed consumers. All six directly assigned rows have dispositions. |
+| NC4 | Retain private motives, selective memory, NPC initiative and audience checks in the behavioral rubric. |
+| NC5 | Profile the measured delay between attempt and notice, then between choice and consequence. Verify protected state, common guild lease, restart and attempted-call accounting on the final product. |
+| NC6 | Review any changed integration boundaries and the exact registered qualification packet independently. Reuse valid unchanged evidence. |
+| NC7 | Prepare a single uninterrupted synthetic behavioral session, with unique source IDs, current facts, conditional question, explicit risky action and an owner-confirmed outcome. Stop on fallback or uncertainty. Retain separate contextual odds and marked-HP potion checks. |
 
-NC6 53567a68 supplied three clean process results and five passing terminal summaries on f2461564. NC0 verified all 29 archived files. The wrapper exited 5 after losing five child exit codes. Preserve those summaries as assertion evidence only. The new execution pin contains the same recovery patch on the newer roll and audience code. Neither candidate has been adopted. Opening Director remains post-NC.
+NC6 d15b27c4 and 4f03a300 verified b7ab8a59 with numeric exit 0 for the recovered execution case, six related controls and the test-only activated withdrawal case. This pin predates shared rolls. The older f2461564 wrapper exit 5 remains a failed wrapper. Keep the paid die increment outside this acceptance. Opening Director remains post-NC.
 
 ### Fresh native campaign Fear initialization ? NC0 priority contract (2026-12-06)
 

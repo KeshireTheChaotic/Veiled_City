@@ -19,6 +19,7 @@ import {successfulAttackRiderStakes,criticalConversionStakes} from './rules/equi
 import {sourcedThrowProfile} from './rules/srd-throw-profiles.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const exact=(v,k)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===k;
+const ordinaryReason='For any explicit current attempt by this character whose outcome is uncertain and meaningful, when no more specific listed option fits it. Call for the roll when failure or success with a cost would be interesting; decide none when no roll is needed. When an attack or movement option fits the attempt, use that option instead. An improvised action against a creature or object (shoving, grappling, tripping, throwing sand, intimidating mid-fight) may use this roll when no listed attack option fits. Its consequences are narrated only: it never applies HP damage, conditions or movement to a target natively, so state the stakes accordingly. Choose roll with the relevant trait, a Difficulty and concrete success and failure stakes; distance:null and bands:[]. Offer a relevant listed Experience only through experience_offer. The owner rolls through the native notice; never ask for a player-reported total.';
 const prefix='pc-no-roll:',move='movement.resolve_no_roll',clear='condition.clear_no_roll',blazeKind='blaze.final_action',attackKind='attack.npc',projectKind='downtime.roll_project',equipmentRollKind='equipment.roll_context',ordinaryRollKind='action.roll_ordinary',areaMoveKind='weapon.area_movement';
 /** One generic no-roll family using existing owner/GM adjudication and native
  * consequences. Model selects fictional terms, never raw actor or range IDs. */
@@ -31,7 +32,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
  const {sourceAuthority:sa,gmSourceAuthority:ga}=o;
  // A dead owner may only read back their own completed Blaze final action:
  // its exact authenticated source names them, and live control has ended.
- function owner(source,allowDead=false){
+ function owner(source,allowDead=false,shared=false){
   if(allowDead){
    o.check();const a=source.actors?.length===1&&o.readActor(source.campaign,source.actors[0]);
    if(a?.kind==='pc'&&actionStore.readPcLife(source.campaign,a.id)?.life?.status==='dead'&&a.ownerUserId===source.principal&&source.recipients?.length===1&&source.recipients[0]===source.principal){
@@ -43,7 +44,9 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
     return a;
    }
   }
-  o.check();if(!sa.revalidate(source)||source.recipients?.length!==1||source.recipients[0]!==source.principal)return null;
+  // Owner ruling 2026-12-10: only the ordinary Action Roll (shared) may come from a multi-reader party
+  // channel source; its notice is published to that exact channel and only the owner may act on it.
+  o.check();if(!sa.revalidate(source)||!source.recipients?.includes(source.principal)||!shared&&(source.recipients.length!==1||source.recipients[0]!==source.principal))return null;
   const control=sa.inspectControl(source);if(control.role!=='owner'||control.kind!=='pc')return null;
   const event=sa.eventForReference(source.id),message=o.readMessage(source.campaign,event.messageId),a=o.readActor(source.campaign,control.actorId);
   if(control.role!=='owner'||control.kind!=='pc'||a?.status!=='active'||a.ownerUserId!==source.principal||a.controllerUserId!==source.principal||a.sceneId!==source.scene||message?.origin==='discord_component'||message?.deleted!==false)return null;
@@ -161,7 +164,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   return result;
  }
  function prepareRolled(s,input,decision){
-  const a=owner(s),{movement,...p}=input.action?.parameters??{},kind=input.action?.kind;
+  const kind=input.action?.kind,a=owner(s,false,kind===ordinaryRollKind),{movement,...p}=input.action?.parameters??{};
   // SRD p. 60: a non-attack Presence Roll may use the same paid modifier.
   const ordinaryBoostRef=kind!==attackKind?p.trait_boost:undefined;
   if(ordinaryBoostRef!==undefined)delete p.trait_boost;
@@ -365,7 +368,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   if(receiptRef.startsWith(prefix+'peer-preattack:')&&peerPreAttack&&owner(s))return peerPreAttack.inspect(s,receiptRef);
   if(receiptRef.startsWith(helpInvitationPrefix)&&help)return help.inspect(s,receiptRef);
   if(receiptRef.startsWith(followupExperienceReceiptPrefix)&&followup)return followup.inspect(s,receiptRef);
-  if(receiptRef.startsWith(prefix+'roll-plan:')){const a=owner(s),plan=a&&actionStore.readNativeOwnerActionRollPlan(s.campaign,s.id);if(!plan||plan.prospectiveRequest.sourceRevision!==s.revision||plan.actorId!==a.id||plan.ownerUserId!==s.principal||receiptRef!==ownerRollPlanProjection(plan).receipt_ref)throw Error('Exact owner roll plan receipt required');const q=plan.prospectiveRequest.id;if(actionStore.readNativeOwnerActionRollBinding(s.campaign,q))actionStore.inspectNativeOwnerActionRollBinding(s.campaign,q,o);else actionStore.inspectNativeOwnerActionRollPlan(s.campaign,s.id,o);return ownerRollPlanProjection(plan);}
+  if(receiptRef.startsWith(prefix+'roll-plan:')){const a=owner(s,false,true),plan=a&&actionStore.readNativeOwnerActionRollPlan(s.campaign,s.id);if(!plan||s.recipients.length!==1&&plan.input.effect.kind!=='ordinary'||plan.prospectiveRequest.sourceRevision!==s.revision||plan.actorId!==a.id||plan.ownerUserId!==s.principal||receiptRef!==ownerRollPlanProjection(plan).receipt_ref)throw Error('Exact owner roll plan receipt required');const q=plan.prospectiveRequest.id;if(actionStore.readNativeOwnerActionRollBinding(s.campaign,q))actionStore.inspectNativeOwnerActionRollBinding(s.campaign,q,o);else actionStore.inspectNativeOwnerActionRollPlan(s.campaign,s.id,o);return ownerRollPlanProjection(plan);}
   if(receiptRef===blazeRef(s)){
    const a=owner(s,true),final=a&&blazeReceipt(s,a);if(!final)throw Error('Exact completed Blaze final action required');
    const value={receipt_ref:receiptRef,status:'resolved_no_roll',source_ref:s.id,source_revision:s.revision,actor_ref:a.id,operation:'blaze_final_action',final_action:'automatic critical success',after:'the character dies',effects:[{kind:'critical_success',resource:'final_action',amount:1},{kind:'death',resource:'life',amount:1}],effects_committed:true,disclosure:{recipient_ids:[s.principal],npc_knowledge:false}};
@@ -478,12 +481,15 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   return inspect(s,ref(s));
  }
  function context(s){
-  const result={status:'available',operations:[],effects_committed:false},a=owner(s);
+  const result={status:'available',operations:[],effects_committed:false},a=owner(s,false,true);
   if(!a)return result;
-  // While a Blaze final action is pending, it is the only action offered.
+  const shared=s.recipients.length!==1;
+  // While a Blaze final action is pending, it is the only action offered (owner-private only).
+  if(shared&&pendingBlaze(actionStore,s.campaign,a.id))return result;
   if(pendingBlaze(actionStore,s.campaign,a.id)){result.operations.push({source_ref:s.id,actor_ref:a.id,expected_revision:s.revision,action:{kind:blazeKind,parameters:{}},reason:'This character chose Blaze of Glory and has exactly one final action. Select resolve only when the current message explicitly declares one concrete final action by this character: it automatically critically succeeds, and then the character dies. Use none for questions, OOC, speech without an action or hypothetical plans; use unresolved for several actions or for an outcome that is not an action of this character.'});return result;}
   if(peerPreAttack?.read(s)||actionStore.readNativePcNoRoll(s.campaign,s.id)||actionStore.pendingRollMetadata(s.campaign,s.principal,s.scene,a.id).length)return result;
   const base={source_ref:s.id,actor_ref:a.id,expected_revision:s.revision};
+  if(shared){result.operations.push({...base,action:{kind:ordinaryRollKind,parameters:{}},reason:ordinaryReason});return result;}
   // SRD pp. 66-69: only the owner's explicit crack of the equipped whip.
   for(const v of areaMoveOptions(s,a))result.operations.push({...base,action:{kind:areaMoveKind,parameters:{item:v.item.id,geometry_hash:hash(v.geometry),pairs:[],context_targets:[]}},reason:'Only for the explicit current use of '+v.item.name+' / '+v.rule.feature+', not an attack or hypothetical. Mark 1 Stress and force all adversaries at Melee back to Close. Select resolve, distance:null,bands:[]. The independent GM separately adjudicates any non-anchor pair geometry or terrain; no hidden identities are disclosed.'});
   // Veiled City Modern Equipment (field gear, Breaching, Concealable); SRD p. 49:
@@ -731,8 +737,8 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   // success with a cost is interesting; p. 49: an Experience costs 1 Hope) is always the catch-all.
   // It has no target and reveals no roster, so it is listed last even when the entitled roster is
   // withheld, and it is appended after the unchanged 16-option cap (up to 17 in all); its notice is
-  // private to the owner and its dice are native.
-  result.operations.push({...base,action:{kind:ordinaryRollKind,parameters:{}},reason:'For any explicit current attempt by this character whose outcome is uncertain and meaningful, when no more specific listed option fits it. Call for the roll when failure or success with a cost would be interesting; decide none when no roll is needed. When an attack or movement option fits the attempt, use that option instead. An improvised action against a creature or object (shoving, grappling, tripping, throwing sand, intimidating mid-fight) may use this roll when no listed attack option fits. Its consequences are narrated only: it never applies HP damage, conditions or movement to a target natively, so state the stakes accordingly. Choose roll with the relevant trait, a Difficulty and concrete success and failure stakes; distance:null and bands:[]. Offer a relevant listed Experience only through experience_offer. The owner rolls through the native notice; never ask for a player-reported total.'});
+  // published to the declaring channel (in a shared party channel, the only option offered) and its dice are native.
+  result.operations.push({...base,action:{kind:ordinaryRollKind,parameters:{}},reason:ordinaryReason});
   return result;
  }
  function authorizeMaterial(candidate){

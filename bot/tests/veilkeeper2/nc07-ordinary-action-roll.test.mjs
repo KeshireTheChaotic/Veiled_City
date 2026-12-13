@@ -1,5 +1,7 @@
 import test from 'node:test';
 import {createHash} from 'node:crypto';
+import {DatabaseSync} from 'node:sqlite';
+import {join} from 'node:path';
 import {PermissionsBitField} from 'discord.js';
 import assert from 'node:assert/strict';
 import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs';
@@ -11,7 +13,8 @@ import {createNativeNoRollAuthority} from '../../src/v2/native-no-roll-authority
 // Roll is Duality Dice + trait vs the GM's Difficulty; p. 49: an Experience costs 1 Hope when used.
 const declaration='I lift the brass weight and read the filing marks before the attendant turns back. I\'ll roll Knowledge for it and use my Archivist experience.';
 const stakes='Success: you read the night-request filing marks unseen. Failure: the attendant turns while the weight is raised.';
-async function archiveScene(t,{faces=[3,9],party=false}={}){
+const clue='The attendant turns and snaps, "Leave shelf seven alone!" Her hand drops to the index cover.';
+async function archiveScene(t,{faces=[3,9],party=false,privateOdds=false}={}){
  const f=await nativeFeatureUseFixture(t,{deferEncounter:true}),root=f.f,original=root.repository.getCharacter;
  root.repository.getCharacter=id=>{const pc=original(id);return id==='pc'?{...pc,data:{...pc.data,traits:{...pc.data.traits,Knowledge:1},experiences:[{name:'Archivist',modifier:2}]}}:pc;};
  for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
@@ -27,17 +30,21 @@ async function archiveScene(t,{faces=[3,9],party=false}={}){
    state.intents++;state.intentInstructions.push(p.instructions);
    const kinds=p.context.options.map(v=>v.kind),option=p.context.options.find(v=>v.kind==='action.roll_ordinary');
    assert.deepEqual(kinds,['action.roll_ordinary']);assert.deepEqual(option.parameters,{});
-   const experience=p.context.experiences.findIndex(v=>v.name==='Archivist');assert.ok(experience>=0);
-   const gm=state.oddsNext&&p.context.contextual_odds?(p.context.records??[]).find(r=>r.authorship?.kind==='gm_statement'&&r.text.startsWith('The attendant')):null;
+   // Experience offers stay owner-private: none are listed for a shared party channel source.
+   const experience=party==='shared'?(assert.equal(p.context.experiences,undefined),null):p.context.experiences.findIndex(v=>v.name==='Archivist');if(party!=='shared')assert.ok(experience>=0);
+   if(state.forceOdds){state.records=p.context.records??[];state.contextual=Boolean(p.context.contextual_odds);return {text:JSON.stringify({decision:'roll',option:option.index,declaration:p.context.utterance,distance:null,bands:[],trait:'Knowledge',difficulty:12,stakes,odds:state.forceOdds})};}
+   const gm=state.oddsNext&&p.context.contextual_odds?(p.context.records??[]).find(r=>r.authorship?.kind==='gm_statement'&&(party==='shared'?r.text===clue:r.text.startsWith('The attendant'))):null;
    if(state.oddsNext)state.oddsOffered=Boolean(gm);
-   return {text:JSON.stringify({decision:'roll',option:option.index,declaration:p.context.utterance,distance:null,bands:[],trait:'Knowledge',difficulty:12,stakes,experience_offer:experience,...(gm?{odds:{kind:'advantage',record_ref:gm.ref,excerpt:gm.text.slice(0,20)}}:{})})};
+   const currentStakes=state.oddsNext&&party==='shared'?'Success: the entry is legible. Failure: the attendant closes the index first.':stakes;
+   const odds=gm?{kind:'advantage',record_ref:gm.ref,excerpt:party==='shared'?'Leave shelf seven alone!':gm.text.slice(0,20)}:null;
+   return {text:JSON.stringify({decision:'roll',option:option.index,declaration:p.context.utterance,distance:null,bands:[],trait:'Knowledge',difficulty:12,stakes:currentStakes,experience_offer:experience,...(odds?{odds}:{})})};
   }
   if(purpose==='native_pending_action_review')return {text:'{"material_claims":[]}'};
   if(purpose==='npc_spotlight')return {text:'{"move":"pass"}'};
   if(purpose==='post_roll_gm_move')return {text:'{"move":"fiction_only"}'};
-  if(purpose==='post_roll_consequence'){state.outcome=p.context.outcome;return {text:'The marks resolve into a date and a shelf number.',materialClaims:[]};}
+  if(purpose==='post_roll_consequence'){state.outcome=p.context.outcome;return {text:party==='shared'&&!p.context.outcome.success?clue:'The marks resolve into a date and a shelf number.',materialClaims:[]};}
   if(purpose)return {text:'{}'};
-  if(party!=='shared')assert.equal(p.context.native_intent_resolution.status,'awaiting_roll');state.narrations.push(p);
+  if(!state.forceOdds)assert.equal(p.context.native_intent_resolution.status,'awaiting_roll');state.narrations.push(p);
   return {text:'The attendant\'s scanner hums; the tray sits within reach.',materialClaims:[]};
  }};
  f.restart();
@@ -45,9 +52,12 @@ async function archiveScene(t,{faces=[3,9],party=false}={}){
  if(party==='shared'){root.members.set('u2',{id:'u2',permissions:new PermissionsBitField([]),roles:{cache:new Map()}});root.guild.memberCount=3;}
  if(party){const message={id:event.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:declaration,webhookId:null,system:false},fetch=root.channel.messages.fetch;root.channel.messages.fetch=async q=>q.message===message.id?message:fetch(q);
   const {revision,ownerUserId,...ch}=root.root.sceneStore.readers.readChannel('c','private');root.root.sceneStore.commitSnapshot({campaignId:'c',principal:'native-setup',sourceRef:'party-channel',records:[{kind:'channel',expectedRevision:Number(revision),data:{...ch,kind:'party'}}]},{check(){}});}
+ if(privateOdds){const db=new DatabaseSync(join(root.directory,'knowledge.sqlite'),{readOnly:true});
+  const row=db.prepare('SELECT h.data FROM vk2_knowledge_history h JOIN vk2_knowledge_heads USING(campaign,id,revision)').all().map(r=>JSON.parse(r.data)).find(d=>d.origin?.kind==='native_gm_statement'&&JSON.stringify(d.recipientIds)===JSON.stringify(['u']));db.close();
+  assert.ok(row,'privately delivered GM statement');state.forceOdds={kind:'advantage',record_ref:row.id,excerpt:'A tall figure'};}
  root.client.emit('messageCreate',{id:event.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:declaration,webhookId:null,system:false});
  await root.root.drain();assert.deepEqual(root.errors,[]);
- if(party==='shared')return {f,root,state,sourceRef:'source:'+createHash('sha256').update(JSON.stringify(['c',event.messageId,'pc'])).digest('hex')};
+ if(privateOdds){state.plan=f.rules.readNativeOwnerActionRollPlan('c','source:'+createHash('sha256').update(JSON.stringify(['c',event.messageId,'pc'])).digest('hex'));return {f,root,state};}
  const plan=f.rules.readNativeOwnerActionRollPlan('c',source?.id??'source:'+createHash('sha256').update(JSON.stringify(['c',event.messageId,'pc'])).digest('hex'));assert.ok(plan,'native owner roll plan');
  const q=plan.prospectiveRequest.id,notice=root.sent.at(-1);notice.createdTimestamp=10000;
  const emit=async e=>{root.client.emit('interactionCreate',e);await root.root.drain();};
@@ -196,13 +206,27 @@ test('in a party channel, a failed ordinary roll with Fear settles and narrates 
  await emit(click('party-fail-roll','vk2roll:'+q,'u',notice));assert.deepEqual(root.errors,[]);
  assert.equal(state.draws,2);assert.equal(state.outcome.success,false);assert.equal(f.rules.readNativeOwnerActionIntrinsic('c',q).result.success,false);
 });
-// native-no-roll-authority.js:46 offers owner-roll options only for a source whose sole reader is its
-// owner, so in a shared party channel no ordinary roll is prepared and no roll notice or button is sent.
-test('in a shared party channel with two players, no owner roll is offered and no roll button is published',async t=>{
- const {f,root,state,sourceRef}=await archiveScene(t,{party:'shared'});
+// Owner ruling 2026-12-10: rolls are allowed in a multi-player shared party channel. Notice, dice and
+// narration are visible to the whole channel; only the acting owner's clicks are accepted.
+test('in a shared party channel with two readers, the notice is published, the other reader is refused, the owner rolls and the GM consequence settles',async t=>{
+ const {f,root,q,notice,state,emit,click}=await archiveScene(t,{party:'shared'});
  assert.deepEqual(root.root.sceneStore.readers.readChannel('c','private').recipientIds,['u','u2']);
- assert.equal(state.intents,0);assert.equal(f.rules.readNativeOwnerActionRollPlan('c',sourceRef),null);
- assert.ok(root.sent.length>0);assert.ok(root.sent.every(m=>!m.components?.length));assert.equal(state.draws,0);
+ assert.equal(notice.channelId,'private');assert.ok(notice.components[0].components.some(b=>b.custom_id==='vk2roll:'+q));
+ const count=root.sent.length;
+ await emit(click('shared-other','vk2roll:'+q,'u2',notice));assert.ok(root.errors.length);root.errors.length=0;
+ assert.equal(state.draws,0);assert.equal(root.sent.length,count);
+ await emit(click('shared-owner','vk2roll:'+q,'u',notice));assert.deepEqual(root.errors,[]);
+ assert.equal(state.draws,2);assert.equal(f.rules.readNativeOwnerActionIntrinsic('c',q).result.success,true);
+ assert.deepEqual(f.rules.pendingRollMetadata('c','u','s','pc'),[]);assert.equal(f.rules.read('c',q).status,'resolved');
+ assert.ok(root.sent.slice(count).some(m=>m.channelId==='private'&&m.content.includes('The marks resolve')));
+});
+// publication-memory.js entitled(): a record is listed only when every reader of the source channel received it,
+// so the owner's privately delivered GM statement is withheld, no contextual odds are offered, and a forced citation
+// is refused before any plan, notice or dice.
+test('in a shared party channel, a GM statement delivered only to the owner cannot set contextual odds',async t=>{
+ const {state}=await archiveScene(t,{party:'shared',privateOdds:true});
+ assert.ok(state.forceOdds);assert.equal(state.contextual,false);assert.ok(!state.records.some(r=>r.ref===state.forceOdds.record_ref));
+ assert.equal(state.plan,null);assert.equal(state.drafts.at(-1).metrics.intent.status,'unresolved');assert.equal(state.draws,0);
 });
 // Live run nc07-cc-live-09: after a Success with Fear in the sole-owner party channel the GM consequence
 // never settled, the request stayed awaiting_consequence, and every later attempt got no roll offer.
@@ -246,4 +270,47 @@ test('in a party channel, after a settled Failure with Hope the next attempt wit
  assert.equal(state.oddsOffered,true);assert.deepEqual(state.drafts.at(-1).metrics.intent,{status:'awaiting_roll'});
  const plan=f.rules.readNativeOwnerActionRollPlan('c','source:'+createHash('sha256').update(JSON.stringify(['c',next.id,'pc'])).digest('hex'));
  assert.ok(plan);assert.ok(plan.prospectiveRequest.termProof.modifiers.some(m=>m.kind==='advantage'));
+});
+
+test('an extra reader joining after the ordinary roll notice blocks the choice before any cost or dice',async t=>{
+ const {f,root,q,notice,state,emit,click}=await archiveScene(t,{party:'shared'});
+ assert.deepEqual(root.root.sceneStore.readers.readChannel('c','private').recipientIds,['u','u2']);
+ const before=structuredClone(f.rules.readPcLife('c','pc')),count=root.sent.length;
+ assert.equal(state.draws,0);
+ assert.ok(notice.components[0].components.some(b=>b.custom_id==='vk2roll:'+q));
+ assert.ok(!notice.components.flatMap(row=>row.components).some(b=>b.custom_id==='vk2exp:'+q));
+ root.members.set('u3',{id:'u3',permissions:new PermissionsBitField([]),roles:{cache:new Map()}});
+ root.guild.memberCount=4;
+ await emit(click('nc0-changed-audience','vk2roll:'+q));
+ assert.ok(root.errors.length,'changed audience must be denied');
+ assert.equal(state.draws,0);
+ assert.equal(root.sent.length,count);
+ assert.deepEqual(f.rules.readPcLife('c','pc'),before);
+ assert.equal(f.rules.readNativeOwnerActionIntrinsic('c',q),null);
+});
+
+test('a shared failure with Hope leaves the GM able to call and resolve a new roll using a witnessed clue',async t=>{
+ const {f,root,q,notice,state,emit,click}=await archiveScene(t,{party:'shared',faces:[4,1,8,5,3]});
+ await emit(click('shared-first','vk2roll:'+q));assert.deepEqual(root.errors,[]);
+ assert.equal(state.outcome.success,false);assert.equal(state.outcome.duality,'Hope');
+ assert.equal(state.draws,2);assert.equal(f.rules.read('c',q).status,'resolved');
+ assert.ok(root.sent.some(m=>m.content===clue));
+ state.oddsNext=true;
+ const next={id:'shared-odds',guildId:'c',channelId:'private',author:{id:'u',bot:false},content:'I use the shelf number she blurted out to find the entry in the index before she closes it.',webhookId:null,system:false},fetch=root.channel.messages.fetch;
+ root.channel.messages.fetch=async m=>m.message===next.id?next:fetch(m);
+ root.client.emit('messageCreate',next);await root.root.drain();assert.deepEqual(root.errors,[]);
+ assert.equal(state.oddsOffered,true);assert.deepEqual(state.drafts.at(-1).metrics.intent,{status:'awaiting_roll'});
+ const plan=f.rules.readNativeOwnerActionRollPlan('c','source:'+createHash('sha256').update(JSON.stringify(['c',next.id,'pc'])).digest('hex'));
+ const request=plan.prospectiveRequest,second=root.sent.at(-1);
+ assert.notEqual(request.id,q);assert.ok(request.termProof.modifiers.some(m=>m.kind==='advantage'));
+ assert.equal(state.draws,2);assert.ok(second.components[0].components.some(b=>b.custom_id==='vk2roll:'+request.id));
+ second.createdTimestamp=10000;
+ const roll=click('shared-second','vk2roll:'+request.id,'u',second);
+ await emit(roll);assert.deepEqual(root.errors,[]);
+ assert.equal(state.draws,5);assert.equal(state.outcome.success,true);assert.equal(state.outcome.total,17);
+ assert.equal(f.rules.read('c',request.id).status,'resolved');assert.deepEqual(f.rules.pendingRollMetadata('c','u','s','pc'),[]);
+ assert.ok(root.sent.some(m=>m.content==='The marks resolve into a date and a shelf number.'));
+ const count=root.sent.length;
+ // Restart the registered root. The fixture wrapper also tries to authenticate its obsolete private setup message.
+ root.restart();await emit(roll);assert.deepEqual(root.errors,[]);assert.equal(state.draws,5);assert.equal(root.sent.length,count);
 });

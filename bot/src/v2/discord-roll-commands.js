@@ -11,15 +11,16 @@ export function createDiscordRollCommands({client,sceneStore,rollStore,controlle
  if(typeof wasObserved!=='function'||typeof sceneStore?.readers?.readChannel!=='function'||typeof rollStore?.readRequest!=='function'||typeof controller?.resolve!=='function'||typeof sceneQueue?.enqueue!=='function'||['claim','read','acknowledge','complete','hold','claimReply','finishReply'].some(k=>typeof interactionReceipts?.[k]!=='function'))throw new TypeError('Complete native roll command dependencies required');
  let closed=false;
  function claimsRoute(e){try{return !!rollInteractionRoute(e);}catch{return false;}}
- // Owner rolls stay private to their owner. A party channel qualifies only when
- // the owner is its sole reader (the restricted qualification #gm-log) and it is
- // the exact channel discord-roll-notices.js published this request's notice to.
+ // Owner rolls stay private to their owner, except that a party channel qualifies
+ // when it is the exact channel discord-roll-notices.js published this request's
+ // notice to (owner ruling 2026-12-10: other readers may see but never act; the
+ // controller admits multi-reader sources only for an ordinary Action Roll).
  function scope(e){
   if(closed||!wasObserved(e)||e.client!==client||e.user?.bot!==false||!claimsRoute(e)||![e.id,e.guildId,e.channelId,e.user.id].every(id))throw new Error('Observed native roll command required');
   const route=rollInteractionRoute(e),q=route.ref;
   if(!id(q))throw new Error('Native request reference required');
   const r=rollStore.readRequest(e.guildId,q)??(!route.button&&route.identity[2]==='defense-reconcile'?defense?.readPaidPeerRecoveryOwner?.(e.guildId,q):!route.button&&route.identity[2]==='withdraw'?controller.readUnactivatedWithdrawal?.(e.guildId,q,e.user.id,e.channelId):null),ch=sceneStore.readers.readChannel(e.guildId,e.channelId),actor=r&&sceneStore.readers.readActor(e.guildId,r.actorId);
-  if(!r||r.ownerUserId!==e.user.id||r.campaignId!==e.guildId||actor?.kind!=='pc'||actor.status!=='active'||actor.sceneId!==r.sceneId||actor.ownerUserId!==e.user.id||actor.controllerUserId!==e.user.id||actor.controlRole!=='owner'||actor.controlRevision!==r.controlRevision||!(ch?.kind==='private'&&ch.ownerUserId===e.user.id||ch?.kind==='party'&&rollStore.readNoticePublication(e.guildId,q)?.channelId===ch.id)||ch.permissionsVerified!==true||ch.sceneId!==r.sceneId||ch.recipientIds.length!==1||ch.recipientIds[0]!==e.user.id||!ch.writerIds.includes(e.user.id))throw new Error('Current private native roll owner required');
+  if(!r||r.ownerUserId!==e.user.id||r.campaignId!==e.guildId||actor?.kind!=='pc'||actor.status!=='active'||actor.sceneId!==r.sceneId||actor.ownerUserId!==e.user.id||actor.controllerUserId!==e.user.id||actor.controlRole!=='owner'||actor.controlRevision!==r.controlRevision||!(ch?.kind==='private'&&ch.ownerUserId===e.user.id||ch?.kind==='party'&&rollStore.readNoticePublication(e.guildId,q)?.channelId===ch.id)||ch.permissionsVerified!==true||ch.sceneId!==r.sceneId||!ch.recipientIds.includes(e.user.id)||ch.kind==='private'&&ch.recipientIds.length!==1||!ch.writerIds.includes(e.user.id))throw new Error('Current private native roll owner required');
   const messageId=route.review?rollStore.readReviewNotice?.(e.guildId,q,reviewKindForDecision(route.review))?.messageId:
    route.followup?controller.readFollowupExperienceDelivery?.(e.guildId,q)?.messageId:rollStore.readNoticePublication(e.guildId,q)?.response?.messageId;
   if(route.button&&(!messageId||messageId!==e.message?.id))throw new Error('Exact native roll notice button required');

@@ -1,6 +1,7 @@
 // Rule reference (native audit):
 // SRD 2.0 pp. 47-49: action/reaction roll procedure, Duality, modifiers, Hope/Fear
 // pp. 86-90: GM rolls and Difficulty. Veiled City content/ENGINE/MULTIPLAYER_GM_RULES.md sections 1, 7: owner control and dice integrity.
+import {ownerAudience} from './shared-owner-audience.js';
 import {verifyConditionWindowPair} from './condition-window-proof.js';
 import {inspectOwnerNoRoll} from './owner-no-roll-adjudication.js';
 import {readDeliveredNarrative} from '../publication-memory.js';
@@ -136,7 +137,8 @@ export function createOwnerActionRollPlans({db,tx,verifyRecoveredEntropy=()=>{},
   }else if(input.effect.kind==='ordinary'){
    // SRD pp. 47-49: an ordinary trait roll outside an encounter; the same owner and GM source terms, no item.
    if(!exact(r,'actorId,campaignId,gmSourceRef,gmSourceRevision,resolution,sceneId,sourceRef,sourceRevision'))throw Error('Closed ordinary action roll terms required');
-   inspectOwnerNoRoll(r,o,readPcLife,{preview:true});
+   // Owner ruling 2026-12-10: the ordinary roll may come from a shared party channel source.
+   inspectOwnerNoRoll(r,o,readPcLife,{preview:true,shared:true});
    equipmentPreview={status:'preview',effectsCommitted:false};
   }
   const heldMixed=input.effect.kind==='attack'&&pcAttack.previewMixedCohort(r,o,qRef);
@@ -454,7 +456,7 @@ export function createOwnerActionRollPlans({db,tx,verifyRecoveredEntropy=()=>{},
  }
  function observed(c,q,choice,o){
   o.check();const b=readBinding(c,q),r=rollStore.readRequest(c,q),notice=r&&rollStore.readDelivery(c,r.noticeRef),source=b&&o.sourceAuthority.inspectReference(b.sourceRef,b.sourceRevision);
-  if(!source||!o.sourceAuthority.revalidate(source)||source.principal!==b.ownerUserId||source.recipients.length!==1||source.recipients[0]!==b.ownerUserId||source.scene!==b.sceneId||!source.actors.includes(b.actorId))throw Error('Current private owner Action Roll choice source required');
+  if(!source||!o.sourceAuthority.revalidate(source)||source.principal!==b.ownerUserId||!ownerAudience(source.recipients,b.ownerUserId,readPlan(c,source.id),q)||source.scene!==b.sceneId||!source.actors.includes(b.actorId))throw Error('Current private owner Action Roll choice source required');
   if(!b||!r||typeof o.readOwnerRollChoice!=='function'||!choice||hash(o.readOwnerRollChoice(choice.interactionId))!==hash(choice)||choice.purpose!=='owner_roll_choice_evidence'||choice.decision!=='roll'||choice.executionAuthority!==false||choice.campaignId!==c||choice.requestRef!==q||choice.actorId!==b.actorId||choice.ownerUserId!==b.ownerUserId||choice.sourceRef!==b.sourceRef||choice.sourceRevision!==b.sourceRevision||choice.sceneId!==b.sceneId||choice.noticeRef!==notice?.id||choice.noticeMessageId!==notice.messageId||choice.channelId!==notice.channelId||choice.termHash!==r.termProof.hash||choice.requestHash!==hash({...r,status:'awaiting_notice'})||choice.deliveryHash!==hash(notice))throw Error('Exact observed owner Action Roll choice required');
   return {interactionId:choice.interactionId,ownerUserId:choice.ownerUserId,bindingHash:choice.bindingHash};
  }
