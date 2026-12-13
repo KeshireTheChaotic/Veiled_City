@@ -289,6 +289,18 @@ test('an extra reader joining after the ordinary roll notice blocks the choice b
  assert.equal(f.rules.readNativeOwnerActionIntrinsic('c',q),null);
 });
 
+test('the shared notice cannot roll after the sheet owner changes between delivery and the click',async t=>{
+ const {f,root,q,state,emit,click}=await archiveScene(t,{party:'shared'});
+ const life=structuredClone(f.rules.readPcLife('c','pc')),fear=f.rules.fear.read('c'),sent=root.sent.length;
+ const read=root.repository.getCharacter;
+ root.repository.getCharacter=id=>id==='pc'?{...read(id),owner_user_id:'u2'}:read(id);
+ await emit(click('shared-owner-changed','vk2roll:'+q));
+ assert.ok(root.errors.length);
+ assert.equal(state.draws,0);assert.equal(root.sent.length,sent);
+ assert.deepEqual(f.rules.readPcLife('c','pc'),life);assert.deepEqual(f.rules.fear.read('c'),fear);
+ assert.equal(f.rules.readNativeOwnerActionIntrinsic('c',q),null);
+});
+
 test('a shared failure with Hope leaves the GM able to call and resolve a new roll using a witnessed clue',async t=>{
  const {f,root,q,notice,state,emit,click}=await archiveScene(t,{party:'shared',faces:[4,1,8,5,3]});
  await emit(click('shared-first','vk2roll:'+q));assert.deepEqual(root.errors,[]);

@@ -119,6 +119,10 @@ The NC7 7128cdc9 registered exercise verified two readers, one acting owner, a c
 
 NC0 passed five affected registered cases with exit 0 in 159.02 seconds on the integrated files. These exercised a reader joining after delivery, rejection of privately sourced odds and two sequential attempts. Failure with Hope revealed a public clue. The next roll used that exact quotation for Advantage and settled once across restart. The initial fixture wrapper correctly refused to reauthenticate its original private message after conversion to a party channel. The corrected test restarts the registered root and checks replay of the actual component.
 
+### Ordinary roll response time
+
+NC5-01 remains open. NC0 adopted the [independently reviewed inspection change](NC06_ORDINARY_INSPECTION_TIMING_20261213.md) from e2522593c9cf0fd1a54cce43798167b942f4480d, runtime 7e9aa7ef37549f2b82ba41cd8871cfeba3ba9499. Each synchronous ordinary plan inspection reuses the existing canonical actor reader. It checks current owner, control, sheet and life on reuse and recomputes the projection before returning. No actor snapshot survives the inspection. NC0 added refusal after sheet ownership changes between notice and click. The recorded test summary shows 7 passed and 0 failed in 149.5 s. The original process exit code was unavailable after interruption. The four registered profiling runs have independent numeric exit 0 and verified shutdown. Average notice time fell from 16.39 to 11.96 s and consequence time from 9.57 to 7.81 s. Acknowledgement averaged 262 ms versus 209 ms before. Two trials per build with instant model responses cannot establish live performance.
+
 ### Current lane blockers and dependency owners
 
 | Lane | Next action |
@@ -128,11 +132,11 @@ NC0 passed five affected registered cases with exit 0 in 159.02 seconds on the i
 | NC2 | Keep the activated withdrawal fixture from 5ba01c29 with recovery. Mixed lethal and paid die increment f23b308e remains separate. Verify exact payment, original face and replay. |
 | NC3 | Preserve lifecycle checks for changed consumers. All six directly assigned rows have dispositions. |
 | NC4 | Retain private motives, selective memory, NPC initiative and audience checks in the behavioral rubric. |
-| NC5 | Profile the measured delay between attempt and notice, then between choice and consequence. Verify protected state, common guild lease, restart and attempted-call accounting on the final product. |
+| NC5 | Retain measured controlled response times. Verify the final host, protected state, native restart, shared lease, provider budget and real response times. |
 | NC6 | Review any changed integration boundaries and the exact registered qualification packet independently. Reuse valid unchanged evidence. |
 | NC7 | Prepare a single uninterrupted synthetic behavioral session, with unique source IDs, current facts, conditional question, explicit risky action and an owner-confirmed outcome. Stop on fallback or uncertainty. Retain separate contextual odds and marked-HP potion checks. |
 
-NC6 d15b27c4 and 4f03a300 verified b7ab8a59 with numeric exit 0 for the recovered execution case, six related controls and the test-only activated withdrawal case. This pin predates shared rolls. The older f2461564 wrapper exit 5 remains a failed wrapper. Keep the paid die increment outside this acceptance. Opening Director remains post-NC.
+NC6 c3a8c616 separately qualified add68c71 on dbdbee45 for mixed recovery, withdrawal and two shared controls. It excludes the timing change. Keep it outside the gameplay product until the combined delta is reviewed. NC6 d15b27c4 and 4f03a300 verified b7ab8a59 with numeric exit 0 for the recovered execution case, six related controls and the test-only activated withdrawal case. This pin predates shared rolls. The older f2461564 wrapper exit 5 remains a failed wrapper. Keep the paid die increment outside this acceptance. Opening Director remains post-NC.
 
 ### Fresh native campaign Fear initialization ? NC0 priority contract (2026-12-06)
 
