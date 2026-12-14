@@ -6,6 +6,8 @@
 
 ### Current release hold
 
+**NC7-Astra-Web-02 consumed.** NC0 issued the single 25-call release on c221e5d9 with NC6 d081f951, manifest ce1d837bff67f4376f3d7bb404666844223be3a50c4c0e265059fa8a3dc84be0. Both fresh metadata checks and authenticated Chrome identity matched. Keshire completed six private setup steps, opening question, hypothetical without movement, explicit crossing attempt and current Roll Agility button in #gm-log. Difficulty 10 with disadvantage. The GM narrated a safe crossing after the choice. NC0 verified seven committed and delivered interactions, four published turns, ten checkpoints and all 18 accepted calls with zero denied. Operator stop drained and closed, exit 0 and lease released. Preserve astra-play-02 alongside the earlier protected evidence. Progress SHA-256 655f462632545ed230f9dc82e26e3b192ba4d4dd06e6103dd42800028f746957. Pending independent terminal review before disposition or guarded restoration. No repeat or production release.
+
 **NC7-Astra-Web-01 consumed, December 13.** The host stopped after the opening answer with one of ten calls remaining. The next owner choice requires at least two. Keep this operation closed and preserve both command additions and all journals. The conditional question, risky attempt, delivered Roll and consequence remain unverified on Astra. No restoration or deployment occurred.
 
 ### First live Astra result
