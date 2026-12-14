@@ -12,6 +12,12 @@ NC0 read-only follow-up for Astra Web 02 found all 14 SQLite databases healthy. 
 
 **NC7-Astra-Web-01 consumed, December 13.** The host stopped after the opening answer with one of ten calls remaining. The next owner choice requires at least two. Keep this operation closed and preserve both command additions and all journals. The conditional question, risky attempt, delivered Roll and consequence remain unverified on Astra. No restoration or deployment occurred.
 
+### Remaining transport checks
+
+The single-owner result leaves live privacy between owners, late arrival and voice unverified. At c221e5d9 only the legacy entry point imports `VoiceNarrator`. Its connection in `bot/src/voice.js` uses `selfDeaf: true` for output. No native Discord voice connection was found. Keep voice out of the current text-only test scope. Before testing spoken output, verify a current authorized listener set for each delivery and refusal on audience drift. Never route private replies or hidden scene material to a shared voice channel.
+
+For the temporary setup commands, evaluator 9961614b reads separate completion files from the independent acceptance commit. The GM option uses `NC7_COMMAND_COMPLETION.json` and the roster option uses `NC7_SESSION_ROSTER_COMPLETION.json`. Each needs its own verified addition hash, completion evidence hash and current operation release. The original add releases and the Web 02 gameplay review alone cannot authorize restoration. Preserve both journals pending independent checks.
+
 ### First live Astra result
 
 NC0 issued one test authorization on product `873e5a77f09b87de78edc93d50a3e19c2089357a` with NC6 `6841d964688e43c24cee5199acc243d2478fed11`. The protected directory is `C:/Users/Keshi/Veilkeeper-NC0-Host-20261213/astra-play-01`. Manifest SHA-256 `e2cd9e1d80e86539df48ffc92e3206b741ee8eb4b586b987d28802137d5b6ef2` binds GPT-6.3 Astra and the reviewed synthetic workflow. Both older Sol copies remain unreleased. Chrome's signed-in account matched Keshire. Two checks covering 15 metadata GETs confirmed the sole reader and writer, administrator authority, commands and permissions. Usage at authorization was 26% and 67%.
