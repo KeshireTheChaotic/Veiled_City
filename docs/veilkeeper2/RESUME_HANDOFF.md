@@ -4,7 +4,7 @@ Updated 2026-11-27. Read [PRIORITY_ITEMS.md](PRIORITY_ITEMS.md) for the parent b
 
 ## Current NC consolidation handoff
 
-**Latest NC7-01** — [Astra Web 02](LIVE_QUALIFICATION_RUNBOOK.md#current-release-hold) reached the live owner roll and consequence at 18/25. Both releases are consumed. Next is NC6 independent terminal review of `C:/Users/Keshi/Veilkeeper-NC0-Host-20261213/astra-play-02`. Preserve both journals. NC5-01, NC7-01 and NC7-02 remain open.
+**Latest NC7-01** — [Astra Web 02](LIVE_QUALIFICATION_RUNBOOK.md#current-release-hold) reached the live owner roll and consequence at 18/25. Both releases are consumed. NC6 25485c0f independently accepted the single-owner result. Preserve both journals and the consumed state. NC7 owns the offline mid-scene arrival test. NC5 owns post-roll timing analysis. NC5-01, NC7-01 and NC7-02 remain open.
 
 **NC5-01 and NC7-01, December 13.** GPT-6.3 Astra is now the [shared default](DEFAULT_RUNTIME.md) at 873e5a77. Five provider checks passed and one synthetic request succeeded. [NC7-Astra-Web-01](LIVE_QUALIFICATION_RUNBOOK.md#first-live-astra-result) is consumed. The six setup receipts and one published opening succeeded. The two-call reserve stopped the test at nine used. No roll occurred. Preserve native state and both command journals. NC6 c1b20c07 verified shutdown and all 14 databases. The normal native ChatGPT default is now 25 calls. The owner approved that ceiling for one fresh Keshire operation. Preserve all existing checks and requalify the new host before release. Never restart a consumed host.
 
