@@ -1,6 +1,6 @@
 {
   "provider": "chatgpt",
-  "chatgptModel": "gpt-6.2-sol",
+  "chatgptModel": "gpt-6.3-astra",
   "chatgptReasoningEffort": "medium",
   "chatgptMaxOutputTokens": 4096,
   "chatgptTimeoutMs": 120000,

@@ -5,11 +5,11 @@ import {createCallBudget} from '../../src/v2/provider-budget.js';
 import {createOpenAIResponsesProvider} from '../../src/v2/openai-provider.js';
 import {createChatGptOAuthClient} from '../../src/v2/chatgpt-oauth-client.js';
 import {performance} from 'node:perf_hooks';
+const config=JSON.parse(readFileSync(new URL('../../src/v2/model-config.json',import.meta.url),'utf8'));
 export const isGeminiQualification=model=>model==='gemini-3.5-flash-lite'||model==='gemini-3.8-flash';
 export const isChatgptTesting=model=>model==='chatgpt';
 export function qualificationSettings(model,local){
  if(isChatgptTesting(model))return CHATGPT_TESTING;
- const config=JSON.parse(readFileSync(new URL('../../src/v2/model-config.json',import.meta.url),'utf8'));
  if(model===config.model&&local.thinking)return {...local,maxOutputTokens:config.maxOutputTokens,contextLength:config.contextLength,batchSize:config.batchSize,timeoutMs:config.timeoutMs};
  if(['veilkeeper-gemma26:iq3m-native','veilkeeper-qwen9:q8-native'].includes(model))return {...local,maxOutputTokens:4096,contextLength:16384,batchSize:512,timeoutMs:120000};
  if(!isGeminiQualification(model))throw Error('Only owner-selected local finalists are qualified for native inference tests');
@@ -29,10 +29,14 @@ export function qualificationProvider({model,baseUrl,settings,maxCalls}){
  }});
 }
 
-// Owner direction 2026-12-01: inference testing uses ChatGPT through the
-// Codex CLI sign-in. The model and effort default to the Codex configuration
-// and may be overridden for a labelled comparison. Tokens are never recorded.
-export const CHATGPT_TESTING=Object.freeze({backend:'chatgpt_oauth',model:process.env.VK2_CHATGPT_MODEL??'gpt-6.2-sol',reasoningEffort:process.env.VK2_CHATGPT_EFFORT??'medium',maxOutputTokens:4096,timeoutMs:120000});
+// Use the native ChatGPT profile unless a comparison explicitly overrides it.
+export const CHATGPT_TESTING=Object.freeze({
+ backend:'chatgpt_oauth',
+ model:process.env.VK2_CHATGPT_MODEL||config.chatgptModel,
+ reasoningEffort:process.env.VK2_CHATGPT_EFFORT||config.chatgptReasoningEffort,
+ maxOutputTokens:config.chatgptMaxOutputTokens,
+ timeoutMs:config.chatgptTimeoutMs,
+});
 export function chatgptTestingProvider(){
  const {model,reasoningEffort,maxOutputTokens,timeoutMs}=CHATGPT_TESTING;
  return createOpenAIResponsesProvider({client:createChatGptOAuthClient(),model,reasoningEffort,maxOutputTokens,timeoutMs});
