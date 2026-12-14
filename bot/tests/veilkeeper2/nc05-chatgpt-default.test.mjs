@@ -23,6 +23,22 @@ test('qualification shares the native Astra profile and respects labelled compar
   const comparison=await import('../../scripts/veilkeeper2/qualification-provider.mjs?comparison');
   assert.deepEqual(comparison.CHATGPT_TESTING,{...expected,model:'comparison-fixture',reasoningEffort:'low'});
 });
-test('explicit ChatGPT OAuth honors model and effort overrides and defaults to ten calls',async()=>{const bodies=[];const p=await createProviderFromEnv({VK2_PROVIDER:'chatgpt',VK2_CHATGPT_MODEL:'model-fixture',VK2_CHATGPT_EFFORT:'high'},{createChatGptClient:()=>({responses:{create:async(b,o)=>{bodies.push({b,o});return {status:'completed',output:[]};}}})});assert.equal(p.remaining,10);await p.generate({...input,thinking:false});assert.equal(bodies[0].b.model,'model-fixture');assert.equal(bodies[0].b.reasoning.effort,'low');assert.equal(bodies[0].o.timeout,120000);assert.equal(bodies[0].o.maxRetries,0);assert.equal(p.remaining,9);});
+test('explicit ChatGPT OAuth honors model and effort overrides and uses the 25-call default',async()=>{const bodies=[];const p=await createProviderFromEnv({VK2_PROVIDER:'chatgpt',VK2_CHATGPT_MODEL:'model-fixture',VK2_CHATGPT_EFFORT:'high'},{createChatGptClient:()=>({responses:{create:async(b,o)=>{bodies.push({b,o});return {status:'completed',output:[]};}}})});assert.equal(p.remaining,25);await p.generate({...input,thinking:false});assert.equal(bodies[0].b.model,'model-fixture');assert.equal(bodies[0].b.reasoning.effort,'low');assert.equal(bodies[0].o.timeout,120000);assert.equal(bodies[0].o.maxRetries,0);assert.equal(p.remaining,24);});
+test('default native ChatGPT admits 25 attempts and refuses the next before dispatch',async()=>{
+  let calls=0;
+  const provider=await createProviderFromEnv({},{createChatGptClient:()=>({responses:{async create(){
+    calls++;
+    if(calls===1)throw Error('synthetic failure');
+    return {status:'completed',output:[]};
+  }}})});
+  assert.equal(provider.remaining,25);
+  await assert.rejects(provider.generate(input),/provider_request_failed/);
+  assert.equal(provider.remaining,24);
+  for(let n=0;n<24;n++)await provider.generate(input);
+  assert.equal(provider.used,25);
+  assert.equal(provider.remaining,0);
+  await assert.rejects(provider.generate(input),/budget/);
+  assert.equal(calls,25);
+});
 test('missing sign-in and rejected remote responses never fall back to a local provider',async t=>{const file=fixture(t);let calls=0;const p=await createProviderFromEnv({},{createChatGptClient:()=>createChatGptOAuthClient({authFile:file+'.missing',fetchImpl:async()=>{calls++;throw Error('unexpected request');}})});await assert.rejects(p.generate(input),/provider_request_failed/);assert.equal(calls,0);const q=await createProviderFromEnv({},{createChatGptClient:()=>createChatGptOAuthClient({authFile:file,fetchImpl:async()=>{calls++;return new Response('',{status:401});}})});await assert.rejects(q.generate(input),/provider_request_failed/);assert.equal(calls,1);await assert.rejects(createProviderFromEnv({VK2_CONTINUOUS_LOCAL:'1'}),/restricted to local/);await assert.rejects(createProviderFromEnv({VK2_MAX_TURNS:'101'}),/1-100/);});
 test('explicit Ollama remains optional and does not construct the OAuth client',async()=>{const p=await createProviderFromEnv({VK2_PROVIDER:'ollama',VK2_MAX_TURNS:'1'},{createChatGptClient:()=>{throw Error('unexpected OAuth construction');}});assert.equal(p.remaining,1);});

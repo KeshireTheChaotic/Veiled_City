@@ -3,12 +3,34 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,rmSync,writeFileSync,existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve,sep} from 'node:path';
-import {startNative} from '../../src/v2/native-start.js';
+import {Client} from 'discord.js';
+import {startNative as startHost} from '../../src/v2/native-start.js';
+import {createNativeRoot} from '../../src/v2/native-root.js';
+import {openNativeCampaignRepository} from '../../src/v2/native-campaign-repository.js';
+// A startup manifest requires the actual native stores. Keep Discord offline
+// and observe composition and shutdown around the real root.
+function startNative({createClient,createRoot,...options}){
+  return startHost({...options,
+    createClient:()=>Object.assign(new Client({intents:[]}),createClient()),
+    createRoot(opts){
+      const root=createNativeRoot(opts),observer=createRoot(opts);
+      return {...root,close(){root.close();observer.close();}};
+    },
+  });
+}
 function setup(t){const base=mkdtempSync(join(tmpdir(),'vk3-start-')),log=[];t.after(()=>{assert.ok(resolve(base).startsWith(resolve(tmpdir())+sep));rmSync(base,{recursive:true,force:true});});
   const env={VK2_PROVIDER:'ollama',VK2_NATIVE:'1',VK2_INFERENCE:'0',VK2_DIRECTOR:'0',VK2_RULES:'0',VK2_PRIVATE_IMPORTS:'0',VK2_FEATURE_ROLLS:'0',VK2_RESUME:'0',VK2_NATIVE_DIR:join(base,'native'),VK2_GUILD_LEASE_DIR:join(base,'guild-leases'),VK2_LEGACY_DB:join(base,'legacy.sqlite'),DISCORD_TOKEN:'token',VK2_ALLOWED_GUILD_ID:'1467249344947159291'};
   writeFileSync(env.VK2_LEGACY_DB,'native-start-fixture-source');
-  const repository={close:()=>log.push('repo-close')},client={login:async tk=>log.push(`login:${tk}`),destroy:async()=>log.push('client-destroy')};
-  return {base,env,log,options:{env,createClient:()=>client,openRepository:f=>{log.push(`open:${f===env.VK2_LEGACY_DB}`);return repository;},createRoot:o=>{log.push(`root:${o.characterRepository===repository}`);return {close:()=>log.push('root-close')};},onError:()=>{}}};}
+  env.VK2_GM_ALLOW_ADMINISTRATORS='1';
+  let repository;
+  const client={login:async tk=>log.push(`login:${tk}`),destroy:async()=>log.push('client-destroy')};
+  const openRepository=(file,options)=>{
+    log.push(`open:${file===join(env.VK2_NATIVE_DIR,'campaign.sqlite')}`);
+    const native=openNativeCampaignRepository(file,options);
+    repository={...native,close(){native.close();log.push('repo-close');}};
+    return repository;
+  };
+  return {base,env,log,options:{env,createClient:()=>client,openRepository,createRoot:o=>{log.push(`root:${o.characterRepository===repository&&o.campaignRepository===repository}`);return {close:()=>log.push('root-close')};},onError:()=>{}}};}
 test('native start rejects explicit disable and incomplete configuration',async t=>{
   const s=setup(t);await assert.rejects(startNative({...s.options,env:{...s.env,VK2_NATIVE:'0'}}),/VK2_NATIVE=0/);await assert.rejects(startNative({...s.options,env:{...s.env,DISCORD_TOKEN:''}}),/required/);assert.deepEqual(s.log,[]);assert.equal(existsSync(s.env.VK2_NATIVE_DIR),false);
 });
@@ -18,7 +40,7 @@ test('explicit Director overrides are passed to native composition',async t=>{
 test('native start refuses an existing store directory with content',async t=>{
   const s=setup(t);await startNative(s.options).then(a=>a.close());writeFileSync(join(s.env.VK2_NATIVE_DIR,'scenes.sqlite'),'x');s.log.length=0;await assert.rejects(startNative(s.options),/new or empty directory/);assert.deepEqual(s.log,[]);
 });
-test('native start composes read-only repository, root and login, then closes in reverse order once',async t=>{
+test('native start composes the isolated campaign repository, root and login, then closes in reverse order once',async t=>{
   const s=setup(t),app=await startNative(s.options);assert.deepEqual(s.log,['open:true','root:true','login:token']);await app.close();await app.close();assert.deepEqual(s.log.slice(3),['root-close','repo-close','client-destroy']);
 });
 test('a failed login closes everything it opened',async t=>{
@@ -45,6 +67,10 @@ test('ChatGPT mode needs a model but no API key, and keeps the call budget',asyn
   await assert.rejects(createOpenAIProviderFromEnv({AI_AUTH_MODE:'api_key',VK2_MODEL:'m'}),/OPENAI_API_KEY/);
 });
 test('explicit GM configuration comes only from opt-in variables and is passed to the root',async t=>{
+  const missing=setup(t);
+  delete missing.env.VK2_GM_ALLOW_ADMINISTRATORS;
+  await assert.rejects(startNative(missing.options),/Explicit native GM policy required/);
+  assert.deepEqual(missing.log,[]);
   const {gmPolicyFromEnv}=await import('../../src/v2/native-start.js');
   assert.deepEqual(gmPolicyFromEnv({}),{gmRoleId:null,gmUserIds:[],allowAdministrators:false});assert.deepEqual(gmPolicyFromEnv({VK2_GM_ROLE_ID:'12345',VK2_GM_USER_IDS:' 111111, 222222 ',VK2_GM_ALLOW_ADMINISTRATORS:'1'}),{gmRoleId:'12345',gmUserIds:['111111','222222'],allowAdministrators:true});
   assert.equal(gmPolicyFromEnv({VK2_GM_ALLOW_ADMINISTRATORS:'true'}).allowAdministrators,false);for(const bad of [{VK2_GM_ROLE_ID:'abc'},{VK2_GM_USER_IDS:'1,x'}])assert.throws(()=>gmPolicyFromEnv(bad),/Discord ids/);
@@ -61,10 +87,9 @@ test('native start validates and forwards a bounded per-turn inference deadline 
 test('unset gameplay flags enable the native runtime, inference, Director, imports and feature rolls by default',async t=>{
  const f=setup(t);let received,created=0;
  const env={...f.env};for(const name of ['VK2_NATIVE','VK2_INFERENCE','VK2_DIRECTOR','VK2_RULES','VK2_PRIVATE_IMPORTS','VK2_FEATURE_ROLLS','VK2_RESUME'])delete env[name];
- const opts={...f.options,env,createProvider:async()=>{created++;return {generate:async()=>({text:'x'})};},createRoot:o=>{received=o;return {close(){}};}};
+ const opts={...f.options,env,openRepository:undefined,createProvider:async()=>{created++;return {generate:async()=>({text:'x'})};},createRoot:o=>{received=o;return {close(){}};}};
  const first=await startNative(opts);const id=first.runId;await first.close();
  assert.equal(created,1);for(const name of ['directorEnabled','publicationEnabled','privateImportsEnabled','nativeRulesStoreEnabled','nativeFeatureRollsEnabled'])assert.equal(received[name],true,name);
- // Minimal mocked root has no private store; turn imports off to test auto-resume.
- env.VK2_PRIVATE_IMPORTS='0';const second=await startNative(opts);assert.equal(second.runId,id);await second.close();
+ const second=await startNative(opts);assert.equal(second.runId,id);await second.close();
  env.VK2_RESUME='0';await assert.rejects(startNative(opts),/new or empty directory/);
 });

@@ -22,7 +22,8 @@ import {createGeminiProvider} from './gemini-provider.js';
 import {createCallBudget} from './provider-budget.js';
 /** Inference defaults on; VK2_INFERENCE=0 disables it. ChatGPT OAuth is the default.
  * VK2_PROVIDER=ollama, gemini or openai explicitly selects an alternative.
- * VK2_MAX_TURNS (1-100) bounds remote calls; explicit Ollama can run continuously.
+ * VK2_MAX_TURNS (1-100) bounds remote calls. Native ChatGPT defaults to 25
+ * attempted calls per process. Explicit Ollama can run continuously.
  * VK2_CONTINUOUS_LOCAL=0 restores its ten-call cap.
  * Remote calls always retain the qualification cap. Live turns publish autonomously.
  * VK2_NO_SEND=1 is shadow mode.
@@ -51,7 +52,7 @@ export async function createProviderFromEnv(env,{createChatGptClient=createChatG
   const provider=selectedProvider(env,config);
   if(provider==='chatgpt'){
     if(env.VK2_CONTINUOUS_LOCAL==='1')throw new Error('Continuous inference is restricted to local Ollama');
-    const maxCalls=Number(env.VK2_MAX_TURNS??10);
+    const maxCalls=Number(env.VK2_MAX_TURNS??25);
     if(!Number.isSafeInteger(maxCalls)||maxCalls<1||maxCalls>100)throw new Error('VK2_MAX_TURNS must be 1-100');
     return createCallBudget(createOpenAIResponsesProvider({client:createChatGptClient(),model:env.VK2_MODEL||env.VK2_CHATGPT_MODEL||config.chatgptModel,reasoningEffort:env.VK2_CHATGPT_EFFORT||config.chatgptReasoningEffort,maxOutputTokens:config.chatgptMaxOutputTokens,timeoutMs:config.chatgptTimeoutMs}),{maxCalls});
   }
