@@ -1,6 +1,6 @@
 # Veilkeeper 2 — Current priority register
 
-**Open packages** are NC5-01, NC7-01 and NC7-02. NC4-01 closed for event-specific perception and shared reaction depiction. See [the current register](PRIORITY_WORK_PACKAGES.md).
+**Open packages** are NC5-01, NC7-01 and NC7-02. NC4-01 closed for event-specific perception and shared reaction depiction. See [the current register](PRIORITY_WORK_PACKAGES.md). NC5 verified exclusive startup and resume after process exit offline. Recovery during settlement remains open.
 
 The P0-02-M implementation queue is superseded. Follow [NC contracts and lane readiness](NC_CONTRACTS.md) and [the transfer ledger](NC_TRANSFER_LEDGER.json). P0-02 is still partial, with broader source coverage and fixed-RNG parity outstanding.
 
