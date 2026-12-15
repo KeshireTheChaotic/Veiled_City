@@ -96,7 +96,7 @@ export function createOwnerActionRollPlans({db,tx,verifyRecoveredEntropy=()=>{},
   return {refs:[...contextual.refs,...costs.map(row=>row.id),...helps.map(row=>row.id)],readMandatoryRefs:(s,a,actor)=>[...contextual.readMandatoryRefs(s,a,actor),...costs.map(row=>inspect(row,s,a,actor).id),...helps.map(row=>inspectHelp(row,s,a,actor).id)],inspectModifier:(s,a,r,actor)=>{const row=costs.find(v=>v.id===r);const help=helps.find(v=>v.id===r);return row?inspect(row,s,a,actor):help?inspectHelp(help,s,a,actor):contextual.inspectModifier(s,a,r,actor);}};
  }
  // SRD 2.0 p. 51: ordinary Close movement may accompany another action roll.
- function capture(input,o,qRef=null,planId=null){
+ function capture(input,o,qRef=null,planId=null,bound=false){
   o.check();
   const {paidTraitBonus:ordinaryBoost,...baseInput}=input??{};
   if(Object.hasOwn(input??{},'paidTraitBonus')&&(!ordinaryBoost||input.effect?.kind==='attack')||!(exact(baseInput,'declaration,difficulty,effect,stakes,trait')||exact(baseInput,'contextual,declaration,difficulty,effect,stakes,trait')&&input.contextual||exact(baseInput,'declaration,difficulty,effect,experienceOffer,stakes,trait')&&input.experienceOffer||exact(baseInput,'contextual,declaration,difficulty,effect,experienceOffer,stakes,trait')&&input.contextual&&input.experienceOffer)||typeof input.declaration!=='string'||!input.declaration.trim()||!Number.isSafeInteger(input.difficulty)||input.difficulty<5||input.difficulty>30||typeof input.stakes!=='string'||!input.stakes.trim()||input.stakes.length>2000||!['Agility','Strength','Finesse','Instinct','Presence','Knowledge'].includes(input.trait)||!validEffect(input.effect))throw Error('Closed owner Action Roll plan required');
@@ -138,7 +138,7 @@ export function createOwnerActionRollPlans({db,tx,verifyRecoveredEntropy=()=>{},
    // SRD pp. 47-49: an ordinary trait roll outside an encounter; the same owner and GM source terms, no item.
    if(!exact(r,'actorId,campaignId,gmSourceRef,gmSourceRevision,resolution,sceneId,sourceRef,sourceRevision'))throw Error('Closed ordinary action roll terms required');
    // Owner ruling 2026-12-10: the ordinary roll may come from a shared party channel source.
-   inspectOwnerNoRoll(r,o,readPcLife,{preview:true,shared:true});
+   inspectOwnerNoRoll(r,o,readPcLife,{preview:true,shared:true,bound});
    equipmentPreview={status:'preview',effectsCommitted:false};
   }
   const heldMixed=input.effect.kind==='attack'&&pcAttack.previewMixedCohort(r,o,qRef);
@@ -205,10 +205,10 @@ export function createOwnerActionRollPlans({db,tx,verifyRecoveredEntropy=()=>{},
   if(!election&&(plan.successHopeCost&&current.hope.hope<plan.successHopeCost.amount||plan.successStressCost&&current.life.stress.max-current.life.stress.current<plan.successStressCost.amount))throw Error('Affordable payment or independent post-hit election required');
   return election?{...plan,successCostReview:election}:plan;
  }
- function inspect(input,o,qRef=null,planId=null){
+ function inspect(input,o,qRef=null,planId=null,bound=false){
   const inspectCurrent=()=>{
-   const first=capture(input,o,qRef,planId);
-   if(hash(capture(input,o,qRef,planId))!==hash(first))throw Error('Owner Action Roll plan terms changed');
+   const first=capture(input,o,qRef,planId,bound);
+   if(hash(capture(input,o,qRef,planId,bound))!==hash(first))throw Error('Owner Action Roll plan terms changed');
    return first;
   };
   const {kind,request}=input?.effect??{};
@@ -386,7 +386,7 @@ export function createOwnerActionRollPlans({db,tx,verifyRecoveredEntropy=()=>{},
  }
  function currentBinding(c,q,o){
   const b=readBinding(c,q),p=b&&readPlanAt(c,b.sourceRef,b.planRef??key(c,b.sourceRef));
-  if(!p||hash(inspect(p.input,o,q,p.id))!==hash(p))throw Error('Current native owner Action Roll binding required');
+  if(!p||hash(inspect(p.input,o,q,p.id,true))!==hash(p))throw Error('Current native owner Action Roll binding required');
   checkReplacementChain(c,q,b);const r=rollStore.readRequest(c,q),a=readAction(c,q);
   if(!r||hash({...r,status:'awaiting_notice'})!==hash({...p.prospectiveRequest,status:'awaiting_notice'})||a?.kind!=='ordinary_roll'||a.sourceRef!==b.sourceRef||a.actorId!==b.actorId||!['awaiting_notice','awaiting_player_roll','ready_to_resolve','awaiting_consequence'].includes(a.status))throw Error('Exact active native owner Action Roll required');
   return {b,p,r,a};
