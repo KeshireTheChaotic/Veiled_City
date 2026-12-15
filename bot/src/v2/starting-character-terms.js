@@ -44,10 +44,15 @@ export function startingCharacterTerms(d){
 }
 // Explicit selected equipment only. Unknown names remain mundane narrative
 // objects, never a source-qualified capability; no inferred weapon selection.
+const POTIONS=['Minor Health Potion','Minor Stamina Potion'];
 export function startingInventoryChoice(choice,index){
  if(!exact(choice,'equipped,name,quantity')||!nameOk(choice.name)||!Number.isSafeInteger(choice.quantity)||choice.quantity<1||typeof choice.equipped!=='boolean')throw Error('Explicit starting equipment choice required');
  const source=inventoryExchangeCatalog(choice.name);
- if(source&&(!['mundane','weapon','armor','consumable'].includes(source.category)||['weapon','armor'].includes(source.category)&&source.tier!==1||source.category==='consumable'&&!['Minor Health Potion','Minor Stamina Potion'].includes(source.name)))throw Error('Unsupported starting inventory source');
+ // Owner ruling 2026-12-15: house occult items and consumables from
+ // MODERN_EQUIPMENT.md may be chosen at creation; SRD consumables stay limited
+ // to the one starting potion.
+ const house=source?.house==='content/PLAYER/MODERN_EQUIPMENT.md'&&['item','consumable'].includes(source.category);
+ if(source&&!house&&(!['mundane','weapon','armor','consumable'].includes(source.category)||['weapon','armor'].includes(source.category)&&source.tier!==1||source.category==='consumable'&&!POTIONS.includes(source.name)))throw Error('Unsupported starting inventory source');
  if(choice.equipped&&(!source||!['weapon','armor'].includes(source.category)))throw Error('Exact equipped starting source required');
  if(source&&['weapon','armor','consumable'].includes(source.category)&&choice.quantity!==1)throw Error('Exact starting item quantity required');
  return {...(source??{name:choice.name,category:'mundane'}),id:'starting:'+hash([index,choice]),quantity:choice.quantity,...(choice.equipped?{equipped:true}:{})};
@@ -63,6 +68,6 @@ export function validateStartingInventory(items){
   if(source&&source.name!==item.name)throw Error('Exact starting inventory name required');
   if(source)sources.push({itemId:item.id,sourceRef:source.house??'Daggerheart SRD 2.0#page='+source.page,sourceHash:hash(source)});
  }
- if(items.filter(i=>i.category==='consumable').length!==1)throw Error('Choose one starting Minor Health or Stamina Potion');
+ if(items.filter(i=>POTIONS.includes(i.name)).length!==1)throw Error('Choose one starting Minor Health or Stamina Potion');
  return sources;
 }
