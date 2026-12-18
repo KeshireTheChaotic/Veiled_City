@@ -16,6 +16,7 @@ import {fileURLToPath} from 'node:url';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {isCurrentNativeCampaignRepository} from './native-campaign-repository.js';
+import {ownerAudience} from './rules/shared-owner-audience.js';
 import {readDeliveredNarrative,createPublicationMemory} from './publication-memory.js';
 import {domainFeatureLocators,domainFeatureRule} from './rules/domain-feature-rules.js';
 import {armorPaidSpellcastOdds} from './rules/srd-armor-profiles.js';
@@ -227,11 +228,13 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
    const recoveryIntake=createDiscordIntake({sceneStore,messageReader:createDiscordMessageReader({client})});
    // Owner rolls are private to their owner. A party channel whose sole reader is the
    // owner (the restricted qualification #gm-log) keeps its own mode; never promoted or demoted.
-   function ownerRoute(b){const ch=sceneStore.readers.readChannel(b.campaignId,b.channelId),party=ch?.kind==='party'&&hash(ch.recipientIds)===hash([b.principal]);
-    return {guildId:b.campaignId,sceneId:b.sceneId,channelId:b.channelId,gmRoleId:readGmRoleId(b.campaignId),...(party?{mode:'party',ownerUserId:null,participantIds:[b.principal]}:{mode:'private',ownerUserId:b.principal})};}
+   // A shared party channel is allowed only for the ordinary roll's own plan (rules/shared-owner-audience.js).
+   const sharedPlan=b=>actionStore.readNativeOwnerActionPlanForRequest(b.campaignId,b.requestRef);
+   function ownerRoute(b){const ch=sceneStore.readers.readChannel(b.campaignId,b.channelId),party=ch?.kind==='party'&&ownerAudience(ch.recipientIds,b.principal,sharedPlan(b),b.requestRef);
+    return {guildId:b.campaignId,sceneId:b.sceneId,channelId:b.channelId,gmRoleId:readGmRoleId(b.campaignId),...(party?{mode:'party',ownerUserId:null,participantIds:[...ch.recipientIds]}:{mode:'private',ownerUserId:b.principal})};}
    async function refreshRecovery(b,{signal}={}){
     check();const r=rollStore.readRequest(b.campaignId,b.requestRef),source=r&&sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision),origin=source&&sourceAuthority.eventForReference(source.id);
-    if(!source||source.principal!==b.principal||source.scene!==b.sceneId||source.campaign!==b.campaignId||source.recipients.length!==1||source.recipients[0]!==b.principal||!source.actors.includes(b.actorId)||sceneStore.readers.readMessage(b.campaignId,origin.messageId)?.channelId!==b.channelId)throw new Error('Exact private native recovery source required');
+    if(!source||source.principal!==b.principal||source.scene!==b.sceneId||source.campaign!==b.campaignId||!ownerAudience(source.recipients,b.principal,sharedPlan(b),b.requestRef)||!source.actors.includes(b.actorId)||sceneStore.readers.readMessage(b.campaignId,origin.messageId)?.channelId!==b.channelId)throw new Error('Exact private native recovery source required');
     await recoveryIntake.ingest({...ownerRoute(b),messageId:origin.messageId,userId:origin.userId,actorId:origin.actorId},{signal});
     signal?.throwIfAborted();check();if(!sourceAuthority.revalidate(source))throw new Error('Native recovery source changed');
    }
@@ -288,11 +291,11 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
      }
      await refreshRecovery(b,{signal});
      const source=sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision),binding=readBinding(q),delivery=rollStore.readDelivery(c,r.noticeRef),publication=rollStore.readNoticePublication(c,q);
-     if(!binding||!generic&&binding.requestHash!==hash({...r,status:'awaiting_notice'})||!deliveredFeaturePreparation(actionStore,turnStore,c,q)||delivery?.status!=='delivered'||delivery.channelId!==b.channelId||delivery.termHash!==r.termProof?.hash||publication?.status!=='delivered'||publication.response?.messageId!==delivery.messageId||publication.id!==delivery.publicationRef||publication.payloadHash!==delivery.payloadHash||hash(delivery.recipientIds)!==hash([b.principal]))throw new Error('Exact original delivered preparation and stakes required for renewal');
+     if(!binding||!generic&&binding.requestHash!==hash({...r,status:'awaiting_notice'})||!deliveredFeaturePreparation(actionStore,turnStore,c,q)||delivery?.status!=='delivered'||delivery.channelId!==b.channelId||delivery.termHash!==r.termProof?.hash||publication?.status!=='delivered'||publication.response?.messageId!==delivery.messageId||publication.id!==delivery.publicationRef||publication.payloadHash!==delivery.payloadHash||!ownerAudience(delivery.recipientIds,b.principal,sharedPlan(b),b.requestRef))throw new Error('Exact original delivered preparation and stakes required for renewal');
      if(later&&(later.requestHash!==hash(r)||later.bindingHash!==hash(binding)||later.noticeHash!==hash(delivery)||later.publicationHash!==hash(publication)))throw Error("Conversational Experience original terms changed");
      const prior=readDeliveredNarrative(turnStore,c,source.id);
      const route=ownerRoute(b);
-     if(prior.delivery.channelId!==b.channelId||prior.delivery.mode!==route.mode||hash(prior.audience.recipients)!==hash([b.principal]))throw new Error('Private original preparation required for renewal');
+     if(prior.delivery.channelId!==b.channelId||prior.delivery.mode!==route.mode||!ownerAudience(prior.audience.recipients,b.principal,sharedPlan(b),b.requestRef))throw new Error('Private original preparation required for renewal');
      const audience=await withdrawalAudiences.read(route,{signal});
      if(audience.fingerprint!==publication.audienceFingerprint)throw new Error('Original roll audience changed');
      const guild=await client.guilds.fetch({guild:c,force:true}),channel=await guild.channels.fetch(b.channelId,{force:true});
@@ -391,7 +394,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
        const gm=gmSourceAuthority.authenticate(gmSourceAuthority.issueWorldFrame({campaignId:c,sceneId:b.sceneId}));
        actionStore.recordGmRollPass(gm,{campaignId:c,requestRef:next},{...options,check:current});
       }
-      return {status:'replacement_ready',requestRef:q,newRequestRef:next,receiptRef:saved.id,content:(saved.experienceRef?(readPaid(next)?.hopeSpent===0?'Your Experience was approved and the equipment waiver was used once. No Hope spent. ':'Your Experience was approved and 1 Hope was spent once. '):'')+'The terms of your original attempt changed. Updated stakes and a new Roll control are available in your private channel. No dice were rolled; choose whether to roll under the new terms.'};
+      return {status:'replacement_ready',requestRef:q,newRequestRef:next,receiptRef:saved.id,content:(saved.experienceRef?(readPaid(next)?.hopeSpent===0?'Your Experience was approved and the equipment waiver was used once. No Hope spent. ':'Your Experience was approved and 1 Hope was spent once. '):'')+'The terms of your original attempt changed. Updated stakes and a new Roll control have been posted. No dice were rolled; choose whether to roll under the new terms.'};
      }
      return {status:'replacement_recorded',requestRef:q,newRequestRef:next,receiptRef:saved.id,content:(saved.experienceRef?'The Experience cost is already recorded. ':'')+'The old roll was replaced. Its original control cannot roll again. Any recorded outcome or later replacement remains authoritative.'};
     }

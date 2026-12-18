@@ -30,8 +30,8 @@ async function archiveScene(t,{faces=[3,9],party=false,privateOdds=false}={}){
    state.intents++;state.intentInstructions.push(p.instructions);
    const kinds=p.context.options.map(v=>v.kind),option=p.context.options.find(v=>v.kind==='action.roll_ordinary');
    assert.deepEqual(kinds,['action.roll_ordinary']);assert.deepEqual(option.parameters,{});
-   // Experience offers stay owner-private: none are listed for a shared party channel source.
-   const experience=party==='shared'?(assert.equal(p.context.experiences,undefined),null):p.context.experiences.findIndex(v=>v.name==='Archivist');if(party!=='shared')assert.ok(experience>=0);
+   // Owner ruling 2026-12-18: Experiences are offered on shared party channel rolls too.
+   const experience=p.context.experiences.findIndex(v=>v.name==='Archivist');assert.ok(experience>=0);
    if(state.forceOdds){state.records=p.context.records??[];state.contextual=Boolean(p.context.contextual_odds);return {text:JSON.stringify({decision:'roll',option:option.index,declaration:p.context.utterance,distance:null,bands:[],trait:'Knowledge',difficulty:12,stakes,odds:state.forceOdds})};}
    const gm=state.oddsNext&&p.context.contextual_odds?(p.context.records??[]).find(r=>r.authorship?.kind==='gm_statement'&&(party==='shared'?r.text===clue:r.text.startsWith('The attendant'))):null;
    if(state.oddsNext)state.oddsOffered=Boolean(gm);
@@ -273,13 +273,28 @@ test('in a party channel, after a settled Failure with Hope the next attempt wit
  assert.ok(plan);assert.ok(plan.prospectiveRequest.termProof.modifiers.some(m=>m.kind==='advantage'));
 });
 
+// Owner ruling 2026-12-18: a shared party channel roll offers the owner's Experiences; only the owner may use them.
+test('in a shared party channel the owner uses an Experience once, the other reader is refused, and the renewed roll settles',async t=>{
+ const {f,root,q,notice,state,emit,click}=await archiveScene(t,{party:'shared'});
+ assert.deepEqual(root.root.sceneStore.readers.readChannel('c','private').recipientIds,['u','u2']);
+ const life=f.rules.readPcLife('c','pc'),count=root.sent.length;
+ const told=[];await emit({...click('shared-exp-other','vk2exp:'+q,'u2',notice),reply:async b=>told.push(b.content)});
+ assert.ok(root.errors.length);root.errors.length=0;assert.equal(root.sent.length,count);assert.deepEqual(f.rules.readPcLife('c','pc'),life);
+ assert.deepEqual(told,['Only the player who made this attempt can roll it. Nothing was rolled.']);
+ await emit(click('shared-exp-owner','vk2exp:'+q,'u',notice));assert.deepEqual(root.errors,[]);
+ const next=f.rules.readNativeOwnerActionReplacement('c',q).newRequestRef,revised=root.sent.at(-1);
+ assert.equal(f.rules.readNativeOwnerActionExperience('c',next).hopeSpent,1);assert.equal(f.rules.readPcLife('c','pc').hope.hope,life.hope.hope-1);
+ assert.equal(revised.channelId,'private');assert.equal(state.draws,0);
+ revised.createdTimestamp=10000;await emit(click('shared-exp-roll','vk2roll:'+next,'u',revised));assert.deepEqual(root.errors,[]);
+ assert.equal(state.draws,2);assert.equal(f.rules.read('c',next).status,'resolved');assert.equal(f.rules.readPcLife('c','pc').hope.hope,life.hope.hope-1);
+});
 test('an extra reader joining after the ordinary roll notice blocks the choice before any cost or dice',async t=>{
  const {f,root,q,notice,state,emit,click}=await archiveScene(t,{party:'shared'});
  assert.deepEqual(root.root.sceneStore.readers.readChannel('c','private').recipientIds,['u','u2']);
  const before=structuredClone(f.rules.readPcLife('c','pc')),count=root.sent.length;
  assert.equal(state.draws,0);
  assert.ok(notice.components[0].components.some(b=>b.custom_id==='vk2roll:'+q));
- assert.ok(!notice.components.flatMap(row=>row.components).some(b=>b.custom_id==='vk2exp:'+q));
+ assert.ok(notice.components.flatMap(row=>row.components).some(b=>b.custom_id==='vk2exp:'+q));
  root.members.set('u3',{id:'u3',permissions:new PermissionsBitField([]),roles:{cache:new Map()}});
  root.guild.memberCount=4;
  await emit(click('nc0-changed-audience','vk2roll:'+q));

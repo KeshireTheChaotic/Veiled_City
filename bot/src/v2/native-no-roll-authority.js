@@ -123,7 +123,8 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   return Object.freeze({...value,receipt_hash:hash([value,rows])});
  }
  function experienceOptions(s){
-  const a=owner(s);return a?availableSheetExperiences(o.readActorSnapshot(s.campaign,a.id),actionStore.readPcLife(s.campaign,a.id),actionStore.readPendingExperienceWaivers?.(s.campaign,a.id,s.principal)?.[0]):[];
+  // An Experience is an option on the ordinary roll, so it follows that roll's shared-channel rule.
+  const a=owner(s,false,true);return a?availableSheetExperiences(o.readActorSnapshot(s.campaign,a.id),actionStore.readPcLife(s.campaign,a.id),actionStore.readPendingExperienceWaivers?.(s.campaign,a.id,s.principal)?.[0]):[];
  }
  // SRD pp. 51,72-73: source-qualified movement permissions.
  function actionTravelBands(s){const a=owner(s);return armorActionTravelBands(a?o.readActorSnapshot?.(s.campaign,a.id)?.data:null);}

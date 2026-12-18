@@ -30,8 +30,8 @@ async function archiveScene(t,{faces=[3,9],party=false}={}){
   if(purpose==='native_intent_adjudication'){
    const kinds=p.context.options.map(v=>v.kind),option=p.context.options.find(v=>v.kind==='action.roll_ordinary');
    assert.deepEqual(kinds,['action.roll_ordinary']);assert.deepEqual(option.parameters,{});
-   // Experience offers stay owner-private: none are listed for a shared party channel source.
-   assert.equal(p.context.experiences,undefined);
+   // Owner ruling 2026-12-18: a shared party channel roll may offer the owner's Experiences.
+   assert.ok(p.context.experiences===undefined||Array.isArray(p.context.experiences));
    return {text:JSON.stringify({decision:'roll',option:option.index,declaration:p.context.utterance,distance:null,bands:[],trait:'Knowledge',difficulty:12,stakes,experience_offer:null})};
   }
   if(purpose==='native_pending_action_review')return {text:'{"material_claims":[]}'};
