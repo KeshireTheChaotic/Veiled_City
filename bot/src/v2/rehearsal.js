@@ -11,12 +11,23 @@ import {createRecallPlanner} from './recall-planner.js';
 import {createPrivatePlanner} from './private-planner.js';
 
 /** Explicit no-send composition. Providers/readers are native dependencies, never model-supplied. */
+/** Present PCs whose players receive this narration; the GM may know their sheets. */
+function presentCharacterReader(readers){
+ return source=>{
+  if(typeof readers.readTableCharacter!=='function'||!Array.isArray(source?.recipients))return null;
+  const scene=readers.readScene(source.campaign,source.scene),assembly=scene&&readers.readSession?.(source.campaign,scene.sessionId)?.assembly;
+  const characters=(scene?.participants??[]).filter(p=>['present','late','guest'].includes(p.presence)&&source.recipients.includes(p.userId))
+   .map(p=>readers.readTableCharacter(source.campaign,p.actorId)).filter(Boolean).slice(0,8);
+  return characters.length?{characters,assembly:assembly&&assembly!=='auto'?assembly:null}:null;
+ };
+}
 export function createRehearsal({readers,records,provider,selectContext=()=>[],onContextError=()=>{},rules=[],knowledge:knowledgeConfig=null,recall:recallConfig=null,planning=null,proseReview=null,actionAuthority=null,adjudicateIntent=null,commitTerminal=null,pendingContextRefs=[]}){
   if(typeof selectContext!=='function'||typeof onContextError!=='function')throw new TypeError('Native context selector required');
   // Only code-owned, authenticated queued statement refs from this turn.
   if(!Array.isArray(pendingContextRefs)||pendingContextRefs.length>8||pendingContextRefs.some(ref=>typeof ref!=='string'||!ref))throw new TypeError('Bounded pending context references required');
   const pendingRefs=new Set(pendingContextRefs);
   const authority=createSourceAuthority(readers),journal=createMemoryJournal();
+  const presentCharacters=presentCharacterReader(readers);
   const context=createContextAuthority({sourceAuthority:authority,records:records??knowledgeConfig?.store,readActor:readers.readActor});
   const recall=recallConfig?createRecallPlanner({...recallConfig,contextAuthority:context}):null;
   const knowledge=knowledgeConfig?createKnowledgeAuthority({...knowledgeConfig,sourceAuthority:authority}):null;
@@ -94,7 +105,8 @@ export function createRehearsal({readers,records,provider,selectContext=()=>[],o
     if(commitTerminal&&intent?.status==='committed'&&intent.receipt?.operation==='blaze_final_action')return Object.freeze({terminalReceipt:intent.receipt,metrics:Object.freeze({modelCalls:1,toolCalls:0,elapsedMs:intentElapsed})});
     // Read after adjudication so a committed clear cannot invalidate its own snapshot.
     const conditionState=adjudicateIntent?rememberReceipt(source,actionAuthority.readNoRollConditionState?.(source)??null):null;
-    const draft=await gateway.generate(grant,{signal,capabilities,validateContext,intent,conditionState});
+    const table=presentCharacters(source);
+    const draft=await gateway.generate(grant,{signal,capabilities,validateContext,intent,conditionState,table});
     const publication=publications.queue(draft,{additionalGrants:extraGrants,receiptDependencies:receiptDependencies(source)});
     const {traceId,modelCalls,toolCalls,elapsedMs,usage}=gateway.inspect(draft);
     return Object.freeze({publication,sourceHandle:handle,metrics:Object.freeze({traceId,modelCalls:modelCalls+(intent?1:0),toolCalls,elapsedMs:elapsedMs+(intent?intentElapsed:0),usage})});

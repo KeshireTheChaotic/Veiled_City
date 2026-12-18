@@ -226,6 +226,16 @@ export function createCanonicalActorReaders({sceneStore,actionStore,characterRep
     if(hash(readConversationActor(campaignId,actorId))!==hash(control)||hash(identity())!==hash(before))throw new Error('Conversation actor display name changed during projection');
     return before.name;
   }
-  const readers=Object.freeze({...sceneStore.readers,readActor,readActorName,withActorReadScope});
+  // The GM knows each present PC's player-safe sheet, as a table GM would.
+  // Table fields are what other characters can see; the rest guides the GM's
+  // choices and is never stated to other players (Audience-First section 1).
+  const SHEET_NOTES=['background','home','person','obligation','opening_status','goals','unresolved_incident','entry_hooks','faction_connections'];
+  function readTableCharacter(campaignId,actorId){
+    const name=readActorName(campaignId,actorId),d=name&&characterRepository.getCharacter(actorId)?.data;
+    if(!d)return null;
+    const gm=Object.fromEntries(SHEET_NOTES.filter(k=>d[k]!=null&&d[k]!=='').map(k=>[k,d[k]]));
+    return {ref:actorId,name,ancestry:d.ancestry??null,community:d.community??null,class:d.class??null,gm_knows:gm};
+  }
+  const readers=Object.freeze({...sceneStore.readers,readActor,readActorName,readTableCharacter,withActorReadScope});
   return Object.freeze({readers,readActor,readActorName,readActorSnapshot,readCharacterExport,readConversationActor,readPermanentCharacter});
 }

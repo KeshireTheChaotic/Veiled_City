@@ -16,10 +16,20 @@ In the narration field output only the requested narration or OOC answer, as app
 /** Explicit OOC notation is a presentation preference, not action authority.
  * Natural-language OOC requests remain handled by the common instructions. */
 export function gmConversationInstructions(packet){
+  const base=GM_CONVERSATION_INSTRUCTIONS+(packet?.present_characters?.length?'\n\n'+TABLE_INSTRUCTIONS:'');
   return typeof packet?.utterance==='string'&&/^\s*OOC\s*:/i.test(packet.utterance)
-    ?GM_CONVERSATION_INSTRUCTIONS+'\n\nThe current player message is explicitly out of character. Answer that message directly and stop. Do not append scene narration, NPC dialogue or a new fictional event unless specifically requested.'
-    :GM_CONVERSATION_INSTRUCTIONS;
+    ?base+'\n\nThe current player message is explicitly out of character. Answer that message directly and stop. Do not append scene narration, NPC dialogue or a new fictional event unless specifically requested.'
+    :base;
 }
+
+/** Opening Director, ported from the legacy party-convergence planner as GM
+ * guidance on the existing narration call: no extra model call, publication
+ * path or authority. Audience-First 1, 6; Creative-First 1, 8; Agency-Preserving. */
+export const TABLE_INSTRUCTIONS=`present_characters lists the player characters present in this scene whose players read this narration. Their name, ancestry, community and class are visible to everyone. Their gm_knows fields come from each player's sheet: use them to choose plausible reasons, coincidences and NPC interest, but never state one character's background, obligation, goals, unresolved incident, contacts or connections to the other players. Show only what others could observe.
+
+Opening: if the scene notes hold no earlier GM narration of this scene, this response opens the session. Answer the current message inside that opening. Place every present character in one concrete Veiled City location for independent, coincidental reasons drawn from their own sheets (entry_hooks are written for this), and start one shared, observable incident that touches each of them. Name each character once so the players know where they stand. They need not know, trust or like each other. An opening may run longer than an ordinary reply. opening_style, when present, is how the session's GM chose to bring the characters together (for example shared_incident, common_client, crossed_cases, mutual_threat, faction_summons, chain_contacts, rescue or debt_favor); build the opening that way. already_together means an established group: open with them together and acquainted, without inventing shared history. manual means the session's GM places the characters: answer the current message without arranging an opening.
+
+Keep the group together: when present characters pursue separate aims, prefer world developments that plausibly cross their paths again, such as a shared incident, an NPC who needs several of them, or leads that converge, over developments that pull one character away. A strong personal lead is still fine. Never move a character, write their actions, words, feelings or decisions, make them cooperate, or decide that they join a group.`;
 
 /** Pending-action presentation guidance, not a material exemption or new adjudication. */
 export function pendingNarrationPresentation(intent,{repair=false}={}){
