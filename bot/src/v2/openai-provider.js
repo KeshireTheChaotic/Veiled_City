@@ -36,7 +36,7 @@ export function createOpenAIResponsesProvider({client,model,maxOutputTokens=2048
       // A per-call thinking:false (constrained rewrites) uses the lowest effort.
       ...(reasoningEffort?{reasoning:{effort:thinking===false?'low':reasoningEffort}}:{}),
       include:['reasoning.encrypted_content'],...(tools.length?{tools:tools.map(t=>({type:'function',...t,strict:false})),parallel_tool_calls:false}:{})},
-      {signal,timeout:timeoutMs,maxRetries:0});}
+      {signal,timeout:timeoutMs,maxRetries:1});} // one SDK retry for transient transport, rate-limit or server errors; the turn deadline still bounds it
     catch{throw error(signal?.aborted?'provider_aborted':'provider_request_failed');}
     signal?.throwIfAborted();
     if(response?.status!=='completed'||!Array.isArray(response.output))throw error('provider_response_incomplete');

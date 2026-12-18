@@ -53,8 +53,8 @@ test('truncation, refusal and malformed tool arguments cannot become prose or ex
     else await assert.rejects(f.provider.generate(request()));
   }
 });
-test('transport errors are sanitized, bounded request options disable retries, and abort skips dispatch',async()=>{
-  let calls=0;const provider=createOpenAIResponsesProvider({model:'explicit-test-model',timeoutMs:500,client:{responses:{create:async(body,options)=>{calls++;assert.equal(options.maxRetries,0);assert.equal(options.timeout,500);throw new Error('SECRET diagnostic');}}}});
+test('transport errors are sanitized, bounded request options allow one SDK retry, and abort skips dispatch',async()=>{
+  let calls=0;const provider=createOpenAIResponsesProvider({model:'explicit-test-model',timeoutMs:500,client:{responses:{create:async(body,options)=>{calls++;assert.equal(options.maxRetries,1);assert.equal(options.timeout,500);throw new Error('SECRET diagnostic');}}}});
   await assert.rejects(provider.generate(request()),e=>e.code==='provider_request_failed'&&!e.message.includes('SECRET'));assert.equal(calls,1);
   const controller=new AbortController();controller.abort();await assert.rejects(provider.generate({...request(),signal:controller.signal}));assert.equal(calls,1);
 });
