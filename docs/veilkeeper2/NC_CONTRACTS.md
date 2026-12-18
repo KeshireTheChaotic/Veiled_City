@@ -111,6 +111,15 @@ NC6 [checkpoint 116](NC06_PARITY_REPORT.md#checkpoint-116---registered-event-spe
 
 These checks used controlled providers and synthetic transport. NC4 narrative quality and NC7 actual model and multiplayer evaluation remain separate. No transfer row or parent phase closed.
 
+### Pop-up combat (owner rulings 2026-12-18)
+
+- **Enemies from hostile fiction:** when the narration establishes a hostile person or creature, the GM registers it as a scene NPC through the existing world pass, and an encounter may give it a stat block from the packaged adversary catalog. No Fear cost. See the Creative-First rule 8 clarification.
+- **Combat in shared party channels:** attacks, movement and combat items are allowed in a shared party channel. Dice and results are visible to the whole table, and only the acting player can click.
+- **Status:** part 1 is done: narration nominates hostile threats and the world pass registers them (live run 17 registered a hostile gunman). Still open:
+  2. The encounter step returns `not_private` for shared narration (native-encounter-director.js).
+  3. Shared channels offer only the general roll (native-no-roll-authority.js). Attack, movement and damage paths keep about 40 single-reader checks in about 20 files, including incoming defense and the NPC spotlight.
+  4. NPC turns and incoming-defense prompts in shared channels.
+
 ### Shared ordinary rolls
 
 NC7-01 remains open. NC0 adopted the eleven runtime files from e55c95c1e71df5ecabf270d8afc016d4b55a19e8, parent 1ed8dc64, bot/src tree 4d1e2ae37e6561f39a67455cd59612a267590419. NC6 a2219687 [independently qualified the scoped route](NC06_SHARED_ORDINARY_ROLL_QUALIFICATION_20261212.md). The GM may select the ordinary Action Roll for a current declaration in a shared party channel. Bind the source, scene, plan, audience, owner and delivered notice. Only the acting owner can roll. Keep sheet Experiences and the mechanical reply private. The GM continues from the committed result. No new targeting, payment, damage or movement authority follows from this path.
