@@ -47,9 +47,8 @@ export function createDiscordInteractionRouter({client,nativeDeath,nativeRoll=nu
     if(nativeCharacterImports)characterImports=createDiscordCharacterImports({...nativeCharacterImports,client,gmAuthority,interactionReceipts:nativeDeath.interactionReceipts,onError});
     if(nativeGmHookImports)gmHookImports=createDiscordGmHookImports({...nativeGmHookImports,client,gmAuthority,interactionReceipts:nativeDeath.interactionReceipts,onError});
   }catch(error){allyRoster?.close();rollCommands?.close();rollService?.close();canonRequests?.close();gmHookImports?.close();characterImports?.close();gmCharacterExports?.close();characterExports?.close();costCommands?.close();costs?.close();gmSession?.close();gmAuthority?.close();playerChannel?.close();attendance?.close();commands?.close();workflow?.close();throw error;}
-  async function deny(event){
+  async function deny(event,content='This control is unavailable or needs native review. No new action was confirmed.'){
     if(closed||denials.has(event.id))return;denials.add(event.id);if(denials.size>1024)denials.delete(denials.values().next().value);
-    const content='This control is unavailable or needs native review. No new action was confirmed.';
     try{
       if(!event.deferred&&!event.replied&&typeof event.reply==='function')await event.reply({content,flags:MessageFlags.Ephemeral,allowedMentions:{parse:[]}});
       else if(event.ephemeral===true&&typeof event.editReply==='function')await event.editReply({content,allowedMentions:{parse:[]}});
@@ -89,7 +88,7 @@ export function createDiscordInteractionRouter({client,nativeDeath,nativeRoll=nu
         if(event.customId.startsWith('vk2death:')){if(!nativeDeath.promptStore.readPrompt(event.customId))await deny(event);return;}
         if(!closed)await handleOtherComponent(event,{signal:controller.signal});
       }
-    }catch(error){report(error,event,'routing');await deny(event);}
+    }catch(error){report(error,event,'routing');await deny(event,error?.code==='not_roll_owner'?'Only the player who made this attempt can roll it. Nothing was rolled.':undefined);}
   }
   const listener=event=>{
     if(closed||event?.client!==client||typeof event.id!=='string'||!event.id||pending.has(event.id))return;

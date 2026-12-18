@@ -213,7 +213,8 @@ test('in a shared party channel with two readers, the notice is published, the o
  assert.deepEqual(root.root.sceneStore.readers.readChannel('c','private').recipientIds,['u','u2']);
  assert.equal(notice.channelId,'private');assert.ok(notice.components[0].components.some(b=>b.custom_id==='vk2roll:'+q));
  const count=root.sent.length;
- await emit(click('shared-other','vk2roll:'+q,'u2',notice));assert.ok(root.errors.length);root.errors.length=0;
+ const told=[];await emit({...click('shared-other','vk2roll:'+q,'u2',notice),reply:async b=>told.push(b.content)});assert.ok(root.errors.length);root.errors.length=0;
+ assert.deepEqual(told,['Only the player who made this attempt can roll it. Nothing was rolled.']);
  assert.equal(state.draws,0);assert.equal(root.sent.length,count);
  await emit(click('shared-owner','vk2roll:'+q,'u',notice));assert.deepEqual(root.errors,[]);
  assert.equal(state.draws,2);assert.equal(f.rules.readNativeOwnerActionIntrinsic('c',q).result.success,true);
