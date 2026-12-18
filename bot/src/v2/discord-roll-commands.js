@@ -102,7 +102,10 @@ export function createDiscordRollCommands({client,sceneStore,rollStore,controlle
   }
   try{
    if(event.deferred||event.replied||typeof event.deferReply!=='function'||typeof event.editReply!=='function')throw new Error('Unclaimed private roll acknowledgement required');
-   await event.deferReply({flags:MessageFlags.Ephemeral});interactionReceipts.acknowledge(event.id,'deferred',{check:()=>{}});
+   // Owner ruling 2026-12-18: in a shared party channel the owner's dice, total, outcome and resource
+   // changes are visible to the table. Another reader's click is refused in scope() before this point.
+   const ch=sceneStore.readers.readChannel(binding.campaignId,binding.channelId),table=operation==='resolve'&&ch?.kind==='party'&&ch.recipientIds?.length>1;
+   await event.deferReply(table?{}:{flags:MessageFlags.Ephemeral});interactionReceipts.acknowledge(event.id,'deferred',{check:()=>{}});
    stage='effects';
    return await sceneQueue.enqueue(JSON.stringify([binding.campaignId,binding.sceneId]),async()=>{current();
    if(operation==='withdraw'){

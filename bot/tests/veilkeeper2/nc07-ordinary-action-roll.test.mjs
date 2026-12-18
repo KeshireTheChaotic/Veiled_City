@@ -342,3 +342,20 @@ test('a shared failure with Hope leaves the GM able to call and resolve a new ro
  // Restart the registered root. The fixture wrapper also tries to authenticate its obsolete private setup message.
  root.restart();await emit(roll);assert.deepEqual(root.errors,[]);assert.equal(state.draws,5);assert.equal(root.sent.length,count);
 });
+
+// Live playtest 18 / owner ruling 2026-12-18: in a shared party channel the owner's dice, total, outcome and
+// resource changes post where the table sees them; a private owner channel keeps the ephemeral reply.
+test('in a shared party channel the dice result reply is table-visible; the other reader\'s refusal stays private',async t=>{
+ const {root,q,notice,state,emit,click}=await archiveScene(t,{party:'shared'});
+ const defers=[],told=[];
+ await emit({...click('shared-visible-other','vk2roll:'+q,'u2',notice),deferReply:async o=>defers.push(['u2',o]),reply:async b=>told.push(b)});
+ assert.ok(root.errors.length);root.errors.length=0;assert.equal(defers.length,0);assert.equal(told.length,1);assert.equal(state.draws,0);
+ await emit({...click('shared-visible-owner','vk2roll:'+q,'u',notice),deferReply:async o=>defers.push(['u',o])});assert.deepEqual(root.errors,[]);
+ assert.equal(state.draws,2);assert.deepEqual(defers,[['u',{}]]);
+ assert.match(root.replies.at(-1).content,/^Hope die \d+ \| Fear die \d+\nTotal \d+ vs Difficulty 12 /);
+});
+test('in a private owner channel the dice result reply stays ephemeral',async t=>{
+ const {q,notice,state,emit,click,root}=await archiveScene(t);
+ const defers=[];await emit({...click('private-ephemeral','vk2roll:'+q,'u',notice),deferReply:async o=>defers.push(o)});assert.deepEqual(root.errors,[]);
+ assert.equal(state.draws,2);assert.equal(defers.length,1);assert.equal(typeof defers[0].flags,'number');assert.ok(defers[0].flags>0);
+});
