@@ -17,6 +17,7 @@ import {alternateWeaponProfile} from './rules/srd-alternate-weapon-profiles.js';
 import {supportsDeliveredAggregateArmorReview} from './rules/armor-attack-defense.js';
 import {successfulAttackRiderStakes,criticalConversionStakes} from './rules/equipment-attack-trigger.js';
 import {sourcedThrowProfile} from './rules/srd-throw-profiles.js';
+import {sharedOwnerRollKinds} from './rules/shared-owner-audience.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const exact=(v,k)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===k;
 const ordinaryReason='For any explicit current attempt by this character whose outcome is uncertain and meaningful, when no more specific listed option fits it. Call for the roll when failure or success with a cost would be interesting; decide none when no roll is needed. When an attack or movement option fits the attempt, use that option instead. An improvised action against a creature or object (shoving, grappling, tripping, throwing sand, intimidating mid-fight) may use this roll when no listed attack option fits. Its consequences are narrated only: it never applies HP damage, conditions or movement to a target natively, so state the stakes accordingly. Choose roll with the relevant trait, a Difficulty and concrete success and failure stakes; distance:null and bands:[]. Offer a relevant listed Experience only through experience_offer. The owner rolls through the native notice; never ask for a player-reported total.';
@@ -32,7 +33,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
  const {sourceAuthority:sa,gmSourceAuthority:ga}=o;
  // A dead owner may only read back their own completed Blaze final action:
  // its exact authenticated source names them, and live control has ended.
- function owner(source,allowDead=false,shared=false){
+ function owner(source,allowDead=false,shared=true){
   if(allowDead){
    o.check();const a=source.actors?.length===1&&o.readActor(source.campaign,source.actors[0]);
    if(a?.kind==='pc'&&actionStore.readPcLife(source.campaign,a.id)?.life?.status==='dead'&&a.ownerUserId===source.principal&&source.recipients?.length===1&&source.recipients[0]===source.principal){
@@ -44,8 +45,9 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
     return a;
    }
   }
-  // Owner ruling 2026-12-10: only the ordinary Action Roll (shared) may come from a multi-reader party
-  // channel source; its notice is published to that exact channel and only the owner may act on it.
+  // Owner rulings 2026-12-10 and 2026-12-18 (pop-up combat): ordinary rolls, attacks, movement and combat
+  // items may come from a multi-reader party channel source; only the owner may act on them. Blaze of Glory,
+  // downtime projects and attacks on other PCs stay owner-private (shared=false).
   o.check();if(!sa.revalidate(source)||!source.recipients?.includes(source.principal)||!shared&&(source.recipients.length!==1||source.recipients[0]!==source.principal))return null;
   const control=sa.inspectControl(source);if(control.role!=='owner'||control.kind!=='pc')return null;
   const event=sa.eventForReference(source.id),message=o.readMessage(source.campaign,event.messageId),a=o.readActor(source.campaign,control.actorId);
@@ -165,7 +167,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   return result;
  }
  function prepareRolled(s,input,decision){
-  const kind=input.action?.kind,a=owner(s,false,kind===ordinaryRollKind),{movement,...p}=input.action?.parameters??{};
+  const kind=input.action?.kind,a=owner(s,false,kind!==projectKind),{movement,...p}=input.action?.parameters??{};
   // SRD p. 60: a non-attack Presence Roll may use the same paid modifier.
   const ordinaryBoostRef=kind!==attackKind?p.trait_boost:undefined;
   if(ordinaryBoostRef!==undefined)delete p.trait_boost;
@@ -366,12 +368,12 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   return ownerRollPlanProjection(plan);
  }
  function inspect(s,receiptRef){
-  if(receiptRef.startsWith(prefix+'peer-preattack:')&&peerPreAttack&&owner(s))return peerPreAttack.inspect(s,receiptRef);
+  if(receiptRef.startsWith(prefix+'peer-preattack:')&&peerPreAttack&&owner(s,false,false))return peerPreAttack.inspect(s,receiptRef);
   if(receiptRef.startsWith(helpInvitationPrefix)&&help)return help.inspect(s,receiptRef);
   if(receiptRef.startsWith(followupExperienceReceiptPrefix)&&followup)return followup.inspect(s,receiptRef);
-  if(receiptRef.startsWith(prefix+'roll-plan:')){const a=owner(s,false,true),plan=a&&actionStore.readNativeOwnerActionRollPlan(s.campaign,s.id);if(!plan||s.recipients.length!==1&&plan.input.effect.kind!=='ordinary'||plan.prospectiveRequest.sourceRevision!==s.revision||plan.actorId!==a.id||plan.ownerUserId!==s.principal||receiptRef!==ownerRollPlanProjection(plan).receipt_ref)throw Error('Exact owner roll plan receipt required');const q=plan.prospectiveRequest.id;if(actionStore.readNativeOwnerActionRollBinding(s.campaign,q))actionStore.inspectNativeOwnerActionRollBinding(s.campaign,q,o);else actionStore.inspectNativeOwnerActionRollPlan(s.campaign,s.id,o);return ownerRollPlanProjection(plan);}
+  if(receiptRef.startsWith(prefix+'roll-plan:')){const a=owner(s,false,true),plan=a&&actionStore.readNativeOwnerActionRollPlan(s.campaign,s.id);if(!plan||s.recipients.length!==1&&!sharedOwnerRollKinds.includes(plan.input.effect.kind)||plan.prospectiveRequest.sourceRevision!==s.revision||plan.actorId!==a.id||plan.ownerUserId!==s.principal||receiptRef!==ownerRollPlanProjection(plan).receipt_ref)throw Error('Exact owner roll plan receipt required');const q=plan.prospectiveRequest.id;if(actionStore.readNativeOwnerActionRollBinding(s.campaign,q))actionStore.inspectNativeOwnerActionRollBinding(s.campaign,q,o);else actionStore.inspectNativeOwnerActionRollPlan(s.campaign,s.id,o);return ownerRollPlanProjection(plan);}
   if(receiptRef===blazeRef(s)){
-   const a=owner(s,true),final=a&&blazeReceipt(s,a);if(!final)throw Error('Exact completed Blaze final action required');
+   const a=owner(s,true,false),final=a&&blazeReceipt(s,a);if(!final)throw Error('Exact completed Blaze final action required');
    const value={receipt_ref:receiptRef,status:'resolved_no_roll',source_ref:s.id,source_revision:s.revision,actor_ref:a.id,operation:'blaze_final_action',final_action:'automatic critical success',after:'the character dies',effects:[{kind:'critical_success',resource:'final_action',amount:1},{kind:'death',resource:'life',amount:1}],effects_committed:true,disclosure:{recipient_ids:[s.principal],npc_knowledge:false}};
    return Object.freeze({...value,receipt_hash:hash([value,final.id,hash(final)])});
   }
@@ -441,9 +443,9 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   const a=owner(s),p=input.action?.parameters,kind=input.action?.kind;
   if(kind===blazeKind){
    // A completed Blaze is replayed for its dead owner; otherwise the owner must be current.
-   const b=owner(s,true);if(!b||input.source_ref!==s.id||input.actor_ref!==b.id)throw Error('Current private declared action required');
+   const b=owner(s,true,false);if(!b||input.source_ref!==s.id||input.actor_ref!==b.id)throw Error('Current private declared action required');
    if(!exact(p,'declaration')||typeof p.declaration!=='string'||!p.declaration.trim()||typeof s.text!=='string'||!s.text.includes(p.declaration)||s.text.indexOf(p.declaration)!==s.text.lastIndexOf(p.declaration))throw Error('Exact selected Blaze declaration required');
-   if(!blazeReceipt(s,b)){if(!owner(s))throw Error('Current private declared action required');const pending=pendingBlaze(actionStore,s.campaign,b.id);if(!pending)throw Error('Pending Blaze of Glory final action required');blaze.execute(s,b.id,pending.attackRef,{check:o.check,declaration:p.declaration});}
+   if(!blazeReceipt(s,b)){if(!owner(s,false,false))throw Error('Current private declared action required');const pending=pendingBlaze(actionStore,s.campaign,b.id);if(!pending)throw Error('Pending Blaze of Glory final action required');blaze.execute(s,b.id,pending.attackRef,{check:o.check,declaration:p.declaration});}
    else{const attackRef=actionStore.readPcLife(s.campaign,b.id).life.deathState.request.slice('incoming-death:'.length);if(actionStore.readIncomingBlazeApproval(s.campaign,attackRef)?.binding?.action?.declaration!==p.declaration)throw Error('Exact saved Blaze declaration required');}
    return inspect(s,blazeRef(s));
   }
@@ -482,7 +484,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   return inspect(s,ref(s));
  }
  function context(s){
-  const result={status:'available',operations:[],effects_committed:false},a=owner(s,false,true);
+  const result={status:'available',operations:[],effects_committed:false},a=owner(s);
   if(!a)return result;
   const shared=s.recipients.length!==1;
   // While a Blaze final action is pending, it is the only action offered (owner-private only).
@@ -490,7 +492,6 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   if(pendingBlaze(actionStore,s.campaign,a.id)){result.operations.push({source_ref:s.id,actor_ref:a.id,expected_revision:s.revision,action:{kind:blazeKind,parameters:{}},reason:'This character chose Blaze of Glory and has exactly one final action. Select resolve only when the current message explicitly declares one concrete final action by this character: it automatically critically succeeds, and then the character dies. Use none for questions, OOC, speech without an action or hypothetical plans; use unresolved for several actions or for an outcome that is not an action of this character.'});return result;}
   if(peerPreAttack?.read(s)||actionStore.readNativePcNoRoll(s.campaign,s.id)||actionStore.pendingRollMetadata(s.campaign,s.principal,s.scene,a.id).length)return result;
   const base={source_ref:s.id,actor_ref:a.id,expected_revision:s.revision};
-  if(shared){result.operations.push({...base,action:{kind:ordinaryRollKind,parameters:{}},reason:ordinaryReason});return result;}
   // SRD pp. 66-69: only the owner's explicit crack of the equipped whip.
   for(const v of areaMoveOptions(s,a))result.operations.push({...base,action:{kind:areaMoveKind,parameters:{item:v.item.id,geometry_hash:hash(v.geometry),pairs:[],context_targets:[]}},reason:'Only for the explicit current use of '+v.item.name+' / '+v.rule.feature+', not an attack or hypothetical. Mark 1 Stress and force all adversaries at Melee back to Close. Select resolve, distance:null,bands:[]. The independent GM separately adjudicates any non-anchor pair geometry or terrain; no hidden identities are disclosed.'});
   // Veiled City Modern Equipment (field gear, Breaching, Concealable); SRD p. 49:
@@ -499,7 +500,7 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   // eligible instance still validates at proposal, preparation and replay.
   for(const gear of equipmentContextualRollOptions(o.readActorSnapshot(s.campaign,a.id)?.data?.inventory).filter((v,i,all)=>all.findIndex(w=>w.name===v.name)===i))result.operations.push({...base,action:{kind:equipmentRollKind,parameters:{item:gear.itemId}},reason:'Only select roll for an explicit current attempt with '+gear.name+' to '+gear.task+' Do not offer for questions, irrelevant tasks, attacks, or another action. The printed advantage is applied natively; adjudicate trait, Difficulty and stakes. Do not duplicate this advantage as contextual odds.'});
   // SRD pp. 52, 184: offer only the owner's already-confirmed long-rest move.
-  for(const p of actionStore.readPendingProjectRolls?.(s.campaign,a.id,s.principal)??[])result.operations.push({...base,action:{kind:projectKind,parameters:{project_roll_ref:p.id}},reason:'Only when the owner explicitly declares resolving their confirmed project work: '+p.title+' ('+p.remaining+' countdown remaining). Choose roll, relevant trait, Difficulty and stakes; no movement or additional downtime move. Native progress is calculated from the settled Duality roll.'});
+  for(const p of shared?[]:actionStore.readPendingProjectRolls?.(s.campaign,a.id,s.principal)??[])result.operations.push({...base,action:{kind:projectKind,parameters:{project_roll_ref:p.id}},reason:'Only when the owner explicitly declares resolving their confirmed project work: '+p.title+' ('+p.remaining+' countdown remaining). Choose roll, relevant trait, Difficulty and stakes; no movement or additional downtime move. Native progress is calculated from the settled Duality roll.'});
   let rows=[];try{rows=ranges(s,a);}catch{}
   const travelMax=actionTravelBands(s).at(-1);
   if(rows.length)result.operations.push({...base,action:{kind:move,parameters:{distance:null,updates:rows.map(v=>({target_ref:v.targetRef,band:v.range.band}))}},reason:'Only for the current explicit owner movement declaration when the GM adjudicates whether it needs a roll. If the owner also explicitly declares a separate ordinary action with no printed feature mechanic, and that other action requires a roll but the travel up to '+travelMax+' is already legal, select roll with incidental_movement:true. Do not use this to bypass a printed feature or attack. Set distance to the actual travel band and update every listed target range based on the established fiction. Current targets: '+(armorWallWalking(o.readActorSnapshot(s.campaign,a.id)?.data)?'Equipped Wall-Crawling allows walking on walls as easily as on the ground. Use the ordinary movement adjudication and range terms. ':'')+rows.map(v=>v.targetRef+' = '+v.label+' ('+v.range.band+')').join('; ')});
@@ -569,7 +570,8 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
    }
    // Peer attacks share the owner plan and private defense transport.
    // Only the qualified stationary Quick pair may mix NPC and peer targets.
-   const peers=peerAttackRanges(s,a);
+   // Attacks on other PCs (PvP) keep the private defense transport: not offered in a shared channel.
+   const peers=shared?[]:peerAttackRanges(s,a);
    if(stress&&stress.current<stress.max&&peers.length&&(visible.length||peers.length>1)){
     const attackBase={...terms(s,a),resolution:'requires_roll'};
     for(const w of weapons){

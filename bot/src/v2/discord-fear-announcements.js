@@ -6,6 +6,7 @@ const spotlight='The GM spends 1 Fear: an NPC takes the spotlight to attack you.
 /** Opt-in native transport. Never installed by default; no model arguments or
  * prose enter this path. A claimed/uncertain attempt is never automatically retried.
  */
+// Owner ruling 2026-12-18 (pop-up combat): the route may be the attacked owner's shared party channel.
 export function createDiscordFearAnnouncements({client,coordinator,fearStore,readRoute,readApproachBand=()=>null}){
   const audiences=createDiscordAudienceReader({client});
   function contentFor(c,q){
@@ -19,7 +20,7 @@ export function createDiscordFearAnnouncements({client,coordinator,fearStore,rea
     signal?.throwIfAborted();check();
     const row=fearStore.read(c,q),route=structuredClone(readRoute(c,q));
     if(!row||route?.guildId!==c||route.sceneId!==row.terms.sceneId||route.ownerUserId!==row.terms.ownerUserId||typeof route.channelId!=='string'||!route.channelId)throw new Error('Exact native owner announcement route required');
-    const request={guildId:c,channelId:route.channelId,sceneId:route.sceneId,ownerUserId:route.ownerUserId,gmRoleId:route.gmRoleId??null,mode:'private'};
+    const request={guildId:c,channelId:route.channelId,sceneId:route.sceneId,ownerUserId:route.ownerUserId,gmRoleId:route.gmRoleId??null,mode:route.mode==='party'?'party':'private'};
     const before=await audiences.read(request,{signal});
     const current=()=>{check();signal?.throwIfAborted();if(JSON.stringify(readRoute(c,q))!==JSON.stringify(route))throw new Error('Fear announcement route changed');};
     current();const attempt=coordinator.claimAnnouncement(c,q,{check:current});
@@ -50,7 +51,7 @@ export function createDiscordFearAnnouncements({client,coordinator,fearStore,rea
     const row=fearStore.read(c,q),publication=row?.publication,response=publication?.response,route=structuredClone(readRoute(c,q));
     if(!response||!['delivering','uncertain','delivered'].includes(publication.status)||response.attemptId!==publication.attemptId||response.campaignId!==c||response.requestRef!==q)throw new Error('Durable native Fear send response required; no resend permitted');
     if(route?.guildId!==c||route.channelId!==response.channelId||route.sceneId!==row.terms.sceneId||route.ownerUserId!==row.terms.ownerUserId)throw new Error('Exact saved Fear response route required');
-    const request={guildId:c,channelId:route.channelId,sceneId:route.sceneId,ownerUserId:route.ownerUserId,gmRoleId:route.gmRoleId??null,mode:'private'},before=await audiences.read(request,{signal});
+    const request={guildId:c,channelId:route.channelId,sceneId:route.sceneId,ownerUserId:route.ownerUserId,gmRoleId:route.gmRoleId??null,mode:route.mode==='party'?'party':'private'},before=await audiences.read(request,{signal});
     const guild=await client.guilds.fetch({guild:c,force:true}),channel=await guild.channels.fetch(route.channelId,{force:true});
     if(guild.id!==c||channel?.guildId!==c||channel.id!==route.channelId||typeof channel.messages?.fetch!=='function')throw new Error('Native Fear reconciliation channel unavailable');
     const message=await channel.messages.fetch({message:response.messageId,force:true}),after=await audiences.read(request,{signal});

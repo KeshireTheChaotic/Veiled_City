@@ -306,7 +306,8 @@ export function createEncounterState({db,tx,standingFullHpReady=()=>false,readRe
    sideEffect=rollContext?.sideEffect===true,ref=moveKey(c,r.sourceRef,sideEffect);
   let before,saved,authorization;
   function qualify(){
-   const auth=inspectOwnerNoRoll(r,o,o.readPcLife,{preview,rolled:!!rollContext?.proof,standingFullHpReady});
+   // Owner ruling 2026-12-18 (pop-up combat): movement may be declared in a shared party channel.
+   const auth=inspectOwnerNoRoll(r,o,o.readPcLife,{preview,rolled:!!rollContext?.proof,standingFullHpReady,shared:true});
    if(hash(input)!==signature)throw new Error('Native movement request changed');
    const frame=currentScope(c,s,o);
    if(!frame||!frame.row.humans.some(v=>v.actorId===a&&v.controlRevision===auth.actor.controlRevision)||!frame.actors.some(v=>v.id===a))throw new Error('Current native movement encounter required');
@@ -515,7 +516,7 @@ export function createEncounterState({db,tx,standingFullHpReady=()=>false,readRe
   const r=structuredClone(input),c=r.campaignId,s=r.sceneId,a=r.actorId,ref=moveKey(c,r.sourceRef),signature=hash(r);
   let before,saved;
   function capture(){
-   const auth=inspectOwnerNoRoll(r,o,o.readPcLife,{preview}),source=areaWeaponMovementSources(o.readActorSnapshot(c,a)?.data).find(v=>v.item.id===r.itemId);
+   const auth=inspectOwnerNoRoll(r,o,o.readPcLife,{preview,shared:true}),source=areaWeaponMovementSources(o.readActorSnapshot(c,a)?.data).find(v=>v.item.id===r.itemId);
    if(!source||ownerBusy(c,a))throw Error('Current equipped area movement source and free owner required');
    const {rule}=source,life=auth.life.life,cost=nativeResourcePlan(life.stress,rule.stressCost),geometry=inspectAreaMovement(c,s,a,rule,o);
    if(!geometry.targets.length||r.expectedGeometryHash&&r.expectedGeometryHash!==hash(geometry)||geometry.pairs.length!==r.pairs.length||geometry.pairs.some(p=>!r.pairs.some(v=>v.key===p.key&&(!p.anchor||v.band===rule.anchorBand))))throw Error('Exact complete area movement geometry required');

@@ -3,6 +3,8 @@
 // p. 53: incoming damage and death
 // p. 72: Armor. Veiled City content/ENGINE/MULTIPLAYER_GM_RULES.md sections 7, 9.
 import {createHash} from 'node:crypto';
+// Owner ruling 2026-12-18 (pop-up combat): the affected owner may choose Armor from a shared party channel.
+import {actingOwnerAudience} from './shared-owner-audience.js';
 import {gmD20Roll,gmAttackDamage,d} from './dice.js';
 import {armorAttackDefenseDecision,verifyArmorAttackPayment,incomingAttackRollTerms} from './armor-attack-defense.js';
 import {verifyNpcAttackStress} from './npc-attack-stress.js';
@@ -36,7 +38,7 @@ export function createIncomingDamageAuthority({fearStore,actionStore,sourceAutho
     const choice=readArmorChoice(c,choiceRef),resultHash=hash(r),proof=choice&&sourceAuthority.inspectReference(choice.sourceRef,choice.sourceRevision);
     if(choice?.id!==choiceRef||choice.kind!=='incoming_armor_choice'||choice.campaignId!==c||choice.sceneId!==t.sceneId||choice.actorId!==t.actorId||choice.ownerUserId!==t.ownerUserId||choice.controlRevision!==t.controlRevision||choice.attackRef!==t.id||choice.termsHash!==incoming.termsHash||choice.resultRef!==r.id||choice.resultHash!==resultHash||typeof choice.useArmor!=='boolean'||Object.hasOwn(choice,'useStress')&&(choice.useStress!==true||choice.useArmor)
       ||Object.hasOwn(choice,'recoverArmor')&&(choice.recoverArmor!==true||choice.useStress||t.damageType!=='magic'||!absorbingArmorSource(t.defenses.sourceRef))
-      ||proof?.campaign!==c||proof.scene!==t.sceneId||proof.principal!==t.ownerUserId||!proof.actors.includes(t.actorId)||!Array.isArray(proof.recipients)||proof.recipients.length!==1||proof.recipients[0]!==t.ownerUserId)throw new Error('Explicit private affected-owner Armor choice required');
+      ||proof?.campaign!==c||proof.scene!==t.sceneId||proof.principal!==t.ownerUserId||!proof.actors.includes(t.actorId)||!actingOwnerAudience(proof.recipients,t.ownerUserId))throw new Error('Explicit affected-owner Armor choice required');
     return {attack:{id:t.id,campaignId:c,sceneId:t.sceneId,actorId:t.actorId,ownerUserId:t.ownerUserId,controlRevision:t.controlRevision,resultRef:r.id,resultHash,termsHash:incoming.termsHash,sourceRef:t.sourceRef,sourceRevision:t.sourceRevision,damage:damage.total,major:t.major,severe:t.severe,...(t.hpMarkStress?{retaliation:{requestRef:q,source:t.hpMarkStress}}:{}),defenses:{resistance:t.defenses.resistance,armorReduction:t.defenses.armorReduction,armorAllowed:t.defenses.armorAllowed,...(Object.hasOwn(t.defenses,'flatReduction')?{flatReduction:t.defenses.flatReduction}:{}),...(lastSlotWaiverSource(t.defenses.sourceRef)?{lastSlotWaiver:t.defenses.sourceRef}:{}),...(minorStressSource(t.defenses.sourceRef)?{minorStressNegation:t.defenses.sourceRef}:{}),...(severeStressSource(t.defenses.sourceRef)?{severeStress:t.defenses.sourceRef}:{}),...(armorMarkStressSource(t.defenses.sourceRef)?{armorMarkStress:t.defenses.sourceRef}:{}),...(armorMarkHopeSource(t.defenses.sourceRef)?{armorMarkHope:t.defenses.sourceRef}:{}),...(t.damageType==='magic'&&absorbingArmorSource(t.defenses.sourceRef)?{absorbing:t.defenses.sourceRef}:{})}},
       choice:{id:choice.id,kind:choice.kind,campaignId:c,sceneId:t.sceneId,attackRef:t.id,actorId:t.actorId,ownerUserId:t.ownerUserId,controlRevision:t.controlRevision,resultRef:r.id,resultHash,termsHash:incoming.termsHash,sourceRef:choice.sourceRef,sourceRevision:choice.sourceRevision,useArmor:choice.useArmor,...(choice.useStress?{useStress:true}:{}),...(choice.recoverArmor?{recoverArmor:true}:{})}};
   }

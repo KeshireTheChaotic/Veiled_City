@@ -8,6 +8,7 @@ import {createDiscordAudienceReader} from './discord-audience-reader.js';
 import {RANGE_BANDS} from './rules/encounter-state.js';
 import {movementReactionRules} from './rules/movement-reaction-rules.js';
 import {standardAttackRange} from './rules/standard-attack-candidate.js';
+import {actingOwnerAudience} from './rules/shared-owner-audience.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const independent=a=>a?.kind==='npc'&&a.status==='active'&&a.controllerUserId===null&&a.ownerUserId==null&&a.controlRole==null&&a.delegationRef==null&&a.proxyAuthorized!==true;
 const INSTRUCTIONS='You are the independent Daggerheart GM deciding whether to spend Fear to make a GM move outside any player roll, after the delivered narration. Spending Fear lets an adversary take the spotlight. Fear is scarce: choose pass unless the established fiction gives a listed NPC a clear reason to act now. Ordinary listed moves are independent NPC spotlight actions costing 1 Fear; separately listed source-triggered reactions pay their printed cost instead. Native code owns costs, legality and effects. move:<npcId>:<band> moves that NPC one range band, closer to or farther from this PC. reposition:<npcId>:<band> moves the NPC to the listed resulting range and always requires explicit travel terms. Either movement does nothing else. attack:<npcId> makes the standard attack of that NPC (listed with each NPC) against this PC; the player then reviews defenses, and native dice, Armor and damage follow. Never choose a move to settle the player\'s own action, move the PC, or invent damage, conditions or other effects. Return only JSON with one key move and a listed value. For reposition or a move by an NPC with otherRanges, also return distance, the actual band travelled, and bands, an array of {actorId,band} containing exactly one resulting band for each listed actor, including unchanged bands. If there are no other ranges return bands:[]. Use the established positions and direction of travel. If you cannot adjudicate all ranges, choose pass.';
@@ -165,7 +166,9 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
   signal?.throwIfAborted();
   let proof,source;
   try{proof=readDeliveredNarrative(turnStore,c,ref);source=sourceAuthority.inspectReference(ref,proof.revision);}catch{return {status:'source_not_current'};}
-  if(source.campaign!==c||source.recipients.length!==1||source.recipients[0]!==source.principal)return {status:'not_private'};
+  // Owner ruling 2026-12-18 (pop-up combat): an NPC turn may follow shared party narration. The acting
+  // owner's PC is the observer; only NPCs that PC currently sees are candidates.
+  if(source.campaign!==c||!actingOwnerAudience(source.recipients,source.principal))return {status:'not_reader'};
   // An edited or revoked source is already reported by the turn; no GM move follows it.
   try{if(!sourceAuthority.revalidate(source)||!turnStore.isLatestTurn(c,ref,source.scene))return {status:'source_not_current'};}catch{return {status:'source_not_current'};}
   const control=sourceAuthority.inspectControl(source);

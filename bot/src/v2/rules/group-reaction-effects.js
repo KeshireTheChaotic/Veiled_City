@@ -171,7 +171,7 @@ export function createGroupReactionEffects({db,tx,encounter,targeting,readPcLife
  function clearCondition(input,o,preview=false,rollContext=null){
   if(!exact(input,'actorId,campaignId,conditionRef,gmSourceRef,gmSourceRevision,resolution,sceneId,sourceRef,sourceRevision')||!Object.values(input).every(id)||typeof o?.check!=='function')throw new Error('Closed native condition recovery adjudication required');
   const r=structuredClone(input),signature=hash(r),c=r.campaignId,a=r.actorId,ref=noRollKey(c,r.sourceRef);let before,saved;
-  function authorize(){if(hash(input)!==signature)throw new Error('Native condition recovery changed');return inspectOwnerNoRoll(r,o,readPcLife,{preview,rolled:!!rollContext?.proof});}
+  function authorize(){if(hash(input)!==signature)throw new Error('Native condition recovery changed');return inspectOwnerNoRoll(r,o,readPcLife,{preview,rolled:!!rollContext?.proof,shared:true});} // Owner ruling 2026-12-18: shared party channel combat
   function capture(){
    const auth=authorize(),condition=event(c,r.conditionRef),effect=condition&&inspectConditionOrigin(c,condition,true);
    if(condition?.kind!=='native_pc_reaction_condition'||condition.actorId!==a||condition.ownerUserId!==auth.source.principal||condition.sceneId!==r.sceneId||condition.expiry!=='until_cleared'||hash(effect?.condition)!==hash(condition)||!effect.completed||effect.controlRevision!==auth.actor.controlRevision)throw new Error('Current owned clearable reaction condition required');

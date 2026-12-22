@@ -3,6 +3,7 @@
 // pp. 86-87: GM moves and Fear
 // p. 90: adversary attacks. Veiled City content/ENGINE/MULTIPLAYER_GM_RULES.md sections 5, 7. Reservation, announcement and replay are native safeguards.
 import {createHash} from 'node:crypto';
+import {actingOwnerAudience} from './shared-owner-audience.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 /** Native ordering across opt-in stores. A failed reservation deliberately leaves
  * a durable roll hold for reconciliation. No spending, attack or general unlock.
@@ -53,13 +54,14 @@ export function createPreRollFearCoordinator({rollStore,fearStore,opportunityRea
   function refreshIncoming(c,q,{check,readCandidate}){
     return fearStore.refreshIncoming(c,q,{check:heldAuthority(c,q,check),readCandidate:candidateReader(readCandidate)});
   }
+  // Owner ruling 2026-12-18 (pop-up combat): the affected owner may defend from a shared party channel.
   function ownerEvidenceReader(readEvidence){
     if(typeof sourceAuthority?.inspectReference!=='function'||typeof readEvidence!=='function')throw new Error('Native owner source and defense evidence readers required');
     return (campaign,request)=>{
       const evidence=readEvidence(campaign,request),terms=fearStore.read(campaign,request)?.incoming?.terms;
       if(!terms||typeof evidence?.sourceRef!=='string'||typeof evidence.sourceRevision!=='string')throw new Error('Owned incoming defense source required');
       const proof=sourceAuthority.inspectReference(evidence.sourceRef,evidence.sourceRevision);
-      if(proof.campaign!==campaign||proof.scene!==terms.sceneId||proof.principal!==terms.ownerUserId||!proof.actors.includes(terms.actorId)||!Array.isArray(proof.recipients)||proof.recipients.length!==1||proof.recipients[0]!==terms.ownerUserId)throw new Error('Current private affected-owner defense source required');
+      if(proof.campaign!==campaign||proof.scene!==terms.sceneId||proof.principal!==terms.ownerUserId||!proof.actors.includes(terms.actorId)||!actingOwnerAudience(proof.recipients,terms.ownerUserId))throw new Error('Current affected-owner defense source required');
       return evidence;
     };
   }

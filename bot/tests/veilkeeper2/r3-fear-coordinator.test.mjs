@@ -17,7 +17,7 @@ function fixture(t,amount=1){
   function close(){rolls?.close();fear?.close();rolls=fear=null;}
   function reopen(){close();rolls=openRollStore(join(dir,'rolls.sqlite'));fear=openFearReservations(join(dir,'fear.sqlite'));
     reader=createFearOpportunityReader({rollStore:rolls,sourceAuthority:{inspectReference:()=>({campaign:'c',scene:'s',principal:'u',actors:['pc']})},readActor:(_c,id)=>id==='pc'?owner:npc,inspectGmDecision:(_c,q)=>({id:`decision:${q}`,status:'gm_action_ready',issuer:'native_gm_decision',campaignId:'c',sceneId:'s',requestRef:q,npcId:'npc',targetActorId:'pc',operation:'commit_adversary_attack',feature:'standard_attack',advantage:false,disadvantage:false,experienceRef:null,printedFearCost:0})});
-    coordinator=createPreRollFearCoordinator({rollStore:rolls,fearStore:fear,opportunityReader:reader,readActor:(_c,id)=>id==='pc'?owner:npc,readAdjudication:(_c,id)=>({...adjudication,id}),sourceAuthority:{inspectReference(ref){if(ref==='revoked')throw new Error('Source revoked');return {campaign:'c',scene:'s',principal:ref==='other-owner'?'other':'u',actors:['pc'],recipients:ref==='party-source'?['u','other']:['u']};}}});
+    coordinator=createPreRollFearCoordinator({rollStore:rolls,fearStore:fear,opportunityReader:reader,readActor:(_c,id)=>id==='pc'?owner:npc,readAdjudication:(_c,id)=>({...adjudication,id}),sourceAuthority:{inspectReference(ref){if(ref==='revoked')throw new Error('Source revoked');return {campaign:'c',scene:'s',principal:ref==='other-owner'?'other':'u',actors:['pc'],recipients:ref==='unread-source'?['other']:['u']};}}});
   }
   t.after(()=>{close();rmSync(dir,{recursive:true,force:true});});reopen();fear.initialize('c',amount,{check});
   function request(q){rolls.createRequest({id:q,campaignId:'c',sceneId:'s',actorId:'pc',ownerUserId:'u',controlRevision:'1',noticeRef:`notice:${q}`,stakes:'The guard hears.',difficulty:12,modifier:0,experience:0,advantage:0,disadvantage:0,sourceRef:'source',sourceRevision:'1',adjudicationRef:`adjudication:${q}`,adjudicationRevision:'1'},{check});rolls.acknowledgeDelivery('c',q,{messageId:`message:${q}`,recipientIds:['u']},{check});}
@@ -141,10 +141,11 @@ test('ordered private owner review, withholding and confirmation persist without
   assert.equal(result.status,'ready');assert.equal(result.choices.length,2);assert.deepEqual(f.coordinator.recordIncomingDefense('c','q',{...options,readEvidence:()=>choice}),result);
   assert.equal(f.fear.initialize('c',1,{check:f.check}),1);assert.equal(f.fear.reserved('c'),1);assert.equal(f.rolls.readResultForRequest('c','q'),null);assert.equal(result.effectsCommitted,false);
 });
-test('unreviewed, out-of-order, wrong-owner or public defense choices cannot open an attack',t=>{
+// Owner ruling 2026-12-18 (pop-up combat): a shared party source is allowed; a source its owner cannot read is not.
+test('unreviewed, out-of-order, wrong-owner or unread defense choices cannot open an attack',t=>{
   const f=fixture(t);prepareDefense(f);const options={check:f.check,readCandidate:attackCandidate},choice=defenseEvidence(f,'incoming_defense_choice');
   assert.throws(()=>f.coordinator.recordIncomingDefense('c','q',{...options,readEvidence:()=>choice}),/Ordered reviewed/);
-  for(const sourceRef of ['other-owner','party-source','revoked'])assert.throws(()=>f.coordinator.reviewIncoming('c','q',{...options,readEvidence:()=>defenseEvidence(f,'incoming_defense_review',{sourceRef})}));
+  for(const sourceRef of ['other-owner','unread-source','revoked'])assert.throws(()=>f.coordinator.reviewIncoming('c','q',{...options,readEvidence:()=>defenseEvidence(f,'incoming_defense_review',{sourceRef})}));
   f.coordinator.reviewIncoming('c','q',{...options,readEvidence:()=>defenseEvidence(f)});
   for(const patch of [{sequence:1},{reviewRef:'different'},{controlRevision:'2'},{termsHash:'different'},{decision:'auto_accept'}])assert.throws(()=>f.coordinator.recordIncomingDefense('c','q',{...options,readEvidence:()=>({...choice,...patch})}));
   assert.equal(f.fear.read('c','q').incoming.status,'awaiting_defense');
@@ -199,7 +200,7 @@ function damageChain(t,f,{hpMax=6}={}){
   actions.initializePcDefenses({campaignId:'c',actorId:'pc',ownerUserId:'u',controlRevision:'1',hp:{current:0,max:hpMax},armorSlots:{current:0,max:3}},{check:f.check});
   const actor={id:'pc',kind:'pc',status:'active',campaignId:'c',sceneId:'s',ownerUserId:'u',controllerUserId:'u',controlRole:'owner',controlRevision:'1',revision:'pc:1'},choice={id:'armor',kind:'incoming_armor_choice',campaignId:'c',sceneId:'s',attackRef:'attack',actorId:'pc',ownerUserId:'u',controlRevision:'1',resultRef:result.id,resultHash:createHash('sha256').update(JSON.stringify(result)).digest('hex'),termsHash:result.termsHash,sourceRef:'armor-source',sourceRevision:'1',useArmor:false};
   let corrupt=false;
-  const authority=createIncomingDamageAuthority({fearStore:{read(c,q){const row=f.fear.read(c,q);if(corrupt)row.incoming.result.damage.total++;return row;}},actionStore:actions,sourceAuthority:{inspectReference(ref){if(ref==='revoked')throw new Error('Armor source revoked');return {campaign:'c',scene:'s',principal:'u',actors:['pc'],recipients:ref==='public'?['u','other']:['u']};}},readActor:()=>actor,readArmorChoice:()=>choice});
+  const authority=createIncomingDamageAuthority({fearStore:{read(c,q){const row=f.fear.read(c,q);if(corrupt)row.incoming.result.damage.total++;return row;}},actionStore:actions,sourceAuthority:{inspectReference(ref){if(ref==='revoked')throw new Error('Armor source revoked');return {campaign:'c',scene:'s',principal:'u',actors:['pc'],recipients:ref==='unread'?['other']:['u']};}},readActor:()=>actor,readArmorChoice:()=>choice});
   return {actions,actor,choice,authority,corrupt(){corrupt=true;}};
 }
 test('actual native saved attack settles through private owner Armor evidence and replays against later state without reroll',t=>{
@@ -210,9 +211,9 @@ test('corrupt native saved damage cannot establish an authoritative PC effect',t
   const f=fixture(t),chain=damageChain(t,f);chain.corrupt();assert.throws(()=>chain.authority.commit('c','q','armor'),/saved damage dice mismatch/);
   assert.equal(chain.actions.readPcDefenses('c','pc').hp.current,0);assert.equal(chain.actions.readIncomingDamage('c','attack'),null);
 });
-test('wrong result, public or revoked Armor source and stale target state cannot authorize damage',t=>{
+test('wrong result, unread or revoked Armor source and stale target state cannot authorize damage',t=>{
   const f=fixture(t),chain=damageChain(t,f),original=structuredClone(chain.choice);
-  for(const patch of [{resultHash:'different'},{sourceRef:'public'},{sourceRef:'revoked'},{useArmor:'yes'}]){Object.assign(chain.choice,original,patch);assert.throws(()=>chain.authority.commit('c','q','armor'));}
+  for(const patch of [{resultHash:'different'},{sourceRef:'unread'},{sourceRef:'revoked'},{useArmor:'yes'}]){Object.assign(chain.choice,original,patch);assert.throws(()=>chain.authority.commit('c','q','armor'));}
   Object.assign(chain.choice,original);chain.actor.revision='pc:2';assert.throws(()=>chain.authority.commit('c','q','armor'),/target revision/);assert.equal(chain.actions.readPcDefenses('c','pc').revision,1);
 });
 
@@ -287,6 +288,6 @@ test('Blaze interruption stays pending until its saved approved final action act
 test('native saved-hit authority previews only the private owner Armor choice and cannot redraw or apply damage',t=>{
  const f=fixture(t),chain=damageChain(t,f),fear=f.fear.read('c','q'),defenses=chain.actions.readPcDefenses('c','pc'),preview=chain.authority.preview('c','q','armor');
  assert.equal(preview.effectsCommitted,false);assert.equal(preview.outcome.hpMarks,1);assert.deepEqual(chain.actions.readPcDefenses('c','pc'),defenses);assert.deepEqual(f.fear.read('c','q'),fear);assert.equal(chain.actions.readIncomingDamage('c','attack'),null);
- chain.choice.sourceRef='public';assert.throws(()=>chain.authority.preview('c','q','armor'),/private affected-owner/);chain.choice.sourceRef='armor-source';
+ chain.choice.sourceRef='unread';assert.throws(()=>chain.authority.preview('c','q','armor'),/affected-owner/);chain.choice.sourceRef='armor-source';
  chain.corrupt();assert.throws(()=>chain.authority.preview('c','q','armor'),/damage dice mismatch/);assert.deepEqual(chain.actions.readPcDefenses('c','pc'),defenses);
 });

@@ -130,7 +130,8 @@ export function createOwnerActionRollPlans({db,tx,verifyRecoveredEntropy=()=>{},
   let equipmentPreview=null;
   if(input.effect.kind==='equipment_context'){
    if(!exact(r,'actorId,campaignId,gmSourceRef,gmSourceRevision,itemId,resolution,sceneId,sourceRef,sourceRevision'))throw Error('Closed contextual equipment terms required');
-   inspectOwnerNoRoll(r,o,readPcLife,{preview:true});
+   // Owner ruling 2026-12-18 (pop-up combat): combat items may be used from a shared party channel.
+   inspectOwnerNoRoll(r,o,readPcLife,{preview:true,shared:true});
    const gear=equipmentContextualRollOptions(sheet?.inventory).filter(v=>v.itemId===r.itemId);
    if(gear.length!==1)throw Error('Exact current contextual gear required');
    equipmentPreview={status:'preview',effectsCommitted:false,gear:gear[0]};

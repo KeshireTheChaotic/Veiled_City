@@ -13,6 +13,7 @@ import {createDiscordFearAnnouncements} from './discord-fear-announcements.js';
 import {createIncomingDamageAuthority} from './rules/incoming-damage-authority.js';
 import {mitigatedIncomingDamage,lastSlotWaiverSource,minorStressSource,minorStressDefenseAvailable,severeStressSource,armorMarkStressSource,armorMarkHopeSource,absorbingArmorSource,incomingDamageOutcome} from './rules/incoming-damage.js';
 import {RANGE_BANDS} from './rules/encounter-state.js';
+import {actingOwnerAudience} from './rules/shared-owner-audience.js';
 import {armorAttackDefenseDecision,confirmsIncomingDefense,armorScoreEvasionBonus,armorAttackCost,supportsDeliveredAggregateArmorReview} from './rules/armor-attack-defense.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
@@ -219,11 +220,20 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   const result=await present(request.campaignId,q,{signal});
   return {requestRef:q,...result};
  }
+ // Owner ruling 2026-12-18 (pop-up combat): an NPC attack on the acting PC after a shared party channel
+ // declaration is defended in that channel; only the attacked PC's owner can use the controls. The channel
+ // must be the exact verified party channel of the source, with the same readers. Otherwise the owner's
+ // private channel is the route, as before. PvP (peer) defenses keep the private route.
+ function ownerChannel(c,sceneId,ownerUserId,source){
+  const event=source&&sourceAuthority.eventForReference(source.id),message=event&&sceneStore.readers.readMessage(c,event.messageId),ch=message&&sceneStore.readers.readChannel(c,message.channelId);
+  if(ch?.kind==='party'&&ch.permissionsVerified===true&&ch.sceneId===sceneId&&ch.recipientIds.includes(ownerUserId)&&ch.writerIds.includes(ownerUserId)&&hash([...ch.recipientIds].sort())===hash([...source.recipients].sort()))return ch;
+  return sceneStore.ownerPrivateChannel(c,sceneId,ownerUserId);
+ }
  function scope(c,q){
   check();if(isPreAttack(q)){const state=peerPreAttackScope(c,q);deliveredStagedOffer(state.preAttack);return state;}const hit=actionStore.readPeerHit?.(c,q);if(hit)return peerScope(c,q,hit);
-  const spot=actionStore.readNpcSpotlightAnchor?.(c,q)??null,r=spot??rolls.readRequest(c,q),row=fear.read(c,q),actor=r&&readActor(c,r.actorId),source=r&&sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision),channel=r&&sceneStore.ownerPrivateChannel(c,r.sceneId,r.ownerUserId);
-  if(!r||!row||!source||source.campaign!==c||source.scene!==r.sceneId||source.principal!==r.ownerUserId||source.recipients.length!==1||source.recipients[0]!==r.ownerUserId||!source.actors.includes(r.actorId)||actor?.kind!=='pc'||actor.status!=='active'||actor.ownerUserId!==r.ownerUserId||actor.controllerUserId!==r.ownerUserId||actor.controlRole!=='owner'||actor.controlRevision!==r.controlRevision||!channel||channel.permissionsVerified!==true||channel.recipientIds.length!==1||channel.recipientIds[0]!==r.ownerUserId||!channel.writerIds.includes(r.ownerUserId)||!spot&&rolls.readDelivery(c,r.noticeRef)?.channelId!==channel.id)throw new Error('Current private affected owner and interrupted action required');
-  const route={guildId:c,sceneId:r.sceneId,channelId:channel.id,ownerUserId:r.ownerUserId,gmRoleId:readGmRoleId(c),mode:'private'};
+  const spot=actionStore.readNpcSpotlightAnchor?.(c,q)??null,r=spot??rolls.readRequest(c,q),row=fear.read(c,q),actor=r&&readActor(c,r.actorId),source=r&&sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision),channel=r&&ownerChannel(c,r.sceneId,r.ownerUserId,source);
+  if(!r||!row||!source||source.campaign!==c||source.scene!==r.sceneId||source.principal!==r.ownerUserId||!actingOwnerAudience(source.recipients,r.ownerUserId)||!source.actors.includes(r.actorId)||actor?.kind!=='pc'||actor.status!=='active'||actor.ownerUserId!==r.ownerUserId||actor.controllerUserId!==r.ownerUserId||actor.controlRole!=='owner'||actor.controlRevision!==r.controlRevision||!channel||channel.permissionsVerified!==true||!(channel.kind==='party'||channel.recipientIds.length===1&&channel.recipientIds[0]===r.ownerUserId)||!channel.writerIds.includes(r.ownerUserId)||!spot&&rolls.readDelivery(c,r.noticeRef)?.channelId!==channel.id)throw new Error('Current private affected owner and interrupted action required');
+  const route={guildId:c,sceneId:r.sceneId,channelId:channel.id,ownerUserId:r.ownerUserId,gmRoleId:readGmRoleId(c),mode:channel.kind==='party'?'party':'private'};
   return {r,row,source,route,actor};
  }
  async function refresh(state,signal){
@@ -372,9 +382,9 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
  async function begin(c,q,{signal,expectedCandidateHash=null}={}){
   const r=actionStore.readNpcSpotlightAnchor?.(c,q)??rolls.readRequest(c,q);if(!r)throw new Error('Native interrupted request required');
   const current=()=>{check();signal?.throwIfAborted();sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision);if(expectedCandidateHash!==null&&hash(coordinator.readCandidate(c,q))!==expectedCandidateHash)throw new Error("Selected native attack changed before defense dispatch");};
-  const source=sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision),ch=sceneStore.ownerPrivateChannel(c,r.sceneId,r.ownerUserId),event=sourceAuthority.eventForReference(source.id);
+  const source=sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision),ch=ownerChannel(c,r.sceneId,r.ownerUserId,source),event=sourceAuthority.eventForReference(source.id);
   if(!ch)throw new Error('Native incoming owner route required');
-  await intake.ingest({guildId:c,channelId:ch.id,sceneId:r.sceneId,ownerUserId:r.ownerUserId,gmRoleId:readGmRoleId(c),mode:'private',messageId:event.messageId,userId:event.userId,actorId:event.actorId},{signal});current();
+  await intake.ingest({guildId:c,channelId:ch.id,sceneId:r.sceneId,ownerUserId:r.ownerUserId,gmRoleId:readGmRoleId(c),mode:ch.kind==='party'?'party':'private',messageId:event.messageId,userId:event.userId,actorId:event.actorId},{signal});current();
   if(!fear.read(c,q))coordinator.reserve(c,q,{check:current});
   const row=fear.read(c,q);
   if(row.status==='awaiting_announcement'){
@@ -396,7 +406,7 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   const r=readNative(ref),event=r&&sceneStore.readers.readMessage(r.campaignId,ref);
   if(!r||event?.origin!=='discord_component')throw new Error('Authenticated incoming component source required');
   const proof=sourceAuthority.authenticate({campaignId:r.campaignId,messageId:ref,userId:r.principal,actorId:r.actorId}),hit=actionStore.readPeerHit?.(r.campaignId,r.requestRef),i=hit||isPreAttack(r.requestRef)?scope(r.campaignId,r.requestRef).row.incoming:fear.read(r.campaignId,r.requestRef)?.incoming;
-  if(!i||i.termsHash!==r.termsHash||i.terms.ownerUserId!==r.principal||proof.recipients.length!==1||proof.recipients[0]!==r.principal||r.resultHash!==null&&hash(i.result)!==r.resultHash)throw new Error('Incoming choice source changed');
+  if(!i||i.termsHash!==r.termsHash||i.terms.ownerUserId!==r.principal||(hit||isPreAttack(r.requestRef)?proof.recipients.length!==1||proof.recipients[0]!==r.principal:!actingOwnerAudience(proof.recipients,r.principal))||r.resultHash!==null&&hash(i.result)!==r.resultHash)throw new Error('Incoming choice source changed');
   if(isPreAttack(r.requestRef)){
    const state=peerPreAttackScope(r.campaignId,r.requestRef);
    if(r.purpose!=='incoming_defense_choice'||!['confirm','prearmor'].includes(r.decision)||r.decision==='prearmor'&&state.preAttack.review.paymentHold&&!deliveredDefenseInput(state.preAttack))throw Error('Exact observed peer pre-attack defense choice required');
@@ -1066,7 +1076,9 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   }
   try{
    if(e.deferred||e.replied||typeof e.deferReply!=='function'||typeof e.editReply!=='function')throw new Error('Fresh native incoming acknowledgement required');
-   await e.deferReply({flags:MessageFlags.Ephemeral});interactionReceipts.acknowledge(e.id,'deferred',{check:()=>{}});step='effects';
+   // Owner ruling 2026-12-18: in a shared party channel the defense dice and results are visible to the table.
+   const ch=sceneStore.readers.readChannel(e.guildId,e.channelId),table=ch?.kind==='party'&&ch.recipientIds?.length>1;
+   await e.deferReply(table?{}:{flags:MessageFlags.Ephemeral});interactionReceipts.acknowledge(e.id,'deferred',{check:()=>{}});step='effects';
    return await sceneQueue.enqueue(JSON.stringify([binding.campaignId,binding.sceneId]),async()=>{
     current();const m=parse(e),c=e.guildId,{p,response}=readDelivered(c,m[1]),q=p.requestRef;
     const state=await refresh(scope(c,q),signal),expected=promptFor(state,p.phase);

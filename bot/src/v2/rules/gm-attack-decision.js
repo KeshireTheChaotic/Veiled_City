@@ -3,7 +3,7 @@
 // pp. 86-87: GM moves and Fear
 // p. 90: adversary attacks. Veiled City content/ENGINE/MULTIPLAYER_GM_RULES.md sections 5, 7. Reservation, announcement and replay are native safeguards.
 import {createHash} from 'node:crypto';
-import {ownerAudience} from './shared-owner-audience.js';
+import {ownerAudience,actingOwnerAudience} from './shared-owner-audience.js';
 
 const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const id = value => typeof value === 'string' && value.length > 0 && value.length <= 256;
@@ -89,14 +89,16 @@ export function createGmAttackDecisions({db, tx, rollStore, readAction, readFeat
     if (anchor && (anchor.kind !== 'native_npc_spotlight_attack' || anchor.id !== q || anchor.campaignId !== c || anchor.status !== 'npc_spotlight' || anchor.rollRef !== null)) throw new Error('Native spotlight attack anchor requires reconciliation');
     return anchor;
   }
+  // Owner ruling 2026-12-18 (pop-up combat): the attacked PC is the acting owner's PC, which may act
+  // from a shared party channel. The defense controls stay owner-only.
   function spotlightOwner(anchor, options) {
     const {sourceAuthority, readActor} = options;
     const owner = sourceAuthority.inspectReference(anchor.sourceRef, anchor.sourceRevision), actor = readActor(anchor.campaignId, anchor.actorId);
     if (owner.campaign !== anchor.campaignId || owner.scene !== anchor.sceneId || owner.principal !== anchor.ownerUserId || !owner.actors.includes(anchor.actorId) ||
-        owner.recipients?.length !== 1 || owner.recipients[0] !== owner.principal || actor?.kind !== 'pc' || actor.status !== 'active' ||
+        !actingOwnerAudience(owner.recipients, owner.principal) || actor?.kind !== 'pc' || actor.status !== 'active' ||
         actor.sceneId !== anchor.sceneId || actor.controlRole !== 'owner' || actor.ownerUserId !== anchor.ownerUserId ||
         actor.controllerUserId !== actor.ownerUserId || actor.controlRevision !== anchor.controlRevision) {
-      throw new Error('Current private affected owner for NPC spotlight required');
+      throw new Error('Current affected owner for NPC spotlight required');
     }
     return actor;
   }

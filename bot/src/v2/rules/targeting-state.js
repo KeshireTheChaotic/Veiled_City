@@ -5,6 +5,7 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {readDeliveredNarrative} from '../publication-memory.js';
 import {verifyCompletedOwnerMovement} from './owner-clearance-continuation.js';
+import {actingOwnerAudience} from './shared-owner-audience.js';
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const id=value=>typeof value==='string'&&value.length>0&&value.length<=256;
 const exact=(value,keys)=>value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).sort().join(',')===keys;
@@ -15,7 +16,9 @@ const headKey=(scene,opening,observer,target)=>'target-head:'+hash([scene,openin
  * hit, bypasses feature target rules, or discloses private profile information. */
 export function createTargetingState({db,tx,encounter}){
  const event=(c,ref)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,ref));
- function description(c,s,observer,d,options){
+ // readers (optional): every reader of a shared party channel source must have received the label, so a
+ // label delivered only to the acting owner is never offered at the table (owner ruling 2026-12-18).
+ function description(c,s,observer,d,options,readers=null){
   const controller=observer.controllerUserId;
   if(!exact(d,'end,sourceRef,sourceRevision,start')||![d.sourceRef,d.sourceRevision].every(id)||![d.start,d.end].every(Number.isSafeInteger)||d.start<0||d.end<=d.start||d.end-d.start>200||typeof options.narrativeSourceAuthority?.inspectReference!=='function'||typeof options.narrativeStore?.inspectNative!=='function')throw new Error('Exact delivered target description reference required');
   // Verify original audience before reading narrative bodies. A private GM
@@ -29,6 +32,7 @@ export function createTargetingState({db,tx,encounter}){
   const proof=readDeliveredNarrative(options.narrativeStore,c,d.sourceRef);
   if(proof.delivery.mode==='private'&&!sameObserver)throw new Error('Target description actor is not entitled');
   if(options.requireFullNarrative===true&&proof.readOnlyFallback===true||proof.revision!==d.sourceRevision||!proof.audience.recipients.includes(controller)||JSON.stringify([...origin.recipients].sort())!==JSON.stringify([...proof.audience.recipients].sort())||d.end>proof.text.length)throw new Error('Exact current delivered target description required');
+  if(readers&&!readers.every(r=>proof.audience.recipients.includes(r)))throw new Error('Target description is not shared with every reader');
   if(d.start>0&&/[\uDC00-\uDFFF]/.test(proof.text[d.start])||d.end<proof.text.length&&/[\uD800-\uDBFF]/.test(proof.text[d.end-1]))throw new Error('Complete target description characters required');
   const text=proof.text.slice(d.start,d.end);if(!text.trim())throw new Error('Nonempty delivered target description required');
   return {text,receiptHash:proof.receiptHash,reference:structuredClone(d)};
@@ -72,9 +76,11 @@ export function createTargetingState({db,tx,encounter}){
    db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(request.campaignId,ref,JSON.stringify(receipt));db.prepare('INSERT OR REPLACE INTO vk3_action_events VALUES(?,?,?)').run(request.campaignId,head,JSON.stringify(receipt));return receipt;
   });
  }
+ // Owner ruling 2026-12-18 (pop-up combat): the acting owner's sight is usable from a shared party
+ // channel. Only the principal's own controlled observer and its contacts are read.
  function owner(source,options){
   const a=options.sourceAuthority;
-  if(typeof a?.revalidate!=='function'||typeof a?.inspectControl!=='function'||a.revalidate(source)!==true||source.recipients?.length!==1||source.recipients[0]!==source.principal)throw new Error('Current owner-private target source required');
+  if(typeof a?.revalidate!=='function'||typeof a?.inspectControl!=='function'||a.revalidate(source)!==true||!actingOwnerAudience(source.recipients,source.principal))throw new Error('Current owner target source required');
   const control=a.inspectControl(source);
   if(!['owner','proxy'].includes(control.role)||!source.actors.includes(control.actorId))throw new Error('Current human-controlled target observer required');
   const scene=options.readScene(source.campaign,source.scene),actor=options.readActor(source.campaign,control.actorId);
@@ -112,7 +118,7 @@ export function createTargetingState({db,tx,encounter}){
      hash({...current,rangeHash:old.rangeHash})!==hash(old))throw Error('Exact committed approach and current PC sight required');
    }else if(hash(current)!==hash(old))throw Error('Current PC sight range or attendance changed');
   }
-  const label=description(source.campaign,source.scene,first.actor,row.label?.reference,options);
+  const label=description(source.campaign,source.scene,first.actor,row.label?.reference,options,Array.isArray(source.recipients)&&source.recipients.length>1?source.recipients:null);
   if(hash(label)!==hash(row.label)||hash(readView())!==hash(first))throw new Error('Target description or observer changed');
   return Object.freeze({targetRef:ref,targetActorId:target.id,observerActorId:first.actor.id,sceneId:source.scene,campaignId:source.campaign,openingRevision:first.opening,revision:row.revision,receiptRef:row.id,label:label.text,perceptionAuthority:'native_gm_adjudication',effectsCommitted:false,actionOpportunity:false});
  }
