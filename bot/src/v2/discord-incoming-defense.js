@@ -904,7 +904,7 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
     if(!r||r.actorId!==binding.actorId||r.sceneId!==binding.sceneId||r.ownerUserId!==binding.principal||a?.kind!=='pc'||a.status!=='active'||a.ownerUserId!==r.ownerUserId||a.controllerUserId!==r.ownerUserId||a.controlRole!=='owner'||a.controlRevision!==r.controlRevision||a.sceneId!==r.sceneId||s?.status!=='active'||!s.participants.some(p=>p.actorId===r.actorId&&p.userId===r.ownerUserId&&['present','late','guest'].includes(p.presence))||ch?.id!==binding.channelId||ch.permissionsVerified!==true||!(ch.kind==='party'||ch.recipientIds.length===1&&ch.recipientIds[0]===r.ownerUserId)||!ch.writerIds.includes(r.ownerUserId)||rolls.readDelivery(c,r.noticeRef)?.channelId!==ch.id)throw new Error('Current affected owner recovery required');
     return hash([r,a,s,ch]);
    };
-   const expected=ownerScope(),route={guildId:c,sceneId:binding.sceneId,channelId:binding.channelId,ownerUserId:binding.principal,gmRoleId:readGmRoleId(c),mode:ch.kind==='party'?'party':'private',...(ch.kind==='party'?{participantIds:ch.recipientIds}:{})};
+   const expected=ownerScope(),ch=sceneStore.readers.readChannel(c,binding.channelId),route={guildId:c,sceneId:binding.sceneId,channelId:binding.channelId,ownerUserId:binding.principal,gmRoleId:readGmRoleId(c),mode:ch.kind==='party'?'party':'private',...(ch.kind==='party'?{participantIds:ch.recipientIds}:{})};
    const first=await audiences.read(route,{signal}),second=await audiences.read(route,{signal});
    const current=()=>{if(ownerScope()!==expected||first.fingerprint!==second.fingerprint)throw new Error('Revoked attack recovery owner or audience changed');};
    current();
