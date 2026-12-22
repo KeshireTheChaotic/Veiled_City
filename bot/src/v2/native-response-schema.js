@@ -37,6 +37,9 @@ export function nativeResponseSchema(context,materialProtocol){
   if(options.some((v,i)=>v!==i))throw Error('Closed native intent candidate indices required');
   const choice={decision:select('resolve'),option:{type:'integer',enum:options},declaration:str,distance:{anyOf:[nil,band]},bands:{type:'array',items:band,maxItems:16}};
   const ordinary=context.options.filter(v=>!Array.isArray(v.parameters?.additional_targets)&&!Array.isArray(v.parameters?.targets)&&!Array.isArray(v.parameters?.forced_updates)).map(v=>v.index);
+  // SRD pp. 47-48: these options are always rolled. When no roll is needed the answer is "none", so "resolve" is not offered.
+  const rollOnly=['action.roll_ordinary','attack.npc','equipment.roll_context','downtime.roll_project'];
+  const resolvable=ordinary.filter(index=>!context.options[index].parameters?.trait_boost&&!rollOnly.includes(context.options[index].kind));
   const withOption=indices=>({...choice,option:{type:'integer',enum:indices}});
   const roll={decision:select('roll'),trait,difficulty:{type:'integer',minimum:5,maximum:30},stakes:str,
    ...(Array.isArray(context.experiences)&&context.experiences.length?{experience_offer:{anyOf:[nil,{type:'integer',enum:context.experiences.map(v=>v.index)}]}}:{}),
@@ -103,7 +106,7 @@ export function nativeResponseSchema(context,materialProtocol){
    object({decision:select('unresolved'),option:nil,declaration:str,distance:nil,bands:empty}),
    ...(context.help_offer===true?[object({decision:select('help'),option:nil,declaration:str,target:str,distance:nil,bands:empty})]:[]),
    // SRD p. 60: paid trait options are Action Rolls, never no-roll effects.
-   ...((ordinary.filter(index=>!context.options[index].parameters?.trait_boost)).length?[object(withOption(ordinary.filter(index=>!context.options[index].parameters?.trait_boost)))]:[]),...rolls,
+   ...(resolvable.length?[object(withOption(resolvable))]:[]),...rolls,
   ]};
  }
  if(context?.purpose==='encounter_adjudication'&&Array.isArray(context.independentNpcs)&&Array.isArray(context.candidateContacts)){

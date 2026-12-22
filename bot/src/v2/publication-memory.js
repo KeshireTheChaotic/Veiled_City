@@ -7,6 +7,13 @@ export function readDeliveredNarrative(turnStore,campaign,source,{allowReadOnly=
  if((d.draft.readOnlyFallback===true||d.draft.nativeTerminalReceipt)&&allowReadOnly!==true)throw Error('Read-only fallback is delivery history, not narrative authority');
  return {text:a.parts.join(''),audience:d.draft.audience,delivery:d.draft.delivery,revision:r.revision,receiptHash:hash([a,p,d.published]),...(d.draft.readOnlyFallback===true?{readOnlyFallback:true}:{}),...(d.draft.nativeTerminalReceipt?{terminalReceiptOnly:true}:{})};
 }
+/** A turn whose action stayed unresolved was still said at the table, so conversation remembers it.
+ * It still grants no narrative, world or mechanical authority; terminal receipts stay excluded. */
+function readRemembered(turnStore,campaign,source){
+ const proof=readDeliveredNarrative(turnStore,campaign,source,{allowReadOnly:true});
+ if(proof.terminalReceiptOnly)throw Error('Terminal receipt is not conversation');
+ return proof;
+}
 /** Conversation remembers publication, not newly established world truth or NPC hearing. */
 export function createPublicationMemory({turnStore,store,sourceRegistry,actionStore=null}){
  // Historical delivery evidence, not a fresh witness, player source or action grant.
@@ -52,12 +59,12 @@ export function createPublicationMemory({turnStore,store,sourceRegistry,actionSt
  }
  function capture(campaign,source){
   if(source.startsWith('reaction-shared-source:'))return captureShared(campaign,source);
-  const proof=readDeliveredNarrative(turnStore,campaign,source),event=sourceRegistry.get(source)?.event;if(!event||event.campaignId!==campaign)throw new Error('Published conversation source required');const refs=[];
+  const proof=readRemembered(turnStore,campaign,source),event=sourceRegistry.get(source)?.event;if(!event||event.campaignId!==campaign)throw new Error('Published conversation source required');const refs=[];
   for(let offset=0;offset<proof.text.length;){let end=Math.min(offset+14000,proof.text.length);if(end<proof.text.length&&/[\uD800-\uDBFF]/.test(proof.text[end-1]))end--;const text=proof.text.slice(offset,end),id='gm-statement:'+hash([campaign,source,proof.revision,proof.receiptHash,offset]),origin={kind:'native_gm_statement',sourceRef:source,sourceRevision:proof.revision,receiptHash:proof.receiptHash,offset,end},metadata={status:'active',kind:'testimony',scope:'campaign',visibility:'recipients',disclosure:'observed',recipientIds:[...proof.audience.recipients],knownBy:[],sourceRefs:[],...(proof.delivery.mode==='private'?{viewActorIds:[event.actorId]}:{}),origin};
-   store.append({campaignId:campaign,id,expectedRevision:null,evidenceRef:id,metadata,body:text},{check(){if(hash(readDeliveredNarrative(turnStore,campaign,source))!==hash(proof))throw new Error('Delivered conversation changed');}});refs.push(id);offset=end;
+   store.append({campaignId:campaign,id,expectedRevision:null,evidenceRef:id,metadata,body:text},{check(){if(hash(readRemembered(turnStore,campaign,source))!==hash(proof))throw new Error('Delivered conversation changed');}});refs.push(id);offset=end;
   }return refs;
  }
- function validate(row){if(row?.origin?.kind==='native_shared_reaction_statement')return validateShared(row);try{const o=row.origin,proof=o&&readDeliveredNarrative(turnStore,row.campaignId,o.sourceRef),event=o&&sourceRegistry.get(o.sourceRef)?.event;return o?.kind==='native_gm_statement'&&row.id==='gm-statement:'+hash([row.campaignId,o.sourceRef,o.sourceRevision,o.receiptHash,o.offset])&&Object.keys(o).sort().join(',')==='end,kind,offset,receiptHash,sourceRef,sourceRevision'&&proof.revision===o.sourceRevision&&proof.receiptHash===o.receiptHash&&event?.campaignId===row.campaignId&&Number.isSafeInteger(o.offset)&&Number.isSafeInteger(o.end)&&o.offset>=0&&o.end>o.offset&&o.end-o.offset<=14000&&o.end<=proof.text.length&&row.kind==='testimony'&&row.scope==='campaign'&&row.visibility==='recipients'&&row.disclosure==='observed'&&JSON.stringify(row.recipientIds)===JSON.stringify(proof.audience.recipients)&&row.knownBy.length===0&&row.sourceRefs.length===0&&JSON.stringify(row.viewActorIds??null)===JSON.stringify(proof.delivery.mode==='private'?[event.actorId]:null)&&row.contentHash===bodyHash(proof.text.slice(o.offset,o.end));}catch{return false;}}
+ function validate(row){if(row?.origin?.kind==='native_shared_reaction_statement')return validateShared(row);try{const o=row.origin,proof=o&&readRemembered(turnStore,row.campaignId,o.sourceRef),event=o&&sourceRegistry.get(o.sourceRef)?.event;return o?.kind==='native_gm_statement'&&row.id==='gm-statement:'+hash([row.campaignId,o.sourceRef,o.sourceRevision,o.receiptHash,o.offset])&&Object.keys(o).sort().join(',')==='end,kind,offset,receiptHash,sourceRef,sourceRevision'&&proof.revision===o.sourceRevision&&proof.receiptHash===o.receiptHash&&event?.campaignId===row.campaignId&&Number.isSafeInteger(o.offset)&&Number.isSafeInteger(o.end)&&o.offset>=0&&o.end>o.offset&&o.end-o.offset<=14000&&o.end<=proof.text.length&&row.kind==='testimony'&&row.scope==='campaign'&&row.visibility==='recipients'&&row.disclosure==='observed'&&JSON.stringify(row.recipientIds)===JSON.stringify(proof.audience.recipients)&&row.knownBy.length===0&&row.sourceRefs.length===0&&JSON.stringify(row.viewActorIds??null)===JSON.stringify(proof.delivery.mode==='private'?[event.actorId]:null)&&row.contentHash===bodyHash(proof.text.slice(o.offset,o.end));}catch{return false;}}
  function entitled(row,source){return validate(row)&&row.campaignId===source.campaign&&source.recipients.every(id=>row.recipientIds.includes(id))&&(!row.viewActorIds||source.actors.some(id=>row.viewActorIds.includes(id)));}
  function describe(row,source){if(!entitled(row,source))throw new Error('Entitled published conversation required');return {kind:row.origin?.kind==='native_shared_reaction_statement'?'gm_reaction_statement':'gm_statement'};}
  return Object.freeze({capture,validate,entitled,describe,recoverShared});

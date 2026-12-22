@@ -76,7 +76,8 @@ export function createEncounterState({db,tx,standingFullHpReady=()=>false,readRe
   return tx(check,()=>{
    frame=inspectFrame(request,options);const opening=frame.scene.authorityRevision??frame.scene.revision,prior=read(request.campaignId,request.sceneId,opening);
    if(prior){if(prior.kind!=='native_encounter_initialization'||hash(prior.request)!==signature)throw new Error('Encounter already initialized; no reset');return preview?{status:'already_initialized',receiptRef:prior.id,effectsCommitted:false}:prior;}
-   if(db.prepare("SELECT 1 FROM vk3_actions WHERE campaign=? AND json_extract(data,'$.sceneId')=? LIMIT 1").get(request.campaignId,request.sceneId)||db.prepare("SELECT 1 FROM vk3_requests WHERE campaign=? AND json_extract(data,'$.sceneId')=? LIMIT 1").get(request.campaignId,request.sceneId))throw new Error('Encounter setup must precede native action preparation; populated play requires migration');
+   // Owner ruling 2026-12-18 (pop-up combat): enemies may appear at any point in a scene, including after
+   // or during a player's roll. Earlier actions keep their own receipts; setup changes no PC state.
    if(db.prepare("SELECT 1 FROM vk3_action_events WHERE campaign=? AND json_extract(data,'$.kind')='native_encounter_initialization' AND json_extract(data,'$.id')=? LIMIT 1").get(request.campaignId,request.id))throw new Error('Encounter identity already used');
    // Identity persists across encounters: closing/reopening a scene is never
    // healing, stress recovery, or permission to replace a surviving stat block.

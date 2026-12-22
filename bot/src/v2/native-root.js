@@ -228,13 +228,13 @@ export function createNativeRoot({client,directory,characterRepository,campaignR
           const row=turnStore.inspectNative(request.guildId,result.sourceRef);
           if(['publishing','publication_uncertain'].includes(row?.status))delivery=await publisher.reconcile(request.guildId,result.sourceRef,{signal});
           else if(row?.status==='published'&&row.data.authorization.kind==='narrative'){
-          if(readDeliveredNarrative(turnStore,request.guildId,result.sourceRef,{allowReadOnly:true}).readOnlyFallback===true){await onDraft?.(result,request);return;}
+          if(readDeliveredNarrative(turnStore,request.guildId,result.sourceRef,{allowReadOnly:true}).readOnlyFallback===true){publicationMemory?.capture(request.guildId,result.sourceRef);await onDraft?.(result,request);return;}
           publicationMemory.capture(request.guildId,result.sourceRef);
           npcSpeech.recoverRecorded(request.guildId,result.sourceRef);
           if(npcPortrayal)try{npcPortrayal.captureSpeech(request.guildId,result.sourceRef);}catch(error){try{onError?.(error,{stage:'native_npc_portrayal_receipt'});}catch{}}
         }
         }
-        if(delivery?.status==='published'){if(readDeliveredNarrative(turnStore,request.guildId,delivery.sourceRef,{allowReadOnly:true}).readOnlyFallback===true){await onDraft?.({...result,delivery},request);return;}publicationMemory.capture(request.guildId,delivery.sourceRef);if(!delivery.reconciled)try{await retainDeliveredConversation(request.guildId,delivery.sourceRef,signal,options=>intake.ingest(request,options));}catch(error){try{onError?.(error,{stage:'native_conversation_retention',campaignId:request.guildId});}catch{}}speechRefs=delivery.reconciled?(npcSpeech.capture(request.guildId,delivery.sourceRef,{listeners:false}),[]):npcSpeech.capture(request.guildId,delivery.sourceRef);
+        if(delivery?.status==='published'){if(readDeliveredNarrative(turnStore,request.guildId,delivery.sourceRef,{allowReadOnly:true}).readOnlyFallback===true){publicationMemory?.capture(request.guildId,delivery.sourceRef);await onDraft?.({...result,delivery},request);return;}publicationMemory.capture(request.guildId,delivery.sourceRef);if(!delivery.reconciled)try{await retainDeliveredConversation(request.guildId,delivery.sourceRef,signal,options=>intake.ingest(request,options));}catch(error){try{onError?.(error,{stage:'native_conversation_retention',campaignId:request.guildId});}catch{}}speechRefs=delivery.reconciled?(npcSpeech.capture(request.guildId,delivery.sourceRef,{listeners:false}),[]):npcSpeech.capture(request.guildId,delivery.sourceRef);
       if(npcPortrayal)try{npcPortrayal.captureSpeech(request.guildId,delivery.sourceRef);}catch(error){try{onError?.(error,{stage:'native_npc_portrayal_receipt'});}catch{}}
       // Veiled City WEIGHTED_LORE_FRAMEWORK.md sections 4-5 and 7:
       // verified owner interest in an already established ordinary identity.

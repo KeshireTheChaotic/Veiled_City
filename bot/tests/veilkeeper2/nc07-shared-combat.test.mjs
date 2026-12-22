@@ -24,6 +24,7 @@ async function sharedCombat(t,{faces=[9,4],choose,fixture={deferEncounter:true,a
   if(c.purpose==='fear_arbitration')return {text:'{"npcId":null}'};
   if(c.purpose==='post_roll_gm_move')return {text:JSON.stringify({move:c.options.includes('fiction_only')?'fiction_only':c.options[0]})};
   if(c.purpose)return {text:'{}'};
+  state.narrations.push(c);
   return {text:state.narration??'The thrall lurches closer across the flagstones.',materialClaims:[]};
  }};
  f.restart();
@@ -170,4 +171,38 @@ test('shared channel: sight for a character outside the listed observers is refu
  state.encounterPlan=c=>({...groupPlan(c),contacts:[{actorId:'npc',label:'A pale thrall lurches from the stacks'},{observer:'pc3',actorId:'npc',label:'A pale thrall lurches from the stacks'}]});state.narration=sighting;
  await declare('group-bad','I step between the shelves toward the hissing.');
  assert.equal(root.errors.length,1);assert.equal(f.rules.readEncounterOpening('c','s','1'),null);
+});
+// Live playtest 19: the enemy appeared in the same turn as a player's roll, and the fight could never start.
+const demand=c=>{const option=c.options.find(v=>v.kind==='action.roll_ordinary');assert.ok(option);return {decision:'roll',option:option.index,declaration:c.utterance,distance:null,bands:[],trait:'Presence',difficulty:10,stakes:'It backs off or it lunges.'};};
+test('an enemy that appears while a roll is pending starts the encounter, and that roll still resolves',async t=>{
+ const {f,root,state,declare,emit,click}=await sharedCombat(t,{choose:demand});
+ state.encounterPlan=beginEncounter;state.narration=sighting;
+ await declare('pending-demand','I shout at whatever is in the stacks to come out.');assert.deepEqual(root.errors,[]);
+ assert.ok(f.rules.readEncounter('c','s',f.options));
+ const q=f.rules.readNativeOwnerActionRollPlan('c',sourceRef('pending-demand')).prospectiveRequest.id,notice=root.sent.find(m=>m.components?.some(v=>v.components.some(b=>b.custom_id==='vk2roll:'+q)));notice.createdTimestamp=10000;
+ await emit(click('pending-roll','vk2roll:'+q,'u',notice));assert.deepEqual(root.errors,[]);assert.equal(state.draws,2);
+ assert.match(root.replies.at(-1).content,/^Hope die 9 \| Fear die 4/);
+});
+test('an enemy can start an encounter in a scene that already had a settled roll',async t=>{
+ const {f,root,state,declare,emit,click}=await sharedCombat(t,{choose:demand});
+ await declare('early-demand','I force the jammed door.');assert.deepEqual(root.errors,[]);assert.equal(f.rules.readEncounter('c','s',f.options),null);
+ const q=f.rules.readNativeOwnerActionRollPlan('c',sourceRef('early-demand')).prospectiveRequest.id,notice=root.sent.find(m=>m.components?.some(v=>v.components.some(b=>b.custom_id==='vk2roll:'+q)));notice.createdTimestamp=10000;
+ await emit(click('early-roll','vk2roll:'+q,'u',notice));assert.deepEqual(root.errors,[]);
+ state.encounterPlan=beginEncounter;state.narration=sighting;state.choose=false;
+ await declare('later-look','I look into the stacks.');assert.deepEqual(root.errors,[]);
+ assert.ok(f.rules.readEncounter('c','s',f.options));
+});
+test('a turn left unresolved is remembered as conversation by the next narration',async t=>{
+ const {root,state,declare}=await sharedCombat(t,{choose:c=>({...demand(c),decision:'resolve'})});
+ state.narration='A woman in a transit jacket holds a kitchen knife.';
+ await declare('unresolved-look','I turn to face whoever is following me.');assert.deepEqual(root.errors,[]);
+ state.choose=false;state.narration='She does not move.';
+ await declare('after-unresolved','What is she holding?');assert.deepEqual(root.errors,[]);
+ assert.match(JSON.stringify(state.narrations.at(-1)),/transit jacket holds a kitchen knife/);
+});
+test('intent reply schema: options that always roll never offer a no-roll resolution',()=>{
+ const option=(index,kind)=>({index,kind,parameters:{}});
+ const schema=nativeResponseSchema({purpose:'native_intent_adjudication',rolled_actions:true,options:[option(0,'condition.clear_no_roll'),option(1,'attack.npc'),option(2,'action.roll_ordinary')]});
+ const resolve=schema.anyOf.filter(v=>v.properties.decision.enum.includes('resolve'));
+ assert.deepEqual(resolve.map(v=>v.properties.option.enum),[[0]]);
 });
