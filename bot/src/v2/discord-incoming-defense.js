@@ -1138,8 +1138,9 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
       const retaliation=outcome.attackStress?' Attacker Stress marked: '+outcome.attackStress.stressMarked+'.'+(outcome.attackStress.hpMarked?' Attacker HP marked from Stress overflow: '+outcome.attackStress.hpMarked+'.':'')+' ':'';
       const mark=outcome.preAttackDefense?.markEffects;
       const payment=outcome.preAttackDefense?'Armor marked: 1. '+(mark?.stressMarked?'Stress marked: '+mark.stressMarked+'. ':'')+(mark?.hpMarked?'HP marked from Stress overflow: '+mark.hpMarked+'. ':'')+(mark?.hopeGain?'Hope gained: '+mark.hopeGain+'. ':'')+(mark?.newVulnerable?'You are now Vulnerable. ':'')+(outcome.preAttackDefense.face===undefined?(state.row.incoming.terms.preAttackDefense?.kind==='evasion_armor_score'?'Evasion for this attack: '+outcome.roll.difficulty+'. ':'Attack disadvantage applied (cancels existing advantage). '):'Evasion die: '+outcome.preAttackDefense.face+'. Evasion for this attack: '+outcome.roll.difficulty+'. '):'';
-      if(outcome.roll.success){content=retaliation+payment+'The attack hits. Fear spent: 1. Choose whether to mark Armor.';advance=true;}
-      else{const done=finish(c,q,current);content=retaliation+payment+'The attack misses ('+outcome.roll.total+'). Fear spent: 1. '+done.content;}
+      const fearSpent=fear.read(c,q).terms.baseCost?'Fear spent: 1. ':'';
+      if(outcome.roll.success){content=retaliation+payment+'The attack hits. '+fearSpent+'Choose whether to mark Armor.';advance=true;}
+      else{const done=finish(c,q,current);content=retaliation+payment+'The attack misses ('+outcome.roll.total+'). '+fearSpent+done.content;}
      }
     }else{
      outcome=state.peer?actionStore.commitPeerHitDamage(c,q,e.id,{...authorities,check:current,readArmorChoice:readEvidence,rng}):damage.commit(c,q,e.id);const done=finish(c,q,current);
