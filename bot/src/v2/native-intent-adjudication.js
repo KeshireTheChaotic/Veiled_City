@@ -51,6 +51,8 @@ export async function adjudicateNativeIntent({source,packet,authority,generate,r
   if(!exact(decision,keys)||!['none','unresolved','resolve',...(rolled?['roll']:[]),...(help?['help']:[])].includes(decision.decision)||!Array.isArray(decision.bands))throw Error('Closed native intent decision required');
   if(decision.decision==='roll'&&(!['Agility','Strength','Finesse','Instinct','Presence','Knowledge'].includes(decision.trait)||!Number.isSafeInteger(decision.difficulty)||decision.difficulty<5||decision.difficulty>30||typeof decision.stakes!=='string'||!decision.stakes.trim()||decision.stakes.length>1400))throw Error('Closed rolled action terms required');
   if(Object.hasOwn(decision,'experience_offer')&&(decision.decision!=='roll'||decision.experience_offer!==null&&(!Number.isInteger(decision.experience_offer)||!experiences[decision.experience_offer])))throw Error('Known current Experience offer required');
+  // An unresolved turn is conversation, not evidence: the roll stands without that advantage or disadvantage.
+  if(decision.odds&&packet.records?.some(r=>r.ref===decision.odds.record_ref&&r.authorship?.kind==='gm_unresolved_statement'))decision.odds=null;
   if(Object.hasOwn(decision,'odds')&&decision.odds!==null){
    const v=decision.odds,record=packet.records?.find(r=>r.ref===v?.record_ref&&r.authorship?.kind==='gm_statement');
    if(!contextual||decision.decision!=='roll'||!exact(v,'excerpt,kind,record_ref')||!['advantage','disadvantage'].includes(v.kind)||!record||typeof record.revision!=='string'||typeof v.excerpt!=='string'||!v.excerpt.trim()||v.excerpt.length>300||record.text.indexOf(v.excerpt)<0||record.text.indexOf(v.excerpt)!==record.text.lastIndexOf(v.excerpt))throw Error('Exact entitled contextual odds evidence required');

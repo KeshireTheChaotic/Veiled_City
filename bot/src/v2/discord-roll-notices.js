@@ -87,7 +87,7 @@ export function createDiscordRollNotices({client,sceneStore,sourceAuthority,roll
   async function review(source,ref,roll,{signal,event=null,check=()=>{},kind,trigger,cost}={}){
     const c=source.campaign,state=await refresh(source,ref,signal,true),fingerprint=hash(state);
     const original=rollStore.readOriginalRoll(c,ref),firstPublication=rollStore.readNoticePublication(c,ref);
-    if(state.route.mode!=='private'||source.recipients.length!==1||source.recipients[0]!==source.principal||
+    if(!source.recipients.includes(source.principal)||state.route.mode==='private'&&source.recipients.length!==1||
       original?.id!==roll.id||roll.success!==['damage_type','recovery_resource','success_cost'].includes(kind)||firstPublication?.status!=='delivered'||kind!==undefined&&!['damage_type','recovery_resource','success_cost'].includes(kind)||kind==='success_cost'&&(!cost||!['hope','stress','gold','none','multiple'].includes(cost.resource)||typeof cost.feature!=='string'||(cost.resource==='multiple'?(!Array.isArray(cost.payments)||cost.payments.length!==2||!Array.isArray(cost.availableDecisions)):(!Number.isSafeInteger(cost.amount)||(cost.resource==='none'?cost.amount!==0:cost.amount<1)||typeof cost.benefit!=='string')))||kind==='recovery_resource'&&(trigger?.status!=='recorded'||trigger.face!==trigger.rule.face||trigger.originalRollId!==roll.id))throw Error('Current private roll review required');
     const current=()=>{
       signal?.throwIfAborted();check();

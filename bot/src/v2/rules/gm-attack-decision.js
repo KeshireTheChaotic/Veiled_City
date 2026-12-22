@@ -10,6 +10,9 @@ const id = value => typeof value === 'string' && value.length > 0 && value.lengt
 const key = requestRef => 'gm-attack-decision:' + hash(requestRef);
 const passKey = requestRef => 'gm-roll-pass:' + hash(requestRef);
 
+/** One free GM attack per player roll: the reference is derived from the roll alone. */
+export const rollMoveAttackRef = (campaignId, rollRequestRef) => 'npc-spotlight-attack:' + hash(['roll-move', campaignId, rollRequestRef]);
+
 /** A native GM selects the independent attacker. The delivered owner request
  * supplies the target. Fear, attack legality, defenses and dice remain with
  * their existing controllers. This is an internal authority, not an AI tool. */
@@ -116,15 +119,23 @@ export function createGmAttackDecisions({db, tx, rollStore, readAction, readFeat
   // Anchor and GM decision commit together. The decision capture still checks
   // the current GM frame, attacker and private owner source.
   function recordSpotlightAttack(source, input, options, preview = false) {
-    if (!input || Object.keys(input).sort().join(',') !== 'actorId,campaignId,npcId,requestRef,sourceRef,sourceRevision' || !Object.values(input).every(id) || !input.requestRef.startsWith('npc-spotlight-attack:')) {
+    // SRD 2.0 pp. 48-49, 86-87: a failed roll or a roll with Fear gives the GM a move without spending Fear.
+    // rollMoveRef names that roll; only a roll that owed the GM a consequence qualifies, for one attack.
+    const {rollMoveRef, ...base} = input ?? {}, free = rollMoveRef !== undefined;
+    if (free && (!id(rollMoveRef) || input.requestRef !== rollMoveAttackRef(input.campaignId, rollMoveRef))) throw new Error('Exact GM move from a player roll required');
+    if (!input || Object.keys(base).sort().join(',') !== 'actorId,campaignId,npcId,requestRef,sourceRef,sourceRevision' || !Object.values(input).every(id) || !input.requestRef.startsWith('npc-spotlight-attack:')) {
       throw new Error('Exact native spotlight attack references required');
     }
     const {campaignId: c, requestRef: q} = input, owner = options.readActor(c, input.actorId);
     const anchor = {id: q, kind: 'native_npc_spotlight_attack', status: 'npc_spotlight', rollRef: null, campaignId: c, sceneId: source.scene, actorId: input.actorId,
-      ownerUserId: owner?.ownerUserId, controlRevision: owner?.controlRevision, npcId: input.npcId, sourceRef: input.sourceRef, sourceRevision: input.sourceRevision};
+      ownerUserId: owner?.ownerUserId, controlRevision: owner?.controlRevision, npcId: input.npcId, sourceRef: input.sourceRef, sourceRevision: input.sourceRevision, ...(free ? {rollMoveRef} : {})};
     let decision;
     const current = () => {
       options.check();spotlightOwner(anchor, options);
+      if (free) {
+        const action = readAction(c, rollMoveRef);
+        if (action?.status !== 'resolved' || !action.gmConsequenceRef || action.actorId !== anchor.actorId || action.sceneId !== anchor.sceneId) throw new Error('GM consequence of this player roll required');
+      }
       const npc = options.readActor(c, input.npcId), control = options.gmSourceAuthority.inspectControl(source);
       if (options.gmSourceAuthority.revalidate(source) !== true || source.campaign !== c || control.role !== 'ai_gm' || control.kind !== 'independent_npc' || !control.actorIds.includes(input.npcId) ||
           npc?.kind !== 'npc' || npc.status !== 'active' || npc.controllerUserId !== null || npc.sceneId !== source.scene) throw new Error('Current independent spotlight attacker required');

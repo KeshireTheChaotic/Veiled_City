@@ -551,7 +551,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
           const plan={id:postAttackKey(q),kind:'native_npc_post_attack_plan',campaignId:c,attackRef:q,request:structuredClone(movement),requestHash:hash(movement),effectsCommitted:false};
           db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,plan.id,JSON.stringify(plan));
         }else{
-          resolveNpcAttackMovement(movement,npcMoveOptions(options),q);
+          resolveNpcAttackMovement(movement,{...npcMoveOptions(options),freeGmMove:!!attack.rollMoveRef},q);
           encounters.recordEncounterAttackAccess({id:q,campaignId:c,sceneId:s,npcId,actorId,availability:'available',expectedRevision:access.revision,sourceRef:gm.id,sourceRevision:gm.revision},options);
         }
         rules.recordNpcSpotlightAttack(gm,attack,options);
@@ -698,10 +698,10 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
         // Only close a fully settled staged-travel parent without travel;
         // a stale unactivated/pass or ordinary interrupted action stays held.
         staleNarrative=latest===false&&!!plan&&hold.interruptedOwnerRoll!==true&&resolution.decisions.length>0&&resolution.decisions.every(v=>v.terminalRef&&v.terminalHash);
-        if(!o.sourceAuthority.revalidate(source)||latest!==true&&!staleNarrative||source.campaign!==c||source.scene!==t.sceneId||source.principal!==t.ownerUserId||hash(source.actors)!==hash([t.actorId])||hash(source.recipients)!==hash([t.ownerUserId])||transport?.processing!=='committed'||transport.receipt?.hash!==hash(hit.damage))throw Error('Current private post-hit continuation source required');
+        if(!o.sourceAuthority.revalidate(source)||latest!==true&&!staleNarrative||source.campaign!==c||source.scene!==t.sceneId||source.principal!==t.ownerUserId||hash(source.actors)!==hash([t.actorId])||!source.recipients.includes(t.ownerUserId)||transport?.processing!=='committed'||transport.receipt?.hash!==hash(hit.damage))throw Error('Current private post-hit continuation source required');
         if(staleNarrative){
           const proof=readDeliveredNarrative(o.narrativeStore,c,t.sourceRef);
-          if(proof.revision!==t.sourceRevision||proof.delivery.mode!=='private'||proof.audience.scene!==t.sceneId||hash(proof.audience.recipients)!==hash([t.ownerUserId]))throw Error('Exact delivered post-hit continuation source required');
+          if(proof.revision!==t.sourceRevision||proof.audience.scene!==t.sceneId||hash([...proof.audience.recipients].sort())!==hash([...source.recipients].sort()))throw Error('Exact delivered post-hit continuation source required');
         }
         db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,resolution.id,JSON.stringify(resolution));
       }
@@ -1619,7 +1619,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
     if(attacks.length>4096)throw Error('Fear attack history requires curation');
     return [...direct,...attacks.map(({request,data})=>{
       const row=JSON.parse(data),i=row.incoming,r=i?.result,t=i?.terms,done=row.completion;
-      if(!t||!r||!done||t.campaignId!==c||t.requestRef!==request||r.id!==t.id+':roll'||r.campaignId!==c||r.requestRef!==request||r.attackRef!==t.id||r.decisionRef!==t.decisionRef||r.termsHash!==i.termsHash||i.termsHash!==hash(t)||row.bindingHash!==hash(row.terms)||row.publication?.status!=='delivered'||row.notice?.requestRef!==request||row.notice?.status!=='delivered'||r.fearCommitted!==true||r.fear?.amount!==1||!Number.isSafeInteger(r.fear.before)||r.fear.before<1||r.fear.before>12||r.fear.after!==r.fear.before-1||done.campaignId!==c||done.requestRef!==request||done.decisionRef!==t.decisionRef||done.resultRef!==r.id||typeof r.roll?.success!=='boolean'||i.status!==(r.roll.success?'resolved':'missed'))throw Error('Exact terminal Fear attack required');
+      if(!t||!r||!done||t.campaignId!==c||t.requestRef!==request||r.id!==t.id+':roll'||r.campaignId!==c||r.requestRef!==request||r.attackRef!==t.id||r.decisionRef!==t.decisionRef||r.termsHash!==i.termsHash||i.termsHash!==hash(t)||row.bindingHash!==hash(row.terms)||row.publication?.status!=='delivered'||row.notice?.requestRef!==request||row.notice?.status!=='delivered'||r.fearCommitted!==true||r.fear?.amount!==row.terms.baseCost||!Number.isSafeInteger(r.fear.before)||r.fear.before<row.terms.baseCost||r.fear.before>12||r.fear.after!==r.fear.before-row.terms.baseCost||done.campaignId!==c||done.requestRef!==request||done.decisionRef!==t.decisionRef||done.resultRef!==r.id||typeof r.roll?.success!=='boolean'||i.status!==(r.roll.success?'resolved':'missed'))throw Error('Exact terminal Fear attack required');
       if(r.roll.success){const d=actionEvent(c,done.damageRef);if(!d||d.id!=='incoming-damage:'+t.id||d.outcome?.effectsCommitted!==true||hash(d)!==done.damageHash||d.attack?.resultRef!==r.id||d.attack?.resultHash!==hash(r))throw Error('Exact committed Fear attack damage required');if(done.deathOutcomeRef){const death=actionEvent(c,done.deathOutcomeRef);if(!death||hash(death)!==done.deathOutcomeHash||death.status!=='resolved')throw Error('Exact committed Fear death consequence required');}}
       else if(done.damageRef!==null||done.deathOutcomeRef!==null||r.damage!==null)throw Error('Exact completed Fear miss required');
       return {kind:'fear_attack',id:r.id,campaignId:c,sceneId:t.sceneId,receiptHash:hash([t,r,done]),consequence:{kind:'npc_attack',npcId:t.npcId,actorId:t.actorId,hit:r.roll.success,damageRef:done.damageRef,deathOutcomeRef:done.deathOutcomeRef}};

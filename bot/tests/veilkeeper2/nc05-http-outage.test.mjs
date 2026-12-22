@@ -52,9 +52,10 @@ for(const mode of modes.filter(v=>!process.env.VK2_NC4_OUTAGE_CASE||v===process.
  assert.doesNotMatch(message,/PRIVATE_PROVIDER_ERROR|PRIVATE_REVIEW_ERROR|land on/);
  assert.equal(f.rules.readNativeOwnerActionRollPlan('c',source.id),null);const movement=f.rules.readNativePcNoRoll('c',source.id);if(mode==='committed'){assert.equal(movement.kind,'native_pc_movement');assert.equal(f.rules.inspectEncounterRange('c','s','pc','npc',f.options).band,'Far');assert.ok(row.data.draft.receiptDependencies.some(d=>d.receiptRef===movement.id));}else{assert.equal(movement,null);assert.deepEqual(f.rules.inspectEncounterRange('c','s','pc','npc',f.options),range);}assert.deepEqual(f.rules.readPcLife('c','pc'),life);assert.equal(draws,0);
  const rows=root.root.knowledgeStore.candidateRefs('c','s').map(ref=>root.root.knowledgeStore.metadata('c',ref));
- assert.equal(rows.some(r=>r.origin?.kind==='native_gm_statement'&&r.origin.sourceRef===source.id),false);
+ // Owner direction 2026-12-22: an unresolved turn that reached the table is remembered as conversation only.
+ assert.equal(rows.some(r=>r.origin?.kind==='native_gm_statement'&&r.origin.sourceRef===source.id),published&&row.data.draft.readOnlyFallback===true);
  if(published){
-  assert.equal(row.data.draft.readOnlyFallback,true);assert.ok(row.data.draft.pendingReviewDependency);assert.equal(readDeliveredNarrative(f.turns,'c',source.id,{allowReadOnly:true}).text,safe);assert.throws(()=>readDeliveredNarrative(f.turns,'c',source.id),/Read-only fallback/);assert.throws(()=>root.root.publicationMemory.capture('c',source.id),/Read-only fallback/);
+  assert.equal(row.data.draft.readOnlyFallback,true);assert.ok(row.data.draft.pendingReviewDependency);assert.equal(readDeliveredNarrative(f.turns,'c',source.id,{allowReadOnly:true}).text,safe);assert.throws(()=>readDeliveredNarrative(f.turns,'c',source.id),/Read-only fallback/);assert.equal(root.root.publicationMemory.capture('c',source.id).length,1);
   const tampered=structuredClone(row);delete tampered.data.draft.readOnlyFallback;assert.throws(()=>readDeliveredNarrative({inspectNative:()=>tampered},'c',source.id),/Complete native delivered narrative/);
  }else{assert.throws(()=>readDeliveredNarrative(f.turns,'c',source.id,{allowReadOnly:true}),/Complete native delivered narrative/);}
  const expected=mode==='deadline'?['intent']:['total','committed'].includes(mode)?['intent','narration']:mode==='tool'?['intent','narration']:mode==='affirmative'?['intent','narration','review','repair','review','repair','review']:['intent','narration','review'];

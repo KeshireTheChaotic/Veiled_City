@@ -734,7 +734,7 @@ export function createEncounterState({db,tx,standingFullHpReady=()=>false,readRe
    // Never change distance under a pending owner action or spotlight attack.
    if(ownerBusy(c,r.actorId,reactionProof?.rollRequestRef)||peers.some(v=>updates.get(v.actorId).band!==v.range.band&&ownerBusy(c,v.actorId)))throw new Error('Pending owner action blocks NPC spotlight movement');
    const fear=o.readFearPool(c);
-   if(!Number.isSafeInteger(fear?.available)||!reaction&&timing!=='after'&&fear.available<1)throw new Error('One unreserved Fear required');
+   if(!Number.isSafeInteger(fear?.available)||!reaction&&timing!=='after'&&fear.available<(o.freeGmMove===true?0:1))throw new Error('One unreserved Fear required');
    let reactionCost=null,npcPool=null;
    if(reactionProof){
     if(RANGE_BANDS.indexOf(range.band)>RANGE_BANDS.indexOf(reactionProof.rule.maximumRange))throw Error('Clearance reaction target outside printed range');

@@ -233,7 +233,7 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   check();if(isPreAttack(q)){const state=peerPreAttackScope(c,q);deliveredStagedOffer(state.preAttack);return state;}const hit=actionStore.readPeerHit?.(c,q);if(hit)return peerScope(c,q,hit);
   const spot=actionStore.readNpcSpotlightAnchor?.(c,q)??null,r=spot??rolls.readRequest(c,q),row=fear.read(c,q),actor=r&&readActor(c,r.actorId),source=r&&sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision),channel=r&&ownerChannel(c,r.sceneId,r.ownerUserId,source);
   if(!r||!row||!source||source.campaign!==c||source.scene!==r.sceneId||source.principal!==r.ownerUserId||!actingOwnerAudience(source.recipients,r.ownerUserId)||!source.actors.includes(r.actorId)||actor?.kind!=='pc'||actor.status!=='active'||actor.ownerUserId!==r.ownerUserId||actor.controllerUserId!==r.ownerUserId||actor.controlRole!=='owner'||actor.controlRevision!==r.controlRevision||!channel||channel.permissionsVerified!==true||!(channel.kind==='party'||channel.recipientIds.length===1&&channel.recipientIds[0]===r.ownerUserId)||!channel.writerIds.includes(r.ownerUserId)||!spot&&rolls.readDelivery(c,r.noticeRef)?.channelId!==channel.id)throw new Error('Current private affected owner and interrupted action required');
-  const route={guildId:c,sceneId:r.sceneId,channelId:channel.id,ownerUserId:r.ownerUserId,gmRoleId:readGmRoleId(c),mode:channel.kind==='party'?'party':'private'};
+  const route={guildId:c,sceneId:r.sceneId,channelId:channel.id,ownerUserId:r.ownerUserId,gmRoleId:readGmRoleId(c),mode:channel.kind==='party'?'party':'private',...(channel.kind==='party'?{participantIds:channel.recipientIds}:{})};
   return {r,row,source,route,actor};
  }
  async function refresh(state,signal){
@@ -384,7 +384,7 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   const current=()=>{check();signal?.throwIfAborted();sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision);if(expectedCandidateHash!==null&&hash(coordinator.readCandidate(c,q))!==expectedCandidateHash)throw new Error("Selected native attack changed before defense dispatch");};
   const source=sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision),ch=ownerChannel(c,r.sceneId,r.ownerUserId,source),event=sourceAuthority.eventForReference(source.id);
   if(!ch)throw new Error('Native incoming owner route required');
-  await intake.ingest({guildId:c,channelId:ch.id,sceneId:r.sceneId,ownerUserId:r.ownerUserId,gmRoleId:readGmRoleId(c),mode:ch.kind==='party'?'party':'private',messageId:event.messageId,userId:event.userId,actorId:event.actorId},{signal});current();
+  await intake.ingest({guildId:c,channelId:ch.id,sceneId:r.sceneId,ownerUserId:r.ownerUserId,gmRoleId:readGmRoleId(c),mode:ch.kind==='party'?'party':'private',...(ch.kind==='party'?{participantIds:ch.recipientIds}:{}),messageId:event.messageId,userId:event.userId,actorId:event.actorId},{signal});current();
   if(!fear.read(c,q))coordinator.reserve(c,q,{check:current});
   const row=fear.read(c,q);
   if(row.status==='awaiting_announcement'){
@@ -881,7 +881,7 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   if(!fear.read(c,q)){
    const hold=rolls.readFearHold(c,q),r=rolls.readRequest(c,q);
    if(hold?.status!=='held')return {status:'no_interruption',content:'No recorded incoming interruption to recover.'};
-   const ch=r&&sceneStore.ownerPrivateChannel(c,r.sceneId,r.ownerUserId);
+   const ch=r&&ownerChannel(c,r.sceneId,r.ownerUserId,sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision));
    if(!r||r.actorId!==binding.actorId||r.sceneId!==binding.sceneId||r.ownerUserId!==binding.principal||ch?.id!==binding.channelId||rolls.readDiceAttempt(c,q)||rolls.readResultForRequest(c,q))throw new Error('Exact private unreserved Fear hold required');
    const decision=actionStore.inspectGmAttackDecision(c,q,authorities);
    if(decision.id!==hold.decisionRef)throw new Error('Saved Fear hold and GM decision differ');
@@ -900,11 +900,11 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   if(!spot&&(revoked||access?.availability==='unavailable')){
    const ownerScope=()=>{
     check();signal?.throwIfAborted();
-    const r=rolls.readRequest(c,q),a=r&&readActor(c,r.actorId),s=r&&sceneStore.readers.readScene(c,r.sceneId),ch=r&&sceneStore.ownerPrivateChannel(c,r.sceneId,r.ownerUserId);
-    if(!r||r.actorId!==binding.actorId||r.sceneId!==binding.sceneId||r.ownerUserId!==binding.principal||a?.kind!=='pc'||a.status!=='active'||a.ownerUserId!==r.ownerUserId||a.controllerUserId!==r.ownerUserId||a.controlRole!=='owner'||a.controlRevision!==r.controlRevision||a.sceneId!==r.sceneId||s?.status!=='active'||!s.participants.some(p=>p.actorId===r.actorId&&p.userId===r.ownerUserId&&['present','late','guest'].includes(p.presence))||ch?.id!==binding.channelId||ch.permissionsVerified!==true||ch.recipientIds.length!==1||ch.recipientIds[0]!==r.ownerUserId||!ch.writerIds.includes(r.ownerUserId)||rolls.readDelivery(c,r.noticeRef)?.channelId!==ch.id)throw new Error('Current private affected owner recovery required');
+    const r=rolls.readRequest(c,q),a=r&&readActor(c,r.actorId),s=r&&sceneStore.readers.readScene(c,r.sceneId),ch=r&&ownerChannel(c,r.sceneId,r.ownerUserId,sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision));
+    if(!r||r.actorId!==binding.actorId||r.sceneId!==binding.sceneId||r.ownerUserId!==binding.principal||a?.kind!=='pc'||a.status!=='active'||a.ownerUserId!==r.ownerUserId||a.controllerUserId!==r.ownerUserId||a.controlRole!=='owner'||a.controlRevision!==r.controlRevision||a.sceneId!==r.sceneId||s?.status!=='active'||!s.participants.some(p=>p.actorId===r.actorId&&p.userId===r.ownerUserId&&['present','late','guest'].includes(p.presence))||ch?.id!==binding.channelId||ch.permissionsVerified!==true||!(ch.kind==='party'||ch.recipientIds.length===1&&ch.recipientIds[0]===r.ownerUserId)||!ch.writerIds.includes(r.ownerUserId)||rolls.readDelivery(c,r.noticeRef)?.channelId!==ch.id)throw new Error('Current affected owner recovery required');
     return hash([r,a,s,ch]);
    };
-   const expected=ownerScope(),route={guildId:c,sceneId:binding.sceneId,channelId:binding.channelId,ownerUserId:binding.principal,gmRoleId:readGmRoleId(c),mode:'private'};
+   const expected=ownerScope(),route={guildId:c,sceneId:binding.sceneId,channelId:binding.channelId,ownerUserId:binding.principal,gmRoleId:readGmRoleId(c),mode:ch.kind==='party'?'party':'private',...(ch.kind==='party'?{participantIds:ch.recipientIds}:{})};
    const first=await audiences.read(route,{signal}),second=await audiences.read(route,{signal});
    const current=()=>{if(ownerScope()!==expected||first.fingerprint!==second.fingerprint)throw new Error('Revoked attack recovery owner or audience changed');};
    current();

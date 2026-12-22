@@ -22,7 +22,9 @@ async function sharedCombat(t,{faces=[9,4],choose,fixture={deferEncounter:true,a
   if(c.purpose==='native_intent_adjudication'){state.options=c.options;return {text:JSON.stringify(choose&&state.choose!==false?choose(c):{decision:'none',option:null,declaration:null,distance:null,bands:[]})};}
   if(c.purpose==='native_pending_action_review')return {text:'{"material_claims":[]}'};
   if(c.purpose==='fear_arbitration')return {text:'{"npcId":null}'};
+  if(c.purpose==='post_roll_gm_move'){(state.gmMoves??=[]).push(c);if(state.gmMove)return {text:JSON.stringify({move:state.gmMove})};}
   if(c.purpose==='post_roll_gm_move')return {text:JSON.stringify({move:c.options.includes('fiction_only')?'fiction_only':c.options[0]})};
+  if(c.purpose==='post_roll_consequence'&&state.rollNarration)return {text:JSON.stringify({narration:state.rollNarration,material_claims:[]})};
   if(c.purpose)return {text:'{}'};
   state.narrations.push(c);
   return {text:state.narration??'The thrall lurches closer across the flagstones.',materialClaims:[]};
@@ -205,4 +207,22 @@ test('intent reply schema: options that always roll never offer a no-roll resolu
  const schema=nativeResponseSchema({purpose:'native_intent_adjudication',rolled_actions:true,options:[option(0,'condition.clear_no_roll'),option(1,'attack.npc'),option(2,'action.roll_ordinary')]});
  const resolve=schema.anyOf.filter(v=>v.properties.decision.enum.includes('resolve'));
  assert.deepEqual(resolve.map(v=>v.properties.option.enum),[[0]]);
+});
+// SRD 2.0 pp. 48-49, 86-87: a failed roll gives the GM a move; an enemy attack then costs no Fear.
+// Live playtest 20: the enemy never attacked, because only story, Stress or defer could follow a failure.
+test('after a failed attack the enemy may answer with an attack that costs no Fear, once per roll',async t=>{
+ const {f,root,state,declare,emit,click}=await hostileSighting(t,{faces:[2,1,15,4],choose:c=>({...attackChoice(c),difficulty:25})});
+ const pool=f.rules.fear.readPool('c');
+ state.gmMove='adversary_spotlight';state.rollNarration='The thrall turns toward the reader, jaw working.';state.spotlightMove=c=>({move:c.options.find(v=>v.startsWith('attack:'))??'pass'});
+ await declare('miss-attack','I lunge at the thrall with my Rapier.');assert.deepEqual(root.errors,[]);state.spotlight.length=0;
+ const q=f.rules.readNativeOwnerActionRollPlan('c',sourceRef('miss-attack')).prospectiveRequest.id,notice=root.sent.find(m=>m.components?.some(v=>v.components.some(b=>b.custom_id==='vk2roll:'+q)));notice.createdTimestamp=10000;
+ await emit(click('miss-roll','vk2roll:'+q,'u',notice));assert.deepEqual(root.errors,[]);
+ assert.ok(state.gmMoves.at(-1).options.includes('adversary_spotlight'));
+ assert.equal(state.spotlight.length,1);assert.ok(state.spotlight[0].options.every(v=>v==='pass'||/^(attack|approach|after_attack):/.test(v)));
+ const prompt=root.sent.findLast(m=>/The GM answers your roll/.test(m.content??''));assert.ok(prompt,JSON.stringify(root.sent.map(m=>m.content)));
+ const press=async(message,action,id)=>{const b=message.components.flatMap(v=>v.components).find(v=>v.custom_id.endsWith(':'+action));assert.ok(b,action);message.createdTimestamp=10000;await emit(click(id,b.custom_id,'u',message));assert.deepEqual(root.errors,[]);};
+ const review=root.sent.findLast(m=>m.components?.some(v=>v.components.some(b=>b.custom_id.endsWith(':review'))));
+ await press(review,'review','free-review');await press(root.sent.at(-1),'confirm','free-confirm');
+ assert.equal(state.draws>2,true);
+ assert.deepEqual(f.rules.fear.readPool('c'),pool);
 });

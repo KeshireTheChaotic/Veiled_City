@@ -12,7 +12,7 @@ export function createAdversaryCatalog(filename){
   if(new Set(entries.map(p=>p.profileRef)).size!==entries.length)throw new Error('Ambiguous packaged adversary source');
   return entries;
  }
- return Object.freeze({listAdversaries(){return profiles().map(p=>({profileRef:p.profileRef,sourceHash:p.sourceHash,name:p.template.name,tier:p.template.tier,type:p.template.type,description:p.template.desc}));},findAdversary(ref){
+ return Object.freeze({listAdversaries(){return profiles().map(p=>({profileRef:p.profileRef,sourceHash:p.sourceHash,name:p.template.name,tier:p.template.tier,type:p.template.type,description:p.template.desc,standardAttack:p.template.standard??null}));},findAdversary(ref){
   if(typeof ref!=='string'||!ref.startsWith('adversary:')||ref.length>256)return null;
   const rows=JSON.parse(readFileSync(filename,'utf8'));if(!Array.isArray(rows))throw new Error('Packaged adversary source required');
   const matches=rows.flatMap((template,index)=>template&&typeof template.name==='string'&&ref==='adversary:'+slug(template.name)?[{profileRef:ref,sourceRef:`content/GM_PRIVATE/ADVERSARIES/adversaries.json#${index}`,sourceHash:hash(template),template}]:[]);

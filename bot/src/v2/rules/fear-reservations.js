@@ -64,7 +64,7 @@ export function createFearReservations({db,tx,captureIncomingConditions=()=>null
     if(!['delivering','uncertain','delivered'].includes(row.publication?.status)||notice?.attemptId!==row.publication.attemptId)throw new Error('Exact saved Fear publication attempt required');
     if(row.publication.response&&notice?.messageId!==row.publication.response.messageId)throw new Error('Fear notice must match saved native send response');
     if(!row||!['awaiting_announcement','announced'].includes(row.status)||notice?.status!=='delivered'||notice.kind!=='pre_roll_fear'||notice.requestRef!==requestRef||notice.bindingHash!==row.bindingHash
-      ||notice.baseCost!==1||notice.printedFearCost!==0||notice.npcId!==row.terms.npcId||notice.actorId!==row.terms.actorId||!Array.isArray(notice.recipientIds)||notice.recipientIds.length!==1||notice.recipientIds[0]!==row.terms.ownerUserId||typeof notice.messageId!=='string'||!notice.messageId)throw new Error('Exact delivered owner Fear announcement required');
+      ||notice.baseCost!==row.terms.baseCost||notice.printedFearCost!==0||notice.npcId!==row.terms.npcId||notice.actorId!==row.terms.actorId||!Array.isArray(notice.recipientIds)||notice.recipientIds.length!==1||notice.recipientIds[0]!==row.terms.ownerUserId||typeof notice.messageId!=='string'||!notice.messageId)throw new Error('Exact delivered owner Fear announcement required');
     if(row.notice){if(JSON.stringify(row.notice)!==JSON.stringify(notice))throw new Error('Fear notice replay conflict');return row;}
     const after={...row,status:'announced',notice,publication:{...row.publication,status:'delivered',messageId:notice.messageId},history:[...row.history,{status:'announced',messageId:notice.messageId}]};if(JSON.stringify(readNotice(campaign,requestRef))!==JSON.stringify(notice)||hash(readOpportunity(campaign,requestRef))!==row.fingerprint)throw new Error('Fear notice or opportunity changed');db.prepare('UPDATE vk3_fear_reservations SET data=? WHERE campaign=? AND request=?').run(JSON.stringify(after),campaign,requestRef);return after;
   });}
@@ -151,7 +151,7 @@ export function createFearReservations({db,tx,captureIncomingConditions=()=>null
       if(incoming.drawAttempt)throw new Error('Native GM dice attempt requires reconciliation; no reroll');
       if(row.status!=='announced'||row.publication?.status!=='delivered'||incoming.status!=='ready'||typeof readCandidate!=='function'||hash(readCandidate(c,q))!==incoming.termsHash)throw new Error('Current ready native incoming attack required');
       const pool=db.prepare('SELECT amount FROM vk3_fear_pool WHERE campaign=?').get(c);
-      if(!pool||!Number.isSafeInteger(pool.amount)||pool.amount<reserved(c)||pool.amount<1||pool.amount>12||row.terms.baseCost!==1||row.terms.printedFearCost!==0)throw new Error('Exact reserved campaign Fear required');
+      if(!pool||!Number.isSafeInteger(pool.amount)||pool.amount<reserved(c)||pool.amount<row.terms.baseCost||pool.amount>12||![0,1].includes(row.terms.baseCost)||row.terms.printedFearCost!==0)throw new Error('Exact reserved campaign Fear required');
       // Check all mandatory payment riders before claiming any attack entropy.
       if(choice.decision===armorAttackDefenseDecision)armorAttackCost(incoming.terms,readArmorFrame(incoming.terms),markFrame(incoming.terms));
       const conditionContext=captureIncomingConditions(c,q,incoming.terms,readAlliedActors);
@@ -185,8 +185,8 @@ export function createFearReservations({db,tx,captureIncomingConditions=()=>null
     function saveAttempt(status){const row=read(c,q);if(row?.incoming?.drawAttempt?.id===proof.drawAttempt.id&&row.incoming.drawAttempt.status==='claimed')db.prepare('UPDATE vk3_fear_reservations SET data=? WHERE campaign=? AND request=?').run(JSON.stringify({...row,incoming:{...row.incoming,drawAttempt:{...proof.drawAttempt,status,faces:[...faces]}}}),c,q);}
     try{return tx(current,()=>{
       const row=read(c,q),incoming=row.incoming,pool=db.prepare('SELECT amount FROM vk3_fear_pool WHERE campaign=?').get(c);
-      if(row.status!=='announced'||incoming.status!=='ready'||!pool||!Number.isSafeInteger(pool.amount)||pool.amount<reserved(c)||pool.amount<1||pool.amount>12)throw new Error('Exact reserved campaign Fear required');
-      db.prepare('UPDATE vk3_fear_pool SET amount=? WHERE campaign=?').run(pool.amount-1,c);
+      if(row.status!=='announced'||incoming.status!=='ready'||!pool||!Number.isSafeInteger(pool.amount)||pool.amount<reserved(c)||pool.amount<row.terms.baseCost||pool.amount>12)throw new Error('Exact reserved campaign Fear required');
+      db.prepare('UPDATE vk3_fear_pool SET amount=? WHERE campaign=?').run(pool.amount-row.terms.baseCost,c);
       const draw=sides=>{const face={sides,value:null};faces.push(face);const value=rng(sides);face.value=Number.isSafeInteger(value)?value:null;return value;};
       const t=incoming.terms,choice=incoming.choices.at(-1);
       let defenseCost=null,candidateHash=incoming.termsHash,face,effective=t,postPayment=null;
@@ -206,7 +206,7 @@ export function createFearReservations({db,tx,captureIncomingConditions=()=>null
         if(t.preAttackDefense.kind==='evasion_die')face=draw(t.preAttackDefense.sides);
       }
       const roll=gmD20Roll(incomingAttackRollTerms(effective,choice.decision,face),draw),damage=gmAttackDamage(roll,effective.damageExpression,draw,t.damageDiceDefense);
-      const result={id:t.id+':roll',campaignId:c,requestRef:q,attackRef:t.id,decisionRef:t.decisionRef,termsHash:incoming.termsHash,reviewRef:incoming.review.id,choiceRef:incoming.choices.at(-1).id,fear:{before:pool.amount,after:pool.amount-1,amount:1},roll,damage,damageType:t.damageType,...(defenseCost?{preAttackDefense:{...defenseCost,...(face===undefined?{}:{face}),...(postPayment?{postPayment}:{})}}:{}),fearCommitted:true,hpEffectsCommitted:false};
+      const result={id:t.id+':roll',campaignId:c,requestRef:q,attackRef:t.id,decisionRef:t.decisionRef,termsHash:incoming.termsHash,reviewRef:incoming.review.id,choiceRef:incoming.choices.at(-1).id,fear:{before:pool.amount,after:pool.amount-row.terms.baseCost,amount:row.terms.baseCost},roll,damage,damageType:t.damageType,...(defenseCost?{preAttackDefense:{...defenseCost,...(face===undefined?{}:{face}),...(postPayment?{postPayment}:{})}}:{}),fearCommitted:true,hpEffectsCommitted:false};
       if(hash(readCandidate(c,q))!==candidateHash||hash(readDefense(c,q))!==hash(plan.defense))throw new Error('Incoming execution authority changed');
       // SRD p. 74: a completed attack, hit or miss, triggers compulsory Stress.
       // Apply in the same transaction after the attack dice, before hit mitigation.

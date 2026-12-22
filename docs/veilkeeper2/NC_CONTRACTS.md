@@ -118,7 +118,8 @@ These checks used controlled providers and synthetic transport. NC4 narrative qu
 - **Shared ownership rule:** `rules/shared-owner-audience.js` holds the one rule: the acting player reads the channel, and callers still prove that player owns and controls the character. Encounter setup, attacks, movement, combat items, NPC turns and defense prompts use it.
 - **Sight is shared with the table:** when shared narration starts or extends an encounter, the same GM adjudication may record first sight, and NPC attack access, for the other present characters. No extra model call. Unseen NPCs are never offered or revealed.
 - **Still private:** Blaze of Glory, downtime projects, attacks on other PCs, private GM hooks, gold, rest and advancement offers, and death decisions.
-- **Known limit:** a character who arrives after an encounter starts is not added to it.
+- **Free enemy attack after a roll:** SRD 2.0 pp. 48-49 and 86-87. After a player's failed roll or roll with Fear, the GM may choose `adversary_spotlight`: one enemy attacks or approaches at no Fear cost, once per roll, after the roll's narration is delivered. Other enemy turns still cost 1 Fear. The attack is bound to the player's original declaration and uses the ordinary defense prompt.
+- **Known limits:** a character who arrives after an encounter starts is not added to it. If someone gains access to the channel for the first time between an enemy attack and the defense click, that defense is held with its Fear reserved.
 - **Status:** parts 1-4 complete.
 
 ### Shared ordinary rolls

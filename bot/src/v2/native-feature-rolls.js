@@ -156,7 +156,12 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
     }
     return ordinaryGmConsequences.settle(c,q,interactionId,result,o);
    }};
-   const narration=createNativeRollNarration({client,sceneStore,actionStore,sourceAuthority,readers:{...canonical.readers,readActor:canonical.readConversationActor,sourceRegistry:registry},repository,turnStore,knowledgeStore,decisionStore,interactionReceipts,provider,readGmRoleId,inferenceDeadlineMs,onDelivered:onRollNarrative,authorities:options});
+   const narration=createNativeRollNarration({client,sceneStore,actionStore,sourceAuthority,readers:{...canonical.readers,readActor:canonical.readConversationActor,sourceRegistry:registry},repository,turnStore,knowledgeStore,decisionStore,interactionReceipts,provider,readGmRoleId,inferenceDeadlineMs,onDelivered:async(c,ref,origin)=>{
+    await onRollNarrative?.(c,ref,origin);
+    if(!origin?.fresh||!origin.requestRef||origin.terminalPredecessor||knowledgeStore.proposal(c,'gm-stress-selection:'+hash([c,origin.requestRef])+':decision')?.adversarySpotlight!==true)return;
+    const transport=interactionReceipts.read(rollStore.readResultForRequest(c,origin.requestRef)?.interactionId);
+    if(transport)try{await npcSpotlight.consider(c,ref,{rollMoveRef:origin.requestRef,refreshSource:o=>refreshRecovery(transport.binding,o)});}catch(error){try{onError?.(error,{stage:'native_npc_spotlight',campaignId:c});}catch{}}
+   },authorities:options});
    // SRD pp. 50, 53, 92; Veiled City AGENTS.md PvP: defer the attacker's
    // independent GM consequence until affected-owner defense/death completes.
    // Only the original committed attacker interaction supplies continuation
@@ -256,13 +261,18 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
     }
     async function withdraw(b,{signal}={}){
      const c=b.campaignId,q=b.requestRef,ordinary=rollStore.readRequest(c,q),r=ordinary??unactivatedWithdrawal(c,q,b.principal,b.channelId);
+     // Owner ruling 2026-12-18: a roll offered in a shared party channel can be withdrawn there, by its owner only.
+     const withdrawalChannel=()=>{
+      const offered=ordinary&&rollStore.readDelivery(c,ordinary.noticeRef)?.channelId,ch=offered===b.channelId?sceneStore.readers.readChannel(c,offered):null;
+      return ch?.kind==='party'&&ch.permissionsVerified===true&&ch.sceneId===b.sceneId&&ch.recipientIds.includes(b.principal)?ch:sceneStore.ownerPrivateChannel(c,b.sceneId,b.principal);
+     };
      const scope=()=>{
       check();signal?.throwIfAborted();
-      const a=canonical.readConversationActor(c,b.actorId),s=sceneStore.readers.readScene(c,b.sceneId),ch=sceneStore.ownerPrivateChannel(c,b.sceneId,b.principal);
-      if(!r||r.actorId!==b.actorId||r.ownerUserId!==b.principal||r.sceneId!==b.sceneId||a?.kind!=='pc'||a.status!=='active'||a.controlRole!=='owner'||a.controllerUserId!==b.principal||a.ownerUserId!==b.principal||a.controlRevision!==r.controlRevision||a.sceneId!==b.sceneId||s?.status!=='active'||!s.participants.some(p=>p.actorId===b.actorId&&p.userId===b.principal&&['present','late','guest'].includes(p.presence))||ch?.id!==b.channelId||ch.recipientIds.length!==1||ch.recipientIds[0]!==b.principal||!ch.writerIds.includes(b.principal))throw new Error('Current private withdrawal owner required');
+      const a=canonical.readConversationActor(c,b.actorId),s=sceneStore.readers.readScene(c,b.sceneId),ch=withdrawalChannel();
+      if(!r||r.actorId!==b.actorId||r.ownerUserId!==b.principal||r.sceneId!==b.sceneId||a?.kind!=='pc'||a.status!=='active'||a.controlRole!=='owner'||a.controllerUserId!==b.principal||a.ownerUserId!==b.principal||a.controlRevision!==r.controlRevision||a.sceneId!==b.sceneId||s?.status!=='active'||!s.participants.some(p=>p.actorId===b.actorId&&p.userId===b.principal&&['present','late','guest'].includes(p.presence))||ch?.id!==b.channelId||!(ch.kind==='party'||ch.recipientIds.length===1&&ch.recipientIds[0]===b.principal)||!ch.writerIds.includes(b.principal))throw new Error('Current withdrawal owner required');
       return hash([a,s,ch,ordinary?rollStore.readRequest(c,q):unactivatedWithdrawal(c,q,b.principal,b.channelId)]);
      };
-     const signature=scope(),route={guildId:c,sceneId:b.sceneId,channelId:b.channelId,ownerUserId:b.principal,gmRoleId:readGmRoleId(c),mode:'private'};
+     const signature=scope(),party=withdrawalChannel().kind==='party',route={guildId:c,sceneId:b.sceneId,channelId:b.channelId,ownerUserId:b.principal,gmRoleId:readGmRoleId(c),mode:party?'party':'private',...(party?{participantIds:withdrawalChannel().recipientIds}:{})};
      const first=await withdrawalAudiences.read(route,{signal}),second=await withdrawalAudiences.read(route,{signal});
      const current=()=>{if(scope()!==signature||first.fingerprint!==second.fingerprint)throw new Error('Withdrawal audience or control changed');};
      current();
