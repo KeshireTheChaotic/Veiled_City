@@ -506,7 +506,9 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   if(rows.length)result.operations.push({...base,action:{kind:move,parameters:{distance:null,updates:rows.map(v=>({target_ref:v.targetRef,band:v.range.band}))}},reason:'Only for the current explicit owner movement declaration when the GM adjudicates whether it needs a roll. If the owner also explicitly declares a separate ordinary action with no printed feature mechanic, and that other action requires a roll but the travel up to '+travelMax+' is already legal, select roll with incidental_movement:true. Do not use this to bypass a printed feature or attack. Set distance to the actual travel band and update every listed target range based on the established fiction. Current targets: '+(armorWallWalking(o.readActorSnapshot(s.campaign,a.id)?.data)?'Equipped Wall-Crawling allows walking on walls as easily as on the ground. Use the ordinary movement adjudication and range terms. ':'')+rows.map(v=>v.targetRef+' = '+v.label+' ('+v.range.band+')').join('; ')});
   // Attacks are offered for each visible target within reach of a sheet weapon.
   try{
-   const sheet=o.readActorSnapshot(s.campaign,a.id)?.data,weapons=sheetWeapons(sheet),visible=ranges(s,a,{complete:false}),paired=[],approaches=[];
+   // A defeated NPC has no HP left to mark, so a weapon attack on it cannot settle. The ordinary Action Roll covers it:
+   // the player may still act on the fallen NPC and the GM rules on it in the story (Agency-Preserving section 4).
+   const sheet=o.readActorSnapshot(s.campaign,a.id)?.data,weapons=sheetWeapons(sheet),visible=ranges(s,a,{complete:false}).filter(v=>actionStore.inspectEncounterNpc(s.campaign,s.scene,v.npcId,o).hp.current>0),paired=[],approaches=[];
    const stress=actionStore.readPcLife(s.campaign,a.id)?.life?.stress;
    for(const v of visible)for(const w of weapons){
     const thrown=compileWeaponThrow(sheet,w),pairedRule=pairedWeaponRule(w,sheet),variableTargets=extraTargetWeaponRule(w),alternate=alternateWeaponProfile(w);

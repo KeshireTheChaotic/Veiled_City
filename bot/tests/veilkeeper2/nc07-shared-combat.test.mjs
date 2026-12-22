@@ -224,5 +224,17 @@ test('after a failed attack the enemy may answer with an attack that costs no Fe
  const review=root.sent.findLast(m=>m.components?.some(v=>v.components.some(b=>b.custom_id.endsWith(':review'))));
  await press(review,'review','free-review');await press(root.sent.at(-1),'confirm','free-confirm');
  assert.equal(state.draws>2,true);
- assert.deepEqual(f.rules.fear.readPool('c'),pool);
+ assert.deepEqual(f.rules.fear.readPool('c'),pool);assert.ok(root.replies.some(r=>/The attack (hits|misses)/.test(r.content??'')));assert.ok(!root.replies.some(r=>/Fear spent/.test(r.content??'')));
+});
+// Live playtest 21: three explicit attacks on a downed gunman were ruled a roll by the GM and then silently rejected.
+test('an attack on a defeated enemy is offered as the ordinary roll and stays playable',async t=>{
+ let fallen=false;const ordinary=c=>({decision:'roll',option:c.options.find(v=>v.kind==='action.roll_ordinary').index,declaration:c.utterance,distance:null,bands:[],trait:'Finesse',difficulty:10,stakes:'End the fallen thrall, or leave it breathing.'});
+ const {f,root,state,declare,emit,click}=await hostileSighting(t,{faces:[9,4,6],choose:c=>fallen?ordinary(c):attackChoice(c)});
+ const roll=async(id,interaction)=>{const q=f.rules.readNativeOwnerActionRollPlan('c',sourceRef(id))?.prospectiveRequest.id;assert.ok(q,'no roll for '+id);const notice=root.sent.find(m=>m.components?.some(v=>v.components.some(b=>b.custom_id==='vk2roll:'+q)));assert.ok(notice);notice.createdTimestamp=10000;await emit(click(interaction,'vk2roll:'+q,'u',notice));assert.deepEqual(root.errors,[]);return q;};
+ await declare('down-1','I lunge at the thrall with my Rapier.');assert.deepEqual(root.errors,[]);await roll('down-1','down-roll-1');
+ const npc=()=>f.rules.inspectEncounterNpc('c','s','npc',f.options);assert.equal(npc().hp.current,0);
+ fallen=true;
+ await declare('down-2','I drive my Rapier into the fallen thrall.');assert.deepEqual(root.errors,[]);
+ assert.ok(!state.options.some(v=>v.kind==='attack.npc'));assert.ok(state.options.some(v=>v.kind==='movement.resolve_no_roll'));
+ const q=await roll('down-2','down-roll-2');assert.ok(f.rules.readNativeOwnerActionIntrinsic('c',q));assert.equal(npc().hp.current,0);
 });
