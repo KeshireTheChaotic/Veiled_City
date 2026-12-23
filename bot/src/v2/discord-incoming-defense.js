@@ -13,6 +13,7 @@ import {createDiscordFearAnnouncements} from './discord-fear-announcements.js';
 import {createIncomingDamageAuthority} from './rules/incoming-damage-authority.js';
 import {mitigatedIncomingDamage,lastSlotWaiverSource,minorStressSource,minorStressDefenseAvailable,severeStressSource,armorMarkStressSource,armorMarkHopeSource,absorbingArmorSource,incomingDamageOutcome} from './rules/incoming-damage.js';
 import {RANGE_BANDS} from './rules/encounter-state.js';
+import {rollMoveAttackRef} from './rules/gm-attack-decision.js';
 import {actingOwnerAudience} from './rules/shared-owner-audience.js';
 import {armorAttackDefenseDecision,confirmsIncomingDefense,armorScoreEvasionBonus,armorAttackCost,supportsDeliveredAggregateArmorReview} from './rules/armor-attack-defense.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
@@ -22,6 +23,7 @@ const parse=e=>/^vk2def:([a-f0-9]{64}):(review|confirm|hold|prearmor|armor|noarm
 const promptKey=(c,q,stage,revision=1)=>hash(revision===1?[c,q,stage]:[c,q,stage,revision]);
 const choices={damage_dice:[['dice','Roll defense dice']],review:[['review','Review incoming attack']],defense:[['confirm','Confirm base defenses'],['hold','Hold for another defense']],armor:[['armor','Mark 1 Armor Slot'],['noarmor','Take damage without Armor'],['stress','Mark 1 Stress to negate Minor damage']]};
 
+const SPOTLIGHT_ENDED='That enemy can no longer make this attack. No dice were rolled and no Fear was spent. You are free to act.';
 /** Exclusive-router component adapter. Native terms, not model prose, define
  * every control. Existing decision and interaction stores own observation;
  * immutable private journal records bind each prompt to its exact delivery. */
@@ -807,6 +809,22 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   interactionReceipts.reconcile(ref,{check:current,readEvidence:readProof});
  }
  // Called from the private, serialized owner reconciliation command.
+ // SRD 2.0 pp. 48-51: an enemy defeated or out of reach before its dice are rolled makes no attack.
+ function attackOver(c,t,row,spotlight=false){
+  if(!t||row&&(row.status!=='announced'&&!(spotlight&&row.status==='awaiting_announcement')||row.incoming?.drawAttempt||row.incoming?.result))return false;
+  try{return actionStore.npcCannotAttack(c,t.sceneId,t.npcId,t.actorId,authorities);}catch{return false;}
+ }
+ // The attacked player and the channel that carries the attack, for /vc-roll defense-reconcile.
+ function readSpotlightAttack(c,q){
+  const spot=actionStore.readNpcSpotlightAnchor?.(c,q);
+  return spot?{...spot,channelId:ownerChannel(c,spot.sceneId,spot.ownerUserId,sourceAuthority.inspectReference(spot.sourceRef,spot.sourceRevision))?.id}:null;
+ }
+ // A stop can leave an enemy's answer to a roll recorded but never offered. Reconciling that roll offers it.
+ async function resumeRollAnswer(binding,{signal}={}){
+  const c=binding.campaignId,q=rollMoveAttackRef(c,binding.requestRef);
+  if(!actionStore.readNpcSpotlightAnchor?.(c,q)||['completed','cancelled'].includes(fear.read(c,q)?.status))return null;
+  return recoverProgress({...binding,requestRef:q},{signal});
+ }
  // Resume recorded choices, never invent a new one or repeat an RNG claim.
  async function recoverProgress(binding,{signal,staleOnly=false}={}){
   const c=binding.campaignId,q=binding.requestRef;
@@ -877,8 +895,10 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   if(actionStore.read(c,q)?.status==='cancelled')return {status:'cancelled',content:'Your original action is closed. No new roll or interruption will be generated.'};
   const spot=actionStore.readNpcSpotlightAnchor?.(c,q);
   if(spot&&(spot.actorId!==binding.actorId||spot.sceneId!==binding.sceneId||spot.ownerUserId!==binding.principal))throw new Error('Exact private spotlight attack owner required');
-  if(spot&&!fear.read(c,q)){const next=await begin(c,q,{signal});return {...next,content:'The saved spotlight attack is restored. No dice were redrawn.'};}
-  if(!fear.read(c,q)){
+  if(spot&&fear.read(c,q)?.status==='cancelled')return {status:'attack_ended',content:SPOTLIGHT_ENDED};
+  const over=attackOver(c,spot??fear.read(c,q)?.terms,fear.read(c,q),!!spot);
+  if(spot&&!fear.read(c,q)&&!over){const next=await begin(c,q,{signal});return {...next,content:'The saved spotlight attack is restored. No dice were redrawn.'};}
+  if(!spot&&!fear.read(c,q)){
    const hold=rolls.readFearHold(c,q),r=rolls.readRequest(c,q);
    if(hold?.status!=='held')return {status:'no_interruption',content:'No recorded incoming interruption to recover.'};
    const ch=r&&ownerChannel(c,r.sceneId,r.ownerUserId,sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision));
@@ -892,16 +912,12 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   // authority over the historical declaration. Use current owner scope and
   // explicit access evidence even if that old declaration is no longer valid.
   const saved=fear.read(c,q);
-  const revoked=saved.status==='cancelled'&&saved.recoveryKind==='revoked_attack_access';
-  let access=null;
-  if(saved.status==='announced'&&!saved.incoming?.drawAttempt&&!saved.incoming?.result){
-   try{access=actionStore.inspectEncounterAttackAccess(c,saved.terms.sceneId,saved.terms.npcId,saved.terms.actorId,authorities);}catch{}
-  }
-  if(!spot&&(revoked||access?.availability==='unavailable')){
+  const revoked=saved?.status==='cancelled'&&saved.recoveryKind==='revoked_attack_access';
+  if(revoked||over){
    const ownerScope=()=>{
     check();signal?.throwIfAborted();
-    const r=rolls.readRequest(c,q),a=r&&readActor(c,r.actorId),s=r&&sceneStore.readers.readScene(c,r.sceneId),ch=r&&ownerChannel(c,r.sceneId,r.ownerUserId,sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision));
-    if(!r||r.actorId!==binding.actorId||r.sceneId!==binding.sceneId||r.ownerUserId!==binding.principal||a?.kind!=='pc'||a.status!=='active'||a.ownerUserId!==r.ownerUserId||a.controllerUserId!==r.ownerUserId||a.controlRole!=='owner'||a.controlRevision!==r.controlRevision||a.sceneId!==r.sceneId||s?.status!=='active'||!s.participants.some(p=>p.actorId===r.actorId&&p.userId===r.ownerUserId&&['present','late','guest'].includes(p.presence))||ch?.id!==binding.channelId||ch.permissionsVerified!==true||!(ch.kind==='party'||ch.recipientIds.length===1&&ch.recipientIds[0]===r.ownerUserId)||!ch.writerIds.includes(r.ownerUserId)||rolls.readDelivery(c,r.noticeRef)?.channelId!==ch.id)throw new Error('Current affected owner recovery required');
+    const r=spot??rolls.readRequest(c,q),a=r&&readActor(c,r.actorId),s=r&&sceneStore.readers.readScene(c,r.sceneId),ch=r&&ownerChannel(c,r.sceneId,r.ownerUserId,sourceAuthority.inspectReference(r.sourceRef,r.sourceRevision));
+    if(!r||r.actorId!==binding.actorId||r.sceneId!==binding.sceneId||r.ownerUserId!==binding.principal||a?.kind!=='pc'||a.status!=='active'||a.ownerUserId!==r.ownerUserId||a.controllerUserId!==r.ownerUserId||a.controlRole!=='owner'||a.controlRevision!==r.controlRevision||a.sceneId!==r.sceneId||s?.status!=='active'||!s.participants.some(p=>p.actorId===r.actorId&&p.userId===r.ownerUserId&&['present','late','guest'].includes(p.presence))||ch?.id!==binding.channelId||ch.permissionsVerified!==true||!(ch.kind==='party'||ch.recipientIds.length===1&&ch.recipientIds[0]===r.ownerUserId)||!ch.writerIds.includes(r.ownerUserId)||!spot&&rolls.readDelivery(c,r.noticeRef)?.channelId!==ch.id)throw new Error('Current affected owner recovery required');
     return hash([r,a,s,ch]);
    };
    const expected=ownerScope(),ch=sceneStore.readers.readChannel(c,binding.channelId),route={guildId:c,sceneId:binding.sceneId,channelId:binding.channelId,ownerUserId:binding.principal,gmRoleId:readGmRoleId(c),mode:ch.kind==='party'?'party':'private',...(ch.kind==='party'?{participantIds:ch.recipientIds}:{})};
@@ -909,6 +925,7 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
    const current=()=>{if(ownerScope()!==expected||first.fingerprint!==second.fingerprint)throw new Error('Revoked attack recovery owner or audience changed');};
    current();
    const gm=gmSourceAuthority.authenticate(gmSourceAuthority.issueWorldFrame({campaignId:c,sceneId:binding.sceneId}));
+   if(spot){actionStore.cancelEndedSpotlightAttack(gm,c,q,{...authorities,check:current});return {status:'attack_ended',content:SPOTLIGHT_ENDED};}
    actionStore.cancelRevokedFearAttack(gm,c,q,{...authorities,check:current});
    try{
     await refresh(scope(c,q),signal);current();
@@ -1100,8 +1117,7 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
     if(state.row.status==='announced'&&!state.row.incoming?.drawAttempt&&!state.row.incoming?.result){
      let changed=false;
      try{changed=hash(coordinator.readCandidate(c,q))!==state.row.incoming.termsHash;}catch(error){
-      const access=actionStore.inspectEncounterAttackAccess(c,state.r.sceneId,state.row.terms.npcId,state.r.actorId,authorities);
-      if(access.availability!=='unavailable')throw error;
+      if(!attackOver(c,state.row.terms,state.row))throw error;
       changed=true;
      }
      if(changed){
@@ -1172,7 +1188,7 @@ export function createDiscordIncomingDefense({client,sceneStore,actionStore,auth
   const refs=[completion.hitRef,completion.attackerDeathRef].filter(Boolean);
   for(const ref of refs)if(actionStore.readIncomingDeath(c,ref)&&actionStore.readIncomingDeathOutcome(c,ref)?.status!=='resolved')await presentDeath?.(c,ref,{check,signal});
  }
- return Object.freeze({begin,present,presentPeerPreAttack,presentAggregatePeerPreAttack,stagePeerPreAttackOffer,readStagedOffer,inspectStagedOffer,publishStagedOffer,readPeerPreAttackChoice,preparePeerPreAttackPlan,readPaidPeerRecoveryOwner,refreshPaidPeerRoll,resumePostHit,presentPeer:async(c,q,opts)=>{
+ return Object.freeze({readSpotlightAttack,resumeRollAnswer,begin,present,presentPeerPreAttack,presentAggregatePeerPreAttack,stagePeerPreAttackOffer,readStagedOffer,inspectStagedOffer,publishStagedOffer,readPeerPreAttackChoice,preparePeerPreAttackPlan,readPaidPeerRecoveryOwner,refreshPaidPeerRoll,resumePostHit,presentPeer:async(c,q,opts)=>{
   const children=actionStore.readPeerHits?.(c,q)??[];
   if(children.length){
    // Each prompt is independently private and bound to its child reference.

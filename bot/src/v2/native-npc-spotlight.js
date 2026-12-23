@@ -251,7 +251,7 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
  function attackSource(c,source,rollMoveRef){
   if(!rollMoveRef)return {sourceRef:source.id,sourceRevision:source.revision};
   const r=actionStore.rolls.readRequest(c,rollMoveRef);
-  return {sourceRef:r.sourceRef,sourceRevision:r.sourceRevision,rollMoveRef};
+  return {sourceRef:r.sourceRef,sourceRevision:r.sourceRevision,rollMoveRef,narrationRef:source.id,narrationRevision:source.revision};
  }
  function noticeChannel(c,source){
   const {delivery}=readDeliveredNarrative(turnStore,c,source.id),party=delivery.mode==='party'?sceneStore.readers.readChannel(c,delivery.channelId):null;
@@ -357,7 +357,7 @@ export function createNativeNpcSpotlight({client,sceneStore,actionStore,sourceAu
   if(source.campaign!==c||!actingOwnerAudience(source.recipients,source.principal)||control.kind!=='pc'||control.role!=='owner'||!turnStore.isLatestTurn(c,ref,source.scene))return {status:'source_not_current'};
   let channel=null;try{channel=noticeChannel(c,source);}catch{}
   if(channel?.id!==notice.channelId)return {status:'reaction_unresolved'};
-  const route={guildId:c,sceneId:source.scene,channelId:channel.id,ownerUserId:source.principal,gmRoleId:readGmRoleId(c),mode:'private'};
+  const route={guildId:c,sceneId:source.scene,channelId:channel.id,ownerUserId:source.principal,gmRoleId:readGmRoleId(c),...(channel.kind==='party'?{mode:'party',participantIds:channel.recipientIds}:{mode:'private'})};
   const audience=await audiences.read(route,{signal});
   if(audience.fingerprint!==notice.audienceFingerprint)return {status:'reaction_unresolved'};
   try{verifyStagedPass(c,ref,null,clear);}catch{return {status:'reaction_unresolved'};}

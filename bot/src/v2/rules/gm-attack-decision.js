@@ -121,19 +121,21 @@ export function createGmAttackDecisions({db, tx, rollStore, readAction, readFeat
   function recordSpotlightAttack(source, input, options, preview = false) {
     // SRD 2.0 pp. 48-49, 86-87: a failed roll or a roll with Fear gives the GM a move without spending Fear.
     // rollMoveRef names that roll; only a roll that owed the GM a consequence qualifies, for one attack.
-    const {rollMoveRef, ...base} = input ?? {}, free = rollMoveRef !== undefined;
-    if (free && (!id(rollMoveRef) || input.requestRef !== rollMoveAttackRef(input.campaignId, rollMoveRef))) throw new Error('Exact GM move from a player roll required');
+    // narrationRef is the narration the attack follows; the spotlight passes the one just delivered for that roll.
+    const {rollMoveRef, narrationRef, narrationRevision, ...base} = input ?? {}, free = rollMoveRef !== undefined;
+    if (free && (![rollMoveRef, narrationRef, narrationRevision].every(id) || input.requestRef !== rollMoveAttackRef(input.campaignId, rollMoveRef))) throw new Error('Exact GM move from a player roll required');
     if (!input || Object.keys(base).sort().join(',') !== 'actorId,campaignId,npcId,requestRef,sourceRef,sourceRevision' || !Object.values(input).every(id) || !input.requestRef.startsWith('npc-spotlight-attack:')) {
       throw new Error('Exact native spotlight attack references required');
     }
     const {campaignId: c, requestRef: q} = input, owner = options.readActor(c, input.actorId);
     const anchor = {id: q, kind: 'native_npc_spotlight_attack', status: 'npc_spotlight', rollRef: null, campaignId: c, sceneId: source.scene, actorId: input.actorId,
-      ownerUserId: owner?.ownerUserId, controlRevision: owner?.controlRevision, npcId: input.npcId, sourceRef: input.sourceRef, sourceRevision: input.sourceRevision, ...(free ? {rollMoveRef} : {})};
+      ownerUserId: owner?.ownerUserId, controlRevision: owner?.controlRevision, npcId: input.npcId, sourceRef: input.sourceRef, sourceRevision: input.sourceRevision, ...(free ? {rollMoveRef, narrationRef, narrationRevision} : {})};
     let decision;
     const current = () => {
       options.check();spotlightOwner(anchor, options);
       if (free) {
-        const action = readAction(c, rollMoveRef);
+        const action = readAction(c, rollMoveRef), told = options.sourceAuthority.inspectReference(narrationRef, narrationRevision);
+        if (told.campaign !== c || told.scene !== anchor.sceneId || told.principal !== anchor.ownerUserId || !told.actors.includes(anchor.actorId)) throw new Error('Current narration to this player required');
         if (action?.status !== 'resolved' || !action.gmConsequenceRef || action.actorId !== anchor.actorId || action.sceneId !== anchor.sceneId) throw new Error('GM consequence of this player roll required');
       }
       const npc = options.readActor(c, input.npcId), control = options.gmSourceAuthority.inspectControl(source);

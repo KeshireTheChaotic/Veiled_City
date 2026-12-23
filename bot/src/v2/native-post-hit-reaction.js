@@ -8,9 +8,11 @@ const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 export function createPostHitReactionDispatch({actionStore,authorities:o,turnStore,knowledgeStore,provider,inferenceDeadlineMs,interactionReceipts,reactions}){
  return async(c,q,{signal,settleOnly=false}={})=>{
   const hold=actionStore.readNpcPostAttackReactionHold?.(c,q);
-  if(!actionStore.readNpcSpotlightAnchor?.(c,q)&&hold?.interruptedOwnerRoll!==true)return;
+  const anchor=actionStore.readNpcSpotlightAnchor?.(c,q);
+  if(!anchor&&hold?.interruptedOwnerRoll!==true)return;
   const row=actionStore.fear.read(c,q),t=row?.incoming?.terms;
   if(row?.status!=='completed'||row.incoming.result?.roll.success!==true||!t)return;
+  const told=anchor?.narrationRef?{sourceRef:anchor.narrationRef,sourceRevision:anchor.narrationRevision}:t;
   const damage=actionStore.readIncomingDamage(c,t.id),transport=damage&&interactionReceipts.read(damage.ownerChoice.id);
   if(!damage||damage.outcome.deathChoiceRequired||transport?.processing!=='committed'||transport.receipt?.hash!==hash(damage))return;
   const settle=()=>hold?actionStore.settleNpcPostAttackAfterReactions(c,q,{...o,knowledgeStore,check:()=>{o.check();signal?.throwIfAborted();}}):null;
@@ -22,9 +24,9 @@ export function createPostHitReactionDispatch({actionStore,authorities:o,turnSto
    if(active){if(!actionStore.readGroupReactionCompletion(c,parent))await reactions.continueGroup(c,parent,{signal});continue;}
    if(actionStore.readGroupReactionTrigger(c,parent)||actionStore.fear.readPool(c).available<1)continue;
    let proof,ranges,source;
-   try{proof=readDeliveredNarrative(turnStore,c,t.sourceRef);source=o.sourceAuthority.inspectReference(t.sourceRef,t.sourceRevision);if(!turnStore.isLatestTurn(c,t.sourceRef,t.sceneId)||!o.sourceAuthority.revalidate(source))continue;ranges=actionStore.inspectActorMovementRanges(c,t.sceneId,t.actorId,o);}catch{continue;}
+   try{proof=readDeliveredNarrative(turnStore,c,told.sourceRef);source=o.sourceAuthority.inspectReference(told.sourceRef,told.sourceRevision);if(!turnStore.isLatestTurn(c,told.sourceRef,t.sceneId)||!o.sourceAuthority.revalidate(source))continue;ranges=actionStore.inspectActorMovementRanges(c,t.sceneId,t.actorId,o);}catch{continue;}
    if(!ranges.length||!ranges.some(x=>x.actorId===t.npcId)||ranges.length>32)continue;
-   const ref=parent+':selection',claim=ref+':claim',evidenceHash=hash([row,damage,proof,ranges,rule]),current=()=>{o.check();signal?.throwIfAborted();if(!o.sourceAuthority.revalidate(source)||!turnStore.isLatestTurn(c,t.sourceRef,t.sceneId)||hash([actionStore.fear.read(c,q),actionStore.readIncomingDamage(c,t.id),readDeliveredNarrative(turnStore,c,t.sourceRef),actionStore.inspectActorMovementRanges(c,t.sceneId,t.actorId,o),rule])!==evidenceHash||hash(interactionReceipts.read(damage.ownerChoice.id))!==hash(transport))throw Error('Post-hit opportunity changed');};
+   const ref=parent+':selection',claim=ref+':claim',evidenceHash=hash([row,damage,proof,ranges,rule]),current=()=>{o.check();signal?.throwIfAborted();if(!o.sourceAuthority.revalidate(source)||!turnStore.isLatestTurn(c,told.sourceRef,t.sceneId)||hash([actionStore.fear.read(c,q),actionStore.readIncomingDamage(c,t.id),readDeliveredNarrative(turnStore,c,told.sourceRef),actionStore.inspectActorMovementRanges(c,t.sceneId,t.actorId,o),rule])!==evidenceHash||hash(interactionReceipts.read(damage.ownerChoice.id))!==hash(transport))throw Error('Post-hit opportunity changed');};
    let decision=knowledgeStore.proposal(c,ref);
    if(!decision){
     if(knowledgeStore.proposal(c,claim))continue;

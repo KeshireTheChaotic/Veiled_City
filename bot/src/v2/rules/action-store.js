@@ -48,7 +48,7 @@ import {createGoldTransfer} from './gold-transfer.js';
 import {createTraitConsumableBonuses} from './trait-consumable-bonuses.js';
 import {createFearContinuationReviews} from './fear-continuation-review.js';
 import {createGroupReactionPlans} from './group-reaction-plan.js';
-import {postHitReactionRules,postHitReactionKey,readCompletedHit} from './post-hit-reaction.js';
+import {postHitReactionRules,postHitReactionKey,readCompletedHit,hitNarrative} from './post-hit-reaction.js';
 import {groupReactionReservedFear} from './group-reaction-activation.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const graphs={ordinary_roll:{pending:['awaiting_notice','cancelled'],awaiting_notice:['awaiting_player_roll','cancelled'],awaiting_player_roll:['ready_to_resolve','cancelled'],ready_to_resolve:['cancelled']},hope_cost:{pending:['awaiting_consent','cancelled'],awaiting_consent:['ready_to_commit','cancelled'],ready_to_commit:['cancelled']}};
@@ -577,14 +577,13 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
   // Read the same terminal ancestry used by the post-attack travel slice.
   const interruptedRequestHash=r=>r?hash({...r,status:'awaiting_notice'}):null;
   function capturePostHitResolution(c,q,hold,hit,knowledgeStore){
-    const t=hit.reservation.incoming.terms;
       const rules=postHitReactionRules(hold.profileRef,hold.profileHash),decisions=[];
       for(const item of hold.rules){
         const rule=rules.find(v=>v.feature===item.feature);
         if(!rule||item.ruleHash!==hash(rule))throw Error('Held post-hit rule changed');
         const parent=postHitReactionKey({attackRef:q,feature:item.feature}),ref=parent+':selection',claim=knowledgeStore?.proposal(c,ref+':claim'),decision=knowledgeStore?.proposal(c,ref);
         if(!claim||!decision)return null;
-        if(claim.kind!=='native_post_hit_opportunity'||claim.requestRef!==q||claim.sourceRef!==t.sourceRef||claim.sourceRevision!==t.sourceRevision||decision.kind!=='native_post_hit_selection'||decision.requestRef!==q||decision.evidenceHash!==claim.evidenceHash)throw Error('Exact recorded post-hit decision required');
+        if(claim.kind!=='native_post_hit_opportunity'||claim.requestRef!==q||claim.sourceRef!==hitNarrative(hit).sourceRef||claim.sourceRevision!==hitNarrative(hit).sourceRevision||decision.kind!=='native_post_hit_selection'||decision.requestRef!==q||decision.evidenceHash!==claim.evidenceHash)throw Error('Exact recorded post-hit decision required');
         const trigger=groupReactions.readGroupReactionTrigger(c,parent);
         if(decision.decision==='pass'){
           if(decision.input!==null||decision.previewHash!==null||trigger)throw Error('Exact unspent post-hit decline required');
@@ -691,8 +690,8 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
       if(prior&&hash(prior)!==hash(resolution))throw Error('Post-hit reaction resolution changed');
       let staleNarrative=false;
       if(!prior){
-        const source=o.sourceAuthority.inspectReference(t.sourceRef,t.sourceRevision),transport=o.readIncomingInteraction?.(hit.damage.ownerChoice.id);
-        const latest=o.narrativeStore?.isLatestTurn(c,t.sourceRef,t.sceneId);
+        const told=hitNarrative(hit),source=o.sourceAuthority.inspectReference(told.sourceRef,told.sourceRevision),transport=o.readIncomingInteraction?.(hit.damage.ownerChoice.id);
+        const latest=o.narrativeStore?.isLatestTurn(c,told.sourceRef,t.sceneId);
         // A later conversation cannot undo an exact completed reaction.
         // It also cannot authorize travel from obsolete fictional terms.
         // Only close a fully settled staged-travel parent without travel;
@@ -700,8 +699,8 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
         staleNarrative=latest===false&&!!plan&&hold.interruptedOwnerRoll!==true&&resolution.decisions.length>0&&resolution.decisions.every(v=>v.terminalRef&&v.terminalHash);
         if(!o.sourceAuthority.revalidate(source)||latest!==true&&!staleNarrative||source.campaign!==c||source.scene!==t.sceneId||source.principal!==t.ownerUserId||hash(source.actors)!==hash([t.actorId])||!source.recipients.includes(t.ownerUserId)||transport?.processing!=='committed'||transport.receipt?.hash!==hash(hit.damage))throw Error('Current private post-hit continuation source required');
         if(staleNarrative){
-          const proof=readDeliveredNarrative(o.narrativeStore,c,t.sourceRef);
-          if(proof.revision!==t.sourceRevision||proof.audience.scene!==t.sceneId||hash([...proof.audience.recipients].sort())!==hash([...source.recipients].sort()))throw Error('Exact delivered post-hit continuation source required');
+          const proof=readDeliveredNarrative(o.narrativeStore,c,told.sourceRef);
+          if(proof.revision!==told.sourceRevision||proof.audience.scene!==t.sceneId||hash([...proof.audience.recipients].sort())!==hash([...source.recipients].sort()))throw Error('Exact delivered post-hit continuation source required');
         }
         db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,resolution.id,JSON.stringify(resolution));
       }
@@ -1420,7 +1419,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
       }
       if(row.status!=='announced'||hold.status!=='held'||row.publication?.status!=='delivered'||row.publication.attemptCount!==1||row.notice?.status!=='delivered'||row.notice.bindingHash!==row.bindingHash||row.notice.attemptId!==row.publication.attemptId||row.notice.messageId!==row.publication.messageId||row.notice.actorId!==r.actorId||row.notice.npcId!==t.npcId||hash(row.notice.recipientIds)!==hash([r.ownerUserId])||row.incoming?.drawAttempt||row.incoming?.result||row.incoming?.effectsCommitted!==undefined&&row.incoming.effectsCommitted!==false||row.completion||row.incoming&&(hash(row.incoming.terms)!==row.incoming.termsHash||row.incoming.terms.requestRef!==q||row.incoming.terms.actorId!==r.actorId||row.incoming.terms.npcId!==t.npcId||row.incoming.terms.decisionRef!==t.decisionRef||row.incoming.terms.campaignId!==c||row.incoming.terms.sceneId!==r.sceneId||row.incoming.terms.sourceRef!==r.sourceRef||row.incoming.terms.sourceRevision!==r.sourceRevision||damageEvent(c,row.incoming.terms.id)||db.prepare('SELECT 1 FROM vk3_action_events WHERE campaign=? AND source=?').get(c,'incoming-death:'+row.incoming.terms.id)))throw new Error('Only delivered unexecuted GM interruption may be revoked');
       initialAccess=encounters.inspectEncounterAttackAccess(c,r.sceneId,t.npcId,r.actorId,options);
-      if(initialAccess.availability!=='unavailable')throw new Error('Explicit current GM attack access revocation required');
+      if(!npcCannotAttack(c,r.sceneId,t.npcId,r.actorId,options))throw new Error('Explicit current GM attack access revocation required');
       initial=before;current();
       const poolBefore=nativeFear.readPool(c),reservationAfter={...row,status:'cancelled',recoveryKind:'revoked_attack_access',revocationRef:key,history:[...row.history,{status:'cancelled',revocationRef:key}]},holdAfter={...hold,status:'cancelled'};
       db.prepare('UPDATE vk3_fear_reservations SET data=? WHERE campaign=? AND request=?').run(JSON.stringify(reservationAfter),c,q);
@@ -1430,6 +1429,29 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
       receipt={id:key,kind:'native_gm_revoked_fear_attack',campaignId:c,requestRef:q,gmSourceRef:gm.id,gmSourceRevision:gm.revision,access:initialAccess,action:a,reservationBefore:row,reservationAfter,holdBefore:hold,holdAfter,poolBefore,poolAfter,effectsCommitted:false};
       db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run(c,key,JSON.stringify(receipt));
       return receipt;
+    });
+  }
+
+  // SRD 2.0 pp. 48-51: a defeated adversary, or one that can no longer reach its target, makes no attack.
+  function npcCannotAttack(c,s,npc,pc,o){
+    if(encounters.inspectEncounterNpc(c,s,npc,o).hp.current<=0)return true;
+    try{return encounters.inspectEncounterAttackAccess(c,s,npc,pc,o).availability==='unavailable';}catch{return false;}
+  }
+  // Release an enemy spotlight attack that never rolled, with any Fear it reserved, so its target can act.
+  function cancelEndedSpotlightAttack(gm,c,q,options){
+    if(!rulesEnabled||![c,q].every(id)||typeof options?.check!=='function')throw new Error('Native GM spotlight release required');
+    const {gmSourceAuthority}=options;
+    const current=()=>{options.check();if(!gmSourceAuthority.revalidate(gm)||gm.campaign!==c||gmSourceAuthority.inspectControl(gm).kind!=='world')throw new Error('Current independent GM recovery frame required');};
+    return tx(current,()=>{
+      const anchor=rules.readNpcSpotlightAnchor(c,q),row=nativeFear.read(c,q);
+      if(!anchor||anchor.sceneId!==gm.scene)throw new Error('Exact enemy spotlight attack required');
+      if(row?.status==='cancelled')return row;
+      if(row&&(!['awaiting_announcement','announced'].includes(row.status)||row.incoming?.drawAttempt||row.incoming?.result||row.completion))throw new Error('Unrolled enemy attack required');
+      if(!npcCannotAttack(c,anchor.sceneId,anchor.npcId,anchor.actorId,options))throw new Error('Enemy can still make this attack');
+      const terms=row?.terms??{campaignId:c,requestRef:q,sceneId:anchor.sceneId,npcId:anchor.npcId,actorId:anchor.actorId,ownerUserId:anchor.ownerUserId,baseCost:0};
+      const after={...(row??{terms,bindingHash:hash(terms),fingerprint:null}),status:'cancelled',recoveryKind:'attack_ended',history:[...(row?.history??[]),{status:'cancelled'}]};
+      db.prepare('INSERT OR REPLACE INTO vk3_fear_reservations VALUES(?,?,?)').run(c,q,JSON.stringify(after));
+      return after;
     });
   }
 
@@ -1625,7 +1647,7 @@ export function openActionStore(filename=':memory:',{rulesEnabled=false,checkEff
       return {kind:'fear_attack',id:r.id,campaignId:c,sceneId:t.sceneId,receiptHash:hash([t,r,done]),consequence:{kind:'npc_attack',npcId:t.npcId,actorId:t.actorId,hit:r.roll.success,damageRef:done.damageRef,deathOutcomeRef:done.deathOutcomeRef}};
     })];
   }
-  return Object.freeze({...rules,...equipment,...goldTransfer,...partyRest,...partyAdvancement,...(rulesEnabled?{standingFullHpReady,readFearPressureCauses,stageNpcAttackMovement,completeNpcPostAttack,readNpcPostAttackReactionHold,settleNpcPostAttackAfterReactions,inspectPostHitInterruption,stageNpcClearMovement,readNpcClearMovementPlan:readClearTravel,settleNpcClearMovement,readPendingSuccessfulAttackRider:(c,a,u,q)=>pendingSuccessfulAttackRider(db,c,a,u,q),readPendingCriticalConversion:(c,a,u,q)=>pendingCriticalConversion(db,c,a,u,q),readPendingExperienceWaivers:(c,a,u)=>pendingExperienceWaivers(db,c,a,u),projectAttackResult:(request,result)=>projectAttackResult(db,request,result),readTraitConsumableModifier:traitConsumables.modifier,readRestTimedConsumableBonuses:traitConsumables.restTimedBonuses,readActiveConsumableEffectSources:(c,actor,inventory)=>[...traitConsumables.activeEffectSources(c,actor.actorId,actor.ownerUserId,actor.controlRevision),...weaponCoatings.activeEffectSources(c,actor,inventory)],prepareOwnerRollAction,prepareFeatureOwnerRollAction,replaceFeatureOwnerRollAction,readFeatureRollReplacement,readFeatureRollPredecessor,readFeatureRollExperience,readFeatureExperienceModifiers,closeDeathInterruptedAction,withdrawOwnerRoll,readOwnerRollWithdrawal,cancelRevokedFearAttack}:{}),...pcLife,...createPcBootstrap({db,tx}),create,transition,read,readyActionMetadata,pendingRollMetadata,pendingCostMetadata,acceptedConsentRefs,initializeHope,readHope,commitHopeCost,registerHopeTerms,recordHopeConsent,readActionTerms,readConsent,readConsentsForAction:(c,ref)=>db.prepare("SELECT data FROM vk3_cost_consents WHERE campaign=? AND json_extract(data,'$.actionRef')=? LIMIT 2").all(c,ref).map(decode),initializePcDefenses,readPcDefenses,commitIncomingDamage:(input,options)=>executeIncomingDamage(input,options),previewIncomingDamage:(input,options)=>executeIncomingDamage(input,options,true),readIncomingDamage:damageEvent,incomingArmorRecoveryAvailable:(c,a,s)=>!readArmorRecovery(c,a,s),
+  return Object.freeze({...rules,...equipment,...goldTransfer,...partyRest,...partyAdvancement,...(rulesEnabled?{npcCannotAttack,cancelEndedSpotlightAttack,standingFullHpReady,readFearPressureCauses,stageNpcAttackMovement,completeNpcPostAttack,readNpcPostAttackReactionHold,settleNpcPostAttackAfterReactions,inspectPostHitInterruption,stageNpcClearMovement,readNpcClearMovementPlan:readClearTravel,settleNpcClearMovement,readPendingSuccessfulAttackRider:(c,a,u,q)=>pendingSuccessfulAttackRider(db,c,a,u,q),readPendingCriticalConversion:(c,a,u,q)=>pendingCriticalConversion(db,c,a,u,q),readPendingExperienceWaivers:(c,a,u)=>pendingExperienceWaivers(db,c,a,u),projectAttackResult:(request,result)=>projectAttackResult(db,request,result),readTraitConsumableModifier:traitConsumables.modifier,readRestTimedConsumableBonuses:traitConsumables.restTimedBonuses,readActiveConsumableEffectSources:(c,actor,inventory)=>[...traitConsumables.activeEffectSources(c,actor.actorId,actor.ownerUserId,actor.controlRevision),...weaponCoatings.activeEffectSources(c,actor,inventory)],prepareOwnerRollAction,prepareFeatureOwnerRollAction,replaceFeatureOwnerRollAction,readFeatureRollReplacement,readFeatureRollPredecessor,readFeatureRollExperience,readFeatureExperienceModifiers,closeDeathInterruptedAction,withdrawOwnerRoll,readOwnerRollWithdrawal,cancelRevokedFearAttack}:{}),...pcLife,...createPcBootstrap({db,tx}),create,transition,read,readyActionMetadata,pendingRollMetadata,pendingCostMetadata,acceptedConsentRefs,initializeHope,readHope,commitHopeCost,registerHopeTerms,recordHopeConsent,readActionTerms,readConsent,readConsentsForAction:(c,ref)=>db.prepare("SELECT data FROM vk3_cost_consents WHERE campaign=? AND json_extract(data,'$.actionRef')=? LIMIT 2").all(c,ref).map(decode),initializePcDefenses,readPcDefenses,commitIncomingDamage:(input,options)=>executeIncomingDamage(input,options),previewIncomingDamage:(input,options)=>executeIncomingDamage(input,options,true),readIncomingDamage:damageEvent,incomingArmorRecoveryAvailable:(c,a,s)=>!readArmorRecovery(c,a,s),
     recordIncomingDeathReview:(c,a,options)=>recordDeathEvidence(c,a,'review',options),recordIncomingDeathChoice:(c,a,options)=>recordDeathEvidence(c,a,'choice',options),
     readIncomingDeathReview:(c,a)=>deathEvent(c,a,'review'),readIncomingDeathChoice:(c,a)=>deathEvent(c,a,'choice'),
     readIncomingDeath:(c,a)=>decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,`incoming-death:${a}`)),

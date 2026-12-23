@@ -23,6 +23,8 @@ async function sharedCombat(t,{faces=[9,4],choose,fixture={deferEncounter:true,a
   if(c.purpose==='native_intent_adjudication'){state.options=c.options;return {text:JSON.stringify(choose&&state.choose!==false?choose(c):{decision:'none',option:null,declaration:null,distance:null,bands:[]})};}
   if(c.purpose==='native_pending_action_review')return {text:'{"material_claims":[]}'};
   if(c.purpose==='fear_arbitration')return {text:JSON.stringify({npcId:state.fearPick??null})};
+  if(c.purpose==='post_roll_gm_move'){(state.gmMoves??=[]).push(c);if(state.gmMove&&c.options.includes(state.gmMove))return {text:JSON.stringify({move:state.gmMove})};}
+  if(c.purpose==='post_roll_consequence'){(state.rollFacts??=[]).push(c);if(state.rollNarration)return {text:JSON.stringify({narration:state.rollNarration,material_claims:[]})};}
   if(c.purpose==='post_roll_gm_move')return {text:JSON.stringify({move:c.options.includes('fiction_only')?'fiction_only':c.options[0]})};
   if(c.purpose==='post_hit_movement_reaction'){state.postHit=(state.postHit??0)+1;return {text:'{"decision":"pass"}'};}
   if(c.purpose)return {text:'{}'};
@@ -184,4 +186,65 @@ for(const unresolved of [false,true])test('contextual advantage cited from a rem
   const record=(c.records??[]).find(r=>r.authorship?.kind===(unresolved?'gm_unresolved_statement':'gm_statement')&&r.text.includes('rusted through'));cited=!!record&&(c.contextual_odds===true)===!unresolved;return {text:JSON.stringify({...demand(c),...(record?{odds:{kind:'advantage',record_ref:record.ref,excerpt:'rusted through'}}:{})})};};x.root.restart();
  x.state.narration='The door waits.';await x.declare('second-1','I shoulder the rusted door.');assert.deepEqual(x.root.errors,[]);assert.equal(cited,true);
  const {q}=pending(x,'second-1');assert.ok(q);
+});
+// NC6 review of 190d7cbb..8246627b: an enemy that is down or cannot reach its target makes no attack, and nobody waits for it.
+const enemyAnswers=x=>{x.state.gmMove='adversary_spotlight';x.state.rollNarration='The thrall turns toward the reader, jaw working.';x.state.spotlightMove=c=>({move:c.options.find(v=>v.startsWith('attack:'))??'pass'});x.state.spotlight.length=0;};
+const missed=c=>({...attackChoice(c),difficulty:25});
+const answerRef=q=>'npc-spotlight-attack:'+createHash('sha256').update(JSON.stringify(['roll-move','c',q])).digest('hex');
+const rollId=(x,q)=>x.root.sent.find(m=>m.components?.some(r=>r.components.some(b=>b.custom_id==='vk2roll:'+q)));
+async function pairSighted(t,faces){
+ const x=await sharedCombat(t,{faces,choose:attackChoice,fixture:{deferEncounter:true,armorMarked:0,extraPc:structuredClone(nia)}});
+ const get=x.root.repository.getCharacter;x.root.repository.getCharacter=id=>{const pc=get(id);return id==='pc2'?{...pc,data:{...pc.data,inventory:[{...inventoryExchangeCatalog('Rapier'),id:'primary',equipped:true}]}}:pc;};
+ x.state.encounterPlan=groupPlan;x.state.narration=sighting;x.state.choose=false;await x.declare('look-1','I step between the shelves toward the hissing.');assert.deepEqual(x.root.errors,[]);
+ x.state.narration=null;return x;
+}
+async function teammateKills(x){
+ x.state.spotlightMove=()=>({move:'pass'});x.state.gmMove='fiction_only';x.state.fearPick=null;x.state.choose=true;
+ await x.declare('nia-attack','I lunge at the thrall with my blade.','u2');
+ const q=x.f.rules.readNativeOwnerActionRollPlan('c','source:'+createHash('sha256').update(JSON.stringify(['c','nia-attack','pc2'])).digest('hex'))?.prospectiveRequest.id;assert.ok(q,messages(x));
+ const notice=rollId(x,q);notice.createdTimestamp=10000;await x.emit(x.click('nia-roll','vk2roll:'+q,'u2',notice));assert.deepEqual(x.root.errors,[]);
+ assert.equal(x.f.rules.inspectEncounterNpc('c','s','npc',x.f.options).hp.current,0);
+}
+for(const [cost,how] of [['paid','defense button'],['free','recovery command']])test('a '+cost+' enemy attack ends when a teammate drops the enemy first ('+how+')',async t=>{
+ const x=await pairSighted(t,cost==='paid'?[9,4,6]:[2,1,9,4,6]),pool=x.f.rules.fear.readPool('c');let ref;
+ if(cost==='paid'){x.state.spotlightMove=c=>({move:c.options.find(v=>v.startsWith('attack:'))??'pass'});await x.declare('wait-1','I hold my ground.');assert.equal(x.f.rules.fear.readPool('c').reserved,1);}
+ else{x.state.choose=true;enemyAnswers(x);const {q,notice}=await attack(x);await x.emit(x.click('roll-1','vk2roll:'+q,'u',notice));ref=answerRef(q);assert.ok(x.f.rules.readNpcSpotlightAnchor('c',ref));}
+ assert.deepEqual(x.root.errors,[]);assert.ok(x.f.rules.readOwnerSpotlightBusy('c','pc'));
+ const prompt=x.root.sent.findLast(v=>v.components?.[0]?.components.some(b=>b.custom_id.endsWith(':review')));assert.ok(prompt);
+ await teammateKills(x);const draws=x.state.draws,fear=x.f.rules.fear.readPool('c').amount;
+ if(ref){await x.emit(command(x,'defense-reconcile',ref,'other-player','u2'));assert.ok(x.f.rules.readOwnerSpotlightBusy('c','pc'),'another player ended the attack');x.root.errors.length=0;await x.emit(command(x,'defense-reconcile',ref,'recover-1'));}
+ else await press(x,'review','late-review','u',prompt);
+ assert.deepEqual(x.root.errors,[]);assert.match(x.root.replies.at(-1).content,/can no longer make this attack/);
+ assert.ok(!x.f.rules.readOwnerSpotlightBusy('c','pc'));assert.deepEqual(x.f.rules.fear.readPool('c'),{amount:fear,reserved:0,available:fear});assert.ok(fear>=pool.amount);assert.equal(x.state.draws,draws);
+});
+test('a roll interrupted by an enemy is released when a teammate drops that enemy first',async t=>{
+ const x=await pairSighted(t,[9,4,6]);x.state.choose=true;x.state.fearPick='npc';const {q}=await attack(x);assert.equal(x.f.rules.fear.readPool('c').reserved,1);
+ const prompt=x.root.sent.findLast(v=>v.components?.[0]?.components.some(b=>b.custom_id.endsWith(':review')));assert.ok(prompt);
+ await teammateKills(x);const draws=x.state.draws;await press(x,'review','late-review','u',prompt);
+ assert.equal(x.f.rules.fear.readPool('c').reserved,0);assert.equal(x.f.rules.fear.read('c',q).status,'cancelled');assert.equal(x.state.draws,draws);assert.match(x.root.replies.at(-1).content,/No Fear was spent|released without spending/);
+});
+for(const how of ['defeated','out of reach'])test('an enemy that is '+how+' is not offered as the answer to a roll',async t=>{
+ const down=how==='defeated',x=await sighted(t,{faces:down?[4,9,6]:[2,1],choose:down?attackChoice:missed});enemyAnswers(x);if(!down)setAccess(x,'unavailable');
+ const {q,notice}=await attack(x);await x.emit(x.click('roll-1','vk2roll:'+q,'u',notice));assert.deepEqual(x.root.errors,[]);
+ assert.ok(x.state.gmMoves.length);assert.ok(!x.state.gmMoves.at(-1).options.includes('adversary_spotlight'));assert.equal(x.state.spotlight.length,0);
+});
+for(const mode of ['attack:','after_attack:'])test('a River Hound answering a roll keeps its printed follow-up ('+mode+')',async t=>{
+ const x=await sighted(t,{faces:[2,1,15,2],choose:missed,fixture:{deferEncounter:true,armorMarked:0,hound:true}});enemyAnswers(x);
+ x.state.spotlightMove=c=>{const move=c.options.find(v=>v.startsWith(mode));return mode==='attack:'?{move}:{move,distance:'Very Close',bands:[]};};
+ const {q,notice}=await attack(x);await x.emit(x.click('roll-1','vk2roll:'+q,'u',notice));
+ await press(x,'review','d-review');await press(x,'confirm','d-confirm');if(x.root.sent.at(-1).components?.[0]?.components.some(b=>b.custom_id.endsWith(':noarmor')))await press(x,'noarmor','d-armor');
+ assert.deepEqual(x.root.errors,[]);assert.equal(x.f.rules.fear.read('c',answerRef(q)).status,'completed');assert.equal(x.state.postHit,1);
+ assert.equal(x.f.rules.inspectEncounterRange('c','s','pc','npc',x.f.options).band,mode==='attack:'?'Melee':'Very Close');assert.ok(!x.f.rules.readOwnerSpotlightBusy('c','pc'));
+});
+test('an enemy answer recorded just before a stop is offered again by reconciling the roll',async t=>{
+ const x=await sighted(t,{faces:[2,1,15,4],choose:missed});enemyAnswers(x);x.state.spotlightMove=()=>({move:'pass'});
+ const {q,notice}=await attack(x);await x.emit(x.click('roll-1','vk2roll:'+q,'u',notice));assert.deepEqual(x.root.errors,[]);
+ const o=x.f.options,gm=o.gmSourceAuthority.authenticate(o.gmSourceAuthority.issueFrame({campaignId:'c',sceneId:'s',actorIds:['npc']})),r=x.f.rules.rolls.readRequest('c',q),told=x.f.turns.inspectNative('c',sourceRef('roll-1'));
+ const input={campaignId:'c',requestRef:answerRef(q),npcId:'npc',actorId:'pc',sourceRef:r.sourceRef,sourceRevision:r.sourceRevision,rollMoveRef:q,narrationRef:sourceRef('roll-1'),narrationRevision:told.revision};
+ for(const bad of [{...input,actorId:'npc'},{...input,rollMoveRef:'other'},{...input,narrationRevision:'other'}])assert.throws(()=>x.f.rules.recordNpcSpotlightAttack(gm,bad,{...o,check(){}}));
+ x.f.rules.recordNpcSpotlightAttack(gm,input,{...o,check(){}});
+ x.root.restart();await x.emit(command(x,'reconcile',q,'recover-1'));
+ assert.ok(x.root.sent.at(-1).components?.[0]?.components.some(b=>b.custom_id.endsWith(':review')),messages(x)+JSON.stringify(x.root.replies.at(-1)));
+ await press(x,'review','d-review');await press(x,'confirm','d-confirm');if(x.root.sent.at(-1).components?.[0]?.components.some(b=>b.custom_id.endsWith(':noarmor')))await press(x,'noarmor','d-armor');
+ assert.deepEqual(x.root.errors,[]);assert.equal(x.f.rules.fear.read('c',input.requestRef).status,'completed');assert.ok(!x.f.rules.readOwnerSpotlightBusy('c','pc'));
 });

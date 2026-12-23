@@ -33,14 +33,17 @@ export function readCompletedHit(db,c,q){
  let n=0;const faces=i.drawAttempt.faces,draw=sides=>{const f=faces?.[n++];if(f?.sides!==sides)fail();return f.value;};
  const roll=gmD20Roll({kind:'attack',modifier:t.attackBonus,difficulty:t.evasion,advantage:t.advantage,disadvantage:t.disadvantage},draw),damage=gmAttackDamage(roll,t.damageExpression,draw,t.damageDiceDefense);
  if(n!==faces.length||hash(roll)!==hash(r.roll)||hash(damage)!==hash(r.damage)||damage.total!==a.damage)fail();
- return {reservation:row,damage:d};
+ // An enemy answering a player roll is bound to that player's declaration; the fiction it followed is the roll's narration.
+ const anchor=decode(db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(c,'npc-spotlight-anchor:'+hash(q)));
+ return {reservation:row,damage:d,...(anchor?.narrationRef?{narrative:{sourceRef:anchor.narrationRef,sourceRevision:anchor.narrationRevision}}:{})};
 }
+export const hitNarrative=hit=>hit.narrative??hit.reservation.incoming.terms;
 // Exact scene evidence supplies the terrain fact. The GM, not an arbitrary
 // keyword search, adjudicates which established water is significant/nearest
 // and the resulting theater-of-the-mind geometry (SRD p. 51).
 export function inspectPostHitTerrain(hit,e,o){
  const t=hit.reservation.incoming.terms;
- if(!exact(e,'end,sourceRef,sourceRevision,start')||!id(e.sourceRef)||!id(e.sourceRevision)||!Number.isSafeInteger(e.start)||!Number.isSafeInteger(e.end)||e.start<0||e.end<=e.start||e.end-e.start>1000||e.sourceRef!==t.sourceRef||e.sourceRevision!==t.sourceRevision)throw Error('Exact current delivered terrain evidence required');
+ if(!exact(e,'end,sourceRef,sourceRevision,start')||!id(e.sourceRef)||!id(e.sourceRevision)||!Number.isSafeInteger(e.start)||!Number.isSafeInteger(e.end)||e.start<0||e.end<=e.start||e.end-e.start>1000||e.sourceRef!==hitNarrative(hit).sourceRef||e.sourceRevision!==hitNarrative(hit).sourceRevision)throw Error('Exact current delivered terrain evidence required');
  const authority=o.narrativeSourceAuthority??o.sourceAuthority,source=authority.inspectReference(e.sourceRef,e.sourceRevision),proof=readDeliveredNarrative(o.narrativeStore,t.campaignId,e.sourceRef),excerpt=proof.text.slice(e.start,e.end);
  if(!authority.revalidate(source)||source.campaign!==t.campaignId||source.scene!==t.sceneId||source.principal!==t.ownerUserId||hash(source.actors)!==hash([t.actorId])||!source.recipients.includes(t.ownerUserId)||proof.revision!==e.sourceRevision||hash([...proof.audience.recipients].sort())!==hash([...source.recipients].sort())||!o.narrativeStore.isLatestTurn(t.campaignId,e.sourceRef,t.sceneId)||e.end>proof.text.length||!excerpt.trim()||proof.text.indexOf(excerpt)!==e.start||proof.text.lastIndexOf(excerpt)!==e.start)throw Error('Exact current delivered terrain evidence required');
  return {sourceRef:e.sourceRef,sourceRevision:e.sourceRevision,receiptHash:proof.receiptHash,excerptHash:hash(excerpt),excerpt};

@@ -128,7 +128,16 @@ export function createNativeGmRollConsequence({client,sceneStore,actionStore,aut
   const groupCandidates=discover(),manifest=groupCandidates.map(v=>({move:v.move,signature:v.signature}));
   // SRD pp. 48-49, 86-87: spotlighting an adversary is a GM move. The attack itself is chosen and offered after
   // this roll's narration is delivered (native-feature-rolls onDelivered).
-  const fighting=!recovery&&!peerHistory&&!deathPending&&!!fiction&&!!actionStore.readEncounter?.(c,source.scene,authorities)?.actorIds.some(id=>authorities.readActor(c,id)?.kind==='npc');
+  const fighting=!recovery&&!peerHistory&&!deathPending&&!!fiction&&canAnswer();
+  // Only an enemy this character perceives, still standing and able to reach them, can answer.
+  function canAnswer(){
+   const encounter=actionStore.readEncounter?.(c,source.scene,opts);if(!encounter)return false;
+   return actionStore.describeTargets(source,opts).targets.some(target=>{try{
+    const npc=actionStore.inspectTarget(source,target.target_ref,opts).targetActorId;
+    return encounter.actorIds.includes(npc)&&authorities.readActor(c,npc)?.kind==='npc'&&actionStore.inspectEncounterNpc(c,source.scene,npc,opts).hp.current>0&&
+     actionStore.inspectEncounterAttackAccess(c,source.scene,npc,request.actorId,opts).availability==='available';
+   }catch{return false;}});
+  }
   const moves=[...(candidate?['mark_stress']:[]),...(recovery||terminalBlaze&&!fiction?[]:['fiction_only',...groupCandidates.map(v=>v.move)]),...(fighting?['adversary_spotlight']:[]),'defer'];
   async function executeGroup(selected){
    const fresh=discover().find(v=>v.move===selected.move);
