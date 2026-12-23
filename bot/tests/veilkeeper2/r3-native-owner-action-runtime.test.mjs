@@ -59,7 +59,7 @@ async function exercise(t,{kind='movement',faces=[12,1],gmMove='mark_stress',rej
    return {text:JSON.stringify({material_claims:claims}),usage:{inputTokens:7,outputTokens:3}};
   }
   if(p.context.repair){assert.ok(omittedAgency);return {text:'The attempt remains uncertain.',materialClaims:[]};}
-  if(p.context.purpose==='post_roll_gm_move'){gmCalls++;const ordinary=p.context.options.filter(v=>!v.startsWith('group_reaction:'));assert.deepEqual(ordinary,['mark_stress','fiction_only','defer']);if(!bundle)assert.deepEqual(p.context.options,ordinary);return {text:JSON.stringify({move:gmMove})};}
+  if(p.context.purpose==='post_roll_gm_move'){gmCalls++;const ordinary=p.context.options.filter(v=>!v.startsWith('group_reaction:'));/* Bundled cases include an enemy that sees and can reach the player, so it may answer a failed roll (SRD pp. 48-49). */assert.deepEqual(ordinary,['mark_stress','fiction_only',...(bundle?['adversary_spotlight']:[]),'defer']);if(!bundle)assert.deepEqual(p.context.options,ordinary);return {text:JSON.stringify({move:gmMove})};}
   if(p.context.purpose==='post_roll_consequence'){narrations++;outcome=p.context;assert.doesNotMatch(JSON.stringify(outcome),/PRIVATE_NPC_CANARY|setup-hidden-saint/);return {text:p.context.outcome.success?'The immediate danger recedes.':'The ledge remains treacherous and the danger persists.',materialClaims:[]};}
   if(followup&&followupCalls){if(followup==='decline'||followup==='unrelated'){assert.equal(p.context.native_intent_resolution.status,'not_applicable');return {text:'The original attempt is still open.',materialClaims:[]};}
    assert.equal(p.context.native_intent_resolution.status,'awaiting_roll');assert.equal(p.context.native_intent_resolution.receipt.operation,'owner_experience_offer');
