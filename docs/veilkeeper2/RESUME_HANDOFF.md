@@ -4,7 +4,7 @@ Updated 2026-12-23. [PRIORITY_ITEMS.md](PRIORITY_ITEMS.md) holds the parent back
 
 ## Current NC consolidation handoff
 
-Branch `nc/00-integration`. ChatGPT sign-in is the provider, with 25 calls per session by default.
+Branch consolidation is complete. Continue on `rebuild/veilkeeper2-audience-first`. ChatGPT sign-in is the provider, with 25 calls per session by default.
 
 **Playable now, in simulated multi-player sessions with real ChatGPT and the production character sheets:**
 
