@@ -1,3 +1,4 @@
+import {tierForLevel} from '../../src/frameworks/daggerheart/encounter-budget.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -16,6 +17,7 @@ async function sharedCombat(t,{faces=[9,4],choose,fixture={deferEncounter:true,a
  const state={draws:0,options:null,encounter:[],spotlight:[],narrations:[]};
  root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;root.rootOptions.rng=()=>faces[state.draws++]??3;
  root.rootOptions.onDraft=turn=>{(state.drafts??=[]).push(turn);};
+ root.rootOptions.onGenerationFailure=e=>(state.failures??=[]).push(e.category);
  root.rootOptions.provider={async generate({context:c}){
   if(c.purpose==='encounter_adjudication'){state.encounter.push(c);return {text:JSON.stringify(state.encounterPlan?.(c)??{npcs:[],ranges:[],contacts:[]})};}
   if(c.purpose==='npc_spotlight'){state.spotlight.push(c);return {text:JSON.stringify(state.spotlightMove?.(c)??{move:'pass'})};}
@@ -46,7 +48,7 @@ const sighting='A pale thrall lurches from the stacks, hissing.';
 const beginEncounter=c=>c.existingEncounter?{npcs:[],ranges:[],contacts:[]}:{npcs:[{actorId:'npc',profileRef:'adversary:pale-court-thrall'}],ranges:[{first:'pc',second:'npc',band:'Melee'}],contacts:[{actorId:'npc',label:'A pale thrall lurches from the stacks'}],attackAccess:[{actorId:'npc',availability:'available'}]};
 async function hostileSighting(t,options={}){
  const x=await sharedCombat(t,options);
- x.state.encounterPlan=beginEncounter;x.state.narration=sighting;x.state.choose=false;
+ x.state.encounterPlan=c=>{const plan=beginEncounter(c);if(options.profile)for(const n of plan.npcs??[])n.profileRef=options.profile;return plan;};x.state.narration=sighting;x.state.choose=false;
  await x.declare('shared-look','I step between the shelves toward the hissing.');assert.deepEqual(x.root.errors,[]);
  x.state.narration=null;x.state.choose=true;
  return x;
@@ -57,6 +59,8 @@ test('shared channel: hostile narration begins an encounter for the acting PC; n
  await x.declare('shared-look','I step between the shelves toward the hissing.');assert.deepEqual(x.root.errors,[]);
  assert.deepEqual(x.root.root.sceneStore.readers.readChannel('c','private').recipientIds,['u','u2']);
  assert.equal(x.state.encounter.length,1);assert.equal(x.state.encounter[0].observer_ref,'pc');assert.equal(x.state.encounter[0].deliveredNarration,sighting);
+ assert.equal(x.state.encounter[0].partyTier,tierForLevel(x.f.rules.readPcLife('c','pc').life.level));
+ const offered=x.state.encounter[0].profiles.map(v=>v.profileRef);assert.equal(offered.length,39);assert.ok(!offered.includes('adversary:catastrophic-echo'));
  const encounter=x.f.rules.readEncounter('c','s',x.f.options);assert.ok(encounter);assert.deepEqual([...encounter.actorIds].sort(),['npc','pc']);
  assert.deepEqual(x.f.rules.fear.read('c'),fear[0]);
 });
@@ -210,8 +214,9 @@ test('intent reply schema: options that always roll never offer a no-roll resolu
 });
 // SRD 2.0 pp. 48-49, 86-87: a failed roll gives the GM a move; an enemy attack then costs no Fear.
 // Live playtest 20: the enemy never attacked, because only story, Stress or defer could follow a failure.
-test('after a failed attack the enemy may answer with an attack that costs no Fear, once per roll',async t=>{
- const {f,root,state,declare,emit,click}=await hostileSighting(t,{faces:[2,1,15,4],choose:c=>({...attackChoice(c),difficulty:25})});
+// Live run nc07-cc-live-13: a Pale Court Knight could never attack, so the GM's chosen answer silently vanished.
+for(const profile of ['adversary:pale-court-thrall','adversary:pale-court-knight'])test('after a failed attack the enemy may answer with an attack that costs no Fear, once per roll: '+profile,async t=>{
+ const {f,root,state,declare,emit,click}=await hostileSighting(t,{profile,faces:[2,1,15,4],choose:c=>({...attackChoice(c),difficulty:25})});
  const pool=f.rules.fear.readPool('c');
  state.gmMove='adversary_spotlight';state.rollNarration='The thrall turns toward the reader, jaw working.';state.spotlightMove=c=>({move:c.options.find(v=>v.startsWith('attack:'))??'pass'});
  await declare('miss-attack','I lunge at the thrall with my Rapier.');assert.deepEqual(root.errors,[]);state.spotlight.length=0;
@@ -237,4 +242,22 @@ test('an attack on a defeated enemy is offered as the ordinary roll and stays pl
  await declare('down-2','I drive my Rapier into the fallen thrall.');assert.deepEqual(root.errors,[]);
  assert.ok(!state.options.some(v=>v.kind==='attack.npc'));assert.ok(state.options.some(v=>v.kind==='movement.resolve_no_roll'));
  const q=await roll('down-2','down-roll-2');assert.ok(f.rules.readNativeOwnerActionIntrinsic('c',q));assert.equal(npc().hp.current,0);
+});
+// Live run nc07-cc-live-12: the enemy was named by a whole sentence, a swing at an adjacent enemy announced
+// "Move Melee", and a narration that failed after the roll logged no reason.
+test('a first contact may be named by a short phrase that recurs in the narration',async t=>{
+ const x=await sharedCombat(t,{choose:attackChoice});
+ x.state.encounterPlan=c=>({...beginEncounter(c),contacts:c.existingEncounter?[]:[{actorId:'npc',label:'pale thrall'}]});x.state.narration='A pale thrall lurches from the stacks. The pale thrall hisses.';x.state.choose=false;
+ await x.declare('named-look','I step between the shelves toward the hissing.');assert.deepEqual(x.root.errors,[]);
+ assert.ok(x.f.rules.readEncounter('c','s',x.f.options));
+ x.state.narration=null;x.state.choose=true;await x.declare('named-attack','I lunge at the thrall with my Rapier.');assert.deepEqual(x.root.errors,[]);
+ assert.ok(x.state.options.some(v=>v.kind==='attack.npc'&&/attack on pale thrall \(Melee\)/.test(v.reason??JSON.stringify(v))),JSON.stringify(x.state.options));
+});
+test('a declared step that changes no range is left out of the attack, and a failed roll narration reports its category',async t=>{
+ const {f,root,state,declare,emit,click}=await hostileSighting(t,{choose:c=>({...attackChoice(c),distance:'Melee',bands:['Melee']})});
+ await declare('step-attack','I press in and lunge at the thrall with my Rapier.');assert.deepEqual(root.errors,[]);
+ const plan=f.rules.readNativeOwnerActionRollPlan('c',sourceRef('step-attack'));assert.ok(plan);assert.doesNotMatch(plan.prospectiveRequest.stakes,/Move Melee/);
+ const q=plan.prospectiveRequest.id,notice=root.sent.find(m=>m.components?.some(v=>v.components.some(b=>b.custom_id==='vk2roll:'+q)));notice.createdTimestamp=10000;state.failures=[];
+ await emit(click('step-roll','vk2roll:'+q,'u',notice));assert.deepEqual(root.errors,[]);
+ assert.ok(f.rules.readNativeOwnerActionIntrinsic('c',q).result.success);assert.equal(state.failures.length,1);
 });

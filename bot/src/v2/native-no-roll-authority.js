@@ -149,6 +149,8 @@ export function createNativeNoRollAuthority({actionStore,authorities:o,followup=
   // No separate movement authority is granted and no clearance is committed here.
   const destination=movementOnSuccess?null:actionStore.previewNativePcMovement(bundledMove,o).after;
   const hitMove=movement.hit_updates&&rolledMovement(s,a,base,movement.distance,movement.hit_updates);
+  // Travel that leaves every range band as it is changes nothing: resolve the action where the owner stands.
+  if(!hitMove&&!movementOnSuccess&&ranges(s,a).every(v=>bundledMove.updates.find(u=>u.npcId===v.npcId).band===v.range.band))return {};
   return {bundledMove,destination,movementAfter,movementOnSuccess,...(hitMove?{movementHitBands:hitMove.updates.map(v=>v.band)}:{})};
  }
  // SRD 2.0 pp. 51, 66-69; Veiled City Modern Equipment / Spirit Chain.

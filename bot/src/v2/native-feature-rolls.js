@@ -50,7 +50,7 @@ import {createDiscordAudienceReader} from './discord-audience-reader.js';
 /** Code-owned composition of the qualified condition feature family.
  * No simulated condition history, target, difficulty or dice input.
  * Requires an existing native encounter and delivered target contact. */
-export function createNativeFeatureRolls({directory,client,sceneStore,actionStore,canonical,sourceAuthority,registry,turnStore,decisionStore,readAlliedActors,readWorldSnapshot,repository,campaignRepository,readGmRoleId,rng,clock,knowledgeStore,provider,inferenceDeadlineMs,onRollNarrative,onRestCommitted,weaponSwapsEnabled=true,goldTransfersEnabled=true,partyRestsEnabled=true,partyAdvancementEnabled=true}){
+export function createNativeFeatureRolls({directory,client,sceneStore,actionStore,canonical,sourceAuthority,registry,turnStore,decisionStore,readAlliedActors,readWorldSnapshot,repository,campaignRepository,readGmRoleId,rng,clock,knowledgeStore,provider,inferenceDeadlineMs,onGenerationFailure=null,onRollNarrative,onRestCommitted,weaponSwapsEnabled=true,goldTransfersEnabled=true,partyRestsEnabled=true,partyAdvancementEnabled=true}){
  const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
  const catalog=Object.freeze({...createDomainCardCatalog(fileURLToPath(new URL('../../../content/CARDS/domain_cards.json',import.meta.url))),...createAdversaryCatalog(fileURLToPath(new URL('../../../content/GM_PRIVATE/ADVERSARIES/adversaries.json',import.meta.url)))});
  const gmSourceAuthority=createGmSourceAuthority({...sceneStore.readers,sourceRegistry:registry}),rollStore=actionStore.rolls;
@@ -156,7 +156,7 @@ export function createNativeFeatureRolls({directory,client,sceneStore,actionStor
     }
     return ordinaryGmConsequences.settle(c,q,interactionId,result,o);
    }};
-   const narration=createNativeRollNarration({client,sceneStore,actionStore,sourceAuthority,readers:{...canonical.readers,readActor:canonical.readConversationActor,sourceRegistry:registry},repository,turnStore,knowledgeStore,decisionStore,interactionReceipts,provider,readGmRoleId,inferenceDeadlineMs,onDelivered:async(c,ref,origin)=>{
+   const narration=createNativeRollNarration({client,sceneStore,actionStore,sourceAuthority,readers:{...canonical.readers,readActor:canonical.readConversationActor,sourceRegistry:registry},repository,turnStore,knowledgeStore,decisionStore,interactionReceipts,provider,readGmRoleId,inferenceDeadlineMs,onGenerationFailure,onDelivered:async(c,ref,origin)=>{
     await onRollNarrative?.(c,ref,origin);
     if(!origin?.fresh||!origin.requestRef||origin.terminalPredecessor||knowledgeStore.proposal(c,'gm-stress-selection:'+hash([c,origin.requestRef])+':decision')?.adversarySpotlight!==true)return;
     const transport=interactionReceipts.read(rollStore.readResultForRequest(c,origin.requestRef)?.interactionId);

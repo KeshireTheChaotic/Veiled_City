@@ -134,7 +134,9 @@ export function createReactionManifestationPlanner({actionStore,knowledgeStore,p
  return Object.freeze({plan,inspectSharedCandidate:(c,ref,options={})=>plan(c,ref,{...options,fresh:false,inspectOnly:true,includeCheck:false}),async inspectSharedPublication(c,ref,options={}){const proof=await plan(c,ref,{...options,fresh:false,inspectOnly:true,includeCheck:true});return typeof proof?.check==='function'?proof:null;}});
 }
 
-export function createNativeRollNarration({client,sceneStore,actionStore,sourceAuthority,readers,repository,turnStore,knowledgeStore,decisionStore,interactionReceipts,provider,readGmRoleId,inferenceDeadlineMs,onDelivered,authorities}){
+export function createNativeRollNarration({client,sceneStore,actionStore,sourceAuthority,readers,repository,turnStore,knowledgeStore,decisionStore,interactionReceipts,provider,readGmRoleId,inferenceDeadlineMs,onDelivered,onGenerationFailure=null,authorities}){
+ // Same operator report as an ordinary turn: a fixed category, never prose or provider text.
+ const onRelatedError=(error,stage)=>{if(stage==='native_generation')onGenerationFailure?.(error,{stage});};
  const intrinsic=(c,q)=>actionStore.readFeatureConditionConsequence(c,q)??actionStore.readNativeOwnerActionIntrinsic(c,q);
  const intake=createDiscordIntake({sceneStore,messageReader:createDiscordMessageReader({client})});
  const audiences=createDiscordAudienceReader({client}),review=createSceneProseReview({sceneStore,characterRepository:repository});
@@ -333,7 +335,7 @@ export function createNativeRollNarration({client,sceneStore,actionStore,sourceA
   const applicationOptions={readers,records:knowledgeStore,proseReview:effectReview,actionAuthority:{verifyDependencies}};
   // Reuse the existing reviewed draft/publication pipeline, but do not give
   // the rehearsal action capabilities or a player-utterance capture hook.
-  const turns=createDiscordTurnRunner({intake:{ingest:refresh},provider:guardedProvider,turnStore,operationalNotices:true,inferenceDeadlineMs,readGmRoleId,applicationOptions,createApplication:opts=>{
+  const turns=createDiscordTurnRunner({intake:{ingest:refresh},provider:guardedProvider,turnStore,operationalNotices:true,onRelatedError,inferenceDeadlineMs,readGmRoleId,applicationOptions,createApplication:opts=>{
    const {actionAuthority,...safe}=opts,app=createRehearsal(safe);
    return {...app,inspectPublication(id){current();return {...app.inspectPublication(id),receiptDependencies:dependencies};}};
   }});
@@ -437,7 +439,7 @@ export function createNativeRollNarration({client,sceneStore,actionStore,sourceA
   }};
   const dependencies=[dep],verifyDependencies=(_source,deps)=>{current();if(hash(deps)!==hash(dependencies))throw new Error('Reaction narration dependency changed');};
   if(saved&&hash(saved.data.draft.receiptDependencies)!==hash(dependencies))throw new Error('Saved reaction narration evidence changed');
-  const turns=createDiscordTurnRunner({intake:{ingest:refresh},provider:guardedProvider,turnStore,operationalNotices:true,inferenceDeadlineMs,readGmRoleId,applicationOptions:{readers,records:knowledgeStore,proseReview:committedReceipts.length?createSceneProseReview({sceneStore,characterRepository:repository,authorizeMaterial:v=>v.kind==='mechanical_result'&&committedReceipts.some(x=>hash(x)===hash(v.receipt))}):review,actionAuthority:{verifyDependencies}},createApplication:opts=>{
+  const turns=createDiscordTurnRunner({intake:{ingest:refresh},provider:guardedProvider,turnStore,operationalNotices:true,onRelatedError,inferenceDeadlineMs,readGmRoleId,applicationOptions:{readers,records:knowledgeStore,proseReview:committedReceipts.length?createSceneProseReview({sceneStore,characterRepository:repository,authorizeMaterial:v=>v.kind==='mechanical_result'&&committedReceipts.some(x=>hash(x)===hash(v.receipt))}):review,actionAuthority:{verifyDependencies}},createApplication:opts=>{
    const {actionAuthority,...safe}=opts,app=createRehearsal(safe);
    return {...app,inspectPublication(id){current();return {...app.inspectPublication(id),receiptDependencies:dependencies};}};
   }});

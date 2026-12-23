@@ -36,8 +36,44 @@ const standardPolicies=new Map([
  // The existing Horde damage operation still applies outside that opportunity.
  ['adversary:wraith-pack',{sourceHash:'29443b5656d82edc36bc6ab63a9fdc734fa77d985ba59249da5a5027be50ec3c',outsideResolvedRollOnly:true}],
  ['adversary:veil-anchor-sentinel',{sourceHash:'8a9352c6cabf6c9cdf2dbdb5e3c2c84f66a66cf22c8ce95a8bde600f806a729a'}],
- ['adversary:pale-court-executioner',{sourceHash:'ec35d5f7a7f19a5c41df6a53b3e54511dc2b2e84a856051d6bce00e1e1a6c7c7',vulnerableDamage:'adversary:pale-court-executioner:sentence-carried-out'}]
+ ['adversary:pale-court-executioner',{sourceHash:'ec35d5f7a7f19a5c41df6a53b3e54511dc2b2e84a856051d6bce00e1e1a6c7c7',vulnerableDamage:'adversary:pale-court-executioner:sentence-carried-out'}],
+ // Veiled City ADVERSARY_COMPENDIUM.md, reviewed 2026-12-23: no feature of these profiles changes the roll or
+ // damage of the printed standard attack. Their own actions, reactions and other passives keep their timing.
+ // Catastrophic Echo (Pattern Hunger) and Debt Reaper (Standing Debt) do change it and are not tracked yet.
+ ...Object.entries({
+  'aster-vale-contractor':'9178fd7805fde2832bf2e7fd91a202152eb478d5c6f0a073dde3b9f3d5531457',
+  'aster-vale-occult-analyst':'e215752211a9503b2e643616c55d396b2511dff9bd4556c4e3b0e609ae4e61c5',
+  'static-wraith':'df4233402bab5e0b353a19ad0fa0b9617e4c9b88c943cd5dc0d4ee9f116f3fc1',
+  'veil-burned-stalker':'0ae33d49879a2139badd60f4c571e12313bbe135be7d0b5c679e51be489e8945',
+  'hexbound-familiar':'0a5f3ad656065cd58170d87898c31d2b67baa4929d63796fadd97c82a510878a',
+  'memory-leech':'a906b9fd4344bc9506b68079108ad467733de538e46547897f221dbc01ff4b1e',
+  'choir-relay':'8d96b1f9606e8910602b63021d03b23d7e564daf015b062db86ffa66d4e7e364',
+  'glass-market-knife':'8d3926fd1e93855408d2f6afd334c698114cd92a8772972f7bab5b546ed61e07',
+  'morrowline-echo':'0f13e7907d40b5379c238c4c26f73702acbf8b46c1d476e4ebc7f69cfc58c27f',
+  'cicada-runner':'9759b3c37f837a063c0c013eaff57ab1e9c63045b34d3b46e657a63cc9cbdebc',
+  'pale-court-knight':'9a8b967e26660e29f8070f8490d7a9515f63b294b875b181ff716a8b95fda305',
+  'clause-eater':'c2923812a24566e4ca25120a7dd760ff9af2b409a47346cfc8ea6eca1ae59297',
+  'traffic-saint':'7e899508db8331d30664201d226ce4f2ff2c19b7837bab3255a4ce820a358140',
+  'skin-thief':'6747a8ed3ea6a819f2dd5f22aa8ea69e90660d9255a2c7574f820732233a6bcd',
+  'aster-vale-forecast-engine':'5d3f99c2a04191cb1ff37adc473af4d11ae0598ae85c844569c3a47fec9857cc',
+  'pale-court-elder':'b1397efced004a3099bf6f85aac637dbdbd39bce91cf1427413abb2d8f8c85fb',
+  'choir-junction-intelligence':'5c43d1e56113bec4f5aa07f311d79497fe6b5e7e5f8289aabef031ec6c28b85b',
+  'old-green-warden':'63b0c285b5c94bfb6777b6056f35c692c7b4373a4692fa18cea06bb63d202fa1',
+  'name-eater':'c11aa7f59ac0f6647b1f7ca2a9c3e1659fb5c30cb1a515616bfeb82bab58cc61',
+  'morrowline-matured':'ac82c9eb16bc13d7294fccf9c8cb6f71796cce992c030a7f77c81c16263bccad',
+  'pale-regent':'348a469ebb20423c79bf7a24666a93185f3c996cb7ad0412ceef274bd8045232',
+  'citywide-choir':'54e14f252028372412bb36247086bd664f38867b07c3b571cd6d330cec19a4d1',
+  'veil-engine-custodian':'d1b823311b7081bbfbeab45ec3fa87ac1809f61f0b7351a3e1a4e745a85874e1',
+  'hunger-behind-glass':'aea1e4cb55d0a45281ae76d2db7c5dbe70cd3c2b98bd9ae634386c7fc126ee3d',
+  'sovereign-of-the-green':'9d7aa23df6b20928aa382ee32e338136712a48115aff566eb471820db9b8b2c2',
+  'choir-storm-node':'633f044799981991e3a3f94078a9484a46a8566a25cc201df7698c1ac4e341af',
+  'civic-null-operative':'177b10e71c46edf4477a7ee3566350ee16a857d69180ef7db8adbd419a99f4ec',
+  'aster-vale-catastrophe-analyst':'7058e2c3115d9b2e0efad7aa9964532b2c16f9fd268e89210e6398384ea2d906',
+  'veil-engine-knifewalker':'031e5dfd8db7ed6122309b60fa1d1c6f10fbf4a84111f0db43239458f594ce0d'
+ }).map(([slug,sourceHash])=>['adversary:'+slug,{sourceHash}])
 ]);
+/** Whether this packaged adversary's printed standard attack can be carried out. */
+export const canMakeStandardAttack=p=>!!p&&standardPolicies.get(p.profileRef)?.sourceHash===p.sourceHash;
 const baseDefense=createPvpDamageDefense({fail}).validatePvpDamageDefense;
 /** Current directional access, ancestry-qualified conditions, and packaged
  * passive arithmetic. Native-only; no decision, resource or dice authority. */

@@ -154,3 +154,14 @@ Run nc07-cc-live-11 on coordinator dfcea9b5. Diagnosed from the stored state; th
   - Reads: guild 90, channel 89, roles 76, members_list 68, channel_messages_GET 18, member_get 10, other_GET 1.
   - Writes (23): channel_messages_POST 7, interaction_callback 8, webhook_original_PATCH 8.
 - Model calls: 9 for the three turns (calls=3 each), plus world authoring and the GM move call.
+
+## Checkpoint cc-12 — live runs 12 to 16, first live fight (2026-12-23, NC7, complete)
+
+One player (keshire, the synthetic archivist) in `#gm-log`, real ChatGPT, 25 calls per run.
+
+- **Run 12:** three attacks played. The enemy was named by a whole sentence, a swing at an adjacent enemy announced "Move Melee", the stat block was tier 3 against a level 1 character, and the last narration failed without a logged reason (the 25 calls were used up).
+- **Run 13:** naming fixed. The GM answered a failure with an enemy attack, but nothing happened: the Pale Court Knight was not among the 10 adversaries allowed to make a standard attack, and the refusal was silent.
+- **Runs 14 and 15:** stopped by the guard. Test suites running on the same machine pushed one reply to 3.6 s and another to 3.1 s, past Discord's 3 s limit. Play on an otherwise idle machine.
+- **Run 16:** a complete exchange. A tier 1 enemy was chosen, a missed attack was answered by the enemy at no Fear cost, and the player reviewed it, confirmed defenses and took the damage (20 vs Evasion 10, 6 damage, 1 HP marked, Fear unchanged). All 11 replies took 0.9 to 1.9 s. The run ended when the 25 calls were used up.
+
+Not seen live yet: group reactions, retreats and recovery in a shared channel, or the end of a fight.

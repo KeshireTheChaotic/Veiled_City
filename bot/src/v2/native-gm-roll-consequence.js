@@ -10,6 +10,7 @@ import {createDiscordIntake} from './discord-intake.js';
 import {createDiscordMessageReader,matchesDeliveredBotMessage} from './discord-message-reader.js';
 import {createDiscordAudienceReader} from './discord-audience-reader.js';
 import {imposedStressOutcome} from './rules/pc-resources.js';
+import {canMakeStandardAttack} from './rules/native-attack-context.js';
 import {inspectOwnerReceiptSource} from './rules/owner-receipt-source.js';
 import {ownerAudience} from './rules/shared-owner-audience.js';
 import {readTerminalPredecessor} from './native-blaze-final-action.js';
@@ -134,7 +135,8 @@ export function createNativeGmRollConsequence({client,sceneStore,actionStore,aut
    const encounter=actionStore.readEncounter?.(c,source.scene,opts);if(!encounter)return false;
    return actionStore.describeTargets(source,opts).targets.some(target=>{try{
     const npc=actionStore.inspectTarget(source,target.target_ref,opts).targetActorId;
-    return encounter.actorIds.includes(npc)&&authorities.readActor(c,npc)?.kind==='npc'&&actionStore.inspectEncounterNpc(c,source.scene,npc,opts).hp.current>0&&
+    const sheet=encounter.actorIds.includes(npc)&&authorities.readActor(c,npc)?.kind==='npc'&&actionStore.inspectEncounterNpc(c,source.scene,npc,opts);
+    return sheet&&sheet.hp.current>0&&canMakeStandardAttack(authorities.catalog.findAdversary(sheet.profileRef))&&
      actionStore.inspectEncounterAttackAccess(c,source.scene,npc,request.actorId,opts).availability==='available';
    }catch{return false;}});
   }
