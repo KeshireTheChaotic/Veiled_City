@@ -195,7 +195,7 @@ test('NPC threshold and Draining boundaries preserve existing order; Minion defe
 });
 
 import {additionalTargetPaymentPlan} from '../../src/v2/rules/native-resource-plan.js';
-import {attackCohortHitPlan} from '../../src/v2/rules/damage-severity.js';
+import {attackCohortHitPlan,attackCohortDefenderPlan} from '../../src/v2/rules/damage-severity.js';
 import {attackPreRollPayment,pairedWeaponRule,extraTargetWeaponRule} from '../../src/v2/rules/pc-attack.js';
 
 test('printed additional-target payment variants reuse count arithmetic without selecting a target',()=>{
@@ -247,6 +247,31 @@ test('one verified attack result resolves ordered defenses individually includin
  assert.deepEqual(attackCohortHitPlan(1,false,[12,15,8]),{hits:[false,false,false],anyHit:false});
  assert.deepEqual(attackCohortHitPlan(1,true,[12,15,8]),{hits:[true,true,true],anyHit:true});
  for(const [total,critical,ds] of [[NaN,false,[1]],[1,'true',[1]],[1,false,[]],[1,false,Array(14).fill(1)],[1,true,[1,undefined]],[1,true,Array(2)],[1,false,[-1]],[1,false,[1.5]]])assert.throws(()=>attackCohortHitPlan(total,critical,ds));
+});
+
+test('NC2 aggregate defender projection preserves ordered independent PC hits',()=>{
+ const targets=Object.freeze([
+  Object.freeze({actorId:'a',kind:'pc',difficulty:12}),
+  Object.freeze({actorId:'b',kind:'npc',difficulty:9}),
+  Object.freeze({actorId:'c',kind:'pc',difficulty:17})
+ ]);
+ const expected=(hits,requiredDefenders)=>({hits,anyHit:hits.some(Boolean),requiredDefenders});
+ assert.deepEqual(attackCohortDefenderPlan(19,false,targets),expected([true,true,true],[{actorId:'a',targetIndex:0},{actorId:'c',targetIndex:2}]));
+ assert.deepEqual(attackCohortDefenderPlan(12,false,targets),expected([true,true,false],[{actorId:'a',targetIndex:0}]));
+ assert.deepEqual(attackCohortDefenderPlan(9,false,targets),expected([false,true,false],[]));
+ assert.deepEqual(attackCohortDefenderPlan(1,false,targets),expected([false,false,false],[]));
+ assert.deepEqual(attackCohortDefenderPlan(1,true,targets),expected([true,true,true],[{actorId:'a',targetIndex:0},{actorId:'c',targetIndex:2}]));
+ const reversed=[targets[2],targets[0]],p=attackCohortDefenderPlan(12,false,reversed);
+ assert.deepEqual(p,expected([false,true],[{actorId:'a',targetIndex:1}]));
+ assert.ok(Object.isFrozen(p)&&Object.isFrozen(p.hits)&&Object.isFrozen(p.requiredDefenders)&&Object.isFrozen(p.requiredDefenders[0]));
+});
+
+test('NC2 aggregate defender projection rejects malformed or duplicate targets before projection',()=>{
+ const target={actorId:'a',kind:'pc',difficulty:12};
+ for(const targets of [null,[],[target,target],[target,{...target,kind:'npc'}],[{...target,actorId:''}],[{...target,kind:'unknown'}],[{...target,difficulty:-1}],Array(2),Array.from({length:14},(_,i)=>({...target,actorId:String(i)}))])
+  assert.throws(()=>attackCohortDefenderPlan(12,false,targets));
+ assert.throws(()=>attackCohortDefenderPlan(Infinity,false,[target]));
+ assert.throws(()=>attackCohortDefenderPlan(12,'critical',[target]));
 });
 
 import {readFileSync} from 'node:fs';

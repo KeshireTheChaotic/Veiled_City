@@ -126,6 +126,21 @@ async function exerciseNpcClearTravel(t,{terminalFault=false,passOnly=false,drif
    assert.equal(held.reaction,null);assert.equal(held.ranges[0].band,'Very Close');assert.equal(held.ranges[1].band,'Close');assert.equal(held.ranges[2].band,'Close');assert.equal(held.npc.stress.current,stress);assert.deepEqual(held.spot,spot);assert.equal(held.clearingSpot.count,1);assert.equal(clearSelections,1);assert.equal(reactions,1);assert.equal(draws,0);
    const notices=root.sent.filter(m=>m.content?.includes('overcomes the temporary Restrained condition'));assert.equal(notices.length,1);assert.doesNotMatch(notices[0].content,/It moves|Very Close/);
    assert.equal(root.sent.filter(m=>m.content?.includes('moves to Very Close range.')).length,1);
+   // Keep the original decision and movement intact. A changed terminal must never authorize replay.
+   const db=new DatabaseSync(join(root.directory,'actions.sqlite'));
+   try{
+    const write=db.prepare('UPDATE vk3_action_events SET data=? WHERE campaign=? AND source=?');
+    const replay=()=>f.rules.settleNpcClearMovement('c',q,source,f.options);
+    const invalidHash='0'.repeat(64);
+    for(const change of [{band:'Far'},{reason:'invented'},{effectsCommitted:false},{id:terminal.id+'-changed'},
+     {movementRef:'invented'},{movementHash:invalidHash},{resolutionHash:invalidHash},{decisionHash:invalidHash}]){
+     write.run(JSON.stringify({...terminal,...change}),'c',terminal.id);
+     try{assert.throws(replay,/Clearance continuation receipt changed/,JSON.stringify(change));}
+     finally{write.run(held.journal[1].data,'c',terminal.id);}
+     assert.deepEqual(replay(),terminal);
+    }
+   }finally{db.close();}
+   assert.deepEqual(snapshot(),held);
    const sent=root.sent.length,replies=root.replies.length;f.restart();root.client.emit('messageCreate',message);await root.root.drain();assert.deepEqual(root.errors,[]);assert.deepEqual(snapshot(),held);assert.equal(clearSelections,1);assert.equal(reactions,1);assert.equal(draws,0);assert.equal(root.sent.length,sent);assert.equal(root.replies.length,replies);
    return;
   }
