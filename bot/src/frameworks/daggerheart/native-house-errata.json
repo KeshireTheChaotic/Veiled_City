@@ -2,22 +2,457 @@
   "version": 1,
   "authority": "owner:ua7-ua11-conflict-resolution:v1",
   "entries": [
-    {"id":"HR17","version":2,"status":"review_only","native_handler":null,"authority_ref":"owner:null-foam-area-and-npc-reaction:v2","sources":[{"kind":"feature","key":"adversary:ritual-enforcement-team:null-foam","source_hash":"56e5fcfe6ab7ad83c53b6234d7f13563a72a353c13cbcd74744517eb52c71cd2","template_hash":"4ff707aa710c7a898736ed4a302cd5113d8f48a9f248480e47c6cd3733f68157"}],"interpretation":{"activation":{"npc_stress":1,"cost_applies":"when_actor_has_native_Stress_track","cost_timing":"before_area_effect","area_selector":"adversary_controller","area_range":"Close","area_range_origin":"acting_adversary","area":"designated_local_area","affected":"everyone_within_designated_area","exclude_allies":false,"exclude_caster":false},"reaction":{"difficulty":14,"pc_trait":"Agility","pc_executor":"authenticated_owner","npc_die":"native_d20","npc_modifier":"applicable_source_backed_Experience","npc_default_modifier":0},"scope":"this_exact_Null_Foam_occurrence","cost_policy":"native_track_capacity_and_other_existing_costs_unchanged","silence":"pending_for_PC","missing":"native_designated_area_and_exact_mixed_PC_NPC_cohort_reactions_and_Restrained_Spellcast_disadvantage_until_verified_release"}},
-    {"id":"HR17","version":1,"status":"review_only","native_handler":null,"authority_ref":"owner:null-foam-npc-reaction:v1","sources":[{"kind":"feature","key":"adversary:ritual-enforcement-team:null-foam","source_hash":"56e5fcfe6ab7ad83c53b6234d7f13563a72a353c13cbcd74744517eb52c71cd2","template_hash":"4ff707aa710c7a898736ed4a302cd5113d8f48a9f248480e47c6cd3733f68157"}],"interpretation":{"reaction":{"difficulty":14,"pc_trait":"Agility","pc_executor":"authenticated_owner","npc_die":"native_d20","npc_modifier":"applicable_source_backed_Experience","npc_default_modifier":0},"scope":"this_exact_Null_Foam_occurrence","cost_policy":"existing_native_costs_unchanged","silence":"pending_for_PC","missing":"native_exact_area_cohort_mixed_PC_NPC_reactions_and_Restrained_Spellcast_disadvantage_until_verified_release"}},
-    {"id":"HR16","version":1,"status":"review_only","native_handler":null,"authority_ref":"owner:break-the-line-target-ally:v1","sources":[{"kind":"feature","key":"adversary:pale-court-executioner:break-the-line","source_hash":"9d48694a3de369a1e49f6a994ed94d0e3c9e1324b863fb9014599c598f3a58fb","template_hash":"ec35d5f7a7f19a5c41df6a53b3e54511dc2b2e84a856051d6bce00e1e1a6c7c7"}],"interpretation":{"secondary_actor":"ally_of_primary_target","secondary_range_origin":"primary_target","secondary_range":"Very Close","secondary_choice_owner":"affected_actor_controller","secondary_choice":["mark_1_Stress","native_forced_push"],"silence":"pending","missing":"native_primary_attack_push_and_independent_secondary_owner_choice_with_range_proof"}},
-    {"id":"HR15","version":1,"status":"supported","native_handler":"native_token_gain","authority_ref":"owner:expected-value-once-per-scene:v1","sources":[{"kind":"feature","key":"adversary:aster-vale-forecast-engine:expected-value","source_hash":"a86ec6fb836e2f51cedae73a4ea3e74c9dd7bb7476431f0fb4e88d14bf2a18c7","template_hash":"5d3f99c2a04191cb1ff37adc473af4d11ae0598ae85c844569c3a47fec9857cc"}],"interpretation":{"trigger":"first_native_pc_advantage_gain_in_scene","scope":"once_per_engine_actor_per_scene_total","per_pc":false,"token":"Forecast","gain":1,"cap":3}},
-    {"id":"HR14","version":1,"status":"supported","native_handler":"intrusion_trace_owner_payment","authority_ref":"owner:everything-logs-hope:v1","sources":[{"kind":"feature","key":"environment:aster-vale-predictive-lab:everything-logs","source_hash":"022ababfeaf115f5d40a58afc5597987dc63ff0c6d9b500b6ea91b52914624f5","template_hash":"c6f1814ce1c763b7b63f7386b593aa3365d7a47ad43f245503f68a12118932ee"}],"interpretation":{"trigger":"actual_failed_intrusion_action","payment_owner":"affected_authenticated_pc_owner","hope_cost":1,"optional":true,"silence":"never_authorizes_payment","alternative":"source_backed_credible_suppression","scope":"suppress_only_this_native_intrusion_trace","idempotency":"one_payment_per_trace_occurrence"}},
-    {"id":"HR13","version":1,"status":"review_only","native_handler":null,"authority_ref":"owner:break-the-pattern:v1","sources":[{"kind":"feature","key":"adversary:catastrophic-echo:break-the-pattern","source_hash":"4e60ea7640e3c1cff3822722f30798595489ca088a64f30d4ef21add27c534a9","template_hash":"f71790aec63e3a6da0e6b4395c6af2ae58c7344c2ebc503779b62361a4c03086"}],"interpretation":{"type":"Passive","trigger":"after_three_distinct_verified_details","detail_origin":"gm_established_original_event","progress_owner":"same_authenticated_pc","identification":"native_identification_outcome","disruption":"native_deliberate_disruption_outcome","adjudication":"ordinary_native_adjudication","automatic_roll":false,"additional_costs":[],"required_details":3,"difficulty_delta":-2,"duration":"rest_of_current_scene","stacking":"once_per_echo_actor_and_scene","missing":"native_original_event_detail_and_verified_progress_adapter"}},
-    {"id":"HR01","version":1,"status":"supported","native_handler":"many_deaths_fear_opportunity","sources":[{"kind":"feature","key":"adversary:wraith-pack:many-deaths","source_hash":"a294330cfbf159031e00dd4f42fd4d3433ee7f4606922b51593efd24ef665a39","template_hash":"f93fa4b254539a239efc9eca86c4b05225112e540f17580d7712d42cbc63011b"}],"interpretation":{"remaining_hp_min":4,"opportunity":"actual_related_pc_action_with_fear","attack":"saved_standard_hit","extra_stress":1,"idempotency":"attack_and_target","overflow":"needs_native_review","private":"no_numeric_roll_disclosure"}},
-    {"id":"HR03","version":1,"status":"review_only","native_handler":null,"sources":[{"kind":"feature","key":"adversary:choir-relay:local-mesh","source_hash":"799bc4b81f6ca9e01895c022b0f94855cee43133f4507953b897c5e9df4c30ad","template_hash":"8d96b1f9606e8910602b63021d03b23d7e564daf015b062db86ffa66d4e7e364"}],"interpretation":{"recipient":"other_active_allied_signal","range":"Close","defense_difficulty_bonus":1,"maximum_aura_bonus":1,"self":false,"attack_bonus":0,"pc_reaction_difficulty_bonus":0,"missing":"native_alliance_and_pairwise_range_proof"}},
-    {"id":"HR04","version":1,"status":"review_only","native_handler":null,"sources":[{"kind":"feature","key":"adversary:pale-court-elder:invitation-revoked","source_hash":"4a9706f0fec049415b301a64f2607e465044dda854a4c54641ea724150dd12c7","template_hash":"b1397efced004a3099bf6f85aac637dbdbd39bce91cf1427413abb2d8f8c85fb"}],"interpretation":{"trigger":"actual_violation_of_prior_communicated_hospitality_rule","npc_stress":1,"waiver":"additional_spotlight_fear_only","other_costs":"additive","roll":"none_for_spotlight","missing":"native_rule_communication_and_violation_occurrence"}},
-    {"id":"HR05","version":1,"status":"review_only","native_handler":null,"sources":[{"kind":"signal_card","key":"Signal-Touched","source_hash":"8470554128e79569abe0b7e565437f324385a1a877678b0e0d7ac703ebf52f56"}],"interpretation":{"normal_fear_gain":"unchanged","choice":"affected_owner","stress_cost":1,"limit":"once_per_rest","timing":"before_optional_secondary_consequence","suppression":"secondary_consequence_solely_due_to_fear","pvp":"no_override","missing":"owner_choice_and_preconsequence_finalization"}},
-    {"id":"HR06","version":1,"status":"review_only","native_handler":null,"sources":[{"kind":"feature","key":"adversary:aster-vale-contractor:flashbang","source_hash":"8c481c1b7ba6cbc0b4816b7960309eea6738212a825370f34e9e5b315091e269","template_hash":"d0358ceef04dbe77c3414f9a8b3e77db6842565e993583bf2b4e64826ed11feb"}],"interpretation":{"reaction":{"trait":"Instinct","difficulty":12},"failure":["Vulnerable","mark_1_Stress"],"success":{"owner_selects_exactly_one":["Vulnerable","mark_1_Stress"]},"silence":"pending","missing":"native_owner_option_and_condition_adapter"}},
-    {"id":"HR07","version":1,"status":"review_only","native_handler":null,"sources":[{"kind":"feature","key":"adversary:pale-regent:command-the-blood","source_hash":"5123d07666847b8972918ad78977b25ad3bd83fa59fc32d6e750bcb1b616966e","template_hash":"00949a801df5e696f63819d56baf70d50e6b52642c7863b1d25cbd238b7bdfab"}],"interpretation":{"reaction":{"trait":"Presence","difficulty":20},"success":"no_failure_branch","failure":{"owner_selects_exactly_one":["lose_2_Hope","mark_2_Stress","explicitly_authorize_bounded_non_suicidal_compliance"]},"compliance":"requires_owner_declaration_or_exact_native_compelled_effect","silence":"pending","missing":"native_owner_option_and_compliance_proof"}},
-    {"id":"HR08","version":1,"status":"review_only","native_handler":null,"sources":[{"kind":"feature","key":"adversary:morrowline-matured:spend-forecast","source_hash":"848814f03a79dfdbd5a1929d4f617fd668543cbfd495c0b9c04175bd2b3a8f0e","template_hash":"ac82c9eb16bc13d7294fccf9c8cb6f71796cce992c030a7f77c81c16263bccad"}],"interpretation":{"cost":"actual_available_Forecast_token","roll":"one_identified_pending_pc_action_d12","executor":"same_pc_owner","timing":"before_final_outcome_and_metacurrency","old_faces":"immutable","settled_roll":"never_mutate","missing":"two_stage_native_pc_roll_finalization"}},
-    {"id":"HR09","version":1,"status":"review_only","native_handler":null,"sources":[{"kind":"signal_card","key":"Blackout","source_hash":"abf8ddd8206f577c8b9964e373754dafd489542ee222b55b2978c48348e493af"}],"interpretation":{"statted_system":"verified_actor_native_reaction_only","unstatted_hardened_system":"unresolved_system_resistance","ordinary_system":"source_permitted_no_roll_effect","generic_machine_d20":false,"missing":"local_system_and_native_resistance_mapping"}},
-    {"id":"HR10","version":1,"status":"review_only","native_handler":null,"sources":[{"kind":"feature","key":"environment:occult-crime-scene:three-vectors","source_hash":"f13ec7906cebddae5670f1d51109a36b2fa6ec160e5ce901f40f690d033d2dbd","template_hash":"1071538ee24df905ae15f67823f9478a619871b4dd30ab23d3b7d317535b602f"}],"interpretation":{"select_vector":"no_roll_required_for_selection","trigger":"actually_saved_relevant_pc_action_with_fear_pursuing_vector","rival_move":"separate_interested_actor_source_and_opportunity","reaction_or_gm_die":"not_a_Fear_trigger","missing":"native_vector_pursuit_and_rival_opportunity"}},
-    {"id":"HR11","version":1,"status":"review_only","native_handler":null,"sources":[{"kind":"feature","key":"adversary:green-root-host:horde-3d8-8","source_hash":"d2c6817c978cf3f66a467e9687b894c574e55cb98c372cee0a0fb48cbeadc64b","template_hash":"f0253cf92dc720c4be3b8b977a137ceec03ffaf1036076dbc446843cef10185d"},{"kind":"feature","key":"adversary:morrowline-echo:bad-future","source_hash":"f7442d36f1d96101f28f0ea39f9fe2718fd2e3669f1dbe6d3e93741c72d8ddc9","template_hash":"0488f9de16410d11fb9a095e4951045a323d3eea51ad8a8e425ae4e96d47e8fa"}],"interpretation":{"adversary_hp_current":"remaining","adversary_marked_hp":"hp_max_minus_hp_current","pc_hp_current":"marked","Horde_threshold":"marked_hp_at_least_ceiling_half_max","Bad_Future_threshold":"remaining_hp_at_most_3","final_hp_interrupt":"before_hp_defeat_finalization","missing":"remaining_feature_native_adapters"}},
-    {"id":"HR03","version":2,"status":"supported","native_handler":"local_mesh_allied_zone","sources":[{"kind":"feature","key":"adversary:choir-relay:local-mesh","source_hash":"799bc4b81f6ca9e01895c022b0f94855cee43133f4507953b897c5e9df4c30ad","template_hash":"8d96b1f9606e8910602b63021d03b23d7e564daf015b062db86ffa66d4e7e364"}],"interpretation":{"recipient":"other_active_allied_signal","range":"Close","defense_difficulty_bonus":1,"maximum_aura_bonus":1,"self":false,"attack_bonus":0,"pc_reaction_difficulty_bonus":0},"limitations":["Only same-native-zone Melee range is currently proved; cross-zone pairwise Close proof is not implemented.","Alliance must be separately committed by native GM-owned NPC operation, never group membership or relationship score."]}
+    {
+      "id": "HR17",
+      "version": 2,
+      "status": "review_only",
+      "native_handler": null,
+      "authority_ref": "owner:null-foam-area-and-npc-reaction:v2",
+      "sources": [
+        {
+          "kind": "feature",
+          "key": "adversary:ritual-enforcement-team:null-foam",
+          "source_hash": "97827440a0a5c9b19f15d2e1dd79ec70c5356fbf5bad1aea121cb5e1b2f75f04",
+          "template_hash": "5e42810c26eed17445d9c426e757f72920994b02d9be28c42179a460744a55f0"
+        }
+      ],
+      "interpretation": {
+        "activation": {
+          "npc_stress": 1,
+          "cost_applies": "printed_Stress_cost_required",
+          "cost_timing": "before_area_effect",
+          "area_selector": "adversary_controller",
+          "area_range": "Close",
+          "area_range_origin": "acting_adversary",
+          "area": "Very Close of designated point",
+          "affected": "everyone_within_designated_area",
+          "exclude_allies": false,
+          "exclude_caster": false
+        },
+        "reaction": {
+          "difficulty": 14,
+          "pc_trait": "Agility",
+          "pc_executor": "authenticated_owner",
+          "npc_die": "native_d20",
+          "npc_modifier": "applicable_source_backed_Experience",
+          "npc_default_modifier": 0
+        },
+        "scope": "this_exact_Null_Foam_occurrence",
+        "cost_policy": "native_track_capacity_and_other_existing_costs_unchanged",
+        "silence": "pending_for_PC",
+        "missing": "native_designated_area_and_exact_mixed_PC_NPC_cohort_reactions_and_Restrained_Spellcast_disadvantage_until_verified_release"
+      }
+    },
+    {
+      "id": "HR17",
+      "version": 1,
+      "status": "review_only",
+      "native_handler": null,
+      "authority_ref": "owner:null-foam-npc-reaction:v1",
+      "sources": [
+        {
+          "kind": "feature",
+          "key": "adversary:ritual-enforcement-team:null-foam",
+          "source_hash": "97827440a0a5c9b19f15d2e1dd79ec70c5356fbf5bad1aea121cb5e1b2f75f04",
+          "template_hash": "5e42810c26eed17445d9c426e757f72920994b02d9be28c42179a460744a55f0"
+        }
+      ],
+      "interpretation": {
+        "reaction": {
+          "difficulty": 14,
+          "pc_trait": "Agility",
+          "pc_executor": "authenticated_owner",
+          "npc_die": "native_d20",
+          "npc_modifier": "applicable_source_backed_Experience",
+          "npc_default_modifier": 0
+        },
+        "scope": "this_exact_Null_Foam_occurrence",
+        "cost_policy": "existing_native_costs_unchanged",
+        "silence": "pending_for_PC",
+        "missing": "native_exact_area_cohort_mixed_PC_NPC_reactions_and_Restrained_Spellcast_disadvantage_until_verified_release"
+      }
+    },
+    {
+      "id": "HR16",
+      "version": 1,
+      "status": "review_only",
+      "native_handler": null,
+      "authority_ref": "owner:break-the-line-target-ally:v1",
+      "sources": [
+        {
+          "kind": "feature",
+          "key": "adversary:pale-court-executioner:break-the-line",
+          "source_hash": "9d48694a3de369a1e49f6a994ed94d0e3c9e1324b863fb9014599c598f3a58fb",
+          "template_hash": "ec35d5f7a7f19a5c41df6a53b3e54511dc2b2e84a856051d6bce00e1e1a6c7c7"
+        }
+      ],
+      "interpretation": {
+        "secondary_actor": "ally_of_primary_target",
+        "secondary_range_origin": "primary_target",
+        "secondary_range": "Very Close",
+        "secondary_choice_owner": "affected_actor_controller",
+        "secondary_choice": [
+          "mark_1_Stress",
+          "native_forced_push"
+        ],
+        "silence": "pending",
+        "missing": "native_primary_attack_push_and_independent_secondary_owner_choice_with_range_proof"
+      }
+    },
+    {
+      "id": "HR15",
+      "version": 1,
+      "status": "supported",
+      "native_handler": "native_token_gain",
+      "authority_ref": "owner:expected-value-once-per-scene:v1",
+      "sources": [
+        {
+          "kind": "feature",
+          "key": "adversary:aster-vale-forecast-engine:expected-value",
+          "source_hash": "a86ec6fb836e2f51cedae73a4ea3e74c9dd7bb7476431f0fb4e88d14bf2a18c7",
+          "template_hash": "5d3f99c2a04191cb1ff37adc473af4d11ae0598ae85c844569c3a47fec9857cc"
+        }
+      ],
+      "interpretation": {
+        "trigger": "first_native_pc_advantage_gain_in_scene",
+        "scope": "once_per_engine_actor_per_scene_total",
+        "per_pc": false,
+        "token": "Forecast",
+        "gain": 1,
+        "cap": 3
+      }
+    },
+    {
+      "id": "HR14",
+      "version": 1,
+      "status": "supported",
+      "native_handler": "intrusion_trace_owner_payment",
+      "authority_ref": "owner:everything-logs-hope:v1",
+      "sources": [
+        {
+          "kind": "feature",
+          "key": "environment:aster-vale-predictive-lab:everything-logs",
+          "source_hash": "022ababfeaf115f5d40a58afc5597987dc63ff0c6d9b500b6ea91b52914624f5",
+          "template_hash": "c6f1814ce1c763b7b63f7386b593aa3365d7a47ad43f245503f68a12118932ee"
+        }
+      ],
+      "interpretation": {
+        "trigger": "actual_failed_intrusion_action",
+        "payment_owner": "affected_authenticated_pc_owner",
+        "hope_cost": 1,
+        "optional": true,
+        "silence": "never_authorizes_payment",
+        "alternative": "source_backed_credible_suppression",
+        "scope": "suppress_only_this_native_intrusion_trace",
+        "idempotency": "one_payment_per_trace_occurrence"
+      }
+    },
+    {
+      "id": "HR13",
+      "version": 1,
+      "status": "review_only",
+      "native_handler": null,
+      "authority_ref": "owner:break-the-pattern:v1",
+      "sources": [
+        {
+          "kind": "feature",
+          "key": "adversary:catastrophic-echo:break-the-pattern",
+          "source_hash": "4e60ea7640e3c1cff3822722f30798595489ca088a64f30d4ef21add27c534a9",
+          "template_hash": "f71790aec63e3a6da0e6b4395c6af2ae58c7344c2ebc503779b62361a4c03086"
+        }
+      ],
+      "interpretation": {
+        "type": "Passive",
+        "trigger": "after_three_distinct_verified_details",
+        "detail_origin": "gm_established_original_event",
+        "progress_owner": "same_authenticated_pc",
+        "identification": "native_identification_outcome",
+        "disruption": "native_deliberate_disruption_outcome",
+        "adjudication": "ordinary_native_adjudication",
+        "automatic_roll": false,
+        "additional_costs": [],
+        "required_details": 3,
+        "difficulty_delta": -2,
+        "duration": "rest_of_current_scene",
+        "stacking": "once_per_echo_actor_and_scene",
+        "missing": "native_original_event_detail_and_verified_progress_adapter"
+      }
+    },
+    {
+      "id": "HR01",
+      "version": 1,
+      "status": "supported",
+      "native_handler": "many_deaths_fear_opportunity",
+      "sources": [
+        {
+          "kind": "feature",
+          "key": "adversary:wraith-pack:many-deaths",
+          "source_hash": "b1a857b7078392edc6560868e12a1abbf21df9fdcf32bf5891cf7fe063df2edb",
+          "template_hash": "29443b5656d82edc36bc6ab63a9fdc734fa77d985ba59249da5a5027be50ec3c"
+        }
+      ],
+      "interpretation": {
+        "remaining_hp_min": 4,
+        "opportunity": "actual_related_pc_action_with_fear",
+        "attack": "saved_standard_hit",
+        "extra_stress": 1,
+        "idempotency": "attack_and_target",
+        "overflow": "needs_native_review",
+        "private": "no_numeric_roll_disclosure"
+      }
+    },
+    {
+      "id": "HR03",
+      "version": 1,
+      "status": "review_only",
+      "native_handler": null,
+      "sources": [
+        {
+          "kind": "feature",
+          "key": "adversary:choir-relay:local-mesh",
+          "source_hash": "799bc4b81f6ca9e01895c022b0f94855cee43133f4507953b897c5e9df4c30ad",
+          "template_hash": "8d96b1f9606e8910602b63021d03b23d7e564daf015b062db86ffa66d4e7e364"
+        }
+      ],
+      "interpretation": {
+        "recipient": "other_active_allied_signal",
+        "range": "Close",
+        "defense_difficulty_bonus": 1,
+        "maximum_aura_bonus": 1,
+        "self": false,
+        "attack_bonus": 0,
+        "pc_reaction_difficulty_bonus": 0,
+        "missing": "native_alliance_and_pairwise_range_proof"
+      }
+    },
+    {
+      "id": "HR04",
+      "version": 1,
+      "status": "review_only",
+      "native_handler": null,
+      "sources": [
+        {
+          "kind": "feature",
+          "key": "adversary:pale-court-elder:invitation-revoked",
+          "source_hash": "4a9706f0fec049415b301a64f2607e465044dda854a4c54641ea724150dd12c7",
+          "template_hash": "b1397efced004a3099bf6f85aac637dbdbd39bce91cf1427413abb2d8f8c85fb"
+        }
+      ],
+      "interpretation": {
+        "trigger": "actual_violation_of_prior_communicated_hospitality_rule",
+        "npc_stress": 1,
+        "waiver": "additional_spotlight_fear_only",
+        "other_costs": "additive",
+        "roll": "none_for_spotlight",
+        "missing": "native_rule_communication_and_violation_occurrence"
+      }
+    },
+    {
+      "id": "HR05",
+      "version": 1,
+      "status": "review_only",
+      "native_handler": null,
+      "sources": [
+        {
+          "kind": "signal_card",
+          "key": "Signal-Touched",
+          "source_hash": "5242693d9d5a365ab491ae7cd2eeffbb12b9aae0078192ea8e787cdc5a9df665"
+        }
+      ],
+      "interpretation": {
+        "normal_fear_gain": "unchanged",
+        "choice": "affected_owner",
+        "stress_cost": 1,
+        "limit": "once_per_rest",
+        "timing": "before_optional_secondary_consequence",
+        "suppression": "secondary_consequence_solely_due_to_fear",
+        "pvp": "no_override",
+        "missing": "owner_choice_and_preconsequence_finalization"
+      }
+    },
+    {
+      "id": "HR06",
+      "version": 1,
+      "status": "review_only",
+      "native_handler": null,
+      "sources": [
+        {
+          "kind": "feature",
+          "key": "adversary:aster-vale-contractor:flashbang",
+          "source_hash": "95556a763ecb2c2d56d780d1b9258550b48e00d7d25a22fb0dcc7a6596696ac7",
+          "template_hash": "9178fd7805fde2832bf2e7fd91a202152eb478d5c6f0a073dde3b9f3d5531457"
+        }
+      ],
+      "interpretation": {
+        "reaction": {
+          "trait": "Instinct",
+          "difficulty": 12
+        },
+        "failure": [
+          "Vulnerable",
+          "mark_1_Stress"
+        ],
+        "success": {
+          "owner_selects_exactly_one": [
+            "Vulnerable",
+            "mark_1_Stress"
+          ]
+        },
+        "silence": "pending",
+        "missing": "native_owner_option_and_condition_adapter",
+        "critical_success": "neither_effect"
+      }
+    },
+    {
+      "id": "HR07",
+      "version": 1,
+      "status": "review_only",
+      "native_handler": null,
+      "sources": [
+        {
+          "kind": "feature",
+          "key": "adversary:pale-regent:command-the-blood",
+          "source_hash": "2b35ef97590f23762328d4b43eb13eb313a92cce9ed5f946f67263a40284ca91",
+          "template_hash": "348a469ebb20423c79bf7a24666a93185f3c996cb7ad0412ceef274bd8045232"
+        }
+      ],
+      "interpretation": {
+        "reaction": {
+          "trait": "Presence",
+          "difficulty": 20
+        },
+        "success": "no_failure_branch",
+        "failure": {
+          "owner_selects_exactly_one": [
+            "lose_2_Hope",
+            "mark_2_Stress",
+            "explicitly_authorize_bounded_non_suicidal_compliance"
+          ]
+        },
+        "compliance": "requires_owner_declaration_or_exact_native_compelled_effect",
+        "silence": "pending",
+        "missing": "native_owner_option_and_compliance_proof"
+      }
+    },
+    {
+      "id": "HR08",
+      "version": 1,
+      "status": "review_only",
+      "native_handler": null,
+      "sources": [
+        {
+          "kind": "feature",
+          "key": "adversary:morrowline-matured:spend-forecast",
+          "source_hash": "848814f03a79dfdbd5a1929d4f617fd668543cbfd495c0b9c04175bd2b3a8f0e",
+          "template_hash": "ac82c9eb16bc13d7294fccf9c8cb6f71796cce992c030a7f77c81c16263bccad"
+        }
+      ],
+      "interpretation": {
+        "cost": "actual_available_Forecast_token",
+        "roll": "one_identified_pending_pc_action_d12",
+        "executor": "same_pc_owner",
+        "timing": "before_final_outcome_and_metacurrency",
+        "old_faces": "immutable",
+        "settled_roll": "never_mutate",
+        "missing": "two_stage_native_pc_roll_finalization"
+      }
+    },
+    {
+      "id": "HR09",
+      "version": 1,
+      "status": "review_only",
+      "native_handler": null,
+      "sources": [
+        {
+          "kind": "signal_card",
+          "key": "Blackout",
+          "source_hash": "1986619180a02bd30e1a692d13b0134c12d9351541b66e72ab62e420828a83fb"
+        }
+      ],
+      "interpretation": {
+        "statted_system": "verified_actor_native_reaction_only",
+        "unstatted_hardened_system": "separate_spellcast_roll_against_adjudicated_system_defense",
+        "ordinary_system": "source_permitted_no_roll_effect",
+        "generic_machine_d20": false,
+        "missing": "local_system_and_native_resistance_mapping"
+      }
+    },
+    {
+      "id": "HR10",
+      "version": 1,
+      "status": "review_only",
+      "native_handler": null,
+      "sources": [
+        {
+          "kind": "feature",
+          "key": "environment:occult-crime-scene:three-vectors",
+          "source_hash": "aabcbae310c14064cd2df23fd97f7dbbcae65834b5f1702706304eef3140938d",
+          "template_hash": "026bfc930c30b97d90b5d184ea48ef154214a19373abcc5e7249ebd821c19d70"
+        }
+      ],
+      "interpretation": {
+        "select_vector": "no_roll_required_for_selection",
+        "trigger": "actually_saved_relevant_pc_action_with_fear_pursuing_vector",
+        "rival_move": "separate_interested_actor_source_and_opportunity",
+        "reaction_or_gm_die": "not_a_Fear_trigger",
+        "missing": "native_vector_pursuit_and_rival_opportunity"
+      }
+    },
+    {
+      "id": "HR11",
+      "version": 1,
+      "status": "review_only",
+      "native_handler": null,
+      "sources": [
+        {
+          "kind": "feature",
+          "key": "adversary:green-root-host:horde-3d8-8",
+          "source_hash": "d2c6817c978cf3f66a467e9687b894c574e55cb98c372cee0a0fb48cbeadc64b",
+          "template_hash": "f0253cf92dc720c4be3b8b977a137ceec03ffaf1036076dbc446843cef10185d"
+        },
+        {
+          "kind": "feature",
+          "key": "adversary:morrowline-echo:bad-future",
+          "source_hash": "eee88d8c63281f462a3d454eb48e6d9f4e09bdf01f7fabc4b8e3d0262c07d59e",
+          "template_hash": "0f13e7907d40b5379c238c4c26f73702acbf8b46c1d476e4ebc7f69cfc58c27f"
+        }
+      ],
+      "interpretation": {
+        "adversary_hp_current": "remaining",
+        "adversary_marked_hp": "hp_max_minus_hp_current",
+        "pc_hp_current": "marked",
+        "Horde_threshold": "marked_hp_at_least_ceiling_half_max",
+        "Bad_Future_threshold": "remaining_hp_at_most_3",
+        "final_hp_interrupt": "before_hp_defeat_finalization",
+        "missing": "remaining_feature_native_adapters"
+      }
+    },
+    {
+      "id": "HR03",
+      "version": 2,
+      "status": "supported",
+      "native_handler": "local_mesh_allied_zone",
+      "sources": [
+        {
+          "kind": "feature",
+          "key": "adversary:choir-relay:local-mesh",
+          "source_hash": "799bc4b81f6ca9e01895c022b0f94855cee43133f4507953b897c5e9df4c30ad",
+          "template_hash": "8d96b1f9606e8910602b63021d03b23d7e564daf015b062db86ffa66d4e7e364"
+        }
+      ],
+      "interpretation": {
+        "recipient": "other_active_allied_signal",
+        "range": "Close",
+        "defense_difficulty_bonus": 1,
+        "maximum_aura_bonus": 1,
+        "self": false,
+        "attack_bonus": 0,
+        "pc_reaction_difficulty_bonus": 0
+      },
+      "limitations": [
+        "Only same-native-zone Melee range is currently proved; cross-zone pairwise Close proof is not implemented.",
+        "Alliance must be separately committed by native GM-owned NPC operation, never group membership or relationship score."
+      ]
+    }
   ]
 }

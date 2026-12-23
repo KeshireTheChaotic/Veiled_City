@@ -1,3 +1,6 @@
+// Rule reference (native audit):
+// SRD 2.0 pp. 48, 52-53: Spellcast, conditions, stacking/duration. Veiled City content/CARDS/DOMAINS/HEX.md: Jinx
+// GM_PRIVATE/ADVERSARIES/ADVERSARY_COMPENDIUM.md: Null Foam and All Lanes Stop where applicable. Historical records preserve source-specific durations.
 /** Read-only historical NPC clear proof, after original condition validation; never a new clear grant. */
 import {createHash} from 'node:crypto';
 import {inspectCommittedGmDecision} from './committed-gm-decision.js';

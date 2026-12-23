@@ -1,0 +1,7 @@
+# P0-02-M.04 consumable scar recovery (2026-12-04)
+
+M.04.411 closed. SRD 2.0 pp. 49, 53, 83: Snakeskin Spirit heals one scar. The existing Avoid Death settlement stores scars as permanently reduced Hope capacity; the existing private consumable offer, inventory receipt and native Hope pool transaction already provide the required authority. A declarative healing count extends the shared resource plan, restores at most one slot up to six and never adds current Hope. At full capacity the owner is informed there is no slot to restore. No new operation, dice, schema or item-specific controller. Narrative scar details remain GM fiction.
+
+Modified srd-consumable-effects.js, native-weapon-swap-offers.js, the shared test fixtures (optional initial Hope cap), and p0-02-m04-consumables.test.mjs. The complete consumable suite passed 10/10 (Node test runner, exit 0), including canonical projection and restart/replay of a delivered owner choice. Existing effects passed unchanged. No live Discord validation.
+
+M.04 remains open: conditional attack and damage effects, timed fiction permissions and scene/clock expiry, condition application, resource triggers, vault access, and death substitution remain unqualified. Sun Tree Sap (p. 81) requires a durable outcome table and final-Hope-slot journey-end handling; do not approximate its scar result as ordinary recovery. No mixed commit because the same worktree contains extensive concurrent modifications.

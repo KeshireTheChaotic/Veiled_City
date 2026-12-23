@@ -1,3 +1,6 @@
+// Rule reference (native audit):
+// SRD 2.0 pp. 47-49: action/reaction roll procedure, Duality, modifiers, Hope/Fear
+// pp. 86-90: GM rolls and Difficulty. Veiled City content/ENGINE/MULTIPLAYER_GM_RULES.md sections 1, 7: owner control and dice integrity.
 import {helperRollOptions} from './owner-help-terms.js';
 import {dualityRoll} from './dice.js';
 import {rerollOdds} from './roll-store.js';
@@ -5,7 +8,7 @@ import {rerollOdds} from './roll-store.js';
  * Requests/results are loaded by reference. No model-provided faces, RNG or
  * successful game effects are accepted by this interface.
  */
-export function createOwnerRollEvidence({sourceAuthority,readRequest,readRoll,readDelivery,readActor,termReader=null,readAdjudication=null}){
+export function createOwnerRollEvidence({sourceAuthority,readRequest,readRoll,readDelivery,readActor,termReader=null,readAdjudication=null,projectResult=null}){
   if(typeof sourceAuthority?.revalidate!=='function'||[readRequest,readRoll,readDelivery,readActor].some(f=>typeof f!=='function'))throw new TypeError('Native owner roll evidence readers required');
   function inspect(source,{requestRef,rollRef}){
     if(!sourceAuthority.revalidate(source))throw new Error('Current roll source required');
@@ -37,7 +40,8 @@ export function createOwnerRollEvidence({sourceAuthority,readRequest,readRoll,re
     if(!sourceAuthority.revalidate(source))throw new Error('Roll source changed');
     if(JSON.stringify([readRequest(source.campaign,requestRef),readRoll(source.campaign,rollRef),readActor(source.campaign,request.actorId),readDelivery(source.campaign,request.noticeRef)])!==evidence)throw new Error('Native roll evidence changed');
     if(request.termProof&&JSON.stringify(termReader.inspect(source,readAdjudication(source.campaign,request.adjudicationRef)))!==JSON.stringify(values))throw new Error('Native roll term evidence changed');
-    return Object.freeze({...result,id:roll.id,requestRef,difficulty:request.difficulty,success:result.duality==='Critical'||result.total>=request.difficulty,effectsCommitted:false});
+    const natural={...result,id:roll.id,requestRef,difficulty:request.difficulty,success:result.duality==='Critical'||result.total>=request.difficulty,effectsCommitted:false};
+    return Object.freeze(projectResult?projectResult(request,natural):natural);
   }
   return Object.freeze({inspect});
 }

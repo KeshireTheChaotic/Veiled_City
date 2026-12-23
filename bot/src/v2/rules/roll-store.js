@@ -1,3 +1,6 @@
+// Rule reference (native audit):
+// SRD 2.0 pp. 47-49: action/reaction roll procedure, Duality, modifiers, Hope/Fear
+// pp. 86-90: GM rolls and Difficulty. Veiled City content/ENGINE/MULTIPLAYER_GM_RULES.md sections 1, 7: owner control and dice integrity.
 import {createHash} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
 import {helperDiceFromTerms,helperRollOptions} from './owner-help-terms.js';
@@ -5,6 +8,22 @@ import {dualityRoll,d} from './dice.js';
 const decode=r=>r?JSON.parse(r.data):null;
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const id=value=>typeof value==='string'&&value.length>0&&value.length<=256;
+// SRD pp. 53,56,66-69: independent post-hit reviews share the original
+// dice and the existing notice/choice event family. One slot per review
+// kind; old first-slot receipts retain their original identity.
+const reviewKinds=['damage_type','recovery_resource','success_cost'];
+export function reviewKindForDecision(decision){
+ return ['physical','magic'].includes(decision)?'damage_type':['hp','stress'].includes(decision)?'recovery_resource':['activate','decline','condition','relocate','hope_only','stress_only','both'].includes(decision)?'success_cost':null;
+}
+function reviewSuffix(read,kind){
+ const first=read('owner_roll_review_notice');
+ return kind===undefined||(first?.reviewKind??null)===kind||!first?'':':'+kind;
+}
+export function readOwnerReviewEvidence(db,c,q,kind){
+ const read=slot=>{const row=db.prepare('SELECT sequence,data FROM vk3_roll_events WHERE campaign=? AND request=? AND kind=?').get(c,q,slot);return row?{...JSON.parse(row.data),sequence:row.sequence}:null;};
+ const suffix=reviewSuffix(read,kind);
+ return {notice:read('owner_roll_review_notice'+suffix),verdict:read('owner_roll_review_choice'+suffix)};
+}
 export const rerollOdds=request=>({...request,disadvantage:request.disadvantage+1});
 /** Native-only ordinary roll evidence. Native RNG requires delivered stakes and owner binding; no AI mutation tool or effects. */
 export function openRollStore(filename=':memory:'){
@@ -157,53 +176,57 @@ export function createRollStore({db,transact,checkNativeFeature=()=>{},beforeNat
     if(JSON.stringify(readCompletion(c,q))!==JSON.stringify(completion)||JSON.stringify(readContinuation(c,q))!==JSON.stringify(continuation))throw new Error('Original action continuation changed');
     const after={...row,status:'completed',completion,continuation};db.prepare('UPDATE vk3_roll_fear_holds SET data=? WHERE campaign=? AND request=?').run(JSON.stringify(after),c,q);return after;
   });}
-  const reviewNotice=(c,q)=>event(c,q,'owner_roll_review_notice');
-  const reviewChoice=(c,q)=>event(c,q,'owner_roll_review_choice');
+  const slot=(c,q,kind)=>reviewSuffix(k=>event(c,q,k),kind);
+  const reviewNotice=(c,q,kind)=>{const row=event(c,q,'owner_roll_review_notice'+slot(c,q,kind));return kind===undefined||(row?.reviewKind??null)===kind?row:null;};
+  const reviewChoice=(c,q,kind)=>reviewNotice(c,q,kind)?event(c,q,'owner_roll_review_choice'+slot(c,q,kind)):null;
+  const reviews=(c,q)=>[reviewNotice(c,q),...reviewKinds.map(kind=>event(c,q,'owner_roll_review_notice:'+kind))].filter(Boolean);
   const originalRoll=(c,q)=>event(c,q,'roll');
   function saveReview(c,q,kind,row){
     const {sequence,...data}=row;
     db.prepare('UPDATE vk3_roll_events SET data=? WHERE campaign=? AND request=? AND kind=?').run(JSON.stringify(data),c,q,kind);
     return event(c,q,kind);
   }
-  function claimReviewNotice(c,q,{audienceFingerprint,payloadHash},{check}){
+  function claimReviewNotice(c,q,{audienceFingerprint,payloadHash,reviewKind},{check}){
     return transact(check,()=>{
       const original=originalRoll(c,q),delivery=event(c,q,'notice');
-      if(family!=='ordinary'||!original||!delivery||reviewNotice(c,q)||
+      const prior=reviews(c,q),kind=reviewKind??null;
+      if(family!=='ordinary'||!original||!delivery||reviewNotice(c,q,kind)||reviewKind!==undefined&&!reviewKinds.includes(reviewKind)||
+         prior.length&&(kind===null||prior.some(v=>!v.reviewKind||reviewChoice(c,q,v.reviewKind)?.status!=='recorded'))||
          ![audienceFingerprint,payloadHash].every(v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v)))throw Error('Unclaimed native roll review notice required');
-      const ref='owner-roll-review:'+hash([c,q]);
-      return insert(c,q,'owner_roll_review_notice',ref,{id:ref,campaignId:c,requestRef:q,channelId:delivery.channelId,
-        originalRollId:original.id,audienceFingerprint,payloadHash,messageId:null});
+      const suffix=slot(c,q,kind),ref='owner-roll-review:'+hash(suffix?[c,q,kind]:[c,q]);
+      return insert(c,q,'owner_roll_review_notice'+suffix,ref,{id:ref,campaignId:c,requestRef:q,channelId:delivery.channelId,
+        originalRollId:original.id,audienceFingerprint,payloadHash,...(reviewKind?{reviewKind}:{}),messageId:null});
     });
   }
   function recordReviewResponse(c,q,ref,messageId,{check}){
     return transact(check,()=>{
-      const row=reviewNotice(c,q);
+      const row=reviews(c,q).find(v=>v.id===ref);
       if(!row||row.id!==ref||!id(messageId)||(row.messageId&&row.messageId!==messageId))throw Error('Exact native roll review send response required');
-      return row.messageId?row:saveReview(c,q,'owner_roll_review_notice',{...row,messageId});
+      return row.messageId?row:saveReview(c,q,'owner_roll_review_notice'+slot(c,q,row.reviewKind??null),{...row,messageId});
     });
   }
   // The original roll and its entropy remain immutable. Only the private
   // review choice can authorize a second claim. An uncertain claim is held.
   function resolveReview(c,q,choice,{check,rng=d}){
-    const captured=structuredClone(choice);
+    const captured=structuredClone(choice),kind=reviewKindForDecision(choice.decision);
     const current=()=>{check();checkUncancelled(c,q);if(hash(choice)!==hash(captured)||!authorizeReview(c,q,captured))throw Error('Native roll review choice changed');};
     const selected=transact(current,()=>{
-      const original=originalRoll(c,q),notice=reviewNotice(c,q),prior=reviewChoice(c,q);
+      const original=originalRoll(c,q),notice=reviewNotice(c,q,kind),prior=reviewChoice(c,q,kind),suffix=slot(c,q,kind);
       if(family!=='ordinary'||!original||!notice?.messageId||notice.originalRollId!==original.id||!id(choice.interactionId)||
         Object.keys(choice).sort().join(',')!=='bindingHash,createdTimestamp,decision,interactionId,messageId'||
         !Number.isSafeInteger(choice.createdTimestamp)||
-        !['keep','reroll'].includes(choice.decision)||choice.messageId!==notice.messageId||
+        !(notice.reviewKind==='damage_type'?['physical','magic']:notice.reviewKind==='recovery_resource'?['hp','stress']:notice.reviewKind==='success_cost'?['activate','decline','condition','relocate','hope_only','stress_only','both']:['keep','reroll']).includes(choice.decision)||choice.messageId!==notice.messageId||
         !/^[a-f0-9]{64}$/.test(choice.bindingHash))throw Error('Exact native roll review choice required');
       if(prior){
         if(hash(prior.choice)!==hash(captured)||prior.status!=='recorded')throw Error('Native roll review already chosen or entropy needs reconciliation');
         return {prior};
       }
-      const ref='owner-roll-review-choice:'+hash([c,q]);
-      const row=insert(c,q,'owner_roll_review_choice',ref,{id:ref,campaignId:c,requestRef:q,originalRollId:original.id,
-        noticeRef:notice.id,choice:captured,status:choice.decision==='keep'?'recorded':'claimed',faces:[]});
+      const ref='owner-roll-review-choice:'+hash(suffix?[c,q,kind]:[c,q]);
+      const row=insert(c,q,'owner_roll_review_choice'+suffix,ref,{id:ref,campaignId:c,requestRef:q,originalRollId:original.id,
+        noticeRef:notice.id,choice:captured,status:choice.decision==='reroll'?'claimed':'recorded',faces:[]});
       return {original,row};
     });
-    if(selected.prior||choice.decision==='keep')return selected.prior??selected.row;
+    if(selected.prior||choice.decision!=='reroll')return selected.prior??selected.row;
     const faces=[],initial=selected.original,r=request(c,q),odds=rerollOdds(r);
     let saved;
     const stable=()=>{current();if(hash(request(c,q))!==hash(r)||hash(originalRoll(c,q))!==hash(initial)||
@@ -242,12 +265,27 @@ export function createRollStore({db,transact,checkNativeFeature=()=>{},beforeNat
     return reroll;
   }
   function effectiveRoll(c,q){
-    const verdict=reviewChoice(c,q),original=originalRoll(c,q);
-    if(verdict?.status!=='recorded')return original;
-    if(verdict.choice.decision==='reroll')return readReroll(c,q,verdict,original);
-    const notice=reviewNotice(c,q);
-    if(verdict.choice.decision!=='keep'||verdict.originalRollId!==original?.id||verdict.noticeRef!==notice?.id||
-       verdict.choice.messageId!==notice?.messageId)throw Error('Saved native keep decision needs reconciliation');
+    const original=originalRoll(c,q),notices=reviews(c,q);
+    // SRD pp. 53,56,66-69: every completed non-reroll election keeps
+    // the original dice. Distinct notice identities preserve independent
+    // choices and prevent a later control from replacing an earlier one.
+    let last=original?.sequence??0,seen=new Set();
+    for(const notice of notices.sort((a,b)=>a.sequence-b.sequence)){
+     const kind=notice.reviewKind??null,verdict=reviewChoice(c,q,kind);
+     if(seen.has(kind)||notice.originalRollId!==original?.id||notice.sequence<=last)throw Error('Saved native review ordering needs reconciliation');
+     seen.add(kind);
+     if(!verdict||verdict.status!=='recorded'){
+      if(notice!==notices.at(-1))throw Error('Unresolved earlier native review');
+      break;
+     }
+     if(verdict.choice.decision==='reroll'){
+      if(notices.length!==1||kind!==null)throw Error('Reroll cannot replace a compound review');
+      return readReroll(c,q,verdict,original);
+     }
+     if(!(kind==='damage_type'?['physical','magic']:kind==='recovery_resource'?['hp','stress']:kind==='success_cost'?['activate','decline','condition','relocate','hope_only','stress_only','both']:['keep']).includes(verdict.choice.decision)||verdict.originalRollId!==original.id||verdict.noticeRef!==notice.id||
+       verdict.choice.messageId!==notice.messageId||verdict.sequence<=notice.sequence||hash(verdict.faces)!==hash([]))throw Error('Saved native keep decision needs reconciliation');
+     last=verdict.sequence;
+    }
     return original;
   }
   return Object.freeze({validateCurrentRequest:(c,q)=>checkNativeFeature(c,q),createRequest,claimNotice,recordNoticeResponse,markNoticeUncertain,readNoticePublication:publication,acknowledgeDelivery,recordOwnerRoll,generateOwnerRoll,holdForFear,releaseCancelledFear,releaseCompletedFear,readFearHold:fearHold,

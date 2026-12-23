@@ -1,3 +1,7 @@
+// Rule reference (native audit):
+// SRD 2.0 p. 47: pre-roll modifiers
+// p. 49: advantage/disadvantage, Help an Ally, Utilize an Experience
+// p. 53: spending resources and post-roll features. Veiled City content/ENGINE/MULTIPLAYER_GM_RULES.md sections 1, 7.
 import {createHash} from 'node:crypto';
 import {ButtonStyle,ComponentType,MessageFlags,escapeMarkdown} from 'discord.js';
 import {createDiscordAudienceReader} from './discord-audience-reader.js';
@@ -36,7 +40,7 @@ export function createNativeHelpOffers({client,sceneStore,actionStore,sourceAuth
  function route(row,role){return {guildId:row.campaignId,sceneId:row.sceneId,channelId:roleChannel(row,role),mode:'private',ownerUserId:roleOwner(row,role),gmRoleId:readGmRoleId(row.campaignId)};}
  function owner(c,s,a,u,ch){
   const actor=o.readActor(c,a),scene=o.readScene(c,s),channel=o.readChannel(c,ch),life=actionStore.readPcLife(c,a);
-  if(actor?.kind!=='pc'||actor.status!=='active'||actor.sceneId!==s||actor.ownerUserId!==u||actor.controllerUserId!==u||actor.controlRole!=='owner'||scene?.status!=='active'||!scene.participants.some(p=>p.actorId===a&&p.userId===u&&allowedPresence(p))||channel?.kind!=='private'||channel.sceneId!==s||channel.ownerUserId!==u||channel.permissionsVerified!==true||!same(channel.recipientIds,[u])||!channel.writerIds.includes(u)||!ordinaryPcLifeReady(life?.life)||life.defenses.hp.current>=life.defenses.hp.max)fail('Current private living Help owner required');
+  if(actor?.kind!=='pc'||actor.status!=='active'||actor.sceneId!==s||actor.ownerUserId!==u||actor.controllerUserId!==u||actor.controlRole!=='owner'||scene?.status!=='active'||!scene.participants.some(p=>p.actorId===a&&p.userId===u&&allowedPresence(p))||channel?.kind!=='private'||channel.sceneId!==s||channel.ownerUserId!==u||channel.permissionsVerified!==true||!same(channel.recipientIds,[u])||!channel.writerIds.includes(u)||!ordinaryPcLifeReady(life?.life)||(life.defenses.hp.current>life.defenses.hp.max||life.defenses.hp.current===life.defenses.hp.max&&actionStore.standingFullHpReady?.(c,a)!==true))fail('Current private living Help owner required');
   return {actor,scene,channel,life};
  }
  function character(c,a,u){

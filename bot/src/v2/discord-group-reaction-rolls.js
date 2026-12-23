@@ -55,6 +55,17 @@ export function createDiscordGroupReactionRolls({client,sceneStore,actionStore,r
   const proof={campaignId:c,requestRef:ref,channelId:s.r.channelId,messageId:message.id,content:message.content,audienceFingerprint:after.fingerprint};
   return actionStore.acknowledgeGroupReactionRollNotice(c,ref,{...opts,readNotice:()=>proof});
  }
+ // Read the exact original published control, not merely its persisted ID.
+ async function readExperienceNotice(c,ref,o,{signal}={}){
+  const s=state(c,ref,o),p=actionStore.readGroupReactionRollPublication(c,ref),notice=actionStore.readGroupReactionRollDelivery(c,s.r.noticeRef);
+  if(p?.status!=='delivered'||notice?.messageId!==p.response?.messageId)throw Error('Exact delivered reaction Experience notice required');
+  const before=await live(s,signal),channel=await target(s),message=await channel.messages.fetch({message:notice.messageId,force:true}),after=await live(s,signal);
+  verify(message,s,p);
+  if(before.fingerprint!==p.audienceFingerprint||after.fingerprint!==p.audienceFingerprint||hash(state(c,ref,o))!==hash(s))throw Error('Reaction Experience notice authority changed');
+  const revision=message.editedTimestamp??message.createdTimestamp;
+  if(!Number.isSafeInteger(message.createdTimestamp)||!Number.isSafeInteger(revision)||revision<message.createdTimestamp)throw Error('Exact reaction notice revision required');
+  return {messageId:message.id,createdTimestamp:message.createdTimestamp,revision,audienceFingerprint:after.fingerprint,requestHash:hash(s.r),noticeHash:hash(notice),publicationHash:hash(p)};
+ }
  async function resolve(e,o,{signal}={}){
   signal?.throwIfAborted();if(closed||!wasObserved(e)||e.client!==client||e.user?.bot!==false||e.isButton?.()!==true||!e.customId?.startsWith(prefix)||![e.id,e.guildId,e.channelId,e.user.id,e.message?.id].every(id)||!Number.isSafeInteger(e.createdTimestamp)||clock()-e.createdTimestamp>300000||e.createdTimestamp>clock()+5000)throw new Error('Recent observed human reaction choice required');
   const ref=e.customId.slice(prefix.length),c=e.guildId,s=state(c,ref,o),r=s.r,p=actionStore.readGroupReactionRollPublication(c,ref),notice=actionStore.readGroupReactionRollDelivery(c,r.noticeRef);
@@ -76,5 +87,5 @@ export function createDiscordGroupReactionRolls({client,sceneStore,actionStore,r
   const bridge=createComponentChoiceSources({decisionReader:{readNative},sceneStore,sourceAuthority:o.sourceAuthority,audienceReader:audiences}),source=await bridge.ingest(e.id,{signal});
   return actionStore.generateGroupReactionRoll({campaignId:c,requestRef:ref,interactionId:e.id},{...o,readChoice,readChoiceSource:()=>source,check(){signal?.throwIfAborted();o.check();}});
  }
- return Object.freeze({publish:(c,q,o,opts)=>deliver(c,q,o,opts),reconcile:(c,q,o,opts)=>deliver(c,q,o,{...opts,recover:true}),resolve,close(){closed=true;}});
+ return Object.freeze({publish:(c,q,o,opts)=>deliver(c,q,o,opts),reconcile:(c,q,o,opts)=>deliver(c,q,o,{...opts,recover:true}),resolve,readExperienceNotice,close(){closed=true;}});
 }

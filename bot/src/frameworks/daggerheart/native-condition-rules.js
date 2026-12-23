@@ -1,3 +1,5 @@
+// Rule reference (native audit):
+// SRD 2.0 p. 50: Stress and Vulnerable; pp. 51-52: movement and conditions; p. 53: stacking and ongoing effects. Source-specific conditions follow the printed card or adversary feature.
 /** Pure Daggerheart roll and movement rules for already validated native conditions. */
 const LANES='adversary:traffic-saint:all-lanes-stop';
 

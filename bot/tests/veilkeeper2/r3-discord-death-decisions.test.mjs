@@ -22,13 +22,13 @@ import {createDeathInteractionReconciliation} from '../../src/v2/death-interacti
 import {createDiscordDeathCommands} from '../../src/v2/discord-death-commands.js';
 import {createDiscordInteractionRouter} from '../../src/v2/discord-interaction-router.js';
 
-function fixture(t,{features=[]}={}){
+function fixture(t,{features=[],inventory=[],level=2,armorMax=3,thresholds=null}={}){
   const dir=mkdtempSync(join(tmpdir(),'vk3-death-ingress-')),client=new EventEmitter();client.user={id:'bot'};
   let now=1000,scenes,registry,actions,prompts,decisions,reader,bridge,ingress,sources;
   const check=()=>{},channel={id:'private',campaignId:'c',sceneId:'s',kind:'private',ownerUserId:'u',permissionsVerified:true,recipientIds:['u'],writerIds:['u']};
   let fingerprint='a'.repeat(64),beforeAudience=()=>{};
   const audienceReader={read:async()=>{beforeAudience();return {channelRecord:channel,fingerprint};}};
-  const snapshot=()=>{const {life,defenses,hope}=actions.readPcLife('c','pc');return {actorId:'pc',ownerUserId:life.ownerUserId,controlRevision:life.controlRevision,status:life.status,data:{level:life.level,death_state:life.deathState,resources:{hp:defenses.hp,armor:defenses.armorSlots,stress:life.stress,hope:hope.hope,hope_max:hope.cap},features}};};
+  const snapshot=()=>{const {life,defenses,hope}=actions.readPcLife('c','pc');return {actorId:'pc',ownerUserId:life.ownerUserId,controlRevision:life.controlRevision,status:life.status,data:{level:life.level,death_state:life.deathState,resources:{hp:defenses.hp,armor:defenses.armorSlots,stress:life.stress,hope:hope.hope,hope_max:hope.cap},features,...(thresholds?{thresholds}:{}),...(inventory.length?{inventory}:{})}};};
   function open(){
     scenes=openSceneStore(join(dir,'scenes.sqlite'));registry=openSourceRegistry(join(dir,'sources.sqlite'));actions=openActionStore(join(dir,'actions.sqlite'));prompts=openDeathPromptStore(join(dir,'prompts.sqlite'),{clock:()=>now});decisions=openComponentDecisionStore(join(dir,'decisions.sqlite'));
     sources=createSourceAuthority({...scenes.readers,sourceRegistry:registry,readActor:(c,a)=>{const base=scenes.readers.readActor(c,a);return base?{...base,status:actions.readPcLife(c,a)?.life.status??base.status}:null;}});
@@ -39,7 +39,7 @@ function fixture(t,{features=[]}={}){
   function close(){reader.close();decisions.close();prompts.close();actions.close();registry.close();scenes.close();}
   open();t.after(()=>{close();assert.ok(resolve(dir).startsWith(resolve(tmpdir())+sep));rmSync(dir,{recursive:true,force:true});});
   scenes.commitSnapshot({campaignId:'c',principal:'admin',sourceRef:'setup',records:[{kind:'channel',data:channel},{kind:'session',data:{id:'session',campaignId:'c',status:'active'}},{kind:'scene',data:{id:'s',campaignId:'c',sessionId:'session',status:'active',participants:[{actorId:'pc',userId:'u',presence:'present'}]}},{kind:'actor',data:{id:'pc',campaignId:'c',sceneId:'s',kind:'pc',status:'active',ownerUserId:'u',controllerUserId:'u',controlRole:'owner'}},{kind:'message',data:{id:'attempt',campaignId:'c',userId:'u',channelId:'private',deleted:false,text:'My actual attempted action.'}}].map(r=>({...r,expectedRevision:null}))},{check});
-  actions.initializePcDefenses({campaignId:'c',actorId:'pc',ownerUserId:'u',controlRevision:'1',hp:{current:5,max:6},armorSlots:{current:0,max:3}},{check});actions.initializeHope({campaignId:'c',actorId:'pc',ownerUserId:'u',hope:3,cap:6},{check});actions.initializePcLife({campaignId:'c',actorId:'pc',ownerUserId:'u',controlRevision:'1',sourceRef:'profile',sourceRevision:'1',level:2,stress:{current:3,max:6}},{check});
+  actions.initializePcDefenses({campaignId:'c',actorId:'pc',ownerUserId:'u',controlRevision:'1',hp:{current:5,max:6},armorSlots:{current:0,max:armorMax}},{check});actions.initializeHope({campaignId:'c',actorId:'pc',ownerUserId:'u',hope:3,cap:6},{check});actions.initializePcLife({campaignId:'c',actorId:'pc',ownerUserId:'u',controlRevision:'1',sourceRef:'profile',sourceRevision:'1',level,stress:{current:3,max:6}},{check});
   const original=sources.authenticate({campaignId:'c',actorId:'pc',messageId:'attempt',userId:'u'}),attack={id:'attack',campaignId:'c',sceneId:'s',actorId:'pc',ownerUserId:'u',controlRevision:'1',resultRef:'roll',resultHash:'native-hit',termsHash:'native-terms',sourceRef:original.id,sourceRevision:original.revision,damage:10,major:8,severe:16,defenses:{resistance:'none',armorReduction:1,armorAllowed:true}},armor={id:'armor',kind:'incoming_armor_choice',campaignId:'c',sceneId:'s',attackRef:'attack',actorId:'pc',ownerUserId:'u',controlRevision:'1',resultRef:'roll',resultHash:'native-hit',termsHash:'native-terms',sourceRef:original.id,sourceRevision:original.revision,useArmor:false};
   actions.commitIncomingDamage({campaignId:'c',attackRef:'attack',expectedRevision:1},{check,readAttack:()=>attack,readArmorChoice:()=>armor});
   function issue(purpose='death_review',decision='reviewed',deliver=true){
@@ -182,6 +182,28 @@ test('failed next-prompt publication preserves committed review and holds progre
 test('native workflow Critical clears HP and Stress without requesting an allocation',async t=>{
   const f=fixture(t),w=workflowFixture(t,f,{faces:[6,6]});await w.present();await w.click('reviewed');await w.click('risk_it_all');assert.equal(f.actions.readPcLife('c','pc').defenses.hp.current,0);assert.equal(f.actions.readPcLife('c','pc').life.stress.current,0);assert.equal(f.actions.readIncomingDeathOutcome('c','attack').result,'recovered');assert.equal(w.sent.length,2);assert.equal(w.draws.length,2);assert.deepEqual(w.errors,[]);
 });
+// SRD pp. 53,74,78: explicit Hope payment before native dice, stacking and recovery.
+test('Blessed uses the existing private death controls and spends exactly the selected Hope before entropy',async t=>{
+ const inventory=[{id:'heroplate',name:'Hallowed Heroplate',category:'armor',tier:4,equipped:true},{id:'reliquary',name:'Reliquary of the Sightless Saint',category:'item'}];
+ const f=fixture(t,{inventory,level:8,armorMax:7,thresholds:{major:21,severe:43}}),w=workflowFixture(t,f,{faces:[3,5]});
+ await w.present();assert.match(w.sent[0].content,/Blessed/);assert.equal(w.draws.length,0);
+ await w.click('reviewed');const prompt=f.prompts.readPrompt(w.sent.at(-1).components[0].components[0].custom_id);
+ assert.equal(prompt.terms.riskHopeSpendMax,3);assert.deepEqual(prompt.options.map(v=>v.decision),['risk_it_all','avoid_death','blaze_of_glory','risk_it_all:1','risk_it_all:2','risk_it_all:3']);
+ w.reopen();await w.present();const choice=await w.click('risk_it_all:2');
+ assert.equal(choice.row.processing,'committed');assert.deepEqual(w.errors,[]);assert.deepEqual(w.draws,[12,12]);
+ const saved=f.actions.readIncomingDeathOutcome('c','attack');assert.equal(saved.hopeSpent,2);assert.equal(saved.roll.hope,3);assert.equal(saved.roll.fear,5);assert.equal(saved.roll.hopeBonus.total,6);assert.equal(saved.result,'allocate_recovery');assert.equal(f.actions.readHope('c','pc').hope,1);
+ assert.equal(f.actions.readDeathHopeSpend('c',f.snapshot()),null);
+ w.reopen();await w.present();assert.equal(w.draws.length,2);assert.equal((await w.click('allocate:4:2')).row.processing,'committed');
+ assert.equal(f.actions.readPcLife('c','pc').defenses.hp.current,2);assert.equal(f.actions.readPcLife('c','pc').life.stress.current,1);assert.equal(f.actions.readHope('c','pc').hope,1);
+ assert.equal((await w.present()).status,'resolved');assert.deepEqual(w.errors,[]);
+});
+test('Blessed payment precedes RNG and invalid entropy rolls back both payment and activation',async t=>{
+ const f=fixture(t,{inventory:[{id:'heroplate',name:'Hallowed Heroplate',category:'armor',tier:4,equipped:true}],level:8,armorMax:7,thresholds:{major:21,severe:43}});
+ await f.stage(f.issue());await f.stage(f.issue('death_choice','risk_it_all:3'));assert.equal(f.actions.readHope('c','pc').hope,3);
+ assert.throws(()=>f.actions.resolveIncomingDeath('c','attack',{check:()=>{},sourceAuthority:f.sources,readActorSnapshot:f.snapshot,rng:()=>{assert.equal(f.actions.readHope('c','pc').hope,0);return 13;}}),/out of range/);
+ assert.equal(f.actions.readHope('c','pc').hope,3);assert.ok(f.actions.readDeathHopeSpend('c',f.snapshot()));assert.equal(f.actions.readIncomingDeathDraw('c','attack').status,'held');
+ f.reopen();assert.throws(()=>f.actions.resolveIncomingDeath('c','attack',{check:()=>{},sourceAuthority:f.sources,readActorSnapshot:f.snapshot,rng:()=>{throw Error('No second draw');}}),/reconciliation/);
+});
 const receiptHash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 function receiptGap(t,f,event,{ack='deferred'}={}){
   const receipts=openInteractionReceipts(),d=f.decisions.get(event.interaction.id).record,binding={id:d.interactionId,campaignId:d.campaignId,sceneId:d.sceneId,actorId:d.actorId,principal:d.principal,channelId:d.channelId,messageId:d.messageId,promptRef:d.promptRef,tokenHash:receiptHash(event.interaction.customId)};receipts.claim(binding,{check:()=>{}});receipts.acknowledge(binding.id,ack,{check:()=>{}});receipts.hold(binding.id,'receipt',{check:()=>{}});t.after(()=>receipts.close());
@@ -311,4 +333,16 @@ test('exclusive native root routes /vc-player private-channel to the owner and n
   await r.emit(r.event({commandName:'vc-player',sub:'private-channel',group:null}));
   assert.deepEqual(r.otherCommands,[]);assert.deepEqual(r.errors,[]);assert.match(r.replies.at(-1),/now your private GM channel/);assert.equal(f.scenes.history('c','channel','private').length,before+1);assert.equal(f.scenes.readers.readChannel('c','private').ownerUserId,'u');
   assert.equal(r.w.sent.length,0);assert.deepEqual(f.actions.readPcLife('c','pc'),life);
+});
+
+test('SRD p. 78 private Risk It All review discloses owned modifier and offers modified recovery allocation',async t=>{
+  const f=fixture(t,{inventory:[{id:'reliquary',name:'Reliquary of the Sightless Saint',quantity:1}]});
+  const review=f.issue();assert.equal(review.p.terms.riskHopeBonus,1);assert.match(review.p.payload.content,/adds \+1 to the Risk It All Hope Die/);await f.stage(review);
+  const choice=f.issue('death_choice','risk_it_all');assert.equal(choice.p.options.find(o=>o.decision==='risk_it_all').disabled,false);await f.stage(choice);
+  const faces=[5,5],result=f.actions.resolveIncomingDeath('c','attack',{check:()=>{},sourceAuthority:f.sources,readActorSnapshot:f.snapshot,rng:()=>faces.shift()});
+  assert.equal(result.result,'allocate_recovery');f.reopen();
+  const allocation=f.issue('death_allocation','allocate:4:2');
+  assert.equal(allocation.p.terms.budget,6);assert.match(allocation.p.payload.content,/clears 6 marked slots/);
+  await f.stage(allocation);
+  const resolved=f.actions.readIncomingDeathOutcome('c','attack');assert.equal(resolved.allocation.budget,6);assert.equal(resolved.after.defenses.hp.current,2);assert.equal(resolved.after.life.stress.current,1);
 });

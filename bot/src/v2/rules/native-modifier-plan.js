@@ -1,3 +1,7 @@
+// Rule reference (native audit):
+// SRD 2.0 pp. 50, 93-94: target Difficulty and adversary passives. Veiled City content/GM_PRIVATE/ADVERSARIES/ADVERSARY_COMPENDIUM.md: Stack Formation, Plausible Denial, Consensus Pressure, Local Mesh
+// ENGINE/DAGGERHEART_MULTIPLAYER_CORE.md: The Veil
+// errata (native-house-errata.json) HR03 v2.
 /** Migrated closed modifier arithmetic from the existing Daggerheart operation
  * planner. Pure plans confer no source, actor, choice, dice or write authority. */
 import {readFileSync} from 'node:fs';

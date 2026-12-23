@@ -1,0 +1,2105 @@
+{
+  "source": "Daggerheart SRD 2.0 (2026-08-25), pp. 206 onward; printed name, level, domain, type and Recall Cost only.",
+  "entries": {
+    "domain:arcana:adjust-reality": {
+      "feature": "domain:arcana:adjust-reality",
+      "domain": "Arcana",
+      "name": "ADJUST REALITY",
+      "level": 10,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-01-arcana.md#page=207",
+      "sourceHash": "fe00786fdba299088b6e6e4518ed77c7ca2412da74c37ce1cc61283bc35475dd"
+    },
+    "domain:arcana:arcana-touched": {
+      "feature": "domain:arcana:arcana-touched",
+      "domain": "Arcana",
+      "name": "ARCANA‑TOUCHED",
+      "level": 7,
+      "type": "Ability",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-01-arcana.md#page=207",
+      "sourceHash": "6e3a1b56dd948de9d042fa2449d9552cc41092758841782eae31c987e44c5c01"
+    },
+    "domain:arcana:arcane-reflection": {
+      "feature": "domain:arcana:arcane-reflection",
+      "domain": "Arcana",
+      "name": "ARCANE REFLECTION",
+      "level": 8,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-01-arcana.md#page=207",
+      "sourceHash": "f9ab9edd85b93d17a2a374d7ca9fd96cf355365c8aec3f9a23f9e9c76c3f2686"
+    },
+    "domain:arcana:blink-out": {
+      "feature": "domain:arcana:blink-out",
+      "domain": "Arcana",
+      "name": "BLINK OUT",
+      "level": 4,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-01-arcana.md#page=206",
+      "sourceHash": "bb322612c0acde0a09a889171fece166ca828825c793af758419b81a4100d8c3"
+    },
+    "domain:arcana:chain-lightning": {
+      "feature": "domain:arcana:chain-lightning",
+      "domain": "Arcana",
+      "name": "CHAIN LIGHTNING",
+      "level": 5,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-01-arcana.md#page=206",
+      "sourceHash": "086eadcaeaf67afebb5c14a2c25a05cce5738642aef5bfbd286bb4239b1b0a51"
+    },
+    "domain:arcana:cinder-grasp": {
+      "feature": "domain:arcana:cinder-grasp",
+      "domain": "Arcana",
+      "name": "CINDER GRASP",
+      "level": 2,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-01-arcana.md#page=206",
+      "sourceHash": "acae35343ade96612209d705fb4123cf24cc26a7eeae8b0adfcb77893c34a622"
+    },
+    "domain:arcana:cloaking-blast": {
+      "feature": "domain:arcana:cloaking-blast",
+      "domain": "Arcana",
+      "name": "CLOAKING BLAST",
+      "level": 7,
+      "type": "Spell",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-01-arcana.md#page=207",
+      "sourceHash": "8e0933b3df73681c719410c7ca5f8ca2b698d2245d4642b69712decd2dc60102"
+    },
+    "domain:arcana:confusing-aura": {
+      "feature": "domain:arcana:confusing-aura",
+      "domain": "Arcana",
+      "name": "CONFUSING AURA",
+      "level": 8,
+      "type": "Spell",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-01-arcana.md#page=207",
+      "sourceHash": "5a7c98f40657a19ee6ba4e0360504d568c37ed54201463d941ddad1cc2cdcc91"
+    },
+    "domain:arcana:counterspell": {
+      "feature": "domain:arcana:counterspell",
+      "domain": "Arcana",
+      "name": "COUNTERSPELL",
+      "level": 3,
+      "type": "Spell",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-01-arcana.md#page=206",
+      "sourceHash": "017c401af57829a9cc4bc6658d0f613035e80ab92834cbbb3d0bf427d23ad146"
+    },
+    "domain:arcana:earthquake": {
+      "feature": "domain:arcana:earthquake",
+      "domain": "Arcana",
+      "name": "EARTHQUAKE",
+      "level": 9,
+      "type": "Spell",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-01-arcana.md#page=207",
+      "sourceHash": "2f3db1d54022ecbb9917ffbc23c089897141df140317bd0f56beb9a929ec950e"
+    },
+    "domain:arcana:falling-sky": {
+      "feature": "domain:arcana:falling-sky",
+      "domain": "Arcana",
+      "name": "FALLING SKY",
+      "level": 10,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-01-arcana.md#page=207",
+      "sourceHash": "59a6bfad84e300cc2f539e725c0967995884667ef1eb95abfcb39fd7d4a2c70a"
+    },
+    "domain:arcana:flight": {
+      "feature": "domain:arcana:flight",
+      "domain": "Arcana",
+      "name": "FLIGHT",
+      "level": 3,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-01-arcana.md#page=206",
+      "sourceHash": "2f23e23881c191446895f615b57468de0156136a8b475d5783fa9c99e4d2f2ba"
+    },
+    "domain:arcana:floating-eye": {
+      "feature": "domain:arcana:floating-eye",
+      "domain": "Arcana",
+      "name": "FLOATING EYE",
+      "level": 2,
+      "type": "Spell",
+      "recallCost": 0,
+      "sourceRef": "content/SRD/71-domain-01-arcana.md#page=206",
+      "sourceHash": "b12d92b7da6dc3ac492004b073c9a6de85d8d5dcb1712ad59865d2839e1206fd"
+    },
+    "domain:arcana:premonition": {
+      "feature": "domain:arcana:premonition",
+      "domain": "Arcana",
+      "name": "PREMONITION",
+      "level": 5,
+      "type": "Spell",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-01-arcana.md#page=207",
+      "sourceHash": "cf6be49ffee58a573114f4470df2d7955efe89af4c9604c8caea7babb4f7a40b"
+    },
+    "domain:arcana:preservation-blast": {
+      "feature": "domain:arcana:preservation-blast",
+      "domain": "Arcana",
+      "name": "PRESERVATION BLAST",
+      "level": 4,
+      "type": "Spell",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-01-arcana.md#page=206",
+      "sourceHash": "da3882844263eacc8d34cf282b0bca320831cf4b0ea1ca253a8f51d865b5c642"
+    },
+    "domain:arcana:rift-walker": {
+      "feature": "domain:arcana:rift-walker",
+      "domain": "Arcana",
+      "name": "RIFT WALKER",
+      "level": 6,
+      "type": "Spell",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-01-arcana.md#page=207",
+      "sourceHash": "ff2837d0c185b1a72e401f125ae7c0721544a7069f95748757633a09dcd7a5ac"
+    },
+    "domain:arcana:rune-ward": {
+      "feature": "domain:arcana:rune-ward",
+      "domain": "Arcana",
+      "name": "RUNE WARD",
+      "level": 1,
+      "type": "Spell",
+      "recallCost": 0,
+      "sourceRef": "content/SRD/71-domain-01-arcana.md#page=206",
+      "sourceHash": "ce12685f938b3741649d68186392589bf5214eabc470f2a45eb09897fc5b744a"
+    },
+    "domain:arcana:sensory-projection": {
+      "feature": "domain:arcana:sensory-projection",
+      "domain": "Arcana",
+      "name": "SENSORY PROJECTION",
+      "level": 9,
+      "type": "Spell",
+      "recallCost": 0,
+      "sourceRef": "content/SRD/71-domain-01-arcana.md#page=207",
+      "sourceHash": "62c9a3c85fa5a345043ad3bfb40b84acf28d245baf864b5378aa7481fa25e8c0"
+    },
+    "domain:arcana:telekinesis": {
+      "feature": "domain:arcana:telekinesis",
+      "domain": "Arcana",
+      "name": "TELEKINESIS",
+      "level": 6,
+      "type": "Spell",
+      "recallCost": 0,
+      "sourceRef": "content/SRD/71-domain-01-arcana.md#page=207",
+      "sourceHash": "6c5c51a9e6709c1c24f86ce17a200d74f812412fbcd6f4f7839cb814f701915f"
+    },
+    "domain:arcana:unleash-chaos": {
+      "feature": "domain:arcana:unleash-chaos",
+      "domain": "Arcana",
+      "name": "UNLEASH CHAOS",
+      "level": 1,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-01-arcana.md#page=206",
+      "sourceHash": "4b7d7a1b213e838a17adec196e81f493321cfb00b31e89a54efb420f195a4916"
+    },
+    "domain:arcana:wall-walk": {
+      "feature": "domain:arcana:wall-walk",
+      "domain": "Arcana",
+      "name": "WALL WALK",
+      "level": 1,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-01-arcana.md#page=206",
+      "sourceHash": "3f5aa801f6af14832398dfa5a52481c2876f075d0950731bef4e2df0bd197823"
+    },
+    "domain:blade:a-soldier-s-bond": {
+      "feature": "domain:blade:a-soldier-s-bond",
+      "domain": "Blade",
+      "name": "A SOLDIER’S BOND",
+      "level": 2,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-02-blade.md#page=208",
+      "sourceHash": "a763df72a291968fc44431ef943dab9fed4269d1bc9ca6f4a6ef7003af90b5ba"
+    },
+    "domain:blade:battle-cry": {
+      "feature": "domain:blade:battle-cry",
+      "domain": "Blade",
+      "name": "BATTLE CRY",
+      "level": 8,
+      "type": "Ability",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-02-blade.md#page=208",
+      "sourceHash": "2cc1a8676324d89944d5bbfb0691ea9aefb4894d443bcc1dd98e3c7dacfcd3bf"
+    },
+    "domain:blade:battle-hardened": {
+      "feature": "domain:blade:battle-hardened",
+      "domain": "Blade",
+      "name": "BATTLE‑HARDENED",
+      "level": 6,
+      "type": "Ability",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-02-blade.md#page=208",
+      "sourceHash": "f3809db152af879cbdd14f7e066ad132bf00d5a891129461a116a4bedbfd4fc0"
+    },
+    "domain:blade:battle-monster": {
+      "feature": "domain:blade:battle-monster",
+      "domain": "Blade",
+      "name": "BATTLE MONSTER",
+      "level": 10,
+      "type": "Ability",
+      "recallCost": 0,
+      "sourceRef": "content/SRD/71-domain-03-bone.md#page=209",
+      "sourceHash": "5d3f1bbefde587d49ce1361a962443ea8a300660a203f48269447c01aacb177b"
+    },
+    "domain:blade:blade-touched": {
+      "feature": "domain:blade:blade-touched",
+      "domain": "Blade",
+      "name": "BLADE‑TOUCHED",
+      "level": 7,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-02-blade.md#page=208",
+      "sourceHash": "9eba175d7d23c854f88db7aef23b82fe1a495fea383ff03ac72d893043a64010"
+    },
+    "domain:blade:champion-s-edge": {
+      "feature": "domain:blade:champion-s-edge",
+      "domain": "Blade",
+      "name": "CHAMPION’S EDGE",
+      "level": 5,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-02-blade.md#page=208",
+      "sourceHash": "56de3f71c49af34c0d43520b26522aca663766ac50e85cb9e84b1192231bb586"
+    },
+    "domain:blade:deadly-focus": {
+      "feature": "domain:blade:deadly-focus",
+      "domain": "Blade",
+      "name": "DEADLY FOCUS",
+      "level": 4,
+      "type": "Ability",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-02-blade.md#page=208",
+      "sourceHash": "cd391c35838ec4251c2dd6d3242078b80527b76bdeaa04b04ec25e4b5e5c6860"
+    },
+    "domain:blade:fortified-armor": {
+      "feature": "domain:blade:fortified-armor",
+      "domain": "Blade",
+      "name": "FORTIFIED ARMOR",
+      "level": 4,
+      "type": "Ability",
+      "recallCost": 0,
+      "sourceRef": "content/SRD/71-domain-02-blade.md#page=208",
+      "sourceHash": "5db3c771b632f4e00e033a243cda5f01a820b0da6676c0ed6430977a772d5e2e"
+    },
+    "domain:blade:frenzy": {
+      "feature": "domain:blade:frenzy",
+      "domain": "Blade",
+      "name": "FRENZY",
+      "level": 8,
+      "type": "Ability",
+      "recallCost": 3,
+      "sourceRef": "content/SRD/71-domain-02-blade.md#page=209",
+      "sourceHash": "4bccf55fcb611a06c0e23569d2a9b5a3bdbc680fdf3c20d717609312999343f6"
+    },
+    "domain:blade:get-back-up": {
+      "feature": "domain:blade:get-back-up",
+      "domain": "Blade",
+      "name": "GET BACK UP",
+      "level": 1,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-02-blade.md#page=208",
+      "sourceHash": "c1e32104a69937af8e3ab5158d3c32ce4b3e3c0fff215ca50021c51a45a71b18"
+    },
+    "domain:blade:glancing-blow": {
+      "feature": "domain:blade:glancing-blow",
+      "domain": "Blade",
+      "name": "GLANCING BLOW",
+      "level": 7,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-02-blade.md#page=208",
+      "sourceHash": "2ab8e46fe0780dbd675d607f6ea9b092d6678acb917dcfb5bca9c89bf5d6740e"
+    },
+    "domain:blade:gore-and-glory": {
+      "feature": "domain:blade:gore-and-glory",
+      "domain": "Blade",
+      "name": "GORE AND GLORY",
+      "level": 9,
+      "type": "Ability",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-02-blade.md#page=209",
+      "sourceHash": "c434c93cc101af0c01a2893ab5225ff845ec01526c4f15905834c8f19a0527f3"
+    },
+    "domain:blade:not-good-enough": {
+      "feature": "domain:blade:not-good-enough",
+      "domain": "Blade",
+      "name": "NOT GOOD ENOUGH",
+      "level": 1,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-02-blade.md#page=208",
+      "sourceHash": "ff4c2037de403fbadbe479023f19d2a657659c8e273a3330f515403cb010b6bf"
+    },
+    "domain:blade:onslaught": {
+      "feature": "domain:blade:onslaught",
+      "domain": "Blade",
+      "name": "ONSLAUGHT",
+      "level": 10,
+      "type": "Ability",
+      "recallCost": 3,
+      "sourceRef": "content/SRD/71-domain-03-bone.md#page=209",
+      "sourceHash": "9dfaf54a6720e32c6b1864a62bad3963f7679384300f5a634b9edea1f22cdb89"
+    },
+    "domain:blade:rage-up": {
+      "feature": "domain:blade:rage-up",
+      "domain": "Blade",
+      "name": "RAGE UP",
+      "level": 6,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-02-blade.md#page=208",
+      "sourceHash": "e122a12767f1b290ad1b7345b0afded5ddf1c7d2f0844ee434b3201ffbcae4ee"
+    },
+    "domain:blade:reaper-s-strike": {
+      "feature": "domain:blade:reaper-s-strike",
+      "domain": "Blade",
+      "name": "REAPER’S STRIKE",
+      "level": 9,
+      "type": "Ability",
+      "recallCost": 3,
+      "sourceRef": "content/SRD/71-domain-03-bone.md#page=209",
+      "sourceHash": "af259cb0904f4ade323407f452e8e59951106fc7efe7d48df449954c08f62758"
+    },
+    "domain:blade:reckless": {
+      "feature": "domain:blade:reckless",
+      "domain": "Blade",
+      "name": "RECKLESS",
+      "level": 2,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-02-blade.md#page=208",
+      "sourceHash": "7b76ff284258feda542f1f36ff843b40c0e4f1af600c62ee7b0bc57d1ed1c11e"
+    },
+    "domain:blade:scramble": {
+      "feature": "domain:blade:scramble",
+      "domain": "Blade",
+      "name": "SCRAMBLE",
+      "level": 3,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-02-blade.md#page=208",
+      "sourceHash": "05d92b7646d25bba6ed5f437e4755fd54d22b20d8515cbb367d645329426bb49"
+    },
+    "domain:blade:versatile-fighter": {
+      "feature": "domain:blade:versatile-fighter",
+      "domain": "Blade",
+      "name": "VERSATILE FIGHTER",
+      "level": 3,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-02-blade.md#page=208",
+      "sourceHash": "5ac97cc4154379afe6e59ada39f30c29729255be251288dbfa586c087208d334"
+    },
+    "domain:blade:vitality": {
+      "feature": "domain:blade:vitality",
+      "domain": "Blade",
+      "name": "VITALITY",
+      "level": 5,
+      "type": "Ability",
+      "recallCost": 0,
+      "sourceRef": "content/SRD/71-domain-02-blade.md#page=208",
+      "sourceHash": "bb356614710873498292a8502414abb47f87e38f8dae8d9b65b54d944919b056"
+    },
+    "domain:blade:whirlwind": {
+      "feature": "domain:blade:whirlwind",
+      "domain": "Blade",
+      "name": "WHIRLWIND",
+      "level": 1,
+      "type": "Ability",
+      "recallCost": 0,
+      "sourceRef": "content/SRD/71-domain-02-blade.md#page=208",
+      "sourceHash": "c55fce9a101ff7f3ff0c910cfb2fc53fecaa75a9ab9232f90bb91b0ba02f0866"
+    },
+    "domain:bone:bone-touched": {
+      "feature": "domain:bone:bone-touched",
+      "domain": "Bone",
+      "name": "BONE‑TOUCHED",
+      "level": 7,
+      "type": "Ability",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-03-bone.md#page=210",
+      "sourceHash": "85776858e7e225a8227b13ea40a98b1ee71fea20327370cb55cfa09e8bb42de2"
+    },
+    "domain:bone:boost": {
+      "feature": "domain:bone:boost",
+      "domain": "Bone",
+      "name": "BOOST",
+      "level": 4,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-03-bone.md#page=210",
+      "sourceHash": "54992c9c8011e07c93550ba9ce4ec686e5e0b88c30f7a89edd73b8b91a54a766"
+    },
+    "domain:bone:brace": {
+      "feature": "domain:bone:brace",
+      "domain": "Bone",
+      "name": "BRACE",
+      "level": 3,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-03-bone.md#page=209",
+      "sourceHash": "96a9c9dae96beb026e65690cddd3b821084c686e1a9a6d83ac26caac2a1ee644"
+    },
+    "domain:bone:breaking-blow": {
+      "feature": "domain:bone:breaking-blow",
+      "domain": "Bone",
+      "name": "BREAKING BLOW",
+      "level": 8,
+      "type": "Ability",
+      "recallCost": 3,
+      "sourceRef": "content/SRD/71-domain-03-bone.md#page=210",
+      "sourceHash": "15b8fcd49215ec15fdb66d21f930c439a35e425db0ceb0f99efe4b2f7f382fd8"
+    },
+    "domain:bone:cruel-precision": {
+      "feature": "domain:bone:cruel-precision",
+      "domain": "Bone",
+      "name": "CRUEL PRECISION",
+      "level": 7,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-03-bone.md#page=210",
+      "sourceHash": "4cdc92f08cc61f43b45f5b105ef5a517920551bc7f3184aa73389e5ccb2619d9"
+    },
+    "domain:bone:deathrun": {
+      "feature": "domain:bone:deathrun",
+      "domain": "Bone",
+      "name": "DEATHRUN",
+      "level": 10,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-03-bone.md#page=210",
+      "sourceHash": "0acc47ecf5cfcc259d00b3e94fb9a2262782bd708d30281781073c3c5d2e66dc"
+    },
+    "domain:bone:deft-maneuvers": {
+      "feature": "domain:bone:deft-maneuvers",
+      "domain": "Bone",
+      "name": "DEFT MANEUVERS",
+      "level": 1,
+      "type": "Ability",
+      "recallCost": 0,
+      "sourceRef": "content/SRD/71-domain-03-bone.md#page=209",
+      "sourceHash": "992f6312490c631d397c65f28ed03d164b13de46672b4250d4aa29b21054be13"
+    },
+    "domain:bone:ferocity": {
+      "feature": "domain:bone:ferocity",
+      "domain": "Bone",
+      "name": "FEROCITY",
+      "level": 2,
+      "type": "Ability",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-03-bone.md#page=209",
+      "sourceHash": "39b4c7c9c74d25b71da7ac2cd56f85e342aca0b310e528324c649fdb3f78da6f"
+    },
+    "domain:bone:i-see-it-coming": {
+      "feature": "domain:bone:i-see-it-coming",
+      "domain": "Bone",
+      "name": "I SEE IT COMING",
+      "level": 1,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-03-bone.md#page=209",
+      "sourceHash": "75ddc70ab8c0d388cc63730efbf2d4b5801b8f72fa24ba69f6643b164b374774"
+    },
+    "domain:bone:know-thy-enemy": {
+      "feature": "domain:bone:know-thy-enemy",
+      "domain": "Bone",
+      "name": "KNOW THY ENEMY",
+      "level": 5,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-03-bone.md#page=210",
+      "sourceHash": "1b76129df84583edcb5bdec7d9a6535011dad2d242d601d62e1a9cb27a33178b"
+    },
+    "domain:bone:on-the-brink": {
+      "feature": "domain:bone:on-the-brink",
+      "domain": "Bone",
+      "name": "ON THE BRINK",
+      "level": 9,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-03-bone.md#page=210",
+      "sourceHash": "067c0e33254665cc4809c02a2831c3b0f197ed4671f5a04842230694926969d5"
+    },
+    "domain:bone:rapid-riposte": {
+      "feature": "domain:bone:rapid-riposte",
+      "domain": "Bone",
+      "name": "RAPID RIPOSTE",
+      "level": 6,
+      "type": "Ability",
+      "recallCost": 0,
+      "sourceRef": "content/SRD/71-domain-03-bone.md#page=210",
+      "sourceHash": "440367281c1183852e75cd26c23d76b89ba64c777084b4fc7112b25b68539a5e"
+    },
+    "domain:bone:recovery": {
+      "feature": "domain:bone:recovery",
+      "domain": "Bone",
+      "name": "RECOVERY",
+      "level": 6,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-03-bone.md#page=210",
+      "sourceHash": "f05321c5bace82245621e2f85679392c3b1ea8e25dd996049bb01675030aedc4"
+    },
+    "domain:bone:redirect": {
+      "feature": "domain:bone:redirect",
+      "domain": "Bone",
+      "name": "REDIRECT",
+      "level": 4,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-03-bone.md#page=210",
+      "sourceHash": "62ab99e9e767fee893c1e80d68334c6cac0f392a2fde91c2573ec05445e3c7ca"
+    },
+    "domain:bone:signature-move": {
+      "feature": "domain:bone:signature-move",
+      "domain": "Bone",
+      "name": "SIGNATURE MOVE",
+      "level": 5,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-03-bone.md#page=210",
+      "sourceHash": "b7f8d3abf2820e6eafa6c3dd6f15dc20ecbd8326c67acb8684093a7b501f0b43"
+    },
+    "domain:bone:splintering-strike": {
+      "feature": "domain:bone:splintering-strike",
+      "domain": "Bone",
+      "name": "SPLINTERING STRIKE",
+      "level": 9,
+      "type": "Ability",
+      "recallCost": 3,
+      "sourceRef": "content/SRD/71-domain-03-bone.md#page=210",
+      "sourceHash": "d8606cc1d3279acbfbc0f0129c3f9f4e41d9cb3f618359703dbcde789d022222"
+    },
+    "domain:bone:strategic-approach": {
+      "feature": "domain:bone:strategic-approach",
+      "domain": "Bone",
+      "name": "STRATEGIC APPROACH",
+      "level": 2,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-03-bone.md#page=209",
+      "sourceHash": "5b2c971b5c014596289c62d0f63e9bb5788813c9df34c936859cb5a8fb702fcd"
+    },
+    "domain:bone:swift-step": {
+      "feature": "domain:bone:swift-step",
+      "domain": "Bone",
+      "name": "SWIFT STEP",
+      "level": 10,
+      "type": "Ability",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-03-bone.md#page=210",
+      "sourceHash": "cb8f568a8a3d3a85f0b4f49af36a9f59f6ff8f3baae283f5fc9f721f2c17bbfd"
+    },
+    "domain:bone:tactician": {
+      "feature": "domain:bone:tactician",
+      "domain": "Bone",
+      "name": "TACTICIAN",
+      "level": 3,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-03-bone.md#page=209",
+      "sourceHash": "19a77a771df5cf6587ba6678a8c9e7f80eb7661245ee71e7f562d4524a04d7b5"
+    },
+    "domain:bone:untouchable": {
+      "feature": "domain:bone:untouchable",
+      "domain": "Bone",
+      "name": "UNTOUCHABLE",
+      "level": 1,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-03-bone.md#page=209",
+      "sourceHash": "535f119befdfe79c8cfa9119b2c6ba43d8bb898897d9bf945beda8c5568dd1f5"
+    },
+    "domain:bone:wrangle": {
+      "feature": "domain:bone:wrangle",
+      "domain": "Bone",
+      "name": "WRANGLE",
+      "level": 8,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-03-bone.md#page=210",
+      "sourceHash": "0d66477dbf011e925bc010f0b7672acd08eb9046912d6d29f8a44cd761d11251"
+    },
+    "domain:codex:banish": {
+      "feature": "domain:codex:banish",
+      "domain": "Codex",
+      "name": "BANISH",
+      "level": 6,
+      "type": "Spell",
+      "recallCost": 0,
+      "sourceRef": "content/SRD/71-domain-04-codex.md#page=212",
+      "sourceHash": "f58bf49fe589640ddc676e066646048f00a22b429f3a5404f333cf2d6cd368a0"
+    },
+    "domain:codex:book-of-ava": {
+      "feature": "domain:codex:book-of-ava",
+      "domain": "Codex",
+      "name": "BOOK OF AVA",
+      "level": 1,
+      "type": "Grimoire",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-04-codex.md#page=211",
+      "sourceHash": "0463f7ee1c3eafa73d752d44bc39f88f37eb94917da03f28e348dd0e41755c7c"
+    },
+    "domain:codex:book-of-exota": {
+      "feature": "domain:codex:book-of-exota",
+      "domain": "Codex",
+      "name": "BOOK OF EXOTA",
+      "level": 4,
+      "type": "Grimoire",
+      "recallCost": 3,
+      "sourceRef": "content/SRD/71-domain-04-codex.md#page=211",
+      "sourceHash": "2f7be5c922db7159d0fa40e1277a12977ffa76d44006a47ac6861eacba7bc1fc"
+    },
+    "domain:codex:book-of-grynn": {
+      "feature": "domain:codex:book-of-grynn",
+      "domain": "Codex",
+      "name": "BOOK OF GRYNN",
+      "level": 4,
+      "type": "Grimoire",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-04-codex.md#page=212",
+      "sourceHash": "1a0db3574e73a52cfae7d7b44940d23b5d26ed53aa514e7f97df7dd88ea21cb1"
+    },
+    "domain:codex:book-of-homet": {
+      "feature": "domain:codex:book-of-homet",
+      "domain": "Codex",
+      "name": "BOOK OF HOMET",
+      "level": 7,
+      "type": "Grimoire",
+      "recallCost": 0,
+      "sourceRef": "content/SRD/71-domain-04-codex.md#page=212",
+      "sourceHash": "315a4c27da2d340d9e11f175dea48010e89f93fdbc754cde6afc563f28cc31e2"
+    },
+    "domain:codex:book-of-illiat": {
+      "feature": "domain:codex:book-of-illiat",
+      "domain": "Codex",
+      "name": "BOOK OF ILLIAT",
+      "level": 1,
+      "type": "Grimoire",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-04-codex.md#page=211",
+      "sourceHash": "47ac1e387b7e55d8688345b17a6c50c7dce5d42453c0c600c66824bf2c4715f4"
+    },
+    "domain:codex:book-of-korvax": {
+      "feature": "domain:codex:book-of-korvax",
+      "domain": "Codex",
+      "name": "BOOK OF KORVAX",
+      "level": 3,
+      "type": "Grimoire",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-04-codex.md#page=211",
+      "sourceHash": "90ba32aba4f939ad6bbdf32f9d6adb7964d3424cbb611a47624622e4f274653c"
+    },
+    "domain:codex:book-of-norai": {
+      "feature": "domain:codex:book-of-norai",
+      "domain": "Codex",
+      "name": "BOOK OF NORAI",
+      "level": 3,
+      "type": "Grimoire",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-04-codex.md#page=211",
+      "sourceHash": "f04e107351d507867e408dcfb01400a2a0f77e3e9e3c9a288373d4f21b2a1ed2"
+    },
+    "domain:codex:book-of-ronin": {
+      "feature": "domain:codex:book-of-ronin",
+      "domain": "Codex",
+      "name": "BOOK OF RONIN",
+      "level": 9,
+      "type": "Grimoire",
+      "recallCost": 4,
+      "sourceRef": "content/SRD/71-domain-04-codex.md#page=213",
+      "sourceHash": "5cf652e68f4d295414a98e1e05fbf9e4a0b201f628aa8e94bc2e393be271092c"
+    },
+    "domain:codex:book-of-sitil": {
+      "feature": "domain:codex:book-of-sitil",
+      "domain": "Codex",
+      "name": "BOOK OF SITIL",
+      "level": 2,
+      "type": "Grimoire",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-04-codex.md#page=211",
+      "sourceHash": "ef400cd47c989ad54c2a765e005478ff608842e92afb5d80b744a3bec34e202a"
+    },
+    "domain:codex:book-of-tyfar": {
+      "feature": "domain:codex:book-of-tyfar",
+      "domain": "Codex",
+      "name": "BOOK OF TYFAR",
+      "level": 1,
+      "type": "Grimoire",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-04-codex.md#page=211",
+      "sourceHash": "4e31ddc5cbc6415623812da48a37ae69cb86df4ddb5cbf28cf4b95bceb81451a"
+    },
+    "domain:codex:book-of-vagras": {
+      "feature": "domain:codex:book-of-vagras",
+      "domain": "Codex",
+      "name": "BOOK OF VAGRAS",
+      "level": 2,
+      "type": "Grimoire",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-04-codex.md#page=211",
+      "sourceHash": "45e858a3127a112d318c0649c7d1f06aaa1158faa9dcf4ff47abfeb8f3911b81"
+    },
+    "domain:codex:book-of-vyola": {
+      "feature": "domain:codex:book-of-vyola",
+      "domain": "Codex",
+      "name": "BOOK OF VYOLA",
+      "level": 8,
+      "type": "Grimoire",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-04-codex.md#page=212",
+      "sourceHash": "81b1ce315a80290eec0c81e077b2c2b65a82e10c3be1e7b83a66dd6da523ecdf"
+    },
+    "domain:codex:book-of-yarrow": {
+      "feature": "domain:codex:book-of-yarrow",
+      "domain": "Codex",
+      "name": "BOOK OF YARROW",
+      "level": 10,
+      "type": "Grimoire",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-05-dread.md#page=213",
+      "sourceHash": "b60b5e51944a84a9c5932f33d4be51550d3ccba299124d6d3cee3faa0e83a671"
+    },
+    "domain:codex:codex-touched": {
+      "feature": "domain:codex:codex-touched",
+      "domain": "Codex",
+      "name": "CODEX‑TOUCHED",
+      "level": 7,
+      "type": "Ability",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-04-codex.md#page=212",
+      "sourceHash": "3d2d6660ef3b8f3efa8b561d8cb6aecaaf5745ed1cdd020fe39354fb45b801cd"
+    },
+    "domain:codex:disintegration-wave": {
+      "feature": "domain:codex:disintegration-wave",
+      "domain": "Codex",
+      "name": "DISINTEGRATION WAVE",
+      "level": 9,
+      "type": "Spell",
+      "recallCost": 4,
+      "sourceRef": "content/SRD/71-domain-04-codex.md#page=213",
+      "sourceHash": "03954f23a12fb07d28f8df36d821ba8a4391112b4244112168c9911716c8d9e7"
+    },
+    "domain:codex:manifest-wall": {
+      "feature": "domain:codex:manifest-wall",
+      "domain": "Codex",
+      "name": "MANIFEST WALL",
+      "level": 5,
+      "type": "Spell",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-04-codex.md#page=212",
+      "sourceHash": "32ca684bc112d63df7706156b4c1b5b071758f69acafe52d9c226acc7b89e37b"
+    },
+    "domain:codex:safe-haven": {
+      "feature": "domain:codex:safe-haven",
+      "domain": "Codex",
+      "name": "SAFE HAVEN",
+      "level": 8,
+      "type": "Spell",
+      "recallCost": 3,
+      "sourceRef": "content/SRD/71-domain-04-codex.md#page=212",
+      "sourceHash": "5f0d85657f89aae79a904bdc369fad2836719805f5015071b2efd666271bcaf8"
+    },
+    "domain:codex:sigil-of-retribution": {
+      "feature": "domain:codex:sigil-of-retribution",
+      "domain": "Codex",
+      "name": "SIGIL OF RETRIBUTION",
+      "level": 6,
+      "type": "Spell",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-04-codex.md#page=212",
+      "sourceHash": "ba78fb6880b03b20db98acf34e7bae27943d70a4d969a2770eb7a69c65594d96"
+    },
+    "domain:codex:teleport": {
+      "feature": "domain:codex:teleport",
+      "domain": "Codex",
+      "name": "TELEPORT",
+      "level": 5,
+      "type": "Spell",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-04-codex.md#page=212",
+      "sourceHash": "84a3b321e14fe8ed42c5e13088a1da053b37dcb0f4d73dc1154a321f996cd9a9"
+    },
+    "domain:codex:transcendent-union": {
+      "feature": "domain:codex:transcendent-union",
+      "domain": "Codex",
+      "name": "TRANSCENDENT UNION",
+      "level": 10,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-05-dread.md#page=213",
+      "sourceHash": "7fc122afd2831e6bb82dc4103e8ebd2f60857865753e7a167b99ba5905efc141"
+    },
+    "domain:dread:avatar-of-terror": {
+      "feature": "domain:dread:avatar-of-terror",
+      "domain": "Dread",
+      "name": "AVATAR OF TERROR",
+      "level": 10,
+      "type": "Spell",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-05-dread.md#page=214",
+      "sourceHash": "8df2bb60635d3657f938f9d12051119d6b98702eaab22b13c291724339749bbd"
+    },
+    "domain:dread:blighting-strike": {
+      "feature": "domain:dread:blighting-strike",
+      "domain": "Dread",
+      "name": "BLIGHTING STRIKE",
+      "level": 1,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-05-dread.md#page=213",
+      "sourceHash": "47c55f12c97d3ad7e9b1d28952b3efb88da6d277199867f48ff48d04aa4ac1be"
+    },
+    "domain:dread:chains-of-affliction": {
+      "feature": "domain:dread:chains-of-affliction",
+      "domain": "Dread",
+      "name": "CHAINS OF AFFLICTION",
+      "level": 4,
+      "type": "Spell",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-05-dread.md#page=213",
+      "sourceHash": "599e10911d109c29c11529bd1854376314bac4eb4f9192e95314259227b7e78f"
+    },
+    "domain:dread:damnation": {
+      "feature": "domain:dread:damnation",
+      "domain": "Dread",
+      "name": "DAMNATION",
+      "level": 9,
+      "type": "Spell",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-05-dread.md#page=214",
+      "sourceHash": "4b724f7ec5abf23ad5fc77933925ccf37f1abffd417306de7b486977db7c9f6c"
+    },
+    "domain:dread:dark-army": {
+      "feature": "domain:dread:dark-army",
+      "domain": "Dread",
+      "name": "DARK ARMY",
+      "level": 8,
+      "type": "Spell",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-05-dread.md#page=214",
+      "sourceHash": "e3fd6887ea72be0a1f02ccf33873d291a71bba39c1531bfbf7b851678d18e2e3"
+    },
+    "domain:dread:darkfire": {
+      "feature": "domain:dread:darkfire",
+      "domain": "Dread",
+      "name": "DARKFIRE",
+      "level": 6,
+      "type": "Spell",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-05-dread.md#page=214",
+      "sourceHash": "709818807e8ab6b25f665f541a2e78b48717f9caf68e4c4cc3cbad6a1ffd8769"
+    },
+    "domain:dread:dire-strike": {
+      "feature": "domain:dread:dire-strike",
+      "domain": "Dread",
+      "name": "DIRE STRIKE",
+      "level": 5,
+      "type": "Spell",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-05-dread.md#page=214",
+      "sourceHash": "059754e103936da81684779f526f108746841adc355e4547f69918efb7dec9ad"
+    },
+    "domain:dread:dread-touched": {
+      "feature": "domain:dread:dread-touched",
+      "domain": "Dread",
+      "name": "DREAD-TOUCHED",
+      "level": 7,
+      "type": "Ability",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-05-dread.md#page=214",
+      "sourceHash": "ec87add8ece056c49429f8c08cad49ca23d105a073d8444e5ab6c4fb7a4a952a"
+    },
+    "domain:dread:eldritch-flesh": {
+      "feature": "domain:dread:eldritch-flesh",
+      "domain": "Dread",
+      "name": "ELDRITCH FLESH",
+      "level": 8,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-05-dread.md#page=214",
+      "sourceHash": "9347ef1ccc80aea4405949c7dfba6a812ac81335411f0b05f8e9a4c30a00b4fd"
+    },
+    "domain:dread:hideous-retribution": {
+      "feature": "domain:dread:hideous-retribution",
+      "domain": "Dread",
+      "name": "HIDEOUS RETRIBUTION",
+      "level": 2,
+      "type": "Spell",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-05-dread.md#page=213",
+      "sourceHash": "d67cbed95a5e919d97df5fb97d673c290beb71629624cc4aea10d056b038be14"
+    },
+    "domain:dread:invoke-torment": {
+      "feature": "domain:dread:invoke-torment",
+      "domain": "Dread",
+      "name": "INVOKE TORMENT",
+      "level": 10,
+      "type": "Ability",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-05-dread.md#page=214",
+      "sourceHash": "366f189a65de0d34c62a70b790b51acb47723b219abeedbfe0de18912a1bf096"
+    },
+    "domain:dread:jump-scare": {
+      "feature": "domain:dread:jump-scare",
+      "domain": "Dread",
+      "name": "JUMP SCARE",
+      "level": 6,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-05-dread.md#page=214",
+      "sourceHash": "f01fbbaa480153d1109ea7fdb019e00e17b25ddd43a10061985af70bacff15e1"
+    },
+    "domain:dread:savor-the-anguish": {
+      "feature": "domain:dread:savor-the-anguish",
+      "domain": "Dread",
+      "name": "SAVOR THE ANGUISH",
+      "level": 9,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-05-dread.md#page=214",
+      "sourceHash": "914aaa0a0b3e33c1e12152b9ef25ff89c8784ff9cb1274041da461661914cfcc"
+    },
+    "domain:dread:shared-trauma": {
+      "feature": "domain:dread:shared-trauma",
+      "domain": "Dread",
+      "name": "SHARED TRAUMA",
+      "level": 3,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-05-dread.md#page=213",
+      "sourceHash": "eb798ea8156606d78327af97a2358ae9a27d19b81c33f06171d45cc3fd62a76a"
+    },
+    "domain:dread:siphon-essence": {
+      "feature": "domain:dread:siphon-essence",
+      "domain": "Dread",
+      "name": "SIPHON ESSENCE",
+      "level": 2,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-05-dread.md#page=213",
+      "sourceHash": "698fe0137f5b75217a631c4b4ddc7004c9549207fddd6d67260aab0d5a2af721"
+    },
+    "domain:dread:spectral-mist": {
+      "feature": "domain:dread:spectral-mist",
+      "domain": "Dread",
+      "name": "SPECTRAL MIST",
+      "level": 5,
+      "type": "Spell",
+      "recallCost": 0,
+      "sourceRef": "content/SRD/71-domain-05-dread.md#page=214",
+      "sourceHash": "7995b297324b9be893d99d79180d92885a86f6872f55106458265c3c09b590c7"
+    },
+    "domain:dread:summon-horror": {
+      "feature": "domain:dread:summon-horror",
+      "domain": "Dread",
+      "name": "SUMMON HORROR",
+      "level": 4,
+      "type": "Spell",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-05-dread.md#page=214",
+      "sourceHash": "4d79035ab1ecea04d9e864b55212091f45afee9742abba6b216ac6f68b4f3727"
+    },
+    "domain:dread:terrify": {
+      "feature": "domain:dread:terrify",
+      "domain": "Dread",
+      "name": "TERRIFY",
+      "level": 3,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-05-dread.md#page=213",
+      "sourceHash": "b3661b10a12f131f2ff383cff713a536ad55204be03852d15b702ac710bd5b8a"
+    },
+    "domain:dread:umbral-veil": {
+      "feature": "domain:dread:umbral-veil",
+      "domain": "Dread",
+      "name": "UMBRAL VEIL",
+      "level": 1,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-05-dread.md#page=213",
+      "sourceHash": "a90388ad31e9f1fdde2c48eea557d1b72cd3eeaeb92c95449086375da2b965c2"
+    },
+    "domain:dread:voice-of-dread": {
+      "feature": "domain:dread:voice-of-dread",
+      "domain": "Dread",
+      "name": "VOICE OF DREAD",
+      "level": 1,
+      "type": "Spell",
+      "recallCost": 0,
+      "sourceRef": "content/SRD/71-domain-05-dread.md#page=213",
+      "sourceHash": "4f9d063b4152132865c74ab5c2eb3f91d8e786e2989db1c35268ce116283e411"
+    },
+    "domain:dread:wall-of-hunger": {
+      "feature": "domain:dread:wall-of-hunger",
+      "domain": "Dread",
+      "name": "WALL OF HUNGER",
+      "level": 7,
+      "type": "Spell",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-05-dread.md#page=214",
+      "sourceHash": "390f73ad2a9dd0c36baff9cfd1f1afd6399349aedc225952b830b917c7dfa801"
+    },
+    "domain:grace:astral-projection": {
+      "feature": "domain:grace:astral-projection",
+      "domain": "Grace",
+      "name": "ASTRAL PROJECTION",
+      "level": 8,
+      "type": "Spell",
+      "recallCost": 0,
+      "sourceRef": "content/SRD/71-domain-06-grace.md#page=216",
+      "sourceHash": "5ab1395207ad8bf88650aa5f0214f89adc8ea14cfc678576bb5c245f65a52621"
+    },
+    "domain:grace:copycat": {
+      "feature": "domain:grace:copycat",
+      "domain": "Grace",
+      "name": "COPYCAT",
+      "level": 9,
+      "type": "Spell",
+      "recallCost": 3,
+      "sourceRef": "content/SRD/71-domain-07-midnight.md#page=216",
+      "sourceHash": "882548dc4ff930e515f5c37e4199fcb4ec6e2d6185ec282381e1ee9ef4b7bbd9"
+    },
+    "domain:grace:deft-deceiver": {
+      "feature": "domain:grace:deft-deceiver",
+      "domain": "Grace",
+      "name": "DEFT DECEIVER",
+      "level": 1,
+      "type": "Ability",
+      "recallCost": 0,
+      "sourceRef": "content/SRD/71-domain-06-grace.md#page=215",
+      "sourceHash": "b8e75d6c5a98ea1ffc817c6507d56d88dadf5e7b61dcd73808d4d18ccc43b415"
+    },
+    "domain:grace:encore": {
+      "feature": "domain:grace:encore",
+      "domain": "Grace",
+      "name": "ENCORE",
+      "level": 10,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-07-midnight.md#page=216",
+      "sourceHash": "74017f50b420989f55cc2d6fbaf9238efe727bc1012069a31fe5c8bdf0552a92"
+    },
+    "domain:grace:endless-charisma": {
+      "feature": "domain:grace:endless-charisma",
+      "domain": "Grace",
+      "name": "ENDLESS CHARISMA",
+      "level": 7,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-06-grace.md#page=216",
+      "sourceHash": "e7520ddaf014039a8e84a2440988f270889c2cc62424afdd7342e26caca87b8b"
+    },
+    "domain:grace:enrapture": {
+      "feature": "domain:grace:enrapture",
+      "domain": "Grace",
+      "name": "ENRAPTURE",
+      "level": 1,
+      "type": "Spell",
+      "recallCost": 0,
+      "sourceRef": "content/SRD/71-domain-06-grace.md#page=215",
+      "sourceHash": "fc92303f04333c516cf1ce8812559e93c6af87929bca3c1e48aca11cb3610c33"
+    },
+    "domain:grace:grace-touched": {
+      "feature": "domain:grace:grace-touched",
+      "domain": "Grace",
+      "name": "GRACE‑TOUCHED",
+      "level": 7,
+      "type": "Ability",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-06-grace.md#page=216",
+      "sourceHash": "94895f33b79cca28bfaef8804f282a843ed03fa7e8f15724250232143035e56e"
+    },
+    "domain:grace:hypnotic-shimmer": {
+      "feature": "domain:grace:hypnotic-shimmer",
+      "domain": "Grace",
+      "name": "HYPNOTIC SHIMMER",
+      "level": 3,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-06-grace.md#page=215",
+      "sourceHash": "80e9a56dac643e8e9e053bd63c9f856d50dab468d5f9e758e92eb0cbee910e69"
+    },
+    "domain:grace:inspirational-words": {
+      "feature": "domain:grace:inspirational-words",
+      "domain": "Grace",
+      "name": "INSPIRATIONAL WORDS",
+      "level": 1,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-06-grace.md#page=215",
+      "sourceHash": "6e530f9e8a0a43438a2f146cd5519ecb2e56ebf752e60e2eab38602f19b2dc2b"
+    },
+    "domain:grace:invisibility": {
+      "feature": "domain:grace:invisibility",
+      "domain": "Grace",
+      "name": "INVISIBILITY",
+      "level": 3,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-06-grace.md#page=215",
+      "sourceHash": "7f7672517c6b56926de659522c6b05ca48c776df6632a9df53b99a8dcec4b5c5"
+    },
+    "domain:grace:mass-enrapture": {
+      "feature": "domain:grace:mass-enrapture",
+      "domain": "Grace",
+      "name": "MASS ENRAPTURE",
+      "level": 8,
+      "type": "Spell",
+      "recallCost": 3,
+      "sourceRef": "content/SRD/71-domain-07-midnight.md#page=216",
+      "sourceHash": "39e28af48f435e5097e1e27f9e27be4133ef0faf76008c249c0d504eec9cd747"
+    },
+    "domain:grace:master-of-the-craft": {
+      "feature": "domain:grace:master-of-the-craft",
+      "domain": "Grace",
+      "name": "MASTER OF THE CRAFT",
+      "level": 9,
+      "type": "Ability",
+      "recallCost": 0,
+      "sourceRef": "content/SRD/71-domain-07-midnight.md#page=216",
+      "sourceHash": "42fbaf7901ad9c16364cb54334438938e69d8130f6994bfc22a1174678516f02"
+    },
+    "domain:grace:never-upstaged": {
+      "feature": "domain:grace:never-upstaged",
+      "domain": "Grace",
+      "name": "NEVER UPSTAGED",
+      "level": 6,
+      "type": "Ability",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-06-grace.md#page=215",
+      "sourceHash": "b96bfabd3095daa55b51831d66d12296a8f4796c8d9ee196be5e12eaeee68663"
+    },
+    "domain:grace:notorious": {
+      "feature": "domain:grace:notorious",
+      "domain": "Grace",
+      "name": "NOTORIOUS",
+      "level": 10,
+      "type": "Ability",
+      "recallCost": 0,
+      "sourceRef": "content/SRD/71-domain-07-midnight.md#page=216",
+      "sourceHash": "f76d5cc70f0f5c01c3e42b797104eb8edbe6a4ede161bc7e2e8d3f132eeb3ad4"
+    },
+    "domain:grace:share-the-burden": {
+      "feature": "domain:grace:share-the-burden",
+      "domain": "Grace",
+      "name": "SHARE THE BURDEN",
+      "level": 6,
+      "type": "Spell",
+      "recallCost": 0,
+      "sourceRef": "content/SRD/71-domain-06-grace.md#page=216",
+      "sourceHash": "8ffe54b412d073ade70dc178b6425d9b97fe2d4cbbcb9089c945a7553c83691f"
+    },
+    "domain:grace:soothing-speech": {
+      "feature": "domain:grace:soothing-speech",
+      "domain": "Grace",
+      "name": "SOOTHING SPEECH",
+      "level": 4,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-06-grace.md#page=215",
+      "sourceHash": "cda1987e1e0f19dbf192c971b3c3cc9626a6ea7879ca77a9e35114b20a835711"
+    },
+    "domain:grace:tell-no-lies": {
+      "feature": "domain:grace:tell-no-lies",
+      "domain": "Grace",
+      "name": "TELL NO LIES",
+      "level": 2,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-06-grace.md#page=215",
+      "sourceHash": "30ce56087bc70fcf6db83d49a4c0babf0437f8a1b6ad12ad54d1563268b029b8"
+    },
+    "domain:grace:thought-delver": {
+      "feature": "domain:grace:thought-delver",
+      "domain": "Grace",
+      "name": "THOUGHT DELVER",
+      "level": 5,
+      "type": "Spell",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-06-grace.md#page=215",
+      "sourceHash": "1b256ecc323817cb7e3ad0a9775547225d3d7054192012de510387be3e0e69af"
+    },
+    "domain:grace:through-your-eyes": {
+      "feature": "domain:grace:through-your-eyes",
+      "domain": "Grace",
+      "name": "THROUGH YOUR EYES",
+      "level": 4,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-06-grace.md#page=215",
+      "sourceHash": "14a245e2f84a76e13e680e09fdc6f777f32967d6d93b99f014aab5719b5f2623"
+    },
+    "domain:grace:troublemaker": {
+      "feature": "domain:grace:troublemaker",
+      "domain": "Grace",
+      "name": "TROUBLEMAKER",
+      "level": 2,
+      "type": "Ability",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-06-grace.md#page=215",
+      "sourceHash": "589559f7b651552e7b837c10e5831971bcd3f2be8bac833ebfb4072367b7b106"
+    },
+    "domain:grace:words-of-discord": {
+      "feature": "domain:grace:words-of-discord",
+      "domain": "Grace",
+      "name": "WORDS OF DISCORD",
+      "level": 5,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-06-grace.md#page=215",
+      "sourceHash": "cf59cf49e01cc278e7bcc80c091ecded7caa47f82f825b6ebbecab6d56b3d745"
+    },
+    "domain:midnight:chokehold": {
+      "feature": "domain:midnight:chokehold",
+      "domain": "Midnight",
+      "name": "CHOKEHOLD",
+      "level": 3,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-07-midnight.md#page=217",
+      "sourceHash": "38c61cc053bf0fa3ce1ff717a88601a1c84e3ace7ca80ebda51f00867d478c6d"
+    },
+    "domain:midnight:dark-whispers": {
+      "feature": "domain:midnight:dark-whispers",
+      "domain": "Midnight",
+      "name": "DARK WHISPERS",
+      "level": 6,
+      "type": "Spell",
+      "recallCost": 0,
+      "sourceRef": "content/SRD/71-domain-07-midnight.md#page=217",
+      "sourceHash": "590a94ece4368ec6fcd856f65430e696baf6a2928df980086066b38c7175f648"
+    },
+    "domain:midnight:eclipse": {
+      "feature": "domain:midnight:eclipse",
+      "domain": "Midnight",
+      "name": "ECLIPSE",
+      "level": 10,
+      "type": "Spell",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-08-sage.md#page=218",
+      "sourceHash": "9aa3940275d823584bccd371856fb1eafd689ee11e995c71d613394703593ff1"
+    },
+    "domain:midnight:glyph-of-nightfall": {
+      "feature": "domain:midnight:glyph-of-nightfall",
+      "domain": "Midnight",
+      "name": "GLYPH OF NIGHTFALL",
+      "level": 4,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-07-midnight.md#page=217",
+      "sourceHash": "a385e2c3b907f13086f3fdb89ca482b490bca3d2a12945b3e450ac9d9529cfcc"
+    },
+    "domain:midnight:hush": {
+      "feature": "domain:midnight:hush",
+      "domain": "Midnight",
+      "name": "HUSH",
+      "level": 5,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-07-midnight.md#page=217",
+      "sourceHash": "19b2b0902e1ca57682aee1c3ff8543ac79b3036b68acb603fe4f85007f741956"
+    },
+    "domain:midnight:mass-disguise": {
+      "feature": "domain:midnight:mass-disguise",
+      "domain": "Midnight",
+      "name": "MASS DISGUISE",
+      "level": 6,
+      "type": "Spell",
+      "recallCost": 0,
+      "sourceRef": "content/SRD/71-domain-07-midnight.md#page=217",
+      "sourceHash": "e257ae50d3317d556bdb66eb217bfc11371c7fa76bb5e59b0646618429683bcf"
+    },
+    "domain:midnight:midnight-spirit": {
+      "feature": "domain:midnight:midnight-spirit",
+      "domain": "Midnight",
+      "name": "MIDNIGHT SPIRIT",
+      "level": 2,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-07-midnight.md#page=217",
+      "sourceHash": "6641e6844d663c6828a4e936aae128f2e6ec408b65d58e59d56af5446c682fe3"
+    },
+    "domain:midnight:midnight-touched": {
+      "feature": "domain:midnight:midnight-touched",
+      "domain": "Midnight",
+      "name": "MIDNIGHT‑TOUCHED",
+      "level": 7,
+      "type": "Ability",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-07-midnight.md#page=217",
+      "sourceHash": "e07080486453e6afd9172ade3234f7ff3a04e8e619e9acbd5c8b2cf4397f623a"
+    },
+    "domain:midnight:night-terror": {
+      "feature": "domain:midnight:night-terror",
+      "domain": "Midnight",
+      "name": "NIGHT TERROR",
+      "level": 9,
+      "type": "Spell",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-07-midnight.md#page=218",
+      "sourceHash": "288ec2f609c7118740d7afaf2c5b3965f644f7ee8595128922bb7121ed6a90a0"
+    },
+    "domain:midnight:phantom-retreat": {
+      "feature": "domain:midnight:phantom-retreat",
+      "domain": "Midnight",
+      "name": "PHANTOM RETREAT",
+      "level": 5,
+      "type": "Spell",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-07-midnight.md#page=217",
+      "sourceHash": "36113bcec44b1057d2c21654a041f427d6f92a8e92f49ff6c544420d77f44b51"
+    },
+    "domain:midnight:pick-and-pull": {
+      "feature": "domain:midnight:pick-and-pull",
+      "domain": "Midnight",
+      "name": "PICK AND PULL",
+      "level": 1,
+      "type": "Ability",
+      "recallCost": 0,
+      "sourceRef": "content/SRD/71-domain-07-midnight.md#page=216",
+      "sourceHash": "b13ee64dd9f635d81e60f9f0e8482d8d4ef39c78cb246f1565f2a457448a35f9"
+    },
+    "domain:midnight:rain-of-blades": {
+      "feature": "domain:midnight:rain-of-blades",
+      "domain": "Midnight",
+      "name": "RAIN OF BLADES",
+      "level": 1,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-07-midnight.md#page=216",
+      "sourceHash": "fffc0f51ad8d3e1632b492c576319d07de3f2a33e50a9828a2f02e96102e13f7"
+    },
+    "domain:midnight:shadowbind": {
+      "feature": "domain:midnight:shadowbind",
+      "domain": "Midnight",
+      "name": "SHADOWBIND",
+      "level": 2,
+      "type": "Spell",
+      "recallCost": 0,
+      "sourceRef": "content/SRD/71-domain-07-midnight.md#page=217",
+      "sourceHash": "dd1d370b9c8edf77c36c75c84344c1b0b9aeab4d1b370d0fe799ed2885690618"
+    },
+    "domain:midnight:shadowhunter": {
+      "feature": "domain:midnight:shadowhunter",
+      "domain": "Midnight",
+      "name": "SHADOWHUNTER",
+      "level": 8,
+      "type": "Ability",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-07-midnight.md#page=218",
+      "sourceHash": "5bd784b95a1788f164fc7a55fa07dcded8685f1d234182a3db79e7fcca35f352"
+    },
+    "domain:midnight:specter-of-the-dark": {
+      "feature": "domain:midnight:specter-of-the-dark",
+      "domain": "Midnight",
+      "name": "SPECTER OF THE DARK",
+      "level": 10,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-08-sage.md#page=218",
+      "sourceHash": "d1bd5edb867b974d50ce154ccf0d8a71179e533e65c35ad4bb89e927f8542136"
+    },
+    "domain:midnight:spellcharge": {
+      "feature": "domain:midnight:spellcharge",
+      "domain": "Midnight",
+      "name": "SPELLCHARGE",
+      "level": 8,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-07-midnight.md#page=218",
+      "sourceHash": "5dd59522d24b9c11cd9544b6d4c9117bf0554f545b6cc74b2939f5fe3718dbc5"
+    },
+    "domain:midnight:stealth-expertise": {
+      "feature": "domain:midnight:stealth-expertise",
+      "domain": "Midnight",
+      "name": "STEALTH EXPERTISE",
+      "level": 4,
+      "type": "Ability",
+      "recallCost": 0,
+      "sourceRef": "content/SRD/71-domain-07-midnight.md#page=217",
+      "sourceHash": "1459bbb3d207d65df48f07c4420a067bbc0dbec349c9b2ed6c4e4b8ce5cb401c"
+    },
+    "domain:midnight:twilight-toll": {
+      "feature": "domain:midnight:twilight-toll",
+      "domain": "Midnight",
+      "name": "TWILIGHT TOLL",
+      "level": 9,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-08-sage.md#page=218",
+      "sourceHash": "ab67d4a92d6933846fdc3cf0bd58843a9ab060d59beed1d29ed47f2b5c356f93"
+    },
+    "domain:midnight:uncanny-disguise": {
+      "feature": "domain:midnight:uncanny-disguise",
+      "domain": "Midnight",
+      "name": "UNCANNY DISGUISE",
+      "level": 1,
+      "type": "Spell",
+      "recallCost": 0,
+      "sourceRef": "content/SRD/71-domain-07-midnight.md#page=216",
+      "sourceHash": "e8fe4c0fa7c3871be2ab282f2af148df5ecf1b3d5e01c7fa1f7a6febd1e2a70b"
+    },
+    "domain:midnight:vanishing-dodge": {
+      "feature": "domain:midnight:vanishing-dodge",
+      "domain": "Midnight",
+      "name": "VANISHING DODGE",
+      "level": 7,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-07-midnight.md#page=218",
+      "sourceHash": "972bc0d428ab11a37496be7f55c65e9892d43e6ba10ad38d00d44590be30974e"
+    },
+    "domain:midnight:veil-of-night": {
+      "feature": "domain:midnight:veil-of-night",
+      "domain": "Midnight",
+      "name": "VEIL OF NIGHT",
+      "level": 3,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-07-midnight.md#page=217",
+      "sourceHash": "17202a441e390616a6a43a8c2b76a6090deb3df0a5c9b2fc9b8bed9db3f2344f"
+    },
+    "domain:sage:conjure-swarm": {
+      "feature": "domain:sage:conjure-swarm",
+      "domain": "Sage",
+      "name": "CONJURE SWARM",
+      "level": 2,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-08-sage.md#page=219",
+      "sourceHash": "7947a0a19458f293f27ea8f184082bc454c9335a754c8e325fac3ce5609f004d"
+    },
+    "domain:sage:conjured-steeds": {
+      "feature": "domain:sage:conjured-steeds",
+      "domain": "Sage",
+      "name": "CONJURED STEEDS",
+      "level": 6,
+      "type": "Spell",
+      "recallCost": 0,
+      "sourceRef": "content/SRD/71-domain-08-sage.md#page=219",
+      "sourceHash": "12cf585de49e2539548cbba36ec26981842f89f9a89d65cff7fa1d0bf22e3377"
+    },
+    "domain:sage:corrosive-projectile": {
+      "feature": "domain:sage:corrosive-projectile",
+      "domain": "Sage",
+      "name": "CORROSIVE PROJECTILE",
+      "level": 3,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-08-sage.md#page=219",
+      "sourceHash": "559f3fa2d661f7fb3f33486f40bc04aefcdd26276338239b1967994739bcccf2"
+    },
+    "domain:sage:death-grip": {
+      "feature": "domain:sage:death-grip",
+      "domain": "Sage",
+      "name": "DEATH GRIP",
+      "level": 4,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-08-sage.md#page=219",
+      "sourceHash": "ad5969bad3ecbc8b9257c55c303e9f9eb4fc862eb9e7a86c3dc8ae49a3f275c2"
+    },
+    "domain:sage:fane-of-the-wilds": {
+      "feature": "domain:sage:fane-of-the-wilds",
+      "domain": "Sage",
+      "name": "FANE OF THE WILDS",
+      "level": 9,
+      "type": "Ability",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-08-sage.md#page=220",
+      "sourceHash": "cfc03530e01d5cc4340dcfaf2cec4c150f1e46510e8751c6462a54a87abc7d8b"
+    },
+    "domain:sage:forager": {
+      "feature": "domain:sage:forager",
+      "domain": "Sage",
+      "name": "FORAGER",
+      "level": 6,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-08-sage.md#page=219",
+      "sourceHash": "b253993bb7d7b5f64430bbce183ba8a8ff9c7a15f464f65fac68c7bc64c29355"
+    },
+    "domain:sage:force-of-nature": {
+      "feature": "domain:sage:force-of-nature",
+      "domain": "Sage",
+      "name": "FORCE OF NATURE",
+      "level": 10,
+      "type": "Spell",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-08-sage.md#page=220",
+      "sourceHash": "eabd0d8af8b37610867d3a47a1ed54b535bde9cb27283434c186dbe91e39901c"
+    },
+    "domain:sage:forest-sprites": {
+      "feature": "domain:sage:forest-sprites",
+      "domain": "Sage",
+      "name": "--FOREST SPRITES",
+      "level": 8,
+      "type": "Spell",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-08-sage.md#page=220",
+      "sourceHash": "61e254ea431b524306701a13ef5872bd2d0ac2539384d97ded1547557a444186"
+    },
+    "domain:sage:gifted-tracker": {
+      "feature": "domain:sage:gifted-tracker",
+      "domain": "Sage",
+      "name": "GIFTED TRACKER",
+      "level": 1,
+      "type": "Ability",
+      "recallCost": 0,
+      "sourceRef": "content/SRD/71-domain-08-sage.md#page=218",
+      "sourceHash": "94561936ffa7ee7ff98091c2123f68414fa22f434c88820d88b4325137e00676"
+    },
+    "domain:sage:healing-field": {
+      "feature": "domain:sage:healing-field",
+      "domain": "Sage",
+      "name": "HEALING FIELD",
+      "level": 4,
+      "type": "Spell",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-08-sage.md#page=219",
+      "sourceHash": "2e17e2e46288cf0a8cae2b4fe99483c97cc82152cf624724578cc885aff84446"
+    },
+    "domain:sage:natural-familiar": {
+      "feature": "domain:sage:natural-familiar",
+      "domain": "Sage",
+      "name": "NATURAL FAMILIAR",
+      "level": 2,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-08-sage.md#page=219",
+      "sourceHash": "c1d4c679b312997ae22a23eae6289b6487d60d08b44c1d7479e7de834089437a"
+    },
+    "domain:sage:nature-s-tongue": {
+      "feature": "domain:sage:nature-s-tongue",
+      "domain": "Sage",
+      "name": "NATURE’S TONGUE",
+      "level": 1,
+      "type": "Ability",
+      "recallCost": 0,
+      "sourceRef": "content/SRD/71-domain-08-sage.md#page=218",
+      "sourceHash": "0ae74236a5eecdedcc769d6bc67011bfa0cfe0090765cc0c3bb765e6df6c2406"
+    },
+    "domain:sage:plant-dominion": {
+      "feature": "domain:sage:plant-dominion",
+      "domain": "Sage",
+      "name": "PLANT DOMINION",
+      "level": 9,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-08-sage.md#page=220",
+      "sourceHash": "1e3ec65f94df9935112b48b9f4dce1b42fdd21bad69f286b7ce76c0f910112a4"
+    },
+    "domain:sage:rejuvenation-barrier": {
+      "feature": "domain:sage:rejuvenation-barrier",
+      "domain": "Sage",
+      "name": "REJUVENATION BARRIER",
+      "level": 8,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-08-sage.md#page=220",
+      "sourceHash": "8c091b4b11a7891dcad63168680d45cde948d00c8bb278ca340ed60baeeac18a"
+    },
+    "domain:sage:sage-touched": {
+      "feature": "domain:sage:sage-touched",
+      "domain": "Sage",
+      "name": "SAGE‑TOUCHED",
+      "level": 7,
+      "type": "Ability",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-08-sage.md#page=220",
+      "sourceHash": "96b4f7242439ad2f9b55c4abbf7823c3697f438b42b0200a227bb806d5d41dd6"
+    },
+    "domain:sage:tempest": {
+      "feature": "domain:sage:tempest",
+      "domain": "Sage",
+      "name": "TEMPEST",
+      "level": 10,
+      "type": "Spell",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-08-sage.md#page=220",
+      "sourceHash": "881b0bca45511a944b3c290e91332a7174e9442d60bc416522e8a9a1aa903ece"
+    },
+    "domain:sage:thorn-skin": {
+      "feature": "domain:sage:thorn-skin",
+      "domain": "Sage",
+      "name": "THORN SKIN",
+      "level": 5,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-08-sage.md#page=219",
+      "sourceHash": "0e72ea4e72766159fe006515e22d9beef92be50e82d26c5c2b31172f8dfee9eb"
+    },
+    "domain:sage:towering-stalk": {
+      "feature": "domain:sage:towering-stalk",
+      "domain": "Sage",
+      "name": "TOWERING STALK",
+      "level": 3,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-08-sage.md#page=219",
+      "sourceHash": "affa947fed9d52f1b669b9496c365aa355a16eba17222583ecc80e78563c553b"
+    },
+    "domain:sage:vicious-entangle": {
+      "feature": "domain:sage:vicious-entangle",
+      "domain": "Sage",
+      "name": "VICIOUS ENTANGLE",
+      "level": 1,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-08-sage.md#page=218",
+      "sourceHash": "2d6bbadfd9d7b1e08ecbcef853b6501fde7f80e3f30308e548e5a3d554bcd049"
+    },
+    "domain:sage:wild-fortress": {
+      "feature": "domain:sage:wild-fortress",
+      "domain": "Sage",
+      "name": "WILD FORTRESS",
+      "level": 5,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-08-sage.md#page=219",
+      "sourceHash": "da00f5ce1df22337ee720311fd9a5c4f1277cd25b82807039eac34ee08ca267e"
+    },
+    "domain:sage:wild-surge": {
+      "feature": "domain:sage:wild-surge",
+      "domain": "Sage",
+      "name": "WILD SURGE",
+      "level": 7,
+      "type": "Spell",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-08-sage.md#page=220",
+      "sourceHash": "be0c7db1c8a219d6311fb64d840fd10d16cabb92bca69be04858bbbb7a53fba4"
+    },
+    "domain:splendor:bolt-beacon": {
+      "feature": "domain:splendor:bolt-beacon",
+      "domain": "Splendor",
+      "name": "BOLT BEACON",
+      "level": 1,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-09-splendor.md#page=221",
+      "sourceHash": "034d8af4e2c64651845155e9807c7cb7a3e57e446104117aff7910fee9d65a03"
+    },
+    "domain:splendor:divination": {
+      "feature": "domain:splendor:divination",
+      "domain": "Splendor",
+      "name": "DIVINATION",
+      "level": 4,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-09-splendor.md#page=221",
+      "sourceHash": "94121da19a99511782f4f369f0e1a97daa49af61b2bf2db73a187af93fd4a6fc"
+    },
+    "domain:splendor:final-words": {
+      "feature": "domain:splendor:final-words",
+      "domain": "Splendor",
+      "name": "FINAL WORDS",
+      "level": 2,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-09-splendor.md#page=221",
+      "sourceHash": "6c1b304e677ff8bc6f65185f635c8bd98ddc2202cc6cb43f85dd5b0f1d612966"
+    },
+    "domain:splendor:healing-hands": {
+      "feature": "domain:splendor:healing-hands",
+      "domain": "Splendor",
+      "name": "HEALING HANDS",
+      "level": 2,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-09-splendor.md#page=221",
+      "sourceHash": "ace613344821cbd54b3d959409b8e5d45f13f312fc7bbee68972c0db89f69b5a"
+    },
+    "domain:splendor:healing-strike": {
+      "feature": "domain:splendor:healing-strike",
+      "domain": "Splendor",
+      "name": "HEALING STRIKE",
+      "level": 7,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-09-splendor.md#page=222",
+      "sourceHash": "38ed5ed30218e0043908c2d4d9fc4379dd1b86fcbb2ab8f3c617e453c3565a25"
+    },
+    "domain:splendor:invigoration": {
+      "feature": "domain:splendor:invigoration",
+      "domain": "Splendor",
+      "name": "INVIGORATION",
+      "level": 10,
+      "type": "Spell",
+      "recallCost": 3,
+      "sourceRef": "content/SRD/71-domain-10-valor.md#page=222",
+      "sourceHash": "b0266704444dab144f09c734b9da959026076d58fad2d61edcf69154bc98f530"
+    },
+    "domain:splendor:life-ward": {
+      "feature": "domain:splendor:life-ward",
+      "domain": "Splendor",
+      "name": "LIFE WARD",
+      "level": 4,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-09-splendor.md#page=221",
+      "sourceHash": "3adc56099561253df44858f42b3f73ad2c44cc63e37bc57666e3b0bb0865dd6c"
+    },
+    "domain:splendor:mending-touch": {
+      "feature": "domain:splendor:mending-touch",
+      "domain": "Splendor",
+      "name": "MENDING TOUCH",
+      "level": 1,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-09-splendor.md#page=221",
+      "sourceHash": "0569adad7cf984e9ebe4aa4c07ff75099d957e450e54b280a4bb578eef56a96b"
+    },
+    "domain:splendor:overwhelming-aura": {
+      "feature": "domain:splendor:overwhelming-aura",
+      "domain": "Splendor",
+      "name": "OVERWHELMING AURA",
+      "level": 9,
+      "type": "Spell",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-10-valor.md#page=222",
+      "sourceHash": "5ab0ded3b6a5291e580145211a7f210a40e6714161861056f53f602fd992097c"
+    },
+    "domain:splendor:reassurance": {
+      "feature": "domain:splendor:reassurance",
+      "domain": "Splendor",
+      "name": "REASSURANCE",
+      "level": 1,
+      "type": "Ability",
+      "recallCost": 0,
+      "sourceRef": "content/SRD/71-domain-09-splendor.md#page=221",
+      "sourceHash": "df7b186b7788dee77403e1bfdad17ef6d8e6f9644d52a82a48ddd8e09891edff"
+    },
+    "domain:splendor:restoration": {
+      "feature": "domain:splendor:restoration",
+      "domain": "Splendor",
+      "name": "RESTORATION",
+      "level": 6,
+      "type": "Spell",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-09-splendor.md#page=221",
+      "sourceHash": "6fcd1222ead8c2d586ae391be90c289061b1332a07469216825e1afb0e8816fb"
+    },
+    "domain:splendor:resurrection": {
+      "feature": "domain:splendor:resurrection",
+      "domain": "Splendor",
+      "name": "RESURRECTION",
+      "level": 10,
+      "type": "Spell",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-10-valor.md#page=222",
+      "sourceHash": "9e3c3e249ca4049def4fb274885c9042ef24f20a00882f399159a296b9830903"
+    },
+    "domain:splendor:salvation-beam": {
+      "feature": "domain:splendor:salvation-beam",
+      "domain": "Splendor",
+      "name": "SALVATION BEAM",
+      "level": 9,
+      "type": "Spell",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-10-valor.md#page=222",
+      "sourceHash": "2644b626f4d56af6c6e9616cb99e55f8c3dfb825194745e4bd73aede2de925df"
+    },
+    "domain:splendor:second-wind": {
+      "feature": "domain:splendor:second-wind",
+      "domain": "Splendor",
+      "name": "SECOND WIND",
+      "level": 3,
+      "type": "Ability",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-09-splendor.md#page=221",
+      "sourceHash": "45d69196317d48116cdd6c90ac6837537b9dc3ee6168716d6c52651d97ca1ff1"
+    },
+    "domain:splendor:shape-material": {
+      "feature": "domain:splendor:shape-material",
+      "domain": "Splendor",
+      "name": "SHAPE MATERIAL",
+      "level": 5,
+      "type": "Spell",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-09-splendor.md#page=221",
+      "sourceHash": "2f4f185cecc74c4da9b62424885de916b0f4bdd8d098932a647a6df105fd3535"
+    },
+    "domain:splendor:shield-aura": {
+      "feature": "domain:splendor:shield-aura",
+      "domain": "Splendor",
+      "name": "SHIELD AURA",
+      "level": 8,
+      "type": "Spell",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-09-splendor.md#page=222",
+      "sourceHash": "0eadc7fc87d5affd1d991750a2d2acb9abf750a701a67f380e25f827f0a9465b"
+    },
+    "domain:splendor:smite": {
+      "feature": "domain:splendor:smite",
+      "domain": "Splendor",
+      "name": "SMITE",
+      "level": 5,
+      "type": "Spell",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-09-splendor.md#page=221",
+      "sourceHash": "a7734873fd688de004eb6ea7a3686cbf55d49666249144d316d901f34b844720"
+    },
+    "domain:splendor:splendor-touched": {
+      "feature": "domain:splendor:splendor-touched",
+      "domain": "Splendor",
+      "name": "SPLENDOR‑TOUCHED",
+      "level": 7,
+      "type": "Ability",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-09-splendor.md#page=222",
+      "sourceHash": "92514d05e8e7df727aa1e3334a9604732f7c608da6655d8edcedbfb29c01bdfe"
+    },
+    "domain:splendor:stunning-sunlight": {
+      "feature": "domain:splendor:stunning-sunlight",
+      "domain": "Splendor",
+      "name": "STUNNING SUNLIGHT",
+      "level": 8,
+      "type": "Spell",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-10-valor.md#page=222",
+      "sourceHash": "d37ad50243d3e6a4a279dfa3337ffad7a92a20f9fffaced19943ad631eec2f1b"
+    },
+    "domain:splendor:voice-of-reason": {
+      "feature": "domain:splendor:voice-of-reason",
+      "domain": "Splendor",
+      "name": "VOICE OF REASON",
+      "level": 3,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-09-splendor.md#page=221",
+      "sourceHash": "a1883833c8a06313b8c1cb4d561a24dbcaa290f83eb47b54e9a3e200af920a2f"
+    },
+    "domain:splendor:zone-of-protection": {
+      "feature": "domain:splendor:zone-of-protection",
+      "domain": "Splendor",
+      "name": "ZONE OF PROTECTION",
+      "level": 6,
+      "type": "Spell",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-09-splendor.md#page=222",
+      "sourceHash": "c74917a31e3c5a78008aee9b87efa2c435d35d700b143e0dad46c32bec3a7aee"
+    },
+    "domain:valor:armorer": {
+      "feature": "domain:valor:armorer",
+      "domain": "Valor",
+      "name": "ARMORER",
+      "level": 5,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-10-valor.md#page=223",
+      "sourceHash": "b4d868b9f4d67d46ea90f729464b3e1597b0c8a8557c88aa9845ade10aec4a14"
+    },
+    "domain:valor:bare-bones": {
+      "feature": "domain:valor:bare-bones",
+      "domain": "Valor",
+      "name": "BARE BONES",
+      "level": 1,
+      "type": "Ability",
+      "recallCost": 0,
+      "sourceRef": "content/SRD/71-domain-10-valor.md#page=222",
+      "sourceHash": "8cd6dea8cdc2a543f8c2f98abf99bcea857d1796302996c6c02693ba880dd2ef"
+    },
+    "domain:valor:body-basher": {
+      "feature": "domain:valor:body-basher",
+      "domain": "Valor",
+      "name": "BODY BASHER",
+      "level": 2,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-10-valor.md#page=223",
+      "sourceHash": "36d6f31ebbc41690e8291a634849e0a0d045efa2835ad9a575033ae113ba08cb"
+    },
+    "domain:valor:bold-presence": {
+      "feature": "domain:valor:bold-presence",
+      "domain": "Valor",
+      "name": "BOLD PRESENCE",
+      "level": 2,
+      "type": "Ability",
+      "recallCost": 0,
+      "sourceRef": "content/SRD/71-domain-10-valor.md#page=223",
+      "sourceHash": "f95630f6f5de22221ea0d487f114ff5aa209d161e4498a05568d91d33fca4a13"
+    },
+    "domain:valor:critical-inspiration": {
+      "feature": "domain:valor:critical-inspiration",
+      "domain": "Valor",
+      "name": "CRITICAL INSPIRATION",
+      "level": 3,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-10-valor.md#page=223",
+      "sourceHash": "f6b82129324b744d47f4820c0c86bde19e082d1b6cf3b85662bf33fa13b567a7"
+    },
+    "domain:valor:forceful-push": {
+      "feature": "domain:valor:forceful-push",
+      "domain": "Valor",
+      "name": "FORCEFUL PUSH",
+      "level": 1,
+      "type": "Ability",
+      "recallCost": 0,
+      "sourceRef": "content/SRD/71-domain-10-valor.md#page=222",
+      "sourceHash": "a273a0ef19941d50c113c2b9c6b7f36b413af41227ccceffe91d037fdfb698c9"
+    },
+    "domain:valor:full-surge": {
+      "feature": "domain:valor:full-surge",
+      "domain": "Valor",
+      "name": "FULL SURGE",
+      "level": 8,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-10-valor.md#page=223",
+      "sourceHash": "426610076309f551b8560fab87371147ebf6680cac6cf4ac1e47a77a5ef40c0f"
+    },
+    "domain:valor:goad-them-on": {
+      "feature": "domain:valor:goad-them-on",
+      "domain": "Valor",
+      "name": "GOAD THEM ON",
+      "level": 4,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-10-valor.md#page=223",
+      "sourceHash": "c6276493075ac04c6b83dc7ab188ab2bcb96dd7fd189139fe9c3488bf5a18d9a"
+    },
+    "domain:valor:ground-pound": {
+      "feature": "domain:valor:ground-pound",
+      "domain": "Valor",
+      "name": "GROUND POUND",
+      "level": 8,
+      "type": "Ability",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-10-valor.md#page=223",
+      "sourceHash": "3b2748216d905cf8de347a7b0d14c86b6ff68eef8a22f26920acc0ace5d771ac"
+    },
+    "domain:valor:hold-the-line": {
+      "feature": "domain:valor:hold-the-line",
+      "domain": "Valor",
+      "name": "HOLD THE LINE",
+      "level": 9,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-10-valor.md#page=223",
+      "sourceHash": "e7e3264b05c9eed955c12fc084ffc3fb499b163abe782da54dcd034f225a4b77"
+    },
+    "domain:valor:i-am-your-shield": {
+      "feature": "domain:valor:i-am-your-shield",
+      "domain": "Valor",
+      "name": "I AM YOUR SHIELD",
+      "level": 1,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-10-valor.md#page=223",
+      "sourceHash": "3db2efc47c4fa7578d989c2f099fb19e8164d7759ebc27b91467805f7c93f7fe"
+    },
+    "domain:valor:inevitable": {
+      "feature": "domain:valor:inevitable",
+      "domain": "Valor",
+      "name": "INEVITABLE",
+      "level": 6,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-10-valor.md#page=223",
+      "sourceHash": "d992c1c79496996cd93bf78e151db7af1f2f7d53f215a74d46d8eb70ba8e3fdd"
+    },
+    "domain:valor:lead-by-example": {
+      "feature": "domain:valor:lead-by-example",
+      "domain": "Valor",
+      "name": "LEAD BY EXAMPLE",
+      "level": 9,
+      "type": "Ability",
+      "recallCost": 3,
+      "sourceRef": "content/SRD/71-domain-10-valor.md#page=224",
+      "sourceHash": "5825ec837e591e4f75d1b3f8d00d9527c931e5c9c460ddd484436155918f7d4a"
+    },
+    "domain:valor:lean-on-me": {
+      "feature": "domain:valor:lean-on-me",
+      "domain": "Valor",
+      "name": "LEAN ON ME",
+      "level": 3,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-10-valor.md#page=223",
+      "sourceHash": "5863c94f68c4f5a71ea0837570ade0ab174fa7968c659a4db283b81a865cc221"
+    },
+    "domain:valor:rise-up": {
+      "feature": "domain:valor:rise-up",
+      "domain": "Valor",
+      "name": "RISE UP",
+      "level": 6,
+      "type": "Ability",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-10-valor.md#page=223",
+      "sourceHash": "b6815670c0103a86f251166eedc7bae48a61e333207612ebf314cfa01f2fc5b1"
+    },
+    "domain:valor:rousing-strike": {
+      "feature": "domain:valor:rousing-strike",
+      "domain": "Valor",
+      "name": "ROUSING STRIKE",
+      "level": 5,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-10-valor.md#page=223",
+      "sourceHash": "cc507e171703108768e575b398e6b355b0bd087377dba26537219fe1c05abf21"
+    },
+    "domain:valor:shrug-it-off": {
+      "feature": "domain:valor:shrug-it-off",
+      "domain": "Valor",
+      "name": "SHRUG IT OFF",
+      "level": 7,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-10-valor.md#page=223",
+      "sourceHash": "e0af3fc5ce68ca3b918444b3b2933ecbe9a2be2f334468f200a1f6ac6be0cc9c"
+    },
+    "domain:valor:support-tank": {
+      "feature": "domain:valor:support-tank",
+      "domain": "Valor",
+      "name": "SUPPORT TANK",
+      "level": 4,
+      "type": "Ability",
+      "recallCost": 2,
+      "sourceRef": "content/SRD/71-domain-10-valor.md#page=223",
+      "sourceHash": "3f6710648e5063b88efbabe04c2e70cdf624719205ba71f0e16ac684bd951cd4"
+    },
+    "domain:valor:unbreakable": {
+      "feature": "domain:valor:unbreakable",
+      "domain": "Valor",
+      "name": "UNBREAKABLE",
+      "level": 10,
+      "type": "Ability",
+      "recallCost": 4,
+      "sourceRef": "content/SRD/71-domain-10-valor.md#page=224",
+      "sourceHash": "7f41dc35600d62b74e2e00b818255a6fd0f20ee7d08cd904485c8ac333334567"
+    },
+    "domain:valor:unyielding-armor": {
+      "feature": "domain:valor:unyielding-armor",
+      "domain": "Valor",
+      "name": "UNYIELDING ARMOR",
+      "level": 10,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-10-valor.md#page=224",
+      "sourceHash": "c07bd32d3192e81fab5c6b4f10baa4cdfa1de8462cf3d8fd53c81adb40a02904"
+    },
+    "domain:valor:valor-touched": {
+      "feature": "domain:valor:valor-touched",
+      "domain": "Valor",
+      "name": "VALOR‑TOUCHED",
+      "level": 7,
+      "type": "Ability",
+      "recallCost": 1,
+      "sourceRef": "content/SRD/71-domain-10-valor.md#page=223",
+      "sourceHash": "850de5412fc5ed4ef185879198ead69773fdc84e47e8043824910d198eb20cc4"
+    }
+  }
+}

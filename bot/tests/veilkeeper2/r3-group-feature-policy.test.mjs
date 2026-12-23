@@ -49,11 +49,11 @@ test('feature Fear, additional spotlight and Experience are separate exact expen
   assert.deepEqual(featureCostPlan({costs:[]},normalCost),{fear:0,npc_stress:0,expenses:{additional_spotlight:0,feature:0,experience:0}});
   assert.throws(()=>featureCostPlan(feature,{...normalCost,fear:1}),/insufficient/);assert.throws(()=>featureCostPlan(feature,{...normalCost,stress:6}),/insufficient/);
 });
-test('Null Foam omits Stress only for native zero-capacity sheets, retaining Fear',()=>{
+test('Null Foam requires its printed Stress cost, including for zero-capacity sheets',()=>{
   const feature={feature_key:FOAM,costs:[{resource:'npc_stress',amount:1},{resource:'fear',amount:1}]};
-  assert.equal(groupFeatureCostPlan(feature,{stress_current:0,stress_max:0},costOptions).npc_stress,0);
+  assert.throws(()=>groupFeatureCostPlan(feature,{stress_current:0,stress_max:0},costOptions),/insufficient/);
   assert.equal(groupFeatureCostPlan(feature,{stress_current:0,stress_max:6},costOptions).npc_stress,1);
-  assert.equal(groupFeatureCostPlan(feature,{stress_current:0,stress_max:0},costOptions).fear,1);
+  assert.equal(groupFeatureCostPlan(feature,{stress_current:0,stress_max:6},costOptions).fear,1);
   assert.throws(()=>groupFeatureCostPlan({...feature,feature_key:FLASH},{stress_current:0,stress_max:0},costOptions),/insufficient/);
   assert.throws(()=>groupFeatureCostPlan({...feature,feature_key:'invented'},{stress_current:0,stress_max:0},costOptions));
   assert.equal(feature.costs.length,2);
@@ -66,4 +66,23 @@ test('resource arithmetic cannot overdraw, overflow or grant unknown resource fi
   assert.deepEqual(nativeResourcePlan({current:3,max:6},-2),{before:3,after:1,delta:-2});assert.deepEqual(nativeResourcePlan({current:5,max:6},3,{overflow:'cap'}),{before:5,after:6,delta:1});
   assert.equal(Object.isFrozen(nativeResourcePlan({current:0,max:0},0)),true);
   for(const [balance,delta,options] of [[{current:0,max:6},-1],[{current:6,max:6},1],[{current:1,max:6,owner:'x'},0],[{current:1.5,max:6},0],[{current:1,max:6},0,{overflow:'ignore'}]])assert.throws(()=>nativeResourcePlan(balance,delta,options));
+});
+
+// Veiled City Modern Equipment: Spiritguard; Adversary Compendium: Traffic Saint.
+import {secondaryReactionBonus,secondaryWeaponBonus} from '../../src/v2/rules/srd-secondary-weapon-profiles.js';
+import {groupReactionModifiers} from '../../src/v2/rules/group-reaction-rolls.js';
+import {dualityRoll} from '../../src/v2/rules/dice.js';
+test('Spiritguard shares exact secondary profile and saved reaction modifier terms',()=>{
+ const talisman={id:'ward',name:'Warding Talisman',weapon_slot:'secondary',equipped:true,tier:1,hands:1,trait:'Knowledge',range:'Very Close',damage_die:4,damage_modifier:0,damage_type:'magic'};
+ const sheet={inventory:[talisman]},lanes='adversary:traffic-saint:all-lanes-stop',flash='adversary:aster-vale-contractor:flashbang';
+ const bonus=secondaryReactionBonus(sheet,'supernatural_influence');assert.equal(bonus.amount,1);
+ const refs=groupReactionModifiers(sheet,lanes,'reaction');assert.equal(refs.length,1);assert.equal(refs[0].kind,'flat');assert.equal(refs[0].amount,1);assert.match(refs[0].evidenceHash,/^[a-f0-9]{64}$/);
+ assert.deepEqual(groupReactionModifiers(sheet,flash,'reaction'),[]);
+ assert.deepEqual(groupReactionModifiers({inventory:[{...talisman,equipped:false}]},lanes,'reaction'),[]);
+ assert.deepEqual(groupReactionModifiers({inventory:[{...talisman,damage_die:6}]},lanes,'reaction'),[]);
+ const potion={id:'potion',amount:1};assert.deepEqual(groupReactionModifiers(sheet,lanes,'reaction',potion),[potion,...refs]);
+ assert.throws(()=>secondaryReactionBonus({inventory:[{...talisman,hands:2}]},'supernatural_influence'),/reaction modifier source/);
+ const primary={id:'blade',equipped:true,weapon_slot:'primary'},weapon={itemHash:'wrong'};
+ assert.equal(secondaryWeaponBonus({inventory:[primary,talisman]},weapon,'Melee'),null);
+ let i=0;const result=dualityRoll({modifier:1+refs[0].amount},()=>[6,6][i++]);assert.equal(result.total,14);
 });

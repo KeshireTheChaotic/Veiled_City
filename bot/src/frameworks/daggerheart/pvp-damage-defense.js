@@ -1,3 +1,5 @@
+// Rule reference (native audit):
+// SRD 2.0 pp. 50-51: HP, thresholds, resistance and direct damage; p. 72: Armor; p. 92: optional conflict between PCs. Veiled City content/ENGINE/MULTIPLAYER_GM_RULES.md sections 1 and 7: owner agency and resource control.
 /** Existing Daggerheart defense evidence validation; no damage, Armor or resource mutation. */
 export function createPvpDamageDefense({fail}){
   if(typeof fail!=='function')throw new TypeError('PvP damage defense requires its established failure constructor.');

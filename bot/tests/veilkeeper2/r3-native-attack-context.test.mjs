@@ -98,3 +98,15 @@ test('actual standard attack compiler commits a successful curse-expiring attack
  const after=f.rules.readNativeNpcConditionWindow('c','npc');assert.equal(after.conditions[0].status,'cleared');assert.equal(after.conditions[0].id,before.conditions[0].id);
  assert.deepEqual(coordinator.rollIncoming('c',q,options),result);assert.equal(draws,2);assert.equal(f.rules.fear.readPool('c').amount,4);
 });
+
+test('SRD Resilient and Veiled City Last-Light share exact equipped defense source qualification',async t=>{
+ for(const {name,level,tier,score,major,severe} of [
+  {name:'Harrowbone Armor',level:2,tier:2,score:4,major:9,severe:21},
+  {name:'Lantern Response Armor',level:5,tier:3,score:5,major:13,severe:32}
+ ]){
+  const f=await nativeFeatureUseFixture(t,{armorMax:score,armorMarked:score-1,level}),x=setup(f),base=f.f.repository.getCharacter;
+  f.f.repository.getCharacter=id=>{const pc=base(id);pc.data={...pc.data,thresholds:{major:major+level,severe:severe+level},inventory:[{name,id:'last-slot',category:'armor',tier,equipped:true}]};return pc;};
+  x.record('npc');const proof=x.read()(x.input());assert.match(proof.defenses.sourceRef,/^armor:last-slot:[a-f0-9]{64}$/);assert.equal(proof.defenses.armorReduction,1);assert.equal(proof.defenses.armorAllowed,true);
+  const old=f.f.repository.getCharacter;f.f.repository.getCharacter=id=>{const pc=old(id);pc.data={...pc.data,thresholds:{major:major+level+1,severe:severe+level}};return pc;};assert.throws(()=>x.read()(x.input()),/Armor baseline/);
+ }
+});

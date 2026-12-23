@@ -39,13 +39,13 @@ test('explicit Ollama backend needs no API key and retains the call cap',async()
   await assert.rejects(createProviderFromEnv({VK2_PROVIDER:'unknown'}),/VK2_PROVIDER/);await assert.rejects(createProviderFromEnv({VK2_PROVIDER:'ollama',VK2_MAX_TURNS:'101'}),/VK2_MAX_TURNS/);
 });
 
-test('the default backend dispatches to the owner-approved Gemma IQ3_M thinking profile and cannot exceed its call budget',async t=>{
+test('explicit Ollama dispatches to the configured Gemma IQ3_M thinking profile and cannot exceed its call budget',async t=>{
   let calls=0;t.mock.method(globalThis,'fetch',async(url,options)=>{
     calls++;assert.equal(String(url),'http://localhost:11434/api/chat');const body=JSON.parse(options.body);
     assert.equal(body.model,'veilkeeper-gemma26:iq3m-native');assert.equal(body.think,true);assert.equal(body.options.num_predict,4096);assert.equal(body.options.num_ctx,16384);assert.equal(body.options.num_batch,512);
     return {ok:true,json:async()=>({done:true,message:{role:'assistant',content:'The clerk waits.'}})};
   });
-  const p=await createProviderFromEnv({VK2_MAX_TURNS:'1'});
+  const p=await createProviderFromEnv({VK2_PROVIDER:'ollama',VK2_MAX_TURNS:'1'});
   assert.equal((await p.generate(input)).text,'The clerk waits.');assert.equal(p.remaining,0);
   await assert.rejects(p.generate(input),/budget/);assert.equal(calls,1);
 });
@@ -66,7 +66,7 @@ test('explicit alternative model does not inherit default-model context and batc
     const body=JSON.parse(options.body);assert.equal(body.model,'qwen3.5:4b');assert.equal(body.options.num_predict,4096);assert.equal(body.options.num_ctx,undefined);assert.equal(body.options.num_batch,undefined);
     return {ok:true,json:async()=>({done:true,message:{role:'assistant',content:'The clerk waits.'}})};
   });
-  await (await createProviderFromEnv({VK2_MODEL:'qwen3.5:4b'})).generate(input);
+  await (await createProviderFromEnv({VK2_PROVIDER:'ollama',VK2_MODEL:'qwen3.5:4b'})).generate(input);
   for(const settings of [{contextLength:0},{contextLength:262145},{batchSize:0},{batchSize:2049},{batchSize:1.5}])assert.throws(()=>createOllamaProvider({model:'m',...settings}),/Bounded local context and batch/);
 });
 test('per-call thinking override can use fast review mode without changing the default model profile',async()=>{

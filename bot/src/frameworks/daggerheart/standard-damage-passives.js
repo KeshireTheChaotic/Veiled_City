@@ -3,6 +3,12 @@ import {adversaryHpState} from './combat.js';
 import {diceSpec} from './dice.js';
 import {planFeatureModifier,requireFeatureOperation} from './feature-operation-descriptors.js';
 
+// SRD 2.0 pp. 93-94: Horde (X), half or more Hit Points marked.
+export function hordeDamageExpression(combatant,normal,reduced){
+ diceSpec(normal);diceSpec(reduced);
+ return adversaryHpState(combatant).marked_half_or_more?reduced:normal;
+}
+
 export function createNativeStandardDamage({compileNativeFeatures,hash,nativeHouseErratum,fail}){
   if(typeof compileNativeFeatures!=='function'||typeof hash!=='function'||typeof nativeHouseErratum!=='function'||typeof fail!=='function')
     throw new TypeError('Standard damage passives require current native source and failure capabilities.');
@@ -27,7 +33,7 @@ export function createNativeStandardDamage({compileNativeFeatures,hash,nativeHou
     if(erratum?.status!=='supported')return null;
     if(combatant.hp_max!==template.hp||erratum?.interpretation.Horde_threshold!=='marked_hp_at_least_ceiling_half_max')
       throw fail('horde_native_hp_and_erratum');
-    const operation=requireFeatureOperation(feature,'damage_expression'),expression=hp.marked_half_or_more?operation.marked_half_expression:damage;
+    const operation=requireFeatureOperation(feature,'damage_expression'),expression=hordeDamageExpression(combatant,damage,operation.marked_half_expression);
     return {feature:feature.feature_key,feature_hash:hash(feature),template_hash:feature.template_hash,erratum:'HR11',erratum_version:1,
       erratum_hash:hash(erratum),combatant:combatant.id,hp,original_damage:damage,expression};
   }

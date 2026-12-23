@@ -1,3 +1,6 @@
+// Rule reference (native audit):
+// SRD 2.0 p. 53: Blaze of Glory, Avoid Death, Risk It All
+// p. 50: final HP. Veiled City content/ENGINE/MULTIPLAYER_GM_RULES.md section 9: owner-private choice and lifecycle.
 import {createHash} from 'node:crypto';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex'),id=v=>typeof v==='string'&&v.length>0&&v.length<=256;
 /** Only fixed native Hope cost slots. The supplied plan inspector must validate

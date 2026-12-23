@@ -8,9 +8,12 @@ import {adjudicateNativeIntent} from '../../src/v2/native-intent-adjudication.js
 const context={purpose:'native_intent_adjudication',visibility:'recipients',utterance:'I try to jump the gap.',rolled_actions:true,options:[{index:0,kind:'movement.resolve_no_roll'}]};
 const decisions=s=>s.anyOf.map(v=>v.properties.decision.enum[0]);
 test('native grammar constrains closed intent choices, with rolled variant only when supported',()=>{
- const schema=nativeResponseSchema(context,false);assert.deepEqual(decisions(schema),['none','unresolved','resolve','roll']);
+ const schema=nativeResponseSchema(context,false);assert.deepEqual(decisions(schema),['none','unresolved','resolve','roll','roll','roll']);
+ assert.deepEqual(schema.anyOf[5].properties.incidental_movement,{type:'boolean',enum:[true]});
+ assert.deepEqual(schema.anyOf[5].properties.distance.enum,['Melee','Very Close','Close']);
  assert.deepEqual(decisions(nativeResponseSchema({...context,rolled_actions:false},false)),['none','unresolved','resolve']);
  const roll=schema.anyOf[3];assert.equal(roll.additionalProperties,false);assert.deepEqual(roll.properties.option.enum,[0]);assert.ok(roll.required.includes('stakes'));assert.equal(roll.properties.difficulty.minimum,5);assert.equal(roll.properties.difficulty.maximum,30);
+ assert.deepEqual(schema.anyOf[4].properties.move_silently,{type:'boolean',enum:[true]});
  assert.throws(()=>nativeResponseSchema({...context,options:[{index:9}]},false),/candidate indices/);
  assert.equal(nativeResponseSchema({utterance:'hello'},false),null);assert.equal(nativeResponseSchema(context,true),MATERIAL_SCHEMA);
 });
@@ -86,4 +89,8 @@ test('encounter adjudication grammar limits contacts and access to entitled cand
  assert.deepEqual(existing.properties.attackAccess.items.properties.actorId.enum,['npc']);assert.deepEqual(existing.properties.attackAccess.items.properties.availability.enum,['available','unavailable']);
  const fresh=nativeResponseSchema({purpose:'encounter_adjudication',visibility:'gm_private',existingEncounter:null,independentNpcs:[{actorId:'npc'}],candidateContacts:['npc'],profiles:[{profileRef:'adversary:x'}]},false);
  assert.deepEqual(fresh.properties.npcs.items.properties.profileRef.enum,['adversary:x']);assert.deepEqual(fresh.properties.contacts.items.properties.actorId.enum,['npc']);assert.deepEqual(fresh.properties.attackAccess.items.properties.actorId.enum,['npc']);
+});
+test('intent schema covers 16 specific options plus the ordinary-roll catch-all, not more',()=>{
+ const window=n=>({...context,options:Array.from({length:n},(_,index)=>({index,kind:index===n-1?'action.roll_ordinary':'downtime.roll_project'}))});
+ assert.ok(nativeResponseSchema(window(17),false));assert.equal(nativeResponseSchema(window(18),false),null);
 });

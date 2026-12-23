@@ -1,3 +1,6 @@
+// Rule reference (native audit):
+// SRD 2.0 p. 51: resistance, immunity, direct damage
+// p. 53: rounding up and incoming damage.
 const types = ['physical', 'magic'];
 const modes = ['none', 'half', 'immune'];
 

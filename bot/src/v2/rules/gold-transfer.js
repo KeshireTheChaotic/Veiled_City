@@ -1,3 +1,6 @@
+// Rule reference (native audit):
+// SRD 2.0 p. 84: Gold denominations and carried capacity
+// p. 91: giving out gold/equipment/loot. Owner-qualified transfers and atomic receipts are implementation policy, not separate printed rules.
 import {createHash} from 'node:crypto';
 import {planGoldChange} from './gold-wallet.js';
 import {ordinaryPcLifeReady} from './pc-resources.js';

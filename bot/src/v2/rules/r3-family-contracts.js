@@ -1,3 +1,7 @@
+// Rule reference (native audit):
+// Veiled City content/ENGINE/MULTIPLAYER_GM_RULES.md sections 1, 2, 6, 7: control, attendance, knowledge and resource authority
+// ENGINE/PERSISTENCE_SCHEMA.md: Save rule and Never cross the firewall. Infrastructure delegates specific mechanics
+// no independent SRD rule asserted.
 /** Composition contracts, not executable content definitions or parity claims. */
 const freeze=value=>{if(value&&typeof value==='object'){Object.values(value).forEach(freeze);Object.freeze(value);}return value;};
 const family=(id,role,reuse,ports,remaining,scenarios)=>({id,role,reuse,ports,remaining,scenarios});
@@ -9,7 +13,7 @@ export const R3_FAMILIES=freeze([
  family('combat','action',['combat.js','incoming-damage.js','incoming-damage-authority.js'],['actionStore.commitIncomingDamage','actionStore.readIncomingDamage'],['generic attack controller','multi-target damage','owner defenses'],[...common,'fixed_rng','concurrent_replay']),
  family('reactions','action',['group-feature-rules.js','group-feature-outcomes.js','pre-roll-fear-coordinator.js'],['actionStore.rolls.readResultForRequest','actionStore.fear.rollIncoming'],['native trigger/window issuer','optional payment','interrupt and multi-owner controller'],[...common,'fixed_rng','concurrent_replay']),
  family('conditions','action',['feature-conditions.js','condition-history.js','spellcast-condition-modifiers.js'],['actionStore.readNativeNpcConditionWindow','actionStore.previewFeatureCondition'],['PC condition controller','event-duration extensions','post-write revocation and non-ally cases'],common),
- family('consent_pvp','action',['hope-consent-ingress.js','owner-roll-evidence.js','../../frameworks/daggerheart/pvp-authority.js'],['actionStore.readConsent','actorReaders.readActor'],['contested actions','all-owner consent','withdrawal and protection windows'],[...common,'concurrent_replay']),
+ family('consent_pvp','action',['owner-roll-evidence.js','pc-attack.js','incoming-damage.js','../../frameworks/daggerheart/pvp-damage-defense.js'],['actorReaders.readActor','actionStore.readIncomingDamage'],['standard PC-to-PC action resolution without bilateral consent','no player resource gains','owner-authenticated optional costs and defenses'],[...common,'fixed_rng','concurrent_replay']),
  family('death','action',['pc-life-state.js','pc-death-eligibility.js','blaze-of-glory.js'],['actionStore.readPcLife','actionStore.resolveIncomingDeath'],['final Blaze mechanics-plan issuer','final-action controller'],[...common,'fixed_rng','concurrent_replay']),
  family('movement_access','action',['encounter-state.js','targeting-state.js'],['actionStore.inspectEncounterRange','sceneReaders.readActor'],['owner-controlled movement','source-bound access and range transitions'],common),
  family('equipment','action',['weapon-inventory.js','../../frameworks/daggerheart/pc-effect-rules.js'],['actorReaders.readActorSnapshot','actionStore.previewWeaponSwap','actionStore.commitWeaponSwap'],['delivered equipment choices','armor equipment','atomic consume/transfer'],[...common,'concurrent_replay']),

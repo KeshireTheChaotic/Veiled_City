@@ -1,3 +1,7 @@
+// Rule reference (native audit):
+// SRD 2.0 pp. 48-49: adversary spotlight, additive Fear costs and cap
+// pp. 86-87: GM moves and Fear
+// p. 90: adversary attacks. Veiled City content/ENGINE/MULTIPLAYER_GM_RULES.md sections 5, 7. Reservation, announcement and replay are native safeguards.
 import {createHash} from 'node:crypto';
 
 const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -6,13 +10,13 @@ const id = value => typeof value === 'string' && value.length > 0 && value.lengt
 
 /** Bind an autonomous GM's decision to continue to the original delivered
  * terms and current mechanics. The native roll store still owns release and dice. */
-export function createFearContinuationReviews({db, tx, rollStore, fearStore}) {
+export function createFearContinuationReviews({db, tx, rollStore, fearStore, inspectPostHitInterruption=()=>null}) {
   function read(campaign, request) {
     const row = db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(campaign, key(request));
     return row ? JSON.parse(row.data) : null;
   }
 
-  function capture(gm, campaign, q, {gmSourceAuthority, sourceAuthority, readActor, readAdjudication, termReader, check}) {
+  function capture(gm, campaign, q, {gmSourceAuthority, sourceAuthority, readActor, readAdjudication, termReader, knowledgeStore, check}) {
     check();
     const request = rollStore.readRequest(campaign, q);
     const interrupted = fearStore.read(campaign, q);
@@ -25,6 +29,7 @@ export function createFearContinuationReviews({db, tx, rollStore, fearStore}) {
         !id(decision) || hold?.decisionRef !== decision || !['held', 'completed'].includes(hold.status)) {
       throw new Error('Completed native interruption and eligible original roll required');
     }
+    const postHitResolution=inspectPostHitInterruption(campaign,q,knowledgeStore);
     const control = gmSourceAuthority.inspectControl(gm);
     if (!gmSourceAuthority.revalidate(gm) || gm.campaign !== campaign || gm.scene !== request.sceneId ||
         gm.recipients.length !== 1 || gm.recipients[0] !== gm.principal || control.role !== 'ai_gm' ||
@@ -53,7 +58,7 @@ export function createFearContinuationReviews({db, tx, rollStore, fearStore}) {
       throw new Error('Original native modifiers changed; reprepare the roll');
     }
     const evidence = {requestHash:hash(request),actorHash:hash(actor),adjudicationHash:hash(adjudication),completionHash:hash(completion),termHash:request.termProof.hash};
-    const review = {id:key(q),revision:'1',status:'accepted',...evidence,ruleFingerprint:hash([gm.id,gm.revision,evidence])};
+    const review = {id:key(q),revision:'1',status:'accepted',...evidence,ruleFingerprint:hash([gm.id,gm.revision,evidence,...(postHitResolution?[hash(postHitResolution)]:[])])};
     return {kind:'native_fear_continuation_review',campaignId:campaign,requestRef:q,gmSourceRef:gm.id,gmSourceRevision:gm.revision,review};
   }
 

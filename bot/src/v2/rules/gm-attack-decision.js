@@ -1,14 +1,22 @@
+// Rule reference (native audit):
+// SRD 2.0 pp. 48-49: adversary spotlight, additive Fear costs and cap
+// pp. 86-87: GM moves and Fear
+// p. 90: adversary attacks. Veiled City content/ENGINE/MULTIPLAYER_GM_RULES.md sections 5, 7. Reservation, announcement and replay are native safeguards.
 import {createHash} from 'node:crypto';
+import {ownerAudience,actingOwnerAudience} from './shared-owner-audience.js';
 
 const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const id = value => typeof value === 'string' && value.length > 0 && value.length <= 256;
 const key = requestRef => 'gm-attack-decision:' + hash(requestRef);
 const passKey = requestRef => 'gm-roll-pass:' + hash(requestRef);
 
+/** One free GM attack per player roll: the reference is derived from the roll alone. */
+export const rollMoveAttackRef = (campaignId, rollRequestRef) => 'npc-spotlight-attack:' + hash(['roll-move', campaignId, rollRequestRef]);
+
 /** A native GM selects the independent attacker. The delivered owner request
  * supplies the target. Fear, attack legality, defenses and dice remain with
  * their existing controllers. This is an internal authority, not an AI tool. */
-export function createGmAttackDecisions({db, tx, rollStore, readAction, readFeatureUseBinding}) {
+export function createGmAttackDecisions({db, tx, rollStore, readAction, readFeatureUseBinding, readOwnerActionPlan=()=>null, readOwnerActionPredecessor=()=>null}) {
   const read = (campaignId, requestRef) => {
     const row = db.prepare('SELECT data FROM vk3_action_events WHERE campaign=? AND source=?').get(campaignId, key(requestRef));
     return row ? JSON.parse(row.data) : null;
@@ -84,14 +92,16 @@ export function createGmAttackDecisions({db, tx, rollStore, readAction, readFeat
     if (anchor && (anchor.kind !== 'native_npc_spotlight_attack' || anchor.id !== q || anchor.campaignId !== c || anchor.status !== 'npc_spotlight' || anchor.rollRef !== null)) throw new Error('Native spotlight attack anchor requires reconciliation');
     return anchor;
   }
+  // Owner ruling 2026-12-18 (pop-up combat): the attacked PC is the acting owner's PC, which may act
+  // from a shared party channel. The defense controls stay owner-only.
   function spotlightOwner(anchor, options) {
     const {sourceAuthority, readActor} = options;
     const owner = sourceAuthority.inspectReference(anchor.sourceRef, anchor.sourceRevision), actor = readActor(anchor.campaignId, anchor.actorId);
     if (owner.campaign !== anchor.campaignId || owner.scene !== anchor.sceneId || owner.principal !== anchor.ownerUserId || !owner.actors.includes(anchor.actorId) ||
-        owner.recipients?.length !== 1 || owner.recipients[0] !== owner.principal || actor?.kind !== 'pc' || actor.status !== 'active' ||
+        !actingOwnerAudience(owner.recipients, owner.principal) || actor?.kind !== 'pc' || actor.status !== 'active' ||
         actor.sceneId !== anchor.sceneId || actor.controlRole !== 'owner' || actor.ownerUserId !== anchor.ownerUserId ||
         actor.controllerUserId !== actor.ownerUserId || actor.controlRevision !== anchor.controlRevision) {
-      throw new Error('Current private affected owner for NPC spotlight required');
+      throw new Error('Current affected owner for NPC spotlight required');
     }
     return actor;
   }
@@ -109,15 +119,25 @@ export function createGmAttackDecisions({db, tx, rollStore, readAction, readFeat
   // Anchor and GM decision commit together. The decision capture still checks
   // the current GM frame, attacker and private owner source.
   function recordSpotlightAttack(source, input, options, preview = false) {
-    if (!input || Object.keys(input).sort().join(',') !== 'actorId,campaignId,npcId,requestRef,sourceRef,sourceRevision' || !Object.values(input).every(id) || !input.requestRef.startsWith('npc-spotlight-attack:')) {
+    // SRD 2.0 pp. 48-49, 86-87: a failed roll or a roll with Fear gives the GM a move without spending Fear.
+    // rollMoveRef names that roll; only a roll that owed the GM a consequence qualifies, for one attack.
+    // narrationRef is the narration the attack follows; the spotlight passes the one just delivered for that roll.
+    const {rollMoveRef, narrationRef, narrationRevision, ...base} = input ?? {}, free = rollMoveRef !== undefined;
+    if (free && (![rollMoveRef, narrationRef, narrationRevision].every(id) || input.requestRef !== rollMoveAttackRef(input.campaignId, rollMoveRef))) throw new Error('Exact GM move from a player roll required');
+    if (!input || Object.keys(base).sort().join(',') !== 'actorId,campaignId,npcId,requestRef,sourceRef,sourceRevision' || !Object.values(input).every(id) || !input.requestRef.startsWith('npc-spotlight-attack:')) {
       throw new Error('Exact native spotlight attack references required');
     }
     const {campaignId: c, requestRef: q} = input, owner = options.readActor(c, input.actorId);
     const anchor = {id: q, kind: 'native_npc_spotlight_attack', status: 'npc_spotlight', rollRef: null, campaignId: c, sceneId: source.scene, actorId: input.actorId,
-      ownerUserId: owner?.ownerUserId, controlRevision: owner?.controlRevision, npcId: input.npcId, sourceRef: input.sourceRef, sourceRevision: input.sourceRevision};
+      ownerUserId: owner?.ownerUserId, controlRevision: owner?.controlRevision, npcId: input.npcId, sourceRef: input.sourceRef, sourceRevision: input.sourceRevision, ...(free ? {rollMoveRef, narrationRef, narrationRevision} : {})};
     let decision;
     const current = () => {
       options.check();spotlightOwner(anchor, options);
+      if (free) {
+        const action = readAction(c, rollMoveRef), told = options.sourceAuthority.inspectReference(narrationRef, narrationRevision);
+        if (told.campaign !== c || told.scene !== anchor.sceneId || told.principal !== anchor.ownerUserId || !told.actors.includes(anchor.actorId)) throw new Error('Current narration to this player required');
+        if (action?.status !== 'resolved' || !action.gmConsequenceRef || action.actorId !== anchor.actorId || action.sceneId !== anchor.sceneId) throw new Error('GM consequence of this player roll required');
+      }
       const npc = options.readActor(c, input.npcId), control = options.gmSourceAuthority.inspectControl(source);
       if (options.gmSourceAuthority.revalidate(source) !== true || source.campaign !== c || control.role !== 'ai_gm' || control.kind !== 'independent_npc' || !control.actorIds.includes(input.npcId) ||
           npc?.kind !== 'npc' || npc.status !== 'active' || npc.controllerUserId !== null || npc.sceneId !== source.scene) throw new Error('Current independent spotlight attacker required');
@@ -173,18 +193,28 @@ export function createGmAttackDecisions({db, tx, rollStore, readAction, readFeat
   // A pass is independent AI-GM arbitration of the delivered request, not
   // permission supplied by the owner or a model-selected number. It excludes
   // competing attacks and does not resolve any mechanical effects.
-  function capturePass(source,c,q,options){
+  function capturePass(source,c,q,options,savedPass=null){
     const {gmSourceAuthority,sourceAuthority,readActor,check}=options??{};
     if(typeof check!=='function'||typeof readActor!=='function'||typeof readFeatureUseBinding!=='function'||typeof gmSourceAuthority?.inspectControl!=='function'||typeof sourceAuthority?.inspectReference!=='function')throw new TypeError('Native independent roll arbitration readers required');
     check();
-    if(gmSourceAuthority.revalidate(source)!==true||source.campaign!==c||source.recipients?.length!==1||source.recipients[0]!==source.principal||source.actors?.length!==0)throw new Error('Current GM-private world frame required for pre-roll arbitration');
-    const control=gmSourceAuthority.inspectControl(source);
-    if(control.role!=='ai_gm'||control.kind!=='world'||control.actorIds.length!==0)throw new Error('Independent native GM world frame required');
+    // Recheck an existing ordinary pass against its immutable origin and
+    // current owner proof. Never issue a new pass from a recorded frame.
+    const plan=savedPass&&readOwnerActionPlan(c,savedPass.sourceRef);
+    if(plan?.input.effect.kind==='ordinary'&&plan.prospectiveRequest.id===q){
+      const origin=gmSourceAuthority.inspectRecordedOrigin(savedPass.gmSourceRef,savedPass.gmSourceRevision);
+      if(origin.campaignId!==c||origin.sceneId!==savedPass.sceneId||origin.role!=='ai_gm'||origin.actorIds.length)throw Error('Recorded world pass required');
+      source={scene:origin.sceneId,id:origin.sourceRef,revision:origin.sourceRevision};
+    }else{
+      if(savedPass)source=gmSourceAuthority.inspectReference(savedPass.gmSourceRef,savedPass.gmSourceRevision);
+      if(gmSourceAuthority.revalidate(source)!==true||source.campaign!==c||source.recipients?.length!==1||source.recipients[0]!==source.principal||source.actors?.length!==0)throw new Error('Current GM-private world frame required for pre-roll arbitration');
+      const control=gmSourceAuthority.inspectControl(source);
+      if(control.role!=='ai_gm'||control.kind!=='world'||control.actorIds.length!==0)throw new Error('Independent native GM world frame required');
+    }
     const request=rollStore.readRequest(c,q),action=readAction(c,q),notice=request&&rollStore.readDelivery(c,request.noticeRef),binding=readFeatureUseBinding(c,q),hold=rollStore.readFearHold(c,q);
     if(!request||request.campaignId!==c||request.sceneId!==source.scene||request.status!=='awaiting_player_roll'||notice?.status!=='delivered'||notice.requestRef!==q||notice.termHash!==request.termProof?.hash||!request.termProof||action?.kind!=='ordinary_roll'||action.status!=='awaiting_player_roll'||action.actorId!==request.actorId||action.sourceRef!==request.sourceRef||action.sourceRevision!==request.sourceRevision||binding?.requestRef!==q||binding.sourceRef!==request.sourceRef||binding.sourceRevision!==request.sourceRevision||binding.actorId!==request.actorId||binding.ownerUserId!==request.ownerUserId)throw new Error('Delivered current feature roll before native arbitration required');
     if(hold&&!['cancelled','completed'].includes(hold.status)||!hold&&read(c,q))throw new Error('Pending native Fear arbitration blocks the owner roll');
     const owner=sourceAuthority.inspectReference(request.sourceRef,request.sourceRevision),actor=readActor(c,request.actorId);
-    if(owner.campaign!==c||owner.scene!==source.scene||owner.principal!==request.ownerUserId||!owner.actors.includes(request.actorId)||owner.recipients.length!==1||owner.recipients[0]!==owner.principal||actor?.kind!=='pc'||actor.status!=='active'||actor.ownerUserId!==owner.principal||actor.controllerUserId!==owner.principal||actor.controlRole!=='owner'||actor.controlRevision!==request.controlRevision||actor.sceneId!==source.scene)throw new Error('Current native owner scope required for GM arbitration');
+    if(owner.campaign!==c||owner.scene!==source.scene||owner.principal!==request.ownerUserId||!owner.actors.includes(request.actorId)||!ownerAudience(owner.recipients,owner.principal,readOwnerActionPlan(c,owner.id),q,readOwnerActionPredecessor(c,q))||actor?.kind!=='pc'||actor.status!=='active'||actor.ownerUserId!==owner.principal||actor.controllerUserId!==owner.principal||actor.controlRole!=='owner'||actor.controlRevision!==request.controlRevision||actor.sceneId!==source.scene)throw new Error('Current native owner scope required for GM arbitration');
     return {id:passKey(q),kind:'native_gm_roll_pass',status:'ready',campaignId:c,sceneId:source.scene,requestRef:q,sourceRef:request.sourceRef,sourceRevision:request.sourceRevision,termHash:request.termProof.hash,bindingHash:hash(binding),gmSourceRef:source.id,gmSourceRevision:source.revision,evidenceHash:hash([request,action,notice,hold,actor.controlRevision])};
   }
   function recordGmRollPass(source,input,options){
@@ -202,8 +232,7 @@ export function createGmAttackDecisions({db, tx, rollStore, readAction, readFeat
   }
   function inspectGmRollPass(c,q,options){
     const prior=readPass(c,q);if(!prior)throw new Error('Saved native GM roll arbitration required');
-    const source=options.gmSourceAuthority.inspectReference(prior.gmSourceRef,prior.gmSourceRevision);
-    if(hash(capturePass(source,c,q,options))!==hash(prior)||hash(readPass(c,q))!==hash(prior))throw new Error('Current immutable native GM roll arbitration required');
+    if(hash(capturePass(null,c,q,options,prior))!==hash(prior)||hash(readPass(c,q))!==hash(prior))throw new Error('Current immutable native GM roll arbitration required');
     return prior;
   }
   function preview(source,input,options){

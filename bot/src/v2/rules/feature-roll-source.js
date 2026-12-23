@@ -1,3 +1,8 @@
+// Rule reference (native audit):
+// SRD 2.0 p. 8: domain loadout, vault, usage
+// p. 48: Spellcast Rolls
+// pp. 52-53: condition, duration and spending. Veiled City content/CARDS/DOMAINS/HEX.md: Jinx
+// CARDS/DOMAIN_ACCESS.md. Only source-pinned implemented effects are supported.
 /** Read-only feature roll identity. This grants no activation, payment, dice or effect. */
 import {createHash} from 'node:crypto';
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -6,6 +11,8 @@ const SRD='https://www.daggerheart.com/wp-content/uploads/2026/08/DH_SRD_2_2026_
 const VERSION='2.0 (2026-08-25)';
 // Reviewed packaged rule evidence. Content hash pins the entire card; offsets are evidence only.
 const spellcastSources=new Map([
+  ["domain:veil:sanctuary-line",{"sourceHash":"9b406072edaeb46af70a9fe2fac797175431fa2199153fb4e15fc90522def0a3","start":44,"end":65}],
+  ["domain:hex:salt-circle",{"sourceHash":"523511c474ca6ee7fefe27ac62f5b0f9d4bac657d8aa04be8aafbae65aef9597","start":50,"end":71}],
   ["domain:hex:sympathetic-thread",{"sourceHash":"06e95ae2435b8edb75436fd97688cf0d945daa0765a66c644d2b19b8ce6752ee","start":71,"end":92}],
   ["domain:hex:jinx",{"sourceHash":"237ac94aa6cbf6d23f72e954fdc0c958947d33dca427664295985b2a1b2829bd","start":0,"end":21}],
   ["domain:hex:pin-the-shadow",{"sourceHash":"2f4a0e20f4e571b81d2b22209ea12acb5214f13a601c4afbd956fec183eb7e98","start":0,"end":21}],
@@ -15,7 +22,7 @@ const spellcastSources=new Map([
   ["domain:hex:break-the-working",{"sourceHash":"e99dfd6a8d729273d8e76af8de6e738f550bc9a19fa549b985a08e587578d7ad","start":0,"end":21}],
   ["domain:hex:circle-without-door",{"sourceHash":"f7f5c71efd25795482b87cc90032e54bfdafe5483f77585d952af89581a847e9","start":0,"end":21}],
   ["domain:hex:sever-the-name",{"sourceHash":"7cd59ac044945642a6cd868c85e1023605e43f5c91535759eeb46f65c8059395","start":20,"end":41}],
-  ["domain:hex:doom-mark",{"sourceHash":"50d75e1ef6c32bb3ed286a824842509bd2d5cddb9cf6bcbadb2896aa32544d20","start":17,"end":38}],
+  ["domain:hex:doom-mark",{"sourceHash":"2c205436ba064dc735daa3f0a1862b05e2bef2b5e49f65b4144e762d2f8585e2","start":17,"end":38}],
   ["domain:hex:rewrite-the-bargain",{"sourceHash":"691b09b991ce557ae3a80594e1572a0f48a6361e5dbe440284b34a403b76c3a7","start":101,"end":122}],
   ["domain:hex:word-of-unmaking",{"sourceHash":"e32a0103db1324396254675bc706c144d786fccd60ddcf7d73d7873d95edb2b8","start":136,"end":157}],
   ["domain:signal:ghost-in-the-machine",{"sourceHash":"0e31221746147619d5ea6985133c61b45377e4379da9deade53edf9737073f69","start":45,"end":66}],
@@ -24,7 +31,7 @@ const spellcastSources=new Map([
   ["domain:signal:backdoor",{"sourceHash":"3a35b831ce0957c2ea021cac908713f1707714a5660878b06aad2139b25ccb0c","start":0,"end":21}],
   ["domain:signal:infrastructure-spirit",{"sourceHash":"884b34ad7373b8dd4a7beafd6ad2af5756512727ed603f4b3b4c0171dd5bd6c3","start":76,"end":97}],
   ["domain:signal:hard-reset",{"sourceHash":"bb2c63aefe496353bacc017457855fb401bbb39a4e9203c1598fa9c624c2c82e","start":0,"end":21}],
-  ["domain:signal:blackout",{"sourceHash":"176a86f42abf9c6c3d5075aff85e48dc442d96ecbdea69f253be98146f115726","start":15,"end":36}],
+  ["domain:signal:blackout",{"sourceHash":"0bcb83e1acdf3efa4be57509ca8c90652669ed37fc5f53b89759adf2765a9422","start":15,"end":36}],
   ["domain:signal:machine-possession",{"sourceHash":"9a2665797e4a7e68451f59fb38dc58f5da63d6f1230103a55a2ee2a8354bf666","start":0,"end":21}],
   ["domain:signal:quantum-alibi",{"sourceHash":"53860de76f4331a2498545ee23c8fe888f7b6bd7e03c0690da575da70db990ed","start":99,"end":120}],
   ["domain:signal:kill-switch",{"sourceHash":"945d665286509f060206befe4b4991b6911227b819740882dc5b39b757923c3e","start":20,"end":41}],
@@ -38,8 +45,8 @@ const spellcastSources=new Map([
   ["domain:pact:call-the-witness",{"sourceHash":"3b2f8bdede8fb5c7f16ae59d1b13a970dc220f2835dca44875f87c4bc327c32c","start":0,"end":21}],
   ["domain:pact:spirit-road",{"sourceHash":"254b61efa49259aaa6770d2823644eda60f40648e841fd450d4d3a711c49e9d0","start":17,"end":38}],
   ["domain:pact:greater-invocation",{"sourceHash":"c7aad3a72e88d7a728759d88d9d8d153963139161432da19d0b597b5f7aacf67","start":170,"end":191}],
-  ["domain:pact:shared-fate",{"sourceHash":"453038d8109e9944e56a0901b82089e2391776fc90adc8aad25decaf67e8ba8c","start":45,"end":66}],
-  ["domain:pact:become-the-clause",{"sourceHash":"272bee80d5fcc068f435f9f060e2c50616f5f32ce92c18540f1845190d876922","start":20,"end":41}]
+  ["domain:pact:shared-fate",{"sourceHash":"2caa6bc08e761f749b72d14789641ac5b9a68c49990b358de4da5f8a014679f6","start":45,"end":66}],
+  ["domain:pact:become-the-clause",{"sourceHash":"1dc49ef061348ff8a801796af109a8b353c29112983fdb57db295542496d4a9f","start":20,"end":41}]
 ]);
 // Explicit subclass sources: class alone is insufficient (notably Assassin and Witch).
 const subclasses=[
@@ -57,6 +64,17 @@ const subclasses=[
 const normalize=s=>typeof s==='string'?s.trim().toLowerCase():'';
 
 /** Source lookup only; the owner/native roll workflow still owns trait selection and use. */
+// SRD pp. 11-13, 19-20, 28-29: these foundations have no Spellcast trait.
+// SRD pp. 48,54: the passive trait is the primary subclass's trait, or the
+// multiclass foundation if that is the only Spellcast source. Choosing between
+// two different Spellcast traits is expressly for a Spellcast Roll (p. 54).
+const nonSpellcastSubclasses=new Map([['brawler',['juggernaut','martial artist']],['guardian',['stalwart','vengeance']],['warrior',['call of the brave','call of the slayer']]]);
+export function passiveSpellcastTraitSource(data){
+ const hasNone=role=>nonSpellcastSubclasses.get(normalize(role?.class))?.includes(normalize(role?.subclass))===true;
+ if(!hasNone(data))return spellcastTraitSource(data);
+ if(!data.multiclass)return null;
+ return hasNone(data.multiclass)?null:spellcastTraitSource(data,{slot:'multiclass'});
+}
 export function spellcastTraitSource(data,{slot='base'}={}){
   if(!['base','multiclass'].includes(slot))throw fail('spellcast_subclass_slot');
   const role=slot==='base'?data:data?.multiclass,

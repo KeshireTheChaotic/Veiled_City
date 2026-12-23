@@ -1,3 +1,10 @@
+// Rule reference (native audit):
+// SRD 2.0 p. 49: Hope cap
+// p. 50: HP, Stress and overflow
+// p. 52: conditions
+// p. 53: death scars and resource spending
+// p. 72: Armor.
+import {imposedStressPlan,markedSlotRecoveryPlan,nativeResourcePlan} from './native-resource-plan.js';
 /** Pure PC pool/marked-slot arithmetic. No ownership, consent, spending or effect authority. */
 const fail=message=>{throw Object.assign(new Error(message),{code:'PC_NATIVE_ELIGIBILITY',expected:true});};
 export function hopeCap(data){const cap=data.resources?.hope_max??6;
@@ -9,9 +16,9 @@ export function pcEffectResource(data,resourceName,amount){
   const fail=message=>{throw Object.assign(new Error(message),{code:'PC_EFFECT_AUTHORITY',expected:true});};
   const resource=data.resources?.[resourceName],before=resourceName==='hope'?resource:resource?.current,max=resourceName==='hope'?hopeCap(data):resource?.max;
   if(!Number.isSafeInteger(before)||!Number.isSafeInteger(max)||before<0||before>max)fail('Verified current resource required.');
-  const after=Math.max(0,Math.min(max,before+amount));
-  if(amount>0&&before+amount>max||amount<0&&['hope'].includes(resourceName)&&before+amount<0)fail('Insufficient resources or cost overflow.');
-  return {before,max,after};
+  if(amount>max-before||resourceName==='hope'&&amount< -before)fail('Insufficient resources or cost overflow.');
+  const plan=amount<0&&resourceName!=='hope'?markedSlotRecoveryPlan({current:before,max},-amount):nativeResourcePlan({current:before,max},amount);
+  return {before,max,after:plan.after};
 }
 
 // SRD 2.0: full Stress supplies Vulnerable until at least one slot clears.
@@ -22,12 +29,13 @@ export function stressVulnerable(stress){
 
 // Imposed Stress is not a voluntary feature cost. At capacity, mark one HP
 // instead; no attack severity, resistance or Armor choice is involved.
-export function imposedStressOutcome({stress,hp}){
-  const full=stressVulnerable(stress);
+export function imposedStressOutcome({stress,hp},amount=1){
+  stressVulnerable(stress);
   if(!Number.isSafeInteger(hp?.max)||hp.max<1||hp.max>12||!Number.isSafeInteger(hp.current)||hp.current<0||hp.current>=hp.max)fail('Living PC with available HP required.');
-  const afterStress=full?{...stress}:{...stress,current:stress.current+1};
-  const afterHp=full?{...hp,current:hp.current+1}:{...hp};
-  return {stress:afterStress,hp:afterHp,stressMarked:full?0:1,hpMarked:full?1:0,stressVulnerable:stressVulnerable(afterStress),deathChoiceRequired:full&&afterHp.current===hp.max};
+  const plan=imposedStressPlan({current:stress.current,max:stress.max},amount);
+  const afterStress={...stress,current:plan.after};
+  const afterHp={...hp,current:hp.current+plan.hpMarked};
+  return {stress:afterStress,hp:afterHp,stressMarked:plan.delta,hpMarked:plan.hpMarked,stressVulnerable:stressVulnerable(afterStress),deathChoiceRequired:plan.hpMarked>0&&afterHp.current===hp.max};
 }
 
 // A resolved recovery retains death ancestry for audit. It is not a pending

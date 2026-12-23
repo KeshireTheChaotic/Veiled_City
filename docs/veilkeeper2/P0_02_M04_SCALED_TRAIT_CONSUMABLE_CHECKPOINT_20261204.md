@@ -1,0 +1,7 @@
+# M.04 consumables: scaled signed traits and death expiry (2026-12-04)
+
+Closed .394 Berserker's Brew using the existing source-qualified consumable receipt, attribute effect projection and native death outcome controllers. SRD pp. 52-53,83: apply Strength +Instinct, Finesse and Knowledge -Instinct (minimum magnitude 1), capturing the effective Instinct at ingestion. Extend the generic profile with signed trait multipliers, scaling basis, minimum and rest-or-death-move expiry. No new resource, action handler or die manipulation. Canonical trait modifiers precede dependent stat projection; transient modifiers are stripped on character export. Death expiry is derived from the exact committed owner death outcome and verified choice, not mere eligibility or a pending decision. The actual post-move actor frame is frozen atomically for existing Risk It All and Blaze continuation. Interrupted rests do not expire the effect.
+
+Evidence: four targeted tests passed (stacking, minimum, export, interrupted/completed rest, Risk It All allocation, Avoid Death, Blaze of Glory and restart); canonical projection, narrative/scene consumables and death outcome classification regression 50/50. SRD page citations in code. No live Discord/model qualification; no mixed commit in the concurrent worktree.
+
+Additional native death outcome store, receipt source, dispatcher and prompt refresh regression: 59/59 passed. Priority accounting verified zero drift; consumables 51 closed, 25 in progress, 44 open (120 total).

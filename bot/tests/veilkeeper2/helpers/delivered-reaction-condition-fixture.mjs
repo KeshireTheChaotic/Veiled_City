@@ -4,7 +4,7 @@ import {createDiscordGroupReactionAnnouncements} from '../../../src/v2/discord-g
 import {createDiscordGroupReactionRolls} from '../../../src/v2/discord-group-reaction-rolls.js';
 import {createDiscordGroupReactionOutcomes} from '../../../src/v2/discord-group-reaction-outcomes.js';
 /** Synthetic deterministic setup; no GM behavior is qualified by fixture prose. */
-export async function deliveredReactionConditionFixture(t,options={}){
+export async function deliveredReactionConditionFixture(t,{visibleSaint=false,...options}={}){
  const extraPc={id:'pc2',guild_id:'c',owner_user_id:'u2',status:'active',name:'Mira2',data:{level:2,resources:{hp:{current:0,max:6},armor:{current:3,max:3},stress:{current:0,max:6},hope:3,hope_max:6}}};
  const f=await nativeFeatureUseFixture(t,{extraPc,additionalNpcs:[{actorId:'saint',profileRef:FLASH.slice(0,FLASH.lastIndexOf(':'))}],pairwiseRanges:[{first:'pc',second:'saint',band:'Close'},{first:'pc2',second:'saint',band:'Far'},{first:'pc2',second:'npc',band:'Close'}],...options});
  const {request}=f.prepare({atomic:true});await f.publish(request);
@@ -32,7 +32,8 @@ export async function deliveredReactionConditionFixture(t,options={}){
  try{await delivery.advance('c',r.id,f.options);}finally{delivery.close();}
  // In the synthetic recovery alcove the flash's source is not visible.
  // Record that negative observation rather than trigger unrelated discovery.
- f.rules.recordTargeting({campaignId:'c',id:'setup-hidden-saint',sceneId:'s',sourceRef:gm.id,sourceRevision:gm.revision,observerActorId:'pc',targetActorId:'saint',sense:'sight',availability:'unavailable',description:null,expectedRevision:0},f.options);
+ if(visibleSaint)f.observeTarget('saint');
+ else f.rules.recordTargeting({campaignId:'c',id:'setup-hidden-saint',sceneId:'s',sourceRef:gm.id,sourceRevision:gm.revision,observerActorId:'pc',targetActorId:'saint',sense:'sight',availability:'unavailable',description:null,expectedRevision:0},f.options);
  if(effect.condition?.condition!=='Vulnerable'||f.rules.readNativePcReactionConditionWindow('c','pc').conditions[0]?.status!=='active')throw Error('Synthetic delivered condition setup failed');
  return {f,conditionRef:effect.condition.id};
 }

@@ -90,3 +90,97 @@ test('recap context carries dense recording order for entitled testimony across 
  assert.ok(!JSON.stringify(packet).includes('PRIVATE-ORDER-CANARY'));
  assert.match(packet.instructions,/Record array order is relevance, not chronology/);
 });
+for(const previous of ['published','publication_uncertain','system_notice'])test('cold duplicate '+previous+' party declaration is not a fresh queued intention',async t=>{
+ const {f,packets,turns,emit}=await fixture(t,{provider:{async generate(p){
+  if(previous==='system_notice'&&p.context.utterance==='I ask about the old door.')throw Error('Synthetic prior provider failure');
+  return {text:'The corridor is quiet. A lantern flickers beside the doorway.'};
+ }}});
+ const oldText='I ask about the old door.',freshText='I ask about the new latch.';
+ const party=await f.guild.channels.fetch('party'),send=party.send;
+ if(previous==='publication_uncertain')party.send=async body=>{await send(body);throw Error('Synthetic lost response');};
+ emit('old','party','u',oldText);await f.root.drain();party.send=send;
+ assert.equal(packets.length,1);assert.equal(f.sent.length,1);
+ const oldSource=packets[0].context.source_ref,before=turns.inspectNative('c',oldSource);
+ assert.equal(before.status,previous==='publication_uncertain'?'publication_uncertain':'published');
+ assert.equal(before.data.authorization.kind,previous==='system_notice'?'system_notice':'narrative');
+ const life=[f.root.actionStore.readPcLife('c','pc'),f.root.actionStore.readPcLife('c','pc2')];
+ f.restart();f.errors.length=0;
+ emit('current','party','v','I wait beside the door.');
+ emit('old','party','u',oldText);
+ emit('fresh','party','u',freshText);
+ await f.root.drain();
+ assert.equal(packets.length,3);assert.equal(f.sent.length,3);
+ const next=packets[1].context,fresh=packets[2].context;
+ assert.equal(next.current_speaker_actor_ref,'pc2');assert.equal(next.utterance,'I wait beside the door.');
+ assert.deepEqual(next.queued_player_declarations?.map(({actor_ref,status,text})=>({actor_ref,status,text})),[{actor_ref:'pc',status:'pending',text:freshText}]);
+ assert.equal(next.queued_player_statement_refs.length,1);
+ assert.deepEqual(next.spotlight_opportunities.available_response_actor_refs,[]);
+ assert.equal(fresh.utterance,freshText);assert.equal(fresh.queued_player_declarations,undefined);
+ assert.deepEqual(turns.inspectNative('c',oldSource),before);
+ assert.deepEqual([f.root.actionStore.readPcLife('c','pc'),f.root.actionStore.readPcLife('c','pc2')],life);
+ assert.deepEqual(f.errors,[]);
+});
+
+test('cold replay burst does not occupy the fresh peer lookahead',async t=>{
+ const {f,packets,turns,emit}=await fixture(t);
+ const old=Array.from({length:8},(_,i)=>({id:'previous-'+i,text:'I ask about door number '+i+'.'}));
+ for(const row of old){emit(row.id,'party','u',row.text);await f.root.drain();}
+ assert.equal(packets.length,8);assert.equal(f.sent.length,8);assert.deepEqual(f.errors,[]);
+ const saved=packets.map(p=>turns.inspectNative('c',p.context.source_ref));
+ assert.ok(saved.every(r=>r.status==='published'));
+ const life=[f.root.actionStore.readPcLife('c','pc'),f.root.actionStore.readPcLife('c','pc2')];
+ f.restart();
+ emit('current-burst','party','v','I listen by the door.');
+ for(const row of old)emit(row.id,'party','u',row.text);
+ emit('new-peer','party','u','I ask about the new latch.');
+ await f.root.drain();
+ assert.deepEqual(f.errors,[]);
+ assert.equal(packets.length,10);assert.equal(f.sent.length,10);
+ const first=packets[8].context,second=packets[9].context;
+ assert.equal(first.utterance,'I listen by the door.');
+ assert.deepEqual(first.queued_player_declarations?.map(({actor_ref,status,text})=>({actor_ref,status,text})),[{actor_ref:'pc',status:'pending',text:'I ask about the new latch.'}]);
+ assert.deepEqual(first.spotlight_opportunities.available_response_actor_refs,[]);
+ assert.equal(second.utterance,'I ask about the new latch.');
+ assert.equal(second.queued_player_declarations,undefined);
+ assert.deepEqual(saved.map(r=>turns.inspectNative('c',r.source)),saved);
+ assert.deepEqual([f.root.actionStore.readPcLife('c','pc'),f.root.actionStore.readPcLife('c','pc2')],life);
+});
+
+test('queued declarations cannot return as ordinary testimony through a knowledge lookup',async t=>{
+ const old='I ask about the painted door.',first='I listen by the window.',peer='I ask the clerk about the iron latch.',recap='What did Sable ask earlier?';
+ let pendingRef,oldRef,firstRef,lookup,recall;
+ const {f,packets,turns,emit}=await fixture(t,{provider:{async generate(p){
+  const c=p.context;
+  if(c.utterance===first){
+   if(!p.history?.length){
+    pendingRef=c.queued_player_statement_refs[0];oldRef=c.records.find(r=>r.text===old).ref;firstRef=c.source_ref;
+    return {toolCalls:[{id:'pending',name:'context_read',arguments:{topic:'knowledge',focus:pendingRef}},{id:'history',name:'context_read',arguments:{topic:'knowledge',focus:oldRef}}]};
+   }
+   lookup=structuredClone(p.history.at(-1).toolResults);
+  }
+  if(c.utterance===recap){
+   if(!p.history?.length)return {toolCalls:[{id:'prior-peer',name:'context_read',arguments:{topic:'knowledge',focus:pendingRef}}]};
+   recall=structuredClone(p.history.at(-1).toolResults);
+  }
+  return {text:'Rain ticks softly against the window.',materialClaims:[]};
+ }}});
+ emit('earlier','party','u',old);await f.root.drain();
+ emit('lookup-first','party','u',first);emit('lookup-peer','party','v',peer);await f.root.drain();
+ assert.deepEqual(f.errors,[]);
+ assert.ok(lookup&&pendingRef&&oldRef);
+ const initial=packets.find(p=>p.context.source_ref===firstRef).context;
+ assert.deepEqual(initial.queued_player_declarations,[{statement_ref:pendingRef,actor_ref:'pc2',status:'pending',text:peer}]);
+ assert.equal(initial.records.some(r=>r.ref===pendingRef),false);
+ assert.deepEqual(lookup.find(r=>r.id==='pending').result,{status:'blocked',code:'context_not_available'});
+ assert.equal(lookup.find(r=>r.id==='history').result.records[0].text,old);
+ assert.equal(f.sent.length,3);
+ assert.equal(turns.inspectNative('c',firstRef).status,'published');
+ assert.ok(turns.inspectNative('c',firstRef).data.draft.contextDependencies.some(m=>m.records.some(r=>r.ref===pendingRef)));
+ const before=structuredClone(f.root.actionStore.readPcLife('c','pc2'));
+ f.restart();emit('lookup-recap','party','u',recap);await f.root.drain();
+ assert.deepEqual(f.errors,[]);
+ assert.equal(recall[0].result.records[0].text,peer);
+ assert.equal(recall[0].result.records[0].ref,pendingRef);
+ assert.equal(f.sent.length,4);
+ assert.deepEqual(f.root.actionStore.readPcLife('c','pc2'),before);
+});

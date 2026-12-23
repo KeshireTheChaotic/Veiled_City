@@ -133,8 +133,12 @@ test('the exact delivered private owner choice consumes once and commits its exi
   const item=(id,name,quantity)=>({id,name,quantity,category:'consumable'});
   return {...character,data:{...character.data,inventory:[
    item('leaves','Varik Leaves',2),item('powder','Snap Powder',1),item('stitcher','Armor Stitcher',1),
-   item('excess','Armor Stitcher',5),item('unimplemented','Potion of Stability',1),
-   item('healing','Major Health Potion',2),item('stamina','Stamina Potion',1)
+   item('excess','Armor Stitcher',5),item('unimplemented','Vial of Moondrip',1),
+   item('healing','Major Health Potion',2),item('stamina','Stamina Potion',1),
+   {...item('canonical-health','Health Potion',1),page:80},
+   item('legacy-health','Health Potion',1),
+   {...item('wrong-page','Health Potion',1),page:81},
+   {...item('inactive-health','Health Potion',1),page:80,active:false}
   ].filter(entry=>entry.id!=='excess'||overLimit)}};
  };
  for(const [key,value] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,key)&&key!=='close')root.repository[key]=value;
@@ -151,7 +155,8 @@ test('the exact delivered private owner choice consumes once and commits its exi
   if(!history?.length)return {toolCalls:[{id:'consumable-options',name:'context_read',arguments:{topic:'actions'}}]};
   if(history.length===1){
    const choices=history[0].toolResults[0].result.operations.filter(v=>v.action.kind==='equipment.offer_consume');
-   assert.ok(choices.every(v=>v.action.parameters.item!=='unimplemented'&&(!overLimit||!['stitcher','excess'].includes(v.action.parameters.item))));
+   assert.ok(choices.every(v=>!['unimplemented','wrong-page','inactive-health'].includes(v.action.parameters.item)&&(!overLimit||!['stitcher','excess'].includes(v.action.parameters.item))));
+   assert.ok(['canonical-health','legacy-health'].every(id=>choices.some(v=>v.action.parameters.item===id)));
    if(overLimit)return {text:'Your pack is beside you.',materialClaims:[]};
    const option=choices.find(v=>v.action.parameters.item===item&&v.action.parameters.amount===amount);
    if(expectHeld){assert.equal(option,undefined);return {text:'The vial remains in your pack.',materialClaims:[]};}
@@ -257,4 +262,84 @@ test('the exact delivered private owner choice consumes once and commits its exi
  assert.equal(await offer('healing',null,'I try to drink that same Major Health Potion again.'),undefined);
  assert.equal(draws,3);
  assert.deepEqual(pools(),beforeInvalid);
+});
+
+test('SRD p. 82 selectable recovery does not spend Hope and caps cleared marks',()=>{
+ const pc={hope:{hope:0,cap:6,revision:1},life:{stress:{current:2,max:6},revision:1},defenses:{hp:{current:1,max:6},armorSlots:{current:1,max:4},revision:1}};
+ assert.deepEqual(planConsumable('Self-Sewing Thread',1,pc).plans,{hp:{before:1,after:0,delta:-1}});
+ assert.deepEqual(planConsumable('Self-Sewing Thread',2,pc).plans,{armor:{before:1,after:0,delta:-1}});
+ for(const choice of [null,0,3])assert.throws(()=>planConsumable('Self-Sewing Thread',choice,pc),/owner amount/);
+});
+for(const [amount,resource,mark] of [[1,'HP',1],[2,'Armor',2]])test('Self-Sewing Thread private choice clears '+resource+' once without Hope or dice',async t=>{
+ const f=await nativeFeatureUseFixture(t,{hpMarked:3,armorMarked:3,hope:0}),root=f.f,getCharacter=root.repository.getCharacter;
+ root.repository.getCharacter=id=>{const pc=getCharacter(id);return id==='pc'?{...pc,data:{...pc.data,inventory:[{id:'thread',name:'Self-Sewing Thread',category:'consumable',quantity:2}]}}:pc;};
+ for(const [key,value] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,key)&&key!=='close')root.repository[key]=value;
+ const source=await f.authoredSource('pc','I use my Self-Sewing Thread to clear '+resource+'.');
+ root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.rng=()=>{throw Error('No recovery dice');};
+ root.rootOptions.provider={async generate({context,history}){
+  if(context.purpose==='native_intent_adjudication')return {text:'{"decision":"none","option":null,"declaration":null,"distance":null,"bands":[]}'};
+  if(context.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
+  if(context.purpose==='npc_spotlight')return {text:'{"move":"pass"}'};
+  if(!history?.length)return {toolCalls:[{id:'options',name:'context_read',arguments:{topic:'actions'}}]};
+  if(history.length===1){
+   const options=history[0].toolResults[0].result.operations.filter(v=>v.action.kind==='equipment.offer_consume'&&v.action.parameters.item==='thread');
+   assert.deepEqual(options.map(v=>v.action.parameters.amount),[1,2]);
+   const {reason,...proposal}=options.find(v=>v.action.parameters.amount===amount);
+   assert.match(reason,new RegExp('chooses to clear '+mark+' '+resource));assert.doesNotMatch(reason,/spend.*Hope/);
+   proposal.action.parameters={...proposal.action.parameters,pressure:'calm',declaration:source.text};
+   return {toolCalls:[{id:'offer',name:'action_propose',arguments:proposal}]};
+  }
+  return {text:'The thread is ready.',materialClaims:[]};
+ }};
+ f.restart();const origin=f.options.sourceAuthority.eventForReference(source.id);
+ root.client.emit('messageCreate',{id:origin.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:source.text,webhookId:null,system:false});await root.root.drain();
+ assert.deepEqual(root.errors,[]);const notice=root.sent.find(m=>m.content?.startsWith('Use one Self-Sewing Thread?'));
+ assert.match(notice.content,new RegExp('Clear '+mark+' '+resource));assert.doesNotMatch(notice.content,/Spend.*Hope/);
+ const before=f.rules.readPcLife('c','pc'),choice={id:'use-thread',client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},message:notice,customId:notice.components[0].components[0].custom_id,isButton:()=>true,deferReply:async()=>{},editReply:async payload=>root.replies.push(payload)};
+ root.client.emit('interactionCreate',choice);await root.root.drain();assert.deepEqual(root.errors,[]);
+ const after=f.rules.readPcLife('c','pc');assert.equal(after.defenses.hp.current,before.defenses.hp.current-(amount===1?1:0));assert.equal(after.defenses.armorSlots.current,before.defenses.armorSlots.current-(amount===2?2:0));assert.deepEqual(after.hope,before.hope);
+ assert.equal(f.options.readActorSnapshot('c','pc').data.inventory.find(v=>v.id==='thread').quantity,1);
+ f.restart();root.client.emit('interactionCreate',choice);await root.root.drain();assert.deepEqual(root.errors,[]);assert.deepEqual(f.rules.readPcLife('c','pc'),after);assert.equal(f.options.readActorSnapshot('c','pc').data.inventory.find(v=>v.id==='thread').quantity,1);
+});
+
+test('SRD pp. 53,83 scar restoration changes Hope capacity, never current Hope',()=>{
+ const pc={hope:{hope:2,cap:4,revision:1},life:{stress:{current:2,max:6},revision:1},defenses:{hp:{current:1,max:6},armorSlots:{current:1,max:4},revision:1}};
+ const plan=planConsumable('Snakeskin Spirit',null,pc);
+ assert.deepEqual(plan.plans.hopeCap,{before:4,after:5,delta:1});
+ assert.deepEqual(plan.after.hope,{hope:2,cap:5,revision:2});
+ const full={...pc,hope:{...pc.hope,cap:6}};
+ assert.equal(planConsumable('Snakeskin Spirit',null,full).after.hope,full.hope);
+ assert.throws(()=>planConsumable('Snakeskin Spirit',1,pc),/owner amount/);
+});
+
+test('Snakeskin Spirit requires private owner confirmation and restores one slot across restart',async t=>{
+ const f=await nativeFeatureUseFixture(t,{hope:2,hopeCap:4}),root=f.f,getCharacter=root.repository.getCharacter;
+ root.repository.getCharacter=id=>{const pc=getCharacter(id);return id==='pc'?{...pc,data:{...pc.data,inventory:[{id:'spirit',name:'Snakeskin Spirit',category:'consumable',quantity:2}]}}:pc;};
+ for(const [key,value] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,key)&&key!=='close')root.repository[key]=value;
+ const source=await f.authoredSource('pc','I drink my Snakeskin Spirit to heal a scar.');
+ root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.rng=()=>{throw Error('Scar healing needs no dice');};
+ root.rootOptions.provider={async generate({context,history}){
+  if(context.purpose==='native_intent_adjudication')return {text:'{"decision":"none","option":null,"declaration":null,"distance":null,"bands":[]}'};
+  if(context.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
+  if(context.purpose==='npc_spotlight')return {text:'{"move":"pass"}'};
+  if(!history?.length)return {toolCalls:[{id:'options',name:'context_read',arguments:{topic:'actions'}}]};
+  if(history.length===1){
+   const {reason,...proposal}=history[0].toolResults[0].result.operations.find(v=>v.action.kind==='equipment.offer_consume'&&v.action.parameters.item==='spirit');
+   assert.match(reason,/Restore 1 crossed-out Hope slot/);
+   proposal.action.parameters={...proposal.action.parameters,pressure:'calm',declaration:source.text};
+   return {toolCalls:[{id:'offer',name:'action_propose',arguments:proposal}]};
+  }
+  return {text:'The potion is ready.',materialClaims:[]};
+ }};
+ f.restart();const origin=f.options.sourceAuthority.eventForReference(source.id);
+ root.client.emit('messageCreate',{id:origin.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:source.text,webhookId:null,system:false});await root.root.drain();
+ assert.deepEqual(root.errors,[]);const notice=root.sent.find(m=>m.content?.startsWith('Use one Snakeskin Spirit?'));
+ assert.match(notice.content,/capacity 4 to 5/);
+ const before=f.rules.readPcLife('c','pc');assert.equal(before.hope.cap,4);
+ const choice={id:'heal-scar',client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},message:notice,customId:notice.components[0].components[0].custom_id,isButton:()=>true,deferReply:async()=>{},editReply:async payload=>root.replies.push(payload)};
+ root.client.emit('interactionCreate',choice);await root.root.drain();assert.deepEqual(root.errors,[]);
+ const after=f.rules.readPcLife('c','pc');assert.equal(after.hope.cap,5);assert.equal(after.hope.hope,2);
+ const snapshot=()=>f.options.readActorSnapshot('c','pc').data;
+ assert.equal(snapshot().resources.hope_max,5);assert.equal(snapshot().inventory.find(v=>v.id==='spirit').quantity,1);
+ f.restart();root.client.emit('interactionCreate',choice);await root.root.drain();assert.deepEqual(root.errors,[]);assert.deepEqual(f.rules.readPcLife('c','pc'),after);assert.equal(snapshot().inventory.find(v=>v.id==='spirit').quantity,1);
 });

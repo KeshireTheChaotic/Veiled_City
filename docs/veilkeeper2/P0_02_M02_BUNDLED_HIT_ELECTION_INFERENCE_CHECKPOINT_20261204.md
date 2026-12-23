@@ -1,0 +1,14 @@
+# P0-02-M.02.98/.100 — Bundled travel and actual-model qualification (2026-12-04)
+
+Existing native candidates: bundled owner movement preview/commit, source-qualified attack range, native owner success-cost election and single attack damage claim. Missing: qualify independently optional non-relocation hit riders using the actual attack range instead of rejecting every bundled move.
+
+- SRD pp. 51,66-69: the existing movement receipt projects the approach destination or retains the starting range for an attack followed by retreat. Follow-Up, Entangling, and Draining use their printed range/source conditions at the attack. Movement occurs regardless of hit/decline/miss; optional payments remain private owner elections only on success. Native qualification rechecks the actual attack range; no duplicate action/dice or separate movement authority.
+- Combined forced relocation plus travel still requires explicit, independent geometry; no speculative range changes or unsupported compound relocation.
+- Existing range/odds activation composition was extended concurrently elsewhere; preserved that work without claiming its evidence.
+- Actual-model inference uses the authorized Codex OAuth GPT-6.2-sol medium profile and synthetic scenes only. Reused the existing native intent harness, adding native-weapon-shared-gates-quality.mjs with seven scenarios. No credentials or production data included.
+
+Actual inference: 7/7 cases, 50/50 rubric checks, no premature player resource mutation. 22,525ms total provider time, mean 3,218ms, range 1,669–4,304ms. First artifact .reports/weapon-shared-gates-chatgpt-2026-12-05T00-57-17-862Z/result.json (five stationary cases: aggregate Hope, distinct Hope/Stress, inquiry, fixed recovery, Grappling). Second artifact .reports/weapon-shared-gates-chatgpt-2026-12-05T00-58-23-979Z/result.json (approach Follow-Up, retreat Entangling). Each includes the actual returned model decision, synthetic input, timing, checks and source hashes. These are intent qualification, not full narrative or live deployment evidence.
+
+Deterministic: 12/12 focused tests passed (7 new NPC approach/retreat elections, 1 existing movement-miss regression, 4 peer Follow-Up approach/retreat activate/decline cases). All four peer cases preserve private defender resolution, suppressed gains, exact elected costs, and cold restart receipts. Test runs: NPC smoke 1/1, NPC remainder and regression 7/7, peer 4/4. No failed tests.
+
+Remaining .98: compound pre-roll costs, free relocation discovery where geometry is complete, compound forced relocation/travel and broader source combinations. .97 and .99 remain partial; .100 broader comparative, end-to-end actual-model and integration qualification remains open. No live Discord or mixed commit. Unsettled plans with changed immutable terms may need re-adjudication.

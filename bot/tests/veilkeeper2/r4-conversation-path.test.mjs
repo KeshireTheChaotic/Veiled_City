@@ -1,3 +1,4 @@
+import {gmConversationInstructions} from '../../src/v2/conversation-instructions.js';
 import {claim,narrative} from './helpers/mock-semantic-provider.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -75,4 +76,19 @@ test('explicit OOC presentation instruction is scoped to the current message and
   const f=conversationFixture({...cases[0],utterance},{generate:async()=>({text:'Understood.'})});await f.app.respond(f.event);
   assert.equal(f.requests.length,1);assert.equal(f.requests[0].instructions.includes('The current player message is explicitly out of character.'),ooc);assert.equal(f.requests[0].context.utterance,utterance);
  }
+});
+
+test('NC4 selectively nominates continuity-bearing NPC speech without requiring routine speech persistence',()=>{
+ const prompt=gmConversationInstructions({utterance:'What happened to the evening sailing?'});
+ assert.match(prompt,/Routine greetings, small talk and incidental speech need no tool/);
+ assert.match(prompt,/Retain significant new dialogue from a verified independent NPC when its authorship matters for continuity/);
+ assert.match(prompt,/substantive exchange with a recurring person/);
+ assert.match(prompt,/initiating a conversation with an unresolved concern/);
+ assert.match(prompt,/Before publishing that utterance, use knowledge_propose with kind testimony, the current source_ref, its verified native subject_ref already entitled to this audience/);
+ assert.match(prompt,/exact spoken words in claim, and speech\.rendered containing the exact complete passage/);
+ assert.match(prompt,/Publish that passage verbatim once/);
+ assert.match(prompt,/only matching delivered speech is recorded/);
+ assert.match(prompt,/Do not nominate repeated recaps, hypothetical examples, OOC quotations, human-controlled dialogue/);
+ assert.match(prompt,/Do not invent a speaker reference, nominate hidden testimony, or repeat an utterance to increase its weight/);
+ assert.match(prompt,/If no eligible reference is available or the proposal is blocked, continue appropriate ordinary dialogue without claiming persistence, hearing, identity promotion or canon/);
 });

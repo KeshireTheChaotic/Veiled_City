@@ -1,0 +1,18 @@
+﻿# NC5 additional-target payment and ordered cohort candidate
+
+Base 36bc666507e555f808b2a513d9ce59f896d08aae; reviewed NC2 ba38fbdb checkpoint 10 and f79e22e4 checkpoint 9. Immutable common baseline unchanged. Adopt exact additionalTargetPaymentPlan and attackCohortHitPlan and reviewed source-preserving consumer patches. This is a candidate checkpoint, NOT registered combat or independent acceptance of this slice.
+
+## Implementation
+
+SRD 2.0 pp.47,50,56-58,60-65: preserve Quick/Ricochet single extra Stress, Ricochet first-target reach, Bouncing per extra or including primary, Volleyed one Hope and half damage, independent target Difficulties and automatic critical success. Existing paired/extra target source projection, owner/instance admission, pre-roll payment ordering, claim, damage draw and receipt shapes unchanged. Malformed paid group count/shape fails closed earlier. Align Stress group discovery advertised count with existing 12-extra processing bound, retaining all eligible target refs. Do not expand mixed PC/NPC admission, change pre-claim all-miss controller or infer new authority. No new executor.
+
+## Verification
+
+- node --test bot/tests/veilkeeper2/nc05-cohort-verification.test.mjs bot/tests/veilkeeper2/nc05-quick-descriptor.test.mjs bot/tests/veilkeeper2/p0-02-m08-fixed-rng.test.mjs: 17/17 pass, 87.8564 ms.
+- Original NC2 test file copied byte-for-byte from ba38fbdb, blob 8d2cb22d2f2cc5d699d17ba57cd1e92a9ba39e82. Six previously unrun cases 6/6; complete combined NC2 suite 19/19, 189.7235 ms. Retain original file once, not duplicate local subsets. 34 distinct passing cases total including two Quick and thirteen fixed-RNG tests, no double-counting. 1326 ordered hit comparisons and bounded payment/affordability comparisons in the NC2 suite.
+- Registered command: node --test --test-name-pattern='Quick uses the attack range|paid Ricochet settles one roll when only the extra target hits|Bouncing pays only|Ricochet Axes (prices|can pay)|Volleyed pays Hope once and halves group damage: (critical|miss)' bot/tests/veilkeeper2/r3-native-pc-attack.test.mjs. No completed cases reported after 467 seconds; manually stopped only exact verified child PID 29100, parent 17672, coordinator shell 22184. Runner exit 1 due to termination, 0 reported passes, file-level failure; no behavioral assertion failure captured and no acceptance inferred. Do not count this as seven failed mechanics or seven passes. Rerun individually with bounded time and diagnostic output; preserve existing tests. Other sessions untouched.
+- NC6 eb3ecb52 independently recommends scoped acceptance of descriptor/Stress/recovery on 5cd7e6f6 (61 prior-source/action/incoming tests, one new malformed adapter test covering fourteen negative scenarios, 77 damage/recovery tests) and post-severity 36bc6665 (84 affected tests). This is scoped prior-candidate evidence, not qualification of this new cohort patch. Source admission, lifecycle, rest, mixed targets and parity remain open. Accounting zero drift; no actual inference, live Discord or migration.
+
+## Handoff
+
+Hold this candidate for registered combat completion and NC6 independent qualification; do not retire old handlers or close transfer requirements. Next qualified step after completing registered Quick/Ricochet/Bouncing/Volleyed and paid-trait controls: rest recovery composition, preserving actual participation, ordered choices, base/extra clear and HP rider ancestry. Full synthetic source admission and outstanding lifecycle/narrative red gates require independent work. Rollback revert scoped commit, no schema migration. Reserved NC5 audit report, immutable baseline and lane branches untouched.

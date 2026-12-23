@@ -1,0 +1,108 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {nativeFeatureUseFixture} from './helpers/nc02-typed-defense-fixture.mjs';
+import {inventoryExchangeCatalog} from '../../src/v2/rules/inventory-catalog.js';
+import {sheetWeapons} from '../../src/v2/rules/pc-attack.js';
+import {peerArmorAttackCost} from '../../src/v2/rules/armor-attack-defense.js';
+import {createNativeNoRollAuthority} from '../../src/v2/native-no-roll-authority.js';
+const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
+
+import {openComponentDecisionStore} from '../../src/v2/component-decision-store.js';
+import {openInteractionReceipts} from '../../src/v2/interaction-receipts.js';
+for(const decision of ['confirm','prearmor'])test('NC2 registered singular peer preattack '+decision+' observed and held',async t=>{
+ const pc={id:'pc2',guild_id:'c',owner_user_id:'u2',status:'active',name:'Defender',data:{level:2,proficiency:1,resources:{hp:{current:0,max:6},armor:{current:0,max:4},stress:{current:0,max:6},hope:3,hope_max:6},evasion:12,thresholds:{major:11,severe:22},inventory:[{...inventoryExchangeCatalog('Runetan Floating Armor'),id:'canonical-shifting',equipped:true}]}};
+ const f=await nativeFeatureUseFixture(t,{extraPc:pc,pcOnly:true,level:8,initialRange:'Melee'}),root=f.f;
+ const old=root.repository.getCharacter,item={...inventoryExchangeCatalog('Arc Wand'),id:'canonical-wand',equipped:true};
+ root.repository.getCharacter=id=>{const c=old(id);if(id==='pc')c.data={...c.data,inventory:[item],traits:{Presence:2},proficiency:1};return c;};
+ const source=await f.authoredSource('pc','I strike the figure with my Arc Wand.');
+ const gm=f.options.gmSourceAuthority.authenticate(f.options.gmSourceAuthority.issueWorldFrame({campaignId:'c',sceneId:'s'}));
+ const weapon=sheetWeapons(f.options.readActorSnapshot('c','pc').data).find(w=>w.name==='Arc Wand');
+ const request={campaignId:'c',sceneId:'s',actorId:'pc',sourceRef:source.id,sourceRevision:source.revision,gmSourceRef:gm.id,gmSourceRevision:gm.revision,resolution:'requires_roll',npcId:'pc2',peerTargetRef:f.contact.targetRef,expectedRangeHash:hash(f.rules.inspectEncounterRange('c','s','pc','pc2',f.options)),weapon};
+ const before=()=>({attacker:f.rules.readPcLife('c','pc'),defender:f.rules.readPcLife('c','pc2'),fear:f.rules.fear.readPool('c'),plan:f.rules.readNativeOwnerActionRollPlan('c',source.id)});
+ const initial=before(),sent=root.sent.length,draws=[];
+ for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
+ root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;
+ root.rootOptions.rng=sides=>{draws.push(sides);throw Error('No pre-attack choice entropy permitted');};
+ f.restart();
+ const defense=()=>root.root.fearDefense;
+ const offered=await defense().presentPeerPreAttack(request);
+ assert.equal(offered.status,'presented');assert.equal(offered.phase,'peer_pre_attack');
+ const q=offered.requestRef,notice=root.sent.find(v=>v.id===offered.messageId);
+ assert.equal(notice.channelId,'private-pc2');assert.equal(root.sent.length,sent+1);
+ assert.match(notice.content,/No attack dice or resources have been committed/);
+ assert.equal(notice.components[0].components.length,2);
+ assert.equal(await defense().readPeerPreAttackChoice('c',q),null);
+ assert.deepEqual(await defense().presentPeerPreAttack(request),offered);
+ assert.equal(root.sent.length,sent+1);
+ const token=which=>notice.components[0].components.find(b=>b.custom_id.endsWith(':'+which)).custom_id;
+ const click=(id,user,which)=>({id,client:root.client,guildId:'c',channelId:'private-pc2',user:{id:user,bot:false},message:notice,customId:token(which),isButton:()=>true,createdTimestamp:20000,deferReply:async()=>{},editReply:async b=>root.replies.push(b),reply:async b=>root.replies.push(b)});
+ const denied=click('nc2-preattack-wrong','u',decision);
+ root.client.emit('interactionCreate',denied);await root.root.drain();
+ assert.equal(await defense().readPeerPreAttackChoice('c',q),null);
+ assert.deepEqual(before(),initial);assert.deepEqual(draws,[]);root.errors.length=0;
+ const accepted=click('nc2-preattack-choice','u2',decision);
+ // Actual registered root router, not direct calls to handle or synthetic choices.
+ root.client.emit('interactionCreate',accepted);await root.root.drain();
+ assert.deepEqual(root.errors,[]);
+ const saved=await defense().readPeerPreAttackChoice('c',q);
+ assert.equal(saved.id,accepted.id);assert.equal(saved.ownerUserId,'u2');assert.equal(saved.actorId,'pc2');
+ assert.equal(saved.decision,decision==='confirm'?'confirm_base_defenses':'mark_armor_attack_defense');
+ assert.equal(saved.effectsCommitted,false);assert.equal(saved.executionAuthority,false);
+ assert.match(root.replies.at(-1).content,/choice is recorded.*no dice or resources were changed/i);
+ assert.deepEqual(before(),initial);assert.deepEqual(draws,[]);
+ const d=openComponentDecisionStore(join(root.directory,'decisions.sqlite')),r=openInteractionReceipts(join(root.directory,'interactions.sqlite'));
+ try{assert.equal(d.get(denied.id),null);assert.equal(d.get(accepted.id).record.principal,'u2');assert.equal(r.read(accepted.id).processing,'committed');assert.equal(r.read(accepted.id).receipt.hash,hash(saved));}finally{d.close();r.close();}
+ f.restart();
+ assert.deepEqual(await defense().readPeerPreAttackChoice('c',q),saved);
+ assert.equal((await defense().presentPeerPreAttack(request)).status,'choice_recorded_or_held');
+ root.client.emit('interactionCreate',accepted);await root.root.drain();assert.deepEqual(root.errors,[]);
+ const other=click('nc2-preattack-replacement','u2',decision==='confirm'?'prearmor':'confirm');
+ root.client.emit('interactionCreate',other);await root.root.drain();
+ assert.deepEqual(await defense().readPeerPreAttackChoice('c',q),saved);
+ const check=openComponentDecisionStore(join(root.directory,'decisions.sqlite'));
+ try{assert.equal(check.get(other.id),null);}finally{check.close();}
+ assert.deepEqual(before(),initial);assert.deepEqual(draws,[]);assert.equal(root.sent.length,sent+1);
+ assert.throws(()=>f.rules.previewPcAttack(request,f.options),/Peer pre-attack Armor defense review requires native qualification/);
+ const scene=root.root.sceneStore.readers.readScene('c','s'),{revision,authorityRevision,participantRevisions,...data}=scene;
+ root.root.sceneStore.commitSnapshot({campaignId:'c',principal:'native-setup',sourceRef:'fixture-preattack-absence',records:[{kind:'scene',expectedRevision:Number(revision),data:{...data,participants:data.participants.map(v=>v.actorId==='pc2'?{...v,presence:'absent'}:v)}}]},{check(){}});
+ await assert.rejects(()=>defense().readPeerPreAttackChoice('c',q));
+ assert.deepEqual(before(),initial);assert.deepEqual(draws,[]);assert.equal(root.sent.length,sent+1);
+});
+
+test('NC2 registered singular peer preattack lost publication remains held across restart',async t=>{
+ const pc={id:'pc2',guild_id:'c',owner_user_id:'u2',status:'active',name:'Defender',data:{level:2,proficiency:1,resources:{hp:{current:0,max:6},armor:{current:0,max:4},stress:{current:0,max:6},hope:3,hope_max:6},evasion:12,thresholds:{major:11,severe:22},inventory:[{...inventoryExchangeCatalog('Runetan Floating Armor'),id:'canonical-shifting',equipped:true}]}};
+ const f=await nativeFeatureUseFixture(t,{extraPc:pc,pcOnly:true,level:8,initialRange:'Melee'}),root=f.f;
+ const old=root.repository.getCharacter,item={...inventoryExchangeCatalog('Arc Wand'),id:'canonical-wand',equipped:true};
+ root.repository.getCharacter=id=>{const c=old(id);if(id==='pc')c.data={...c.data,inventory:[item],traits:{Presence:2},proficiency:1};return c;};
+ const source=await f.authoredSource('pc','I strike the figure with my Arc Wand.');
+ const gm=f.options.gmSourceAuthority.authenticate(f.options.gmSourceAuthority.issueWorldFrame({campaignId:'c',sceneId:'s'}));
+ const weapon=sheetWeapons(f.options.readActorSnapshot('c','pc').data).find(w=>w.name==='Arc Wand');
+ const request={campaignId:'c',sceneId:'s',actorId:'pc',sourceRef:source.id,sourceRevision:source.revision,gmSourceRef:gm.id,gmSourceRevision:gm.revision,resolution:'requires_roll',npcId:'pc2',peerTargetRef:f.contact.targetRef,expectedRangeHash:hash(f.rules.inspectEncounterRange('c','s','pc','pc2',f.options)),weapon};
+ const before=()=>({attacker:f.rules.readPcLife('c','pc'),defender:f.rules.readPcLife('c','pc2'),fear:f.rules.fear.readPool('c'),plan:f.rules.readNativeOwnerActionRollPlan('c',source.id)});
+ const initial=before(),sent=root.sent.length,draws=[];
+ for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
+ root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.clock=()=>30000;
+ root.rootOptions.rng=sides=>{draws.push(sides);throw Error('No pre-attack choice entropy permitted');};
+ f.restart();
+ const defense=()=>root.root.fearDefense,q='peer-pre-attack:'+hash(['c',source.id]),key='incoming-prompt:'+hash(['c',q,'peer_pre_attack']);
+ const channel=await root.guild.channels.fetch('private-pc2'),send=channel.send;
+ channel.send=async body=>{await send.call(channel,body);throw Error('Lost send response');};
+ try{await assert.rejects(()=>defense().presentPeerPreAttack(request),/Lost send response/);}finally{channel.send=send;}
+ const notice=root.sent.at(-1);
+ assert.equal(notice.channelId,'private-pc2');assert.equal(root.sent.length,sent+1);
+ const journal=root.root.knowledgeStore.proposal('c',key);assert.ok(journal);
+ assert.equal(root.root.knowledgeStore.proposal('c',key+':response'),null);
+ assert.equal(root.root.knowledgeStore.proposal('c',key+':delivered'),null);
+ f.restart();
+ await assert.rejects(()=>defense().presentPeerPreAttack(request),/Uncertain native incoming prompt send; no resend/);
+ const click={id:'nc2-uncertain-pre-attack-choice',client:root.client,guildId:'c',channelId:'private-pc2',user:{id:'u2',bot:false},message:notice,customId:notice.components[0].components.find(b=>b.custom_id.endsWith(':prearmor')).custom_id,isButton:()=>true,createdTimestamp:20000,deferReply:async()=>{},editReply:async b=>root.replies.push(b),reply:async b=>root.replies.push(b)};
+ root.client.emit('interactionCreate',click);await root.root.drain();
+ const d=openComponentDecisionStore(join(root.directory,'decisions.sqlite')),r=openInteractionReceipts(join(root.directory,'interactions.sqlite'));
+ try{assert.equal(d.get(click.id),null);assert.equal(r.read(click.id),null);}finally{d.close();r.close();}
+ assert.deepEqual(root.root.knowledgeStore.proposal('c',key),journal);
+ assert.equal(await defense().readPeerPreAttackChoice('c',q),null);
+ assert.deepEqual(before(),initial);assert.deepEqual(draws,[]);assert.equal(root.sent.length,sent+1);
+});

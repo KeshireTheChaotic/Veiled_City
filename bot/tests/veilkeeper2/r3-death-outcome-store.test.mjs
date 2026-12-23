@@ -9,7 +9,7 @@ import {openActionStore} from '../../src/v2/rules/action-store.js';
 import {DatabaseSync} from 'node:sqlite';
 import {createAtomicHopeCostAuthority} from '../../src/v2/rules/hope-cost-authority.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
-function fixture(t,{move='risk_it_all',cap=6,hope=3,features=[]}={}){
+function fixture(t,{move='risk_it_all',cap=6,hope=3,features=[],inventory=undefined}={}){
   const dir=mkdtempSync(join(tmpdir(),'vk3-death-outcome-')),path=join(dir,'actions.sqlite');let store=openActionStore(path),revoked=false;
   const check=()=>{};t.after(()=>{store.close();assert.ok(resolve(dir).startsWith(resolve(tmpdir())+sep));rmSync(dir,{recursive:true,force:true});});
   store.initializePcDefenses({campaignId:'c',actorId:'pc',ownerUserId:'u',controlRevision:'1',hp:{current:5,max:6},armorSlots:{current:0,max:3}},{check});
@@ -18,7 +18,7 @@ function fixture(t,{move='risk_it_all',cap=6,hope=3,features=[]}={}){
   const attack={id:'attack',campaignId:'c',sceneId:'s',actorId:'pc',ownerUserId:'u',controlRevision:'1',resultRef:'roll',resultHash:'roll-hash',termsHash:'offer-hash',sourceRef:'attack-source',sourceRevision:'1',damage:10,major:8,severe:16,defenses:{resistance:'none',armorReduction:1,armorAllowed:true}},choice={id:'armor',kind:'incoming_armor_choice',campaignId:'c',sceneId:'s',attackRef:'attack',actorId:'pc',ownerUserId:'u',controlRevision:'1',resultRef:'roll',resultHash:'roll-hash',termsHash:'offer-hash',sourceRef:'armor-source',sourceRevision:'1',useArmor:false};
   store.commitIncomingDamage({campaignId:'c',attackRef:'attack',expectedRevision:1},{check,readAttack:()=>attack,readArmorChoice:()=>choice});
   const sourceAuthority={inspectReference(){if(revoked)throw new Error('Owner source revoked');return {campaign:'c',scene:'s',principal:'u',actors:['pc'],recipients:['u']};}};
-  const readActorSnapshot=()=>{const {life,defenses,hope}=store.readPcLife('c','pc');return {actorId:'pc',ownerUserId:'u',controlRevision:'1',status:life.status,data:{level:life.level,death_state:life.deathState,resources:{hp:defenses.hp,armor:defenses.armorSlots,stress:life.stress,hope:hope.hope,hope_max:hope.cap},features}};};
+  const readActorSnapshot=()=>{const {life,defenses,hope}=store.readPcLife('c','pc');return {actorId:'pc',ownerUserId:'u',controlRevision:'1',status:life.status,data:{level:life.level,death_state:life.deathState,resources:{hp:defenses.hp,armor:defenses.armorSlots,stress:life.stress,hope:hope.hope,hope_max:hope.cap},features,...(inventory?{inventory}:{})}};};
   const eligible=store.readIncomingDeath('c','attack'),base={campaignId:'c',sceneId:'s',actorId:'pc',ownerUserId:'u',controlRevision:'1',requestRef:eligible.id,eligibilityHash:hash(eligible),resourceRevision:2,actorSnapshotHash:hash(readActorSnapshot()),sourceRef:'owner-source',sourceRevision:'1'};
   const review={...base,id:'review',kind:'incoming_death_review',sequence:1},ownerChoice={...base,id:'choice',kind:'incoming_death_choice',sequence:2,reviewRef:'review',move};
   store.recordIncomingDeathReview('c','attack',{check,sourceAuthority,readEvidence:()=>review});store.recordIncomingDeathChoice('c','attack',{check,sourceAuthority,readEvidence:()=>ownerChoice});
@@ -196,3 +196,48 @@ test('native AI-GM adjudication binds an owner Blaze plan without a human review
 test('model-shaped or copied AI-GM approval JSON cannot mint a native Blaze grant',t=>{const f=fixture(t,{move:'blaze_of_glory'}),a=autonomousBlaze(f),approval=f.store.adjudicateIncomingBlaze('c','attack',a.options);for(const value of [approval,structuredClone(f.store.inspectIncomingBlazeAdjudication('c','attack'))])assert.throws(()=>f.store.approveIncomingBlaze('c','attack',{...a.options,approvalRef:approval.id,inspectGmApproval:()=>value}),/Authenticated native GM/);assert.equal(f.store.readIncomingBlazeApproval('c','attack'),null);});
 test('missing, changed or revoked final-action mechanics plans cannot persist an autonomous Blaze decision',t=>{for(const mode of ['missing','wrong_action','changed','revoked']){const f=fixture(t,{move:'blaze_of_glory'}),a=autonomousBlaze(f);let reads=0,checks=0;const options={...a.options,inspectFinalActionPlan:mode==='missing'?undefined:()=>{reads++;return mode==='wrong_action'||mode==='changed'&&reads>1?{...a.plan,actionHash:'f'.repeat(64)}:a.plan;},check(){if(mode==='revoked'&&++checks===2)throw new Error('Decision authority revoked');}};assert.throws(()=>f.store.adjudicateIncomingBlaze('c','attack',options));assert.throws(()=>f.store.inspectIncomingBlazeAdjudication('c','attack'),/Stored native AI-GM/);assert.equal(f.store.readPcLife('c','pc').life.status,'active');}});
 test('autonomously adjudicated Blaze still requires a verified terminal action before death',t=>{const f=fixture(t,{move:'blaze_of_glory'}),a=autonomousBlaze(f),approval=f.store.adjudicateIncomingBlaze('c','attack',a.options),options={...a.options,approvalRef:approval.id,inspectGmApproval:()=>f.store.inspectIncomingBlazeAdjudication('c','attack')},b={action:a.b.action,approval,options},proof=terminalBlaze(f,b);assert.throws(()=>f.store.completeIncomingBlaze('c','attack',{...options,inspectTerminalAction:()=>proof}),/resolved native final action/);assert.equal(f.store.readPcLife('c','pc').life.status,'active');b.action.status='resolved';const result=f.store.completeIncomingBlaze('c','attack',{...options,inspectTerminalAction:()=>proof});f.reopen();assert.deepEqual(f.store.completeIncomingBlaze('c','attack',{...options,inspectTerminalAction:()=>proof}),result);assert.equal(f.store.readPcLife('c','pc').life.status,'dead');});
+
+test('SRD p. 76 Phoenix Feather applies one scar-roll bonus, not one per feather, and preserves natural die',t=>{
+ for(const entry of [{natural:2,inventory:[{id:'feather',name:'Phoenix Feather',quantity:3}],scar:false},{natural:1,inventory:['Phoenix Feather','Phoenix Feather'],scar:true},{natural:2,inventory:[{id:'feather',name:'Phoenix Feather',storage:'stowed'}],scar:true}]){
+  const f=fixture(t,{move:'avoid_death',cap:1,hope:1,inventory:entry.inventory});
+  let draws=0;const r=f.store.resolveIncomingDeath('c','attack',{...f.options,rng:s=>{assert.equal(s,12);draws++;return entry.natural;}});
+  assert.equal(draws,1);assert.equal(r.roll.hope,entry.natural);assert.equal(r.scar,entry.scar);assert.equal(r.result,entry.scar?'journey_ended':'unconscious');
+  if(!entry.inventory[0]?.storage){assert.equal(r.scarRoll.amount,1);assert.equal(r.scarRoll.total,entry.natural+1);}
+  else assert.equal(r.scarRoll,undefined);
+  f.reopen();assert.deepEqual(f.store.resolveIncomingDeath('c','attack',{...f.options,rng(){throw Error('No redraw');}}),r);
+ }
+});
+test('SRD p. 76 ambiguous carried scar item refuses before dice',t=>{
+ const item={id:'duplicate',name:'Phoenix Feather'},f=fixture(t,{move:'avoid_death',inventory:[item,item]});
+ assert.throws(()=>f.store.resolveIncomingDeath('c','attack',{...f.options,rng(){throw Error('No dice before preflight');}}),/Exact owned item identity/);
+ assert.equal(f.store.readIncomingDeathDraw('c','attack'),null);
+});
+
+test('SRD p. 78 carried Hope Die modifier changes Risk It All comparison and recovery, preserving raw faces and restart',t=>{
+  const item={id:'reliquary',name:'Reliquary of the Sightless Saint',category:'item',quantity:1};
+  for(const [faces,result] of [[[3,5],'dead'],[[4,5],'recovered'],[[5,5],'allocate_recovery']]){
+    const f=fixture(t,{inventory:[item]}),stream=[...faces];let draws=0;
+    const initial=f.store.resolveIncomingDeath('c','attack',{...f.options,rng:s=>{assert.equal(s,12);draws++;return stream.shift();}});
+    assert.equal(draws,2);assert.equal(initial.result,result);assert.equal(initial.roll.hope,faces[0]);assert.equal(initial.roll.fear,faces[1]);
+    assert.equal(initial.roll.hopeBonus.total,faces[0]+1);assert.equal(initial.roll.hopeBonus.sources[0].name,item.name);
+    f.reopen();
+    assert.deepEqual(f.store.resolveIncomingDeath('c','attack',{...f.options,rng(){throw Error('No redraw');}}),initial);
+    if(result==='allocate_recovery'){
+      const e=allocation(f,4,2);const resolved=f.store.allocateIncomingDeathRecovery('c','attack',{...f.options,readEvidence:()=>e});
+      assert.equal(resolved.allocation.budget,6);assert.equal(resolved.after.defenses.hp.current,2);assert.equal(resolved.after.life.stress.current,1);
+    }
+  }
+});
+test('Risk It All owned item source excludes stored copies and rejects ambiguous identity before dice',t=>{
+  const item={id:'reliquary',name:'Reliquary of the Sightless Saint',category:'item',quantity:1};
+  const f=fixture(t,{inventory:[{...item,storage:'chest'}]}),faces=[4,5];
+  const result=f.store.resolveIncomingDeath('c','attack',{...f.options,rng:()=>faces.shift()});
+  assert.equal(result.result,'dead');assert.equal(result.roll.hopeBonus,undefined);
+  const g=fixture(t,{inventory:[item,{...item}]});let draws=0;
+  assert.throws(()=>g.store.resolveIncomingDeath('c','attack',{...g.options,rng:()=>{draws++;return 5;}}),/Exact owned item identity/);assert.equal(draws,0);
+});
+
+test('same-name non-inventory source cannot enable the carried Risk It All effect',t=>{
+  const f=fixture(t,{features:['Reliquary of the Sightless Saint']});let draws=0;
+  assert.throws(()=>f.store.resolveIncomingDeath('c','attack',{...f.options,rng:()=>{draws++;return 5;}}),/supported native mapping/);assert.equal(draws,0);
+});

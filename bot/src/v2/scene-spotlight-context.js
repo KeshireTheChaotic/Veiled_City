@@ -32,7 +32,8 @@ export function createSceneSpotlightContext({sourceAuthority,sceneStore,actionSt
   if(actors.size<2)return null;
   let index=0;
   for(const ref of turnStore.recentPartySources(source.campaign,source.scene,channel.id)){
-   const proof=readDeliveredNarrative(turnStore,source.campaign,ref),event=sourceRegistry.get(ref)?.event;
+   // Spotlight counts who was addressed; a read-only fallback turn still addressed its player.
+   const proof=readDeliveredNarrative(turnStore,source.campaign,ref,{allowReadOnly:true}),event=sourceRegistry.get(ref)?.event;
    if(proof.audience.campaign!==source.campaign||proof.audience.scene!==source.scene||proof.delivery.channelId!==channel.id||proof.delivery.mode!=='party'||!same(proof.audience.recipients,source.recipients)||event?.campaignId!==source.campaign||event.messageId!==proof.delivery.messageId||!source.recipients.includes(event.userId))continue;
    const a=actors.get(event.actorId);
    if(a&&readActor(source.campaign,event.actorId)?.ownerUserId===event.userId){a.recent_addressed_turns++;a.turns_since_addressed??=index;}

@@ -1,3 +1,7 @@
+// Rule reference (native audit):
+// Veiled City content/ENGINE/MULTIPLAYER_GM_RULES.md sections 1, 2, 6, 7: control, attendance, knowledge and resource authority
+// ENGINE/PERSISTENCE_SCHEMA.md: Save rule and Never cross the firewall. Infrastructure delegates specific mechanics
+// no independent SRD rule asserted.
 import {inspectHopeReceipt} from './native-hope-receipt.js';
 import {createAtomicHopeCostAuthority} from './rules/hope-cost-authority.js';
 const id=value=>typeof value==='string'&&value.length>0&&value.length<=256;

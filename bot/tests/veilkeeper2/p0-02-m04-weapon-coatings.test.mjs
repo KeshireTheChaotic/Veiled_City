@@ -35,3 +35,19 @@ test('a claimed coating stays on that exact owned weapon until its damage settle
  assert.equal(coatings.inspect('c',actor,weapon),null);
  assert.equal(coatings.available('c','pc','weapon'),true);
 });
+
+test('SRD pp.53,80-81 stacked coatings share one exact weapon damage claim',t=>{
+ const db=new DatabaseSync(':memory:');t.after(()=>db.close());
+ db.exec('CREATE TABLE vk3_action_events(campaign TEXT,source TEXT,data TEXT,PRIMARY KEY(campaign,source))');
+ let store=createWeaponConsumableDamage(db);
+ const actor={actorId:'pc',ownerUserId:'u',controlRevision:'1'},weapon={id:'weapon',name:'Sword',damage_type:'physical'};
+ const insert=db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)');
+ const dose=(id,name,sides)=>{const receipt={id,campaignId:'c',actorId:'pc',ownerUserId:'u',kind:'native_consumable_use',effectsCommitted:true,consumable:{name,controlRevision:'1',coating:{damageType:'physical',sides,itemId:weapon.id,name:weapon.name}}};insert.run('c',id,JSON.stringify(receipt));store.activate(receipt);return receipt;};
+ const first=dose('one','Grindletooth Venom',6);dose('two','Improved Grindletooth Venom',8);dose('three','Redthorn Saliva',12);
+ assert.throws(()=>store.activate(first),/already pending/);
+ const stack=store.inspect('c',actor,weapon);assert.deepEqual(stack.doses.map(v=>v.sides),[6,8,12]);assert.deepEqual(store.activeEffectSources('c',actor,[weapon]).map(v=>[v.kind,v.sourceRef,v.terms.sides]),[['next_weapon_damage','one',6],['next_weapon_damage','two',8],['next_weapon_damage','three',12]]);assert.equal(store.inspect('c',actor,{...weapon,id:'other'}),null);
+ store.reserve('c','pc',stack,'q');store=createWeaponConsumableDamage(db);
+ assert.deepEqual(store.inspect('c',actor,weapon,'q'),stack);assert.throws(()=>store.inspect('c',actor,weapon),/held/);assert.throws(()=>store.activeEffectSources('c',actor,[weapon]),/held/);
+ assert.throws(()=>store.consume('c','pc',{...stack,doses:stack.doses.slice(1)},'q'),/claimed/);
+ store.consume('c','pc',stack,'q');assert.equal(store.inspect('c',actor,weapon),null);assert.deepEqual(store.activeEffectSources('c',actor,[weapon]),[]);
+});

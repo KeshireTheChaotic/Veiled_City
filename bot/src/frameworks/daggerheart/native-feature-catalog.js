@@ -1,3 +1,5 @@
+// Rule reference (native audit):
+// SRD 2.0 p. 8: domain cards; pp. 93-94: adversary features; p. 159: environments. Veiled City content/CARDS/DOMAINS/ and content/GM_PRIVATE/ADVERSARIES/adversaries.json, ENVIRONMENTS/environments.json: source-specific definitions. Catalog validation is implementation policy.
 /** Transitional immutable native source loader. Catalog rules are implemented in Daggerheart; old consumer integration remains recorded debt. */
 import fs from 'node:fs';
 import {createNativeFeatureCatalog} from './feature-catalog.js';

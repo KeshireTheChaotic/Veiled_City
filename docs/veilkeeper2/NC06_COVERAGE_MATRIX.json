@@ -1,0 +1,2629 @@
+{
+ "generator": "bot/tooling/nc06-coverage-matrix.mjs",
+ "rows": 223,
+ "summary": {
+  "aggregate gate | gate (not item-level)": 21,
+  "weapon feature | uncovered: no native implementation (catalog row only)": 13,
+  "weapon feature | partial: implemented, registered-path tests; recorded gap clause open": 9,
+  "weapon feature | partial: implemented, helper/store tests only": 8,
+  "armor | uncovered: no native implementation (catalog row only)": 11,
+  "armor | partial: implemented, registered-path tests; recorded gap clause open": 4,
+  "loot | uncovered: no native implementation (catalog row only)": 89,
+  "loot | partial: implemented, helper/store tests only": 4,
+  "loot | partial: implemented, registered-path tests; recorded gap clause open": 3,
+  "loot | uncovered: implemented, no test": 3,
+  "loot | qualified by NC6 (see evidence)": 6,
+  "consumable | uncovered: no native implementation (catalog row only)": 39,
+  "consumable | partial: implemented, helper/store tests only": 11,
+  "consumable | partial: implemented, registered-path tests; recorded gap clause open": 1,
+  "consumable | uncovered: implemented, no test": 1
+ },
+ "matrix": [
+  {
+   "id": "P0-02-M",
+   "name": "Remaining SRD/house mechanics: movement, equipment/economy, downtime/advancement, PvP resolution and fixed-RNG parity; plus wider reaction/attack/defense/feature coverage moved from P0-02-K",
+   "kind": "aggregate gate",
+   "status": "gate (not item-level)",
+   "src": [],
+   "tests": [],
+   "gap": "All unfinished source and parity obligations remain due under NC1–NC7."
+  },
+  {
+   "id": "P0-02-M.02",
+   "name": "Weapon features, unarmed and thrown attacks, resistance/immunity, multi-target and Minion overflow",
+   "kind": "aggregate gate",
+   "status": "gate (not item-level)",
+   "src": [],
+   "tests": [],
+   "gap": "Qualify source-backed weapon, unarmed and thrown attack paths, timed and paid riders, typed defenses, mixed cohorts and Minion overflow."
+  },
+  {
+   "id": "P0-02-M.03",
+   "name": "Remaining movement cases",
+   "kind": "aggregate gate",
+   "status": "gate (not item-level)",
+   "src": [],
+   "tests": [],
+   "gap": "Finish bundled, forced and reaction movement with correct ordering and positions."
+  },
+  {
+   "id": "P0-02-M.04",
+   "name": "Equipment, armor and economy (gold, consumables, loot)",
+   "kind": "aggregate gate",
+   "status": "gate (not item-level)",
+   "src": [],
+   "tests": [],
+   "gap": "Finish unresolved armor, loot, consumables, economy and shared equipment activation and projection gates."
+  },
+  {
+   "id": "P0-02-M.05",
+   "name": "Downtime, rests and advancement",
+   "kind": "aggregate gate",
+   "status": "gate (not item-level)",
+   "src": [],
+   "tests": [],
+   "gap": "Refresh/expiry, special recall/loadout, subclass and multiclass grants, divided or absent party advancement, standing full-marked HP eligibility and synchronous rest/project interleaving."
+  },
+  {
+   "id": "P0-02-M.06",
+   "name": "Native PvP resolution",
+   "kind": "aggregate gate",
+   "status": "gate (not item-level)",
+   "src": [],
+   "tests": [],
+   "gap": "Opposed non-attack reactions, simultaneous NPC/peer cohorts, remaining attack riders/defenses and broader continuation."
+  },
+  {
+   "id": "P0-02-M.07",
+   "name": "Wider reaction, defense and adversary/environment feature coverage",
+   "kind": "aggregate gate",
+   "status": "gate (not item-level)",
+   "src": [],
+   "tests": [],
+   "gap": "Complete Many Deaths on a causal Fear result and wider adversary/environment reactions and typed defenses. Check overlap with P0-02-N without taking its scope."
+  },
+  {
+   "id": "P0-02-M.08",
+   "name": "Fixed-RNG parity against retained approved mechanics and current source",
+   "kind": "aggregate gate",
+   "status": "gate (not item-level)",
+   "src": [],
+   "tests": [],
+   "gap": "Complete comparative reaction, defense, rest and later source-defined mechanics in M.02–M.07 across actual registered paths. Historical arithmetic, stored action and incoming damage passes are scoped."
+  },
+  {
+   "id": "P0-02-M.03.16",
+   "name": "Post-hit reaction forced movement (Drag Down)",
+   "kind": "aggregate gate",
+   "status": "gate (not item-level)",
+   "src": [],
+   "tests": [],
+   "gap": "interruption/bundled ordering, remaining recovery variants and wider qualification remain."
+  },
+  {
+   "id": "P0-02-M.03.17",
+   "name": "Stress-funded forced attack and ally choice (Break the Line)",
+   "kind": "aggregate gate",
+   "status": "gate (not item-level)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed attack, push and independent affected-owner choice."
+  },
+  {
+   "id": "P0-02-M.03.18",
+   "name": "Condition-clearance-triggered movement (No Appeal)",
+   "kind": "aggregate gate",
+   "status": "gate (not item-level)",
+   "src": [],
+   "tests": [],
+   "gap": "immediate bundled clearance/travel ordering remains."
+  },
+  {
+   "id": "P0-02-M.03.19",
+   "name": "Final movement regression and actual-model runtime qualification",
+   "kind": "aggregate gate",
+   "status": "gate (not item-level)",
+   "src": [],
+   "tests": [],
+   "gap": "Current shared code, synthetic actual-model qualification; no live deployment implied."
+  },
+  {
+   "id": "P0-02-M.02.01",
+   "name": "Accelerator",
+   "kind": "weapon feature",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Reuse native movement and duration/owner resource paths."
+  },
+  {
+   "id": "P0-02-M.02.05",
+   "name": "Bolstering",
+   "kind": "weapon feature",
+   "status": "partial: implemented, registered-path tests; recorded gap clause open",
+   "src": [
+    "bot/src/v2/rules/pc-attack.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/p0-02-m02-narrative-weapons.test.mjs [registered]",
+    "bot/tests/veilkeeper2/p0-02-m02-source-damage.test.mjs"
+   ],
+   "gap": "Reuse critical or success resource settlement, range and affected-owner delivery."
+  },
+  {
+   "id": "P0-02-M.02.07",
+   "name": "Bouncing",
+   "kind": "weapon feature",
+   "status": "partial: implemented, registered-path tests; recorded gap clause open",
+   "src": [
+    "bot/src/v2/native-no-roll-authority.js",
+    "bot/src/v2/rules/pc-attack.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/nc02-aggregate-attacker-death-probe.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-aggregate-bouncing-d4-conversational.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-aggregate-bouncing-lethal.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-aggregate-bouncing-multiple-dice-conversational.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-aggregate-bouncing-recovered-gm.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-aggregate-bouncing-risk-recovery.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-aggregate-fear-death-probe.test.mjs",
+    "bot/tests/veilkeeper2/nc02-aggregate-preattack-capture.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-aggregate-preattack-die-recovery.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-aggregate-preattack-multiple-dice.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-aggregate-preattack-payment.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-aggregate-retaliation-draw-recovery.test.mjs",
+    "bot/tests/veilkeeper2/nc02-aggregate-retaliation-trigger-variants.test.mjs",
+    "bot/tests/veilkeeper2/nc02-aggregate-risk-allocation-fatal-probe.test.mjs",
+    "bot/tests/veilkeeper2/nc02-aggregate-single-retaliator-probe.test.mjs",
+    "bot/tests/veilkeeper2/nc02-aggregate-typed-last-slot-probe.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-defender-attendance-choice-hold.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-defender-attendance-refresh.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-defender-refresh-publication-hold.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-defender-registered-parry-rejoin.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-execution.test.mjs",
+    "bot/tests/veilkeeper2/nc02-lethal-blaze-closure-recovery.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-mixed-damage-and-armor-recovery.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-lethal-replay-identity.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-atomic-plan.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-atomic-riders.test.mjs",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-capture.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-choice.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-control-epoch.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-conversation-execution.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-conversation.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-death-recovery.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-lethal-withdrawal.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-lethal.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-live-audience.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-paid-recovery.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-postpayment-drift.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-preactivation-recovery.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-preactivation-withdrawal.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-recovered-adjudication-boundary.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-registered-attack.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-risk-recovered.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-stale-replacement.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-terminal-recovery.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-terminal.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-timeslowing-attack.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-timeslowing.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-withdrawal.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-recovered-paid-execution.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-recovered-paid-gm-adjudication.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-recovered-paid-plan.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-variable-cohort-authority-drift-probe.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-variable-cohort-miss-probe.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-variable-cohort-registered-probe.test.mjs",
+    "bot/tests/veilkeeper2/nc02-variable-cohort-rejection-probe.test.mjs",
+    "bot/tests/veilkeeper2/nc02-variable-cohort-rollback-probe.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-variable-cohort-singular-probe.test.mjs",
+    "bot/tests/veilkeeper2/nc04-registered-terminal-bridge.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc04-terminal-causal-fault.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc04-terminal-fear.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-aggregate-die-recovery-audience.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-aggregate-mixed-choice-payment.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-aggregate-retaliation-expiry.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-lethal-blaze-closure-fault.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-lethal-blaze-readback-boundary.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-lethal-retaliation-face-recovery.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-peer-preparation-publication-replay.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-peer-preparation-uncertain-replay.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-pending-terminal-source-replay.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-recovered-activated-withdrawal-replay.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-recovered-cancelled-response.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-recovered-damage-missing-claim.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-recovered-damage-record.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-recovered-plan-source-replay.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-recovered-withdrawn-consolidated.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-registered-defender-attendance.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-withdrawal-receipt-integrity.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc06-lethal-blaze-closure-recovery.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc06-lethal-blaze-terminal-direct.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc06-lethal-prompt-recovery.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc06-lethal-prompt-replay-diagnostic.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc06-lethal-terminal-closure-recovery.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc06-peer-atomic-payment-integrity.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc06-peer-postpayment-audience.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc06-retaliation-vigilance.test.mjs",
+    "bot/tests/veilkeeper2/nc06-terminal-retaliation-vigilance.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc06-timeslowing-boundary.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc06-variable-current-condition-proof.test.mjs",
+    "bot/tests/veilkeeper2/nc06-variable-primary-miss.test.mjs",
+    "bot/tests/veilkeeper2/p0-02-m02-source-damage.test.mjs",
+    "bot/tests/veilkeeper2/r3-native-pc-attack.test.mjs [registered]",
+    "bot/tests/veilkeeper2/r3-native-response-schema.test.mjs"
+   ],
+   "gap": "mixed cohorts gate remains."
+  },
+  {
+   "id": "P0-02-M.02.08",
+   "name": "Braced",
+   "kind": "weapon feature",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Reuse incoming damage/reaction/Armor choice with actual source timing."
+  },
+  {
+   "id": "P0-02-M.02.13",
+   "name": "Catalytic",
+   "kind": "weapon feature",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Reuse critical or success resource settlement, range and affected-owner delivery."
+  },
+  {
+   "id": "P0-02-M.02.15",
+   "name": "Cold Iron",
+   "kind": "weapon feature",
+   "status": "partial: implemented, helper/store tests only",
+   "src": [
+    "bot/src/v2/rules/pc-attack.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/p0-02-m02-source-damage.test.mjs"
+   ],
+   "gap": "Reuse world-backed contextual findings, conditional dice and compulsory Stress."
+  },
+  {
+   "id": "P0-02-M.02.18",
+   "name": "Consecrated",
+   "kind": "weapon feature",
+   "status": "partial: implemented, helper/store tests only",
+   "src": [
+    "bot/src/v2/rules/pc-attack.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/p0-02-m02-source-damage.test.mjs"
+   ],
+   "gap": "Reuse critical or success resource settlement, range and affected-owner delivery."
+  },
+  {
+   "id": "P0-02-M.02.21",
+   "name": "Deflecting",
+   "kind": "weapon feature",
+   "status": "partial: implemented, registered-path tests; recorded gap clause open",
+   "src": [
+    "bot/src/v2/rules/srd-armor-profiles.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/nc02-aggregate-bouncing-d4-conversational.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-aggregate-bouncing-lethal.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-aggregate-bouncing-multiple-dice-conversational.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-aggregate-bouncing-recovered-gm.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-aggregate-bouncing-risk-recovery.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-aggregate-preattack-capture.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-aggregate-preattack-conversational.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-aggregate-preattack-die-recovery.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-aggregate-preattack-payment.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-lethal-blaze-closure-recovery.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-lethal-replay-identity.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-atomic-riders.test.mjs",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-capture.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-death-recovery.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-lethal-withdrawal.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-lethal.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-modifier.test.mjs",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-payment.test.mjs",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-recovered-adjudication-boundary.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-risk-recovered.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-terminal-recovery.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-terminal.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-recovered-paid-execution.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-recovered-paid-gm-adjudication.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-recovered-paid-plan.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-aggregate-die-recovery-audience.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-aggregate-mixed-choice-payment.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-aggregate-preactivation-withdrawal.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-lethal-blaze-closure-fault.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-lethal-blaze-readback-boundary.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-pending-terminal-source-replay.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-recovered-activated-withdrawal-replay.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-recovered-cancelled-response.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-recovered-damage-missing-claim.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-recovered-damage-record.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-recovered-plan-source-replay.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-recovered-withdrawn-consolidated.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-withdrawal-receipt-integrity.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc06-lethal-blaze-closure-recovery.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc06-lethal-blaze-terminal-direct.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc06-lethal-prompt-recovery.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc06-lethal-prompt-replay-diagnostic.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc06-lethal-terminal-closure-recovery.test.mjs [registered]",
+    "bot/tests/veilkeeper2/p0-02-m02-deflecting.test.mjs",
+    "bot/tests/veilkeeper2/p0-02-m04-inventory-exchange.test.mjs",
+    "bot/tests/veilkeeper2/r3-discord-incoming-defense.test.mjs [registered]"
+   ],
+   "gap": "peer pre-entropy choice, compound source choices and voluntary Armor-mark riders remain."
+  },
+  {
+   "id": "P0-02-M.02.22",
+   "name": "Destructive",
+   "kind": "weapon feature",
+   "status": "partial: implemented, registered-path tests; recorded gap clause open",
+   "src": [
+    "bot/src/v2/rules/pc-attack.js",
+    "bot/src/v2/rules/weapon-static-attributes.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/p0-02-m02-source-damage.test.mjs",
+    "bot/tests/veilkeeper2/r3-native-pc-attack.test.mjs [registered]",
+    "bot/tests/veilkeeper2/r6-canonical-actor-readers.test.mjs"
+   ],
+   "gap": "mixed hostile cohort qualification remains."
+  },
+  {
+   "id": "P0-02-M.02.24",
+   "name": "Disruptive",
+   "kind": "weapon feature",
+   "status": "partial: implemented, helper/store tests only",
+   "src": [
+    "bot/src/v2/rules/pc-attack.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/p0-02-m02-disruptive-source.test.mjs",
+    "bot/tests/veilkeeper2/p0-02-m02-source-damage.test.mjs",
+    "bot/tests/veilkeeper2/r3-native-pc-attack.test.mjs"
+   ],
+   "gap": "peer negative integration and world-established classifications outside pinned profiles remain."
+  },
+  {
+   "id": "P0-02-M.02.25",
+   "name": "Disturbing",
+   "kind": "weapon feature",
+   "status": "partial: implemented, registered-path tests; recorded gap clause open",
+   "src": [
+    "bot/src/v2/rules/pc-attack.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/p0-02-m02-source-damage.test.mjs",
+    "bot/tests/veilkeeper2/r3-native-pc-attack.test.mjs [registered]"
+   ],
+   "gap": "mixed hostile cohort qualification remains."
+  },
+  {
+   "id": "P0-02-M.02.27",
+   "name": "Doubled Up",
+   "kind": "weapon feature",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Reuse primary damage and secondary target selection; preserve distinct source timing."
+  },
+  {
+   "id": "P0-02-M.02.31",
+   "name": "Eruptive",
+   "kind": "weapon feature",
+   "status": "partial: implemented, registered-path tests; recorded gap clause open",
+   "src": [
+    "bot/src/v2/rules/pc-attack.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/p0-02-m02-source-damage.test.mjs",
+    "bot/tests/veilkeeper2/r3-native-owner-action-roll-plans.test.mjs [registered]",
+    "bot/tests/veilkeeper2/r3-native-pc-attack.test.mjs"
+   ],
+   "gap": "peer/mixed reactions and optional GM Experience remain."
+  },
+  {
+   "id": "P0-02-M.02.36",
+   "name": "Formal",
+   "kind": "weapon feature",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Exact accepted duel context, target-specific Evasion; no PvP consent gate."
+  },
+  {
+   "id": "P0-02-M.02.43",
+   "name": "Incendiary",
+   "kind": "weapon feature",
+   "status": "partial: implemented, registered-path tests; recorded gap clause open",
+   "src": [
+    "bot/src/v2/rules/pc-attack.js",
+    "bot/src/v2/rules/weapon-static-attributes.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/p0-02-m02-source-damage.test.mjs",
+    "bot/tests/veilkeeper2/r3-native-owner-action-roll-plans.test.mjs [registered]",
+    "bot/tests/veilkeeper2/r3-native-pc-attack.test.mjs"
+   ],
+   "gap": "other-owner collateral remains."
+  },
+  {
+   "id": "P0-02-M.02.47",
+   "name": "Locked On",
+   "kind": "weapon feature",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Reuse native next-action feature duration, target binding and automatic-success settlement."
+  },
+  {
+   "id": "P0-02-M.02.48",
+   "name": "Long",
+   "kind": "weapon feature",
+   "status": "partial: implemented, helper/store tests only",
+   "src": [
+    "bot/src/v2/rules/pc-attack.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/p0-02-m02-source-damage.test.mjs"
+   ],
+   "gap": "Requires exact directional cohort; reuse shared target group roll and complete geometry."
+  },
+  {
+   "id": "P0-02-M.02.49",
+   "name": "Magnetic",
+   "kind": "weapon feature",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Requires source-triggered area reaction/forced movement or standalone cost and complete pairs."
+  },
+  {
+   "id": "P0-02-M.02.52",
+   "name": "Null",
+   "kind": "weapon feature",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Reuse revealed feature suppression, duration, owner cost and current intent authority."
+  },
+  {
+   "id": "P0-02-M.02.59",
+   "name": "Persuasive",
+   "kind": "weapon feature",
+   "status": "partial: implemented, registered-path tests; recorded gap clause open",
+   "src": [
+    "bot/src/v2/rules/pc-attack.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/p0-02-m02-source-damage.test.mjs",
+    "bot/tests/veilkeeper2/r3-native-no-roll-authority.test.mjs [registered]",
+    "bot/tests/veilkeeper2/r3-native-owner-action-roll-plans.test.mjs [registered]",
+    "bot/tests/veilkeeper2/r3-native-pc-attack.test.mjs"
+   ],
+   "gap": "separate Spellcast/Reaction Roll and combined-mode support outstanding."
+  },
+  {
+   "id": "P0-02-M.02.64",
+   "name": "Predictive",
+   "kind": "weapon feature",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Reuse revealed feature suppression, duration, owner cost and current intent authority."
+  },
+  {
+   "id": "P0-02-M.02.66",
+   "name": "Quick",
+   "kind": "weapon feature",
+   "status": "partial: implemented, registered-path tests; recorded gap clause open",
+   "src": [
+    "bot/src/v2/native-no-roll-authority.js",
+    "bot/src/v2/rules/owner-rolled-effect.js",
+    "bot/src/v2/rules/pc-attack.js",
+    "bot/src/v2/rules/srd-quick-weapon-profiles.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/helpers/nc06-source-fixtures.mjs",
+    "bot/tests/veilkeeper2/nc02-aggregate-damage-draw-recovery.test.mjs",
+    "bot/tests/veilkeeper2/nc02-aggregate-preattack-conversational.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-aggregate-second-receipt-interruption.test.mjs",
+    "bot/tests/veilkeeper2/nc02-execution.test.mjs",
+    "bot/tests/veilkeeper2/nc02-historical-gm-continuation.test.mjs",
+    "bot/tests/veilkeeper2/nc02-historical-recovery-feedback.test.mjs",
+    "bot/tests/veilkeeper2/nc02-mixed-gains-probe.test.mjs",
+    "bot/tests/veilkeeper2/nc02-mixed-historical-probe.test.mjs",
+    "bot/tests/veilkeeper2/nc02-mixed-ingress-probe.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-mixed-registered-continuation.test.mjs",
+    "bot/tests/veilkeeper2/nc02-mixed-registered-parry.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-recovered-gm-overflow-probe.test.mjs",
+    "bot/tests/veilkeeper2/nc02-recovered-gm-probe.test.mjs",
+    "bot/tests/veilkeeper2/nc02-terminal-historical-fault-probe.test.mjs",
+    "bot/tests/veilkeeper2/nc02-terminal-historical-probe.test.mjs",
+    "bot/tests/veilkeeper2/nc05-aggregate-preactivation-withdrawal.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-composed-primary.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-mixed-gain-boundaries.test.mjs",
+    "bot/tests/veilkeeper2/nc05-mixed-ingress-misses.test.mjs",
+    "bot/tests/veilkeeper2/nc05-mixed-terminal.test.mjs",
+    "bot/tests/veilkeeper2/nc05-quick-descriptor.test.mjs",
+    "bot/tests/veilkeeper2/nc05-quick-provenance.test.mjs",
+    "bot/tests/veilkeeper2/nc06-current-peer-condition-consumer.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc06-historical-gm-forbidden-move.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc06-historical-read-revocation.test.mjs",
+    "bot/tests/veilkeeper2/nc06-recovered-overflow-rollback.test.mjs",
+    "bot/tests/veilkeeper2/nc06-source-parity.test.mjs [registered]",
+    "bot/tests/veilkeeper2/r3-native-pc-attack.test.mjs"
+   ],
+   "gap": "mixed cohorts gate remains."
+  },
+  {
+   "id": "P0-02-M.02.73",
+   "name": "Ricochet",
+   "kind": "weapon feature",
+   "status": "partial: implemented, helper/store tests only",
+   "src": [
+    "bot/src/v2/rules/srd-throw-profiles.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/nc02-execution.test.mjs",
+    "bot/tests/veilkeeper2/p0-02-m02-source-damage.test.mjs",
+    "bot/tests/veilkeeper2/r3-native-intent-adjudication.test.mjs",
+    "bot/tests/veilkeeper2/r3-native-pc-attack.test.mjs"
+   ],
+   "gap": "mixed cohorts gate remains."
+  },
+  {
+   "id": "P0-02-M.02.74",
+   "name": "Ritual Precision",
+   "kind": "weapon feature",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [
+    "bot/tests/veilkeeper2/nc05-registered-character-import.test.mjs"
+   ],
+   "gap": "Source-qualified contextual rolls: ritual setup, mundane barrier, routine search."
+  },
+  {
+   "id": "P0-02-M.02.77",
+   "name": "Scattershot",
+   "kind": "weapon feature",
+   "status": "partial: implemented, helper/store tests only",
+   "src": [
+    "bot/src/v2/rules/pc-attack.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/p0-02-m02-source-damage.test.mjs"
+   ],
+   "gap": "Requires exact directional cohort; reuse shared target group roll and complete geometry."
+  },
+  {
+   "id": "P0-02-M.02.80",
+   "name": "Sheltering",
+   "kind": "weapon feature",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Reuse incoming damage/reaction/Armor choice with actual source timing."
+  },
+  {
+   "id": "P0-02-M.02.81",
+   "name": "Silvered",
+   "kind": "weapon feature",
+   "status": "partial: implemented, helper/store tests only",
+   "src": [
+    "bot/src/v2/rules/pc-attack.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/p0-02-m02-source-damage.test.mjs"
+   ],
+   "gap": "Reuse world-backed contextual findings, conditional dice and compulsory Stress."
+  },
+  {
+   "id": "P0-02-M.02.85",
+   "name": "Targeted",
+   "kind": "weapon feature",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Reuse native next-action feature duration, target binding and automatic-success settlement."
+  },
+  {
+   "id": "P0-02-M.02.86",
+   "name": "Timebending",
+   "kind": "weapon feature",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Reuse owner post-roll review with prequalified target set."
+  },
+  {
+   "id": "P0-02-M.02.90",
+   "name": "Volleyed",
+   "kind": "weapon feature",
+   "status": "partial: implemented, helper/store tests only",
+   "src": [
+    "bot/src/v2/rules/pc-attack.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/nc02-execution.test.mjs",
+    "bot/tests/veilkeeper2/r3-native-pc-attack.test.mjs"
+   ],
+   "gap": "mixed cohorts gate remains."
+  },
+  {
+   "id": "P0-02-M.02.97",
+   "name": "Mixed PC/NPC and PC-to-PC group attacks",
+   "kind": "aggregate gate",
+   "status": "gate (not item-level)",
+   "src": [],
+   "tests": [],
+   "gap": "Full source qualification for Mixed PC/NPC and PC-to-PC group attacks remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+  },
+  {
+   "id": "P0-02-M.02.98",
+   "name": "Independent optional post-hit elections",
+   "kind": "aggregate gate",
+   "status": "gate (not item-level)",
+   "src": [],
+   "tests": [],
+   "gap": "Compound pre-roll costs, free relocation, forced relocation/travel and broader geometry remain."
+  },
+  {
+   "id": "P0-02-M.02.99",
+   "name": "Lethal Fear continuation and terminal lifecycle",
+   "kind": "aggregate gate",
+   "status": "gate (not item-level)",
+   "src": [],
+   "tests": [],
+   "gap": "deferred Discord dispatch, terminal/unconscious and collateral remain."
+  },
+  {
+   "id": "P0-02-M.02.100",
+   "name": "Final weapon comparative, actual-model and integration qualification",
+   "kind": "aggregate gate",
+   "status": "gate (not item-level)",
+   "src": [],
+   "tests": [],
+   "gap": "one earlier inference hold recorded.; Broader comparative/actual-model qualification remains; live Discord deferred by owner."
+  },
+  {
+   "id": "P0-02-M.04.004",
+   "name": "Warded Coat",
+   "kind": "armor",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [
+    "bot/tests/veilkeeper2/p0-02-m04-armor-equipment.test.mjs"
+   ],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.011",
+   "name": "Ghostglass Coat",
+   "kind": "armor",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.031",
+   "name": "Hawkguard's Mantle",
+   "kind": "armor",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.037",
+   "name": "Runetan Floating Armor",
+   "kind": "armor",
+   "status": "partial: implemented, registered-path tests; recorded gap clause open",
+   "src": [
+    "bot/src/v2/rules/srd-armor-profiles.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/nc02-peer-preattack-atomic-plan.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-capture.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-choice.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-control-epoch.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-conversation-execution.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-conversation.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-live-audience.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-modifier.test.mjs",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-paid-recovery.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-postpayment-drift.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-preactivation-recovery.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-preactivation-withdrawal.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-registered-attack.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-stale-replacement.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-withdrawal.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-armor-source-provenance.test.mjs",
+    "bot/tests/veilkeeper2/nc05-peer-preparation-publication-replay.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-peer-preparation-uncertain-replay.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc06-peer-atomic-payment-integrity.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc06-peer-postpayment-audience.test.mjs [registered]",
+    "bot/tests/veilkeeper2/p0-02-m02-deflecting.test.mjs",
+    "bot/tests/veilkeeper2/r3-discord-incoming-defense.test.mjs"
+   ],
+   "gap": "peer pre-entropy defense and special attack paths pending."
+  },
+  {
+   "id": "P0-02-M.04.040",
+   "name": "Rosewild Armor",
+   "kind": "armor",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.042",
+   "name": "Gilded Sunplate",
+   "kind": "armor",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.055",
+   "name": "Cloverweave Cloak",
+   "kind": "armor",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.056",
+   "name": "Dragonscale Armor",
+   "kind": "armor",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.059",
+   "name": "Deep-Forged Coral Armor",
+   "kind": "armor",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.062",
+   "name": "Runes of Fortification",
+   "kind": "armor",
+   "status": "partial: implemented, registered-path tests; recorded gap clause open",
+   "src": [
+    "bot/src/v2/rules/srd-armor-profiles.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/nc02-aggregate-bouncing-d4-conversational.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-aggregate-bouncing-lethal.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-aggregate-bouncing-recovered-gm.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-aggregate-bouncing-risk-recovery.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-aggregate-preattack-capture.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-aggregate-preattack-conversational.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-aggregate-preattack-die-recovery.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-aggregate-preattack-payment.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-lethal-blaze-closure-recovery.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-mixed-gains-probe.test.mjs",
+    "bot/tests/veilkeeper2/nc02-peer-lethal-replay-identity.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-atomic-riders.test.mjs",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-capture.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-death-recovery.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-lethal-withdrawal.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-lethal.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-payment.test.mjs",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-recovered-adjudication-boundary.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-risk-recovered.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-terminal-recovery.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-terminal.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-recovered-paid-execution.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-recovered-paid-gm-adjudication.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-recovered-paid-plan.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-aggregate-die-recovery-audience.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-aggregate-mixed-choice-payment.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-aggregate-preactivation-withdrawal.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-lethal-blaze-closure-fault.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-lethal-blaze-readback-boundary.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-pending-terminal-source-replay.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-recovered-activated-withdrawal-replay.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-recovered-cancelled-response.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-recovered-damage-missing-claim.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-recovered-damage-record.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-recovered-plan-source-replay.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-recovered-withdrawn-consolidated.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-withdrawal-receipt-integrity.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc06-lethal-blaze-closure-recovery.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc06-lethal-blaze-terminal-direct.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc06-lethal-prompt-recovery.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc06-lethal-prompt-replay-diagnostic.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc06-lethal-terminal-closure-recovery.test.mjs [registered]",
+    "bot/tests/veilkeeper2/p0-02-m02-deflecting.test.mjs",
+    "bot/tests/veilkeeper2/p0-02-m04-inventory-exchange.test.mjs",
+    "bot/tests/veilkeeper2/r3-discord-incoming-defense.test.mjs",
+    "bot/tests/veilkeeper2/r3-native-owner-action-roll-plans.test.mjs [registered]"
+   ],
+   "gap": "final-HP payment death interruption and peer pre-entropy defense remain."
+  },
+  {
+   "id": "P0-02-M.04.073",
+   "name": "Darkweave Shroud",
+   "kind": "armor",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.076",
+   "name": "Veritas Opal Armor",
+   "kind": "armor",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.077",
+   "name": "Circle-Forged Dreadplate",
+   "kind": "armor",
+   "status": "partial: implemented, registered-path tests; recorded gap clause open",
+   "src": [
+    "bot/src/v2/rules/srd-armor-profiles.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/nc02-aggregate-attacker-death-probe.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-aggregate-fear-death-probe.test.mjs",
+    "bot/tests/veilkeeper2/nc02-aggregate-retaliation-draw-recovery.test.mjs",
+    "bot/tests/veilkeeper2/nc02-aggregate-retaliation-trigger-variants.test.mjs",
+    "bot/tests/veilkeeper2/nc02-aggregate-risk-allocation-fatal-probe.test.mjs",
+    "bot/tests/veilkeeper2/nc02-aggregate-single-retaliator-probe.test.mjs",
+    "bot/tests/veilkeeper2/nc02-historical-gm-continuation.test.mjs",
+    "bot/tests/veilkeeper2/nc02-historical-recovery-feedback.test.mjs",
+    "bot/tests/veilkeeper2/nc02-mixed-historical-probe.test.mjs",
+    "bot/tests/veilkeeper2/nc02-recovered-gm-overflow-probe.test.mjs",
+    "bot/tests/veilkeeper2/nc02-recovered-gm-probe.test.mjs",
+    "bot/tests/veilkeeper2/nc02-terminal-historical-fault-probe.test.mjs",
+    "bot/tests/veilkeeper2/nc02-terminal-historical-probe.test.mjs",
+    "bot/tests/veilkeeper2/nc04-registered-terminal-bridge.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc04-terminal-causal-fault.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc04-terminal-fear.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-aggregate-retaliation-expiry.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-lethal-retaliation-face-recovery.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc06-historical-gm-forbidden-move.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc06-historical-read-revocation.test.mjs",
+    "bot/tests/veilkeeper2/nc06-recovered-overflow-rollback.test.mjs",
+    "bot/tests/veilkeeper2/nc06-retaliation-vigilance.test.mjs",
+    "bot/tests/veilkeeper2/nc06-terminal-retaliation-vigilance.test.mjs [registered]",
+    "bot/tests/veilkeeper2/p0-02-m04-inventory-exchange.test.mjs",
+    "bot/tests/veilkeeper2/r3-discord-incoming-defense.test.mjs",
+    "bot/tests/veilkeeper2/r3-native-owner-action-roll-plans.test.mjs [registered]"
+   ],
+   "gap": "terminal/unconscious world continuation and additional attack routes remain."
+  },
+  {
+   "id": "P0-02-M.04.079",
+   "name": "Dunamis Silkchain",
+   "kind": "armor",
+   "status": "partial: implemented, registered-path tests; recorded gap clause open",
+   "src": [
+    "bot/src/v2/rules/srd-armor-profiles.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/nc02-aggregate-bouncing-d4-conversational.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-aggregate-bouncing-multiple-dice-conversational.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-aggregate-preattack-capture.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-aggregate-preattack-die-recovery.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-aggregate-preattack-multiple-dice.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-control-epoch.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-conversation-execution.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-live-audience.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-modifier.test.mjs",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-paid-recovery.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-postpayment-drift.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-preactivation-recovery.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-preactivation-withdrawal.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-stale-replacement.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-timeslowing-attack.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-timeslowing.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc02-peer-preattack-withdrawal.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-aggregate-die-recovery-audience.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-aggregate-mixed-choice-payment.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc05-peer-preparation-uncertain-replay.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc06-peer-postpayment-audience.test.mjs [registered]",
+    "bot/tests/veilkeeper2/nc06-timeslowing-boundary.test.mjs [registered]",
+    "bot/tests/veilkeeper2/r3-discord-incoming-defense.test.mjs"
+   ],
+   "gap": "peer pre-entropy defense and special attack paths pending."
+  },
+  {
+   "id": "P0-02-M.04.081",
+   "name": "Resonant Harness",
+   "kind": "armor",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.102",
+   "name": "Piper Whistle",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Full source qualification for Piper Whistle (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+  },
+  {
+   "id": "P0-02-M.04.103",
+   "name": "Charging Quiver",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.104",
+   "name": "Alistair's Torch",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Full source qualification for Alistair's Torch (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+  },
+  {
+   "id": "P0-02-M.04.105",
+   "name": "Speaking Orbs",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Full source qualification for Speaking Orbs (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+  },
+  {
+   "id": "P0-02-M.04.106",
+   "name": "Manacles",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Full source qualification for Manacles (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+  },
+  {
+   "id": "P0-02-M.04.107",
+   "name": "Arcane Cloak",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Full source qualification for Arcane Cloak (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+  },
+  {
+   "id": "P0-02-M.04.108",
+   "name": "Woven Net",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.109",
+   "name": "Fire Jar",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.110",
+   "name": "Suspended Rod",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Full source qualification for Suspended Rod (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+  },
+  {
+   "id": "P0-02-M.04.111",
+   "name": "Glamour Stone",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.112",
+   "name": "Empty Chest",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Full source qualification for Empty Chest (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+  },
+  {
+   "id": "P0-02-M.04.113",
+   "name": "Companion Case",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.114",
+   "name": "Piercing Arrows",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.116",
+   "name": "Skeleton Key",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.117",
+   "name": "Arcane Prism",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.118",
+   "name": "Minor Stamina Potion Recipe",
+   "kind": "loot",
+   "status": "partial: implemented, helper/store tests only",
+   "src": [
+    "bot/src/v2/rules/rest-item-recipes.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/p0-02-m05-party-rest.test.mjs"
+   ],
+   "gap": "remaining guaranteed-recovery preflight and conversational qualification."
+  },
+  {
+   "id": "P0-02-M.04.119",
+   "name": "Minor Health Potion Recipe",
+   "kind": "loot",
+   "status": "partial: implemented, helper/store tests only",
+   "src": [
+    "bot/src/v2/rules/rest-item-recipes.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/p0-02-m05-party-rest.test.mjs"
+   ],
+   "gap": "remaining guaranteed-recovery preflight and conversational qualification."
+  },
+  {
+   "id": "P0-02-M.04.120",
+   "name": "Homing Compasses",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Full source qualification for Homing Compasses (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+  },
+  {
+   "id": "P0-02-M.04.121",
+   "name": "Corrector Sprite",
+   "kind": "loot",
+   "status": "partial: implemented, registered-path tests; recorded gap clause open",
+   "src": [
+    "bot/src/v2/rules/owned-item-effects.js",
+    "bot/src/v2/rules/owner-action-roll-plans.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/p0-02-m04-equipment-snapshot-restoration.test.mjs",
+    "bot/tests/veilkeeper2/p0-02-m04-limited-equipment-use.test.mjs",
+    "bot/tests/veilkeeper2/p0-02-m04-storage-ancestry.test.mjs",
+    "bot/tests/veilkeeper2/r3-native-no-roll-authority.test.mjs [registered]",
+    "bot/tests/veilkeeper2/r3-native-owner-action-roll-plans.test.mjs [registered]",
+    "bot/tests/veilkeeper2/r6-gm-session-command.test.mjs",
+    "bot/tests/veilkeeper2/r6-reviewed-pc-bootstrap.test.mjs"
+   ],
+   "gap": "private conversational combination qualification remains."
+  },
+  {
+   "id": "P0-02-M.04.122",
+   "name": "Gecko Gloves",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Full source qualification for Gecko Gloves (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+  },
+  {
+   "id": "P0-02-M.04.123",
+   "name": "Lorekeeper",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.124",
+   "name": "Vial of Darksmoke Recipe",
+   "kind": "loot",
+   "status": "partial: implemented, helper/store tests only",
+   "src": [
+    "bot/src/v2/rules/rest-item-recipes.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/nc02-execution.test.mjs",
+    "bot/tests/veilkeeper2/p0-02-m05-party-rest.test.mjs"
+   ],
+   "gap": "remaining guaranteed-recovery preflight and conversational qualification."
+  },
+  {
+   "id": "P0-02-M.04.127",
+   "name": "Glider",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.128",
+   "name": "Ring of Silence",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.129",
+   "name": "Calming Pendant",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.130",
+   "name": "Dual Flask",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Full source qualification for Dual Flask (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+  },
+  {
+   "id": "P0-02-M.04.131",
+   "name": "Bag of Ficklesand",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.132",
+   "name": "Ring of Resistance",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.134",
+   "name": "Box of Many Goods",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [
+    "bot/tests/veilkeeper2/p0-02-m04-storage-ancestry.test.mjs"
+   ],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.135",
+   "name": "Airblade Charm",
+   "kind": "loot",
+   "status": "partial: implemented, registered-path tests; recorded gap clause open",
+   "src": [
+    "bot/src/v2/rules/equipment-attachment.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/p0-02-m04-limited-equipment-use.test.mjs",
+    "bot/tests/veilkeeper2/p0-02-m04-storage-ancestry.test.mjs",
+    "bot/tests/veilkeeper2/r3-native-no-roll-authority.test.mjs [registered]",
+    "bot/tests/veilkeeper2/r3-native-owner-action-roll-plans.test.mjs [registered]",
+    "bot/tests/veilkeeper2/r3-native-pc-attack.test.mjs [registered]",
+    "bot/tests/veilkeeper2/r6-canonical-actor-readers.test.mjs",
+    "bot/tests/veilkeeper2/r6-reviewed-pc-bootstrap.test.mjs"
+   ],
+   "gap": "private conversational combination qualification remains."
+  },
+  {
+   "id": "P0-02-M.04.136",
+   "name": "Portal Seed",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.137",
+   "name": "Paragon's Chain",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.138",
+   "name": "Elusive Amulet",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.139",
+   "name": "Hopekeeper Locket",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.140",
+   "name": "Infinite Bag",
+   "kind": "loot",
+   "status": "uncovered: implemented, no test",
+   "src": [
+    "bot/src/v2/rules/inventory-storage.js"
+   ],
+   "tests": [],
+   "gap": "Full source qualification for Infinite Bag (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+  },
+  {
+   "id": "P0-02-M.04.147",
+   "name": "Honing Relic",
+   "kind": "loot",
+   "status": "partial: implemented, registered-path tests; recorded gap clause open",
+   "src": [
+    "bot/src/v2/rules/owned-item-effects.js",
+    "bot/src/v2/rules/storage-baseline.js",
+    "bot/src/v2/rules/weapon-inventory.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/p0-02-m04-inventory-exchange.test.mjs [registered]"
+   ],
+   "gap": "advancement-created Experience source needs qualification."
+  },
+  {
+   "id": "P0-02-M.04.149",
+   "name": "Lakestrider Boots",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Full source qualification for Lakestrider Boots (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+  },
+  {
+   "id": "P0-02-M.04.150",
+   "name": "Clay Companion",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Full source qualification for Clay Companion (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+  },
+  {
+   "id": "P0-02-M.04.151",
+   "name": "Mythic Dust Recipe",
+   "kind": "loot",
+   "status": "partial: implemented, helper/store tests only",
+   "src": [
+    "bot/src/v2/rules/rest-item-recipes.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/p0-02-m05-party-rest.test.mjs"
+   ],
+   "gap": "remaining guaranteed-recovery preflight and conversational qualification."
+  },
+  {
+   "id": "P0-02-M.04.152",
+   "name": "Shard of Memory",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.153",
+   "name": "Gem of Alacrity",
+   "kind": "loot",
+   "status": "qualified by NC6 (see evidence)",
+   "nc6Evidence": {
+    "source": "SRD 2.0 p.77 (content/SRD/23-loot-and-items.md): attach to a weapon; use Agility when attacking with that weapon",
+    "clause": "Exact printed effect; authorized identity; consumption (gem moves onto weapon); no expiry printed; unauthorized input; durable settlement; residual gap \"conversational integration pending\"",
+    "commit": "4c557429 on base 5b08ccb5 (merge 7f432a4e)",
+    "test": "bot/tests/veilkeeper2/nc06-source-parity.test.mjs :: NC6 P0-02-M.04.153 Gem of Alacrity: registered attach then fixed-dice Agility attack (SRD p.77) + NC6 trait gems reject forged, unowned and unqualified-trait inputs through the registered path",
+    "result": "6/6 positive pass 305958.92 ms exit 0 (final bytes); negative 1/1 pass 58001.44 ms exit 0",
+    "settlement": "Discord message -> equipment.offer_attach -> private owner button (wrong owner rejected, restart replay idempotent) -> conversational attack.npc roll with Agility -> owner roll button (wrong owner no draw) -> faces Hope4/Fear3 hit Difficulty10 only via gem trait 3 (printed Battleaxe trait -2 would total 5) -> damage 6+3=9 -> restart replay no new draws"
+   },
+   "src": [
+    "bot/src/v2/rules/equipment-attachment.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/nc06-source-parity.test.mjs [registered]"
+   ],
+   "gap": "conversational integration pending."
+  },
+  {
+   "id": "P0-02-M.04.154",
+   "name": "Gem of Might",
+   "kind": "loot",
+   "status": "qualified by NC6 (see evidence)",
+   "nc6Evidence": {
+    "source": "SRD 2.0 p.77 (content/SRD/23-loot-and-items.md): attach to a weapon; use Strength when attacking with that weapon",
+    "clause": "Exact printed effect; authorized identity; consumption (gem moves onto weapon); no expiry printed; unauthorized input; durable settlement; residual gap \"conversational integration pending\"",
+    "commit": "4c557429 on base 5b08ccb5 (merge 7f432a4e)",
+    "test": "bot/tests/veilkeeper2/nc06-source-parity.test.mjs :: NC6 P0-02-M.04.154 Gem of Might: registered attach then fixed-dice Strength attack (SRD p.77) + NC6 trait gems reject forged, unowned and unqualified-trait inputs through the registered path",
+    "result": "6/6 positive pass 305958.92 ms exit 0 (final bytes); negative 1/1 pass 58001.44 ms exit 0",
+    "settlement": "Discord message -> equipment.offer_attach -> private owner button (wrong owner rejected, restart replay idempotent) -> conversational attack.npc roll with Strength -> owner roll button (wrong owner no draw) -> faces Hope4/Fear3 hit Difficulty10 only via gem trait 3 (printed Longsword trait -2 would total 5) -> damage 6+3=9 -> restart replay no new draws"
+   },
+   "src": [
+    "bot/src/v2/rules/equipment-attachment.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/nc06-source-parity.test.mjs [registered]",
+    "bot/tests/veilkeeper2/p0-02-m04-equipment-attachments.test.mjs",
+    "bot/tests/veilkeeper2/r3-native-pc-attack.test.mjs [registered]",
+    "bot/tests/veilkeeper2/r6-canonical-actor-readers.test.mjs"
+   ],
+   "gap": "conversational integration pending."
+  },
+  {
+   "id": "P0-02-M.04.155",
+   "name": "Gem of Precision",
+   "kind": "loot",
+   "status": "qualified by NC6 (see evidence)",
+   "nc6Evidence": {
+    "source": "SRD 2.0 p.77 (content/SRD/23-loot-and-items.md): attach to a weapon; use Finesse when attacking with that weapon",
+    "clause": "Exact printed effect; authorized identity; consumption (gem moves onto weapon); no expiry printed; unauthorized input; durable settlement; residual gap \"conversational integration pending\"",
+    "commit": "4c557429 on base 5b08ccb5 (merge 7f432a4e)",
+    "test": "bot/tests/veilkeeper2/nc06-source-parity.test.mjs :: NC6 P0-02-M.04.155 Gem of Precision: registered attach then fixed-dice Finesse attack (SRD p.77) + NC6 trait gems reject forged, unowned and unqualified-trait inputs through the registered path",
+    "result": "6/6 positive pass 305958.92 ms exit 0 (final bytes); negative 1/1 pass 58001.44 ms exit 0",
+    "settlement": "Discord message -> equipment.offer_attach -> private owner button (wrong owner rejected, restart replay idempotent) -> conversational attack.npc roll with Finesse -> owner roll button (wrong owner no draw) -> faces Hope4/Fear3 hit Difficulty10 only via gem trait 3 (printed Longsword trait -2 would total 5) -> damage 6+3=9 -> restart replay no new draws"
+   },
+   "src": [
+    "bot/src/v2/rules/equipment-attachment.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/nc06-source-parity.test.mjs [registered]",
+    "bot/tests/veilkeeper2/p0-02-m04-equipment-attachments.test.mjs [registered]",
+    "bot/tests/veilkeeper2/r3-native-owner-action-roll-plans.test.mjs [registered]"
+   ],
+   "gap": "conversational integration pending."
+  },
+  {
+   "id": "P0-02-M.04.156",
+   "name": "Gem of Insight",
+   "kind": "loot",
+   "status": "qualified by NC6 (see evidence)",
+   "nc6Evidence": {
+    "source": "SRD 2.0 p.77 (content/SRD/23-loot-and-items.md): attach to a weapon; use Instinct when attacking with that weapon",
+    "clause": "Exact printed effect; authorized identity; consumption (gem moves onto weapon); no expiry printed; unauthorized input; durable settlement; residual gap \"conversational integration pending\"",
+    "commit": "4c557429 on base 5b08ccb5 (merge 7f432a4e)",
+    "test": "bot/tests/veilkeeper2/nc06-source-parity.test.mjs :: NC6 P0-02-M.04.156 Gem of Insight: registered attach then fixed-dice Instinct attack (SRD p.77) + NC6 trait gems reject forged, unowned and unqualified-trait inputs through the registered path",
+    "result": "6/6 positive pass 305958.92 ms exit 0 (final bytes); negative 1/1 pass 58001.44 ms exit 0",
+    "settlement": "Discord message -> equipment.offer_attach -> private owner button (wrong owner rejected, restart replay idempotent) -> conversational attack.npc roll with Instinct -> owner roll button (wrong owner no draw) -> faces Hope4/Fear3 hit Difficulty10 only via gem trait 3 (printed Longsword trait -2 would total 5) -> damage 6+3=9 -> restart replay no new draws"
+   },
+   "src": [
+    "bot/src/v2/rules/equipment-attachment.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/nc06-source-parity.test.mjs [registered]",
+    "bot/tests/veilkeeper2/p0-02-m04-equipment-attachments.test.mjs"
+   ],
+   "gap": "conversational integration pending."
+  },
+  {
+   "id": "P0-02-M.04.157",
+   "name": "Gem of Audacity",
+   "kind": "loot",
+   "status": "qualified by NC6 (see evidence)",
+   "nc6Evidence": {
+    "source": "SRD 2.0 p.77 (content/SRD/23-loot-and-items.md): attach to a weapon; use Presence when attacking with that weapon",
+    "clause": "Exact printed effect; authorized identity; consumption (gem moves onto weapon); no expiry printed; unauthorized input; durable settlement; residual gap \"conversational integration pending\"",
+    "commit": "4c557429 on base 5b08ccb5 (merge 7f432a4e)",
+    "test": "bot/tests/veilkeeper2/nc06-source-parity.test.mjs :: NC6 P0-02-M.04.157 Gem of Audacity: registered attach then fixed-dice Presence attack (SRD p.77) + NC6 trait gems reject forged, unowned and unqualified-trait inputs through the registered path",
+    "result": "6/6 positive pass 305958.92 ms exit 0 (final bytes); negative 1/1 pass 58001.44 ms exit 0",
+    "settlement": "Discord message -> equipment.offer_attach -> private owner button (wrong owner rejected, restart replay idempotent) -> conversational attack.npc roll with Presence -> owner roll button (wrong owner no draw) -> faces Hope4/Fear3 hit Difficulty10 only via gem trait 3 (printed Longsword trait -2 would total 5) -> damage 6+3=9 -> restart replay no new draws"
+   },
+   "src": [
+    "bot/src/v2/rules/equipment-attachment.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/nc06-source-parity.test.mjs [registered]"
+   ],
+   "gap": "conversational integration pending."
+  },
+  {
+   "id": "P0-02-M.04.158",
+   "name": "Gem of Sagacity",
+   "kind": "loot",
+   "status": "qualified by NC6 (see evidence)",
+   "nc6Evidence": {
+    "source": "SRD 2.0 p.77 (content/SRD/23-loot-and-items.md): attach to a weapon; use Knowledge when attacking with that weapon",
+    "clause": "Exact printed effect; authorized identity; consumption (gem moves onto weapon); no expiry printed; unauthorized input; durable settlement; residual gap \"conversational integration pending\"",
+    "commit": "4c557429 on base 5b08ccb5 (merge 7f432a4e)",
+    "test": "bot/tests/veilkeeper2/nc06-source-parity.test.mjs :: NC6 P0-02-M.04.158 Gem of Sagacity: registered attach then fixed-dice Knowledge attack (SRD p.77) + NC6 trait gems reject forged, unowned and unqualified-trait inputs through the registered path",
+    "result": "6/6 positive pass 305958.92 ms exit 0 (final bytes); negative 1/1 pass 58001.44 ms exit 0",
+    "settlement": "Discord message -> equipment.offer_attach -> private owner button (wrong owner rejected, restart replay idempotent) -> conversational attack.npc roll with Knowledge -> owner roll button (wrong owner no draw) -> faces Hope4/Fear3 hit Difficulty10 only via gem trait 3 (printed Longsword trait -2 would total 5) -> damage 6+3=9 -> restart replay no new draws"
+   },
+   "src": [
+    "bot/src/v2/rules/equipment-attachment.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/nc06-source-parity.test.mjs [registered]"
+   ],
+   "gap": "conversational integration pending."
+  },
+  {
+   "id": "P0-02-M.04.159",
+   "name": "Ring of Unbreakable Resolve",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.160",
+   "name": "Belt of Unity",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.161",
+   "name": "Caltrops",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.162",
+   "name": "Grapnel",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.163",
+   "name": "Ball Bearings",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Full source qualification for Ball Bearings (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+  },
+  {
+   "id": "P0-02-M.04.164",
+   "name": "Box of Dragon Dust",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Full source qualification for Box of Dragon Dust (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+  },
+  {
+   "id": "P0-02-M.04.165",
+   "name": "Nighthawker's Ring",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.166",
+   "name": "Elven Spyglass",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Full source qualification for Elven Spyglass (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+  },
+  {
+   "id": "P0-02-M.04.167",
+   "name": "Gourmet Granules",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Full source qualification for Gourmet Granules (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+  },
+  {
+   "id": "P0-02-M.04.168",
+   "name": "Collapsible Pole",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Full source qualification for Collapsible Pole (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+  },
+  {
+   "id": "P0-02-M.04.169",
+   "name": "Blackwing Quill",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Full source qualification for Blackwing Quill (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+  },
+  {
+   "id": "P0-02-M.04.170",
+   "name": "Silee's Folding Knife",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Full source qualification for Silee's Folding Knife (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+  },
+  {
+   "id": "P0-02-M.04.171",
+   "name": "Windup Toy",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Full source qualification for Windup Toy (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+  },
+  {
+   "id": "P0-02-M.04.172",
+   "name": "Loaded Dice",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.173",
+   "name": "Hollowbark Horn",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Full source qualification for Hollowbark Horn (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+  },
+  {
+   "id": "P0-02-M.04.174",
+   "name": "Self-Tying Rope",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Full source qualification for Self-Tying Rope (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+  },
+  {
+   "id": "P0-02-M.04.175",
+   "name": "Thief's Compass",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Full source qualification for Thief's Compass (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+  },
+  {
+   "id": "P0-02-M.04.176",
+   "name": "Traveler's Bell",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.177",
+   "name": "Mandragorian Torch",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Full source qualification for Mandragorian Torch (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+  },
+  {
+   "id": "P0-02-M.04.178",
+   "name": "Boots of Supple Mystique",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Full source qualification for Boots of Supple Mystique (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+  },
+  {
+   "id": "P0-02-M.04.179",
+   "name": "Zephyr's Jar",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Full source qualification for Zephyr's Jar (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+  },
+  {
+   "id": "P0-02-M.04.180",
+   "name": "Returning Ring",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.181",
+   "name": "Kingfisher's Net",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.182",
+   "name": "Titan's Girdle",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.183",
+   "name": "Iron Veil",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Full source qualification for Iron Veil (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+  },
+  {
+   "id": "P0-02-M.04.184",
+   "name": "Furball Bag",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.185",
+   "name": "Whisperstep Anklet",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Full source qualification for Whisperstep Anklet (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+  },
+  {
+   "id": "P0-02-M.04.186",
+   "name": "Enchanter's Loupe",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Full source qualification for Enchanter's Loupe (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+  },
+  {
+   "id": "P0-02-M.04.187",
+   "name": "Escher's Mirrorball",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.188",
+   "name": "Cheater's Coin",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.189",
+   "name": "Gravewarden's Bell",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Full source qualification for Gravewarden's Bell (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+  },
+  {
+   "id": "P0-02-M.04.191",
+   "name": "Map of Revelation",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Full source qualification for Map of Revelation (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+  },
+  {
+   "id": "P0-02-M.04.192",
+   "name": "Dagginae's Obsidian Slate",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Full source qualification for Dagginae's Obsidian Slate (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+  },
+  {
+   "id": "P0-02-M.04.193",
+   "name": "Gadiman's Backpack",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.194",
+   "name": "Eclipse Coin",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.195",
+   "name": "Sorcerer's Hat",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.196",
+   "name": "Ghoulskin Gloves",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.198",
+   "name": "Insomniac's Periapt",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.199",
+   "name": "Wildrider's Saddle",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Full source qualification for Wildrider's Saddle (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+  },
+  {
+   "id": "P0-02-M.04.200",
+   "name": "Soul-Twin Circlets",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.201",
+   "name": "Namer's Oracle",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.202",
+   "name": "Crucible Frames",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.203",
+   "name": "Two-Faced Aegis Brooch",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.204",
+   "name": "Knockback Bracelets",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.205",
+   "name": "Force Disc",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Full source qualification for Force Disc (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+  },
+  {
+   "id": "P0-02-M.04.206",
+   "name": "Molepaw Mittens",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.208",
+   "name": "Iron Dagger Pendant",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.209",
+   "name": "Collar of Ascendancy",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Full source qualification for Collar of Ascendancy (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+  },
+  {
+   "id": "P0-02-M.04.210",
+   "name": "Temporal Sanctuary",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.211",
+   "name": "Hero's Helm",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.212",
+   "name": "Rings of Friendship",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.213",
+   "name": "Rings of Camaraderie",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.214",
+   "name": "Rings of Alliance",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.215",
+   "name": "Phobophage's Circlet",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.216",
+   "name": "Quillshawl",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.217",
+   "name": "Warp Pendant",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.218",
+   "name": "Portal Frames",
+   "kind": "loot",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Full source qualification for Portal Frames (Loot) remains open. Retain the scoped result and verify the outstanding variants against its cited source."
+  },
+  {
+   "id": "P0-02-M.04.219",
+   "name": "Communion Relic",
+   "kind": "loot",
+   "status": "uncovered: implemented, no test",
+   "src": [
+    "bot/src/v2/rules/owned-item-effects.js"
+   ],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.220",
+   "name": "Augur's Relic",
+   "kind": "loot",
+   "status": "uncovered: implemented, no test",
+   "src": [
+    "bot/src/v2/rules/owned-item-effects.js"
+   ],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.312",
+   "name": "Unstable Arcane Shard",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.316",
+   "name": "Vial of Darksmoke",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [
+    "bot/tests/veilkeeper2/nc02-execution.test.mjs",
+    "bot/tests/veilkeeper2/p0-02-m05-party-rest.test.mjs"
+   ],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.317",
+   "name": "Jumping Root",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.323",
+   "name": "Replication Parchment",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [
+    "bot/tests/veilkeeper2/p0-02-m04-narrative-consumables.test.mjs"
+   ],
+   "gap": "exact consumable ownership, duration and effect publication unqualified."
+  },
+  {
+   "id": "P0-02-M.04.324",
+   "name": "Improved Arcane Shard",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.331",
+   "name": "Blood of the Yorgi",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.334",
+   "name": "Channelstone",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.337",
+   "name": "Hopehold Flare",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.338",
+   "name": "Major Arcane Shard",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.340",
+   "name": "Circle of the Void",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.342",
+   "name": "Dripfang Poison",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.347",
+   "name": "Jar of Lost Voices",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.348",
+   "name": "Dragonbloom Tea",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.350",
+   "name": "Sleeping Sap",
+   "kind": "consumable",
+   "status": "partial: implemented, helper/store tests only",
+   "src": [
+    "bot/src/v2/native-party-rest-offers.js",
+    "bot/src/v2/rules/rest-item-recipes.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/nc02-execution.test.mjs",
+    "bot/tests/veilkeeper2/r6-canonical-actor-readers.test.mjs"
+   ],
+   "gap": "independent sleep/waking outside party rest remains open."
+  },
+  {
+   "id": "P0-02-M.04.353",
+   "name": "Shrinking Potion",
+   "kind": "consumable",
+   "status": "partial: implemented, helper/store tests only",
+   "src": [
+    "bot/src/v2/rules/narrative-equipment-use.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/r3-domain-damage.test.mjs",
+    "bot/tests/veilkeeper2/r6-canonical-actor-readers.test.mjs"
+   ],
+   "gap": "negative dice procedure not specified, held for reconciliation before entropy."
+  },
+  {
+   "id": "P0-02-M.04.355",
+   "name": "Knowledge Stone",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.357",
+   "name": "Blinding Orb",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.358",
+   "name": "Death Tea",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [
+    "bot/tests/veilkeeper2/p0-02-m04-narrative-consumables.test.mjs"
+   ],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.359",
+   "name": "Mirror of Marigold",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.360",
+   "name": "Stardrop",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.361",
+   "name": "Warding Candle",
+   "kind": "consumable",
+   "status": "partial: implemented, helper/store tests only",
+   "src": [
+    "bot/src/v2/rules/field-application-history.js",
+    "bot/src/v2/rules/narrative-equipment-use.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/p0-02-m04-narrative-consumables.test.mjs",
+    "bot/tests/veilkeeper2/p0-02-m04-srd-field-applications.test.mjs"
+   ],
+   "gap": "authoritative ill-intent entry prevention remains open."
+  },
+  {
+   "id": "P0-02-M.04.362",
+   "name": "Iridian Dust",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.364",
+   "name": "Cupbearer's Bezoar",
+   "kind": "consumable",
+   "status": "partial: implemented, helper/store tests only",
+   "src": [
+    "bot/src/v2/rules/narrative-equipment-use.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/r6-canonical-actor-readers.test.mjs"
+   ],
+   "gap": "native poison hazard classification and prevention remain open."
+  },
+  {
+   "id": "P0-02-M.04.367",
+   "name": "Vial of Featherfall",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.368",
+   "name": "Chimeric Saliva",
+   "kind": "consumable",
+   "status": "partial: implemented, registered-path tests; recorded gap clause open",
+   "src": [
+    "bot/src/v2/rules/srd-consumable-effects.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/r3-native-pc-attack.test.mjs [registered]",
+    "bot/tests/veilkeeper2/r6-canonical-actor-readers.test.mjs"
+   ],
+   "gap": "Alternate/dual-type and active transfer held for reconciliation."
+  },
+  {
+   "id": "P0-02-M.04.371",
+   "name": "Deathseer's Powder",
+   "kind": "consumable",
+   "status": "partial: implemented, helper/store tests only",
+   "src": [
+    "bot/src/v2/rules/field-application-history.js",
+    "bot/src/v2/rules/narrative-equipment-use.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/p0-02-m04-narrative-consumables.test.mjs",
+    "bot/tests/veilkeeper2/p0-02-m04-srd-field-applications.test.mjs"
+   ],
+   "gap": "independent final-minute testimony/world-source retrieval remains open."
+  },
+  {
+   "id": "P0-02-M.04.372",
+   "name": "Slayer's Salt",
+   "kind": "consumable",
+   "status": "partial: implemented, helper/store tests only",
+   "src": [
+    "bot/src/v2/rules/field-application-history.js",
+    "bot/src/v2/rules/narrative-equipment-use.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/p0-02-m04-narrative-consumables.test.mjs",
+    "bot/tests/veilkeeper2/p0-02-m04-srd-field-applications.test.mjs"
+   ],
+   "gap": "authoritative undead crossing prevention remains open."
+  },
+  {
+   "id": "P0-02-M.04.375",
+   "name": "Red Ooze Oil",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.378",
+   "name": "Ciscan Fog Bottle",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.379",
+   "name": "Snapthorn Seed",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.380",
+   "name": "Sprite Bottle",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.381",
+   "name": "Gravity Bomb",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.382",
+   "name": "Gossip Flower",
+   "kind": "consumable",
+   "status": "partial: implemented, helper/store tests only",
+   "src": [
+    "bot/src/v2/native-retained-conversation.js",
+    "bot/src/v2/rules/field-application-history.js",
+    "bot/src/v2/rules/narrative-equipment-use.js",
+    "bot/src/v2/rules/rest-conversation-retention.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/p0-02-m04-narrative-consumables.test.mjs",
+    "bot/tests/veilkeeper2/p0-02-m04-srd-field-applications.test.mjs"
+   ],
+   "gap": "authoritative audible speech capture, one-week recording limit and playback remain open."
+  },
+  {
+   "id": "P0-02-M.04.383",
+   "name": "Displacement Token",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.384",
+   "name": "Night Hag's Dust",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.387",
+   "name": "Mnemonic Potion",
+   "kind": "consumable",
+   "status": "partial: implemented, helper/store tests only",
+   "src": [
+    "bot/src/v2/rules/narrative-equipment-use.js",
+    "bot/src/v2/rules/owner-experience-payment.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/p0-02-m04-experience-waiver.test.mjs",
+    "bot/tests/veilkeeper2/r3-native-owner-action-runtime.test.mjs"
+   ],
+   "gap": "Dedicated feature Spellcast and reaction Experience controllers still lack equivalent payment qualification."
+  },
+  {
+   "id": "P0-02-M.04.388",
+   "name": "Salamander Salve",
+   "kind": "consumable",
+   "status": "uncovered: implemented, no test",
+   "src": [
+    "bot/src/v2/rules/narrative-equipment-use.js"
+   ],
+   "tests": [],
+   "gap": "native heat-hazard qualification remains open."
+  },
+  {
+   "id": "P0-02-M.04.389",
+   "name": "Green Ooze Oil",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.393",
+   "name": "Staff of Reversal",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.395",
+   "name": "Emberite Shard",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.396",
+   "name": "Arcticite Shard",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.397",
+   "name": "Fulgurite Shard",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.401",
+   "name": "Cacophonous Concoction",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.402",
+   "name": "Nightmare Mead",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.403",
+   "name": "Stake of Abjuration",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.404",
+   "name": "Psychopomp's Shroud",
+   "kind": "consumable",
+   "status": "partial: implemented, helper/store tests only",
+   "src": [
+    "bot/src/v2/rules/field-application-history.js",
+    "bot/src/v2/rules/narrative-equipment-use.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/p0-02-m04-narrative-consumables.test.mjs",
+    "bot/tests/veilkeeper2/p0-02-m04-srd-field-applications.test.mjs"
+   ],
+   "gap": "persistent independent spirit identity and testimony remain open."
+  },
+  {
+   "id": "P0-02-M.04.407",
+   "name": "Invisibility Potion",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [
+    "bot/tests/veilkeeper2/p0-02-m04-narrative-consumables.test.mjs"
+   ],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.412",
+   "name": "Magic-User's Malison",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.413",
+   "name": "Quintessential Severant",
+   "kind": "consumable",
+   "status": "partial: implemented, helper/store tests only",
+   "src": [
+    "bot/src/v2/rules/field-application-history.js",
+    "bot/src/v2/rules/narrative-equipment-use.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/p0-02-m04-narrative-consumables.test.mjs",
+    "bot/tests/veilkeeper2/p0-02-m04-srd-field-applications.test.mjs"
+   ],
+   "gap": "native mechanical and protected-canon bond termination remains open."
+  },
+  {
+   "id": "P0-02-M.04.415",
+   "name": "Necroprancer's Bell",
+   "kind": "consumable",
+   "status": "partial: implemented, helper/store tests only",
+   "src": [
+    "bot/src/v2/rules/field-application-history.js",
+    "bot/src/v2/rules/narrative-equipment-use.js"
+   ],
+   "tests": [
+    "bot/tests/veilkeeper2/p0-02-m04-narrative-consumables.test.mjs",
+    "bot/tests/veilkeeper2/p0-02-m04-srd-field-applications.test.mjs"
+   ],
+   "gap": "persistent entity identity, service and movement qualification remain open."
+  },
+  {
+   "id": "P0-02-M.04.417",
+   "name": "Gambler's Fallacy",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.419",
+   "name": "Tears of the Undying Hero",
+   "kind": "consumable",
+   "status": "uncovered: no native implementation (catalog row only)",
+   "src": [],
+   "tests": [],
+   "gap": "Printed effect not yet qualified."
+  },
+  {
+   "id": "P0-02-M.04.607",
+   "name": "Equipment effect composition and stacking (Shared gate)",
+   "kind": "aggregate gate",
+   "status": "gate (not item-level)",
+   "src": [],
+   "tests": [],
+   "gap": "compound relocation/geometry, group/Armor triggers remain."
+  },
+  {
+   "id": "P0-02-M.04.608",
+   "name": "Private natural-language owner controls and exact effect ancestry (Shared gate)",
+   "kind": "aggregate gate",
+   "status": "gate (not item-level)",
+   "src": [],
+   "tests": [],
+   "gap": "other printed contexts remain."
+  },
+  {
+   "id": "P0-02-M.04.609",
+   "name": "Canonical import/export and legacy reconciliation (Shared gate)",
+   "kind": "aggregate gate",
+   "status": "gate (not item-level)",
+   "src": [],
+   "tests": [],
+   "gap": "held successful attack bonus guarded on export; unknown historical/in-flight conversational reconciliation remain."
+  },
+  {
+   "id": "P0-02-M.04.612",
+   "name": "All-source coverage and full native/legacy mechanical parity (Shared gate)",
+   "kind": "aggregate gate",
+   "status": "gate (not item-level)",
+   "src": [],
+   "tests": [],
+   "gap": "Final regression and source reconciliation."
+  },
+  {
+   "id": "P0-02-M.04.613",
+   "name": "Actual-model conversational qualification (Shared gate)",
+   "kind": "aggregate gate",
+   "status": "gate (not item-level)",
+   "src": [],
+   "tests": [],
+   "gap": "additional source contexts and changed-code requalification remain."
+  }
+ ]
+}

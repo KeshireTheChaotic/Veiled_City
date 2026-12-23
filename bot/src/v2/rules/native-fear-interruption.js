@@ -1,3 +1,7 @@
+// Rule reference (native audit):
+// SRD 2.0 pp. 48-49: adversary spotlight, additive Fear costs and cap
+// pp. 86-87: GM moves and Fear
+// p. 90: adversary attacks. Veiled City content/ENGINE/MULTIPLAYER_GM_RULES.md sections 5, 7. Reservation, announcement and replay are native safeguards.
 import {createFearOpportunityReader} from './fear-opportunity-reader.js';
 import {createPreRollFearCoordinator} from './pre-roll-fear-coordinator.js';
 import {createStandardAttackCandidateReader} from './standard-attack-candidate.js';
@@ -56,6 +60,7 @@ export function createNativeFearInterruption({actionStore, authorities, readAtta
   const continuationOptions = {...authorities, readActor:readContinuationActor, termReader:routedTerms, readAdjudication:routedAdjudication};
   const coordinator = createPreRollFearCoordinator({rollStore, fearStore, opportunityReader, sourceAuthority, readSpotlightAnchor,
     readActor:readContinuationActor, termReader:routedTerms, readAdjudication:routedAdjudication,
+    inspectPostHitInterruption:(c,q)=>actionStore.inspectPostHitInterruption?.(c,q,authorities.knowledgeStore),
     readContinuationReview:(campaign, request)=>actionStore.inspectFearContinuationReview(campaign, request, continuationOptions)});
 
   function currentAttack(campaign, request, check) {
@@ -69,9 +74,9 @@ export function createNativeFearInterruption({actionStore, authorities, readAtta
   }
 
   const reserve=(c,q,{check})=>coordinator.reserve(c,q,{check:currentAttack(c,q,check)});
-  function movingSpotlightAttack(gm,attack,movement,{check,expectedCandidateHash=null}){
+  function movingSpotlightAttack(gm,attack,movement,{check,expectedCandidateHash=null,timing='before'}){
     return actionStore.stageNpcAttackMovement(gm,attack,movement,{...authorities,check},{
-      compile:readCandidate,expectedCandidateHash,reserve:expectedCandidateHash?reserve:null
+      compile:readCandidate,expectedCandidateHash,timing,reserve:expectedCandidateHash?reserve:null
     });
   }
   return Object.freeze({

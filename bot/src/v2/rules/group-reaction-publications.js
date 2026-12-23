@@ -1,3 +1,8 @@
+// Rule reference (native audit):
+// SRD 2.0 p. 48: reaction rolls
+// pp. 50-52: Stress, range, conditions
+// p. 94: adversary features. Veiled City content/GM_PRIVATE/ADVERSARIES/ADVERSARY_COMPENDIUM.md: All Lanes Stop, Flashbang, Command the Blood, Null Foam
+// errata (native-house-errata.json) HR06 v1, HR07 v1, HR17 v2 (interpretation, not blanket support).
 import {createHash,randomUUID} from 'node:crypto';
 import {groupReactionOptions} from './group-feature-rules.js';
 import {groupFeatureOutcome} from './group-feature-outcomes.js';
@@ -11,7 +16,8 @@ export function groupReactionOwnerContent(result,effect,options){
  const lines=['Reaction Roll: Hope die '+result.hope+' | Fear die '+result.fear+'. Total '+result.total+' vs Difficulty '+result.difficulty+' - '+(result.critical?'Critical success':result.success?'Success':'Failure')+'.'];
  if(options.length)lines.push('Choose your consequence: become Vulnerable or mark 1 Stress. No choice is assumed.');
  else {
-  if(effect.condition)lines.push(effect.condition.maxMovement?'This reaction applied a movement limit of '+effect.condition.maxMovement+' until the NPC next takes the spotlight.':'Condition applied: '+effect.condition.condition+'.');
+  if(effect.forcedMovement)lines.push(effect.forcedMovement.prevented?'Forced movement prevented.':'Forced movement: '+effect.forcedMovement.rule.travelDistance+' toward the '+effect.forcedMovement.rule.terrain+'.');
+  if(effect.condition)lines.push(effect.condition.maxMovement?'This reaction applied a movement limit of '+effect.condition.maxMovement+' until the NPC next takes the spotlight.':'Condition applied: '+effect.condition.condition+'.'+(effect.condition.recovery?' Clear only when you '+effect.condition.recovery+'.':''));
   if(effect.stress?.stressMarked)lines.push('Stress marked: '+effect.stress.stressMarked+'.');
   if(effect.stress?.hpMarked)lines.push('HP marked: '+effect.stress.hpMarked+' (Stress overflow).');
   if(effect.stress?.stressVulnerable)lines.push('Stress was full after this reaction (Vulnerable).');

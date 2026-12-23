@@ -1,9 +1,10 @@
 import {KeyedSerialQueue} from '../kernel/serial-queue.js';
+import {publicationReviewFailureStage} from './discord-turn-runner.js';
 /** Registered channels and authenticated controlling humans enter a turn. The native root publishes autonomously or selects explicit shadow mode; this observer does not choose recipients or grant rule effects. */
 export function createDiscordMessageObserver({client,intake,sceneStore,readOwnerSession,turns=null,sceneQueue=new KeyedSerialQueue(),allowedGuildIds=null,onDraft=()=>{},onError=()=>{}}){
   if(typeof client?.on!=='function'||typeof client?.off!=='function'||typeof intake?.ingest!=='function'||typeof sceneStore?.readers?.readChannel!=='function'||typeof readOwnerSession!=='function'||typeof sceneQueue?.enqueue!=='function'||turns&&typeof turns.respond!=='function')throw new TypeError('Native message observer dependencies required');
   const pending=new Set(),queued=new Set(),controller=new AbortController();let closed=false;
-  const report=(error,message)=>{try{onError(error,{messageId:message?.id??null,stage:'message_intake'});}catch{}};
+  const report=(error,message)=>{const publicationStage=publicationReviewFailureStage(error);try{onError(error,{messageId:message?.id??null,stage:'message_intake',...(publicationStage?{publicationStage}:{})});}catch{}};
   function request(m){
     if(closed||!m?.id||!m.guildId||!m.channelId||m.author?.bot!==false||m.webhookId||m.system||allowedGuildIds&&!allowedGuildIds.has(m.guildId))return null;
     const channel=sceneStore.readers.readChannel(m.guildId,m.channelId);if(!channel)return null;
@@ -28,7 +29,11 @@ export function createDiscordMessageObserver({client,intake,sceneStore,readOwner
         const r=candidate.req;
         if(r.guildId!==req.guildId||r.sceneId!==req.sceneId||r.channelId!==req.channelId||r.mode!=='party'||r.userId===req.userId||r.gmRoleId!==req.gmRoleId||JSON.stringify([...r.participantIds].sort())!==JSON.stringify([...req.participantIds].sort())||seen.has(r.messageId))continue;
         try{if(JSON.stringify(request(candidate.m))!==JSON.stringify(r))continue;}catch{continue;}
-        seen.add(r.messageId);related.push(structuredClone(r));if(related.length===8)break;
+        seen.add(r.messageId);
+        // Previously claimed transport replays still get their own recovery
+        // turn, but must not consume a fresh declaration's lookahead slot.
+        try{if(turns.hasClaimedRequest?.(r))continue;}catch(error){report(error,candidate.m);continue;}
+        related.push(structuredClone(r));if(related.length===8)break;
       }
       const result=await turns.respond(req,{signal:controller.signal,...(related.length?{relatedRequests:related}:{})});
       controller.signal.throwIfAborted();

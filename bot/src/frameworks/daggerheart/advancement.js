@@ -1,3 +1,5 @@
+// SRD 2.0 pp. 53-54: tier achievements precede advancement selection; mark slots and traits,
+// enforce subclass/multiclass exclusions, and acquire the level-up domain card.
 /** Native advancement policy. Character metadata arrives through the explicit catalog port; no storage, transport, RNG or owner choice occurs here. */
 import {tierForLevel} from './encounter-budget.js';
 export const SLOT_LIMITS=Object.freeze({
@@ -33,6 +35,12 @@ function allocateAdvancementSlots(data,targetTier,choices){
     }
     if(!available.length) throw new Error(`No unmarked ${choice} advancement slots remain in Tier ${targetTier} or below.`);
     const t=available[0]; usage[t]=usage[t]||{}; usage[t][choice]=Number(usage[t][choice]||0)+1; allocations.push({choice,tier_slot:t});
+    // Crossed-out options are unavailable, using the existing slot usage representation.
+    if(choice==='subclass')usage[t].multiclass=SLOT_LIMITS[t].multiclass;
+    if(choice==='multiclass'){
+      usage[t].subclass=SLOT_LIMITS[t].subclass;
+      for(const tier of [3,4]){usage[tier]=usage[tier]||{};usage[tier].multiclass=SLOT_LIMITS[tier].multiclass;}
+    }
   }
   return {usage,allocations};
 }
@@ -48,6 +56,16 @@ function prepareLevelup(character,{advancementOne,advancementTwo,detailOne="",de
   if(a1==="subclass"&&a2==="multiclass" || a1==="multiclass"&&a2==="subclass") throw new Error("Upgraded subclass and multiclass are mutually exclusive in the same tier.");
   const ach=tierAchievement(to); if(ach.new_experience&&!String(tierExperience).trim()) throw new Error(`Level ${to} grants a new Experience at +2; provide tier_experience.`);
   const targetTier=tierForLevel(to);
+  if(d.multiclass&&(a1==='multiclass'||a2==='multiclass'))throw Error('Multiclass advancement already used.');
+  if((a1==='subclass'||a2==='subclass')&&d.subclass_rank==='mastery')throw Error('Subclass mastery already acquired.');
+  if(a1==='multiclass'&&detailOne!==detailTwo)throw Error('Both multiclass detail choices must name the same class, domain and subclass.');
+  const norm=x=>String(x??'').trim().toLowerCase();
+  const marked=new Set((ach.clear_trait_marks?[]:d.advancement_state?.trait_marks||[]).map(norm));
+  const experiences=new Set((d.experiences||[]).map(e=>norm(experienceName(e))));
+  if(ach.new_experience){if(experiences.has(norm(tierExperience)))throw Error('Tier achievement requires a new Experience.');experiences.add(norm(tierExperience));}
+  const ownedCards=new Set((d.domain_cards||[]).map(c=>norm(c.name)));
+  const acquiredCards=new Set();
+  let rank=d.subclass_rank??'foundation';
   const slotChoices=(a1===a2 && ["proficiency","multiclass"].includes(a1))?[a1]:[a1,a2];
   const slotPlan=allocateAdvancementSlots(d,targetTier,slotChoices);
   const domains=d.domains||[];
@@ -58,26 +76,34 @@ function prepareLevelup(character,{advancementOne,advancementTwo,detailOne="",de
   else cardMeta={name:String(domainCard||"").trim(),domain:String(domain||"").trim(),level:Number(cardLevel||0),source:"Daggerheart SRD metadata supplied by player"};
   if(!cardMeta.name) throw new Error("Every level-up grants a domain card; provide domain_card.");
   if(!domains.map(x=>x.toLowerCase()).includes(cardMeta.domain.toLowerCase())) throw new Error(`Domain card must come from an accessible domain: ${domains.join(", ")}.`);
-  if(!cardMeta.level||cardMeta.level>to) throw new Error(`Domain card level must be 1-${to}.`);
+  if(!Number.isSafeInteger(cardMeta.level)||cardMeta.level<1||cardMeta.level>to) throw new Error(`Domain card level must be 1-${to}.`);
+  if(ownedCards.has(norm(cardMeta.name)))throw Error('Domain card already owned.');
+  acquiredCards.add(norm(cardMeta.name));
   const details=[detailOne,detailTwo];
   const advancementChanges=[];
   for(const [i,a] of [a1,a2].entries()){
     const detail=details[i];
     if(a==="traits"){
-      const ts=parseList(detail); if(ts.length!==2||ts.some(x=>!TRAITS.map(t=>t.toLowerCase()).includes(x.toLowerCase()))) throw new Error("traits advancement detail must name exactly two traits, e.g. Agility,Presence.");
-      const marked=new Set((d.advancement_state?.trait_marks||[]).map(x=>String(x).toLowerCase()));
+      const ts=parseList(detail); if(ts.length!==2||new Set(ts.map(norm)).size!==2||ts.some(x=>!TRAITS.map(t=>t.toLowerCase()).includes(x.toLowerCase()))) throw new Error("traits advancement detail must name exactly two traits, e.g. Agility,Presence.");
       if(ts.some(x=>marked.has(x.toLowerCase()))) throw new Error("A marked trait cannot be increased again until the next tier clears trait marks.");
+      ts.forEach(t=>marked.add(norm(t)));
       advancementChanges.push({type:a,traits:ts});
     }else if(a==="experience"){
-      const xs=parseList(detail); if(xs.length!==2) throw new Error("experience advancement detail must name exactly two existing Experiences.");
+      const xs=parseList(detail); if(xs.length!==2||new Set(xs.map(norm)).size!==2||xs.some(x=>!experiences.has(norm(x)))) throw new Error("experience advancement detail must name exactly two distinct existing Experiences.");
       advancementChanges.push({type:a,experiences:xs});
     }else if(a==="domain"){
       const [name,dom,lvl]=String(detail||"").split("|").map(x=>x.trim()); if(!name||!dom||!lvl) throw new Error("additional domain advancement detail format: Card Name|Domain|Level.");
-      if(!domains.map(x=>x.toLowerCase()).includes(dom.toLowerCase())||Number(lvl)>to) throw new Error("Additional domain card is not eligible for this character/level.");
+      if(!domains.map(x=>x.toLowerCase()).includes(dom.toLowerCase())||!Number.isSafeInteger(Number(lvl))||Number(lvl)<1||Number(lvl)>to) throw new Error("Additional domain card is not eligible for this character/level.");
+      if(ownedCards.has(norm(name))||acquiredCards.has(norm(name)))throw Error("Domain card already owned or selected.");
+      acquiredCards.add(norm(name));
       advancementChanges.push({type:a,card:{name,domain:dom,level:Number(lvl)}});
     }else if(a==="multiclass"){
       const [cls,dom,subclass]=String(detail||"").split("|").map(x=>x.trim()); const c=normalizeClassName(cls); if(!c||!CLASS_DOMAINS[c].includes(dom)||!subclass) throw new Error("multiclass detail format: Class|Domain|Subclass, using one valid domain from that class.");
       advancementChanges.push({type:a,class:c,domain:dom,subclass});
+    }else if(a==='subclass'){
+      if(rank==='mastery')throw Error('Subclass mastery already acquired.');
+      rank=rank==='specialization'?'mastery':'specialization';
+      advancementChanges.push({type:a});
     }else advancementChanges.push({type:a});
   }
   return {from_level:from,to_level:to,tier:targetTier,tier_achievement:ach,tier_experience:String(tierExperience||"").trim(),advancements:[a1,a2],advancement_allocations:slotPlan.allocations,slot_usage_after:slotPlan.usage,advancement_changes:advancementChanges,automatic_domain_card:cardMeta};
@@ -89,6 +115,8 @@ function applyLevelupToData(data,plan){
   d.experiences=normalizeExperiences(d.experiences||[]);
   if(plan.tier_achievement.new_experience) d.experiences.push({name:plan.tier_experience,modifier:2});
   d.advancement_state=d.advancement_state||{trait_marks:[],slot_usage:{},history:[]};
+  d.advancement_state.trait_marks??=[];
+  d.advancement_state.history??=[];
   d.advancement_state.slot_usage=plan.slot_usage_after||d.advancement_state.slot_usage||{};
   if(plan.tier_achievement.clear_trait_marks) d.advancement_state.trait_marks=[];
   for(const ch of plan.advancement_changes){

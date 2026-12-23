@@ -1,3 +1,7 @@
+// Rule reference (native audit):
+// Veiled City content/ENGINE/MULTIPLAYER_GM_RULES.md sections 1, 2, 6, 7: control, attendance, knowledge and resource authority
+// ENGINE/PERSISTENCE_SCHEMA.md: Save rule and Never cross the firewall. Infrastructure delegates specific mechanics
+// no independent SRD rule asserted.
 /** Internal receipt ancestry, not caller disclosure authorization or PC control.
  * Older adapters may use their live inspector; they do not gain a death bypass.
  */

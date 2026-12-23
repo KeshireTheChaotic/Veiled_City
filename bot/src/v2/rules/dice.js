@@ -1,9 +1,14 @@
+// Rule reference (native audit):
+// SRD 2.0 pp. 47-49: action/reaction roll procedure, Duality, modifiers, Hope/Fear
+// pp. 86-90: GM rolls and Difficulty. Veiled City content/ENGINE/MULTIPLAYER_GM_RULES.md sections 1, 7: owner control and dice integrity.
 /** Cryptographically backed dice and Duality-roll helpers. */
 import { randomInt, randomUUID } from "node:crypto";
 import {helpDisadvantagePolicy as qualifiedHelpPolicy} from './help-disadvantage-policy.js';
+import {applyDamageDiceDefense} from './weapon-damage-dice-defense.js';
 
 export function d(sides){ return randomInt(1,sides+1); }
 
+// SRD 2.0 pp. 47-49: Duality Dice, matching faces, advantage cancellation and highest helper d6.
 export function dualityRoll({modifier=0,experience=0,advantage=0,disadvantage=0,helperDice=[],helpDisadvantagePolicy=null}={},rng=d) {
   if(![modifier,experience,advantage,disadvantage].every(Number.isSafeInteger)||advantage<0||disadvantage<0
     ||!Array.isArray(helperDice)||helperDice.some(value=>!Number.isSafeInteger(value)||value<1||value>6))
@@ -37,6 +42,7 @@ export function parseDice(expr="1d6",rng=d) {
 }
 
 /** SRD v2 GM die family. Pure arithmetic/RNG only; never grants actor/turn/cost authority. */
+// SRD 2.0 pp. 86, 90: GM d20 attacks, reactions, advantage and natural 20.
 export function gmD20Roll({kind='action',modifier=0,difficulty,advantage=false,disadvantage=false}={},rng=d){
   if(!['action','reaction','attack'].includes(kind)||!Number.isSafeInteger(modifier)
     ||!Number.isSafeInteger(difficulty)||difficulty<0||typeof advantage!=='boolean'||typeof disadvantage!=='boolean'
@@ -50,10 +56,12 @@ export function gmD20Roll({kind='action',modifier=0,difficulty,advantage=false,d
     critical:automatic?kind==='attack'?'attack_success':'reaction_success':'none'};
 }
 /** Damage is a separate roll, only after a verified native attack succeeds. No authority is minted here. */
-export function gmAttackDamage(roll,expression,rng=d){
+// SRD 2.0 pp. 86, 90: adversary critical damage adds maximum dice, not the flat modifier.
+export function gmAttackDamage(roll,expression,rng=d,damageDiceDefense=null){
   if(roll?.family!=='gm_d20'||roll.kind!=='attack')throw new Error('GM attack result required, not a PC or reaction roll.');
   if(!roll.success)return null;
   const damage=parseDice(expression,rng),spec=diceSpec(expression);
   const critical_bonus=roll.critical==='attack_success'?spec.count*spec.sides:0;
-  return {...damage,critical_bonus,total:damage.total+critical_bonus};
+  const raw={...damage,critical_bonus,total:damage.total+critical_bonus};
+  return damageDiceDefense?applyDamageDiceDefense(raw,damageDiceDefense,rng):raw;
 }

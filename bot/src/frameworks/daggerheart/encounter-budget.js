@@ -1,3 +1,5 @@
+// Rule reference (native audit):
+// SRD 2.0 p. 54: tiers; pp. 94-96: encounter composition. Veiled City content/ENGINE/MULTIPLAYER_ENCOUNTER_GUIDE.md: Battle Point budget and adversary costs (campaign-specific adjustments).
 /** Native encounter arithmetic. No roster membership, world presence or state mutation. */
 export const BATTLE_POINT_COSTS=Object.freeze({
   Minion:1, Social:1, Support:1,

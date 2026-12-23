@@ -1,3 +1,6 @@
+// Rule reference (native audit):
+// SRD 2.0 pp. 50-51: HP, thresholds, attacks
+// pp. 93-94: adversary stat blocks and defeat. Veiled City content/errata (native-house-errata.json) HR11 v1: marked versus remaining HP (review-only source interpretation).
 /** Deterministic combat-state helpers. These functions do not narrate or invoke AI. */
 /** Read-only remaining/marked adapter. It is not PC resource math or permission to change HP. */
 export function adversaryHpState(combatant){

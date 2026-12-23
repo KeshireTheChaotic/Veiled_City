@@ -28,11 +28,11 @@ test('PC attack storage applies a verified stat block defense before marking NPC
     const profile={profileRef:'adversary:fixture-adversary',sourceRef:'fixture:stat-block',sourceHash:hash(template),template};
     const pool={hp:{current:5,max:5},stress:{current:0,max:2},revision:1};
     db.prepare('INSERT INTO vk3_action_events VALUES(?,?,?)').run('c','npc-resources:'+hash('npc'),JSON.stringify(pool));
-    const npc={profileRef:profile.profileRef,profileSourceRef:profile.sourceRef,profileHash:profile.sourceHash,difficulty:12,hp:pool.hp,resourceRevision:1};
+    const npc={controlRevision:'1',profileRef:profile.profileRef,profileSourceRef:profile.sourceRef,profileHash:profile.sourceHash,difficulty:12,hp:pool.hp,resourceRevision:1};
     const range={band:'Close'};
     const data={inventory:['Fixture Bow — Finesse, Far, d8 physical'],proficiency:1};
     const input={campaignId:'c',sceneId:'s',actorId:'pc',npcId:'npc',resolution:'requires_roll',gmSourceRef:'gm',gmSourceRevision:'1',sourceRef:'owner',sourceRevision:'1',expectedRangeHash:hash(range),weapon:sheetWeapons(data)[0]};
-    const attacks=createPcAttack({db,tx,encounter:{inspectEncounterNpc:()=>npc,inspectEncounterRange:()=>range}});
+    const attacks=createPcAttack({db,tx,readPcLife:()=>({life:{ownerUserId:'u'}}),encounter:{inspectEncounterNpc:()=>npc,inspectEncounterRange:()=>range}});
     let draws=0;
     const options={catalog:{findAdversary:()=>profile},readActorSnapshot:()=>({data}),check(){},rng(){draws++;return 8;}};
     assert.ok(attacks.previewPcAttack(input,options).defenseHash);

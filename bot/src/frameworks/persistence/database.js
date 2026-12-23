@@ -707,7 +707,7 @@ export class VeiledDB {
 
   setAccessibility(guildId,userId,patch) {return playerPreferences.setAccessibility(this.db,guildId,userId,patch,(...args)=>this.getPlayer(...args));}
 
-  createCharacter(guildId, ownerUserId, name, data={}, {guest=false}={}) {
+  createCharacter(guildId, ownerUserId, name, data={}, {guest=false,imported=false}={}) {
     const id=randomUUID();
     const payload={
       name,
@@ -718,12 +718,19 @@ export class VeiledDB {
       community: data.community ?? "",
       domains: data.domains ?? [],
       traits: data.traits ?? {},
-      resources: {
+      // SRD pp. 49-50,53,72,84: preserve supplied native pool/capacity and
+      // gold evidence. An imported historical sheet does not receive creation
+      // defaults. Native reviewed bootstrap validates it before gameplay.
+      resources: imported?Object.fromEntries(['hp','stress','hope','armor','hope_max','gold'].filter(k=>Object.hasOwn(data.resources??{},k)).map(k=>[k,data.resources[k]])):{
         hp: data.resources?.hp ?? {current:0,max:0},
         stress: data.resources?.stress ?? {current:0,max:6},
         hope: data.resources?.hope ?? 2,
-        armor: data.resources?.armor ?? {current:0,max:0}
+        armor: data.resources?.armor ?? {current:0,max:0},
+        ...Object.fromEntries(['hope_max','gold'].filter(k=>Object.hasOwn(data.resources??{},k)).map(k=>[k,data.resources[k]]))
       },
+      // SRD pp. 53,55,76,84: keep migration inputs separate from ordinary
+      // inventory; neither uploaded metadata nor this persistence grants use.
+      ...Object.fromEntries(['death_state','stored_inventory','stored_gold','equipment_effects'].filter(k=>Object.hasOwn(data,k)).map(k=>[k,data[k]])),
       experiences: data.experiences ?? [],
       domain_cards: data.domain_cards ?? [],
       inventory: data.inventory ?? [],
@@ -758,7 +765,7 @@ export class VeiledDB {
 
   importCharacter(guildId,ownerUserId,data,{guest=false}={}) {
     if (!data?.name) throw new Error("Imported character JSON must include name.");
-    return this.createCharacter(guildId,ownerUserId,data.name,data,{guest});
+    return this.createCharacter(guildId,ownerUserId,data.name,data,{guest,imported:true});
   }
 
   upsertCharacterNarrative(guildId,characterId,scope,markdown,{sourceFilename="",importedBy=null}={}) {

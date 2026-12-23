@@ -17,6 +17,7 @@ test('read-only repository returns legacy row shapes and ordering without alteri
   const file=legacy(t),before=createHash('sha256').update(readFileSync(file)).digest('hex'),repo=openLegacyReadOnlyRepository(file);
   assert.equal(repo.getCampaign('c').gm_role_id,'gm-role');assert.equal(repo.getCampaign('none'),null);assert.deepEqual(repo.getCharacter('b').data,{level:3});assert.equal(repo.getCharacter('missing'),null);
   assert.deepEqual(repo.listCharacters('c','u',{includeClosed:false}).map(c=>c.id),['b','a']);assert.deepEqual(repo.listCharacters('c','u').map(c=>c.id),['b','a','x']);assert.deepEqual(repo.listCharacters('c','nobody'),[]);
+  assert.deepEqual(repo.listCampaignPartyCharacters('c').map(c=>c.id).sort(),['b','o']);assert.deepEqual(repo.listCampaignPartyCharacters('none'),[]);
   repo.close();assert.equal(createHash('sha256').update(readFileSync(file)).digest('hex'),before);
 });
 test('read-only repository cannot create a database, write, or use memory',t=>{
