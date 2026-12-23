@@ -13,7 +13,8 @@
     "standard": "Compact Pistol — Close — 1d6+2 physical",
     "features": [
       "**Pack Pressure — Passive:** When another Thrall is within Very Close range of the same target, add +1 to this Thrall’s attack roll (maximum +2).",
-      "**Break the Hold — Reaction:** When the Thrall is shown undeniable proof that its master has abandoned it, the PC can make a Presence Roll (11). On a success, remove this Thrall from the conflict without defeating them."
+      "**Break the Hold — Reaction:** When the Thrall is shown undeniable proof that its master has abandoned it, the PC can make a Presence Roll (11). On a success, remove this Thrall from the conflict without defeating them.",
+      "**Minion (5) - Passive:** This adversary is defeated when they take any damage. For every 5 damage a PC deals to this adversary, defeat an additional Minion within range the attack would succeed against."
     ],
     "battle_points": 1,
     "battle_unit": "party-sized group",
@@ -33,7 +34,7 @@
     "standard": "Suppressed Carbine — Far — 1d8+3 physical",
     "features": [
       "**Professional Entry — Passive:** The Contractor has advantage on the first roll made to breach, restrain, or surprise a prepared position.",
-      "**Flashbang — Action:** Mark a Stress. A target within Close range makes an Instinct Reaction Roll (12). On a failure, they become **Vulnerable** and mark a Stress; on a success, choose one."
+      "**Flashbang — Action:** Mark a Stress. A target within Close range makes an Instinct Reaction Roll (12). On a failure, they become **Vulnerable** and mark a Stress; on a success, their controller chooses one of these effects. On a critical success, neither effect applies."
     ],
     "battle_points": 2,
     "battle_unit": "each adversary",
@@ -214,7 +215,7 @@
     "features": [
       "**I Saw That — Reaction:** Once per GM turn after the PC declares an action that directly repeats something they already attempted this scene, mark a Stress to give the roll disadvantage.",
       "**Self-Fulfilling Event — Action:** Spend a Fear and name a plausible immediate hazard already present in the scene. The PC makes an Agility or Instinct Reaction Roll (13). On a failure, take 1d8+3 damage and the hazard becomes real; on a success, take half damage or avoid the secondary complication.",
-      "**Bad Future — Reaction:** When reduced to 3 HP or fewer, the Echo projects three possible outcomes. The GM truthfully states one danger, one opportunity, and one uncertainty in the current scene."
+      "**Bad Future — Reaction:** When reduced to 3 or fewer unmarked Hit Points, the Echo projects three possible outcomes. The GM truthfully states one danger, one opportunity, and one uncertainty in the current scene."
     ],
     "battle_points": 5,
     "battle_unit": "each adversary",
@@ -334,9 +335,10 @@
     "attack": "+3",
     "standard": "Coordinated Fire — Far — 2d8+3 physical",
     "features": [
-      "**Stack Formation — Passive:** While the Horde has 4+ HP, gain +1 Difficulty. At 3 or fewer HP, lose this bonus.",
-      "**Null Foam — Action:** Mark a Stress. A point within Close range erupts in suppressive alchemical foam. Anyone there makes an Agility Reaction Roll (14); on a failure, become Restrained and Spellcast Rolls have disadvantage until freed.",
-      "**Coordinated Volley — Action:** Spend 1 Fear. Choose up to three distinct PCs within Far range. Make **one** Coordinated Fire attack roll using the Ritual Enforcement Team's normal Attack Modifier and compare its total independently against each target's Evasion. Roll the attack's normal damage **once**; apply that one damage result separately to each target hit. Each affected PC owner independently resolves eligible defenses, Armor, HP, injury and death choices. Missed targets take no damage. A natural-20 attack applies the native critical damage rule to the single shared damage roll; it is not a second roll or a multiplied flat modifier."
+      "**Stack Formation — Passive:** While the Horde has 4 or more unmarked Hit Points, gain +1 Difficulty. At 3 or fewer unmarked Hit Points, lose this bonus.",
+      "**Null Foam — Action:** Mark a Stress. Choose a point within Close range. Every creature within Very Close range of that point, including allies and the caster if present, makes a Reaction Roll (14): PCs use Agility, adversaries use the normal GM reaction procedure. On a failure, become Restrained and have disadvantage on Spellcast Rolls until freed.",
+      "**Coordinated Volley — Action:** Spend 1 Fear. Choose up to three distinct PCs within Far range. Make **one** Coordinated Fire attack roll using the Ritual Enforcement Team's normal Attack Modifier and compare its total independently against each target's Evasion. Roll the attack's normal damage **once**; apply that one damage result separately to each target hit. Each affected PC owner independently resolves eligible defenses, Armor, HP, injury and death choices. Missed targets take no damage. A natural-20 attack applies the native critical damage rule to the single shared damage roll; it is not a second roll or a multiplied flat modifier.",
+      "**Horde (1d8+3) - Passive:** When the Horde has marked half or more of its Hit Points, its standard attack deals 1d8+3 physical damage instead."
     ],
     "battle_points": 2,
     "battle_unit": "each adversary",
@@ -417,8 +419,9 @@
     "attack": "+2",
     "standard": "Cold Chorus — Close — 2d8+4 magic",
     "features": [
-      "**Many Deaths — Passive:** At 4+ HP, the Pack’s attacks also cause the target to mark a Stress on a Fear result.",
-      "**Replay the Moment — Action:** Mark a Stress. The PC makes a Knowledge Reaction Roll (14); on a failure, they are flooded with a stranger’s death-memory and become Vulnerable until they take an action grounded in the present."
+      "**Many Deaths — Passive:** While the Pack has 4 or more unmarked Hit Points, when the GM spotlights it as a consequence of a related PC action roll with Fear and its standard attack hits, the target also marks 1 Stress. The adversary’s own d20 attack does not generate Hope or Fear.",
+      "**Replay the Moment — Action:** Mark a Stress. The PC makes a Knowledge Reaction Roll (14); on a failure, they are flooded with a stranger’s death-memory and become Vulnerable until they take an action grounded in the present.",
+      "**Horde (1d8+4) - Passive:** When the Horde has marked half or more of its Hit Points, its standard attack deals 1d8+4 magic damage instead."
     ],
     "battle_points": 2,
     "battle_unit": "each adversary",
@@ -459,7 +462,8 @@
     "standard": "Null-Tuned Rifle — Far — 3d8+5 magic",
     "features": [
       "**Countermeasure Suite — Passive:** The first Spellcast Roll made against the Team each scene has disadvantage.",
-      "**Sever the Working — Action:** Mark 2 Stress to end one ongoing magical effect of Tier 2 or lower within Close range, or force a Tier 3+ effect’s creator to make a Spellcast Roll (17) to sustain it."
+      "**Sever the Working — Action:** Mark 2 Stress to end one ongoing magical effect of Tier 2 or lower within Close range, or force a Tier 3+ effect’s creator to make a Spellcast Roll (17) to sustain it.",
+      "**Horde (2d8+5) - Passive:** When the Horde has marked half or more of its Hit Points, its standard attack deals 2d8+5 magic damage instead."
     ],
     "battle_points": 2,
     "battle_unit": "each adversary",
@@ -624,7 +628,7 @@
     "standard": "Sovereign Strike — Melee — 4d12+12 physical",
     "features": [
       "**The House Is Me — Passive:** While on controlled property, the Regent can perceive through mirrors, security cameras, and invited servants within Far range.",
-      "**Command the Blood — Action:** Spend a Fear. The PC makes a Presence Reaction Roll (20). On a failure, choose: lose 2 Hope, mark 2 Stress, or obey one immediate non-suicidal command.",
+      "**Command the Blood — Action:** Spend a Fear. The PC makes a Presence Reaction Roll (20). On a failure, the affected player chooses one: lose 2 Hope, mark 2 Stress, or willingly perform one immediate non-suicidal command within the stated stakes. The GM cannot choose or narrate the PC’s voluntary compliance.",
       "**Second Face — Reaction:** The first time the Regent would mark its final HP, reveal a prepared vessel, body-double ritual, or blood reserve established earlier in the campaign. The Regent remains at 4 HP and loses The House Is Me. Trigger once.",
       "**Terms of Surrender — Passive:** If the PC offers a binding concession the Regent values more than victory, it will negotiate rather than fight to death."
     ],

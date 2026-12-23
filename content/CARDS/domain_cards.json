@@ -19,7 +19,7 @@
       "name": "Salt Circle",
       "type": "Spell",
       "recall_cost": 1,
-      "text": "During a moment of preparation, mark a Stress to establish a protective circle within Very Close range. Minor supernatural creatures cannot willingly cross it unless the circle is physically broken or they succeed on a Reaction Roll against your Spellcast result."
+      "text": "During a moment of preparation, mark a Stress and make a Spellcast Roll (13). On a success, establish a protective circle within Very Close range. Minor supernatural creatures cannot willingly cross it unless the circle is physically broken or they succeed on a Reaction Roll against the total of your Spellcast Roll. A PC uses Instinct; an adversary uses the normal GM reaction procedure."
     },
     {
       "level": 2,
@@ -33,7 +33,7 @@
       "name": "Crooked Fortune",
       "type": "Spell",
       "recall_cost": 1,
-      "text": "When an adversary within Close range succeeds on an attack against you, you can mark a Stress to give the damage roll disadvantage. Describe the small coincidence that turns the blow."
+      "text": "When an adversary within Close range succeeds on an attack against you, you can mark a Stress before damage is rolled. The GM rolls damage twice and uses the lower total, including any critical damage bonus in both totals. Describe the small coincidence that turns the blow."
     },
     {
       "level": 3,
@@ -103,7 +103,7 @@
       "name": "Stolen Fortune",
       "type": "Spell",
       "recall_cost": 2,
-      "text": "Once per rest, when a target within Close range critically succeeds or succeeds with Hope, spend 2 Hope to steal the bright edge of the moment. Their result remains a success, but treat it as a success with Fear for narrative consequence, and you clear a Stress."
+      "text": "Once per rest, when a target within Close range critically succeeds or succeeds with Hope on an action roll, spend 2 Hope before its consequences unfold. Their result remains a success and retains all original mechanical benefits, including Hope, critical Stress recovery and critical damage where applicable. The GM may introduce a complication appropriate to a success with Fear; this feature does not itself generate Fear or change the spotlight. You clear a Stress."
     },
     {
       "level": 8,
@@ -131,7 +131,7 @@
       "name": "Doom Mark",
       "type": "Spell",
       "recall_cost": 2,
-      "text": "Spend a Hope and make a Spellcast Roll against a target within Far range. On a success, mark them until the end of the scene. The first time each round they take Severe damage, they mark 1 additional HP; then you mark a Stress."
+      "text": "Spend a Hope and make a Spellcast Roll against a target within Far range. On a success, mark them until the end of the scene. The first time they take Severe damage while marked, they mark 1 additional HP and you mark a Stress. This effect can trigger again only after the marked target next takes the spotlight. It cannot trigger more than once between that target\u2019s spotlights."
     },
     {
       "level": 10,
@@ -245,7 +245,7 @@
       "name": "Signal-Touched",
       "type": "Ability",
       "recall_cost": 2,
-      "text": "When at least four cards in your loadout are from Signal, gain +1 Knowledge. Once per rest, when you roll with Fear while using technology or Signal magic, you may mark a Stress to treat the result as though the Fear die did not generate an additional GM consequence."
+      "text": "When at least four cards in your loadout are from Signal, gain +1 Knowledge. Once per rest, when you roll with Fear while using technology or Signal magic, you may mark a Stress before the GM resolves the consequences to prevent one additional complication arising solely from the Fear result. The GM still gains Fear, the normal spotlight transition applies, and the success or failure and any inherent consequences remain unchanged."
     },
     {
       "level": 7,
@@ -259,7 +259,7 @@
       "name": "Blackout",
       "type": "Spell",
       "recall_cost": 3,
-      "text": "Once per rest, make a Spellcast Roll (17). On a success, choose a building or Very Far area. For the scene, ordinary powered systems fail or enter safe mode unless you exempt them. Supernatural and hardened systems make a Reaction Roll (17) to remain active."
+      "text": "Once per rest, make a Spellcast Roll (17). On a success, choose a building or Very Far area. For the scene, ordinary powered systems fail or enter safe mode unless you exempt them. Supernatural or hardened systems represented by adversaries can make a GM Reaction Roll (17) to remain active; affected PCs make an appropriate trait Reaction Roll (17). A hardened system without a creature stat block remains active until you succeed on a separate Spellcast Roll against a Difficulty established by the GM for its defenses."
     },
     {
       "level": 8,
@@ -338,7 +338,7 @@
       "name": "Sanctuary Line",
       "type": "Spell",
       "recall_cost": 1,
-      "text": "Trace a threshold and name who is welcome. Until you leave Far range, creatures not included must succeed on a Reaction Roll against your Spellcast result to cross it without becoming **Vulnerable** and immediately revealing their presence to you."
+      "text": "Trace a threshold, name who is welcome, and make a Spellcast Roll (14). On a success, until you leave Far range, creatures not included must succeed on a Reaction Roll against the total of your Spellcast Roll to cross without becoming **Vulnerable** and immediately revealing their presence to you. A PC uses Instinct; an adversary uses the normal GM reaction procedure."
     },
     {
       "level": 3,
@@ -459,7 +459,7 @@
       "name": "Oathmark",
       "type": "Ability",
       "recall_cost": 1,
-      "text": "When you willingly promise a concrete service to another creature and they clearly accept, you may take a Hope. Until you fulfill the promise, mark a Stress whenever you knowingly make fulfillment substantially harder. You can maintain only one Oathmark at a time."
+      "text": "Once per rest, when you willingly promise a concrete, meaningful service to another creature and they clearly accept, you may gain a Hope. Until you fulfill the promise, mark a Stress whenever you knowingly make fulfillment substantially harder. You can maintain only one Oathmark at a time and cannot gain Hope again from renewing the same promise."
     },
     {
       "level": 1,
@@ -494,7 +494,7 @@
       "name": "Take My Hand",
       "type": "Ability",
       "recall_cost": 1,
-      "text": "When an ally within Very Close range would mark Stress, you can mark that Stress instead. If this fills your last Stress slot, gain a Hope."
+      "text": "When an ally within Very Close range would mark Stress, you can choose to mark that same number of Stress instead, provided you have enough unmarked Stress slots. If this fills your last Stress slot, gain a Hope. Resolve the normal effects of filling your Stress track."
     },
     {
       "level": 4,
@@ -543,7 +543,7 @@
       "name": "Pact-Touched",
       "type": "Ability",
       "recall_cost": 2,
-      "text": "When at least four cards in your loadout are from Pact, gain +1 Presence. Once per rest when you pay a cost explicitly demanded by a supernatural bargain, gain a Hope or clear a Stress."
+      "text": "When at least four cards in your loadout are from Pact, gain +1 Presence. Once per rest when you pay a meaningful cost explicitly demanded by an established supernatural bargain, gain a Hope or clear a Stress. Renewing or inventing a nominal obligation solely to gain a resource does not trigger this feature."
     },
     {
       "level": 7,
@@ -564,7 +564,7 @@
       "name": "Shared Fate",
       "type": "Spell",
       "recall_cost": 2,
-      "text": "Choose a willing ally within Close range and make a Spellcast Roll (17). On a success, until the scene ends, either of you may mark 1 Stress to take HP that the other would mark from an attack. Each transfer must be chosen before Armor is used."
+      "text": "Choose a willing ally within Close range and make a Spellcast Roll (17). On a success, until the scene ends, either of you may mark 1 Stress when the other is hit by an attack to take its damage instead. Choose before applying damage resistance, thresholds or Armor; no new attack roll is made. Resolve incoming damage using the new recipient\u2019s defenses and normal Armor choice. The same attack cannot be transferred again by this spell."
     },
     {
       "level": 9,
@@ -592,7 +592,7 @@
       "name": "Become the Clause",
       "type": "Spell",
       "recall_cost": 3,
-      "text": "Once per long rest, make a Spellcast Roll (20) while invoking a pact you are party to. On a success, embody one clearly stated principle of that pact for the scene\u2014protection, pursuit, silence, passage, vengeance, or another agreed principle. Gain advantage on actions that directly enact it and resistance to effects that directly contradict it. When the scene ends, mark 2 Stress."
+      "text": "Once per long rest, make a Spellcast Roll (20) while invoking a pact you are party to. On a success, embody one clearly stated principle of that pact for the scene, such as protection, pursuit, silence, passage, or vengeance. Gain advantage on action rolls directly enacting it and resistance to physical and magic damage from sources directly contradicting it. Resistance does not alter non-damage consequences. When the scene ends, mark 2 Stress."
     }
   ]
 }

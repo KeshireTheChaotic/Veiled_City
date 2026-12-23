@@ -18,7 +18,7 @@ Human enough to pass beneath the Veil; otherworldly enough that it never quite s
 ### Revenant
 You died. Something about that statement failed to remain final.
 - **Dead Memory:** You do not need to breathe and have advantage against ordinary poison, disease, and environmental suffocation.
-- **Refuse the Ending:** Once per long rest when you mark your last HP, mark a Stress to remain conscious long enough to take one immediate move before resolving your normal death move.
+- **Refuse the Ending:** Once per long rest when you mark your last Hit Point, you can mark a Stress if you have an unmarked Stress slot to remain conscious for one immediate ordinary move. Resolve any required roll normally; this is not a Blaze of Glory and does not automatically critically succeed. Then make your normal death move.
 
 ### Bloodbound
 Your lineage carries an inherited predatory supernatural trait.
@@ -33,7 +33,7 @@ A spirit, place, ancestor, or impossible event changed what you are.
 ### Constructed
 Your body or soul was rebuilt through occult engineering, alchemy, impossible surgery, enchanted machinery, or a deliberate act of creation.
 - **Integrated Tool:** Choose one mundane tool or device physically integrated into you. You always count as having access to it when your body is functional.
-- **Hard to Kill:** When you take Severe damage, you may mark an Armor Slot without reducing that damage to clear a Stress.
+- **Hard to Kill:** When the final severity of an attack against you is Severe, after choosing whether to reduce it with Armor but before marking Hit Points, you may mark one additional available Armor Slot without reducing the damage to clear a Stress. This is an explicit exception to the normal one-slot Armor reduction rule.
 
 ## Communities
 
@@ -67,4 +67,4 @@ You learned how organizations hide responsibility behind process, ownership, and
 
 ### Faithborne
 A religious, contemplative, or spiritual community taught you practices for meaning, discipline, service, and confronting the inexplicable.
-- **Ritual Grounding:** Once per rest when you take a quiet moment to perform a personally meaningful practice, clear a Stress or give an ally within Very Close range advantage on their next reaction roll against supernatural fear or influence.
+- **Ritual Grounding:** Once per rest when you take a quiet moment to perform a personally meaningful practice, clear a Stress or give a willing ally within Very Close range advantage on their next reaction roll against supernatural fear or influence. This is a specific feature benefit, not Help an Ally.

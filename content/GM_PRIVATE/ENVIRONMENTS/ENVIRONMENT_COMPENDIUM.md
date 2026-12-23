@@ -12,7 +12,7 @@ A mundane incident whose physical evidence does not agree with the official expl
 
 **Features**
 - **Contaminated Scene — Passive:** The first careless supernatural effect used here raises Veil Exposure by 1 if mundane investigators are present.
-- **Three Vectors — Action:** Offer three clue vectors from physical, digital, witness, occult, financial, historical, relationship, or contradiction evidence. The PC chooses one to pursue; on Fear, another interested party moves on a different vector.
+- **Three Vectors — Action:** Offer three clue vectors from physical, digital, witness, occult, financial, historical, relationship, or contradiction evidence. The PC chooses one to pursue without a roll for the selection itself. When they subsequently make a relevant action roll to pursue that vector and roll with Fear, another interested party moves on a different vector.
 - **Sirens Outside — Action:** Spend a Fear to bring mundane authority, media, property management, or emergency response into the scene at an inconvenient moment.
 
 ### After-Hours Emergency Department

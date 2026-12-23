@@ -73,7 +73,7 @@ Make a Spellcast Roll against a technological or Signal-based adversary within F
 
 ### Signal-Touched
 **Ability • Recall Cost 2**
-When at least four cards in your loadout are from Signal, gain +1 Knowledge. Once per rest, when you roll with Fear while using technology or Signal magic, you may mark a Stress to treat the result as though the Fear die did not generate an additional GM consequence.
+When at least four cards in your loadout are from Signal, gain +1 Knowledge. Once per rest, when you roll with Fear while using technology or Signal magic, you may mark a Stress before the GM resolves the consequences to prevent one additional complication arising solely from the Fear result. The GM still gains Fear, the normal spotlight transition applies, and the success or failure and any inherent consequences remain unchanged.
 
 ### Ghost Network
 **Spell • Recall Cost 2**
@@ -83,7 +83,7 @@ During a rest, bind up to your Proficiency willing creatures into a private supe
 
 ### Blackout
 **Spell • Recall Cost 3**
-Once per rest, make a Spellcast Roll (17). On a success, choose a building or Very Far area. For the scene, ordinary powered systems fail or enter safe mode unless you exempt them. Supernatural and hardened systems make a Reaction Roll (17) to remain active.
+Once per rest, make a Spellcast Roll (17). On a success, choose a building or Very Far area. For the scene, ordinary powered systems fail or enter safe mode unless you exempt them. Supernatural or hardened systems represented by adversaries can make a GM Reaction Roll (17) to remain active; affected PCs make an appropriate trait Reaction Roll (17). A hardened system without a creature stat block remains active until you succeed on a separate Spellcast Roll against a Difficulty established by the GM for its defenses.
 
 ### Machine Possession
 **Spell • Recall Cost 2**

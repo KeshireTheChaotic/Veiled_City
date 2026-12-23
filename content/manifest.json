@@ -4,8 +4,8 @@
   "files": [
     {
       "path": "CARDS/ANCESTRIES_AND_COMMUNITIES.md",
-      "bytes": 5481,
-      "sha256": "310ec6017770595ce9615465fe23193558eb0cef31a85b6f8e66b7a405664315"
+      "bytes": 5967,
+      "sha256": "631ce9a6dd4519bcdd096e53d1c1a093c6b4b028a1a1fd12bd078be5a306d991"
     },
     {
       "path": "CARDS/CUSTOM_DOMAINS.md",
@@ -14,23 +14,23 @@
     },
     {
       "path": "CARDS/DOMAINS/HEX.md",
-      "bytes": 6919,
-      "sha256": "f4dbc6a5163d1fd3a958d1ffc7b3f86704cc4a6bedbb8151f243baa2107c1a0e"
+      "bytes": 7607,
+      "sha256": "0989a094df64a9fa5e8c61d37dd44a91241b601017d19d7c514840c44292426a"
     },
     {
       "path": "CARDS/DOMAINS/PACT.md",
-      "bytes": 6738,
-      "sha256": "a218b5b75b221a7f0d604019974c73a77cae4f0da4cfd4280263ace5ca095df6"
+      "bytes": 7446,
+      "sha256": "ff417e68e67a9ab50fc2e03053a6b67cce20e26543b7d81ccdb17bc743d3151a"
     },
     {
       "path": "CARDS/DOMAINS/SIGNAL.md",
-      "bytes": 6872,
-      "sha256": "dc2d0192c22d20471d6a0b52e4f537411b9ce825b80658584fa575bb0cf7b64e"
+      "bytes": 7412,
+      "sha256": "2067564256cda251beb02b6d2842f4a9121ec77a26496cfb41282fc436dab8d4"
     },
     {
       "path": "CARDS/DOMAINS/VEIL.md",
-      "bytes": 6717,
-      "sha256": "891232961d509e1aad7c6cf67d901d3dc95853faeb5e59902f07729ba42353be"
+      "bytes": 6950,
+      "sha256": "e3c8c970618f36c3cae6c97619911a19fe1772e9d05d8ec20f1952a0c1555888"
     },
     {
       "path": "CARDS/DOMAIN_ACCESS.md",
@@ -39,13 +39,13 @@
     },
     {
       "path": "CARDS/OCCULT_SCARS.md",
-      "bytes": 2878,
-      "sha256": "c75987cce87d7cf5e3a75981e12acb9e010f0538c42275520e6e811c362f80e9"
+      "bytes": 3119,
+      "sha256": "7cdca9792838178e03e01da40d91b1bb71e120f98761c812891a524dbd3ea6ab"
     },
     {
       "path": "CARDS/domain_cards.json",
-      "bytes": 32105,
-      "sha256": "b3525d2ebde6aa8de5615bcd4a7904c8127d8b7c2fe592f9335dde2552f2780f"
+      "bytes": 34436,
+      "sha256": "53b614c7660f2495871435d452146ea20228d1ba1628d779e74aa4e7e3ab42aa"
     },
     {
       "path": "ENGINE/AI_GM_CONSTITUTION.md",
@@ -64,8 +64,8 @@
     },
     {
       "path": "ENGINE/DAGGERHEART_MULTIPLAYER_CORE.md",
-      "bytes": 4461,
-      "sha256": "deeffe1adfad72cb251c532df58bfea784f1a3fdbfa3183afcdc1151b274d787"
+      "bytes": 5229,
+      "sha256": "35456ce67fc6ac44873ff797fb2f8f29727da1671f81e7bdaf6d05f5bbaa5bd3"
     },
     {
       "path": "ENGINE/MOBILE_TRAVEL_MODE.md",
@@ -79,8 +79,8 @@
     },
     {
       "path": "ENGINE/MULTIPLAYER_ENCOUNTER_GUIDE.md",
-      "bytes": 2235,
-      "sha256": "9ef254a557e188a70528151a564196892752d24f4ae1719a3ec7ecfcdda1c360"
+      "bytes": 1739,
+      "sha256": "f515f8a46b0bffe2975200876c6466f0a1e37066a51577482cd236a4481ffbd7"
     },
     {
       "path": "ENGINE/MULTIPLAYER_GM_RULES.md",
@@ -104,13 +104,13 @@
     },
     {
       "path": "GM_PRIVATE/ADVERSARIES/ADVERSARY_COMPENDIUM.md",
-      "bytes": 35944,
-      "sha256": "707ed16d8dd1ba8f259c48b61afd4d99b045696384e9c656cd336ea07f5e05d7"
+      "bytes": 38290,
+      "sha256": "37d485ef998429201c315f1d19a24950a9d2db1503ac269fee6cc0f7fdcebc90"
     },
     {
       "path": "GM_PRIVATE/ADVERSARIES/adversaries.json",
-      "bytes": 42311,
-      "sha256": "bde06fb63e66b11a5bbdfdb68fdcd942a1a9a8726cca5f7c5a257d7ef5bc2a87"
+      "bytes": 45039,
+      "sha256": "fd20099d80ba98c058a375390bcdb3d6ad1ba57ce25fcf2420bee47d4518212b"
     },
     {
       "path": "GM_PRIVATE/AI_DM_COMPENDIUM.md",
@@ -134,13 +134,13 @@
     },
     {
       "path": "GM_PRIVATE/ENVIRONMENTS/ENVIRONMENT_COMPENDIUM.md",
-      "bytes": 12647,
-      "sha256": "82b7b1c95d0ef79a63a42c5b6bb70bfb189fb5e7aad4414408c362299b19be2a"
+      "bytes": 12970,
+      "sha256": "e09b359455fe7a98ed997de6508424c34bdc36ddd9c85216373288aab1fa49ec"
     },
     {
       "path": "GM_PRIVATE/ENVIRONMENTS/environments.json",
-      "bytes": 14056,
-      "sha256": "0b5f5004caf4d761c33ce851a020e081a2b6fb980526a38fcc51c7eaec413898"
+      "bytes": 14407,
+      "sha256": "cc49558256a403d083c176383e25e758f6cfe0ca3f7e9106245388c1539cb2b9"
     },
     {
       "path": "GM_PRIVATE/FACTIONS/FACTION_DOSSIERS.md",
@@ -259,8 +259,8 @@
     },
     {
       "path": "PLAYER/MODERN_EQUIPMENT.md",
-      "bytes": 7424,
-      "sha256": "ae66a7add3d5d9398ce0eb56b5203053299b17cce6fe33dafab002ec14d9619f"
+      "bytes": 7844,
+      "sha256": "3c8231134e8ed8a1ab2d42339fe46b6fb6d313ca4783bbc74f5fbb8f1b76eb7b"
     },
     {
       "path": "PLAYER/OCCULT_SERVICES.md",
@@ -274,8 +274,8 @@
     },
     {
       "path": "PLAYER/PLAYER_COMPENDIUM.md",
-      "bytes": 69398,
-      "sha256": "9c561de6aaedb7b2aedfe273b75d0bd4ce103efa033a3e53fe2ed8dd351a933c"
+      "bytes": 73221,
+      "sha256": "0aa62997c1d259f1a70f5b796d250440531af68066475eaee860d7972b4672e2"
     },
     {
       "path": "PLAYER/QUICK_REFERENCE.md",

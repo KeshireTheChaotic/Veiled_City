@@ -1,7 +1,7 @@
 # Occult Scars
 **Visibility: PLAYER SAFE once acquired • GM may keep unoffered cards private**
 
-Occult Scars are optional Veiled City campaign cards representing lasting supernatural changes. They are **not** ancestries and do not replace official Daggerheart transformations. A character normally gains one only through play and explicit player consent.
+Occult Scars are optional Veiled City campaign cards representing lasting supernatural changes. They are **not** ancestries and do not replace official Daggerheart transformations. A character normally gains an Occult Scar only through play and explicit player consent. A character can have only one active Occult Scar at a time, separately from the SRD limit on transformations. Occult Scars do not replace or restore Hope slots lost to the Avoid Death death move.
 
 ## Ghostbound
 You survived contact with the dead badly enough that part of the boundary stayed open.
