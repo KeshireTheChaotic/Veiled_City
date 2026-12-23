@@ -394,8 +394,8 @@ export class GMService{
     this.srd=srd||new OnlineSrd();
   }
 
-  searchContent(guildId,query,limit,{gm=true}={}){
-    return this.content.search(query,limit,{gm,documents:this.db.listSeedDocuments(guildId,{includeGM:true})});
+  searchContent(guildId,query,limit,{gm=true,srd=false}={}){
+    return this.content.search(query,limit,{gm,srd,documents:this.db.listSeedDocuments(guildId,{includeGM:true})});
   }
   async planMinorNpc({guildId,role,location,publicContext,reservedNames}){
     const input=["Draft exactly one relevant mundane supporting NPC, not a named canon character or hidden culprit.",
@@ -1359,17 +1359,18 @@ STRUCTURED OUTPUT RETRY: The previous response was malformed or incomplete. Retu
 
   async answerRulesQuestion({guildId,userId,userName,question,characterId=null}){
     const q=cleanQuestion(question);
-    const chunks=this.searchContent(guildId,q,this.config.maxRulesChunks,{gm:false});
+    const online=this.config.rulesOnlineSrd===true?await this.srd.lookup(q):{status:"disabled",excerpts:[]};
+    const chunks=this.searchContent(guildId,q,this.config.maxRulesChunks,{gm:false,srd:!online.excerpts.length});
     const character=characterId?this.db.getCharacter(characterId):null;
     const rulings=this.db.searchRulesRulings(guildId,q);
     const classify=(file)=>{
+      if(file.startsWith("SRD/")) return "OFFICIAL DAGGERHEART SRD";
       if(file==="ENGINE/DAGGERHEART_MULTIPLAYER_CORE.md"||file==="PLAYER/QUICK_REFERENCE.md"||file==="ENGINE/MULTIPLAYER_ENCOUNTER_GUIDE.md") return "RAW-DERIVED";
       if(file.startsWith("CARDS/")) return "VEILED CITY HOMEBREW";
       if(file.startsWith("PLAYER/")||file.startsWith("ENGINE/")) return "VEILED CITY HOUSE RULE";
       return "PLAYER-SAFE REFERENCE";
     };
     const excerpts=chunks.map(c=>({source:c.file,authority:classify(c.file),text:c.body}));
-    const online=this.config.rulesOnlineSrd===true?await this.srd.lookup(q):{status:"disabled",excerpts:[]};
     const allowedSources=[...rulings.map(row=>`GM_RULING: ${row.ruling_key}`),
       ...online.excerpts.map(row=>row.source),...chunks.map(c=>`${classify(c.file)}: ${c.file}`)];
     const prompt=[
@@ -1398,7 +1399,8 @@ STRUCTURED OUTPUT RETRY: The previous response was malformed or incomplete. Retu
     const cited=(out.sources||[]).filter(source=>allowedSources.includes(source));
     const note=online.status==="unavailable"?"Online SRD unavailable; verify unresolved points with the GM.":
       online.status==="stale"?"Online refresh failed; using previously retrieved SRD material.":"";
-    const unsupported=out.classification==="RAW"&&!online.excerpts.length&&!chunks.some(c=>classify(c.file)==="RAW-DERIVED")
+    const citedLocalSrd=cited.some(source=>source.startsWith("OFFICIAL DAGGERHEART SRD: SRD/"));
+    const unsupported=out.classification==="RAW"&&!online.excerpts.length&&!citedLocalSrd&&!chunks.some(c=>classify(c.file)==="RAW-DERIVED")
       ||out.classification==="GM_RULING"&&!rulings.length;
     return {...out,classification:unsupported?"PROVISIONAL_RULING":out.classification,
       basis:[out.basis,note,unsupported?"No supplied authoritative source supports the requested classification; GM confirmation required.":""].filter(Boolean).join(" "),

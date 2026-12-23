@@ -1,13 +1,14 @@
-/** Official SRD retrieval, native rules desk integration and safe fallback; synthetic HTTP/PDF fixtures only. */
+/** Rules desk integration with packaged rules and synthetic HTTP/PDF fixtures. */
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { OnlineSrd, SRD_INDEX, discoverSrdPdf, extractSrdPages, selectSrdExcerpts } from "../src/rules-srd.js";
+import { OnlineSrd, SRD_INDEX, discoverSrdPdf, extractSrdPages, selectSrdExcerpts } from "../src/frameworks/daggerheart/public.js";
+import { ContentIndex } from "../src/frameworks/content/public.js";
 import { GMService } from "../src/gm.js";
 import { VeiledDB } from "../src/db.js";
 import { FakeResponses } from "./contract-fixtures.mjs";
-import { loadConfig } from "../src/config.js";
+import { loadConfig } from "../src/bootstrap/config.js";
 import { handleCommand } from "../src/commands.js";
 const pdfUrl="https://www.daggerheart.com/wp-content/uploads/2026/08/Fixture-SRD-2.pdf";
 const html=`<a href="https://evil.example/old-SRD.pdf">Old SRD</a><a href="${pdfUrl}">DOWNLOAD the Daggerheart SRD</a>`;
@@ -93,6 +94,28 @@ try{
   ai.outputs.push({classification:"RAW",answer:"Unsupported fixture assertion",basis:"No actual supplied source",sources:["fabricated"]});
   const unsupported=await gm.answerRulesQuestion({guildId:guild,userId:user,userName:"Owner",question:"unknown rule"});
   assert.equal(unsupported.classification,"PROVISIONAL_RULING");assert.deepEqual(unsupported.sources,[]);
+
+  const packaged=new ContentIndex(path.resolve("../content"));
+  const question="Help an Ally advantage die";
+  const srdChunks=packaged.chunks.filter(c=>c.file.startsWith("SRD/"));
+  assert(srdChunks.length>500&&srdChunks.every(c=>c.visibility==="party"&&c.body.length<=2600));
+  const chapter=packaged.search(question,6,{gm:false,srd:true}).find(c=>c.file.startsWith("SRD/"));
+  assert(chapter);
+  const documents=[{source_path:chapter.file,encoding:"utf8",visibility:"party",body:question.repeat(5)}];
+  assert(!packaged.search(question,8,{documents}).some(c=>c.file.startsWith("SRD/")));
+  assert(packaged.search(question,6,{gm:false,srd:true,documents}).some(c=>c.body===chapter.body));
+  const localCitation=`OFFICIAL DAGGERHEART SRD: ${chapter.file}`;
+  const uncited=new GMService({db,content:{search:()=>[chapter]},config:gm.config,ai});
+  ai.outputs.push({classification:"RAW",answer:"Fixture",basis:"Unsupported",sources:["OFFICIAL DAGGERHEART SRD: SRD/fabricated.md"]});
+  assert.equal((await uncited.answerRulesQuestion({guildId:guild,userId:user,userName:"Owner",question})).classification,"PROVISIONAL_RULING");
+  for(const status of ["disabled","unavailable"]){
+    const fallback=new GMService({db,content:packaged,config:{...gm.config,rulesOnlineSrd:status!=="disabled"},ai,
+      srd:{lookup:async()=>{assert.equal(status,"unavailable");return {status,excerpts:[]};}}});
+    ai.outputs.push({classification:"RAW",answer:"Fixture",basis:"Local SRD",sources:[localCitation,"fabricated"]});
+    const local=await fallback.answerRulesQuestion({guildId:guild,userId:user,userName:"Owner",question});
+    assert.equal(local.srd_status,status);assert.equal(local.classification,"RAW");
+    assert.deepEqual(local.sources,[localCitation]);assert(ai.requests.at(-1).input.includes(localCitation));
+  }
 
   // Real slash-command path must defer before the SRD fetch, and preserve page-linked sources.
   let deferred=false,delivered="";

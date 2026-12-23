@@ -58,6 +58,8 @@ export class ContentIndex {
   /** `srd`: include the official SRD reference (content/SRD/); off for scene/lore retrieval. */
   search(query,limit=8,{gm=true,srd=false,documents=[]}={}){
     const q=tokens(query);
+    // Campaign documents cannot replace packaged rules or enter searches as official sources.
+    documents=documents.filter(doc=>!doc.source_path.startsWith("SRD/"));
     const seededPaths=new Set(documents.map(doc=>doc.source_path));
     const seeded=documents.filter(doc=>doc.encoding==="utf8"&&(gm||doc.visibility==="party"))
       .flatMap(doc=>chunkMarkdown(doc.source_path,doc.body).flatMap(chunk=>{
