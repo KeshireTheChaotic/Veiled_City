@@ -15,17 +15,18 @@ Branch `nc/00-integration`. ChatGPT sign-in is the provider, with 25 calls per s
 
 The rules and known limits are in [pop-up combat](NC_CONTRACTS.md#pop-up-combat-owner-rulings-2026-12-18).
 
-**Verification:** 390 of the 485 test files were run, including all 388 that load code changed after `e4b250b9`. 2,549 tests pass. 69 fail, and each of them fails the same way on `e4b250b9`. Two others failed only because of the test run: a database lock in `r3-feature-usage` under heavy load, and a case in `r7-guild-runtime-lease` that must start from the repository root. Both pass when run on their own. In live fights 24 and 25, with real ChatGPT and three production characters, enemies attacked, players defended and every turn resolved.
+**Verification:** 390 of the 485 test files were run, including all 388 that load code changed after `e4b250b9`. 2,549 tests passed. 69 failed, each the same way on `e4b250b9`; 21 of those were outdated resume and backup tests, since repaired or replaced, which leaves 48. Two others failed only because of the test run: a database lock in `r3-feature-usage` under heavy load, and a case in `r7-guild-runtime-lease` that depended on the starting folder, since fixed. Both pass when run on their own. In live fights 24 and 25, with real ChatGPT and three production characters, enemies attacked, players defended and every turn resolved.
+
+**Restart and backup:** a normal restart, a bot killed mid-game and a restored backup all keep the campaign, and a paid Hope cost is not charged again. Tests: `r7-runtime-resume`, `nc05-fresh-native-runtime` (including the backup command in [DEFAULT_RUNTIME.md](DEFAULT_RUNTIME.md)), `r2-snapshot-acceptance` and `p0-02-m04-equipment-snapshot-restoration`.
 
 **Known issues, all present before this work:**
 
 - 20 paid damage-rider cases for attacks between players fail in `r3-native-no-roll-authority`.
 - Smaller groups fail in `r3-native-encounter-director` (4), `r3-native-owner-action-roll-plans` (4), `r3-autonomous-fear` (6), `r3-native-world-registration` (4), `r3-group-reaction-trigger` (2), `r3-discord-incoming-defense` (1) and `r3-native-pc-attack` (1).
-- Tests for resuming a stopped bot, and for backup and restore, stop during their own setup: `r7-runtime-resume` (11), `r7-runtime-snapshots` (5), `r6-private-import-runtime` (3), `r2-snapshot-acceptance` (1) and `p0-02-m04-equipment-snapshot-restoration` (1). They set no GM policy or build an incomplete set of stores, so they currently prove nothing about those features.
 - One case each fails in `nc02-aggregate-preattack-capture`, `nc02-recovered-paid-gm-adjudication`, `nc02-recovered-paid-plan`, `nc05-recovered-plan-source-replay`, `r2-statement-capture` and `r5-scene-opening-director`. The causes have not been traced.
 - Blighting Strike and Pick and Pull have no card rules. The production content folder differs from the repository copy.
 
-**Next:** repair the resume and backup tests, run a live fight in the Discord test channel, then add late arrivals to a running encounter and replace the engine wording players see after a roll.
+**Next:** a live fight in the Discord test channel, then add late arrivals to a running encounter and replace the engine wording players see after a roll.
 
 NC7-01 (live play) and NC7-02 (independent acceptance and deployment authority) stay open. No production deployment is authorized.
 
@@ -38,5 +39,6 @@ NC7-01 (live play) and NC7-02 (independent acceptance and deployment authority) 
 - Keep saved game data, journals and receipts. Never erase to retry, resend blindly or redraw recorded dice. See [DEFAULT_RUNTIME.md](DEFAULT_RUNTIME.md).
 - Live Discord testing is limited to the test guild and `#gm-log`. See the [live runbook](LIVE_QUALIFICATION_RUNBOOK.md).
 - Never print, read out or copy tokens.
+- Run only the tests that cover the code you changed (owner instruction, 2026-12-23).
 - Read AGENTS.md and the four core specs before architecture changes. No merge into `codex/clean-ai-gm-2026-10`.
 - Check `git status` and `git log` before editing, and leave other sessions' uncommitted files alone.

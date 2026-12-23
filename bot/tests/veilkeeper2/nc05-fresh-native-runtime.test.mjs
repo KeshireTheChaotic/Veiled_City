@@ -1,43 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {EventEmitter} from 'node:events';
-import {mkdtempSync,rmSync,existsSync,readdirSync,readFileSync,writeFileSync,renameSync,copyFileSync,mkdirSync} from 'node:fs';
+import {existsSync,readdirSync,writeFileSync,renameSync} from 'node:fs';
 import {join} from 'node:path';
-import {tmpdir} from 'node:os';
-import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import {DatabaseSync} from 'node:sqlite';
-import {ChannelType,PermissionsBitField,PermissionFlagsBits as P,MessageFlags} from 'discord.js';
 import {startNative} from '../../src/v2/native-start.js';
-import {createNativeRoot} from '../../src/v2/native-root.js';
 import {createRuntimeSnapshot,inspectRuntimeSnapshot,restoreRuntimeSnapshot} from '../../src/v2/runtime-snapshots.js';
 import {prepareRuntimeDirectory} from '../../src/v2/runtime-directory.js';
 import {createConditionSourceReader,npcVulnerabilitySources} from '../../src/v2/rules/condition-history.js';
-import {createWorldIdentityScope} from '../../src/v2/world-identity-scope.js';
-const campaign='10001',gm='10002',owner='10003',role='10004',channelId='10005';
-const sha=p=>createHash('sha256').update(readFileSync(p)).digest('hex');
-const packet=()=>({schema:'veilkeeper-native-starting-character-v1',character:{name:'Synthetic Archivist',class:'Witch',subclass:'Hedge',ancestry:'Human',community:'Loreborne',domains:['Sage','Hex'],traits:{Agility:0,Strength:-1,Finesse:0,Instinct:1,Presence:1,Knowledge:2},experiences:[{name:'Archivist',modifier:2},{name:'Local Reporter',modifier:2}],domain_cards:[{name:'Jinx',domain:'Hex'},{name:'Sympathetic Thread',domain:'Hex'}],inventory:[{name:'Longsword',quantity:1,equipped:true},{name:'Leather Armor',quantity:1,equipped:true},{name:'Minor Health Potion',quantity:1,equipped:false}]}});
-function fixture(t){
- const base=mkdtempSync(join(tmpdir(),'nc5-fresh-runtime-')),directory=join(base,'native'),leaseDirectory=join(base,'leases');
- const env={VK2_NATIVE_DIR:directory,VK2_ALLOWED_GUILD_ID:campaign,VK2_GUILD_LEASE_DIR:leaseDirectory,VK2_GM_ROLE_ID:role,DISCORD_TOKEN:'fixture-not-live'};
- let app,repository,downloads=0,raw=Buffer.from(JSON.stringify(packet())),calls=0,logins=0,clientCount=0;
- const errors=[],replies=[],clients=[];
- const createClient=()=>{
-  clientCount++;
-  const client=new EventEmitter();client.user={id:'10099'};client.login=async token=>{assert.equal(token,env.DISCORD_TOKEN);logins++;};client.destroy=async()=>{};
-  const guild={id:campaign},roles=new Map([[role,{}]]),gmMember={id:gm,guild,user:{id:gm,bot:false},roles:{cache:new Map([[role,{}]])},permissions:new PermissionsBitField([])},ownerMember={id:owner,guild,user:{id:owner,bot:false},roles:{cache:new Map()},permissions:new PermissionsBitField([])},members=new Map([[gm,gmMember],[owner,ownerMember]]);
-  const channel={id:channelId,guildId:campaign,type:ChannelType.GuildText,permissionsFor:()=>new PermissionsBitField([P.ViewChannel,P.SendMessages])};
-  guild.members={fetch:async({user})=>members.get(user)};guild.roles={fetch:async()=>roles};guild.channels={fetch:async()=>channel};client.guilds={fetch:async()=>guild};clients.push(client);return client;
- };
- const options={env,createClient,createProvider:async()=>({generate:async()=>{calls++;throw Error('Unexpected inference in startup/persistence qualification');}}),createRoot:opts=>{repository=opts.characterRepository;return createNativeRoot({...opts,gmImportFetch:async(_url,o)=>{assert.equal(o.redirect,'error');downloads++;return new Response(raw);}});},onError:e=>errors.push(e.message)};
- const start=async(over={})=>{app=await startNative({...options,env:{...env,...over}});return app;};
- const close=async()=>{await app?.close();app=null;};
- t.after(async()=>{await close();rmSync(base,{recursive:true,force:true});});
- async function issue(id,{commandName='vc-character',sub='import',values={}}={}){
-  const client=app.client,e={id,client,guildId:campaign,channelId,user:{id:gm,bot:false},createdTimestamp:Date.now(),commandName,deferred:false,replied:false,ephemeral:false,isChatInputCommand:()=>true,options:{getSubcommand:()=>sub,getSubcommandGroup:()=>null,getString:n=>values[n]??null,getUser:()=>({id:owner,bot:false}),getAttachment:n=>n==='file'?{id:'10006',name:'character.json',size:raw.length,url:'https://cdn.discordapp.com/attachments/10005/10006/character.json'}:null},deferReply:async o=>{assert.equal(o.flags,MessageFlags.Ephemeral);e.ephemeral=true;e.deferred=true;},editReply:async o=>replies.push([id,o.content]),reply:async o=>replies.push([id,o.content])};
-  client.emit('interactionCreate',e);await app.root.drain();
- }
- return {base,directory,leaseDirectory,env,options,start,close,issue,errors,replies,request:{directory,guildId:campaign,leaseDirectory,destination:join(base,'snapshot')},get repository(){return repository;},get app(){return app;},get calls(){return calls;},get downloads(){return downloads;},get logins(){return logins;},get clientCount(){return clientCount;},setRaw:p=>{raw=Buffer.from(JSON.stringify(p));}};
-}
+import {fixture,joinGame,campaign,gm,owner,role,sha} from './helpers/native-startup-fixture.mjs';
 test('actual default native launcher creates all enabled stores without an external database, and resumes the exact campaign',async t=>{
  const f=fixture(t),app=await f.start();
  assert.equal(f.logins,1);assert.equal(f.calls,0);
@@ -82,7 +54,7 @@ test('registered native import, registration, bootstrap and GM-private hook surv
  const restored=restoreRuntimeSnapshot({snapshotDirectory:archive.directory,expectedHash:archive.snapshotHash,destination:join(f.base,'restored'),leaseDirectory:f.leaseDirectory});
  assert.equal(restored.runId,runId);assert.equal(restored.legacyDb,undefined);assert.equal(sha(join(restored.directory,'campaign.sqlite')),before);
  const env={...over,VK2_NATIVE_DIR:restored.directory};
- await assert.rejects(f.start(env),/VK2_RESTORED_SNAPSHOT_HASH/);assert.equal(f.logins,1);
+ await assert.rejects(f.start(env),/VK2_RESTORED_SNAPSHOT_HASH/);await assert.rejects(f.start({...env,VK2_RESTORED_SNAPSHOT_HASH:'0'.repeat(64)}),/VK2_RESTORED_SNAPSHOT_HASH/);assert.equal(f.logins,1);
  const resumed=await f.start({...env,VK2_RESTORED_SNAPSHOT_HASH:archive.snapshotHash});
  assert.equal(resumed.runId,runId);assert.deepEqual(f.repository.getCharacter(actor.id),actor);assert.deepEqual(resumed.root.actionStore.readPcLife(campaign,actor.id),life);assert.deepEqual(resumed.root.actionStore.read(campaign,pending.id),held);
  assert.deepEqual(resumed.root.privateHookStore.listCharacterGmHooks(campaign,actor.id),hooks);
@@ -111,9 +83,20 @@ test('current-native snapshot denies incorrect hash, overwritten destinations an
  assert.throws(()=>restoreRuntimeSnapshot({snapshotDirectory:archive.directory,expectedHash:'0'.repeat(64),destination,leaseDirectory:f.leaseDirectory}),/sealed/);assert.equal(existsSync(destination),false);
  assert.throws(()=>createRuntimeSnapshot({...f.request,destination:join(f.directory,'nested')}),/separate/);
  assert.throws(()=>createRuntimeSnapshot(f.request),/empty/);
+ assert.throws(()=>restoreRuntimeSnapshot({snapshotDirectory:archive.directory,expectedHash:archive.snapshotHash,destination:f.directory,leaseDirectory:f.leaseDirectory}),/empty/);
  writeFileSync(join(archive.directory,'campaign.sqlite'),'corrupt');
  assert.throws(()=>inspectRuntimeSnapshot(archive.directory,{expectedHash:archive.snapshotHash}),/hash mismatch/);
  assert.throws(()=>restoreRuntimeSnapshot({snapshotDirectory:archive.directory,expectedHash:archive.snapshotHash,destination,leaseDirectory:f.leaseDirectory}),/hash mismatch/);assert.equal(existsSync(destination),false);
+});
+test('the documented backup command creates, checks and restores a game that then starts',async t=>{
+ const f=fixture(t),over={VK2_DIRECTOR:'0'},app=await f.start(over),actor=await joinGame(f);await f.close();
+ const tool=fileURLToPath(new URL('../../tooling/veilkeeper2/runtime-snapshot.mjs',import.meta.url)),snapshot=join(f.base,'backup');
+ const run=(...args)=>JSON.parse(execFileSync(process.execPath,[tool,...args],{encoding:'utf8',windowsHide:true}));
+ const made=run('create','--directory',f.directory,'--guild',campaign,'--leases',f.leaseDirectory,'--destination',snapshot);
+ assert.equal(run('inspect','--snapshot',snapshot).snapshotHash,made.snapshotHash);
+ const restored=run('restore','--snapshot',snapshot,'--hash',made.snapshotHash,'--leases',f.leaseDirectory,'--destination',join(f.base,'restored'));
+ const next=await f.start({...over,VK2_NATIVE_DIR:restored.directory,VK2_RESTORED_SNAPSHOT_HASH:made.snapshotHash});
+ assert.equal(next.runId,app.runId);assert.deepEqual(next.root.sceneStore.readers.readActor(campaign,actor.id),actor);
 });
 test('final owner lookup and observed membership invalidation fail closed before native admission',async t=>{
  for(const mode of ['missing-final-owner','observed-owner-departure','observed-gm-update']){

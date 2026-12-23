@@ -18,7 +18,7 @@ test('a future lease version is held rather than silently adopted',t=>{
  const f=fixture(t),lease=acquireGuildRuntimeLease(f);lease.close();const db=new DatabaseSync(join(f.directory,`guild-${f.guildId}.sqlite`));db.exec('UPDATE vk2_guild_runtime_lease SET version=2');db.close();assert.throws(()=>acquireGuildRuntimeLease(f),/version/);
 });
 test('owned process crash releases its guild lease without deleting or timing out lease records',async t=>{
- const f=fixture(t),url=pathToFileURL(resolve('bot/src/v2/guild-runtime-lease.js')).href,code=`import {acquireGuildRuntimeLease} from ${JSON.stringify(url)};const lease=acquireGuildRuntimeLease(${JSON.stringify({directory:f.directory,guildId:f.guildId})});process.stdout.write('ready');setInterval(()=>{},1000);`;
+ const f=fixture(t),url=new URL('../../src/v2/guild-runtime-lease.js',import.meta.url).href,code=`import {acquireGuildRuntimeLease} from ${JSON.stringify(url)};const lease=acquireGuildRuntimeLease(${JSON.stringify({directory:f.directory,guildId:f.guildId})});process.stdout.write('ready');setInterval(()=>{},1000);`;
  const child=spawn(process.execPath,['--input-type=module','-e',code],{stdio:['ignore','pipe','pipe']});try{await Promise.race([once(child.stdout,'data'),once(child,'exit').then(()=>{throw new Error('Lease child exited before readiness');})]);assert.throws(()=>acquireGuildRuntimeLease(f),/locked/);}finally{const exit=once(child,'exit');child.kill('SIGKILL');await exit;}
  const recovered=acquireGuildRuntimeLease(f);recovered.close();assert.equal(existsSync(join(f.directory,`guild-${f.guildId}.sqlite`)),true);
 });

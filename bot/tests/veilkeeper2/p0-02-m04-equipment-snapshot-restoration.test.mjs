@@ -9,6 +9,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {prepareRuntimeDirectory} from '../../src/v2/runtime-directory.js';
 import {createRuntimeSnapshot,restoreRuntimeSnapshot} from '../../src/v2/runtime-snapshots.js';
+import {openFixture} from './helpers/native-startup-fixture.mjs';
 import {openActionStore} from '../../src/v2/rules/action-store.js';
 import {openSceneStore} from '../../src/v2/scene-store.js';
 import {openSourceRegistry} from '../../src/v2/source-registry.js';
@@ -20,14 +21,16 @@ import {createWeaponConsumableDamage} from '../../src/v2/rules/weapon-consumable
 import {createLimitedEquipmentUse} from '../../src/v2/rules/limited-equipment-use.js';
 import {ownedItemStackActivation} from '../../src/v2/rules/owned-item-effects.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
-test('sealed offline snapshot preserves native active equipment receipts and pending claims without renewing them',t=>{
+test('sealed offline snapshot preserves native active equipment receipts and pending claims without renewing them',async t=>{
  const base=mkdtempSync(join(tmpdir(),'vk2-equipment-restore-')),c='1467249344947159291',a='pc',u='u',legacyDb=join(base,'legacy.sqlite'),directory=join(base,'native'),leaseDirectory=join(base,'leases');
  const opened=[];const open=(factory,...args)=>{const port=factory(...args);opened.push(port);return port;};const closeAll=()=>{while(opened.length)opened.pop().close();};
  t.after(()=>{closeAll();rmSync(base,{recursive:true,force:true});});
  const weapon={...inventoryExchangeCatalog('Dagger'),id:'blade',equipped:true},sprite={id:'sprite',name:'Corrector Sprite',category:'item',quantity:1},inventory=[weapon,sprite,...['Control Potion','Major Stride Potion','Grindletooth Venom'].map((name,i)=>({id:'dose-'+i,name,category:'consumable',quantity:1}))];
  const data={name:'Mira',level:2,resources:{hp:{current:0,max:6},armor:{current:0,max:3},stress:{current:0,max:6},hope:3,hope_max:6,gold:{handfuls:1,bags:0,chests:0}},inventory,traits:{Finesse:2,Agility:1},thresholds:{major:8,severe:16},evasion:10,proficiency:1};
  const legacy=open(p=>new DatabaseSync(p),legacyDb);legacy.exec('CREATE TABLE characters(id TEXT PRIMARY KEY,guild_id TEXT,owner_user_id TEXT,status TEXT,name TEXT,character_json TEXT)');legacy.prepare('INSERT INTO characters VALUES(?,?,?,?,?,?)').run(a,c,u,'active','Mira',JSON.stringify(data));closeAll();
- const runtime=open(prepareRuntimeDirectory,{directory,legacyDb,guildId:c});
+ // A real start creates the complete store set; the sheet fixture stays outside it.
+ const f=openFixture(base,c);await f.start({VK2_DIRECTOR:'0'});await f.close();
+ const runtime=open(prepareRuntimeDirectory,{directory,guildId:c,resume:true});
  function stores(dir,legacyPath){
   const scenes=open(openSceneStore,join(dir,'scenes.sqlite')),actions=open(openActionStore,join(dir,'actions.sqlite'),{rulesEnabled:true}),registry=open(openSourceRegistry,join(dir,'sources.sqlite')),sheet=open(p=>new DatabaseSync(p,{readOnly:true}),legacyPath);
   const readCharacter=id=>{const row=sheet.prepare('SELECT * FROM characters WHERE id=?').get(id);return row?{...row,data:JSON.parse(row.character_json)}:null;};
@@ -57,10 +60,10 @@ test('sealed offline snapshot preserves native active equipment receipts and pen
  assert.equal(mod.amount,1);assert.equal(coating.sides,6);
  coats.reserve(c,a,coating,'held-damage');assert.throws(()=>first.canonical.readCharacterExport(c,a),/held/);
  runtime.seal();const runId=runtime.runId;closeAll();
- const snap=createRuntimeSnapshot({directory,legacyDb,guildId:c,leaseDirectory,destination:join(base,'snapshot')});
+ const snap=createRuntimeSnapshot({directory,guildId:c,leaseDirectory,destination:join(base,'snapshot')});
  const restored=restoreRuntimeSnapshot({snapshotDirectory:snap.directory,expectedHash:snap.snapshotHash,destination:join(base,'restored'),leaseDirectory});
  assert.equal(restored.runId,runId);
- const resumed=open(prepareRuntimeDirectory,{directory:restored.directory,legacyDb:restored.legacyDb,guildId:c,resume:true}),next=stores(restored.directory,restored.legacyDb);
+ const resumed=open(prepareRuntimeDirectory,{directory:restored.directory,guildId:c,resume:true}),next=stores(restored.directory,legacyDb);
  assert.equal(resumed.inspectManifest().restoration.snapshotHash,snap.snapshotHash);
  assert.deepEqual(next.canonical.readActorSnapshot(c,a),actor);
  assert.throws(()=>next.canonical.readCharacterExport(c,a),/held/);
