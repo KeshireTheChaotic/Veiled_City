@@ -2,6 +2,7 @@
 import {performance} from 'node:perf_hooks';
 import {appendFileSync,existsSync,readFileSync} from 'node:fs';
 import {parseEnv} from 'node:util';
+import {fileURLToPath} from 'node:url';
 import {Client,GatewayIntentBits} from 'discord.js';
 import {startNative} from '../../src/v2/native-start.js';
 if(!process.env.NC7_OUT)throw Error('NC7_OUT output directory required');
@@ -26,7 +27,7 @@ const env={...process.env,VK2_NATIVE:'1',VK2_RESUME:'0',VK2_NATIVE_DIR:dir,VK2_G
  VK2_ENV_FILE:'D:/Library/Development/Veiled_City/bot/.env',VK2_ALLOWED_GUILD_ID:'1467249344947159291',
  VK2_QUALIFICATION_CHANNEL_ID:'1555291485682008137',VK2_QUALIFICATION_BOT_ID:'1555295975042457702',
  VK2_QUALIFICATION_READER_IDS:'512114528889339919',VK2_QUALIFICATION_ACTOR_IDS:'512114528889339919',VK2_GM_USER_IDS:'512114528889339919',
- VK2_QUALIFICATION_SYNTHETIC_IMPORT:'1',VK2_QUALIFICATION_IMPORT_PATH:'C:/Users/Keshi/.codex/worktrees/nc7-approved-offline-77bbeaaf/rebuild/.reports/nc07-synthetic-live-packet-review-01/nc7-synthetic-archivist.json',
+ VK2_QUALIFICATION_SYNTHETIC_IMPORT:'1',VK2_QUALIFICATION_IMPORT_PATH:fileURLToPath(new URL('../../../.reports/nc05-synthetic-packet-20261206/nc7-synthetic-archivist.json',import.meta.url)),
  VK2_QUALIFICATION_IMPORT_SHA256:'75ee3d2ea5af842f7fbc3f04356309458651e31292b4c034a3c197d279199b20',
  AI_AUTH_MODE:'chatgpt',VK2_PROVIDER:'chatgpt',VK2_INFERENCE:process.env.VK2_INFERENCE??'1',VK2_MAX_TURNS:process.env.VK2_MAX_TURNS??'10'};
 let ctr=0;
