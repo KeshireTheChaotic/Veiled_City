@@ -102,8 +102,8 @@ test('outside an encounter, declining the ordinary offer by withdrawing it chang
 });
 // In an encounter the ordinary roll sits beside the attack and movement options; it carries no target,
 // weapon or movement, so attacks keep the attack path and a misrouted attack could deal no damage.
-async function guardScene(t,declaration,choose,{faces=[8,4],weapon=true}={}){
- const f=await nativeFeatureUseFixture(t,{initialRange:'Melee'}),root=f.f;installInventory(f,weapon?[{...inventoryExchangeCatalog('Rapier'),id:'primary',equipped:true}]:[]);
+async function guardScene(t,declaration,choose,{faces=[8,4],weapon=true,fixture={}}={}){
+ const f=await nativeFeatureUseFixture(t,{initialRange:'Melee',...fixture}),root=f.f;installInventory(f,weapon?[{...inventoryExchangeCatalog('Rapier'),id:'primary',equipped:true}]:[]);
  const get=root.repository.getCharacter;root.repository.getCharacter=id=>{const pc=get(id);return id==='pc'?{...pc,data:{...pc.data,traits:{...pc.data.traits,Strength:1,Presence:2}}}:pc;};
  for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
  assert.ok(f.rules.readEncounter('c','s',f.options));
@@ -124,6 +124,34 @@ async function guardScene(t,declaration,choose,{faces=[8,4],weapon=true}={}){
  await root.root.drain();assert.deepEqual(root.errors,[]);
  return {f,root,source,state,plan:f.rules.readNativeOwnerActionRollPlan('c',source.id)};
 }
+for(const [label,terms] of [
+ ['movement bands',{distance:'Close',bands:[{actorId:'pc',band:'Close'}]}],
+ ['direct resolution',{decision:'resolve'}],
+ ['no action',{decision:'none',option:null,declaration:null,distance:null,bands:[]}]
+])test('ordinary roll creates no plan, button or dice for '+label,async t=>{
+ const {root,state,plan}=await guardScene(t,label==='no action'?'I glance at the clock.':'I force the jammed door.',(options,source)=>{
+  const option=options.find(v=>v.kind==='action.roll_ordinary');
+  if(terms.decision==='none')return terms;
+  return {decision:'roll',option:option.index,declaration:source.text,distance:null,bands:[],trait:'Strength',difficulty:12,stakes:'Success: it opens. Failure: it holds.',...terms};
+ });
+ assert.ok(state.options.some(v=>v.kind==='action.roll_ordinary'));
+ assert.equal(plan,null);assert.equal(state.draws,0);
+ assert.ok(!root.sent.some(m=>m.components?.some(row=>row.components.some(b=>b.custom_id?.startsWith('vk2roll:')))));
+});
+test('ordinary roll keeps an unobserved opponent out of the option and private notice',async t=>{
+ const {root,state,plan}=await guardScene(t,'I force the jammed door.',(options,source)=>({
+  decision:'roll',option:options.find(v=>v.kind==='action.roll_ordinary').index,declaration:source.text,
+  distance:null,bands:[],trait:'Strength',difficulty:12,stakes:'Success: it opens. Failure: it holds.'
+ }),{fixture:{additionalNpcs:[{actorId:'npc2',profileRef:'adversary:pale-court-thrall'}],pairwiseRanges:[{first:'pc',second:'npc2',band:'Far'}]}});
+ assert.ok(state.options.some(v=>v.kind==='attack.npc'));
+ assert.ok(!state.options.some(v=>v.kind==='movement.resolve_no_roll'));
+ const option=state.options.at(-1);
+ assert.equal(option.kind,'action.roll_ordinary');
+ assert.equal(plan.input.effect.kind,'ordinary');assert.equal(plan.input.effect.request.npcId,undefined);
+ const notice=root.sent.find(m=>m.components?.some(row=>row.components.some(b=>b.custom_id==='vk2roll:'+plan.prospectiveRequest.id)));
+ assert.equal(notice.channelId,'private');
+ assert.doesNotMatch(JSON.stringify([option,notice]),/npc2|thrall|far range|roster|unobserved/i);
+});
 test('in an encounter, forcing a jammed door is an ordinary native Strength roll beside the attack and movement options',async t=>{
  const {f,root,state,plan}=await guardScene(t,'I throw my shoulder against the jammed door to force it before the thrall reaches me.',(options,source)=>{
   const option=options.find(v=>v.kind==='action.roll_ordinary');assert.ok(option);
