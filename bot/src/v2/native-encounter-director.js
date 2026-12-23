@@ -84,8 +84,8 @@ export function createNativeEncounterDirector({sceneStore,actionStore,sourceAuth
    // stale. Only the GM may reacquire it from current fiction; contacts are untouched.
    const staleAccess=active?npcs.filter(a=>{
     if(!active.actorIds.includes(a.id))return false;
-    // Sight may be recorded without attack access (another player's turn began the fight): the GM may still set it.
-    if(!actionStore.readEncounterAttackAccessHead(c,source.scene,opening,a.id,observer))return actionStore.readTargetingHead(c,source.scene,opening,observer,a.id)?.availability==='available';
+    // At a shared table another player's turn may record this PC's sight without attack access: the GM may still set it.
+    if(!actionStore.readEncounterAttackAccessHead(c,source.scene,opening,a.id,observer))return source.recipients.length>1&&actionStore.readTargetingHead(c,source.scene,opening,observer,a.id)?.availability==='available';
     try{actionStore.inspectEncounterAttackAccess(c,source.scene,a.id,observer,targetOptions);return false;}catch{return true;}
    }).map(a=>{const profile=catalog.findAdversary(actionStore.inspectEncounterNpc(c,source.scene,a.id,encounterOptions).profileRef);return {actorId:a.id,band:actionStore.inspectEncounterRange(c,source.scene,a.id,observer,encounterOptions).band,standardAttack:typeof profile?.template?.standard==='string'?profile.template.standard:null};}):[];
    const profiles=!npcs.length||active&&!arrivals.length?[]:catalog.listAdversaries();
