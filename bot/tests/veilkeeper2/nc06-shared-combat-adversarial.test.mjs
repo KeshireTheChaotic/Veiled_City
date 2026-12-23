@@ -248,3 +248,29 @@ test('an enemy answer recorded just before a stop is offered again by reconcilin
  await press(x,'review','d-review');await press(x,'confirm','d-confirm');if(x.root.sent.at(-1).components?.[0]?.components.some(b=>b.custom_id.endsWith(':noarmor')))await press(x,'noarmor','d-armor');
  assert.deepEqual(x.root.errors,[]);assert.equal(x.f.rules.fear.read('c',input.requestRef).status,'completed');assert.ok(!x.f.rules.readOwnerSpotlightBusy('c','pc'));
 });
+test('an enemy movement saved just before a stop resumes in the shared channel',async t=>{
+ const frost=c=>{const option=c.options.find(v=>v.kind==='attack.npc'&&v.parameters.weapon==='Rime Scepter'&&JSON.stringify(v).includes(label));assert.ok(option,JSON.stringify(c.options.map(v=>v.parameters.weapon??v.kind)));return {decision:'roll',option:option.index,declaration:c.utterance,distance:null,bands:[],trait:'Knowledge',difficulty:15,stakes:'Freeze the enforcer or leave an opening.'};};
+ // A second enemy that may react to the recovery makes the bot save the movement before it happens.
+ const executioner={actorId:'executioner',profileRef:'adversary:pale-court-executioner'},x=await sharedCombat(t,{faces:[12,1,5],choose:frost,fixture:{deferEncounter:true,armorMarked:0,additionalNpcs:[executioner]}}),get=x.root.repository.getCharacter;
+ x.root.repository.getCharacter=id=>{const pc=get(id);return id==='pc'?{...pc,data:{...pc.data,proficiency:1,traits:{...pc.data.traits,Knowledge:2},inventory:[{id:'primary',name:'Rime Scepter',trait:'Knowledge',range:'Close',damage_die:8,damage_modifier:6,damage_type:'magic',equipped:true,tier:3,hands:1,weapon_slot:'primary'}]}}:pc;};
+ x.state.encounterPlan=c=>{const plan=begin('adversary:ritual-enforcement-team')(c);return c.existingEncounter?plan:{...plan,npcs:[...plan.npcs,executioner],ranges:[...plan.ranges,{first:'pc',second:'executioner',band:'Close'},{first:'npc',second:'executioner',band:'Close'}],contacts:[...plan.contacts,{actorId:'executioner',label:'hissing'}]};};x.state.narration=sighting;x.state.choose=false;await x.declare('look-1','I step between the shelves toward the hissing.');assert.deepEqual(x.root.errors,[]);x.state.narration=null;x.state.choose=true;
+ const {q,notice}=await attack(x);await x.emit(x.click('roll-1','vk2roll:'+q,'u',notice));assert.deepEqual(x.root.errors,[]);
+ assert.equal(x.f.rules.readNativeNpcConditionWindow('c','npc').conditions[0]?.status,'active');
+ const {DatabaseSync}=await import('node:sqlite'),{join}=await import('node:path'),sql=text=>{const db=new DatabaseSync(join(x.root.directory,'actions.sqlite'));try{db.exec(text);}finally{db.close();}};
+ sql("CREATE TRIGGER stop_before_move BEFORE INSERT ON vk3_action_events WHEN NEW.source LIKE 'npc-post-clear-terminal:%' BEGIN SELECT RAISE(ABORT,'simulated stop'); END;");
+ x.state.choose=false;x.state.spotlightMove=c=>{const move=c.options.find(v=>v.startsWith('after_clear:npc:')&&v.endsWith(':Very Close'));return move?{move,distance:'Very Close',bands:[{actorId:'executioner',band:'Close'}]}:{move:'pass'};};
+ const band=()=>x.f.rules.inspectEncounterRange('c','s','pc','npc',x.f.options).band,told=()=>x.root.sent.filter(m=>m.content?.includes('moves to Very Close range.')).length;
+ await x.declare('watch-1','I watch the frozen figure.');assert.match(messages(x),/simulated stop/);assert.equal(band(),'Melee');assert.equal(told(),0);
+ const fear=x.f.rules.fear.readPool('c').amount;
+ sql('DROP TRIGGER stop_before_move');x.root.errors.length=0;x.root.restart();await x.declare('watch-1','I watch the frozen figure.');
+ const db=new DatabaseSync(join(x.root.directory,'actions.sqlite'),{readOnly:true}),saved=db.prepare("SELECT data FROM vk3_action_events WHERE source LIKE 'npc-post-clear-terminal:%'").all().map(v=>JSON.parse(v.data));db.close();
+ assert.deepEqual(x.root.errors,[]);assert.deepEqual(saved.map(v=>[v.band,v.effectsCommitted]),[['Very Close',true]]);assert.equal(told(),1);assert.equal(x.f.rules.fear.readPool('c').amount,fear);
+});
+test('an enemy can leave a shared fight through an exit the GM has described',async t=>{
+ const x=await sighted(t),claim='The hissing thrall eyes the clear road leading beyond the conflict.',generate=x.root.rootOptions.provider.generate;
+ x.root.rootOptions.provider={generate:async p=>p.context.purpose?generate(p):p.history?.length?{text:claim,materialClaims:[]}:{toolCalls:[{id:'exit-opportunity',name:'knowledge_propose',arguments:{source_ref:p.context.source_ref,kind:'observation',claim}}]}};
+ x.state.choose=false;x.state.spotlightMove=c=>c.options.includes('withdraw:npc')?{move:'withdraw:npc',distance:'Very Far',bands:[]}:{move:'pass'};
+ const fear=x.f.rules.fear.readPool('c').amount;x.root.restart();await x.declare('watch-1','I keep my eyes on the thrall.');
+ assert.deepEqual(x.root.errors,[]);assert.deepEqual(x.f.rules.readEncounterRoster('c','s','1').withdrawn,['npc'],JSON.stringify(x.state.spotlight.at(-1)?.options));
+ assert.equal(x.f.rules.fear.readPool('c').amount,fear-1);assert.equal(x.root.sent.filter(m=>/withdraws beyond the bounds of the conflict/.test(m.content??'')).length,1);
+});

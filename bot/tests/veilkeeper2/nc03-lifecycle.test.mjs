@@ -1087,7 +1087,7 @@ test('paraphrased contextual-roll gear uses the exact owned instance through pri
 // A PC's successful clearance is the trigger, not the geometry after their
 // subsequent declared travel. The already qualified NPC staged path is not
 // sufficient for this distinct owner Action Roll path.
-async function exercisePcClearanceTravel(t,{failed=false,beforeTravel=null,afterApproach=false,passReaction=false,freshTravel=false,heldTravel=false,rollbackTravel=false,incompleteDiscovery=false,changedPass=false,commitDrift=false,reconcileTravel=false,persistentFault=false,newlyEligible=false,selectedRollback=false,missingHead=false,zeroVisible=false}={}){
+async function exercisePcClearanceTravel(t,{failed=false,beforeTravel=null,afterApproach=false,passReaction=false,freshTravel=false,heldTravel=false,rollbackTravel=false,incompleteDiscovery=false,changedPass=false,commitDrift=false,reconcileTravel=false,persistentFault=false,newlyEligible=false,selectedRollback=false,missingHead=false,zeroVisible=false,shared=false}={}){
  const {deliveredReactionConditionFixture}=await import('./helpers/delivered-reaction-condition-fixture.mjs');
  const {f,conditionRef}=await deliveredReactionConditionFixture(t,{visibleSaint:true,
   additionalNpcs:[{actorId:'saint',profileRef:'adversary:aster-vale-contractor'},{actorId:'executioner',profileRef:'adversary:pale-court-executioner'}],
@@ -1095,7 +1095,16 @@ async function exercisePcClearanceTravel(t,{failed=false,beforeTravel=null,after
  }),root=f.f;
  const executionerContact=f.observeTarget('executioner');
  for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
- const source=await f.authoredSource('pc',beforeTravel==='approach'?'I step toward the Executioner, then try to steady myself and regain my bearings.':beforeTravel==='retreat'?'I step away from the Executioner, then try to steady myself and regain my bearings.':afterApproach?'I try to steady myself and regain my bearings, then step toward the Executioner if I recover.':'I try to steady myself and regain my bearings, then step away if I recover.'),origin=f.options.sourceAuthority.eventForReference(source.id);
+ // Owner ruling 2026-12-18: the same recovery and travel at a table both players read, with the enemies described there.
+ const table=shared?(await import('./helpers/shared-table.mjs')).openSharedTable(f):null,place=shared?'table':'private';
+ if(shared){
+  const label='The hall comes back into focus.';
+  root.rootOptions.provider={generate:async({context:c})=>({text:c.purpose==='native_intent_adjudication'?'{"decision":"none","option":null,"declaration":null,"distance":null,"bands":[]}':c.purpose==='npc_spotlight'?'{"move":"pass"}':c.purpose==='encounter_adjudication'?'{"npcs":[],"ranges":[],"contacts":[]}':c.purpose?'{}':label,...(c.purpose?{}:{materialClaims:[]})})};
+  f.restart();const look=await table.say(table.statement('table-look','I look around the hall.'));assert.deepEqual(root.errors,[]);
+  const gm=f.options.gmSourceAuthority.authenticate(f.options.gmSourceAuthority.issueFrame({campaignId:'c',sceneId:'s',actorIds:['npc','saint','executioner']}));
+  for(const [i,id] of ['npc','saint','executioner'].entries()){const old=f.rules.readTargetingHead('c','s','1','pc',id);f.rules.recordTargeting({...old.request,id:'table-contact-'+id,sourceRef:gm.id,sourceRevision:gm.revision,description:{sourceRef:look.id,sourceRevision:look.revision,start:[0,4,9][i],end:label.length},expectedRevision:old.revision},f.options);}
+ }
+ const statement=beforeTravel==='approach'?'I step toward the Executioner, then try to steady myself and regain my bearings.':beforeTravel==='retreat'?'I step away from the Executioner, then try to steady myself and regain my bearings.':afterApproach?'I try to steady myself and regain my bearings, then step toward the Executioner if I recover.':'I try to steady myself and regain my bearings, then step away if I recover.',source=shared?table.statement('table-recover',statement):await f.authoredSource('pc',statement),origin=shared?null:f.options.sourceAuthority.eventForReference(source.id);
  let draws=0,reactions=0,atReaction=null,gmCalls=0,freshSource=null,freshIntents=0,freshProjections=0;
  const before=f.rules.inspectEncounterNpc('c','s','executioner',f.options),fear=f.rules.fear.readPool('c').amount,spot=f.rules.readSpotlightCount('c','encounter','executioner');
  const ranges=()=>['npc','saint','executioner'].map(id=>f.rules.inspectEncounterRange('c','s','pc',id,f.options));
@@ -1143,10 +1152,10 @@ async function exercisePcClearanceTravel(t,{failed=false,beforeTravel=null,after
   }
   return {text:'The hall comes back into focus.',materialClaims:[]};
  }};
- f.restart();root.client.emit('messageCreate',{id:origin.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:source.text,webhookId:null,system:false});await root.root.drain();assert.deepEqual(root.errors,[]);
+ f.restart();if(shared)await table.say(source);else{root.client.emit('messageCreate',{id:origin.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:source.text,webhookId:null,system:false});await root.root.drain();}assert.deepEqual(root.errors,[]);
  const plan=f.rules.readNativeOwnerActionRollPlan('c',source.id);assert.ok(plan);assert.equal(plan.input.effect.kind,'condition_recovery');assert.equal(plan.input.effect.movementAfter??false,!beforeTravel);assert.equal(plan.input.effect.movementOnSuccess??false,!beforeTravel);assert.ok(plan.input.effect.movement);assert.equal(draws,0);assert.equal(f.rules.inspectEncounterRange('c','s','pc','executioner',f.options).band,beforeTravel==='approach'||afterApproach?'Far':'Close');
  const q=plan.prospectiveRequest.id,notice=root.sent.find(m=>m.components?.some(r=>r.components.some(b=>b.custom_id==='vk2roll:'+q)));assert.ok(notice);notice.createdTimestamp=10000;
- const choice={id:'bundled-pc-clear-roll',client:root.client,guildId:'c',channelId:'private',user:{id:'u',bot:false},message:notice,customId:'vk2roll:'+q,isButton:()=>true,createdTimestamp:20000,deferReply:async()=>{},editReply:async b=>root.replies.push(b)};
+ const choice={id:'bundled-pc-clear-roll',client:root.client,guildId:'c',channelId:place,user:{id:'u',bot:false},message:notice,customId:'vk2roll:'+q,isButton:()=>true,createdTimestamp:20000,deferReply:async()=>{},editReply:async b=>root.replies.push(b)};
  let removedContact=null;
  if(incompleteDiscovery){
   const {DatabaseSync}=await import('node:sqlite'),{join}=await import('node:path'),db=new DatabaseSync(join(root.directory,'actions.sqlite'));
@@ -1498,6 +1507,7 @@ async function exercisePcClearanceTravel(t,{failed=false,beforeTravel=null,after
 }
 test('No Appeal considers successful PC clearance before dependent voluntary travel',t=>exercisePcClearanceTravel(t));
 test('failed bundled PC clearance cannot trigger No Appeal or dependent voluntary travel',t=>exercisePcClearanceTravel(t,{failed:true}));
+test('No Appeal answers a recovery in a shared party channel before the dependent travel settles',t=>exercisePcClearanceTravel(t,{shared:true}));
 test('No Appeal uses actual geometry after movement before successful PC clearance',async t=>{for(const beforeTravel of ['approach','retreat'])await t.test(beforeTravel,t=>exercisePcClearanceTravel(t,{beforeTravel}));});
 test('No Appeal cannot retroactively trigger after successful clearance outside Close and dependent approach',t=>exercisePcClearanceTravel(t,{afterApproach:true}));
 test('eligible No Appeal pass preserves recovery-dependent voluntary travel',t=>exercisePcClearanceTravel(t,{passReaction:true}));

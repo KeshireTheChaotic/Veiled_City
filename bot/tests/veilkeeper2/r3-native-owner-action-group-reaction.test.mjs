@@ -1,22 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
+import {openSharedTable} from './helpers/shared-table.mjs';
 import {nativeFeatureUseFixture} from './helpers/native-feature-use-fixture.mjs';
 import {LANES} from '../../src/v2/rules/group-feature-rules.js';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
-async function exercise(t,faces){
+// Owner ruling 2026-12-18: the triggering action may be taken in a shared party channel. Each affected player still
+// rolls the reaction in their own private channel.
+async function exercise(t,faces,shared=false){
  const extraPc={id:'pc2',guild_id:'c',owner_user_id:'u2',status:'active',name:'Other Owner',data:{level:2,resources:{hp:{current:0,max:6},armor:{current:3,max:3},stress:{current:0,max:6},hope:3,hope_max:6},gm_private:'PEER_PRIVATE_CANARY'}};
  const f=await nativeFeatureUseFixture(t,{profileRef:LANES.slice(0,LANES.lastIndexOf(':')),extraPc,pairwiseRanges:[{first:'pc2',second:'npc',band:'Far'}]}),root=f.f;
  for(const [k,v] of Object.entries(f.conditions))if(!Object.hasOwn(root.repository,k)&&k!=='close')root.repository[k]=v;
  const gm=f.options.gmSourceAuthority.authenticate(f.options.gmSourceAuthority.issueFrame({campaignId:'c',sceneId:'s',actorIds:['npc']}));
  for(const actorId of ['pc','pc2'])f.rules.recordEncounterAttackAccess({campaignId:'c',sceneId:'s',id:'generic-group-access-'+actorId,sourceRef:gm.id,sourceRevision:gm.revision,npcId:'npc',actorId,availability:'available',expectedRevision:0},f.options);
- const source=await f.authoredSource('pc','I try to cross the unstable walkway toward the figure.'),origin=f.options.sourceAuthority.eventForReference(source.id);
+ const text='I try to cross the unstable walkway toward the figure.',table=shared?openSharedTable(f):null,place=shared?'table':'private';
+ const source=shared?table.statement('table-1',text):await f.authoredSource('pc',text),origin=shared?null:f.options.sourceAuthority.eventForReference(source.id);
  let draws=0,gmCalls=0,reactionNarrations=0,intents=0;
  root.rootOptions.nativeFeatureRollsEnabled=true;root.rootOptions.rng=()=>[...faces,1,1,1,2][draws++];
  root.rootOptions.provider={async generate(p){
   const {context:c}=p;
   if(c.purpose==='encounter_adjudication')return {text:'{"npcs":[],"ranges":[],"contacts":[]}'};
-  if(c.purpose==='native_intent_adjudication'){intents++;const option=c.options.find(v=>v.kind==='movement.resolve_no_roll');assert.ok(option);return {text:JSON.stringify({decision:'roll',option:option.index,declaration:source.text,distance:'Very Close',bands:['Very Close'],trait:'Instinct',difficulty:14,stakes:'Success crosses the walkway; failure leaves the attempt unresolved.'})};}
+  if(c.purpose==='native_intent_adjudication'){intents++;if(shared)return {text:JSON.stringify({decision:'roll',option:c.options.at(-1).index,declaration:text,distance:null,bands:[],trait:'Instinct',difficulty:14,stakes:'Success crosses the walkway; failure leaves the attempt unresolved.'})};const option=c.options.find(v=>v.kind==='movement.resolve_no_roll');assert.ok(option);return {text:JSON.stringify({decision:'roll',option:option.index,declaration:source.text,distance:'Very Close',bands:['Very Close'],trait:'Instinct',difficulty:14,stakes:'Success crosses the walkway; failure leaves the attempt unresolved.'})};}
   if(c.purpose==='native_pending_action_review')return {text:'{"material_claims":[]}'};
   if(c.purpose==='fear_arbitration')return {text:'{"npcId":null}'};
   if(c.purpose==='post_roll_gm_move'){
@@ -28,15 +32,16 @@ async function exercise(t,faces){
   assert.equal(c.native_intent_resolution.status,'awaiting_roll');return {text:'The unstable stones shift in the rain.',materialClaims:[]};
  }};
  f.restart();
- const message={id:origin.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:source.text,webhookId:null,system:false};
- root.client.emit('messageCreate',message);await root.root.drain();assert.deepEqual(root.errors,[]);assert.equal(intents,1);assert.equal(draws,0);
+ if(shared)await table.say(source);
+ else{root.client.emit('messageCreate',{id:origin.messageId,guildId:'c',channelId:'private',author:{id:'u',bot:false},content:source.text,webhookId:null,system:false});await root.root.drain();}
+ assert.deepEqual(root.errors,[]);assert.equal(intents,1);assert.equal(draws,0);
  const plan=f.rules.readNativeOwnerActionRollPlan('c',source.id),q=plan.prospectiveRequest.id,rollNotice=root.sent.find(m=>m.components?.some(row=>row.components.some(b=>b.custom_id==='vk2roll:'+q)));assert.ok(rollNotice);
  const emit=async e=>{root.client.emit('interactionCreate',e);await root.root.drain();};
  function event(id,customId,message,user='u',channelId='private'){
   const now=Date.now();message.createdTimestamp=now-1000;message.editedTimestamp=null;
   const e={id,client:root.client,guildId:'c',channelId,user:{id:user,bot:false},createdTimestamp:now,customId,message,isButton:()=>true,isChatInputCommand:()=>false,deferReply:async()=>{e.deferred=true;e.ephemeral=true;},editReply:async body=>{e.replied=true;root.replies.push(body);},reply:async body=>root.replies.push(body)};return e;
  }
- const original=event('generic-group-trigger','vk2roll:'+q,rollNotice);
+ const original=event('generic-group-trigger','vk2roll:'+q,rollNotice,'u',place);
  const poolBefore=f.rules.fear.readPool('c').amount;
  await emit(original);assert.deepEqual(root.errors,[]);assert.equal(draws,2);assert.equal(gmCalls,1);
  const intrinsic=f.rules.readNativeOwnerActionIntrinsic('c',q),trigger=f.rules.readActiveGroupReactionTrigger('c',q),paid=f.rules.readGroupReactionActivation('c',q);
@@ -65,3 +70,4 @@ async function exercise(t,faces){
 }
 test('generic movement failure can bind and resolve one independent two-owner group reaction',t=>exercise(t,[1,2]));
 test('generic success with Fear preserves committed movement and blocks stale group attack access',t=>exercise(t,[5,12]));
+test('a failed roll in the shared channel can trigger one group reaction, rolled by each player in private',t=>exercise(t,[1,2],true));

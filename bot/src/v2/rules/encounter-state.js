@@ -20,6 +20,7 @@ import {movementConditionIssue} from '../../frameworks/daggerheart/native-condit
 import {armorConditionImmunity} from './srd-armor-profiles.js';
 import {postHitReactionKey,postHitReactionRule,readCompletedHit} from './post-hit-reaction.js';
 import {createHash} from 'node:crypto';
+import {actingOwnerAudience} from './shared-owner-audience.js';
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const id=value=>typeof value==='string'&&value.length>0&&value.length<=256;
 const exact=(value,keys)=>value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).sort().join(',')===keys;
@@ -624,8 +625,8 @@ export function createEncounterState({db,tx,standingFullHpReady=()=>false,readRe
  function currentConditionReaction(r,profileHash,o){
   const proof=conditionReactionProof(r,profileHash),t=r.reaction,clear=event(r.campaignId,t.clearRef),authority=o.narrativeSourceAuthority??o.sourceAuthority;
   const source=authority.inspectReference(t.triggerSourceRef,t.triggerSourceRevision),origin=authority.eventForReference(source.id);
-  if(!authority.revalidate(source)||source.campaign!==r.campaignId||source.scene!==r.sceneId||source.recipients.length!==1||source.recipients[0]!==source.principal||!o.narrativeStore?.isLatestTurn(r.campaignId,source.id,r.sceneId))throw Error('Current immediate clearance narrative required');
-  if(proof.targetKind!=='npc'&&(!source.actors.includes(r.actorId)||source.recipients[0]!==clear.ownerUserId))throw Error('Current clearance owner required');
+  if(!authority.revalidate(source)||source.campaign!==r.campaignId||source.scene!==r.sceneId||!actingOwnerAudience(source.recipients,source.principal)||!o.narrativeStore?.isLatestTurn(r.campaignId,source.id,r.sceneId))throw Error('Current immediate clearance narrative required');
+  if(proof.targetKind!=='npc'&&(!source.actors.includes(r.actorId)||source.principal!==clear.ownerUserId))throw Error('Current clearance owner required');
   const delivered=readDeliveredNarrative(o.narrativeStore,r.campaignId,source.id);
   if(delivered.revision!==source.revision)throw Error('Exact clearance delivery required');
   if(proof.targetKind==='npc'){
@@ -705,7 +706,7 @@ export function createEncounterState({db,tx,standingFullHpReady=()=>false,readRe
    const e=r.exitEvidence;
    if(!exact(e,'end,sourceRef,sourceRevision,start')||![e.sourceRef,e.sourceRevision].every(id)||![e.start,e.end].every(Number.isSafeInteger)||e.start<0||e.end<=e.start||e.end-e.start>1000)throw Error('Exact delivered exit opportunity required');
    const source=o.narrativeSourceAuthority?.inspectReference(e.sourceRef,e.sourceRevision);
-   if(!source||!o.narrativeSourceAuthority.revalidate(source)||source.campaign!==c||source.scene!==s||source.actors.length!==1||source.actors[0]!==r.actorId||source.recipients.length!==1||source.recipients[0]!==source.principal||!o.narrativeStore?.isLatestTurn(c,e.sourceRef,s))throw Error('Current owner-entitled exit opportunity required');
+   if(!source||!o.narrativeSourceAuthority.revalidate(source)||source.campaign!==c||source.scene!==s||source.actors.length!==1||source.actors[0]!==r.actorId||!actingOwnerAudience(source.recipients,source.principal)||!o.narrativeStore?.isLatestTurn(c,e.sourceRef,s))throw Error('Current owner-entitled exit opportunity required');
    const proof=readDeliveredNarrative(o.narrativeStore,c,e.sourceRef),text=proof.text.slice(e.start,e.end);
    if(proof.revision!==e.sourceRevision||proof.audience.scene!==s||hash(proof.audience.recipients)!==hash(source.recipients)||e.end>proof.text.length||!text.trim()||proof.text.indexOf(text)!==e.start||proof.text.lastIndexOf(text)!==e.start)throw Error('Exact unique delivered exit evidence required');
    return {sourceRef:e.sourceRef,sourceRevision:e.sourceRevision,receiptHash:proof.receiptHash,excerptHash:hash(text)};
